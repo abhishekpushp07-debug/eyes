@@ -48,6 +48,9 @@ public data class PackHeader(
     val formatVersion: Int = PackFormat.CURRENT,
     val engineApi: Int = EngineApi.CURRENT,
     val contentHash: String = "",
+    val release: Boolean = false,
+    @Serializable(with = FrozenListSerializer::class)
+    val assetRefs: List<AssetRef> = emptyList(),
 )
 
 @Serializable public data class PinDef(
@@ -95,6 +98,11 @@ public data class EpisodePack private constructor(
         assets.frozenList(),
         direction.frozenMap(),
     )
+
+    public fun withAssets(
+        release: Boolean,
+        refs: List<AssetRef>,
+    ): EpisodePack = copy(header = header.copy(release = release, assetRefs = refs.frozenList(), contentHash = ""))
 
     public fun withContentHash(hash: String): EpisodePack = copy(header = header.copy(contentHash = hash))
 

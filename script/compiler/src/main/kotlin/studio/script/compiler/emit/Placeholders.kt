@@ -1,0 +1,111 @@
+package studio.script.compiler.emit
+
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.script.compiler.CheckedSeason
+import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.read.TitleSource
+import studio.script.compiler.resolve.SeasonEpisode
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+
+public object Placeholders {
+    public fun resolve(
+        source: TitleSource,
+        season: CheckedSeason,
+        assets: AssetManifest,
+        release: Boolean = false,
+    ): Outcome<List<EpisodePack>> {
+        val problems = mutableListOf<Problem>()
+        val packs =
+            season.episodes.map { lowered ->
+                val header = lowered.pack.header
+                require(header.title == source.manifest.id)
+                val episode = season.tree.episodes.first { it.number == header.episode }
+                val resolver = MediaRefs(episode, assets, release, problems)
+                val pack = lowered.pack.withAssets(release, resolver.resolve(lowered))
+                pack.withContentHash(digest(pack.encode()))
+            }
+        return if (problems.isEmpty()) Outcome.Ok(packs) else Outcome.Err(problems)
+    }
+}
+
+private class MediaRefs(
+    val episode: SeasonEpisode,
+    val assets: AssetManifest,
+    val release: Boolean,
+    val problems: MutableList<Problem>,
+) {
+    private val overrides = episode.bindings.overrides
+    private val refs = mutableListOf<AssetRef>()
+
+    fun resolve(lowered: LoweredEpisode): List<AssetRef> {
+        lowered.pack.ops.forEachIndexed { pc, op ->
+            val ref = lowered.sources.refs[pc]
+            when (op) {
+                is Op.Say -> (op.body as? Body.Media)?.let { message(it, pc, ref) }
+                is Op.Grant -> overrides.pins[ref]?.model?.let { add(it, "model", pc, ref) }
+                else -> Unit
+            }
+        }
+        return refs.toList()
+    }
+
+    private fun message(
+        body: Body.Media,
+        pc: Int,
+        ref: SourceRef,
+    ) {
+        val kind =
+            when (body.kind) {
+                "voice" -> "voice"
+                "photo", "screenshot", "scan" -> "image"
+                else -> return
+            }
+        val names = overrides.art[ref]?.assets.orEmpty()
+        if (body.count !in MIN_COUNT..MAX_COUNT) {
+            problems.add(Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, "Invalid media count", ref))
+            return
+        }
+        repeat(body.count) { index ->
+            val name = names.getOrNull(index) ?: "$kind-e${episode.number}-l${ref.line}-${index.inc()}"
+            add(name, kind, pc, ref)
+        }
+    }
+
+    private fun add(
+        id: String,
+        kind: String,
+        pc: Int,
+        ref: SourceRef,
+    ) {
+        val asset = assets.files.firstOrNull { it.kind == kind && it.matches(id) }
+        if (release && asset == null) {
+            problems.add(
+                Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Episode ${episode.number} requires $kind $id", ref),
+            )
+        }
+        val aspect = overrides.art[ref]?.aspect ?: "4:3"
+        val brief =
+            if (!release && kind == "image" &&
+                asset == null
+            ) {
+                episode.notes.art
+                    .firstOrNull { it.target == ref }
+                    ?.text
+            } else {
+                null
+            }
+        refs.add(AssetRef(id, kind, asset == null, aspect, brief, asset?.sha256, pc))
+    }
+
+    private companion object {
+        const val MIN_COUNT = 1
+        const val MAX_COUNT = 1024
+    }
+}
