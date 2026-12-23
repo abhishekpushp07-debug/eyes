@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if ! head -n 1 "$1" | grep -Eq '^(P[0-9]{2,3}\.[0-9]{2}|chore): .+'; then
+    echo 'Start the subject with a pocket ID and title or chore: followed by a description.' >&2
+    exit 1
+fi
