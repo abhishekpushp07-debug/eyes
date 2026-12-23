@@ -434,6 +434,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field PARSE_VALUE_INVALID Lstudio/kernel/ProblemCode;
 	public static final field SAVE_FORMAT_UNSUPPORTED Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_APP_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_ART_UNBOUND Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BATTERY_RANGE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BRANCH_UNSATISFIABLE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CAST_ME Lstudio/kernel/ProblemCode;
