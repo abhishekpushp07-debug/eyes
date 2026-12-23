@@ -403,7 +403,10 @@ public final class studio/kernel/Problem {
 
 public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field ASSET_MISSING Lstudio/kernel/ProblemCode;
+	public static final field BIND_ANCHOR_AMBIGUOUS Lstudio/kernel/ProblemCode;
+	public static final field BIND_ANCHOR_NOT_FOUND Lstudio/kernel/ProblemCode;
 	public static final field BIND_DUPLICATE_KEY Lstudio/kernel/ProblemCode;
+	public static final field BIND_INVALID Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INVALID_ACTION Lstudio/kernel/ProblemCode;
 	public static final field ID_INVALID Lstudio/kernel/ProblemCode;
 	public static final field PACK_ENGINE_TOO_OLD Lstudio/kernel/ProblemCode;
