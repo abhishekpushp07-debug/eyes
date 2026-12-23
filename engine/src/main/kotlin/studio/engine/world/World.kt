@@ -55,10 +55,14 @@ public data class CardKey(
     val n: Int,
 )
 
+/** Bank indices in blank order. Only the aggregate score is disclosed. */
 public data class PageResult(
     val correct: Int,
     val total: Int,
-)
+    val values: PersistentList<Int> = persistentListOf(),
+) {
+    public val correctCount: Int get() = correct
+}
 
 public data class EngineFault(
     val code: ProblemCode,

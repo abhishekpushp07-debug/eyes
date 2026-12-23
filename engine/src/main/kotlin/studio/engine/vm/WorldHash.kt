@@ -70,11 +70,10 @@ private class WorldEncoding {
             world.cards.sortedWith(compareBy({ it.series.value }, { it.n })),
         ) { fields(it.series.value, it.n.toString()) }
         list(world.patience.entries.sortedBy { it.key.value }) { fields(it.key.value, it.value.toString()) }
-        list(
-            world.pages.entries.sortedBy {
-                it.key
-            },
-        ) { fields(it.key.toString(), it.value.correct.toString(), it.value.total.toString()) }
+        list(world.pages.entries.sortedBy { it.key }) { (index, result) ->
+            fields(index.toString(), result.correct.toString(), result.total.toString())
+            list(result.values) { value(it.toString()) }
+        }
         pending(world.pending)
         stats(world.stats)
         stats(world.counters)
