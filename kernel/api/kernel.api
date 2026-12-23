@@ -406,6 +406,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field BIND_ANCHOR_AMBIGUOUS Lstudio/kernel/ProblemCode;
 	public static final field BIND_ANCHOR_NOT_FOUND Lstudio/kernel/ProblemCode;
 	public static final field BIND_DUPLICATE_KEY Lstudio/kernel/ProblemCode;
+	public static final field BIND_HOLD_TOO_LONG Lstudio/kernel/ProblemCode;
 	public static final field BIND_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_OPTION_NOT_FOUND Lstudio/kernel/ProblemCode;
 	public static final field BIND_PIN_SOURCE_UNREACHABLE Lstudio/kernel/ProblemCode;

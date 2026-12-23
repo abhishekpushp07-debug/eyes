@@ -83,6 +83,7 @@ public enum class ProblemCode {
     BIND_PIN_SOURCE_UNREACHABLE,
     BIND_REGION_BOUNDS,
     BIND_REGION_OVERLAP,
+    BIND_HOLD_TOO_LONG,
     ASSET_MISSING,
 }
 
