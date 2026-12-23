@@ -115,3 +115,4 @@ P14.13,blocked,:/^P14.13:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Bitmap 
 P14.14,blocked,:/^P14.14:,2026-12-23,jvm_tests=1; failures=0; skipped=0; dialogs=2,Two- and three-action prompts exercised through accessibility actions.
 P14.15,blocked,:/^P14.15:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Shared ordering projection, newest rows first, duplicate sequence replacement and focus filter."
 P14.16,blocked,:/^P14.16:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Visibility follows resolved booleans. No UI flag access.
+P14.17,blocked,:/^P14.17:,2026-12-23,jvm_tests=1; failures=0; skipped=0; draw_updates=40; parent_compositions=1,"One cached canvas, draw-time highlights and 40 changes without parent recomposition."
