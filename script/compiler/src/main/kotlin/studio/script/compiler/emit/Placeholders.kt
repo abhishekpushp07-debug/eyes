@@ -115,7 +115,8 @@ private class MediaRefs(
                 null
             }
         val picture = if (kind == "image") overrides.art[ref]?.pictureMetadata(id) else null
-        refs.add(AssetRef(id, kind, asset == null, aspect, brief, asset?.sha256, pc, picture))
+        val waveform = if (kind == "voice") asset?.facts?.waveform else null
+        refs.add(AssetRef(id, kind, asset == null, aspect, brief, asset?.sha256, pc, picture, waveform))
     }
 
     private companion object {

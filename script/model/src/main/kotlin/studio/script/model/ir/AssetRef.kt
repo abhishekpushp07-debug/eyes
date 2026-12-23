@@ -18,4 +18,7 @@ public data class AssetRef(
     @IntroducedAt("1.1")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val picture: PictureMetadata? = null,
+    @IntroducedAt("1.2")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val waveform: VoicePeaks? = null,
 )
