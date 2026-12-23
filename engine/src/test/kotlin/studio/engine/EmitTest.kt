@@ -45,7 +45,7 @@ internal class EmitTest {
     fun reportsStateChangesBeforeTheTwoMessages() {
         val flag = FlagId("READ")
         val lines = listOf("First", "Second").map { Op.Say(start.player, Body.Text(it)) }
-        val events = select(OptionDef("Read", flags = listOf(flag, flag), outcome = lines))
+        val events = select(OptionDef("Read", say = "First", flags = listOf(flag, flag), outcome = lines))
         assertEquals(Emit.Closed(FIRST, CloseReason.CHOSEN), events[FLAG_INDEX])
         assertEquals(Emit.FlagSet(flag), events.first())
         val bubbles = events.drop(PREAMBLE).map { assertIs<Item.Bubble>(assertIs<Emit.ItemAdded>(it).item) }

@@ -31,6 +31,7 @@ private class WorldEncoding {
 
     private fun world(world: World) {
         list(world.lexicon.entries.sortedBy { it.key }) { fields(it.key, it.value) }
+        value(world.showActions.toString())
         val identity = world.episode
         fields(identity.title.value, identity.season.value, identity.episode.toString(), world.status.name)
         cursor(world)

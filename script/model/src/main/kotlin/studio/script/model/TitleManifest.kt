@@ -48,6 +48,9 @@ public data class TitleManifest private constructor(
     val cover: AssetId? = null,
     val banner: AssetId? = null,
     val contentNote: String? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val showActions: Boolean = true,
 ) {
     public constructor(
         id: TitleId,
@@ -69,6 +72,7 @@ public data class TitleManifest private constructor(
         cover: AssetId? = null,
         banner: AssetId? = null,
         contentNote: String? = null,
+        showActions: Boolean = true,
     ) : this(
         id,
         name,
@@ -89,6 +93,7 @@ public data class TitleManifest private constructor(
         cover,
         banner,
         contentNote,
+        showActions,
     )
 
     public fun validate(knownTokens: Set<String> = emptySet()): Outcome<TitleManifest> =

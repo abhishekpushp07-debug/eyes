@@ -11,6 +11,7 @@ internal fun Execution.answer(
     val selected = pack.interactions[index].options[option]
     effects(selected)
     if (!retry) close(index, CloseReason.CHOSEN, option)
+    playerLine(selected)
     val cursor = world.cursor.outcome(pack, index, option)
     world = world.copy(cursor = if (retry) cursor.copy(pc = world.cursor.pc) else cursor)
 }
