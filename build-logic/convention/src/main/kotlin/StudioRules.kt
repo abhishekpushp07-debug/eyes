@@ -8,14 +8,19 @@ import io.gitlab.arturbosch.detekt.api.RuleSet
 import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 import io.gitlab.arturbosch.detekt.api.Severity
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtPostfixExpression
+import org.jetbrains.kotlin.psi.KtUserType
+import org.jetbrains.kotlin.psi.psiUtil.parents
 
 // Loaded by detekt's isolated CLI via ServiceLoader, never on Gradle's runtime classpath.
 class StudioRules : RuleSetProvider {
     override val ruleSetId = "studio"
 
-    override fun instance(config: Config) = RuleSet(ruleSetId, listOf(FileLength(config), NonNullAssertion(config)))
+    override fun instance(config: Config) =
+        RuleSet(ruleSetId, listOf(FileLength(config), NonNullAssertion(config), PublicAny(config)))
 }
 
 private class FileLength(
@@ -47,4 +52,28 @@ private class NonNullAssertion(
         }
         super.visitPostfixExpression(expression)
     }
+}
+
+private class PublicAny(
+    config: Config,
+) : Rule(config) {
+    override val issue = Issue("PublicAny", Severity.Maintainability, "Use a specific public type.", Debt.TEN_MINS)
+    private val pattern = Regex(valueOrDefault("typePattern", "^Any$"))
+
+    override fun visitUserType(type: KtUserType) {
+        super.visitUserType(type)
+        if (!pattern.matches(type.referencedName.orEmpty())) return
+        for (owner in type.parents) {
+            when (owner) {
+                is KtDeclaration -> if (owner.isHidden()) return
+                is KtExpression -> return // Body, initializer or local use, outside the signature.
+            }
+        }
+        report(CodeSmell(issue, Entity.from(type), "Replace Any in this public signature with a domain type."))
+    }
+
+    private fun KtDeclaration.isHidden(): Boolean =
+        hasModifier(KtTokens.PRIVATE_KEYWORD) ||
+            hasModifier(KtTokens.INTERNAL_KEYWORD) ||
+            hasModifier(KtTokens.PROTECTED_KEYWORD)
 }
