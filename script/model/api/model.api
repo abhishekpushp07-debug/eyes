@@ -2228,3 +2228,13 @@ public final class studio/script/model/ir/Target$Time$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public abstract interface class studio/script/model/pack/PackCodec {
+	public static final field Companion Lstudio/script/model/pack/PackCodec$Companion;
+	public abstract fun decode ([B)Lstudio/kernel/Outcome;
+	public abstract fun encode (Lstudio/script/model/ir/EpisodePack;)[B
+}
+
+public final class studio/script/model/pack/PackCodec$Companion {
+	public final fun getV1 ()Lstudio/script/model/pack/PackCodec;
+}
+

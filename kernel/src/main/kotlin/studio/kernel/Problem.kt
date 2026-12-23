@@ -89,6 +89,9 @@ public enum class ProblemCode {
     ASSET_INVALID,
     ASSET_TOO_LARGE,
     ASSET_UNUSED,
+    PACK_FORMAT_TOO_NEW,
+    PACK_HASH_MISMATCH,
+    PACK_NOT_A_PACK,
     ASSET_MISSING,
 }
 

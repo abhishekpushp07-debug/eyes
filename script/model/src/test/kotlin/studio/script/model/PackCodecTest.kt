@@ -1,0 +1,45 @@
+package studio.script.model
+
+import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.PackHeader
+import kotlin.experimental.xor
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+
+internal class PackCodecTest {
+    @Test
+    @Suppress("MagicNumber")
+    fun identityAndFramingAreDeterministic() {
+        val header = PackHeader(TitleId("sample"), SeasonId("s1"), 1, "Open", StoryDate(2028, 1, 1), "Hook")
+        val pack = EpisodePack(header, listOf(Op.Enter(OpContext.InScene), Op.Lock("End", true)))
+        val codec = PackCodec.V1
+        val bytes = codec.encode(pack)
+        assertContentEquals(bytes, codec.encode(pack.withContentHash("stale")))
+        assertContentEquals(ByteArray(4), bytes.copyOfRange(9, 13))
+        val restored = assertNotNull(codec.decode(bytes).getOrNull())
+        assertEquals(64, restored.header.contentHash.length)
+        assertEquals(pack, restored.withContentHash(""))
+
+        fun changed(index: Int) =
+            codec
+                .decode(
+                    bytes.copyOf().apply {
+                        this[index] = this[index] xor 2
+                    },
+                ).problemsOrEmpty()
+                .single()
+                .code
+        assertEquals(ProblemCode.PACK_HASH_MISMATCH, changed(bytes.size / 2))
+        assertEquals(ProblemCode.PACK_NOT_A_PACK, changed(0))
+        assertEquals(ProblemCode.PACK_FORMAT_TOO_NEW, changed(4))
+    }
+}
