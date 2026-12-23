@@ -16,5 +16,8 @@ own result, so a bad episode cannot prevent the next one from being checked.
 
 Strict mode treats undeclared speakers and threads as errors. Release mode requires
 assets to exist. The compilation returns packs, problems and reports separately.
-The initial empty stages exercise the pipeline without emitting a placeholder pack.
+SeasonAssembler reads the manifest entries, resolves each season independently and keeps
+failed scripts as diagnostic stubs. Voice pairing precedes branch indexing. The compiler
+emits no packs until the lower, check and emit stages are implemented. An optional
+render callback exposes code frames to authoring tools during assembly.
 Source text for diagnostics is discarded before lowering.
