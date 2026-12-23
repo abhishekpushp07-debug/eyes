@@ -252,3 +252,4 @@ P10.25,blocked,:/^P10.25:,2026-12-23,"upstream timing=665161 ms, minimum=840000 
 P11.01,done,:/^P11.01:,2026-12-23,"BotTest=2/2, mini replays=1/1, differing final hashes=0",The VM-backed walker uses the same accepted-input trace as the policy and move checks.
 P11.02,done,:/^P11.02:,2026-12-23,"MovesTest=2/2, interaction fixtures=2/2, mini walks=200, invalid choices=0",The proof menu has one submission per held pin and an exit. Seeded walks validate every offered input.
 P11.03,done,:/^P11.03:,2026-12-23,"PolicyTest=3/3, policies=6, mini coverage weighted=2 random=5",Break scoring ties from forked seeds. The separate 32-choice fixture takes 32 weighted runs and 93 random.
+P11.04,done,:/^P11.04:,2026-12-23,"StuckTest=6/6, fault fixtures=3, mini episodes=2, findings on mini=0","Replay to the recorded source and accepted prefix. Separate lost evidence, empty menus and exhausted budgets."
