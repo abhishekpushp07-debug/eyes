@@ -601,6 +601,11 @@ public final class studio/engine/vm/Vm {
 	public final fun run (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;)Lstudio/engine/vm/Step;
 }
 
+public final class studio/engine/vm/WorldHash {
+	public static final field INSTANCE Lstudio/engine/vm/WorldHash;
+	public final fun of (Lstudio/engine/world/World;)Ljava/lang/String;
+}
+
 public final class studio/engine/world/CardKey {
 	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-V2TVxhA ()Ljava/lang/String;
