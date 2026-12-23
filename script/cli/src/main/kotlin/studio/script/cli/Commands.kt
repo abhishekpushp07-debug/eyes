@@ -48,12 +48,27 @@ internal class Commands(
         if (args.command == "explain") return explain(operand)
         val path = titlePath(operand) ?: return CONTENT_ERROR
         val loaded = ManifestReader.read(path).flatMap(ManifestRules::validate)
-        val source = loaded.getOrNull() ?: return diagnostics(loaded.problemsOrEmpty())
+        val source = loaded.getOrNull()
+        if (source == null) {
+            val problems = loaded.problemsOrEmpty()
+            return if (args.command ==
+                "doctor"
+            ) {
+                Doctor(output, ::diagnostic).explainFailure(problems)
+            } else {
+                diagnostics(problems)
+            }
+        }
+        if (args.command ==
+            "doctor"
+        ) {
+            return Doctor(output, ::diagnostic).run(source, reports(source), loaded.problemsOrEmpty())
+        }
         val problems = loaded.problemsOrEmpty()
         val options = CompileOptions(strict = args.strict, release = args.release)
         val result =
             when (args.command) {
-                "check", "doctor" -> {
+                "check" -> {
                     Compiler.compile(source, options).problems
                 }
 
