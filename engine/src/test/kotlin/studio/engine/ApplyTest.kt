@@ -1,7 +1,6 @@
 package studio.engine
 
 import studio.engine.vm.Block
-import studio.engine.vm.CloseReason
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.WorldHash
@@ -65,7 +64,7 @@ internal class ApplyTest {
         reject(pack, ask.world, Input.Dismiss(FIRST))
         val tryAgain = Input.Choose(FIRST, SECOND)
         val tried = assertNotNull(CheckedVm.apply(pack, ask.world, tryAgain).getOrNull())
-        assertEquals(Emit.Closed(FIRST, CloseReason.CHOSEN), tried.emits.first())
+        assertTrue(tried.emits.none { it is Emit.Closed || it is Emit.Opened })
         assertEquals(ask.block, tried.block)
         assertTrue(tried.visited.isEmpty())
         reject(pack, tried.world, tryAgain)
@@ -123,17 +122,26 @@ internal class ApplyTest {
         val extra = InteractionDef(Presentation.ACTION, null, Resolution.OPTIONAL, "Act", null, listOf(right))
         val program = EpisodePack(base.header, listOf(Op.Ask(FIRST), Op.Ask(SECOND), end), listOf(extra, retry))
         val ask = CheckedVm.run(program, start)
-        val actions = listOf(Input.Act(FIRST), Input.Dismiss(FIRST), Input.Timeout(FIRST))
-        for (action in actions) {
-            val answered = assertNotNull(CheckedVm.apply(program, ask.world, action).getOrNull())
-            assertEquals(Block.NeedsChoice(SECOND), answered.block)
-            assertEquals(ask.world.cursor, answered.world.cursor)
-            assertTrue(
-                answered.world.pending.optional
-                    .isEmpty(),
-            )
-            reject(program, answered.world, action)
-        }
+        val aside = validStep(program, ask.world, Input.Dismiss(FIRST))
+        assertEquals(ask.block, aside.block)
+        assertEquals(ask.world.cursor, aside.world.cursor)
+        assertTrue(FIRST in aside.world.pending.optional)
+        assertTrue(
+            aside.world.pending
+                .attempt(FIRST)
+                .dismissed,
+        )
+        reject(program, aside.world, Input.Dismiss(FIRST))
+        reject(program, ask.world, Input.Timeout(FIRST))
+        val action = Input.Act(FIRST)
+        val answered = validStep(program, ask.world, action)
+        assertEquals(Block.NeedsChoice(SECOND), answered.block)
+        assertEquals(ask.world.cursor, answered.world.cursor)
+        assertTrue(
+            answered.world.pending.optional
+                .isEmpty(),
+        )
+        assertSame(answered.world, validStep(program, answered.world, action).world)
     }
 
     private companion object {

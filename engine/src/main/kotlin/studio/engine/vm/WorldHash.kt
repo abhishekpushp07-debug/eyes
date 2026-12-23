@@ -30,6 +30,8 @@ private class WorldEncoding {
     }
 
     private fun world(world: World) {
+        list(world.lexicon.entries.sortedBy { it.key }) { fields(it.key, it.value) }
+        value(world.showActions.toString())
         val identity = world.episode
         fields(identity.title.value, identity.season.value, identity.episode.toString(), world.status.name)
         cursor(world)
@@ -40,12 +42,24 @@ private class WorldEncoding {
             world.seq.toString(),
         )
         value(world.rng.state.toString())
+        list(world.brushOffsets.entries.sortedBy { it.key.value }) { fields(it.key.value, it.value.toString()) }
         state(world)
         contents(world)
         configuration(world)
         optional(world.result) { result ->
             carry(result.carry)
             stats(result.stats)
+            list(result.attempts) { record ->
+                fields(
+                    record.index.toString(),
+                    record.presentation.name,
+                    record.state.name,
+                    record.tries.toString(),
+                    record.settled?.toString(),
+                    record.hints.toString(),
+                )
+                list(record.pins) { value(it.value) }
+            }
         }
         optional(world.fault) { fault -> fields(fault.code.name, fault.opIndex.toString(), fault.message) }
         optional(world.lastGood, ::world)
@@ -67,11 +81,10 @@ private class WorldEncoding {
             world.cards.sortedWith(compareBy({ it.series.value }, { it.n })),
         ) { fields(it.series.value, it.n.toString()) }
         list(world.patience.entries.sortedBy { it.key.value }) { fields(it.key.value, it.value.toString()) }
-        list(
-            world.pages.entries.sortedBy {
-                it.key
-            },
-        ) { fields(it.key.toString(), it.value.correct.toString(), it.value.total.toString()) }
+        list(world.pages.entries.sortedBy { it.key }) { (index, result) ->
+            fields(index.toString(), result.correct.toString(), result.total.toString())
+            list(result.values) { value(it.toString()) }
+        }
         pending(world.pending)
         stats(world.stats)
         stats(world.counters)
@@ -110,9 +123,20 @@ private class WorldEncoding {
                 it.key.value
             },
         ) { fields(it.key.value, it.value.source, it.value.until?.toString()) }
-        list(pending.used.entries.sortedBy { it.key }) { (interaction, used) ->
-            value(interaction.toString())
-            list(used.sorted()) { value(it.toString()) }
+        list(pending.attempts.entries.sortedBy { it.key }) { (interaction, record) ->
+            fields(
+                interaction.toString(),
+                record.state.name,
+                record.presentation?.name,
+                record.tries.toString(),
+                record.dismissed.toString(),
+                record.hints.toString(),
+                record.misses.toString(),
+                record.settled?.toString(),
+            )
+            optional(record.anchor) { fields(it.thread.value, it.seq?.toString(), it.contact.value) }
+            list(record.tried.sorted()) { value(it.toString()) }
+            list(record.pins) { value(it.value) }
         }
     }
 

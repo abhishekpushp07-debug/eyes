@@ -15,11 +15,15 @@ internal sealed interface PhoneRoute<out R> {
     ) : PhoneRoute<R>
 }
 
+/** Session-local identity. A retry can reuse both the request key and the displayed content. */
+internal class OverlayOwner
+
 internal data class Overlay(
     val key: String,
     val required: Boolean,
     val coversContext: Boolean,
     val pinned: Boolean = false,
+    val owner: OverlayOwner? = null,
 )
 
 internal data class PhoneUiState<R>(
@@ -56,7 +60,10 @@ internal sealed interface PhoneAction<out R> {
 
     data class HideOverlay(
         val key: String,
-    ) : PhoneAction<Nothing>
+        val owner: OverlayOwner? = null,
+    ) : PhoneAction<Nothing> {
+        fun matches(overlay: Overlay?): Boolean = overlay?.key == key && overlay.owner === owner
+    }
 
     data class EnterScene(
         val place: PlaceId,

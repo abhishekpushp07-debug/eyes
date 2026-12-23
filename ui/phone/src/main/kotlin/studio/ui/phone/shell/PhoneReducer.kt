@@ -35,7 +35,7 @@ internal object PhoneReducer {
             Unlock -> state.copy(locked = false)
             Back -> back(state)
             is ShowOverlay -> display(state, action.overlay)
-            is HideOverlay -> if (state.overlay?.key == action.key) state.copy(overlay = null) else state
+            is HideOverlay -> if (action.matches(state.overlay)) state.copy(overlay = null) else state
             is EnterScene -> state.copy(scene = action.place)
             LeaveScene -> state.copy(scene = null)
             is OpenApp, is Push, Home -> navigate(state, action)

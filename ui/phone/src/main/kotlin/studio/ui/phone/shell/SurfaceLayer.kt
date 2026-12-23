@@ -35,18 +35,19 @@ internal class SurfaceLayer<T, V>(
     private val options: Int,
     private val active: () -> Overlay?,
     private val dispatch: (PhoneAction<Nothing>) -> Unit,
-    private val respond: (SurfaceResult<T>) -> Unit,
+    private val respond: (SurfaceResult<T>) -> Boolean,
 ) : SurfaceHost<T> {
+    private val owner = OverlayOwner()
     private var finished = false
 
     fun present() {
-        val overlay = Overlay(request.key, request.required, request.style == SurfaceStyle.Full)
+        val overlay = Overlay(request.key, request.required, request.style == SurfaceStyle.Full, owner = owner)
         if (!finished) dispatch(PhoneAction.ShowOverlay(overlay))
     }
 
     fun pin(pinned: Boolean) {
         val overlay = active() ?: return
-        if (request.canPin && !finished && overlay.key == request.key) {
+        if (request.canPin && !finished && overlay.owner === owner) {
             dispatch(PhoneAction.ShowOverlay(overlay.copy(pinned = pinned)))
         }
     }
@@ -62,10 +63,14 @@ internal class SurfaceLayer<T, V>(
     }
 
     private fun finish(result: SurfaceResult<T>) {
-        if (finished || active()?.key != request.key) return
+        if (finished || active()?.owner !== owner) return
         finished = true
-        respond(result)
-        dispatch(PhoneAction.HideOverlay(request.key))
+        // Claim before the callback, which can synchronously publish the next request.
+        if (respond(result)) {
+            dispatch(PhoneAction.HideOverlay(request.key, owner))
+        } else {
+            finished = false
+        }
     }
 }
 

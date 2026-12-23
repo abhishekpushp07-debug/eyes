@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class MediaGridCompositionTest {
     @Test
     fun labeledTileOpensOnceAndAnOldActionCannotOpenAfterRewind() {
-        val image = GridItem("A", FIRST, "sample", GridKind.PHOTO, "Blue square")
+        val image = GridItem(gridKey("A", FIRST), "sample", GridKind.PHOTO, "Blue square")
         val revealed = mutableStateOf(true)
         val grid = MediaGrid("A", sequenceOf(image)) { revealed.value }
         val visits = mutableListOf<GridItem>()
@@ -37,7 +37,7 @@ class MediaGridCompositionTest {
             assertFalse("decorative" in view.mediaLabels(merged = true))
             assertTrue(open())
             revealed.value = false
-            assertTrue(open())
+            assertFalse(open())
             view.layoutChat()
             assertTrue("No media" in view.mediaLabels())
             assertEquals(listOf(image), visits)
@@ -45,6 +45,6 @@ class MediaGridCompositionTest {
     }
 
     private companion object {
-        const val FIRST = 1L
+        const val FIRST = 1
     }
 }

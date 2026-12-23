@@ -14,14 +14,17 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import studio.apps.chat.rememberControlAction
 import studio.script.model.LexKeys
 
 private const val COLUMNS = 3
@@ -47,7 +50,10 @@ internal fun mediaGridView(
             current == MediaTab.IMAGES -> {
                 LazyVerticalGrid(GridCells.Fixed(COLUMNS)) {
                     items(entries) { item ->
-                        imageCell(item, { grid.open(item, open) }) { thumbnail(item) }
+                        key(grid, item) {
+                            val active = rememberControlAction { grid.open(item, open) }
+                            imageCell(item, active) { thumbnail(item) }
+                        }
                     }
                 }
             }
@@ -55,8 +61,11 @@ internal fun mediaGridView(
             else -> {
                 LazyColumn {
                     items(entries) { item ->
-                        val row = Modifier.fillMaxWidth().clickable { grid.open(item, open) }.padding(MediaTokens.inset)
-                        mediaText(item.label, row)
+                        key(grid, item) {
+                            val active = rememberControlAction { grid.open(item, open) }
+                            val row = Modifier.fillMaxWidth().galleryAction(active).padding(MediaTokens.inset)
+                            mediaText(item.label, row)
+                        }
                     }
                 }
             }
@@ -89,10 +98,14 @@ private fun mediaTabs(
     }
 }
 
+/** Keep a retained accessibility action independent of a detached clickable node. */
+private fun Modifier.galleryAction(active: () -> Boolean): Modifier =
+    semantics { onClick(action = active) }.clickable { if (!active()) return@clickable }
+
 @Composable
 private fun imageCell(
     item: GridItem,
-    open: () -> Unit,
+    open: () -> Boolean,
     thumbnail: @Composable () -> Unit,
 ) {
     val label = item.label.takeUnless(String::isBlank) ?: LocalMediaWords.current.text(LexKeys.CHAT_PHOTO)
@@ -100,7 +113,7 @@ private fun imageCell(
         Modifier
             .aspectRatio(SQUARE)
             .padding(MediaTokens.small)
-            .clickable(onClick = open)
+            .galleryAction(open)
             .clearAndSetSemantics { contentDescription = label }
     Box(square, propagateMinConstraints = true) { thumbnail() }
 }

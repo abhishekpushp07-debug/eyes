@@ -34,6 +34,7 @@ internal class ClipPlayer(
     private var transport: ClipTransport? = null
     private var generation = START
     private var closed = false
+    private var loaded = false
     private val changes = MutableStateFlow(ClipState())
     override val state: StateFlow<ClipState> = changes.asStateFlow()
     private val current: ClipState get() = changes.value
@@ -43,25 +44,37 @@ internal class ClipPlayer(
     override fun play(clip: PackKey) {
         if (closed) return
         val player = transport ?: create().also { transport = it }
-        if (current.clip == clip) {
-            if (current.phase == ClipPhase.PLAYING || current.phase == ClipPhase.LOADING) return
-            if (current.phase == ClipPhase.PAUSED) {
-                changes.value = current.copy(phase = ClipPhase.LOADING)
-                player.resume()
-                return
-            }
-        }
+        if (current.clip == clip && continueCurrent(player)) return
         val token = ++generation
-        if (current.clip != null) player.stop()
-        changes.value = ClipState(clip, ClipPhase.LOADING, current.speed)
+        if (loaded) player.stop()
+        loaded = false
+        if (!begin(ClipState(clip, speed = current.speed), token)) return
         player.speed(current.speed)
+        loaded = true
         player.load(clip) { phase ->
             if (token == generation) accept(phase)
         }
     }
 
+    private fun continueCurrent(player: ClipTransport): Boolean {
+        if (current.phase == ClipPhase.PLAYING || current.phase == ClipPhase.LOADING) return true
+        if (!loaded || current.phase != ClipPhase.PAUSED) return false
+        if (begin(current, generation)) player.resume()
+        return true
+    }
+
+    /** Immediate observers may replace, pause or dispose the session as LOADING is published. */
+    private fun begin(
+        state: ClipState,
+        token: Long,
+    ): Boolean {
+        changes.value = state.copy(phase = ClipPhase.LOADING)
+        return token == generation && current.phase == ClipPhase.LOADING
+    }
+
     private fun accept(phase: ClipPhase) {
         if (current.phase == ClipPhase.ERROR || current.phase == ClipPhase.ENDED) return
+        if (phase == ClipPhase.PAUSED) return pause()
         if (current.phase == ClipPhase.PAUSED && phase == ClipPhase.PLAYING) {
             transport?.pause()
             return
@@ -72,8 +85,9 @@ internal class ClipPlayer(
 
     override fun pause() {
         if (current.phase == ClipPhase.PLAYING || current.phase == ClipPhase.LOADING) {
+            val token = generation
             changes.value = current.copy(phase = ClipPhase.PAUSED)
-            transport?.pause()
+            if (loaded && token == generation && current.phase == ClipPhase.PAUSED) transport?.pause()
         }
     }
 
@@ -85,11 +99,13 @@ internal class ClipPlayer(
 
     override fun seek(positionMs: Long) {
         val player = transport ?: return
-        if (current.phase == ClipPhase.ERROR || current.phase == ClipPhase.IDLE) return
+        if (!loaded || current.phase == ClipPhase.ERROR || current.phase == ClipPhase.IDLE) return
         val duration = player.durationMs?.takeIf { it >= START } ?: Long.MAX_VALUE
         val requested = positionMs.coerceIn(START, duration)
         if (current.phase == ClipPhase.ENDED && requested < duration) {
+            val token = generation
             changes.value = current.copy(phase = ClipPhase.PAUSED)
+            if (token != generation) return
         }
         player.seek(requested)
     }
@@ -103,6 +119,7 @@ internal class ClipPlayer(
     override fun close() {
         if (closed) return
         closed = true
+        loaded = false
         generation++
         transport?.close()
         transport = null

@@ -65,3 +65,21 @@ require the private Episode 1 binding absent from the supplied inputs.
 The ledger check reported the same P06.09 failure. No test was excluded.
 Restore the authoring file in a private checkout and repeat the gate
 before acceptance.
+
+## P08 integration
+
+A rewind can reuse the same thread, sequence and content. The artwork,
+preview and gallery checks bind the exact currently revealed item. An old
+accessibility action cannot open or jump to a replacement. Two tests used
+a real release pack, a replay and a carried bookmark. Reply outcome photos
+remain unaddressable even when a main photo follows in the same step.
+
+Seventeen focused playback, range and image tests passed, including six new
+cases. Bounded reads stop at the declared clip end. Late player callbacks
+cannot resume a replaced clip and direct image decodes are cancelled when
+the owner closes. Device audio and integrated presentation still need
+verification. The gate figures above are for the earlier P19.25 checkpoint.
+
+Mounted replacement checks cover a ride status transition, voice
+controls, a retained evidence action and a comparison choice. All passed.
+The synthetic comparison harness reproduced all 49 prior images.

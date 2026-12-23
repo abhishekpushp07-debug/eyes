@@ -5,6 +5,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.MediaOrigin
 import studio.engine.vm.WorldHash
+import studio.engine.world.Item
 import studio.engine.world.World
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -75,7 +76,9 @@ internal class MediaOriginTest {
         val pack = EpisodePack(header, listOf(enter, Op.Ask(0), photo, stop), listOf(ask))
         val waiting = CheckedVm.run(pack, world)
         val reply = assertNotNull(CheckedVm.apply(pack, waiting.world, Input.Choose(0, 0)).getOrNull())
-        val rows = reply.emits.filterIsInstance<Emit.ItemAdded>()
+        val added = reply.emits.filterIsInstance<Emit.ItemAdded>()
+        val rows = added.filter { it.item is Item.Bubble }
+        assertTrue(added.filterNot { it.item is Item.Bubble }.all { it.mediaOrigin == null })
         assertEquals(2, rows.size)
         assertNull(rows.first().mediaOrigin)
         assertEquals(MediaOrigin(world.episode, 2, header.contentHash), rows.last().mediaOrigin)

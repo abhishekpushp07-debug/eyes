@@ -41,9 +41,9 @@ class MediaLayoutTest {
         val items =
             (1L..10L).map { seq ->
                 val kind = if (seq <= 7L) GridKind.PHOTO else GridKind.DOCUMENT
-                GridItem("A", seq, "asset-$seq", kind, "Item $seq")
+                GridItem(gridKey("A", seq.toInt()), "asset-$seq", kind, "Item $seq")
             }
-        val grid = MediaGrid("A", items.asSequence()) { it < 10L }
+        val grid = MediaGrid("A", items.asSequence()) { it.seq < 10 }
         val tab = mutableStateOf(MediaTab.IMAGES)
         withConversation(content = {
             mediaGridView(grid, {}, tab.value) { Box(Modifier.fillMaxWidth()) }

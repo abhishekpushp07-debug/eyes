@@ -39,16 +39,20 @@ internal class PackDataSource(
         } finally {
             if (!positioned) result.stream.close()
         }
+        val requested = dataSpec.length
+        val bounded = requested != C.LENGTH_UNSET.toLong()
+        val available = length?.minus(dataSpec.position)
         remaining =
             when {
-                dataSpec.length != C.LENGTH_UNSET.toLong() -> dataSpec.length
-                length != null -> length - dataSpec.position
-                else -> C.LENGTH_UNSET.toLong()
+                available == null -> requested
+                bounded -> minOf(available, requested)
+                else -> available
             }
         stream = result.stream
         openedUri = dataSpec.uri
         transferStarted(dataSpec)
-        return remaining
+        // Media3 reports the requested range for a bounded open, even when reads end sooner.
+        return if (bounded) requested else remaining
     }
 
     private fun advance(

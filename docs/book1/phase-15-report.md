@@ -35,3 +35,11 @@ the accepted engine step. The step included seven more items beyond the chosen
 boundary. A second probe compared 50 rendered states with 17 focus visits,
 five locked steps, 37 banners and ten multi-group states. Neither run claims
 the production director or device path.
+
+## P08 integration
+
+Three restored-badge cases passed. Latest complete snapshots replace older
+ones and repeated message IDs count once. The common ordered path scans
+without allocating a set of IDs. Two private routing and read probes covered
+live history and negative seeds, including the 299 and 300 ms dwell boundary.
+The checks used in-memory read marks. Durable storage is still pending.

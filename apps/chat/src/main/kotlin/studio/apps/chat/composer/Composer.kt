@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,12 +36,16 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import studio.apps.chat.rememberControlAction
 
 internal const val CHAT_TARGET_DP = 48
 private const val LINE = 22
@@ -109,7 +114,9 @@ internal fun composer(
             fieldText(field, style, Modifier.weight(NORMAL))
             if (state == ComposerState.Idle) inertIcons(style)
         }
-        sendButton(field, state is ComposerState.Ready, style, actions)
+        key(field.spoken, field.button, field.enabled) {
+            sendButton(field, state is ComposerState.Ready, style, actions)
+        }
     }
 }
 
@@ -158,8 +165,7 @@ private fun sendButton(
             .padding(start = TRAILING.dp)
             .size(CHAT_TARGET_DP.dp)
             .clip(CircleShape)
-            .clickable(enabled = field.enabled, role = Role.Button, onClick = actions.tap)
-            .semantics { contentDescription = field.button },
+            .then(sendTarget(field, actions.tap)),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(
@@ -178,6 +184,36 @@ private fun sendButton(
             drawLine(color, end - Offset(span, ZERO), end, width, StrokeCap.Round)
         }
     }
+}
+
+@Composable
+private fun sendTarget(
+    field: ComposerField,
+    tap: () -> Unit,
+): Modifier {
+    val active =
+        if (field.enabled) {
+            rememberControlAction {
+                tap()
+                true
+            }
+        } else {
+            null
+        }
+    val touch =
+        if (active ==
+            null
+        ) {
+            Modifier
+        } else {
+            Modifier.clickable(role = Role.Button) { if (!active()) return@clickable }
+        }
+    return Modifier
+        .semantics {
+            role = Role.Button
+            contentDescription = field.button
+            if (active == null) disabled() else onClick(action = active)
+        }.then(touch)
 }
 
 @Composable

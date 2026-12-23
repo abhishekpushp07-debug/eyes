@@ -54,10 +54,14 @@ public data class CardKey(
     val n: Int,
 )
 
+/** Bank indices in blank order. Only the aggregate score is disclosed. */
 public data class PageResult(
     val correct: Int,
     val total: Int,
-)
+    val values: PersistentList<Int> = persistentListOf(),
+) {
+    public val correctCount: Int get() = correct
+}
 
 public data class EngineFault(
     val code: ProblemCode,
@@ -70,18 +74,13 @@ public data class PinOffer(
     val until: Int? = null,
 )
 
-public data class Pending(
-    val interaction: Int? = null,
-    val page: Int? = null,
-    val optional: PersistentSet<Int> = persistentSetOf(),
-    val offers: PersistentMap<PinId, PinOffer> = persistentMapOf(),
-    val used: PersistentMap<Int, PersistentSet<Int>> = persistentMapOf(),
-)
-
-public data class PinUse(
+@ConsistentCopyVisibility
+public data class PinUse internal constructor(
     val interaction: Int,
-    val result: ChoiceResult,
-)
+    @get:JvmSynthetic internal val result: ChoiceResult,
+) {
+    override fun toString(): String = "PinUse(interaction=$interaction)"
+}
 
 public data class PlayerPin(
     val thread: ThreadId,
@@ -137,6 +136,7 @@ public data class Carry(
 public data class EpisodeResult(
     val carry: Carry,
     val stats: Stats,
+    val attempts: PersistentList<InteractionRecord> = persistentListOf(),
 ) {
     public val flags: PersistentSet<FlagId> get() = carry.flags
 }
@@ -149,6 +149,8 @@ public data class World internal constructor(
     val cast: Cast,
     val player: ContactId,
     val proof: ProofRules,
+    val lexicon: PersistentMap<String, String>,
+    val showActions: Boolean,
     val meterDefs: PersistentMap<MeterId, MeterDef>,
     val flags: PersistentSet<FlagId>,
     val meters: PersistentMap<MeterId, Int>,
@@ -158,6 +160,7 @@ public data class World internal constructor(
     val cards: PersistentSet<CardKey>,
     val counters: Stats,
     val rng: Rng,
+    internal val brushOffsets: PersistentMap<ContactId, Int> = persistentMapOf(),
     val cursor: Cursor = Cursor(),
     val context: Ctx = OpContext.InScene,
     val scene: PlaceId? = null,
@@ -176,7 +179,7 @@ public data class World internal constructor(
 
     public fun finish(): EpisodeResult {
         val remaining = if (proof.resetEachEpisode) persistentMapOf() else patience
-        return EpisodeResult(Carry(flags, inventory, meters, cards, totals(), remaining), stats)
+        return EpisodeResult(Carry(flags, inventory, meters, cards, totals(), remaining), stats, pending.records())
     }
 
     private fun totals(): Stats =
@@ -218,6 +221,8 @@ public data class World internal constructor(
                 cast = cast,
                 player = player,
                 proof = proof,
+                lexicon = title.lexicon.toPersistentMap(),
+                showActions = manifest.showActions,
                 meterDefs = definitions,
                 flags = carry.flags,
                 meters = meters.toPersistentMap(),

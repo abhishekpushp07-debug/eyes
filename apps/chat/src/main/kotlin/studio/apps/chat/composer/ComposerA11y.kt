@@ -16,24 +16,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import studio.apps.chat.rememberControlAction
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 
 private const val WINDOW_MS = 1_000L
 
+@Composable
 internal fun Modifier.replyAction(
     label: String,
     reply: () -> Unit,
-): Modifier =
-    semantics {
-        customActions =
-            listOf(
-                CustomAccessibilityAction(label) {
-                    reply()
-                    true
-                },
-            )
-    }
+): Modifier {
+    val active =
+        rememberControlAction {
+            reply()
+            true
+        }
+    return semantics { customActions = listOf(CustomAccessibilityAction(label, active)) }
+}
 
 internal fun Modifier.announcement(text: String): Modifier =
     semantics {
@@ -80,18 +80,24 @@ internal class IncomingAnnouncements(
 ) {
     private var closed = false
     private var first: Long? = null
-    private val batch = mutableListOf<String>()
+    private var lastObserved: Long? = null
+    private val batch = mutableListOf<() -> String?>()
 
     fun add(
         atMs: Long,
         focused: Boolean,
         sender: String,
         body: String,
+        revealed: () -> Boolean = { true },
     ) {
         advance(atMs, focused)
-        if (closed || !focused || !active()) return
+        if (closed || !focused || !active() || !revealed()) return
         if (first == null) first = atMs
-        batch.add(words.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to body))
+        lastObserved = atMs
+        // A rewind can hide a queued row even when the accessibility clock keeps advancing.
+        batch.add {
+            if (revealed()) words.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to body) else null
+        }
     }
 
     fun advance(
@@ -99,18 +105,20 @@ internal class IncomingAnnouncements(
         focused: Boolean,
     ) {
         val start = first ?: return
-        if (closed || !focused || !active()) {
+        if (closed || !focused || !active() || atMs < (lastObserved ?: start)) {
             discard()
             return
         }
+        lastObserved = atMs
         if (atMs - start < WINDOW_MS) return
-        val message = batch.joinToString("\n")
+        val message = batch.mapNotNull { it() }.joinToString("\n")
         discard()
-        announce(message)
+        if (message.isNotEmpty()) announce(message)
     }
 
     fun discard() {
         first = null
+        lastObserved = null
         batch.clear()
     }
 

@@ -8,11 +8,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.rememberControlAction
 
 private const val TINT = 0.2f
 private const val CLEAR = 0f
@@ -31,17 +36,29 @@ internal class ConversationSelection(
     fun activeKey(): Long? = selected.value
 }
 
+@Composable
 internal fun Modifier.selectMessage(
     key: Long,
     selection: Selection,
     longPressLabel: String,
 ): Modifier =
-    combinedClickable(
-        onLongClickLabel = longPressLabel,
-        onLongClick = { selection.longPress(key) },
-        hapticFeedbackEnabled = false,
-        onClick = { selection.clear() },
-    )
+    key(key, selection) {
+        val select =
+            rememberControlAction {
+                selection.longPress(key)
+                true
+            }
+        val clear = rememberControlAction { selection.clear() }
+        semantics {
+            onLongClick(label = longPressLabel, action = select)
+            onClick(action = clear)
+        }.combinedClickable(
+            onLongClickLabel = longPressLabel,
+            onLongClick = { if (!select()) return@combinedClickable },
+            hapticFeedbackEnabled = false,
+            onClick = { if (!clear()) return@combinedClickable },
+        )
+    }
 
 @Composable
 internal fun selectionActions(
@@ -51,18 +68,27 @@ internal fun selectionActions(
     label: (SelectionAction) -> String,
     perform: (Long, SelectionAction) -> Unit,
 ) {
-    val key = selection.activeKey() ?: return
+    val row = selection.activeKey() ?: return
     Row(Modifier.fillMaxWidth()) {
         for (action in selection.state.actions(toolWaiting)) {
-            BasicText(
-                label(action),
-                Modifier
-                    .weight(EVEN)
-                    .clickable(role = Role.Button) { perform(key, action) }
-                    .sizeIn(minWidth = TARGET.dp, minHeight = TARGET.dp)
-                    .padding(SPACE.dp),
-                style = style,
-            )
+            key(row, action) {
+                val active =
+                    rememberControlAction {
+                        if (selection.activeKey() != row) return@rememberControlAction false
+                        perform(row, action)
+                        true
+                    }
+                BasicText(
+                    label(action),
+                    Modifier
+                        .weight(EVEN)
+                        .semantics { onClick(action = active) }
+                        .clickable(role = Role.Button) { if (!active()) return@clickable }
+                        .sizeIn(minWidth = TARGET.dp, minHeight = TARGET.dp)
+                        .padding(SPACE.dp),
+                    style = style,
+                )
+            }
         }
     }
 }

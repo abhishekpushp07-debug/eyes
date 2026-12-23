@@ -19,6 +19,11 @@ import coil3.serviceLoaderEnabled
 import coil3.size.Precision
 import coil3.size.Scale
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import okio.BufferedSource
 import okio.buffer
 import okio.source
@@ -42,7 +47,9 @@ private class PackFactory(
             val source = opened.stream.source().buffer()
             var transferred = false
             try {
+                currentCoroutineContext().ensureActive()
                 validate(source)
+                currentCoroutineContext().ensureActive()
                 val result =
                     SourceFetchResult(
                         source = ImageSource(source, options.fileSystem),
@@ -80,6 +87,7 @@ internal class PackImages(
     private val app = context.applicationContext
     private var instance: ImageLoader? = null
     private var closed = false
+    private val active = mutableSetOf<Job>()
 
     val memory: MemoryCache? get() = synchronized(this) { instance?.memoryCache }
     val hasDiskCache: Boolean get() = synchronized(this) { instance?.diskCache != null }
@@ -90,7 +98,18 @@ internal class PackImages(
         heightPx: Int,
     ): ImageResult? {
         val request = request(uri, widthPx, heightPx) ?: return null
-        return loader()?.execute(request)
+        // Coil owns enqueued prefetches. Direct executions instead belong to the calling coroutine.
+        return coroutineScope {
+            val task = coroutineContext.job
+            val reader =
+                synchronized(this@PackImages) { loader()?.also { active.add(task) } }
+                    ?: return@coroutineScope null
+            try {
+                reader.execute(request)
+            } finally {
+                synchronized(this@PackImages) { active.remove(task) }
+            }
+        }
     }
 
     fun prefetch(
@@ -148,11 +167,17 @@ internal class PackImages(
     }
 
     override fun close() {
-        val owned =
-            synchronized(this) {
-                closed = true
-                instance.also { instance = null }
-            }
+        val owned: ImageLoader?
+        val pending: List<Job>
+        synchronized(this) {
+            if (closed) return
+            closed = true
+            owned = instance
+            instance = null
+            pending = active.toList()
+            active.clear()
+        }
+        pending.forEach { it.cancel() }
         owned?.shutdown()
     }
 

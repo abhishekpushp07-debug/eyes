@@ -1,11 +1,14 @@
 package studio.apps.chat
 
+import studio.apps.chat.media.ArtworkKey
+import studio.engine.vm.Emit
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 
 @Suppress("MagicNumber") // Exact fixture operations, episode numbers, page indices and dimensions.
@@ -48,9 +51,9 @@ class RevealedArtworkTest {
         val wrongKeys =
             setOf(
                 fixture.keys.last(),
-                key.copy(episode = key.episode.copy(episode = 2)),
-                key.copy(thread = elsewhere),
-                key.copy(seq = key.seq + 1),
+                ArtworkKey(key.episode.copy(episode = 2), key.thread, first.item),
+                ArtworkKey(key.episode, elsewhere, first.item),
+                fixture.keys[1],
             )
         assertNull(fixture.scope(wrongKeys).resolve(first, 0))
         assertNull(fixture.scope(snapshot = fixture.start).resolve(first, 0))
@@ -62,8 +65,15 @@ class RevealedArtworkTest {
     @Test
     fun anOldEmissionCannotAuthorizeAnIdenticalReplayOrAnotherEpisode() {
         val replay = fixture.run()
-        val fresh = replay.emits.filterIsInstance<studio.engine.vm.Emit.ItemAdded>().first()
-        val scope = fixture.scope(snapshot = replay.world)
+        val fresh = replay.emits.filterIsInstance<Emit.ItemAdded>().first()
+        assertEquals(first.item, fresh.item)
+        assertNotSame(first.item, fresh.item)
+        val stale = fixture.scope(snapshot = replay.world)
+        assertNull(stale.resolve(first, 0))
+        assertNull(stale.resolve(fresh, 0))
+        val renewed = ArtworkKey(replay.world.episode, fixture.thread, fresh.item)
+        assertNotEquals(key, renewed)
+        val scope = fixture.scope(setOf(renewed), replay.world)
         assertNull(scope.resolve(first, 0))
         assertEquals("wide", scope.resolve(fresh, 0)?.card?.assetId)
         val next = ArtworkEpisode(episode = 2)

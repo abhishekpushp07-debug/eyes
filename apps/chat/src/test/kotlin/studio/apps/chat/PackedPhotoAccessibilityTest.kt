@@ -82,6 +82,8 @@ class PackedPhotoAccessibilityTest {
             actions.value = normal
             view.layoutChat()
             assertFalse("Center detail" in view.mediaLabels())
+            assertFalse(select())
+            assertEquals(listOf("disk", "disk"), visits)
         }
     }
 }

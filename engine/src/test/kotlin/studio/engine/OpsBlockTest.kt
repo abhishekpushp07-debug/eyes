@@ -53,7 +53,7 @@ internal class OpsBlockTest {
         assertEquals(Block.Ended, done.block)
         assertEquals(Status.ENDED, done.world.status)
         assertEquals(done.world.flags, assertNotNull(done.world.result).flags)
-        assertEquals(PageResult(ONE, ONE), done.world.pages[FIRST])
+        assertEquals(PageResult(ONE, ONE, input.values), done.world.pages[FIRST])
         assertTrue(Emit.Closed(FIRST, CloseReason.EXPIRED) in done.emits)
         assertIs<Emit.Ended>(done.emits.last())
     }

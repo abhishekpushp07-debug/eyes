@@ -20,6 +20,8 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -43,14 +45,30 @@ internal class RevealedMediaTest {
     @Test
     fun aLaterVisibleRowDoesNotAuthorizeEarlierItemsOrAnotherEpisode() {
         val place = key(4)
-        val wrongEpisode = place.copy(episode = world.episode.copy(episode = 99))
-        val wrongTitle = place.copy(episode = world.episode.copy(title = TitleId("another")))
-        val wrongThread = place.copy(thread = ThreadId("elsewhere"))
-        val gap = key(0).copy(seq = key(0).seq + 1)
+        val wrongEpisode = MediaItemKey(world.episode.copy(episode = 99), thread, items[4])
+        val wrongTitle = MediaItemKey(world.episode.copy(title = TitleId("another")), thread, items[4])
+        val wrongThread = MediaItemKey(world.episode, ThreadId("elsewhere"), items[4])
+        val gap = MediaItemKey(world.episode, thread, world.timelines.getValue(OpContext.InScene).last())
         assertTrue(gap.seq < key(1).seq)
         val visible = setOf(wrongEpisode, wrongTitle, wrongThread, gap, key(5))
         for (target in listOf(place, wrongEpisode, wrongTitle, wrongThread, gap)) {
             assertNull(query.revealedItem(world, target, visible) { error("Out-of-scope metadata") })
+        }
+    }
+
+    @Test
+    fun rewindingCannotRevealANewBubbleOrPillWithMatchingFields() {
+        val replay = deliver()
+        val replayed = replay.threads.getValue(thread).items
+        for (index in listOf(2, 4)) {
+            assertEquals(items[index], replayed[index])
+            val old = key(index)
+            val fresh = MediaItemKey(replay.episode, thread, replayed[index])
+            assertNotEquals(old, fresh)
+            for (request in listOf(old, fresh)) {
+                assertNull(query.revealedItem(replay, request, setOf(old)) { error("Stale lookup") })
+            }
+            assertNotNull(query.revealedItem(replay, fresh, setOf(fresh)))
         }
     }
 
@@ -104,7 +122,7 @@ internal class RevealedMediaTest {
         for ((id, state) in step.world.threads) {
             for (item in state.items) {
                 if (item !is Item.Bubble || item.body is Body.Text) continue
-                val key = MediaItemKey(step.world.episode, id, item.seq)
+                val key = MediaItemKey(step.world.episode, id, item)
                 assertTrue(query.revealedItem(step.world, key, emptySet()) { error("Hidden metadata") } == null)
                 val preview = query.revealedItem(step.world, key, setOf(key))
                 assertTrue(preview != null && preview.glyph.isNotBlank())
@@ -114,7 +132,7 @@ internal class RevealedMediaTest {
         assertTrue(count > 0, "No reference media deliveries")
     }
 
-    private fun key(index: Int) = MediaItemKey(world.episode, thread, items[index].seq)
+    private fun key(index: Int) = MediaItemKey(world.episode, thread, items[index])
 
     private fun deliver(): World {
         val enter = Op.Enter(OpContext.InThread(thread))

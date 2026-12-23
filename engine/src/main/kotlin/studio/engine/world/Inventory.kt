@@ -4,7 +4,7 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ChoiceResult
 
-public fun Inventory.grant(
+internal fun Inventory.grant(
     pin: PinId,
     seq: Int,
     source: String? = null,
@@ -13,7 +13,7 @@ public fun Inventory.grant(
     return Inventory(pins.putting(pin, PinState(seq, source)), playerPins)
 }
 
-public fun Inventory.use(
+internal fun Inventory.use(
     pin: PinId,
     interaction: Int,
     result: ChoiceResult,
@@ -25,20 +25,23 @@ public fun Inventory.use(
 
 /** Only player bookmarks have a removal operation. A request for a story id is a no-op. */
 @Suppress("UNUSED_PARAMETER")
-public fun Inventory.remove(pin: PinId): Inventory = this
+internal fun Inventory.remove(pin: PinId): Inventory = this
 
-public fun Inventory.save(
+internal fun Inventory.save(
     thread: ThreadId,
     seq: Int,
 ): Inventory {
     val pin = PlayerPin(thread, seq)
-    return if (pin in playerPins) this else Inventory(pins, playerPins.adding(pin))
+    if (pin in playerPins || playerPins.size >= PLAYER_PIN_LIMIT) return this
+    return Inventory(pins, playerPins.adding(pin))
 }
 
-public fun Inventory.drop(
+internal fun Inventory.drop(
     thread: ThreadId,
     seq: Int,
 ): Inventory {
     val pin = PlayerPin(thread, seq)
     return if (pin !in playerPins) this else Inventory(pins, playerPins.removing(pin))
 }
+
+internal const val PLAYER_PIN_LIMIT = 60

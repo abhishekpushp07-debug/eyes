@@ -1,0 +1,63 @@
+package studio.apps.chat.composer
+
+import studio.engine.query.InteractionView
+import studio.engine.vm.Input
+import studio.kernel.ThreadId
+import studio.script.model.ir.Presentation
+
+/** Scope the open view to the director's routed thread and its completed reveal prefix. */
+internal class InteractionScope(
+    val routedThread: ThreadId?,
+    val priorRevealed: Boolean,
+    val revealedThrough: Int,
+)
+
+internal class ProjectedBottom(
+    private val base: BottomRequest,
+    val tray: OptionTray? = null,
+) {
+    val request: BottomRequest
+        get() = if (tray?.open == false) base.copy(interaction = null) else base
+}
+
+/**
+ * Project once per open interaction. Playback completion supplies a fresh view on retry.
+ * The session verifies the version, resolves only the selected spoken line and returns
+ * a confirmation only when it accepts the single Choose input.
+ */
+internal fun BottomRequest.projectInteraction(
+    scope: InteractionScope,
+    current: () -> InteractionView?,
+    confirm: (Input.Choose) -> ConfirmedReply?,
+): ProjectedBottom {
+    val idle = ProjectedBottom(copy(interaction = null))
+    if (selected || !scope.priorRevealed) return idle
+    val view = current() ?: return idle
+    val pending = view.route(scope)?.takeIf { it.thread == thread } ?: return idle
+    val request = copy(interaction = pending)
+    if (pending.kind != PendingKind.REPLY) return ProjectedBottom(request)
+    val options = view.options
+    if (options.isEmpty()) return idle
+    val labels = options.map { ReplyOption(it.label, spokenLine = null, enabled = !it.tried) }
+    val tray =
+        OptionTray.projected(thread, labels) { position ->
+            if (current() != view) return@projected null
+            confirm(Input.Choose(view.index, options[position].index))
+        }
+    return ProjectedBottom(request, tray)
+}
+
+private fun InteractionView.route(scope: InteractionScope): PendingArea? {
+    val kind =
+        when (present) {
+            Presentation.REPLY -> PendingKind.REPLY
+            Presentation.PROOF -> PendingKind.PROOF
+            Presentation.TOOL -> PendingKind.TOOL
+            Presentation.CARD -> PendingKind.CARD
+            Presentation.DIALOG, Presentation.ACTION -> return null
+        }
+    val proof = anchor?.takeIf { kind == PendingKind.PROOF }
+    if (proof != null && proof.seq > scope.revealedThrough) return null
+    val owner = proof?.thread ?: scope.routedThread ?: return null
+    return PendingArea(owner, kind, revealed = true)
+}

@@ -19,6 +19,7 @@ import studio.ui.phone.shell.SystemPrompt
 import studio.ui.phone.shell.systemPrompt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -41,10 +42,14 @@ internal class SystemPromptsShotsTest {
                     labels.size,
                     { state.overlay },
                     { state = PhoneReducer.reduce(state, it) },
-                    { choice = it },
+                    {
+                        choice = it
+                        true
+                    },
                 )
             surface.present()
-            assertEquals(Overlay("question", required = true, coversContext = true), state.modal)
+            assertEquals(Overlay("question", required = true, coversContext = true), state.modal?.copy(owner = null))
+            assertNotNull(state.modal?.owner)
             withShell({ systemPrompt(prompt, style, {}, surface::choose) }) { view ->
                 val actions = view.shellNodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
                 assertEquals(labels.size, actions.size)

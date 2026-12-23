@@ -73,7 +73,7 @@ internal class ExoClipTransport(
 
                 override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
                     if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) {
-                        player.pause()
+                        // Only the owning load may pause the shared player after a focus change.
                         onPhase(ClipPhase.PAUSED)
                     }
                 }

@@ -1,5 +1,7 @@
 package studio.engine.vm
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.world.Item
 import studio.engine.world.OutcomeFrame
 import studio.engine.world.Status
@@ -15,8 +17,8 @@ public object Invariants {
     public fun check(
         pack: EpisodePack,
         world: World,
-    ): List<String> =
-        buildList {
+    ): PersistentList<String> =
+        buildList<String> {
             if (world.cursor.pc !in pack.ops.indices) add("pc")
             if (world.cursor.frame?.let { !validFrame(pack, world, it) } == true) add("frame")
             if (!validSequence(world)) add("sequence")
@@ -28,7 +30,7 @@ public object Invariants {
             }
             if (world.patience.values.any { it < NONE }) add("patience")
             if (world.status == Status.ENDED && world.result == null) add("ending-result")
-        }
+        }.toPersistentList()
 
     private fun validFrame(
         pack: EpisodePack,
@@ -41,7 +43,7 @@ public object Invariants {
         val pending = world.pending
         val preceding = pack.ops.getOrNull(world.cursor.pc.dec()) as? Op.Ask
         return pending.interaction == frame.interaction || frame.interaction in pending.optional ||
-            preceding?.interaction == frame.interaction || frame.option in pending.used[frame.interaction].orEmpty()
+            preceding?.interaction == frame.interaction || frame.option in pending.attempt(frame.interaction).tried
     }
 
     private fun validSequence(world: World): Boolean {
@@ -90,9 +92,9 @@ public object Invariants {
         return pending.interaction?.let { it in pack.interactions.indices } != false &&
             pending.page?.let { it in pack.pages.indices } != false &&
             pending.optional.all { it in pack.interactions.indices } &&
-            pending.used.all { (interaction, used) ->
+            pending.attempts.all { (interaction, record) ->
                 val choice = pack.interactions.getOrNull(interaction)
-                choice != null && used.all { it in choice.options.indices }
+                choice != null && record.tried.all { it in choice.options.indices }
             }
     }
 

@@ -121,6 +121,7 @@ public object LexKeys {
     public const val PROOF_BRUSHOFF_DEFAULT: String = "proof.brushoff.default"
     public const val PROOF_EXHAUSTED_DEFAULT: String = "proof.exhausted.default"
     public const val TOOL_MISS_DEFAULT: String = "tool.miss.default"
+    public const val HINT_DEFAULT: String = "hint.default"
     public const val LEDGER_COMMIT: String = "ledger.commit"
 }
 
@@ -254,6 +255,7 @@ public object Lexicons {
             LexKeys.PROOF_BRUSHOFF_DEFAULT to "I can’t help with that.",
             LexKeys.PROOF_EXHAUSTED_DEFAULT to "No more replies.",
             LexKeys.TOOL_MISS_DEFAULT to "No matches found.",
+            LexKeys.HINT_DEFAULT to "Read the last messages again.",
             LexKeys.LEDGER_COMMIT to "Commit",
         )
 

@@ -1,13 +1,13 @@
 package studio.apps.chat.media
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -41,8 +41,10 @@ internal fun regionChoices(
             MediaTokens.title,
         )
         for (choice in items) {
-            val action = Modifier.fillMaxWidth().clickable { onRegionTap(choice.id) }.padding(MediaTokens.inset)
-            mediaText(choice.label, action)
+            key(choice, onRegionTap) {
+                val action = Modifier.fillMaxWidth().mediaAction { onRegionTap(choice.id) }.padding(MediaTokens.inset)
+                mediaText(choice.label, action)
+            }
         }
     }
 }

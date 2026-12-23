@@ -48,3 +48,24 @@ prefixes agreed with the independent replayer on the world, hash and blocking
 state. The target line fell inside a step. No extra inputs were manufactured.
 The private evidence contains ten sampled engine observations. The production
 UI still has to supply its own observations and the requested route.
+
+## P08 integration
+
+The P08.21 view supplies options and tried flags. The chosen words are
+resolved separately, only on an enabled pick. Silent or rejected choices
+never create a speech flight. Proof locations respect both thread and reveal
+boundaries. Held control and rewind checks cover retired taps, disabled
+accessibility actions and speech that became hidden while queued.
+
+With the supplied private inputs, seven Episode 1 engine assertions failed
+on both the combined checkout and an unmodified P08.25 checkout. All seven
+failure names, exception types and messages matched. This affects two action
+checks, two tool checks, two player pin checks and an interaction view check.
+The approved private binding is missing. No test or visibility check was
+removed. The earlier phase gate numbers above refer to the phase checkpoint.
+
+A separate component walk matched all 35 P08.25 prefix hashes. Eighteen
+semantic actions produced eighteen expected player deliveries, with thirteen
+sends and five replies. The remaining seventeen inputs used the engine
+policy. They covered cards, tools, proofs, a fill and forwarded messages.
+The full phone route and the 40-input criterion are still open.

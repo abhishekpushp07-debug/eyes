@@ -16,11 +16,23 @@ internal class InputGuard(
     private val currentVersion: () -> Long,
 ) {
     private var generation = INITIAL
+    private var observedVersion: Long? = null
     private var claimedVersion: Long? = null
     private var pressedAtMs = INITIAL
 
+    /** A rewind can revisit a previously observed version number. Never reuse its old controls. */
+    private fun observe(): Long {
+        val version = currentVersion()
+        if (version != observedVersion) {
+            observedVersion = version
+            generation++
+            claimedVersion = null
+        }
+        return version
+    }
+
     @Synchronized
-    fun drawn(): InputToken = InputToken(currentVersion(), generation)
+    fun drawn(): InputToken = InputToken(observe(), generation)
 
     @Synchronized
     fun invalidateControls() {
@@ -32,7 +44,7 @@ internal class InputGuard(
         token: InputToken,
         nowMs: Long,
     ): Boolean {
-        if (token.version != currentVersion() || token.generation != generation) return false
+        if (token.version != observe() || token.generation != generation) return false
         return claimedVersion != token.version || nowMs - pressedAtMs >= LOCK_MS
     }
 
@@ -41,14 +53,30 @@ internal class InputGuard(
         token: InputToken,
         nowMs: Long,
         post: (Long) -> Unit,
+    ): Boolean =
+        pressIfAccepted(token, nowMs) {
+            post(it)
+            true
+        }
+
+    /** A late rejection must not consume the next valid press, or clear a newer claim. */
+    fun pressIfAccepted(
+        token: InputToken,
+        nowMs: Long,
+        accept: (Long) -> Boolean,
     ): Boolean {
         synchronized(this) {
             if (!enabled(token, nowMs)) return false
             claimedVersion = token.version
             pressedAtMs = nowMs
         }
-        post(token.version)
-        return true
+        val accepted = accept(token.version)
+        if (!accepted) {
+            synchronized(this) {
+                if (generation == token.generation && pressedAtMs == nowMs) claimedVersion = null
+            }
+        }
+        return accepted
     }
 }
 
@@ -86,7 +114,7 @@ internal class GuardedControls(
         nowMs: Long,
     ): Boolean {
         if (!tray.open || tray.options.getOrNull(index)?.enabled != true) return false
-        return guard.press(token, nowMs) { tray.pick(index, nowMs) }
+        return guard.pressIfAccepted(token, nowMs) { tray.pick(index, nowMs) }
     }
 
     fun message(
@@ -97,6 +125,6 @@ internal class GuardedControls(
     ): Boolean {
         if (!guard.enabled(token, nowMs) || !menu.canChoose(key, action)) return false
         if (action == SelectionAction.INFO) return menu.choose(key, action)
-        return guard.press(token, nowMs) { menu.choose(key, action) }
+        return guard.pressIfAccepted(token, nowMs) { menu.choose(key, action) }
     }
 }

@@ -51,7 +51,7 @@ internal class ArtworkEpisode(
     private val cast = Cast(listOf(player, sender), listOf(chat))
     private val manifest = TitleManifest(title, "Demo", 1, EngineApi.CURRENT, seasons = emptyList())
     private val entry = CatalogEntry(title, "Demo", 1, "", null, emptyList(), EngineApi.CURRENT)
-    private val titlePack = TitlePack(manifest, cast, emptyMap(), entry, emptyMap(), emptyMap(), false)
+    val titlePack = TitlePack(manifest, cast, emptyMap(), entry, emptyMap(), emptyMap(), false)
     private val at = StoryInstant(date, StoryClock(750))
     private val photo = Op.Say(sender.id, Body.Media("photo"), at)
     private val album = Op.Say(sender.id, Body.Media("photo", count = 2), at)
@@ -80,7 +80,7 @@ internal class ArtworkEpisode(
     val start = World.start(titlePack, pack)
     val step = run()
     val events = step.emits.filterIsInstance<Emit.ItemAdded>().filter { it.mediaOrigin != null }
-    val keys = events.map { ArtworkKey(step.world.episode, thread, it.item.seq) }
+    val keys = events.map { ArtworkKey(step.world.episode, thread, it.item) }
 
     fun run(): Step = Vm.run(pack, start).also { check(it.block == Block.Ended) }
 

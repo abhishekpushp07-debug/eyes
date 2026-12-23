@@ -37,3 +37,12 @@ keeps route, selector and intent types separate until the session contract lands
 No binary API baselines changed in this phase.
 
 See [the exit blocker](../blockers/P14.25.md) before assessing phase completion.
+
+## P08 integration
+
+Two requests may display the same key when the player retries. The pending
+overlay now belongs to one presentation. A delayed tap or the previous
+completion cannot remove the replacement. Four surface tests, two typed
+mapping checks and the dialog index check passed. Tool, proof, choice and
+dismissal inputs reach the acceptance callback. A real session still has
+to verify the view version and acknowledge the input.

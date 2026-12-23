@@ -17,12 +17,27 @@ internal data class ThreadReadState(
     val through: Long = Long.MIN_VALUE,
 )
 
+// Revealed rows normally arrive ordered. Only overlapping, out-of-order replay needs a set.
+private fun ThreadReadState.unreadCount(): Int {
+    var last = Long.MIN_VALUE
+    var count = ZERO
+    for (seq in revealed) {
+        if (!seq.unreadAfter(through) || seq == last) continue
+        if (seq < last) return revealed.filterTo(hashSetOf()) { it.unreadAfter(through) }.size
+        last = seq
+        count++
+    }
+    return count
+}
+
 internal object Badges {
+    /** Each state is a full snapshot. A later one replaces the earlier mark, rows and owning app. */
     fun counts(threads: Collection<ThreadReadState>): BadgeCounts {
         val apps = mutableMapOf<AppId, Int>()
         val perThread = mutableMapOf<ThreadId, Int>()
-        for (state in threads) {
-            val unread = state.revealed.count { it.unreadAfter(state.through) }
+        val current = threads.associateBy { it.thread }
+        for (state in current.values) {
+            val unread = state.unreadCount()
             perThread[state.thread] = unread
             apps[state.app] = apps.getOrDefault(state.app, ZERO) + unread
         }

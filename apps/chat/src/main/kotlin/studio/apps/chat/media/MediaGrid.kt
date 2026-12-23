@@ -12,36 +12,41 @@ internal enum class GridKind(
     DOCUMENT(MediaTab.DOCUMENTS),
 }
 
+/** The key belongs to the exact revealed VM item, including for loaded media in a release title. */
 internal data class GridItem(
-    val thread: String,
-    val sequence: Long,
+    val key: ArtworkKey,
     val assetId: String,
     val kind: GridKind,
     val label: String,
-)
+) {
+    val sequence: Long get() = key.seq.toLong()
+}
 
 internal class MediaGrid(
     thread: String,
     items: Sequence<GridItem>,
-    private val isRevealed: (Long) -> Boolean,
+    private val isRevealed: (ArtworkKey) -> Boolean,
 ) {
     /** Stable sorting leaves pages of the same message in their authored order. */
     private val byTab =
         items
-            .filter { it.thread == thread && isRevealed(it.sequence) }
+            .filter { it.key.thread.value == thread && isRevealed(it.key) }
             .sortedByDescending { it.sequence }
             .groupBy { it.kind.tab }
 
-    fun entries(tab: MediaTab): List<GridItem> = byTab[tab].orEmpty().filter { isRevealed(it.sequence) }
+    fun entries(tab: MediaTab): List<GridItem> = byTab[tab].orEmpty().filter { isRevealed(it.key) }
 
     fun open(
         item: GridItem,
         display: (GridItem) -> Unit,
-    ) {
-        if (visible(item)) display(item)
+    ): Boolean {
+        if (!visible(item)) return false
+        display(item)
+        return true
     }
 
-    private fun visible(item: GridItem): Boolean = isRevealed(item.sequence) && item in byTab[item.kind.tab].orEmpty()
+    private fun visible(item: GridItem): Boolean =
+        isRevealed(item.key) && byTab[item.kind.tab].orEmpty().any { it === item }
 
     fun showInChat(
         item: GridItem,

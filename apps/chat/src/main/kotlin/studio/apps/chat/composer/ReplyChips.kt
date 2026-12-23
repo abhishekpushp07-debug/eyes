@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.CollectionInfo
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.rememberControlAction
 
 private const val FIRST_COLUMN = 0
 private const val SINGLE = 1
@@ -59,7 +61,7 @@ internal fun replyChips(
             verticalArrangement = Arrangement.spacedBy(SPACE.dp),
         ) {
             options.forEachIndexed { index, option ->
-                replyChip(index, option, style, disabledLabel, pick)
+                key(index, option) { replyChip(index, option, style, disabledLabel, pick) }
             }
         }
     }
@@ -74,26 +76,36 @@ private fun replyChip(
     pick: (Int) -> Unit,
 ) {
     val spoken = if (option.enabled) option.label else listOf(option.label, disabledLabel).joinToString()
+    val active =
+        if (option.enabled) {
+            rememberControlAction {
+                pick(index)
+                true
+            }
+        } else {
+            null
+        }
+    val touch =
+        if (active ==
+            null
+        ) {
+            Modifier
+        } else {
+            Modifier.clickable(role = Role.Button) { if (!active()) return@clickable }
+        }
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = CHAT_TARGET_DP.dp)
             .alpha(if (option.enabled) FULL else MUTED)
             .background(style.input, RoundedCornerShape(RADIUS.dp))
-            .clickable(enabled = option.enabled, role = Role.Button) { pick(index) }
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = spoken
                 collectionItemInfo = CollectionItemInfo(index, SINGLE, FIRST_COLUMN, SINGLE)
-                if (option.enabled) {
-                    onClick {
-                        pick(index)
-                        true
-                    }
-                } else {
-                    disabled()
-                }
-            }.padding(INSET.dp),
+                if (active == null) disabled() else onClick(action = active)
+            }.then(touch)
+            .padding(INSET.dp),
     ) {
         BasicText(option.label, style = style.text)
     }

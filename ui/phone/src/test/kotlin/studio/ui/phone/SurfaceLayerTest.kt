@@ -51,4 +51,49 @@ internal class SurfaceLayerTest {
         assertEquals(listOf<SurfaceResult<String>>(SurfaceResult.Choose(1)), output)
         assertNull(state.overlay)
     }
+
+    @Test
+    fun replacingAnInteractionWithTheSameKeyRetiresItsOldCallbacks() {
+        val first = surface()
+        val current = surface()
+        first.present()
+        current.present()
+        first.pin(true)
+        assertTrue(state.modal != null)
+        first.choose(1)
+        first.dismiss()
+        assertTrue(output.isEmpty())
+        current.choose(0)
+        assertEquals(listOf<SurfaceResult<String>>(SurfaceResult.Choose(0)), output)
+    }
+
+    @Test
+    fun immediateRetryDoesNotInheritThePreviousCompletion() {
+        val retry = surface()
+        val first = surface { retry.present() }
+        first.present()
+        first.submit("attempt")
+        assertEquals("tool", state.modal?.key)
+        retry.pin(true)
+        retry.pin(false)
+        retry.submit("retry")
+        assertEquals(
+            listOf<SurfaceResult<String>>(SurfaceResult.Submit("attempt"), SurfaceResult.Submit("retry")),
+            output,
+        )
+        assertNull(state.overlay)
+    }
+
+    private fun surface(onAnswer: () -> Unit = {}) =
+        SurfaceLayer<String, String>(
+            SurfaceRequest("tool", "find", SurfaceStyle.Full, required = false, canPin = true),
+            options = 2,
+            active = { state.overlay },
+            dispatch = { state = PhoneReducer.reduce(state, it) },
+            respond = {
+                output.add(it)
+                onAnswer()
+                true
+            },
+        )
 }

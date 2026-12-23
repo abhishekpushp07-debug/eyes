@@ -11,11 +11,23 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 
-internal data class ArtworkKey(
+/** A reveal belongs to the emitted instance. Replays can reuse all of its fields, including seq. */
+internal class ArtworkKey(
     val episode: EpisodeKey,
     val thread: ThreadId,
-    val seq: Int,
-)
+    private val item: Item,
+) {
+    val seq: Int get() = item.seq
+
+    override fun equals(other: Any?): Boolean =
+        other is ArtworkKey && episode == other.episode && thread == other.thread && item === other.item
+
+    override fun hashCode(): Int = (episode.hashCode() * PRIME + thread.hashCode()) * PRIME + item.seq
+
+    private companion object {
+        const val PRIME = 31
+    }
+}
 
 /**
  * Use the verified pack instance passed to the VM and the director's exact reveal set for this snapshot.
@@ -44,7 +56,7 @@ internal class RevealedArtwork(
 
     private fun current(event: Emit.ItemAdded): Item.Bubble? {
         val thread = (event.context as? OpContext.InThread)?.id ?: return null
-        val key = ArtworkKey(world.episode, thread, event.item.seq)
+        val key = ArtworkKey(world.episode, thread, event.item)
         if (key !in revealed) return null
         val items = world.threads[thread]?.items ?: return null
         val index = items.binarySearchBy(key.seq) { it.seq }

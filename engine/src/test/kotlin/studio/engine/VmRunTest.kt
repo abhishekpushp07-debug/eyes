@@ -26,7 +26,7 @@ internal class VmRunTest {
             step = assertNotNull(CheckedVm.apply(pack, step.world, Input.Choose(index, option)).getOrNull())
         }
         assertEquals(Block.NeedsSend, step.block)
-        assertEquals(ITEMS, step.world.seq)
+        assertEquals(ITEMS + ACTIONS, step.world.seq)
         assertEquals(FIRST_SEND, step.world.cursor.pc)
         assertTrue(FIRST_SEND !in step.visited)
         val again = CheckedVm.run(pack, step.world)
@@ -48,6 +48,7 @@ internal class VmRunTest {
     private companion object {
         // Both archive bubbles are already visible and consume no live operation or sequence.
         const val ITEMS = 44
+        const val ACTIONS = 5
         const val CHOICES = 6
         const val FIRST_SEND = 46
     }

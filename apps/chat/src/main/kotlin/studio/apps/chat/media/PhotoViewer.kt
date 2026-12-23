@@ -3,7 +3,6 @@ package studio.apps.chat.media
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -56,17 +56,17 @@ internal fun photoViewer(
     actions: ViewerActions,
     showInfo: Boolean = false,
     image: @Composable () -> Unit,
-) {
-    val opening = remember(state) { Animatable(if (details.origin == null) OPEN else CLOSED) }
-    val closing = remember(state) { mutableStateOf(false) }
-    val info = remember(state) { mutableStateOf(showInfo) }
-    val dismiss = remember(state) { { closing.value = true } }
+) = key(state) {
+    val opening = remember { Animatable(if (details.origin == null) OPEN else CLOSED) }
+    val closing = remember { mutableStateOf(false) }
+    val info = remember { mutableStateOf(showInfo) }
+    val dismiss = remember { { closing.value = true } }
     val density = LocalDensity.current.density
     val comparison =
-        remember(state, actions, details.picture, density) {
+        remember(actions, details.picture, density) {
             ViewerComparison(state, details.picture, actions, density)
         }
-    LaunchedEffect(state, closing.value) {
+    LaunchedEffect(closing.value) {
         val destination = if (closing.value) CLOSED else OPEN
         opening.animateTo(destination, tween(TRANSITION_MS))
         if (destination == CLOSED) actions.close()
@@ -177,7 +177,7 @@ private fun viewerAction(
     label: String,
     action: () -> Unit,
 ) {
-    mediaText(label, Modifier.clickable(onClick = action).padding(MediaTokens.inset), MediaTokens.detail, Color.White)
+    mediaText(label, Modifier.mediaAction(action = action).padding(MediaTokens.inset), MediaTokens.detail, Color.White)
 }
 
 /** Read overlay visibility in this restartable scope, never in the lazy conversation or its row. */

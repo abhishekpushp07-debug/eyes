@@ -1,5 +1,9 @@
 package studio.media
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import studio.media.audio.ClipPhase
 import studio.media.audio.ClipPlayer
 import studio.media.audio.ClipSpeed
@@ -21,6 +25,55 @@ class ClipPlayerTest {
             creations++
             transport
         }
+
+    @Test
+    fun closingWhileLoadingIsPublishedCannotStartTheReleasedTransport() {
+        runBlocking {
+            val closed =
+                launch(Dispatchers.Unconfined) {
+                    player.state.first { it.phase == ClipPhase.LOADING }
+                    player.close()
+                }
+            player.play(first)
+            closed.join()
+        }
+        assertEquals(1, transport.closes)
+        assertEquals(0, transport.loads)
+        assertEquals(ClipPhase.IDLE, player.state.value.phase)
+    }
+
+    @Test
+    fun backgroundDuringPublicationDefersTheInitialLoadUntilAnExplicitPlay() {
+        runBlocking {
+            val paused =
+                launch(Dispatchers.Unconfined) {
+                    player.state.first { it.phase == ClipPhase.LOADING }
+                    player.onBackground()
+                }
+            player.play(first)
+            paused.join()
+        }
+        assertEquals(ClipPhase.PAUSED, player.state.value.phase)
+        assertEquals(0, transport.loads)
+        player.play(first)
+        assertEquals(1, transport.loads)
+        assertEquals(0, transport.resumes)
+    }
+
+    @Test
+    fun replayOfTheSameAssetDiscardsDelayedCallbacksFromTheOldLoad() {
+        player.play(first)
+        val ended = transport.event
+        ended(ClipPhase.ENDED)
+        player.play(first)
+        transport.event(ClipPhase.PLAYING)
+        for (late in listOf(ClipPhase.PAUSED, ClipPhase.ENDED, ClipPhase.ERROR)) ended(late)
+        assertEquals(0, transport.pauses)
+        assertEquals(ClipPhase.PLAYING, player.state.value.phase)
+        transport.event(ClipPhase.PAUSED)
+        assertEquals(1, transport.pauses)
+        assertEquals(ClipPhase.PAUSED, player.state.value.phase)
+    }
 
     @Test
     fun createsOnceAndRejectsLateEventsFromAReplacedClip() {

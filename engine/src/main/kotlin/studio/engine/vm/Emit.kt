@@ -11,7 +11,7 @@ import studio.kernel.MeterId
 import studio.kernel.PinId
 import studio.script.model.ir.GrantMode
 
-public enum class CloseReason { CHOSEN, DISMISSED, EXPIRED }
+public enum class CloseReason { CHOSEN, EXPIRED, EXHAUSTED, TIMED_OUT }
 
 /** A main-stream media slot in a specific compiled episode. Never a timeline sequence. */
 public data class MediaOrigin(
@@ -22,6 +22,11 @@ public data class MediaOrigin(
 
 /** Story facts, in the order observed by the director. No presentation time is recorded here. */
 public sealed interface Emit {
+    public data class HintRevealed(
+        val interaction: Int,
+        val text: String,
+    ) : Emit
+
     @OptIn(ExperimentalVersionOverloading::class)
     public data class ItemAdded(
         val context: Ctx,
@@ -51,6 +56,11 @@ public sealed interface Emit {
         val meter: MeterId,
         val from: Int,
         val to: Int,
+    ) : Emit
+
+    public data class ToolMiss(
+        val interaction: Int,
+        val offerOptions: Boolean = false,
     ) : Emit
 
     public data class Opened(

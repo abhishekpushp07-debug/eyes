@@ -79,7 +79,7 @@ internal object FirstRight : (EngineFixture, Step) -> Input? {
         val pack = fixture.second
         if (interaction == null) return firstRightInput(pack, step.block)
         val options = pack.interactions[interaction].options
-        val available = options.indices.filterNot { it in pending.used[interaction].orEmpty() }
+        val available = options.indices.filterNot { it in pending.attempt(interaction).tried }
         val option =
             available.firstOrNull { options[it].result == ChoiceResult.RIGHT }
                 ?: available.firstOrNull { options[it].result == ChoiceResult.PARTIAL }

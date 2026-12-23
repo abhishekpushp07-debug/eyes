@@ -44,3 +44,19 @@ It supplies no production reveal point or choice bindings. P16.10 remains open.
 Two further engine checks rebuild membership from the revealed prefix.
 An unrevealed removal cannot leak into a rewind. Before the first story clock,
 membership changes are visible without fabricating dates.
+
+## P08 integration
+
+A shared anchor search keeps sender policy distinct between UI search and
+proof responses. Four seed and proof checks passed. Three additional tests
+verified hidden, absent and visible info targets through typed input, nested
+selections, legacy numeric journals and ordinary phone actions. The VM
+provides an upper bound. A screen still needs its displayed reveal boundary.
+The real page still lacks a reviewed cast mapping and reveal point.
+
+The message link helper now checks the captured episode and requires an
+exact visible row for a held bookmark. Two route checks passed. A private
+two-episode probe found that an unqualified positive sequence in the
+inventory can still match a different message after carry. The saved history
+owner must retain the originating episode. Negative archive rows remain
+stable for the loaded title.

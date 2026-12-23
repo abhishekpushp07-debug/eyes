@@ -1,9 +1,11 @@
 package studio.script.compiler
 
 import studio.kernel.ProblemCode
+import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.InteractionBinding
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -35,6 +37,37 @@ internal class InteractionBindingTest {
         }
         assertEquals(ProblemCode.BIND_OPTION_NOT_FOUND, bind("Scroll", "Absent").problemsOrEmpty().single().code)
     }
+
+    @Test
+    fun onlyPositiveMissLimitsAreAllowed() {
+        assertEquals("3", block("choice", "missLimit=3")["missLimit"])
+        for (bad in listOf("0", "-1", "0.5")) {
+            assertTrue(readBinding("[[choice]]\nmissLimit=$bad").getOrNull() == null)
+        }
+    }
+
+    @Test
+    fun timeoutMustIdentifyOneOptionOfATimedChoice() {
+        val start = "at=\"Scroll\"\n"
+        val option = "[[choice.option]]\nat=\"Leave the dead\"\nonTimeout=true\n"
+        val timed = start + "deadline=10\n" + option
+
+        fun read(raw: String) = InteractionBinding.read(firstAnchors, block("choice", raw))
+        val def = assertNotNull(read(timed).getOrNull())
+        assertEquals(def.item.options.lastIndex, def.onTimeout)
+        assertEquals(ProblemCode.BIND_INVALID, read(start + option).problemsOrEmpty().single().code)
+        val repeated = timed + option.replace("Leave the dead", "Open")
+        assertEquals(ProblemCode.BIND_INVALID, read(repeated).problemsOrEmpty().single().code)
+    }
+
+    private fun readBinding(text: String) =
+        Files.createTempFile("choice", ".toml").let { path ->
+            try {
+                BindingFile.read(Files.writeString(path, text))
+            } finally {
+                Files.deleteIfExists(path)
+            }
+        }
 
     private fun bind(
         prompt: String,

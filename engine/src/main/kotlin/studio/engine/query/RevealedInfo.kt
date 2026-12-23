@@ -8,7 +8,9 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Membership
+import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
 import studio.script.model.ir.reveal
 
@@ -34,6 +36,17 @@ internal fun World.infoAt(
     }
     return page.reveal(bound.toLong(), history.initial, history.events)
 }
+
+/** The VM sets the upper bound. The phone must also restrict actions to its displayed prefix. */
+internal fun World.allowsInfo(
+    pack: EpisodePack,
+    target: Target,
+): Boolean =
+    when (target) {
+        is InfoTarget -> infoAt(pack, target.thread, seq)?.target(target.row) == target
+        is Target.Sequence -> target.items.all { allowsInfo(pack, it) }
+        else -> true
+    }
 
 private class MemberHistory(
     private val thread: ThreadId,

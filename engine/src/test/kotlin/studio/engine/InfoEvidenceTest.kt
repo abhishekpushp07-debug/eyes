@@ -1,0 +1,125 @@
+package studio.engine
+
+import kotlinx.serialization.json.Json
+import studio.engine.query.interactionView
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.actTargets
+import studio.engine.world.World
+import studio.kernel.StoryInstant
+import studio.script.model.ThreadKind
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InfoPage
+import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SysEvent
+import studio.script.model.ir.Target
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+internal class InfoEvidenceTest {
+    private val title = sample().first
+    private val group =
+        title.cast.threads
+            .first { it.kind == ThreadKind.GROUP }
+            .id
+    private val creator = title.cast.contacts.first()
+    private val row = InfoTarget(group, "created")
+    private val nested = Target.Sequence(listOf(row))
+
+    private fun episode(
+        type: Presentation,
+        visible: Long,
+        target: Target = row,
+    ): EpisodePack {
+        val info = InfoPage(group, creator.id, StoryInstant(CREATED_AT), "", emptyList(), emptyList(), visible)
+        val created = SysEvent("group.created", mapOf("who" to creator.name))
+        val option = OptionDef("OK", targets = listOf(target))
+        val ask = InteractionDef(type, null, Resolution.COMMIT, "Choose", null, listOf(option))
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(group)),
+                Op.Sys(created, StoryInstant(CREATED_AT)),
+                Op.Ask(FIRST),
+                Op.Lock("Done", true),
+            )
+        return EpisodePack(sample().second.header, ops, listOf(ask), infoPages = listOf(info))
+    }
+
+    private fun open(pack: EpisodePack) = CheckedVm.run(pack, World.start(title, pack)).world
+
+    @Test
+    fun neitherDirectoryNorActCanReachAHiddenOrAbsentInfoRow() {
+        for (pack in listOf(
+            episode(Presentation.ACTION, Long.MAX_VALUE),
+            episode(Presentation.ACTION, CREATED_AT, InfoTarget(group, "other")),
+        )) {
+            val start = open(pack)
+            assertTrue(start.actTargets(pack).isEmpty())
+            assertTrue(checkNotNull(start.interactionView(pack, FIRST)).actTargets.isEmpty())
+            val target =
+                pack.interactions
+                    .single()
+                    .options
+                    .single()
+                    .targets
+                    .single()
+            assertSame(start, validStep(pack, start, Input.Act(target)).world)
+        }
+    }
+
+    @Test
+    fun nestedTargetsAndOldNumericSelectionsRespectTheSameVisibility() {
+        val pack = episode(Presentation.TOOL, Long.MAX_VALUE, nested)
+        val start = open(pack)
+        val miss = validStep(pack, start, Input.Submit(FIRST, nested))
+        assertIs<Emit.ToolMiss>(miss.emits.single())
+        assertNull(
+            miss.world.pending
+                .attempt(FIRST)
+                .settled,
+        )
+        assertNull(CheckedVm.apply(pack, start, Input.Submit(FIRST, FIRST)).getOrNull())
+    }
+
+    @Test
+    fun openingThePageAuthorizesTheExactRowAndPreservesJournalRoundTrips() {
+        val pack = episode(Presentation.ACTION, CREATED_AT)
+        val start = open(pack)
+        assertEquals(setOf<Target>(row), start.actTargets(pack).toSet())
+        val input: Input = Input.Act(row)
+        val decoded = Json.decodeFromString<Input>(Json.encodeToString(input))
+        assertEquals(input, decoded)
+        assertEquals(
+            FIRST,
+            validStep(pack, start, decoded)
+                .world.pending
+                .attempt(FIRST)
+                .settled,
+        )
+        val tool = episode(Presentation.TOOL, CREATED_AT, nested)
+        for (pick in listOf(Input.Submit(FIRST, nested), Input.Submit(FIRST, FIRST))) {
+            assertEquals(
+                FIRST,
+                validStep(tool, open(tool), pick)
+                    .world.pending
+                    .attempt(FIRST)
+                    .settled,
+            )
+        }
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val CREATED_AT = 1L
+    }
+}

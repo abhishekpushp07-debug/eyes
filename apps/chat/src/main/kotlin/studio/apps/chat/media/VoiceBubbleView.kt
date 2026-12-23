@@ -2,7 +2,6 @@ package studio.apps.chat.media
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
@@ -12,8 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -102,26 +104,28 @@ private fun voiceRow(
 ) {
     val palette = LocalMediaPalette.current
     val touch = Modifier.sizeIn(minWidth = MediaTokens.touch, minHeight = MediaTokens.touch)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        val description = if (note.playing) "Pause" else "Play"
-        mediaText(
-            if (note.playing) "Ⅱ" else "▶",
-            touch
-                .semantics { contentDescription = description }
-                .clickable(enabled = note.playable, onClick = actions.toggle)
-                .padding(MediaTokens.inset),
-            MediaTokens.title,
-            palette.accent,
-        )
-        waveform(note, head, Modifier.weight(FULL))
-        mediaText(
-            note.rate.label,
-            touch
-                .clickable(enabled = note.playable) { actions.rate(note.rate.next()) }
-                .padding(MediaTokens.gap),
-            MediaTokens.detail,
-            palette.accent,
-        )
+    key(head) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            val description = if (note.playing) "Pause" else "Play"
+            mediaText(
+                if (note.playing) "Ⅱ" else "▶",
+                touch
+                    .semantics { contentDescription = description }
+                    .mediaAction(note.playable, actions.toggle)
+                    .padding(MediaTokens.inset),
+                MediaTokens.title,
+                palette.accent,
+            )
+            waveform(note, head, Modifier.weight(FULL))
+            mediaText(
+                note.rate.label,
+                touch
+                    .mediaAction(note.playable) { actions.rate(note.rate.next()) }
+                    .padding(MediaTokens.gap),
+                MediaTokens.detail,
+                palette.accent,
+            )
+        }
     }
 }
 
@@ -153,14 +157,19 @@ private fun waveform(
     }
 }
 
+@Composable
 private fun Modifier.seek(
     head: VoicePlayhead,
     labelWidth: Float,
-): Modifier =
-    semantics {
+): Modifier {
+    val target = remember(head) { mutableStateOf<VoicePlayhead?>(head) }
+    DisposableEffect(target) {
+        onDispose { target.value = null }
+    }
+    return semantics {
         contentDescription = "Seek"
         progressBarRangeInfo = ProgressBarRangeInfo(head.fraction, START..FULL)
-        setProgress { head.seek(it, FULL) }
+        setProgress { target.value?.seek(it, FULL) ?: false }
     }.pointerInput(head, labelWidth) {
         detectTapGestures { head.seek(it.x, size.width - labelWidth) }
     }.pointerInput(head, labelWidth) {
@@ -169,6 +178,7 @@ private fun Modifier.seek(
             head.seek(change.position.x, size.width - labelWidth)
         }
     }
+}
 
 private fun DrawScope.bars(
     amplitudes: List<Float>,

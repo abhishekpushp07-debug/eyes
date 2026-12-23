@@ -4,12 +4,12 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 
 /** An invalid frame must never fall through to the main program. */
-public fun Cursor.current(pack: EpisodePack): Op? {
+internal fun Cursor.current(pack: EpisodePack): Op? {
     val active = frame ?: return pack.ops.getOrNull(pc)
     return active.ops(pack)?.getOrNull(active.index)
 }
 
-public fun Cursor.advance(pack: EpisodePack): Cursor {
+internal fun Cursor.advance(pack: EpisodePack): Cursor {
     val active = frame ?: return Cursor(pc.inc())
     val next = active.index.inc()
     val ops = active.ops(pack) ?: return this
@@ -17,7 +17,7 @@ public fun Cursor.advance(pack: EpisodePack): Cursor {
 }
 
 /** A late optional answer resumes at the current main position, without consuming an unrelated op. */
-public fun Cursor.outcome(
+internal fun Cursor.outcome(
     pack: EpisodePack,
     interaction: Int,
     option: Int,

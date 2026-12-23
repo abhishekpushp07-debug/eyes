@@ -5,8 +5,10 @@ import android.graphics.Color
 import android.os.Looper
 import coil3.BitmapImage
 import coil3.decode.DataSource
+import coil3.memory.MemoryCache
 import coil3.request.ErrorResult
 import coil3.request.SuccessResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -19,6 +21,7 @@ import studio.media.image.PackImages
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -35,6 +38,37 @@ class PackImageDecodeTest {
     private val uri = "pack://mini/photo"
     private var reads = 0
     private var closes = 0
+
+    @Test
+    fun closingDuringPackOpenCannotPublishOrCacheALateDecode() {
+        val bytes = fixture()
+        val owner = AtomicReference<PackImages>()
+        val cache = AtomicReference<MemoryCache>()
+        val fetcher =
+            PackFetcher { _, _ ->
+                val images = owner.get()
+                cache.set(assertNotNull(images.memory))
+                images.close()
+                tracked(bytes)
+            }
+        Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { worker ->
+            PackImages(RuntimeEnvironment.getApplication(), fetcher, worker, floorTier = true).use { images ->
+                owner.set(images)
+                val late =
+                    runBlocking {
+                        try {
+                            images.load(uri, 32, 24)
+                        } catch (_: CancellationException) {
+                            null
+                        }
+                    }
+                assertEquals(1, closes)
+                assertNull(late)
+                assertEquals(0L, cache.get().size)
+                assertNull(images.memory)
+            }
+        }
+    }
 
     @Test
     fun decodesSizedWebpOffMainAndReusesOnlyTheExactMemoryKey() {
