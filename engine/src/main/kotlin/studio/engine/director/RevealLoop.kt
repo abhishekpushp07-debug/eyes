@@ -3,6 +3,7 @@ package studio.engine.director
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +38,7 @@ public class RevealLoop(
     private val playback =
         Playback(title, pack, clock, sleeper, DirectorState(locked = locked), autoSend, send, profile)
     override val state: StateFlow<DirectorState> = playback.output.asStateFlow()
+    public val cues: Flow<Cue> = playback.cueBus.events
     private val reader =
         scope.launch {
             for (command in mailbox) {
@@ -113,6 +115,8 @@ internal class Playback(
     var paused: Interruption? = null
     var typingMs = ZERO_MS
     var midLock = false
+    val cueBus = CueBus()
+    var lastContext: Ctx? = null
     val composer = ComposerTrack()
     val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
     val dots = TypingTrack(title.cast, pacing)
@@ -202,6 +206,7 @@ internal class Playback(
             receipts.reveal(ctx, item, current.pace)
             current = current.copy(revealed = item.seq, typing = dots.active, receipts = receipts.states)
             previous = item
+            publishItem(event)
             skipping = false
         }
     }

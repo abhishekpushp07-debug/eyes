@@ -282,6 +282,7 @@ public final class studio/engine/director/RevealLoop : java/lang/AutoCloseable, 
 	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/EpisodePack;Lstudio/kernel/WallClock;Lstudio/engine/director/Sleeper;ZZLkotlin/jvm/functions/Function0;Lstudio/script/model/PacingProfile;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 	public fun focus (Lstudio/script/model/ir/OpContext;)V
+	public final fun getCues ()Lkotlinx/coroutines/flow/Flow;
 	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun hurry ()V
 	public fun onStep (Lstudio/engine/vm/Step;)V

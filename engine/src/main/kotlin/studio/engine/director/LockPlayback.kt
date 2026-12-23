@@ -26,6 +26,7 @@ internal fun Playback.enqueueLock(lock: Emit.Locked) {
                 nudge = null,
             )
         if (lock.endsEpisode) {
+            cueBus.publish(endingCue(lastContext ?: studio.script.model.ir.OpContext.InScene), paused = false)
             waitMs = pacing.scale(profile.minimumLockMs, current.pace)
         }
         fixed = waitMs > ZERO_MS

@@ -1,0 +1,18 @@
+package studio.engine.director
+
+import studio.engine.vm.Emit
+
+internal fun Playback.publishItem(event: Emit.ItemAdded) {
+    val context = event.context
+    val stage = event.pc?.let { pack.direction["stage.$it"] }
+    val signals = title.signals(context, event.item, current.focus, stage, lastContext != context)
+    lastContext = context
+    if (signals.tension != null || signals.ambient != null) {
+        current =
+            current.copy(
+                tension = signals.tension ?: current.tension,
+                ambient = signals.ambient ?: current.ambient,
+            )
+    }
+    cueBus.publish(signals.cue, current.mode == DirectorMode.PAUSED)
+}
