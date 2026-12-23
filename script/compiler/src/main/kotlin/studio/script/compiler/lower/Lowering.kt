@@ -31,7 +31,6 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PageDef
-import studio.script.model.ir.PagePart
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
@@ -71,6 +70,7 @@ private class LoweringRun(
     private val problems = mutableListOf<Problem>()
     private val grammar = EventGrammar(source.manifest)
     private val narration = Narration()
+    private val ledger by lazy { LedgerPages(source, ast, season, grammar) }
     private val outcomes = Outcomes()
     private val player =
         source.cast.contacts
@@ -107,7 +107,7 @@ private class LoweringRun(
                             it is Item.LedgerLine
                         }.filterIsInstance<Item.LedgerLine>()
                 emit(item, listOf(Op.Page(pages.size)))
-                pages.add(page(lines))
+                pages.add(ledger.page(pages.size, lines))
                 index += lines.size
             } else {
                 emit(item, lower(item, anchors[item.ref]))
@@ -234,23 +234,6 @@ private class LoweringRun(
         )
     }
 
-    private fun page(lines: List<Item.LedgerLine>): PageDef {
-        val bank = (lines.flatMap { it.answers } + listOfNotNull(source.manifest.vocab.unknownToken)).distinct()
-        val parts =
-            lines.map { line ->
-                buildList {
-                    var end = 0
-                    for (blank in blanks.findAll(line.text)) {
-                        if (blank.range.first > end) add(PagePart.Text(line.text.substring(end, blank.range.first)))
-                        add(PagePart.Blank(blank.groupValues.last()))
-                        end = blank.range.last.inc()
-                    }
-                    if (end < line.text.length) add(PagePart.Text(line.text.substring(end)))
-                }
-            }
-        return PageDef(parts, bank)
-    }
-
     private fun emit(
         item: Item,
         emitted: List<Op>,
@@ -275,7 +258,6 @@ private class LoweringRun(
 
     private companion object {
         val clockPrefix = Regex("""^\d{1,2}:\d{2} · """)
-        val blanks = Regex("""\[([^]]+)]""")
     }
 }
 
