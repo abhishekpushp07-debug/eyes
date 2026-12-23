@@ -46,6 +46,7 @@ public enum class ProblemCode {
     SEMANTIC_EMOJI_VERSION,
     PARSE_HEADER,
     PARSE_HEADER_POSITION,
+    PARSE_LINE,
     ASSET_MISSING,
 }
 
