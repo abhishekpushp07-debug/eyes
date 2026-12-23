@@ -63,6 +63,7 @@ private class LoweringRun(
     private val episode: SeasonEpisode,
     private val ast: EpisodeAst,
 ) {
+    private val overrides = episode.bindings.overrides
     private val ops = mutableListOf<Op>()
     private val refs = mutableListOf<SourceRef>()
     private val interactions = mutableListOf<InteractionDef>()
@@ -108,7 +109,9 @@ private class LoweringRun(
                             it is Item.LedgerLine
                         }.filterIsInstance<Item.LedgerLine>()
                 emit(item, listOf(Op.Page(pages.size)))
-                pages.add(ledger.page(pages.size, lines))
+                val page = ledger.page(pages.size, lines)
+                val bank = overrides.banks[pages.size]
+                pages.add(if (bank == null) page else PageDef(page.lines, bank))
                 index += lines.size
             } else {
                 emit(item, lower(item, anchors[item.ref]))
@@ -116,7 +119,12 @@ private class LoweringRun(
             }
         }
         if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
-        val timeline = PackTimeline(branches.resolve(ops), interactions.toList(), pages.toList())
+        val timeline =
+            PackTimeline(
+                branches.resolve(ops),
+                interactions.toList(),
+                pages.toList(),
+            ).direct(overrides, refs)
         val pack = makePack(source.manifest, season.season.id, ast, timeline, season.pins, narration.places.toMap())
         return Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList())), problems)
     }
@@ -136,7 +144,7 @@ private class LoweringRun(
             }
 
             is Item.Pin -> {
-                listOf(Op.Grant(item.id))
+                listOf(Op.Grant(item.id, overrides.pins[item.ref]?.mode ?: studio.script.model.ir.GrantMode.AUTO))
             }
 
             is Item.Choice -> {
@@ -202,10 +210,11 @@ private class LoweringRun(
                 is SemanticAnchor.LastFromContact -> Anchor.LastFromContact(anchor.thread)
                 null -> null
             }
+        val binding = overrides.choices[item.ref]
         return InteractionDef(
-            kind,
-            (present as? Present.Tool)?.kind,
-            Resolution.valueOf(resolution.name),
+            binding?.present ?: kind,
+            binding?.block?.get("tool") ?: (present as? Present.Tool)?.kind,
+            binding?.resolve ?: Resolution.valueOf(resolution.name),
             item.prompt,
             target,
             options,
@@ -222,18 +231,28 @@ private class LoweringRun(
         val extracted = Effects.extract(option, season.flags, resolution)
         problems.addAll(extracted.problemsOrEmpty())
         val effects = extracted.getOrNull()
-        val say =
+        val inferred =
             when (val mode = SayMode.infer(option.label, present, context, source.manifest.vocab)) {
                 SayMode.Label -> option.label
                 SayMode.None -> null
                 is SayMode.Quoted -> mode.text
             }
+        val settings =
+            overrides.choices.values
+                .firstOrNull {
+                    it.item.options
+                        .getOrNull(index)
+                        ?.ref == option.ref
+                }?.options
+                ?.get(index)
+        val say = if (settings?.overridesSay == true) settings.say else inferred
         return OptionDef(
             option.label,
             say,
             ChoiceResult.valueOf(option.result.name),
             effects?.pins.orEmpty(),
-            if (option.pins.isEmpty()) listOf(Target.Pick(index)) else option.pins.map { Target.Pin(it) },
+            overrides.targets[option.ref]
+                ?: if (option.pins.isEmpty()) listOf(Target.Pick(index)) else option.pins.map { Target.Pin(it) },
             effects?.flags.orEmpty(),
             effects?.meters.orEmpty().map { MeterChange(it.meterId, it.delta) },
             outcome = outcomes.lower(beats.split(option.outcome, context), player, say),

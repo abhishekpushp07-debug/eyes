@@ -18,6 +18,7 @@ internal data class PackTimeline(
     val ops: List<Op>,
     val interactions: List<InteractionDef>,
     val pages: List<PageDef>,
+    val direction: Map<String, kotlinx.serialization.json.JsonObject> = emptyMap(),
 )
 
 @Suppress("LongParameterList")
@@ -43,7 +44,15 @@ internal fun makePack(
         pins.pins.values
             .map { PinDef(it.pin.id, it.pin.title, it.pin.description) }
     val pack =
-        EpisodePack(header, timeline.ops, timeline.interactions, timeline.pages, entries, places)
+        EpisodePack(
+            header,
+            timeline.ops,
+            timeline.interactions,
+            timeline.pages,
+            entries,
+            places,
+            direction = timeline.direction,
+        )
     val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pack.encode()))
     return pack.withContentHash(hash)
 }

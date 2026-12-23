@@ -33,6 +33,9 @@ public data class SeasonEpisode(
 public data class EpisodeBindings(
     val media: Map<SourceRef, MediaMessage> = emptyMap(),
     val notes: NoteBindings = NoteBindings(emptyList(), emptyList()),
+    val overrides: studio.script.compiler.bind.Overrides =
+        studio.script.compiler.bind
+            .Overrides(),
 )
 
 public data class SeasonRegistries(
@@ -46,6 +49,8 @@ public data class SeasonTree(
     val resolved: ResolvedEpisodes,
     val registries: SeasonRegistries,
     val problems: List<Problem>,
+    val apps: Set<studio.kernel.AppId> = emptySet(),
+    val pacing: studio.script.model.PacingProfile = studio.script.model.PacingProfile(),
 ) {
     public val pins: PinRegistry get() = registries.pins
     public val flags: FlagRegistry get() = registries.flags
@@ -124,7 +129,18 @@ public object SeasonAssembler {
                 addAll(pins.problems)
                 addAll(flags.problems)
             }
-        return SeasonTree(season, entries, resolved, SeasonRegistries(pins, flags), problems)
+        return SeasonTree(
+            season,
+            entries,
+            resolved,
+            SeasonRegistries(pins, flags),
+            problems,
+            source.manifest.apps
+                .map {
+                    it.id
+                }.toSet(),
+            source.manifest.pacing,
+        )
     }
 
     private fun numbering(

@@ -13,6 +13,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
 import studio.kernel.EngineApi
 import studio.kernel.Outcome
@@ -72,6 +73,8 @@ public data class EpisodePack private constructor(
     val places: Map<PlaceId, String> = emptyMap(),
     @Serializable(with = FrozenListSerializer::class)
     val assets: List<AssetId> = emptyList(),
+    @Serializable(with = FrozenMapSerializer::class)
+    val direction: Map<String, JsonObject> = emptyMap(),
 ) {
     public constructor(
         header: PackHeader,
@@ -81,6 +84,7 @@ public data class EpisodePack private constructor(
         pins: Collection<PinDef> = emptyList(),
         places: Map<PlaceId, String> = emptyMap(),
         assets: Collection<AssetId> = emptyList(),
+        direction: Map<String, JsonObject> = emptyMap(),
     ) : this(
         header,
         ops.frozenList(),
@@ -89,6 +93,7 @@ public data class EpisodePack private constructor(
         pins.frozenList(),
         places.frozenMap(),
         assets.frozenList(),
+        direction.frozenMap(),
     )
 
     public fun withContentHash(hash: String): EpisodePack = copy(header = header.copy(contentHash = hash))
