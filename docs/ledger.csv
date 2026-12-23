@@ -182,3 +182,4 @@ P16.05,blocked,:/^P16.05:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Chat and
 P16.06,blocked,:/^P16.06:,2026-12-23,jvm_tests=5; failures=0; skipped=0; seed_messages=3; negative_sequences=3,Validated preexisting history and dated archive extraction. Title-pack wiring awaits P06.07.
 P16.07,blocked,:/^P16.07:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Real SeedHistory loader, search, read-safe activity and anchor matching. World.start wiring pending."
 P16.08,blocked,:/^P16.08:,2026-12-23,jvm_tests=2; failures=0; skipped=0; independent_changes=50; extra_avatar_compositions=0,"Header presence priority, labelled controls and 50-reveal isolation test. Host and goldens pending."
+P16.09,blocked,:/^P16.09:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Permanent removal, authored presence and director linger. Event-stream adapter pending."
