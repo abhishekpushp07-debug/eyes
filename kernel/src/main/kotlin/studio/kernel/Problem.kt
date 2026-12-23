@@ -94,6 +94,8 @@ public enum class ProblemCode {
     PACK_NOT_A_PACK,
     IO_PACK_WRITE,
     PACK_PRIVATE_TEXT,
+    PACK_DEVELOPMENT,
+    PACK_WRONG_EPISODE,
     ASSET_MISSING,
 }
 

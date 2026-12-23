@@ -3,9 +3,14 @@ package studio.script.model.pack
 import studio.kernel.PackFormat
 import studio.kernel.ProblemCode
 import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.security.MessageDigest
-import java.util.zip.GZIPInputStream
+import java.util.zip.CRC32
+import java.util.zip.DataFormatException
 import java.util.zip.GZIPOutputStream
+import java.util.zip.Inflater
 
 public typealias PackHeader = studio.script.model.ir.PackHeader
 
@@ -15,6 +20,14 @@ internal object PackEnvelope {
     private const val MAX_JSON = 4 * 1024 * 1024
     private const val OCTET = 255
     private const val ZERO = 0
+    private const val TRAILER = 8
+    private const val METHOD: Byte = 8
+    private const val GZIP_ID1: Byte = 31
+    private const val GZIP_ID2: Byte = -117
+    private const val OS_UNKNOWN: Byte = -1
+    private const val EMPTY: Byte = 0
+    private val gzipHeader =
+        byteArrayOf(GZIP_ID1, GZIP_ID2, METHOD, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, OS_UNKNOWN)
     private val magic = "STPK".encodeToByteArray()
     private val prefix = magic + PackFormat.CURRENT.toByte()
 
@@ -34,25 +47,46 @@ internal object PackEnvelope {
                 def.setLevel(LEVEL)
             }
         }.use { it.write(json) }
-        return out.toByteArray()
+        return out.toByteArray().also { gzipHeader.copyInto(it, prefix.size) }
     }
 
+    /** Validate exactly one bounded member. A phone need not have the build machine's zlib version. */
     fun inflate(bytes: ByteArray): ByteArray {
-        require(bytes.size <= MAX_JSON)
+        val start = prefix.size + gzipHeader.size
+        require(bytes.size in (start + TRAILER)..MAX_JSON)
+        require(gzipHeader.indices.all { bytes[prefix.size + it] == gzipHeader[it] })
+        val end = ByteBuffer.wrap(bytes, bytes.size - TRAILER, TRAILER).order(ByteOrder.LITTLE_ENDIAN)
+        val crc = end.int
+        val size = end.int
+        require(size in ZERO..MAX_JSON)
+        val inflater = Inflater(true)
+        try {
+            inflater.setInput(bytes, start, bytes.size - start)
+            val json = readJson(inflater, size)
+            require(inflater.remaining == TRAILER)
+            require(CRC32().apply { update(json) }.value.toInt() == crc)
+            return json
+        } catch (error: DataFormatException) {
+            throw IOException("Invalid compressed body", error)
+        } finally {
+            inflater.end()
+        }
+    }
+
+    private fun readJson(
+        inflater: Inflater,
+        size: Int,
+    ): ByteArray {
         val out = ByteArrayOutputStream()
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        GZIPInputStream(bytes.inputStream(prefix.size, bytes.size - prefix.size)).use { input ->
-            var count = input.read(buffer)
-            while (count > ZERO) {
-                require(out.size() + count <= MAX_JSON)
-                out.write(buffer, ZERO, count)
-                count = input.read(buffer)
-            }
+        while (!inflater.finished()) {
+            val count = inflater.inflate(buffer)
+            require(count > ZERO || inflater.finished())
+            require(out.size() + count <= size)
+            out.write(buffer, ZERO, count)
         }
-        val json = out.toByteArray()
-        // Reject altered padding, metadata, duplicate gzip members and trailing bytes.
-        require(encode(json).contentEquals(bytes))
-        return json
+        require(out.size() == size)
+        return out.toByteArray()
     }
 
     fun hash(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()

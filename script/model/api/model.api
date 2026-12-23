@@ -2238,6 +2238,31 @@ public final class studio/script/model/pack/PackCodec$Companion {
 	public final fun getV1 ()Lstudio/script/model/pack/PackCodec;
 }
 
+public final class studio/script/model/pack/PackExpectation {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILstudio/script/model/Cast;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILstudio/script/model/Cast;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-XXinGRI ()Ljava/lang/String;
+	public final fun component2-OYqAojU ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Lstudio/script/model/Cast;
+	public final fun component5 ()Z
+	public final fun copy-pV3HKWs (Ljava/lang/String;Ljava/lang/String;ILstudio/script/model/Cast;Z)Lstudio/script/model/pack/PackExpectation;
+	public static synthetic fun copy-pV3HKWs$default (Lstudio/script/model/pack/PackExpectation;Ljava/lang/String;Ljava/lang/String;ILstudio/script/model/Cast;ZILjava/lang/Object;)Lstudio/script/model/pack/PackExpectation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCast ()Lstudio/script/model/Cast;
+	public final fun getEpisode ()I
+	public final fun getRelease ()Z
+	public final fun getSeason-OYqAojU ()Ljava/lang/String;
+	public final fun getTitle-XXinGRI ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/pack/PackReader {
+	public static final field INSTANCE Lstudio/script/model/pack/PackReader;
+	public final fun read ([BLstudio/script/model/pack/PackExpectation;)Lstudio/kernel/Outcome;
+}
+
 public final class studio/script/model/pack/TitlePack {
 	public static final field Companion Lstudio/script/model/pack/TitlePack$Companion;
 	public fun <init> (Lstudio/script/model/TitleManifest;Lstudio/script/model/Cast;Ljava/util/Map;Lstudio/script/model/CatalogEntry;Ljava/util/Map;Ljava/util/Map;ZLjava/lang/String;)V

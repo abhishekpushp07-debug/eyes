@@ -422,6 +422,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field ENGINE_INVALID_ACTION Lstudio/kernel/ProblemCode;
 	public static final field ID_INVALID Lstudio/kernel/ProblemCode;
 	public static final field IO_PACK_WRITE Lstudio/kernel/ProblemCode;
+	public static final field PACK_DEVELOPMENT Lstudio/kernel/ProblemCode;
 	public static final field PACK_ENGINE_TOO_OLD Lstudio/kernel/ProblemCode;
 	public static final field PACK_FORMAT_TOO_NEW Lstudio/kernel/ProblemCode;
 	public static final field PACK_HASH_MISMATCH Lstudio/kernel/ProblemCode;
@@ -429,6 +430,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field PACK_NOT_A_PACK Lstudio/kernel/ProblemCode;
 	public static final field PACK_PRIVATE_TEXT Lstudio/kernel/ProblemCode;
 	public static final field PACK_UNKNOWN_ENUM Lstudio/kernel/ProblemCode;
+	public static final field PACK_WRONG_EPISODE Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_NESTED Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_STRAY Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_UNCLOSED Lstudio/kernel/ProblemCode;
