@@ -402,7 +402,11 @@ public final class studio/kernel/Problem {
 }
 
 public final class studio/kernel/ProblemCode : java/lang/Enum {
+	public static final field ASSET_DUPLICATE Lstudio/kernel/ProblemCode;
+	public static final field ASSET_INVALID Lstudio/kernel/ProblemCode;
 	public static final field ASSET_MISSING Lstudio/kernel/ProblemCode;
+	public static final field ASSET_TOO_LARGE Lstudio/kernel/ProblemCode;
+	public static final field ASSET_UNUSED Lstudio/kernel/ProblemCode;
 	public static final field BIND_ANCHOR_AMBIGUOUS Lstudio/kernel/ProblemCode;
 	public static final field BIND_ANCHOR_NOT_FOUND Lstudio/kernel/ProblemCode;
 	public static final field BIND_DOCUMENT_MISMATCH Lstudio/kernel/ProblemCode;
