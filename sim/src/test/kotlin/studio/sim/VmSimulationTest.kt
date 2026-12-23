@@ -86,8 +86,27 @@ internal class VmSimulationTest {
         assertEquals(Stop.ENDED, trace.stop)
     }
 
+    @Test
+    fun miniCampaignIsIndependentOfScheduling() {
+        val data = LocalSimulation.mini
+
+        fun campaign(threads: Int) =
+            Playtest(data.title, LocalPacks.mini, emptyList()).run(CAMPAIGN_RUNS, SEED, threads)
+        val serial = campaign(ONE)
+        assertEquals(serial, campaign(ONE))
+        assertEquals(serial, campaign(FOUR))
+        assertTrue(serial.report.failures.isEmpty())
+        assertEquals(ZERO, serial.failures.invariants)
+        assertTrue(serial.report.stops.all { it[Stop.ENDED] == CAMPAIGN_RUNS })
+        System.out.appendLine("Mini first season carries ${serial.episodes.first().carries.distinct}")
+    }
+
     private companion object {
         const val MINI_RUNS = 200
+        const val CAMPAIGN_RUNS = 400
+        const val ZERO = 0
+        const val ONE = 1
+        const val FOUR = 4
         const val SEED = 1L
     }
 }

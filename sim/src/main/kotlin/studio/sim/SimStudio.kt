@@ -1,0 +1,137 @@
+package studio.sim
+
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import studio.engine.vm.Dump
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.Step
+import studio.engine.world.Carry
+import studio.engine.world.World
+import studio.kernel.Rng
+import studio.kernel.TitleId
+import studio.script.compiler.lower.LoweredEpisode
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** Only the interactive writer command calls this renderer. The batch command returns numeric summaries. */
+public class StepFrame internal constructor(
+    public val delivery: String,
+    public val dump: String,
+    public val moves: List<String>,
+)
+
+public class SimStudio(
+    private val root: Path,
+) {
+    private val compiled = root.toAbsolutePath().normalize().resolve("build/titles")
+    private val cache = mutableMapOf<String, CompiledInputs>()
+
+    public fun run(
+        request: SimRequest,
+        directory: Path? = null,
+    ): SimSummary {
+        val invalid = SimSummary(ZERO, request.runs, FIRST, ZERO)
+        val inputs = input(request.title) ?: return invalid
+        val id = inputs.title.manifest.id.value
+        val author = source(id)
+        val source = DevelopmentInputs.read(author).getOrNull() ?: return invalid
+        val rules = EndingRules.read(author.resolve("rules.toml")).getOrNull() ?: return invalid
+        val end = request.episode ?: inputs.episodes.size
+        if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return invalid
+        val selected = mutableListOf<LoweredEpisode>()
+        for (index in ZERO until end) {
+            val pack = inputs.episodes[index]
+            val origins = source[index].sources
+            if (origins.refs.size != pack.ops.size) return invalid
+            selected.add(LoweredEpisode(pack, origins))
+        }
+        val result = Playtest(inputs.title, selected, rules).run(request.runs, request.seed)
+        val report = directory ?: root.resolve("build/reports/sim").resolve(id)
+        result.write(report, request)
+        return result.summary(request)
+    }
+
+    public fun step(
+        title: String,
+        episode: Int,
+        journal: List<String>,
+    ): StepFrame? {
+        val inputs = input(title) ?: return null
+        val pack = inputs.episodes.getOrNull(episode.dec()) ?: return null
+        val start = inputs.start(episode) ?: return null
+        val decoded = journal.map { parse(it) ?: return null }.toPersistentList()
+        val replay = Replayer.replay(pack, start, Journal(decoded))
+        if (replay !is ReplayResult.Finished) return null
+        val step = replay.step
+        val available = VmMoves.valid(pack, step, Rng(DEFAULT_SEED), inputs.title.manifest.vocab)
+        return StepFrame(
+            describe(step),
+            Dump.world(step.world),
+            available.map { Json.encodeToString(Input.serializer(), it.input) },
+        )
+    }
+
+    public fun label(token: String): String = parse(token)?.toString().orEmpty()
+
+    private fun parse(token: String): Input? =
+        try {
+            Json.decodeFromString(Input.serializer(), token)
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+    private fun describe(step: Step): String =
+        buildString {
+            val text = Dump.transcript(step.world)
+            val lines = step.emits.count { it is studio.engine.vm.Emit.ItemAdded }
+            if (lines > ZERO) appendLine(text.lines().takeLast(lines).joinToString("\n"))
+            append(step.block)
+        }
+
+    private fun input(value: String): CompiledInputs? {
+        val path = Path.of(value)
+        val slug = if (path.isAbsolute) path.fileName?.toString() ?: return null else value
+        val id = TitleId.of(slug).getOrNull() ?: return null
+        val directory = compiled.resolve(id.value)
+        if (path.isAbsolute && path.normalize() != directory) return null
+        return cache.getOrPut(id.value) {
+            val loaded = CompiledInputs.read(directory).getOrNull() ?: return null
+            if (loaded.title.manifest.id != id) return null
+            loaded
+        }
+    }
+
+    private fun source(id: String): Path {
+        val title = root.resolve("titles").resolve(id)
+        return if (Files.isRegularFile(
+                title.resolve("title.toml"),
+            )
+        ) {
+            title
+        } else {
+            root.resolve("titles/_fixtures").resolve(id)
+        }
+    }
+}
+
+internal fun CompiledInputs.start(episode: Int): World? {
+    val current = episodes.getOrNull(episode.dec()) ?: return null
+    var carry = Carry()
+    for (prior in episodes.take(episode.dec())) {
+        if (prior.header.season != current.header.season) continue
+        val before = World.start(title, prior, carry)
+        val run = Bot.play(prior, before, FirstRight(), Rng(DEFAULT_SEED))
+        carry = run.world.result?.carry ?: return null
+    }
+    return World.start(title, current, carry)
+}
+
+private const val DEFAULT_SEED = 1L
+private const val ZERO = 0
+private const val FIRST = 1

@@ -1,0 +1,72 @@
+package studio.sim
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** Use the same numeric rows in both formats. No player or story text is included. */
+internal fun PlaytestResult.write(
+    directory: Path,
+    request: SimRequest,
+) {
+    Files.createDirectories(directory)
+    val selected = episodes.indices.filter { request.episode == null || it.inc() == request.episode }
+    val stats = selected.map { row(it) }
+    val text =
+        buildString {
+            appendLine("# Campaign")
+            appendLine()
+            summary(request).lines().forEach { appendLine("- $it") }
+            for (values in stats) {
+                appendLine()
+                appendLine("## Episode ${values["episode"]}")
+                appendLine()
+                values.forEach { (key, value) -> if (key != "episode") appendLine("- $key · $value") }
+            }
+        }
+    val json =
+        buildJsonObject {
+            put("runs", request.runs)
+            put("seed", request.seed)
+            put("successful", summary(request).successful)
+            put("ruleFailures", failures.rules)
+            put("invariantFailures", failures.invariants)
+            put("episodes", JsonArray(stats))
+        }
+    Files.writeString(directory.resolve("index.md"), text)
+    Files.writeString(directory.resolve("index.json"), json.toString())
+    writeFailure(directory.resolve("failure.journal"), report.failures.firstOrNull())
+}
+
+private fun PlaytestResult.row(index: Int): JsonObject =
+    buildJsonObject {
+        val item = episodes[index]
+        val coverage = item.coverage
+        put("episode", index.inc())
+        Stop.entries.forEach { stop -> put(stop.name, report.stops[index][stop] ?: ZERO) }
+        put("ops", coverage.executed)
+        put("totalOps", coverage.total)
+        put("branchSides", coverage.branches.values.sumOf { it.size })
+        put("possibleBranchSides", coverage.branches.size * TWO)
+        put("options", coverage.options.values.count { it > ZERO })
+        put("totalOptions", coverage.options.size)
+        put("carries", item.carries.distinct)
+        put(
+            "unreachableLines",
+            JsonArray(coverage.unreachable.map { JsonPrimitive("${it.lines.first}-${it.lines.last}") }),
+        )
+        val words = item.words
+        if (words != null) {
+            put("minimumWords", words.minimum)
+            put("medianWords", words.median)
+            put("maximumWords", words.maximum)
+            put("medianMinutes", words.medianMinutes)
+        }
+    }
+
+private const val ZERO = 0
+private const val TWO = 2

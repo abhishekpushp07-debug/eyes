@@ -15,17 +15,13 @@ public fun runCli(
     args: Array<String>,
     root: Path,
     output: PrintStream,
-): Int {
-    val request = Args.parse(args)
-    if (request == null) {
-        output.appendLine(
-            "Usage: studioc <check|compile|stats|art-brief|voice-brief|writing-brief|explain|doctor> <title|code>",
-        )
-        output.appendLine("Usage: studioc diff <old-title-dir> <new-title-dir>")
-        return USAGE
-    }
-    return try {
-        Commands(root.toAbsolutePath().normalize(), output).run(request)
+): Int =
+    try {
+        if (args.firstOrNull() in setOf("sim", "step")) {
+            writerCommands(root).run(args, root, ::readlnOrNull, output)
+        } else {
+            runCompiler(args, root, output)
+        }
     } catch (_: InvalidPathException) {
         output.appendLine("Invalid path")
         USAGE
@@ -33,6 +29,23 @@ public fun runCli(
         output.appendLine("Unable to read or write title files")
         CONTENT_ERROR
     }
+
+private fun runCompiler(
+    args: Array<String>,
+    root: Path,
+    output: PrintStream,
+): Int {
+    val request = Args.parse(args)
+    if (request == null) {
+        output.appendLine(
+            "Usage: studioc <check|compile|stats|art-brief|voice-brief|writing-brief|explain|doctor> <title|code>",
+        )
+        output.appendLine("Usage: studioc diff <old-title-dir> <new-title-dir>")
+        output.appendLine("Usage: studioc sim <title> [--runs N] [--seed S] [--episode E]")
+        output.appendLine("Usage: studioc step <title> <episode> [--journal file]")
+        return USAGE
+    }
+    return Commands(root.toAbsolutePath().normalize(), output).run(request)
 }
 
 public fun main(args: Array<String>) {

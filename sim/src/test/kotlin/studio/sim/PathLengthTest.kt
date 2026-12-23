@@ -1,13 +1,32 @@
 package studio.sim
 
 import org.junit.Test
+import studio.engine.world.World
+import studio.kernel.Rng
 import studio.script.model.ir.Op
+import studio.testkit.Fixtures
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class PathLengthTest {
+    @Test
+    fun firstRightAgreesWithTheHandCountedMiniBreakdown() {
+        val data = LocalSimulation.mini
+        val pack = data.episodes.first()
+        val start = World.start(data.title, pack)
+        val trace = Bot.play(pack, start, FirstRight(), Rng(FIRST_SEED))
+        assertEquals(Stop.ENDED, trace.stop)
+        val metrics = EpisodeMetrics(LocalPacks.mini.first())
+        metrics.record(trace)
+        val reading = assertNotNull(metrics.finish(CarryMatrix().summary(FIRST_EPISODE)).words)
+        assertEquals(MINI_WORDS, reading.minimum)
+        assertEquals(MINI_WORDS, reading.maximum)
+        val coverage = Fixtures.read("titles/_fixtures/mini/COVERAGE.md")
+        assertTrue(coverage.contains("$MINI_WORDS words"))
+    }
+
     @Test
     fun ownerWhitespaceRuleIncludesNextLineAndNonbreakingSpaces() {
         assertEquals(FIVE, countWords("  aa\u0085b\tc\u00a0d\ne  "))
@@ -74,3 +93,7 @@ private const val UNSEEN_WORDS = 23
 private const val VISIBLE_WORDS = 30
 private const val TWO = 2
 private const val ZERO = 0
+
+private const val MINI_WORDS = 267
+private const val FIRST_EPISODE = 1
+private const val FIRST_SEED = 1L
