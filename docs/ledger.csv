@@ -147,3 +147,4 @@ P15.20,blocked,:/^P15.20:,2026-12-23,jvm_tests=1; failures=0; skipped=0; rows=20
 P15.21,blocked,:/^P15.21:,2026-12-23,jvm_tests=1; failures=0; skipped=0; synthetic_frames=22; approved_goldens=0,22 synthetic full-screen renders. Title-backed and motion goldens pending.
 P15.22,blocked,:/^P15.22:,2026-12-23,source_files=2; jvm_tests=0; patterns=5; owner_marks=0; DEV=pending-device,"Five proposed patterns, fallbacks and phone review sheet. Media verification and owner marks pending."
 P15.23,blocked,:/^P15.23:,2026-12-23,jvm_tests=6; failures=0; skipped=0; routing_cases=6,Six overlay edge cases. Actual lifecycle and navigation callbacks pending.
+P15.24,blocked,:/^P15.24:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Strict six-hour threshold and last-three history. Director recap and route restoration pending.
