@@ -1,0 +1,10 @@
+import org.gradle.api.Plugin
+import org.gradle.api.initialization.Settings
+
+class StudioSettingsPlugin : Plugin<Settings> {
+    override fun apply(target: Settings) {
+        target.gradle.rootProject {
+            pluginManager.apply(StudioModuleGraphPlugin::class.java)
+        }
+    }
+}

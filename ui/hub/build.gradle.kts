@@ -5,3 +5,8 @@ plugins {
 android {
     namespace = "studio.ui.hub"
 }
+
+dependencies {
+    implementation(project(":ui:kit"))
+    implementation(project(":engine"))
+}

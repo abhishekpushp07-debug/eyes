@@ -5,3 +5,8 @@ plugins {
 android {
     namespace = "studio.platform"
 }
+
+dependencies {
+    implementation(project(":kernel"))
+    implementation(project(":engine"))
+}

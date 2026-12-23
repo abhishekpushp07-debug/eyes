@@ -27,5 +27,9 @@ gradlePlugin {
             id = "studio.android.app"
             implementationClass = "StudioAndroidAppPlugin"
         }
+        register("settings") {
+            id = "studio.settings"
+            implementationClass = "StudioSettingsPlugin"
+        }
     }
 }
