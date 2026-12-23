@@ -275,6 +275,62 @@ public final class studio/script/model/MeterDef$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/PacingProfile {
+	public static final field Companion Lstudio/script/model/PacingProfile$Companion;
+	public fun <init> ()V
+	public fun <init> (DDJJJJJDJJJJDD)V
+	public synthetic fun <init> (DDJJJJJDJJJJDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component10 ()J
+	public final fun component11 ()J
+	public final fun component12 ()J
+	public final fun component13 ()D
+	public final fun component14 ()D
+	public final fun component2 ()D
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()J
+	public final fun component8 ()D
+	public final fun component9 ()J
+	public final fun copy (DDJJJJJDJJJJDD)Lstudio/script/model/PacingProfile;
+	public static synthetic fun copy$default (Lstudio/script/model/PacingProfile;DDJJJJJDJJJJDDILjava/lang/Object;)Lstudio/script/model/PacingProfile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBubbleGapMs ()J
+	public final fun getCeilMs ()J
+	public final fun getFastMultiplier ()D
+	public final fun getFastTypingMultiplier ()D
+	public final fun getFloorMs ()J
+	public final fun getLockHoldMs ()J
+	public final fun getMaxCps ()D
+	public final fun getMaxReadMs ()J
+	public final fun getMaxTypingMs ()J
+	public final fun getMinCps ()D
+	public final fun getMinReadMs ()J
+	public final fun getMinTypingMs ()J
+	public final fun getScale ()D
+	public final fun getSilenceMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun validate ()Lstudio/kernel/Outcome;
+}
+
+public final synthetic class studio/script/model/PacingProfile$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/PacingProfile$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/PacingProfile;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/PacingProfile;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/PacingProfile$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/PhoneProfile {
 	public static final field Companion Lstudio/script/model/PhoneProfile$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;Ljava/lang/String;ILjava/util/Collection;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -476,18 +532,19 @@ public final class studio/script/model/ThreadNames {
 
 public final class studio/script/model/TitleManifest {
 	public static final field Companion Lstudio/script/model/TitleManifest$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/util/Collection;Lstudio/script/model/Vocab;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ProofRules;Lstudio/script/model/PhoneProfile;Lstudio/script/model/AttentionMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/util/Collection;Lstudio/script/model/Vocab;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ProofRules;Lstudio/script/model/PhoneProfile;Lstudio/script/model/AttentionMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/util/Collection;Lstudio/script/model/Vocab;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ProofRules;Lstudio/script/model/PhoneProfile;Lstudio/script/model/PacingProfile;Lstudio/script/model/AttentionMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/util/Collection;Lstudio/script/model/Vocab;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ProofRules;Lstudio/script/model/PhoneProfile;Lstudio/script/model/PacingProfile;Lstudio/script/model/AttentionMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-XXinGRI ()Ljava/lang/String;
 	public final fun component10 ()Ljava/util/List;
 	public final fun component11 ()Ljava/util/List;
 	public final fun component12 ()Lstudio/script/model/ProofRules;
 	public final fun component13 ()Lstudio/script/model/PhoneProfile;
-	public final fun component14 ()Lstudio/script/model/AttentionMode;
-	public final fun component15 ()Ljava/lang/String;
-	public final fun component16-hN8KyHQ ()Ljava/lang/String;
+	public final fun component14 ()Lstudio/script/model/PacingProfile;
+	public final fun component15 ()Lstudio/script/model/AttentionMode;
+	public final fun component16 ()Ljava/lang/String;
 	public final fun component17-hN8KyHQ ()Ljava/lang/String;
-	public final fun component18 ()Ljava/lang/String;
+	public final fun component18-hN8KyHQ ()Ljava/lang/String;
+	public final fun component19 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()I
 	public final fun component4 ()I
@@ -510,6 +567,7 @@ public final class studio/script/model/TitleManifest {
 	public final fun getLocale ()Ljava/lang/String;
 	public final fun getMeters ()Ljava/util/List;
 	public final fun getName ()Ljava/lang/String;
+	public final fun getPacing ()Lstudio/script/model/PacingProfile;
 	public final fun getPhone ()Lstudio/script/model/PhoneProfile;
 	public final fun getProof ()Lstudio/script/model/ProofRules;
 	public final fun getSeasons ()Ljava/util/List;

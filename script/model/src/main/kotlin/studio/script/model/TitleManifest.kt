@@ -37,6 +37,7 @@ public data class TitleManifest private constructor(
     val eventPatterns: List<EventPatternDef> = emptyList(),
     val proof: ProofRules = ProofRules(),
     val phone: PhoneProfile = PhoneProfile(),
+    val pacing: PacingProfile = PacingProfile(),
     val attention: AttentionMode = AttentionMode.FOLLOW,
     val blurb: String = "",
     val cover: AssetId? = null,
@@ -57,6 +58,7 @@ public data class TitleManifest private constructor(
         eventPatterns: Collection<EventPatternDef> = emptyList(),
         proof: ProofRules = ProofRules(),
         phone: PhoneProfile = PhoneProfile(),
+        pacing: PacingProfile = PacingProfile(),
         attention: AttentionMode = AttentionMode.FOLLOW,
         blurb: String = "",
         cover: AssetId? = null,
@@ -76,6 +78,7 @@ public data class TitleManifest private constructor(
         eventPatterns.frozenList(),
         proof,
         phone,
+        pacing,
         attention,
         blurb,
         cover,
@@ -96,6 +99,7 @@ public data class TitleManifest private constructor(
         }
         checkRules(this@TitleManifest)
         checkPhone(phone, apps, knownTokens)
+        checkPacing(pacing)
         this@TitleManifest
     }
 }
