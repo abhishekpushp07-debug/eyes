@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.MAX_OPS_PER_INPUT
-import studio.engine.world.EngineFault
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.engine.world.advance
@@ -46,7 +45,14 @@ public object Vm {
     public fun run(
         pack: EpisodePack,
         world: World,
-    ): Step = Execution(pack, world).finish()
+    ): Step {
+        val execution = Execution(pack, world)
+        return try {
+            execution.finish()
+        } catch (_: RuntimeException) {
+            execution.contentFault()
+        }
+    }
 
     public fun apply(
         pack: EpisodePack,
@@ -55,9 +61,12 @@ public object Vm {
     ): Outcome<Step> {
         if (world.status != Status.RUNNING) return invalid("Episode is no longer running")
         val execution = Execution(pack, world)
-        val issue = execution.accept(input)
-        if (issue != null) return invalid(issue)
-        return Outcome.Ok(execution.finish())
+        return try {
+            val issue = execution.accept(input)
+            if (issue != null) invalid(issue) else Outcome.Ok(execution.finish())
+        } catch (_: RuntimeException) {
+            Outcome.Ok(execution.contentFault())
+        }
     }
 
     private fun invalid(reason: String): Outcome.Err =
@@ -84,15 +93,29 @@ private fun Execution.waiting(): Block? {
     if (world.cursor.frame != null) return null
     expireOffers()
     expireOptional()
-    world.pending.interaction?.let { return Block.NeedsChoice(it) }
-    world.pending.page?.let { return Block.NeedsPage(it) }
-    return null
+    return pendingBlock()
+}
+
+private fun Execution.pendingBlock(): Block? {
+    val interaction = world.pending.interaction
+    val page = world.pending.page
+    if ((interaction != null && interaction !in pack.interactions.indices) ||
+        (page != null && page !in pack.pages.indices)
+    ) {
+        fault(ProblemCode.ENGINE_OP_INVALID, "Pending item is outside the compiled table")
+        return Block.Faulted
+    }
+    return interaction?.let { Block.NeedsChoice(it) } ?: page?.let { Block.NeedsPage(it) }
 }
 
 private fun Execution.executeNext() {
     val op = world.cursor.current(pack)
     if (op == null) {
         fault(ProblemCode.ENGINE_OP_INVALID, "No instruction at cursor or missing ending lock")
+        return
+    }
+    if (op is Op.Say && world.cast.contacts.none { it.id == op.from }) {
+        fault(ProblemCode.ENGINE_OP_INVALID, "Compiled speaker is absent from the cast")
         return
     }
     if (world.cursor.frame == null) {
@@ -117,11 +140,6 @@ internal fun Execution.advance() {
 internal fun Execution.fault(
     code: ProblemCode,
     message: String,
-) {
-    val fault = EngineFault(code, world.cursor.pc, message)
-    world = world.copy(status = Status.FAULTED, fault = fault, lastGood = start)
-    emits.add(Emit.Faulted(fault))
-    block = Block.Faulted
-}
+) = raiseFault(code, message)
 
 private const val NONE = 0
