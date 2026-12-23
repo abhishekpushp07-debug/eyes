@@ -1,5 +1,7 @@
 package studio.engine.vm
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.world.Item
 import studio.engine.world.OutcomeFrame
 import studio.engine.world.Status
@@ -12,8 +14,8 @@ public object Invariants {
     public fun check(
         pack: EpisodePack,
         world: World,
-    ): List<String> =
-        buildList {
+    ): PersistentList<String> =
+        buildList<String> {
             if (world.cursor.pc !in pack.ops.indices) add("pc")
             if (world.cursor.frame?.let { !validFrame(pack, world, it) } == true) add("frame")
             if (!validSequence(world)) add("sequence")
@@ -25,7 +27,7 @@ public object Invariants {
             }
             if (world.patience.values.any { it < NONE }) add("patience")
             if (world.status == Status.ENDED && world.result == null) add("ending-result")
-        }
+        }.toPersistentList()
 
     private fun validFrame(
         pack: EpisodePack,

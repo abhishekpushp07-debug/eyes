@@ -23,3 +23,8 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
     inputs.files(rootProject.fileTree("titles/_fixtures/golden") { include("**/*-first-right.tsv") })
 }
+
+tasks.withType<Test>().configureEach {
+    inputs.file(layout.projectDirectory.file("api/engine.api"))
+    inputs.file(rootProject.file("docs/engine-api.md"))
+}

@@ -75,10 +75,13 @@ public data class PinOffer(
     val until: Int? = null,
 )
 
-public data class PinUse(
+@ConsistentCopyVisibility
+public data class PinUse internal constructor(
     val interaction: Int,
-    val result: ChoiceResult,
-)
+    @get:JvmSynthetic internal val result: ChoiceResult,
+) {
+    override fun toString(): String = "PinUse(interaction=$interaction)"
+}
 
 public data class PlayerPin(
     val thread: ThreadId,

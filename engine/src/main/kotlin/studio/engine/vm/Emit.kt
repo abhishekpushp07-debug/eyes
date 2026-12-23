@@ -10,7 +10,7 @@ import studio.kernel.MeterId
 import studio.kernel.PinId
 import studio.script.model.ir.GrantMode
 
-public enum class CloseReason { CHOSEN, DISMISSED, EXPIRED, EXHAUSTED, TIMED_OUT }
+public enum class CloseReason { CHOSEN, EXPIRED, EXHAUSTED, TIMED_OUT }
 
 /** Story facts, in the order observed by the director. No presentation time is recorded here. */
 public sealed interface Emit {

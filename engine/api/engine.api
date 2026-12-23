@@ -107,7 +107,6 @@ public final class studio/engine/vm/Block$NeedsSend : studio/engine/vm/Block {
 
 public final class studio/engine/vm/CloseReason : java/lang/Enum {
 	public static final field CHOSEN Lstudio/engine/vm/CloseReason;
-	public static final field DISMISSED Lstudio/engine/vm/CloseReason;
 	public static final field EXHAUSTED Lstudio/engine/vm/CloseReason;
 	public static final field EXPIRED Lstudio/engine/vm/CloseReason;
 	public static final field TIMED_OUT Lstudio/engine/vm/CloseReason;
@@ -671,7 +670,7 @@ public final class studio/engine/vm/Input$Timeout$Companion {
 
 public final class studio/engine/vm/Invariants {
 	public static final field INSTANCE Lstudio/engine/vm/Invariants;
-	public final fun check (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;)Ljava/util/List;
+	public final fun check (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;)Lkotlinx/collections/immutable/PersistentList;
 }
 
 public final class studio/engine/vm/Journal {
@@ -705,15 +704,15 @@ public final class studio/engine/vm/ReplayResult$Finished : studio/engine/vm/Rep
 }
 
 public final class studio/engine/vm/ReplayResult$Rejected : studio/engine/vm/ReplayResult {
-	public fun <init> (ILstudio/engine/vm/Step;Ljava/util/List;)V
+	public fun <init> (ILstudio/engine/vm/Step;Lkotlinx/collections/immutable/PersistentList;)V
 	public final fun component1 ()I
 	public final fun component2 ()Lstudio/engine/vm/Step;
-	public final fun component3 ()Ljava/util/List;
-	public final fun copy (ILstudio/engine/vm/Step;Ljava/util/List;)Lstudio/engine/vm/ReplayResult$Rejected;
-	public static synthetic fun copy$default (Lstudio/engine/vm/ReplayResult$Rejected;ILstudio/engine/vm/Step;Ljava/util/List;ILjava/lang/Object;)Lstudio/engine/vm/ReplayResult$Rejected;
+	public final fun component3 ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun copy (ILstudio/engine/vm/Step;Lkotlinx/collections/immutable/PersistentList;)Lstudio/engine/vm/ReplayResult$Rejected;
+	public static synthetic fun copy$default (Lstudio/engine/vm/ReplayResult$Rejected;ILstudio/engine/vm/Step;Lkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/vm/ReplayResult$Rejected;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getIndex ()I
-	public final fun getProblems ()Ljava/util/List;
+	public final fun getProblems ()Lkotlinx/collections/immutable/PersistentList;
 	public fun getStep ()Lstudio/engine/vm/Step;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -859,12 +858,6 @@ public final class studio/engine/world/Cursor {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class studio/engine/world/CursorKt {
-	public static final fun advance (Lstudio/engine/world/Cursor;Lstudio/script/model/ir/EpisodePack;)Lstudio/engine/world/Cursor;
-	public static final fun current (Lstudio/engine/world/Cursor;Lstudio/script/model/ir/EpisodePack;)Lstudio/script/model/ir/Op;
-	public static final fun outcome (Lstudio/engine/world/Cursor;Lstudio/script/model/ir/EpisodePack;II)Lstudio/engine/world/Cursor;
-}
-
 public final class studio/engine/world/EngineFault {
 	public fun <init> (Lstudio/kernel/ProblemCode;ILjava/lang/String;)V
 	public final fun component1 ()Lstudio/kernel/ProblemCode;
@@ -949,15 +942,6 @@ public final class studio/engine/world/Inventory {
 	public final fun getPlayerPins ()Lkotlinx/collections/immutable/PersistentSet;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class studio/engine/world/InventoryKt {
-	public static final fun drop-7umsI-o (Lstudio/engine/world/Inventory;Ljava/lang/String;I)Lstudio/engine/world/Inventory;
-	public static final fun grant-q3Sa2FI (Lstudio/engine/world/Inventory;Ljava/lang/String;ILjava/lang/String;)Lstudio/engine/world/Inventory;
-	public static synthetic fun grant-q3Sa2FI$default (Lstudio/engine/world/Inventory;Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Lstudio/engine/world/Inventory;
-	public static final fun remove-B8eH12I (Lstudio/engine/world/Inventory;Ljava/lang/String;)Lstudio/engine/world/Inventory;
-	public static final fun save-7umsI-o (Lstudio/engine/world/Inventory;Ljava/lang/String;I)Lstudio/engine/world/Inventory;
-	public static final fun use-q3Sa2FI (Lstudio/engine/world/Inventory;Ljava/lang/String;ILstudio/script/model/ir/ChoiceResult;)Lstudio/engine/world/Inventory;
 }
 
 public abstract interface class studio/engine/world/Item {
@@ -1179,14 +1163,9 @@ public final class studio/engine/world/PinState {
 }
 
 public final class studio/engine/world/PinUse {
-	public fun <init> (ILstudio/script/model/ir/ChoiceResult;)V
 	public final fun component1 ()I
-	public final fun component2 ()Lstudio/script/model/ir/ChoiceResult;
-	public final fun copy (ILstudio/script/model/ir/ChoiceResult;)Lstudio/engine/world/PinUse;
-	public static synthetic fun copy$default (Lstudio/engine/world/PinUse;ILstudio/script/model/ir/ChoiceResult;ILjava/lang/Object;)Lstudio/engine/world/PinUse;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getInteraction ()I
-	public final fun getResult ()Lstudio/script/model/ir/ChoiceResult;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1296,10 +1275,6 @@ public final class studio/engine/world/ThreadState {
 	public final fun getOnline ()Lkotlinx/collections/immutable/PersistentSet;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
-}
-
-public final class studio/engine/world/ThreadStateKt {
-	public static final fun append (Lstudio/engine/world/ThreadState;Lstudio/engine/world/Item;)Lstudio/engine/world/ThreadState;
 }
 
 public final class studio/engine/world/World {

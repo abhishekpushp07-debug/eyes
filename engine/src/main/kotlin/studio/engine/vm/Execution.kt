@@ -54,7 +54,7 @@ internal class Execution(
             when (reason) {
                 CloseReason.CHOSEN -> AttemptState.RESOLVED
                 CloseReason.EXHAUSTED -> AttemptState.EXHAUSTED
-                CloseReason.EXPIRED, CloseReason.DISMISSED -> AttemptState.EXPIRED
+                CloseReason.EXPIRED -> AttemptState.EXPIRED
                 CloseReason.TIMED_OUT -> AttemptState.TIMED_OUT
             }
         val record = pending.attempt(interaction).copy(state = state, settled = option)
