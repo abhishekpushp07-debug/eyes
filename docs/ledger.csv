@@ -178,3 +178,4 @@ P16.01,blocked,:/^P16.01:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Per-app
 P16.02,blocked,:/^P16.02:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Typed revealed activity selector, visibility and ordering. Live engine selector pending."
 P16.03,blocked,:/^P16.03:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Fixed-height conversation row, receipt and accessibility renderer. Kit integration pending."
 P16.04,blocked,:/^P16.04:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Thread kinds render with distinct presentation and stable bounds. Kit goldens pending.
+P16.05,blocked,:/^P16.05:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Chat and messaging skin capabilities via CompositionLocal. Combined header goldens pending.
