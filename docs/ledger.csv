@@ -210,3 +210,4 @@ P17.08,blocked,:/^P17.08:,2026-12-23,jvm_tests=4; failures=0; skipped=0,"Reverse
 P17.09,blocked,:/^P17.09:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Scroll requests, touch precedence and chip counts. Spring and chip adapter staged. Gesture host pending."
 P17.10,blocked,:/^P17.10:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Derived top visible story day, list and floating chips with delayed fade. Theme shots pending."
 P17.11,blocked,:/^P17.11:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Title-scoped pill registry and Compose pill. Event mappings and screenshots need P16.13 and P12.14.
+P17.12,blocked,:/^P17.12:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Compose rows accept revealed narration or action content and dispatch hurry. P14.11 shell card wired. Live director pending.
