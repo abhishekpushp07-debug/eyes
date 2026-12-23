@@ -1,0 +1,76 @@
+package studio.engine.world
+
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
+import studio.kernel.CardId
+import studio.kernel.ContactId
+import studio.kernel.PinId
+import studio.kernel.PlaceId
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Body
+import studio.script.model.ir.SayMeta
+import studio.script.model.ir.SysEvent
+
+public sealed interface Item {
+    public val seq: Int
+    public val at: StoryInstant?
+
+    public data class Bubble(
+        override val seq: Int,
+        override val at: StoryInstant?,
+        val from: ContactId,
+        val body: Body,
+        val meta: SayMeta = SayMeta(),
+    ) : Item
+
+    public data class Pill(
+        override val seq: Int,
+        override val at: StoryInstant?,
+        val event: SysEvent,
+    ) : Item
+
+    @ConsistentCopyVisibility
+    public data class Narration private constructor(
+        override val seq: Int,
+        override val at: StoryInstant?,
+        val beats: PersistentList<String>,
+    ) : Item {
+        public constructor(
+            seq: Int,
+            at: StoryInstant?,
+            beats: Collection<String>,
+        ) : this(seq, at, beats.toPersistentList())
+    }
+
+    public data class SceneHeader(
+        override val seq: Int,
+        override val at: StoryInstant?,
+        val place: PlaceId,
+    ) : Item
+
+    public data class PinDrop(
+        override val seq: Int,
+        override val at: StoryInstant?,
+        val pin: PinId,
+    ) : Item
+
+    public data class PlayerAction(
+        override val seq: Int,
+        override val at: StoryInstant?,
+        val label: String,
+    ) : Item
+
+    public data class CardEarned(
+        override val seq: Int,
+        override val at: StoryInstant?,
+        val series: CardId,
+        val n: Int,
+        val text: String,
+    ) : Item
+
+    public data class Deleted(
+        override val seq: Int,
+        override val at: StoryInstant?,
+        val from: ContactId,
+    ) : Item
+}
