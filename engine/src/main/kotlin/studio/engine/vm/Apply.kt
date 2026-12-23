@@ -1,8 +1,10 @@
 package studio.engine.vm
 
+import studio.engine.world.InputResult
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.engine.world.drop
+import studio.engine.world.recordInput
 import studio.engine.world.save
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
@@ -74,32 +76,6 @@ internal fun Execution.recordInput(
     unlisted: Boolean = false,
     toolMiss: Boolean = false,
 ) {
-    val stats = world.stats
-    val interaction =
-        when (input) {
-            is Input.Choose -> input.interaction
-            is Input.Present -> input.interaction
-            else -> null
-        }
-    val attempts = stats.attempts
-    val next =
-        stats.copy(
-            inputs = stats.inputs.inc(),
-            sends = stats.sends + (input == Input.Send).counted(),
-            choices = stats.choices + (interaction != null).counted(),
-            wrong = stats.wrong + (outcome == ChoiceResult.WRONG).counted(),
-            proofsRight = stats.proofsRight + (proof && outcome == ChoiceResult.RIGHT).counted(),
-            proofsPartial = stats.proofsPartial + (proof && outcome == ChoiceResult.PARTIAL).counted(),
-            proofsWrong = stats.proofsWrong + (proof && outcome == ChoiceResult.WRONG).counted(),
-            unlistedPins = stats.unlistedPins + unlisted.counted(),
-            toolMisses = stats.toolMisses + toolMiss.counted(),
-            hints = stats.hints + (input is Input.Hint).counted(),
-            attempts = interaction?.let { attempts.putting(it, attempts[it]?.inc() ?: ONE) } ?: attempts,
-        )
-    world = world.copy(stats = next)
+    val result = InputResult(outcome, proof, unlisted, toolMiss)
+    world = world.copy(stats = world.stats.recordInput(input, world.inventory.pins.size, result))
 }
-
-private fun Boolean.counted(): Int = if (this) ONE else NONE
-
-private const val ONE = 1
-private const val NONE = 0
