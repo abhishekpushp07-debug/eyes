@@ -56,14 +56,18 @@ public object EmojiAudit {
         val matcher = clusters.matcher(line)
         while (matcher.find()) {
             val head = line.codePointAt(matcher.start())
-            if (head < FIRST_SYMBOL && matcher.end() == matcher.start().inc()) continue
-            if (EmojiTable.unicodeVersion(head) == null) continue
+            if (!isEmojiCandidate(head, matcher.end() - matcher.start())) continue
             val glyph = matcher.group()
             if (!Graphemes.isEmojiOnly(glyph)) continue
             val old = uses[glyph]
             uses[glyph] = old?.copy(count = old.count.inc()) ?: EmojiUse(glyph, version(glyph), ONE, ref)
         }
     }
+
+    private fun isEmojiCandidate(
+        head: Int,
+        length: Int,
+    ): Boolean = (head >= FIRST_SYMBOL || length > ONE) && EmojiTable.unicodeVersion(head) != null
 
     private fun version(glyph: String): Int =
         glyph
