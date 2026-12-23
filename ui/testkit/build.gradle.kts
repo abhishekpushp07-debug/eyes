@@ -5,3 +5,9 @@ plugins {
 android {
     namespace = "studio.ui.testkit"
 }
+
+dependencies {
+    api(libs.robolectric)
+    implementation(libs.activity.compose)
+    implementation(libs.roborazzi)
+}

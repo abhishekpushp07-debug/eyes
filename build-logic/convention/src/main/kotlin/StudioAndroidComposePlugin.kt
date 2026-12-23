@@ -14,6 +14,7 @@ class StudioAndroidComposePlugin : Plugin<Project> {
 }
 
 internal fun Project.configureCompose() {
+    configureShots()
     pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
     extensions.getByType<CommonExtension>().buildFeatures.compose = true
     val catalog = androidCatalog
