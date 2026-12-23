@@ -33,6 +33,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.LocalChatSkin
 import studio.kernel.AssetId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -103,6 +104,9 @@ internal fun threadRow(
     actions: RowActions,
     modifier: Modifier = Modifier,
 ) {
+    val skin = LocalChatSkin.current
+    val row = if (data.receipt == null) data else skin.row(data)
+    val signal = typing.takeIf { skin.typing && data.label.kind != ThreadKind.ARCHIVE }
     val id = data.label.id
     val tap = remember(actions, id) { { actions.open(id) } }
     val menu = remember(actions, id) { actions.menu?.let { callback -> { callback(id) } } }
@@ -112,8 +116,8 @@ internal fun threadRow(
             .height(ROW_HEIGHT_DP.dp)
             .combinedClickable(role = Role.Button, onClick = tap, onLongClick = menu)
             .clearAndSetSemantics {
-                val preview = if (data.label.kind != ThreadKind.ARCHIVE && typing.value) style.typing else data.preview
-                contentDescription = style.describe(data, preview)
+                val preview = if (signal?.value == true) style.typing else row.preview
+                contentDescription = style.describe(row, preview)
                 role = Role.Button
                 onClick {
                     tap()
@@ -134,7 +138,7 @@ internal fun threadRow(
         }
         Column(Modifier.weight(WEIGHT), Arrangement.spacedBy(DETAIL_GAP.dp)) {
             singleLine(data.label.title, title)
-            preview(data, typing, style)
+            preview(row, signal, style)
         }
         stamp(data, palette)
     }
@@ -143,11 +147,11 @@ internal fun threadRow(
 @Composable
 private fun preview(
     data: ThreadRowData,
-    typing: State<Boolean>,
+    typing: State<Boolean>?,
     style: RowStyle,
 ) {
     val palette = style.palette
-    if (data.label.kind != ThreadKind.ARCHIVE && typing.value) {
+    if (typing?.value == true) {
         LocalPreviewLine.current(data.label.id, style.typing, palette.detail.copy(color = palette.accent))
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(DETAIL_GAP.dp)) {

@@ -14,8 +14,10 @@ internal fun <H : PhoneHost<*, *, *, *, *, *>, S> ChatPlugin.chatContent(
     screen: @Composable (H, ChatRoute, S) -> Unit,
 ) {
     val resolved = route(requested)
-    key(appId, resolved) {
-        val state = remember(host, resolved) { selectors(host, resolved) }
-        screen(host, resolved, state)
+    key(host, appId, resolved) {
+        withSkin {
+            val state = remember { selectors(host, resolved) }
+            screen(host, resolved, state)
+        }
     }
 }
