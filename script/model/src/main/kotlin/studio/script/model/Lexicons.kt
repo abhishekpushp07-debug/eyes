@@ -55,6 +55,18 @@ public object LexKeys {
     public const val MEDIA_VOICE_NOTES: String = "chat.media.voiceNotes"
     public const val MEDIA_DIFFERENCES: String = "chat.media.differences"
     public const val MEDIA_PHOTO_ALT: String = "chat.media.photoAlt"
+    public const val MEDIA_PHOTOS: String = "chat.media.photos"
+    public const val MEDIA_SCREENSHOT: String = "chat.media.screenshot"
+    public const val MEDIA_SCAN: String = "chat.media.scan"
+    public const val MEDIA_VOICE_DURATION: String = "chat.media.voiceDuration"
+    public const val MEDIA_DETAIL: String = "chat.media.detail"
+    public const val MEDIA_FORWARD_COUNT: String = "chat.media.forwardCount"
+    public const val MEDIA_FORWARD_SINGLE: String = "chat.media.forwardSingle"
+    public const val MEDIA_SEPARATOR: String = "chat.media.separator"
+    public const val MEDIA_RIDE_STATUS: String = "chat.media.rideStatus"
+    public const val MEDIA_VIDEO_LOOP: String = "chat.media.videoLoop"
+    public const val MEDIA_CAPTION: String = "chat.media.caption"
+    public const val MEDIA_ATTACHMENT: String = "chat.media.attachment"
     public const val CHAT_TYPING: String = "chat.typing"
     public const val CHAT_LAST_SEEN: String = "chat.lastSeen"
     public const val CHAT_ONLINE: String = "chat.online"
@@ -176,6 +188,18 @@ public object Lexicons {
             LexKeys.MEDIA_VOICE_NOTES to "Voice notes",
             LexKeys.MEDIA_DIFFERENCES to "Differences you can choose",
             LexKeys.MEDIA_PHOTO_ALT to "Photo from {sender}, {time}",
+            LexKeys.MEDIA_PHOTOS to "{count} photos",
+            LexKeys.MEDIA_SCREENSHOT to "Screenshot",
+            LexKeys.MEDIA_SCAN to "Scan",
+            LexKeys.MEDIA_VOICE_DURATION to "Voice note {duration}",
+            LexKeys.MEDIA_DETAIL to "{label} {value}",
+            LexKeys.MEDIA_FORWARD_COUNT to "{count} forwarded messages",
+            LexKeys.MEDIA_FORWARD_SINGLE to "1 forwarded message",
+            LexKeys.MEDIA_SEPARATOR to " · ",
+            LexKeys.MEDIA_RIDE_STATUS to "Ride · {status}",
+            LexKeys.MEDIA_VIDEO_LOOP to "Video loop",
+            LexKeys.MEDIA_CAPTION to "{phrase} — {caption}",
+            LexKeys.MEDIA_ATTACHMENT to "Attachment",
             LexKeys.CHAT_TYPING to "typing…",
             LexKeys.CHAT_LAST_SEEN to "last seen {when}",
             LexKeys.CHAT_ONLINE to "online",

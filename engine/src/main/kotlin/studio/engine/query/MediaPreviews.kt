@@ -1,0 +1,157 @@
+package studio.engine.query
+
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
+
+internal data class MediaPreview(
+    val glyph: String,
+    val text: String,
+)
+
+internal sealed interface PreviewMedia {
+    data class Photo(
+        val count: Int,
+    ) : PreviewMedia
+
+    sealed interface Still : PreviewMedia
+
+    data object Screenshot : Still
+
+    data object Scan : Still
+
+    data class Voice(
+        val durationMs: Long,
+    ) : PreviewMedia
+
+    data class Document(
+        val fileName: String,
+    ) : PreviewMedia
+
+    data class Forward(
+        val count: Int,
+    ) : PreviewMedia
+
+    data class Items(
+        val titles: List<String>,
+    ) : PreviewMedia
+
+    data class Location(
+        val label: String,
+    ) : PreviewMedia
+
+    data class Ride(
+        val status: String,
+    ) : PreviewMedia
+
+    data object Loop : PreviewMedia
+}
+
+/** One formatter for the revealed projection used by rows, notices, shade and quotes. */
+internal class MediaPreviews(
+    private val words: Lexicon,
+) {
+    fun format(
+        body: PreviewMedia,
+        caption: String? = null,
+    ): MediaPreview {
+        val preview = phrase(body)
+        if (caption.isNullOrBlank()) return preview
+        val line = words.text(LexKeys.MEDIA_CAPTION, "phrase" to preview.text, "caption" to caption)
+        return preview.copy(text = line)
+    }
+
+    private fun phrase(body: PreviewMedia): MediaPreview =
+        when (body) {
+            is PreviewMedia.Photo -> {
+                photo(body.count)
+            }
+
+            is PreviewMedia.Still -> {
+                still(body)
+            }
+
+            is PreviewMedia.Voice -> {
+                voice(body.durationMs)
+            }
+
+            is PreviewMedia.Document -> {
+                detail("doc", LexKeys.CHAT_DOCUMENT, body.fileName)
+            }
+
+            is PreviewMedia.Forward -> {
+                forwarded(body.count)
+            }
+
+            is PreviewMedia.Items -> {
+                val names = body.titles.joinToString(words.text(LexKeys.MEDIA_SEPARATOR))
+                detail("forward", LexKeys.CHAT_FORWARDED, names)
+            }
+
+            is PreviewMedia.Location -> {
+                detail("location", LexKeys.CHAT_LOCATION, body.label)
+            }
+
+            is PreviewMedia.Ride -> {
+                MediaPreview("ride", words.text(LexKeys.MEDIA_RIDE_STATUS, "status" to body.status))
+            }
+
+            PreviewMedia.Loop -> {
+                MediaPreview("loop", words.text(LexKeys.MEDIA_VIDEO_LOOP))
+            }
+        }
+
+    private fun still(body: PreviewMedia.Still): MediaPreview =
+        when (body) {
+            PreviewMedia.Screenshot -> MediaPreview("screenshot", words.text(LexKeys.MEDIA_SCREENSHOT))
+            PreviewMedia.Scan -> MediaPreview("scan", words.text(LexKeys.MEDIA_SCAN))
+        }
+
+    private fun detail(
+        glyph: String,
+        key: String,
+        value: String,
+    ): MediaPreview {
+        val label = words.text(key)
+        val text = if (value.isBlank()) label else words.text(LexKeys.MEDIA_DETAIL, "label" to label, "value" to value)
+        return MediaPreview(glyph, text)
+    }
+
+    private fun voice(durationMs: Long): MediaPreview {
+        val phrase = words.text(LexKeys.MEDIA_VOICE_DURATION, "duration" to time(durationMs))
+        return MediaPreview("voice", phrase)
+    }
+
+    private fun forwarded(count: Int): MediaPreview {
+        val text =
+            if (count == SINGLE) {
+                words.text(LexKeys.MEDIA_FORWARD_SINGLE)
+            } else {
+                words.text(LexKeys.MEDIA_FORWARD_COUNT, "count" to count.coerceAtLeast(NONE).toString())
+            }
+        return MediaPreview("forward", text)
+    }
+
+    private fun photo(count: Int): MediaPreview {
+        val text =
+            if (count == SINGLE) {
+                words.text(LexKeys.CHAT_PHOTO)
+            } else {
+                words.text(LexKeys.MEDIA_PHOTOS, "count" to count.coerceAtLeast(NONE).toString())
+            }
+        return MediaPreview("photo", text)
+    }
+
+    private fun time(ms: Long): String {
+        val seconds = ms.coerceAtLeast(START) / MILLIS
+        return "${seconds / MINUTE}:${(seconds % MINUTE).toString().padStart(DIGITS, '0')}"
+    }
+
+    private companion object {
+        const val SINGLE = 1
+        const val NONE = 0
+        const val START = 0L
+        const val MILLIS = 1000L
+        const val MINUTE = 60L
+        const val DIGITS = 2
+    }
+}

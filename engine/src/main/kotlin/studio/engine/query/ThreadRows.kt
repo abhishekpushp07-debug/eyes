@@ -18,6 +18,7 @@ internal data class ThreadPreview(
     val text: String,
     val sender: String? = null,
     val playerReceipt: ListReceipt? = null,
+    val glyph: String? = null,
 )
 
 /** A null preview represents a revealed narration or action. Media text is resolved by the title lexicon. */

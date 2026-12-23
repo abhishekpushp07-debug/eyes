@@ -1,0 +1,143 @@
+package studio.engine
+
+import studio.engine.query.MediaDetails
+import studio.engine.query.MediaItemKey
+import studio.engine.query.MediaPreview
+import studio.engine.query.MediaProjection
+import studio.engine.query.revealedItem
+import studio.engine.query.threadPreview
+import studio.engine.vm.Block
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.kernel.AssetId
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Lexicons
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+// Row positions refer to this test's delivered messages. The VM assigns their actual sequence numbers.
+@Suppress("MagicNumber")
+internal class RevealedMediaTest {
+    private val fixture = sample()
+    private val start = World.start(fixture.first, fixture.second)
+    private val sender =
+        start.cast.contacts
+            .first { it.id != start.player }
+            .id
+    private val thread =
+        start.cast.threads
+            .first { sender in it.members }
+            .id
+    private val query = MediaProjection(Lexicons.defaults)
+    private val world = deliver()
+    private val items = world.threads.getValue(thread).items
+
+    @Test
+    fun aLaterVisibleRowDoesNotAuthorizeEarlierItemsOrAnotherEpisode() {
+        val place = key(4)
+        val wrongEpisode = place.copy(episode = world.episode.copy(episode = 99))
+        val wrongTitle = place.copy(episode = world.episode.copy(title = TitleId("another")))
+        val wrongThread = place.copy(thread = ThreadId("elsewhere"))
+        val gap = key(0).copy(seq = key(0).seq + 1)
+        assertTrue(gap.seq < key(1).seq)
+        val visible = setOf(wrongEpisode, wrongTitle, wrongThread, gap, key(5))
+        for (target in listOf(place, wrongEpisode, wrongTitle, wrongThread, gap)) {
+            assertNull(query.revealedItem(world, target, visible) { error("Out-of-scope metadata") })
+        }
+    }
+
+    @Test
+    fun deliveredBubblesAndPillsKeepTheSameGlyphAndCaptionAcrossSurfaces() {
+        val expected =
+            listOf(
+                MediaPreview("photo", "2 photos — Map"),
+                MediaPreview("voice", "Voice note 0:38"),
+                MediaPreview("ride", "Ride · Waiting"),
+                MediaPreview("attachment", "Attachment"),
+            )
+        val visible = expected.indices.map(::key).toSet()
+        for ((index, preview) in expected.withIndex()) {
+            val actual = checkNotNull(query.revealedItem(world, key(index), visible) { error("Unexpected binding") })
+            assertEquals(preview, actual)
+            val row = actual.threadPreview()
+            assertEquals(preview.glyph, row.glyph)
+            assertEquals(preview.text, row.text)
+        }
+    }
+
+    @Test
+    fun lazyDetailsReceiveOnlyTheExactVisibleAddress() {
+        val place = key(4)
+        val forward = key(5)
+        val visible = setOf(place, forward, key(6), key(7))
+        val lookups = mutableListOf<MediaItemKey>()
+
+        fun resolve(target: MediaItemKey): MediaDetails {
+            lookups.add(target)
+            return when (target) {
+                place -> MediaDetails(place = "Square")
+                forward -> MediaDetails(forwardCount = 7)
+                else -> error("Unexpected lookup")
+            }
+        }
+        assertEquals("Location Square — West", query.revealedItem(world, place, visible, ::resolve)?.text)
+        assertEquals("7 forwarded messages", query.revealedItem(world, forward, visible, ::resolve)?.text)
+        assertNull(query.revealedItem(world, key(6), visible, ::resolve))
+        assertNull(query.revealedItem(world, key(7), visible, ::resolve))
+        assertEquals(listOf(place, forward), lookups)
+    }
+
+    @Test
+    fun referenceEpisodeDeliveryRemainsPrivateUntilTheExactReveal() {
+        val (title, pack) = sample(referenceId, 1)
+        val step = playFirstRight(pack, World.start(title, pack))
+        assertTrue(step.block == Block.Ended)
+        var count = 0
+        for ((id, state) in step.world.threads) {
+            for (item in state.items) {
+                if (item !is Item.Bubble || item.body is Body.Text) continue
+                val key = MediaItemKey(step.world.episode, id, item.seq)
+                assertTrue(query.revealedItem(step.world, key, emptySet()) { error("Hidden metadata") } == null)
+                val preview = query.revealedItem(step.world, key, setOf(key))
+                assertTrue(preview != null && preview.glyph.isNotBlank())
+                count++
+            }
+        }
+        assertTrue(count > 0, "No reference media deliveries")
+    }
+
+    private fun key(index: Int) = MediaItemKey(world.episode, thread, items[index].seq)
+
+    private fun deliver(): World {
+        val enter = Op.Enter(OpContext.InThread(thread))
+        val image = Body.Media("photo", assets = listOf(AssetId("one"), AssetId("two")), caption = "Map")
+        val ops =
+            listOf(
+                Op.Narrate(listOf("Start")),
+                enter,
+                Op.Say(sender, image),
+                Op.Enter(OpContext.InScene),
+                Op.Narrate(listOf("Elsewhere")),
+                enter,
+                Op.Say(sender, Body.Media("voice", seconds = 38, transcript = "Off screen")),
+                Op.Sys(SysEvent("ride.update", mapOf("status" to "Waiting"))),
+                Op.Say(sender, Body.Media("future", caption = "Unsupported")),
+                Op.Say(sender, Body.Media("location.pin", caption = "West")),
+                Op.Say(sender, Body.Forward("Items")),
+                Op.Say(sender, Body.Text("Text only")),
+                Op.Narrate(listOf("No preview")),
+                Op.Lock("Stop", true),
+            )
+        val step = CheckedVm.run(EpisodePack(fixture.second.header, ops), start)
+        assertTrue(step.block == Block.Ended)
+        return step.world
+    }
+}
