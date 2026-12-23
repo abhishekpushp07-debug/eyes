@@ -143,3 +143,4 @@ P15.16,blocked,:/^P15.16:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Two widg
 P15.17,blocked,:/^P15.17:,2026-12-23,jvm_tests=2; failures=0; skipped=0; permissions_added=0,Permission-free no-op and manifest assertion. Live graph wiring pending.
 P15.18,blocked,:/^P15.18:,2026-12-23,jvm_tests=2; failures=0; skipped=0; live_checkpoints=0; required=6,Six-checkpoint comparator only. Zero real episode checkpoints run.
 P15.19,blocked,:/^P15.19:,2026-12-23,jvm_tests=4; failures=0; skipped=0,Robolectric semantics and focus-held timeout. Platform accessibility signal pending.
+P15.20,blocked,:/^P15.20:,2026-12-23,jvm_tests=1; failures=0; skipped=0; rows=200; extra_row_compositions=0; extra_list_measures=0; changed_minutes=5,"200 Compose rows, 100 arrivals, 20 badges, 0 extra measures. Full shell comparison pending."
