@@ -99,3 +99,15 @@ The mini scripts use the same UTF-8 line grammar as production episodes. The .st
 | tool.CROSS | [e2.story](seasons/s1/e2.story#L21) | 21 |
 | tool.DIFF | [e1.story](seasons/s1/e1.story#L50) | 50 |
 | tool.FIND | [e1.story](seasons/s1/e1.story#L53) | 53 |
+
+## Episode 1 checks
+
+The first-right route delivers **267 words**. The scene contributes 5,
+narration 13, system event fields 83, prompts 36, messages 70,
+selected labels 14 and their outcomes 46. The six prompts contribute
+7 + 1 + 9 + 7 + 6 + 6 words. Their labels contribute 3 + 4 + 1 + 2 + 1 + 3,
+and their outcomes contribute 6 + 17 + 7 + 6 + 7 + 3.
+
+There are **8 distinct carries** when grouped by flags, held pins and
+meter values. The opening choice, the reply that affects a meter and
+the proof flag each supply two independent possibilities.

@@ -256,3 +256,4 @@ P11.04,done,:/^P11.04:,2026-12-23,"StuckTest=6/6, fault fixtures=3, mini episode
 P11.05,done,:/^P11.05:,2026-12-23,"CampaignTest=3/3, runs=400, serial repeats=2, parallel workers=4, faults=10, journals replayed=1/1",Carry forward only completed episodes. Replaying the saved journal against the untouched pack reaches its ending.
 P11.06,done,:/^P11.06:,2026-12-23,"CoverageTest=2/2, first episode operations=60/60, jump sides=4/4","Use development source locations to reconcile branches, missed spans and option counts."
 P11.07,done,:/^P11.07:,2026-12-23,"ExhaustiveTest=2/2, mini explored states=16979, dead ends=0",Deduplicate by world hash. A budget hit remains distinct from an exhausted search.
+P11.08,done,:/^P11.08:,2026-12-23,"PathLengthTest=5/5, mini manual words=267, reference ranges=6","Count only delivered items, chosen labels and their outcomes. The reference distribution stays in the local report."
