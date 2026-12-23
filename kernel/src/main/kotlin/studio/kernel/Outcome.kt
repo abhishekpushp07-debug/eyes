@@ -1,20 +1,32 @@
 package studio.kernel
 
-public data class Checked<out T>(
+private fun Collection<Problem>.snapshot(): List<Problem> =
+    if (isEmpty()) emptyList() else buildList(size) { addAll(this@snapshot) }
+
+@ConsistentCopyVisibility
+public data class Checked<out T> private constructor(
     val value: T,
-    val warnings: List<Problem> = emptyList(),
-)
+    val warnings: List<Problem>,
+) {
+    public constructor(value: T, warnings: Collection<Problem> = emptyList()) : this(value, warnings.snapshot())
+}
 
 /** Content failures are ordinary results. Warnings travel with successful computations. */
 public sealed interface Outcome<out T> {
-    public data class Ok<T>(
+    @ConsistentCopyVisibility
+    public data class Ok<T> private constructor(
         val value: T,
-        val warnings: List<Problem> = emptyList(),
-    ) : Outcome<T>
+        val warnings: List<Problem>,
+    ) : Outcome<T> {
+        public constructor(value: T, warnings: Collection<Problem> = emptyList()) : this(value, warnings.snapshot())
+    }
 
-    public data class Err(
+    @ConsistentCopyVisibility
+    public data class Err private constructor(
         val problems: List<Problem>,
-    ) : Outcome<Nothing>
+    ) : Outcome<Nothing> {
+        public constructor(problems: Collection<Problem>) : this(problems.snapshot())
+    }
 
     public fun getOrNull(): T? = (this as? Ok)?.value
 

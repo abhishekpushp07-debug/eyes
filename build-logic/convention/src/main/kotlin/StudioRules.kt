@@ -9,12 +9,17 @@ import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 import io.gitlab.arturbosch.detekt.api.Severity
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtDeclaration
+import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtPostfixExpression
+import org.jetbrains.kotlin.psi.KtPrimaryConstructor
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
+import org.jetbrains.kotlin.psi.KtTypeParameter
 import org.jetbrains.kotlin.psi.KtUserType
-import org.jetbrains.kotlin.psi.psiUtil.parents
+import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
 
 // Loaded by detekt's isolated CLI via ServiceLoader, never on Gradle's runtime classpath.
 class StudioRules : RuleSetProvider {
@@ -23,7 +28,13 @@ class StudioRules : RuleSetProvider {
     override fun instance(config: Config) =
         RuleSet(
             ruleSetId,
-            listOf(FileLength(config), NonNullAssertion(config), PublicAny(config), InjectedDispatchers(config)),
+            listOf(
+                FileLength(config),
+                NonNullAssertion(config),
+                PublicAny(config),
+                InjectedDispatchers(config),
+                MutableStableApi(config),
+            ),
         )
 }
 
@@ -67,20 +78,33 @@ private class PublicAny(
     override fun visitUserType(type: KtUserType) {
         super.visitUserType(type)
         if (!pattern.matches(type.referencedName.orEmpty())) return
-        for (owner in type.parents) {
-            when (owner) {
-                is KtDeclaration -> if (owner.isHidden()) return
-                is KtExpression -> return // Body, initializer or local use, outside the signature.
-            }
+        // A non-null generic bound (T : Any) still preserves the caller’s type.
+        if (type.parent.parent is KtTypeParameter) return
+        if (type.inPublicSignature()) {
+            report(CodeSmell(issue, Entity.from(type), "Replace Any in this public signature with a domain type."))
         }
-        report(CodeSmell(issue, Entity.from(type), "Replace Any in this public signature with a domain type."))
     }
-
-    private fun KtDeclaration.isHidden(): Boolean =
-        hasModifier(KtTokens.PRIVATE_KEYWORD) ||
-            hasModifier(KtTokens.INTERNAL_KEYWORD) ||
-            hasModifier(KtTokens.PROTECTED_KEYWORD)
 }
+
+// A public val/var on a private primary constructor is still a public property.
+private fun KtElement.inPublicSignature(): Boolean {
+    var constructorProperty = false
+    for (owner in parentsWithSelf) {
+        if (owner is KtDeclaration) {
+            if (owner is KtParameter && owner.hasValOrVar()) constructorProperty = true
+            if (owner is KtPrimaryConstructor && constructorProperty) continue
+            if (owner.isHidden()) return false
+        } else if (owner is KtExpression) {
+            return false // Body, initializer or local use.
+        }
+    }
+    return true
+}
+
+private fun KtDeclaration.isHidden(): Boolean =
+    hasModifier(KtTokens.PRIVATE_KEYWORD) ||
+        hasModifier(KtTokens.INTERNAL_KEYWORD) ||
+        hasModifier(KtTokens.PROTECTED_KEYWORD)
 
 private class InjectedDispatchers(
     config: Config,
@@ -97,5 +121,43 @@ private class InjectedDispatchers(
                 else -> return
             }
         report(CodeSmell(issue, Entity.from(expression), reason))
+    }
+}
+
+private class MutableStableApi(
+    config: Config,
+) : Rule(config) {
+    override val issue = Issue("MutableStableApi", Severity.Defect, "Preserve Compose stability.", Debt.TEN_MINS)
+    private val packages = setOf("studio.kernel", "studio.script.model", "studio.engine.world", "studio.engine.query")
+    private val mutableTypes = setOf("MutableList", "MutableMap", "MutableSet", "Array")
+
+    override fun visitKtFile(file: KtFile) {
+        if (file.packageFqName.asString() in packages) super.visitKtFile(file)
+    }
+
+    override fun visitParameter(parameter: KtParameter) {
+        if (parameter.isMutable) checkProperty(parameter)
+        super.visitParameter(parameter)
+    }
+
+    override fun visitProperty(property: KtProperty) {
+        if (property.isVar) checkProperty(property)
+        super.visitProperty(property)
+    }
+
+    private fun checkProperty(property: KtDeclaration) {
+        if (property.inPublicSignature()) {
+            report(CodeSmell(issue, Entity.from(property), "Use val for stable properties."))
+        }
+    }
+
+    override fun visitUserType(type: KtUserType) {
+        super.visitUserType(type)
+        val name = type.referencedName ?: return
+        val imported = type.containingKtFile.findImportByAlias(name)?.importedFqName
+        val original = imported?.shortName()?.asString() ?: name
+        if (original in mutableTypes && type.inPublicSignature()) {
+            report(CodeSmell(issue, Entity.from(type), "Replace $original with an immutable type."))
+        }
     }
 }

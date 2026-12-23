@@ -2,6 +2,7 @@ package studio.kernel
 
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
@@ -11,6 +12,24 @@ class OutcomeTest {
     private val warning = Problem(ProblemCode.SEMANTIC_CLOCK_BACK, Severity.WARNING, "Earlier")
     private val left: Outcome<String> = Outcome.Err(listOf(first))
     private val right: Outcome<Int> = Outcome.Err(listOf(second))
+
+    @Test
+    fun diagnosticsStayFrozenAfterConstruction() {
+        val warnings = mutableListOf(warning)
+        val errors = mutableListOf(first, second)
+        val checked = Checked("value", warnings)
+        val ok = Outcome.Ok("value", warnings)
+        val err = Outcome.Err(errors)
+        warnings.clear()
+        errors.clear()
+        assertEquals(listOf(warning), checked.warnings)
+        assertEquals(listOf(warning), ok.warnings)
+        assertEquals(listOf(first, second), err.problems)
+        for (view in listOf(checked.warnings, ok.problemsOrEmpty(), err.problemsOrEmpty())) {
+            val writable = view as? MutableList<Problem> ?: continue
+            assertFailsWith<UnsupportedOperationException> { writable.clear() }
+        }
+    }
 
     @Test
     fun preservesBothProblemListsAndTheirOrder() {

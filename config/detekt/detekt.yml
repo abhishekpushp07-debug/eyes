@@ -72,3 +72,6 @@ studio:
     active: true
     includes: ['**/src/main/**']
     excludes: ['**/app/src/main/**', '**/platform/src/main/**']
+  MutableStableApi:
+    active: true
+    includes: ['**/src/main/**']
