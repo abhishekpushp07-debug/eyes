@@ -135,3 +135,4 @@ P15.08,blocked,:/^P15.08:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Clamped 
 P15.09,blocked,:/^P15.09:,2026-12-23,jvm_tests=3; failures=0; skipped=0; cue_cells=27,27 cue cells with title overrides and ringer filters. Media port verification pending.
 P15.10,blocked,:/^P15.10:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Reminder dismissal preserves the original thread pill. Host captures pending.
 P15.11,blocked,:/^P15.11:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Call state, count and duration rows with thread-specific pills. Visual captures pending."
+P15.12,blocked,:/^P15.12:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"App row, grapheme-safe initials and quoted lines. Asset rendering pending."
