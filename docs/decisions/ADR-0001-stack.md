@@ -1,0 +1,50 @@
+# ADR-0001 · Studio stack
+
+Accepted 2026-12-23. Studio needs a small offline player and predictable JVM checks.
+We pin stable releases from Google Maven, Maven Central and Gradle's current release feed.
+The catalog is shared by modules and conventions. Compose artifacts follow the named BOM.
+An entry reserves a coordinate. It adds no dependency until a module uses it.
+
+| Catalog key | Version or BOM | Reason |
+| --- | --- | --- |
+| `gradle` | 9.9.4 | Distribution and verified wrapper |
+| `jvm` | 17 | Java language and bytecode for modules |
+| `robolectricJvm` | 21 | Java runtime required by the Android 17 test sandbox |
+| `compileSdk` | 37 | Android compile API |
+| `targetSdk` | 37 | Android target API |
+| `minSdk` | 26 | Oldest supported Android API |
+| `robolectricSdk` | 37 | Android framework in native graphics tests |
+| `buildTools` | 37.0.0 | APK tooling in CI |
+| `agp` | 9.5.3 | Android variants, packaging and built-in Kotlin |
+| `kotlin-gradle-plugin (kotlin)` | 2.5.0 | JVM compilation and explicit API |
+| `compose-compiler (kotlin)` | 2.5.0 | Compile composables with the matching Kotlin compiler |
+| `serialization-plugin (kotlin)` | 2.5.0 | Opt-in compiler support for typed wire models |
+| `kotlin-test (kotlin)` | 2.5.0 | Kotlin assertions on the JUnit runner |
+| `junit` | 4.13.2 | Run JVM tests and build checks |
+| `coroutines-core (coroutines)` | 1.11.0 | Structured work and state flows |
+| `coroutines-test (coroutines)` | 1.11.0 | Virtual time in tests |
+| `turbine` | 1.2.1 | Assert ordered Flow emissions |
+| `serialization-json (serialization)` | 1.13.0 | Encode typed pack and save data |
+| `immutable` | 0.5.2 | Share immutable snapshots |
+| `okio` | 3.19.0 | Buffered pack I/O |
+| `compose-bom (composeBom)` | 2026.12.00 | Align UI artifacts |
+| `compose-runtime (composeBom)` | 2026.12.00 | Compose state and recomposition |
+| `compose-ui (composeBom)` | 2026.12.00 | Layout and drawing |
+| `compose-foundation (composeBom)` | 2026.12.00 | Text, gestures and scrolling |
+| `compose-animation (composeBom)` | 2026.12.00 | Motion primitives |
+| `activity-compose (activity)` | 1.13.1 | Lifecycle-aware Android host |
+| `coil-compose (coil)` | 3.7.0 | Decode local images for Compose |
+| `media3-exoplayer (media3)` | 1.11.2 | Long audio playback |
+| `filament-android (filament)` | 1.82.0 | Render 3D scenes |
+| `filament-gltfio (filament)` | 1.82.0 | Load glTF assets |
+| `filament-utils (filament)` | 1.82.0 | Manage scene helpers |
+| `robolectric` | 4.18.1 | Android resources and native graphics on the JVM |
+| `roborazzi` | 1.83.0 | Pixel comparison and visual diffs |
+| `detekt-cli (detekt)` | 1.23.8 | Enforce complexity and safety |
+| `ktlint-cli (ktlint)` | 1.8.0 | Check Kotlin formatting without mutation |
+| `kover-gradle-plugin (kover)` | 0.9.11 | Measure and gate line coverage |
+| `binary-validator (abi)` | 0.18.2 | Detect incompatible API changes |
+
+Production keeps the API 26 floor. Tests require a second Java runtime for API 37.
+To reverse a pin, update the catalog and this table, verify the floors and run the gate.
+Gradle's wrapper, CI provisioning and SDK selection must move with their corresponding pins.
