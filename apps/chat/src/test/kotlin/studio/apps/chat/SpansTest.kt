@@ -1,0 +1,37 @@
+package studio.apps.chat
+
+import studio.apps.chat.timeline.MessageSpan
+import studio.apps.chat.timeline.Spans
+import studio.kernel.ContactId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+// The asserted endpoints are UTF-16 offsets in the synthetic messages.
+@Suppress("MagicNumber")
+class SpansTest {
+    private val player = ContactId("player")
+    private val other = ContactId("other")
+    private val members = mapOf("Ari" to player, "Ari Lee" to other)
+    private val parser = Spans(members, player, true, "link, not available")
+
+    @Test
+    fun groupPlayerAliasAndLongestExactName() {
+        assertEquals(MessageSpan.Mention(0, 4, player, true), parser.collect("@Ari hello").single())
+        assertEquals(MessageSpan.Mention(3, 12, other, false), parser.collect("🙂 @~Ari Lee.").single())
+        assertTrue(parser.collect("@ @Ariel @~ @Unknown").isEmpty())
+        val direct = Spans(members, player, false, "unavailable")
+        assertFalse((direct.collect("@ari").single() as MessageSpan.Mention).bold)
+    }
+
+    @Test
+    fun linksHaveOnlyAnUnavailableLabelAndNeverContainNestedMentions() {
+        val expected = listOf("guest@Ari.test", "+1 (202) 555-0140", "https://example.test/@Ari", "example.test")
+        val text = expected.joinToString(", ") + "."
+        val spans = parser.collect(text).map { it as MessageSpan.InertLink }
+        assertEquals(expected, spans.map { text.substring(it.start, it.endExclusive) })
+        assertTrue(spans.all { it.label == "link, not available" })
+        assertTrue(parser.collect("2024 @").isEmpty())
+    }
+}
