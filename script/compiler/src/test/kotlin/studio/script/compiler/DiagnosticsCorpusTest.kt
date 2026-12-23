@@ -50,6 +50,14 @@ class DiagnosticsCorpusTest {
                 )
             }
 
+        writeGuide(root, cases)
+        assertTrue(mismatches.isEmpty(), mismatches.joinToString("\n"))
+    }
+
+    private fun writeGuide(
+        root: Path,
+        cases: Map<ProblemCode, DiagnosticFixture>,
+    ) {
         val guide =
             buildString {
                 appendLine("# Script diagnostics")
@@ -65,7 +73,6 @@ class DiagnosticsCorpusTest {
         val checkedIn = root.resolve("docs/dsl-diagnostics.md")
         require(Files.exists(checkedIn))
         assertEquals(guide, Files.readString(checkedIn))
-        assertTrue(mismatches.isEmpty(), mismatches.joinToString("\n"))
     }
 
     private fun mismatch(

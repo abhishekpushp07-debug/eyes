@@ -2,6 +2,8 @@ package studio.script.compiler.parse
 
 import studio.kernel.FlagExpr
 
+// Keep the reference fields and source file together in the parser API.
+@Suppress("LongParameterList")
 public data class RawEpisode(
     val n: Int,
     val title: String,
@@ -50,6 +52,8 @@ public sealed interface RawItem {
         override val branch: String?,
     ) : RawItem
 
+    // Three pin fields plus the same source and register fields as every other item.
+    @Suppress("LongParameterList")
     public data class Pin(
         val id: String,
         val title: String,

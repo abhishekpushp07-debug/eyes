@@ -49,14 +49,7 @@ public object NoteBinder {
                                 (candidate is Item.Pin || media[candidate.ref]?.media?.isNotEmpty() == true)
                         }
                     if (target == null) {
-                        warnings.add(
-                            Problem(
-                                ProblemCode.SEMANTIC_ART_UNBOUND,
-                                Severity.WARNING,
-                                "Place the art note within three items after a pin or media message in this context.",
-                                item.ref,
-                            ),
-                        )
+                        warnings.add(unbound(item.ref))
                     } else {
                         art.add(ArtBrief(item.text.removePrefix("ART:").trim(), item.ref, target.ref))
                     }
@@ -77,4 +70,12 @@ public object NoteBinder {
         pending.mapTo(notes) { BuilderNote(it.text, it.ref, null) }
         return Checked(NoteBindings(art.toList(), notes.toList()), warnings)
     }
+
+    private fun unbound(ref: SourceRef): Problem =
+        Problem(
+            ProblemCode.SEMANTIC_ART_UNBOUND,
+            Severity.WARNING,
+            "Place the art note within three items after a pin or media message in this context.",
+            ref,
+        )
 }

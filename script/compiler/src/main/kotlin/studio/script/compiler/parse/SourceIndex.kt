@@ -4,6 +4,9 @@ import studio.kernel.Diagnostics
 import studio.kernel.Problem
 import studio.kernel.SourceRef
 
+private const val FIRST_COLUMN = 1
+private const val MIN_SCRIPT_PATH_PARTS = 3
+
 public fun RawEpisode.sourceRef(item: RawItem): SourceRef = SourceRef(file, item.line)
 
 public fun RawEpisode.sourceRef(option: RawOption): SourceRef = SourceRef(file, option.line)
@@ -19,7 +22,7 @@ internal class SourceIndex(
             problems.map { problem ->
                 val ref = problem.ref
                 if (ref != null && ref.column == null && line(ref.file, ref.line) != null) {
-                    problem.copy(ref = ref.copy(column = 1))
+                    problem.copy(ref = ref.copy(column = FIRST_COLUMN))
                 } else {
                     problem
                 }
@@ -34,7 +37,7 @@ internal class SourceIndex(
 
     private fun seasonScript(file: String): Boolean {
         val path = file.split('/', '\\')
-        return path.size >= 3 && path.first() == "seasons" &&
+        return path.size >= MIN_SCRIPT_PATH_PARTS && path.first() == "seasons" &&
             path.none { it.isEmpty() || it == "." || it == ".." || it.equals("builders", ignoreCase = true) } &&
             (file.endsWith(".story") || file.endsWith(".txt"))
     }

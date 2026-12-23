@@ -28,7 +28,7 @@ class MiniCoverageTest {
             document
                 .lineSequence()
                 .filter { it.startsWith("| ") }
-                .drop(2)
+                .drop(TABLE_HEADING_ROWS)
                 .toList()
         assertTrue(rows.isNotEmpty())
         val link = Regex("""\[([^]]+)]\(([^#]+)#L([0-9]+)\)""")
@@ -46,6 +46,10 @@ class MiniCoverageTest {
                 if (construct in actual) null else "$file:$line expected $construct and found $actual"
             }
         assertTrue(mismatches.isEmpty(), mismatches.joinToString("\n"))
+    }
+
+    private companion object {
+        const val TABLE_HEADING_ROWS = 2
     }
 }
 
@@ -87,6 +91,8 @@ private class MiniCoverageSnapshot(
             }
         }
 
+    // Keep the dispatch exhaustive so a new AST item also requires a coverage decision.
+    @Suppress("CyclomaticComplexMethod")
     private fun itemFacts(
         episode: EpisodeAst,
         item: Item,
@@ -196,7 +202,7 @@ private class MiniCoverageSnapshot(
             if (option.pins.isNotEmpty()) {
                 add("proof.${option.result.name.lowercase()}")
             }
-            if (option.pins.size > 1) add("proof.alternatives")
+            if (option.pins.size > SINGLE_PIN) add("proof.alternatives")
             if (option.tokens.any { token -> manifest.meters.any { it.up == token } }) add("meter.up")
             if (usedLater(episode, option)) add("carry.set")
             addAll(shapes.outcome(option, context))
@@ -212,4 +218,8 @@ private class MiniCoverageSnapshot(
             .flatMap { it.items.asSequence() }
             .filterIsInstance<Item.BranchOpen>()
             .any { branch -> branch.expr.flags.any { it in option.flags } }
+
+    private companion object {
+        const val SINGLE_PIN = 1
+    }
 }

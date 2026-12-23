@@ -36,15 +36,24 @@ private class Builder(
             is RawItem.Message -> Item.Message(raw.time, raw.who, raw.text, raw.me, ref)
             is RawItem.Event -> Item.Event(raw.text, ref)
             is RawItem.Note -> Item.Note(raw.text, raw.isArt, ref)
-            is RawItem.Pin -> pin(raw.id, ref)?.let { Item.Pin(it, raw.title, raw.desc, ref) }
+            is RawItem.Pin -> definition(raw, ref)
             is RawItem.Choice -> Item.Choice(raw.prompt, raw.options.map(::option), ref)
             is RawItem.LedgerLine -> Item.LedgerLine(raw.text, raw.answers.toList(), ref)
             is RawItem.Notif -> Item.Notif(raw.text, ref)
             is RawItem.ThreadSwitch -> Item.ThreadSwitch(raw.name, ref)
-            is RawItem.BranchOpen -> Item.BranchOpen(raw.expr, raw.desc, ref)
-            is RawItem.BranchClose -> Item.BranchClose(ref)
+            is RawItem.BranchOpen, is RawItem.BranchClose -> delimiter(raw, ref)
         }
     }
+
+    private fun delimiter(
+        raw: RawItem,
+        ref: SourceRef,
+    ): Item = if (raw is RawItem.BranchOpen) Item.BranchOpen(raw.expr, raw.desc, ref) else Item.BranchClose(ref)
+
+    private fun definition(
+        raw: RawItem.Pin,
+        ref: SourceRef,
+    ): Item.Pin? = pin(raw.id, ref)?.let { Item.Pin(it, raw.title, raw.desc, ref) }
 
     private fun pin(
         id: String,

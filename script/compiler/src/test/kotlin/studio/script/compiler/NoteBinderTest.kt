@@ -47,28 +47,13 @@ class NoteBinderTest {
             Files
                 .readAllLines(
                     Fixtures.repoRoot().resolve("titles/_fixtures/golden/tareekh/art.tsv"),
-                ).drop(1)
+                ).drop(HEADER_ROWS)
         assertEquals(expected, rows)
     }
 
     @Test
     fun skipsOtherNotesAndRequiresTheSameContext() {
-        val episode =
-            assertNotNull(
-                AstFixture
-                    .parse(
-                        """
-                        = EP 1 | Practice | 1 Jan 2028 | Short practice
-                        09:00 ME: [photo]
-                        # Keep this note
-                        # ART: First drawing
-                        * First event
-                        @ Another
-                        # ART: Second drawing
-                        # Trailing note
-                        """.trimIndent(),
-                    ).getOrNull(),
-            )
+        val episode = assertNotNull(AstFixture.parse(PRACTICE).getOrNull())
         val another = Context.InThread(assertNotNull(ThreadId.of("another").getOrNull()))
         val switch =
             episode.items
@@ -102,5 +87,20 @@ class NoteBinderTest {
                 .last()
                 .target,
         )
+    }
+
+    private companion object {
+        const val HEADER_ROWS = 1
+        val PRACTICE =
+            """
+            = EP 1 | Practice | 1 Jan 2028 | Short practice
+            09:00 ME: [photo]
+            # Keep this note
+            # ART: First drawing
+            * First event
+            @ Another
+            # ART: Second drawing
+            # Trailing note
+            """.trimIndent()
     }
 }

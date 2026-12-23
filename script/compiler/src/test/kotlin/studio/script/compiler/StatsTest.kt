@@ -49,7 +49,7 @@ class StatsTest {
                     row.otherChoices,
                 ).joinToString("\t")
             }
-        val expected = Files.readAllLines(root.resolve("titles/_fixtures/golden/tareekh/stats.tsv")).drop(1)
+        val expected = Files.readAllLines(root.resolve("titles/_fixtures/golden/tareekh/stats.tsv")).drop(HEADER_ROWS)
         assertEquals(expected, rows)
     }
 
@@ -61,6 +61,11 @@ class StatsTest {
         Files.writeString(rules, "proofKeywords = ['COUNT', 3]")
         val problem = Stats.proofKeywords(rules).problemsOrEmpty().single()
         assertEquals(ProblemCode.PARSE_VALUE_INVALID, problem.code)
-        assertEquals(SourceRef("rules.toml", 1), problem.ref)
+        assertEquals(SourceRef("rules.toml", FIRST_LINE), problem.ref)
+    }
+
+    private companion object {
+        const val HEADER_ROWS = 1
+        const val FIRST_LINE = 1
     }
 }

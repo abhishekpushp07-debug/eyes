@@ -14,6 +14,8 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 
+// Preserve the seven columns and their order in the reference season table.
+@Suppress("LongParameterList")
 public data class StatsRow(
     val episode: Int,
     val title: String,
@@ -25,6 +27,7 @@ public data class StatsRow(
 )
 
 public object Stats {
+    private const val NO_WORDS = 0
     private const val PROOF_KEYWORDS = "proofKeywords"
 
     public fun proofKeywords(rulesFile: Path): Outcome<Set<String>> {
@@ -75,6 +78,8 @@ public object Stats {
         )
     }
 
+    // One exhaustive expression per raw line kind so new kinds require an explicit count.
+    @Suppress("CyclomaticComplexMethod")
     private fun words(item: RawItem): Int =
         when (item) {
             is RawItem.Message -> words(item.text)
@@ -90,7 +95,7 @@ public object Stats {
         }
 
     private fun words(text: String): Int {
-        var count = 0
+        var count = NO_WORDS
         var inWord = false
         for (character in text) {
             // Python also treats NEXT LINE as whitespace in str.split().

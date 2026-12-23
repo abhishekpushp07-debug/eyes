@@ -36,7 +36,7 @@ class SourceIndexTest {
         val index = SourceIndex(listOf(protectedPath, otherPath, traversal).associateWith { "content sentinel" })
         val problems =
             listOf(protectedPath, otherPath, traversal).map { path ->
-                Problem(ProblemCode.PARSE_LINE, Severity.ERROR, "Example", SourceRef(path, 1, 1))
+                Problem(ProblemCode.PARSE_LINE, Severity.ERROR, "Example", SourceRef(path, FIRST_LINE, FIRST_COLUMN))
             }
         assertFalse(index.render(problems).contains("content sentinel"))
     }
@@ -46,11 +46,15 @@ class SourceIndexTest {
         val script = "$HEADER\n? Pick one\n- [ok] Read it"
         val episode = assertNotNull(EpisodeParser.parse(Lexer.lines(script), FILE).getOrNull())
         val choice = episode.items.filterIsInstance<RawItem.Choice>().single()
-        assertEquals(SourceRef(FILE, 2), episode.sourceRef(choice))
-        assertEquals(SourceRef(FILE, 3), episode.sourceRef(choice.options.single()))
+        assertEquals(SourceRef(FILE, PROMPT_LINE), episode.sourceRef(choice))
+        assertEquals(SourceRef(FILE, OPTION_LINE), episode.sourceRef(choice.options.single()))
     }
 
     private companion object {
+        const val FIRST_LINE = 1
+        const val FIRST_COLUMN = 1
+        const val PROMPT_LINE = 2
+        const val OPTION_LINE = 3
         const val FILE = "seasons/s1/e1.story"
         const val HEADER = "= EP 1 | Practice | 1 Jan 2028 | A short exercise"
     }

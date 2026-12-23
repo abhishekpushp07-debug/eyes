@@ -92,7 +92,8 @@ private class Assembly(
             }
 
             is RawLine.Note -> {
-                SimpleParsers.note(line).let { RawItem.Note(it.text, it.isArt, n, thread, branch) }
+                val note = SimpleParsers.note(line)
+                RawItem.Note(note.text, note.isArt, n, thread, branch)
             }
 
             is RawLine.Event -> {
@@ -110,9 +111,8 @@ private class Assembly(
             }
 
             is RawLine.Ledger -> {
-                SimpleParsers.ledger(line).let {
-                    RawItem.LedgerLine(it.text, it.answers, n, thread, branch)
-                }
+                val ledger = SimpleParsers.ledger(line)
+                RawItem.LedgerLine(ledger.text, ledger.answers, n, thread, branch)
             }
 
             else -> {

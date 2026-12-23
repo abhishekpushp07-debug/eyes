@@ -24,7 +24,7 @@ private val miniSource by lazy {
 }
 
 internal fun phaseFourDiagnosticCases(): Map<ProblemCode, DiagnosticFixture> =
-    parsingCases() + resolutionCases() + registryCases()
+    parsingCases() + branchParsingCases() + resolutionCases() + mediaCases() + registryCases()
 
 private fun parsingCases() =
     mapOf(
@@ -52,6 +52,15 @@ private fun parsingCases() =
             ),
         ProblemCode.PARSE_PIN to
             DiagnosticFixture(::rawCase, "The pin is incomplete. Supply its ID, title and description."),
+        ProblemCode.PARSE_FLAG_LOOKALIKE to
+            DiagnosticFixture(
+                ::astCase,
+                "Braced text resembles a flag. Use an uppercase flag or write the text without braces.",
+            ),
+    )
+
+private fun branchParsingCases() =
+    mapOf(
         ProblemCode.PARSE_BRANCH_NESTED to
             DiagnosticFixture(
                 ::rawCase,
@@ -66,11 +75,6 @@ private fun parsingCases() =
             DiagnosticFixture(
                 ::rawCase,
                 "The branch reaches the end of the episode. Add a matching % END.",
-            ),
-        ProblemCode.PARSE_FLAG_LOOKALIKE to
-            DiagnosticFixture(
-                ::astCase,
-                "Braced text resembles a flag. Use an uppercase flag or write the text without braces.",
             ),
     )
 
@@ -102,6 +106,10 @@ private fun resolutionCases() =
                 ::speakerCase,
                 "The speaker is outside this one-to-one chat. Check the preceding thread heading.",
             ),
+    )
+
+private fun mediaCases() =
+    mapOf(
         ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN to
             DiagnosticFixture(
                 ::mediaCase,

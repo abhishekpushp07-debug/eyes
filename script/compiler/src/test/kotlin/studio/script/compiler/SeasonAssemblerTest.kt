@@ -72,6 +72,20 @@ internal class SeasonAssemblerTest {
         assertTrue(compiled.reports.values.none { it.contains("broken header") })
     }
 
+    @Test
+    fun invalidFileNameKeepsTheSlotAndAllowsTheFollowingEpisode() {
+        val root = fixture(listOf(FIRST, SECOND)).titleDir
+        val manifest = root.resolve("title.toml")
+        val text = Files.readString(manifest).replace("e1.story", "e1\\u0000.story")
+        Files.writeString(manifest, text)
+        val title = assertNotNull(ManifestReader.read(root).getOrNull())
+        val result = SeasonAssembler.assemble(title, title.manifest.seasons.single())
+        assertEquals(ProblemCode.SEMANTIC_SCRIPT_MISSING, result.problems.single().code)
+        assertNull(result.episodes.first().ast)
+        assertEquals(SECOND, assertNotNull(result.episodes.last().ast).number)
+        assertEquals(result.problems, Compiler.compile(title).problems)
+    }
+
     private fun fixture(numbers: List<Int>): TitleSource {
         val dir = temp.root.toPath()
         val source = "titles/_fixtures/bad-manifests/valid"

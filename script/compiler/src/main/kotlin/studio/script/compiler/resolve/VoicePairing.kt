@@ -26,9 +26,8 @@ public object VoicePairing {
             val message = paired[item.ref] ?: continue
             if (message.media.none { it is Media.Voice }) continue
 
-            val following = episode.items.subList(index.inc(), episode.items.size).firstOrNull { it !is Item.Note }
-            val transcript = (following as? Item.Message)?.let { quote(item, it) }
-            if (transcript == null) {
+            val pair = transcript(episode, index, item)
+            if (pair == null) {
                 warnings.add(
                     Problem(
                         ProblemCode.SEMANTIC_VOICE_NO_TRANSCRIPT,
@@ -40,21 +39,27 @@ public object VoicePairing {
                 continue
             }
 
-            val updated = message.media.map { if (it is Media.Voice) it.copy(transcript = transcript) else it }
-            paired[item.ref] = message.copy(media = updated)
-            paired.remove(following.ref)
-            suppressed.add(following.ref)
+            val (ref, text) = pair
+            paired[item.ref] = message.withTranscript(text)
+            paired.remove(ref)
+            suppressed.add(ref)
         }
         val items = episode.items.filterNot { it.ref in suppressed }
         return Checked(VoicePairingResult(episode.copy(items = items), paired.toMap()), warnings)
     }
 
-    private fun quote(
+    private fun MediaMessage.withTranscript(text: String): MediaMessage =
+        copy(media = media.map { if (it is Media.Voice) it.copy(transcript = text) else it })
+
+    private fun transcript(
+        episode: EpisodeAst,
+        index: Int,
         voice: Item.Message,
-        candidate: Item.Message,
-    ): String? {
+    ): Pair<SourceRef, String>? {
+        val following = episode.items.subList(index.inc(), episode.items.size).firstOrNull { it !is Item.Note }
+        val candidate = following as? Item.Message ?: return null
         if (voice.who != candidate.who || voice.time != candidate.time) return null
         val text = candidate.text.trimEnd()
-        return text.removeSurrounding("\"").takeIf { it != text }
+        return text.removeSurrounding("\"").takeIf { it != text }?.let { candidate.ref to it }
     }
 }

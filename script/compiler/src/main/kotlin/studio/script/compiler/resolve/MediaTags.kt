@@ -143,7 +143,8 @@ public object MediaTags {
     private fun countedPicture(tag: String): Media? {
         val match = counted.matchEntire(tag) ?: return null
         val (amount, kind) = match.destructured
-        val count = (if (amount.isEmpty()) MIN_COUNT else amount.toIntOrNull())?.takeIf { it >= MIN_COUNT } ?: return null
+        val count =
+            (if (amount.isEmpty()) MIN_COUNT else amount.toIntOrNull())?.takeIf { it >= MIN_COUNT } ?: return null
         return when (kind.removeSuffix("s")) {
             "photo" -> Media.Photo(count)
             "screenshot" -> Media.Screenshot(count)

@@ -32,3 +32,21 @@ tasks.register<JavaExec>("loadedTitleFixture") {
     mainClass.set("studio.script.compiler.LoadedTitleFixtureKt")
     args(title.absolutePath, dest.get().asFile.absolutePath)
 }
+
+tasks.register<JavaExec>("benchmarkFrontEnd") {
+    group = "verification"
+    description = "Measure fresh reads, parsing and resolution for the six reference episodes."
+    val report = rootProject.layout.buildDirectory.file("reports/front-end.txt")
+    inputs.files(
+        rootProject.fileTree("titles") {
+            include("*/title.toml", "*/cast.toml", "*/rules.toml", "*/seasons/s*/e*.txt", "*/seasons/s*/e*.story")
+            exclude("**/builders/**")
+        },
+    )
+    outputs.file(report)
+    outputs.upToDateWhen { false }
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("studio.script.compiler.benchmark.FrontEndBenchmarkKt")
+    maxHeapSize = "256m"
+    args(report.get().asFile.absolutePath)
+}

@@ -13,7 +13,7 @@ import kotlin.test.assertNotNull
 class VoicePairingTest {
     @Test
     fun attachesThreeRealTranscriptsAndRemovesTheirTimelineMessages() {
-        var pairedCount = 0
+        var pairedCount = NO_PAIRS
         for (episode in AstFixture.load().episodes) {
             val original = episode.items.filterIsInstance<Item.Message>()
             val result = VoicePairing.pair(episode, MediaTags.extract(episode).value)
@@ -24,10 +24,7 @@ class VoicePairingTest {
 
             val voices =
                 result.value.media.flatMap { (ref, message) ->
-                    message.media.filterIsInstance<Media.Voice>().map {
-                        ref to
-                            it
-                    }
+                    message.media.filterIsInstance<Media.Voice>().map { ref to it }
                 }
             assertEquals(voices.size, original.size - remaining.size)
             for ((ref, voice) in voices) {
@@ -37,7 +34,7 @@ class VoicePairingTest {
             }
             pairedCount += voices.size
         }
-        assertEquals(3, pairedCount)
+        assertEquals(EXPECTED_VOICES, pairedCount)
     }
 
     @Test
@@ -60,5 +57,10 @@ class VoicePairingTest {
         assertEquals(episode.items, result.value.episode.items)
         assertEquals(ProblemCode.SEMANTIC_VOICE_NO_TRANSCRIPT, result.warnings.single().code)
         assertEquals(voice.ref, result.warnings.single().ref)
+    }
+
+    private companion object {
+        const val NO_PAIRS = 0
+        const val EXPECTED_VOICES = 3
     }
 }

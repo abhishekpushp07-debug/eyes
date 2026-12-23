@@ -15,6 +15,7 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.readLines
 import studio.script.model.EpisodeRef
 import studio.script.model.SeasonDef
+import kotlin.io.path.invariantSeparatorsPathString
 
 /** A failed file occupies its manifest slot and owns its parse errors. */
 public data class SeasonEpisode(
@@ -77,15 +78,28 @@ public object SeasonAssembler {
         source: TitleSource,
         file: String,
         scripts: MutableMap<String, String>?,
-    ): Outcome<EpisodeAst> =
-        Compiler
-            .load(source, source.titleDir.resolve(file))
+    ): Outcome<EpisodeAst> {
+        // Compare the manifest spelling with approved files before invoking any platform path parser.
+        val path = source.scripts.firstOrNull { source.titleDir.relativize(it).invariantSeparatorsPathString == file }
+        if (path == null) {
+            val problem =
+                Problem(
+                    ProblemCode.SEMANTIC_SCRIPT_MISSING,
+                    Severity.ERROR,
+                    "The listed episode file is missing or has an invalid name.",
+                    SourceRef(file, FIRST),
+                )
+            return Outcome.Err(listOf(problem))
+        }
+        return Compiler
+            .load(source, path)
             .flatMap(::readLines)
             .flatMap { input ->
-                val text = input.lines.joinToString("\n")
-                scripts?.put(input.file, text)
-                EpisodeParser.parse(Lexer.lines(text), input.file, source.manifest.vocab)
+                scripts?.put(input.file, input.lines.joinToString("\n"))
+                val tokens = input.lines.mapIndexedNotNull { index, line -> Lexer.lex(line, index.inc()) }
+                EpisodeParser.parse(tokens, input.file, source.manifest.vocab)
             }.flatMap(AstBuilder::build)
+    }
 
     private fun resolve(
         source: TitleSource,

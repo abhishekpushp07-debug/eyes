@@ -48,15 +48,8 @@ internal class MiniCoverageShapes(
                 context is Context.InThread && item.prompt in manifest.vocab.replyPrompts -> "reply"
                 else -> "card"
             }
-        val commit =
-            if (proof) {
-                item.options.any { it.result != OptionResult.RIGHT && it.tokens.any { token -> token !in meters } }
-            } else {
-                item.options.all { it.result != OptionResult.WRONG } ||
-                    item.options.any { it.result != OptionResult.WRONG && it.tokens.any { token -> token !in meters } }
-            }
         val mode =
-            if (commit) {
+            if (commits(item.options, proof)) {
                 "commit"
             } else if (proof) {
                 "patience"
@@ -73,6 +66,19 @@ internal class MiniCoverageShapes(
         return MiniChoiceShape(facts, presented == "reply")
     }
 
+    private fun commits(
+        options: List<Option>,
+        proof: Boolean,
+    ): Boolean =
+        if (proof) {
+            options.any { it.result != OptionResult.RIGHT && setsFlag(it) }
+        } else {
+            options.none { it.result == OptionResult.WRONG } ||
+                options.any { it.result != OptionResult.WRONG && setsFlag(it) }
+        }
+
+    private fun setsFlag(option: Option): Boolean = option.tokens.any { it !in meters }
+
     fun outcome(
         option: Option,
         context: Context,
@@ -88,7 +94,7 @@ internal class MiniCoverageShapes(
         context: Context,
     ): String {
         val alias =
-            spoken.matchEntire(beat)?.groupValues?.get(1)?.takeIf {
+            spoken.matchEntire(beat)?.destructured?.component1()?.takeIf {
                 it == "You" || SpeakerResolver.speaker(it, manifest, cast) != null
             }
         return when {
