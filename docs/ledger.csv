@@ -212,3 +212,4 @@ P17.10,blocked,:/^P17.10:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Derived
 P17.11,blocked,:/^P17.11:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Title-scoped pill registry and Compose pill. Event mappings and screenshots need P16.13 and P12.14.
 P17.12,blocked,:/^P17.12:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Compose rows accept revealed narration or action content and dispatch hurry. P14.11 shell card wired. Live director pending.
 P17.13,blocked,:/^P17.13:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Compose decoration, one-line quote and 150 ms deletion fade. Live event routing and themed images pending."
+P17.14,blocked,:/^P17.14:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Metadata-only bounded sizes and fixed Compose slot. Pack renderer integration pending.
