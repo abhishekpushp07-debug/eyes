@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    api(project(":kernel"))
     api(libs.junit)
     api(libs.kotlin.test)
     api(libs.coroutines.test)

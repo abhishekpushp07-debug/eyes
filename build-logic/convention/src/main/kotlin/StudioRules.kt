@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtPostfixExpression
+import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.parents
 
@@ -20,7 +21,10 @@ class StudioRules : RuleSetProvider {
     override val ruleSetId = "studio"
 
     override fun instance(config: Config) =
-        RuleSet(ruleSetId, listOf(FileLength(config), NonNullAssertion(config), PublicAny(config)))
+        RuleSet(
+            ruleSetId,
+            listOf(FileLength(config), NonNullAssertion(config), PublicAny(config), InjectedDispatchers(config)),
+        )
 }
 
 private class FileLength(
@@ -76,4 +80,22 @@ private class PublicAny(
         hasModifier(KtTokens.PRIVATE_KEYWORD) ||
             hasModifier(KtTokens.INTERNAL_KEYWORD) ||
             hasModifier(KtTokens.PROTECTED_KEYWORD)
+}
+
+private class InjectedDispatchers(
+    config: Config,
+) : Rule(config) {
+    override val issue = Issue("InjectedDispatchers", Severity.Defect, "Inject execution contexts.", Debt.TEN_MINS)
+
+    // Imports are references too, so aliases and member imports cannot bypass this check.
+    override fun visitSimpleNameExpression(expression: KtSimpleNameExpression) {
+        super.visitSimpleNameExpression(expression)
+        val reason =
+            when (expression.getReferencedName()) {
+                "Dispatchers" -> "Use the injected AppDispatchers."
+                "runBlocking" -> "Suspend instead of blocking the caller."
+                else -> return
+            }
+        report(CodeSmell(issue, Entity.from(expression), reason))
+    }
 }

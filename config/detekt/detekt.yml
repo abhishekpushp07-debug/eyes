@@ -68,3 +68,7 @@ studio:
   PublicAny:
     active: true
     typePattern: '^Any$'
+  InjectedDispatchers:
+    active: true
+    includes: ['**/src/main/**']
+    excludes: ['**/app/src/main/**', '**/platform/src/main/**']

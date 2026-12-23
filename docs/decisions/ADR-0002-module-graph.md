@@ -14,7 +14,8 @@ direct production dependencies. Changing an allowed edge requires a new ADR.
 
 | Consumer | Project dependencies and limits |
 | --- | --- |
-| Kernel, test kit | No production project dependencies |
+| Kernel | No production project dependencies |
+| Test kit | Kernel for virtual time under [ADR-0006](ADR-0006-test-dispatchers.md) |
 | Script model | Kernel |
 | Script compiler | Model and kernel |
 | Command line | Compiler |

@@ -36,7 +36,7 @@ projects = [":engine", ":script:compiler"]
 external = ["org.jetbrains.kotlin:kotlin-stdlib", "org.jetbrains.kotlinx:kotlinx-coroutines-core"]
 
 [":testkit"]
-projects = []
+projects = [":kernel"]
 external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "junit:junit",

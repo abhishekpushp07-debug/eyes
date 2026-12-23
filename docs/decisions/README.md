@@ -9,3 +9,4 @@ Before breaking a law, record the proposal here and stop for the owner's approva
 - [ADR-0004](ADR-0004-host-and-tests.md) supplies the Compose host and test harness.
 
 - [ADR-0005](ADR-0005-path.md) accounts for two ARM copies of AndroidX Graphics Path.
+- [ADR-0006](ADR-0006-test-dispatchers.md) shares the kernel's dispatchers with the JVM test kit.
