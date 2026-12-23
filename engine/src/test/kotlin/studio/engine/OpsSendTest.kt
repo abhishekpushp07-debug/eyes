@@ -45,7 +45,7 @@ internal class OpsSendTest {
 
     @Test
     fun choiceDeliversItsOwnLines() {
-        val option = OptionDef("Answer", outcome = listOf(first, second))
+        val option = OptionDef("Answer", say = "One", outcome = listOf(first, second))
         val choice = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Pick", null, listOf(option))
         val pack = EpisodePack(fixture.second.header, listOf(Op.Ask(FIRST), end), listOf(choice))
         val ask = CheckedVm.run(pack, start)

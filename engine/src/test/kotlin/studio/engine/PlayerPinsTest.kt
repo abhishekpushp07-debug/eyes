@@ -9,7 +9,6 @@ import studio.engine.world.PlayerPin
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
-import studio.kernel.ThreadId
 import studio.script.model.CanonicalJson
 import studio.script.model.ir.Body
 import studio.script.model.ir.Presentation
@@ -40,7 +39,13 @@ internal class PlayerPinsTest {
         val id = PinId("P05")
         val index = pack.interactions.indexOfFirst { def -> def.options.any { id in it.pins } }
         val ask = episodeOneAt { it.block == Block.NeedsChoice(index) }
-        val thread = ThreadId("advait-kulkarni")
+        val thread =
+            ask.world.threads.entries
+                .single { (_, state) ->
+                    state.items.filterIsInstance<Item.Bubble>().any {
+                        it.body is Body.Media && it.at?.clock?.format() == "19:31"
+                    }
+                }.key
         val messages =
             ask.world.threads
                 .getValue(thread)

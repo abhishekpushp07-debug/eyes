@@ -64,7 +64,7 @@ public abstract class Scenario<T> {
     ) {
         val index = question(promptStart)
         val options = labels(index)
-        choose(index, match("option", labelStart, options.indices.associateWith { options[it] }))
+        choose(index, matchScenarioPrefix("option", labelStart, options.indices.associateWith { options[it] }))
     }
 
     public fun present(
@@ -108,19 +108,19 @@ public abstract class Scenario<T> {
         assertTrue(ended, "Episode did not end cleanly")
     }
 
-    private fun question(start: String): Int = match("prompt", start, prompts)
-
-    private fun match(
-        kind: String,
-        start: String,
-        lines: Map<Int, String>,
-    ): Int {
-        val matches = lines.filterValues { it.startsWith(start) }
-        val candidates = matches.ifEmpty { lines }.values.joinToString(" / ")
-        return matches.keys.singleOrNull() ?: fail("Expected one $kind starting with '$start'. Candidates: $candidates")
-    }
+    private fun question(start: String): Int = matchScenarioPrefix("prompt", start, prompts)
 
     private companion object {
         const val SEND_LIMIT = 100_000
     }
+}
+
+internal fun matchScenarioPrefix(
+    kind: String,
+    start: String,
+    lines: Map<Int, String>,
+): Int {
+    val matches = lines.filterValues { it.startsWith(start) }
+    val candidates = matches.ifEmpty { lines }.values.joinToString(" / ")
+    return matches.keys.singleOrNull() ?: fail("Expected one $kind starting with '$start'. Candidates: $candidates")
 }

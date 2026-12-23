@@ -8,8 +8,8 @@ import studio.kernel.PinId
 import studio.kernel.ProblemCode
 import studio.kernel.ThreadId
 import studio.script.model.ir.Op
-import studio.script.model.ir.Target
 import studio.testkit.EngineDriver
+import studio.testkit.Fixtures
 import studio.testkit.scenario
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +25,9 @@ private const val BRANCHES = 9
 private const val PREFIX = 16
 private const val NONE = 0
 private const val KNOWN_UNKNOWNS = 1
-private val bestFlags = "ASKED BLESSED GUARD LATA LEAVE RIG SCREW WENT WHY".split(" ").toSet()
+private val reference = Fixtures.read("titles/_fixtures/golden/$referenceId/$referenceId-first-right.tsv")
+private val firstFlags = reference.lines()[FIRST_EPISODE].substringAfterLast('\t')
+private val bestFlags = firstFlags.split(" ").toSet()
 
 internal enum class E1Route(
     val flags: Set<String> = bestFlags,
@@ -44,7 +46,6 @@ internal enum class E1Route(
     UNKNOWN,
 }
 
-/** Stable names for the bound source questions in order. The VM must reach each one we answer. */
 private enum class Ask {
     ALLOW,
     ADMIN,
@@ -55,7 +56,7 @@ private enum class Ask {
     CHAT,
     FATHER,
     MESSAGE,
-    LATA,
+    NURSE,
     RIDE,
     JUNIOR,
     COMPARE,
@@ -101,11 +102,11 @@ private fun StoryScenario.morning(route: E1Route) {
 }
 
 private fun StoryScenario.oldChat(route: E1Route) {
+    val chat = line(Ask.CHAT)
     if (route == E1Route.UNOPENED) {
-        val chat = line(Ask.CHAT)
         choose(chat.prompt, chat.options.last().label)
     } else {
-        act(Target.Thread(ThreadId("yash-bhatia")))
+        act(chat.options[FIRST].targets.single())
         pinIt("P03")
     }
     pick(Ask.FATHER, if (route == E1Route.SHOWED_FIRST) SECOND else FIRST)
@@ -149,7 +150,7 @@ private fun StoryScenario.proof(
 }
 
 private fun StoryScenario.afternoon(route: E1Route) {
-    pick(Ask.LATA)
+    pick(Ask.NURSE)
     pick(Ask.RIDE, if (route == E1Route.STAY) SECOND else FIRST)
     pick(Ask.JUNIOR)
     sendAll()
@@ -181,7 +182,8 @@ private fun StoryScenario.finish(route: E1Route) {
     expectEnded()
     val locks = driver.step.emits.filterIsInstance<Emit.Locked>()
     val lock = locks.single { it.endsEpisode }
-    val inspector = world.cast.contacts.single { it.id.value == "insp-meera-kamat" }
+    val proof = world.pending.attempt(Ask.INSPECTOR.ordinal)
+    val inspector = world.cast.contacts.single { it.id == proof.anchor?.contact }
     assertTrue(lock.text.startsWith(inspector.name))
     assertEquals((pack.ops.last() as Op.Lock).text, lock.text)
     assertEquals(route.flags, world.flags.map { it.value }.toSet(), route.name)
@@ -283,10 +285,7 @@ internal class TareekhE1RoutesTest {
 
     private fun verify(route: E1Route) {
         val driver = playEpisodeOne(route)
-        val flags =
-            driver.world.flags
-                .map { it.value }
-                .sorted()
+        val flags = driver.world.flags.mapTo(sortedSetOf()) { it.value }
         System.out.appendLine("Episode 1 $route $flags")
     }
 

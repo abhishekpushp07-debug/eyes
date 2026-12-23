@@ -4,9 +4,11 @@ import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.world.AttemptState
+import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.ProblemCode
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.Op
 import studio.script.model.ir.Resolution
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +36,7 @@ internal class ResolveRetryTest {
                     assertTrue(penalty in step.world.flags)
                     assertEquals(turn == FIRST, Emit.FlagSet(penalty) in step.emits)
                     assertTrue(step.emits.none { it is Emit.Closed })
-                    assertTrue(step.emits.any { it is Emit.ItemAdded })
+                    assertCorrection(options[pick].outcome, step.emits)
                     val rejected = CheckedVm.apply(pack, step.world, input).problemsOrEmpty().single()
                     assertEquals(ProblemCode.ENGINE_INPUT_INVALID, rejected.code)
                 }
@@ -53,6 +55,21 @@ internal class ResolveRetryTest {
                 )
             }
         }
+    }
+
+    private fun assertCorrection(
+        outcome: List<Op>,
+        events: List<Emit>,
+    ) {
+        val reply = outcome.filterIsInstance<Op.Say>().single()
+        val bubble =
+            events
+                .filterIsInstance<Emit.ItemAdded>()
+                .map { it.item }
+                .filterIsInstance<Item.Bubble>()
+                .single()
+        assertEquals(reply.from, bubble.from)
+        assertEquals(reply.body, bubble.body)
     }
 
     private companion object {

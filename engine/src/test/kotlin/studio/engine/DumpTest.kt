@@ -18,7 +18,13 @@ internal class DumpTest {
         val world = playFirstRight(pack, World.start(title, pack)).world
         assertEquals(Status.ENDED, world.status)
         val expected = Fixtures.read("engine/src/test/resources/mini-first-right.txt").trimEnd('\n')
-        assertEquals(expected, Dump.transcript(world, redact = true))
+        val source = playFirstRight(pack, World.start(title, pack).copy(showActions = false)).world
+        assertEquals(expected, Dump.transcript(source, redact = true))
+        val rows = Dump.transcript(world, redact = true).lines()
+        val (actions, story) = rows.partition { " | action | " in it }
+        assertEquals(expected, story.joinToString("\n"))
+        assertTrue(actions.isNotEmpty())
+        assertTrue(actions.all { it.substringAfter(" | action | ").matches(Regex("[0-9]+:[a-f0-9]+")) })
         val first =
             world.threads.values
                 .flatMap { it.items }

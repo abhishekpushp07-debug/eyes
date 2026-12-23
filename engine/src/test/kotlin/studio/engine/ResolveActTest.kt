@@ -6,7 +6,6 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.actTargets
 import studio.kernel.PinId
-import studio.kernel.ThreadId
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import kotlin.test.Test
@@ -19,7 +18,13 @@ internal class ResolveActTest {
     private val pack = sample(referenceId).second
     private val index = pack.interactions.indexOfFirst { it.present == Presentation.ACTION }
     private val step = episodeOneAt { index in it.world.pending.optional }
-    private val target = Target.Thread(ThreadId("yash-bhatia"))
+    private val target =
+        pack.interactions[index]
+            .options
+            .first()
+            .targets
+            .filterIsInstance<Target.Thread>()
+            .single()
     private val offer = PinId("P03")
 
     @Test
