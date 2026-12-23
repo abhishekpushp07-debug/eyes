@@ -1,0 +1,240 @@
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.api.Task
+import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.logging.Logging
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.tasks.TaskProvider
+import org.gradle.api.tasks.testing.Test
+import org.gradle.build.event.BuildEventsListenerRegistry
+import org.gradle.kotlin.dsl.withType
+import org.gradle.tooling.Failure
+import org.gradle.tooling.events.FinishEvent
+import org.gradle.tooling.events.OperationCompletionListener
+import org.gradle.tooling.events.task.TaskFailureResult
+import org.gradle.tooling.events.task.TaskFinishEvent
+import java.io.File
+import javax.inject.Inject
+import javax.xml.parsers.DocumentBuilderFactory
+
+class StudioGatePlugin
+    @Inject
+    constructor(
+        private val events: BuildEventsListenerRegistry,
+    ) : Plugin<Project> {
+        override fun apply(root: Project) {
+            val requested =
+                root.gradle.startParameter.taskNames
+                    .map { it.trimStart(':') }
+            val fast = requested.singleOrNull() == "gateFast"
+            if (requested.any { it == "gate" || it == "gateFast" }) {
+                val service =
+                    root.gradle.sharedServices.registerIfAbsent("gateFailure", GateFailure::class.java) {
+                        parameters.root.set(root.layout.projectDirectory)
+                    }
+                events.onTaskCompletion(service)
+            }
+            val gate = root.tasks.register("gate") { group = "verification" }
+            val gateFast = root.tasks.register("gateFast") { group = "verification" }
+            root.gradle.projectsEvaluated {
+                val modules = root.subprojects.filter { it.plugins.hasPlugin(StudioQualityPlugin::class.java) }
+                val scope = if (fast) root.affected(modules) else modules
+                if (fast) {
+                    val files = scope.map { it.fileTree("src") { include("**/*.kt", "**/*.kts") } }
+                    root.tasks.withType<StudioLintTask>().configureEach { sources.setFrom(files) }
+                }
+                val checks = root.orderedChecks(scope)
+                gate.configure { dependsOn(checks) }
+                gateFast.configure { dependsOn(checks) }
+            }
+        }
+
+        private fun Project.orderedChecks(modules: List<Project>): List<TaskProvider<Task>> {
+            val stages = linkedMapOf<String, List<TaskProvider<Task>>>()
+            for (name in listOf("ktlintCheck", "detekt", "checkModuleGraph", "checkPurity", "checkGenericity")) {
+                stages[name] = listOf(tasks.named(name))
+            }
+            if ("checkSecrets" in tasks.names) stages["checkSecrets"] = listOf(tasks.named("checkSecrets"))
+            val analysis = stages.getValue("detekt")
+            val guard = stages.values.last()
+            // Compilation is a prerequisite of tests. Hold it until the source guards
+            // have explained invalid imports or edges in terms of the broken rule.
+            subprojects.forEach { module ->
+                module.tasks.configureEach {
+                    if (name == "studioModuleEdges") mustRunAfter(analysis)
+                    if (this is Test || name.startsWith("compile")) mustRunAfter(guard)
+                }
+            }
+            for (name in listOf("test", "verifyShots", "koverVerify")) {
+                stages[name] = modules.filter { name in it.tasks.names }.map { it.tasks.named(name) }
+            }
+            val screenshots = stages.getValue("verifyShots")
+            modules.forEach { module ->
+                module.tasks.matching { it.name == "koverCachedVerify" }.configureEach { mustRunAfter(screenshots) }
+            }
+            for (name in listOf("ledgerCheck", "compileTitles", "simTitles")) {
+                stages[name] = if (name in tasks.names) listOf(tasks.named(name)) else emptyList()
+            }
+
+            return planChecks(modules, stages)
+        }
+
+        private fun Project.planChecks(
+            modules: List<Project>,
+            stages: Map<String, List<TaskProvider<Task>>>,
+        ): List<TaskProvider<Task>> {
+            val plan =
+                stages.entries.joinToString(" -> ") { (label, checks) ->
+                    if (checks.isEmpty()) "$label (skipped, no tasks)" else label
+                }
+            val scope = modules.joinToString { it.path }.ifEmpty { "global checks only" }
+            val start =
+                tasks.register("gatePlan") {
+                    doLast {
+                        logger.lifecycle("Studio gate: $plan")
+                        logger.lifecycle("Modules: $scope")
+                    }
+                }
+            var previous = listOf(start)
+            for (stage in stages.values.filter { it.isNotEmpty() }) {
+                val before = previous
+                stage.forEach { task -> task.configure { mustRunAfter(before) } }
+                previous = stage
+            }
+            return listOf(start) + stages.values.flatten()
+        }
+
+        private fun Project.affected(modules: List<Project>): List<Project> {
+            val tracked = git("diff", "--name-only", "-z", "--no-renames", "origin/main", "--") ?: return modules
+            val untracked = git("ls-files", "--others", "--exclude-standard", "-z") ?: return modules
+            val selected = mutableSetOf<String>()
+            for (file in tracked + untracked) {
+                val owner = modules.find { file.startsWith(it.path.drop(1).replace(':', '/') + "/") }
+                if (owner != null) {
+                    selected += owner.path
+                } else if (!file.startsWith("docs/") && !file.startsWith("titles/")) {
+                    return modules // A shared build or tool input can affect every module.
+                }
+            }
+            val dependencies =
+                modules.associate { module ->
+                    module.path to
+                        module.configurations
+                            .flatMap { configuration ->
+                                configuration.dependencies.withType<ProjectDependency>().map { it.path }
+                            }.toSet()
+                }
+            do {
+                val before = selected.size
+                dependencies.forEach { (path, edges) -> if (edges.any { it in selected }) selected += path }
+            } while (selected.size != before)
+            return modules.filter { it.path in selected || ("ledgerCheck" in tasks.names && it.needsResults()) }
+        }
+
+        private fun Project.needsResults(): Boolean =
+            fileTree("src/test") { include("**/*.kt", "**/*.java") }.files.isNotEmpty() &&
+                fileTree(layout.buildDirectory.dir("test-results")) { include("**/TEST-*.xml") }.files.isEmpty()
+
+        private fun Project.git(vararg arguments: String): List<String>? {
+            val command =
+                providers.exec {
+                    workingDir(rootDir)
+                    commandLine("git", *arguments)
+                    isIgnoreExitValue = true
+                }
+            if (command.result.get().exitValue != 0) {
+                logger.lifecycle("Cannot compare with origin/main. gateFast will run all modules.")
+                return null
+            }
+            return command.standardOutput.asText
+                .get()
+                .split('\u0000')
+                .filter(String::isNotEmpty)
+        }
+    }
+
+// A Gradle build service receives task failures even if the gate itself never executes.
+// The listener carries no Project or Task references across configuration-cache reuse.
+abstract class GateFailure :
+    BuildService<GateFailure.Parameters>,
+    OperationCompletionListener {
+    interface Parameters : BuildServiceParameters {
+        val root: org.gradle.api.file.DirectoryProperty
+    }
+
+    private var reported = false
+
+    @Synchronized
+    override fun onFinish(event: FinishEvent) {
+        if (reported || event !is TaskFinishEvent) return
+        val failure = event.result as? TaskFailureResult ?: return
+        reported = true
+        val task = event.descriptor.taskPath
+        val step = task.substringAfterLast(':')
+        val directory = task.substringBeforeLast(':').drop(1).replace(':', '/')
+        val reports =
+            parameters.root
+                .get()
+                .asFile
+                .resolve(directory)
+                .resolve("build/test-results/$step")
+        val cause =
+            failure.failures
+                .firstOrNull()
+                ?.detail()
+                .orEmpty()
+                .lineSequence()
+                .firstOrNull { it.isNotBlank() }
+        val test = if (step.startsWith("test")) failingTest(reports) else null
+        val module = directory.ifEmpty { cause?.moduleFromPath().orEmpty() }
+        val summary =
+            listOf(
+                "---------- Studio gate failed ----------",
+                "Step: $step",
+                "Module: ${if (module.isEmpty()) "root" else ":" + module.replace('/', ':')}",
+                "Task: $task",
+                "First failure: ${test ?: cause ?: "See task output"}",
+                "Details: ${if (test != null) reports else "See $task output above"}",
+                "Retry step: ./gradlew $task",
+                "Check changes: ./gradlew gateFast",
+                "Check all: ./gradlew gate",
+                "----------------------------------------",
+            )
+        Logging.getLogger(GateFailure::class.java).error(summary.joinToString("\n"))
+    }
+
+    private fun Failure.detail(): String? = causes.firstOrNull()?.detail() ?: message
+
+    private fun String.moduleFromPath(): String? {
+        if ("/src/" !in this) return null
+        val root =
+            parameters.root
+                .get()
+                .asFile.absolutePath + "/"
+        return substringBefore("/src/").substringAfterLast(root).substringAfterLast(' ')
+    }
+
+    private fun failingTest(reports: File): String? {
+        val factory =
+            DocumentBuilderFactory.newInstance().apply {
+                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            }
+        val parser = factory.newDocumentBuilder()
+        for (report in reports.listFiles().orEmpty().sortedBy { it.name }) {
+            if (!report.name.startsWith("TEST-") || report.extension != "xml") continue
+            val suite = runCatching { parser.parse(report) }.getOrNull() ?: continue
+            for (tag in listOf("failure", "error")) {
+                val test =
+                    suite
+                        .getElementsByTagName(tag)
+                        .item(0)
+                        ?.parentNode
+                        ?.attributes ?: continue
+                val name = test.getNamedItem("classname")?.nodeValue ?: continue
+                return "$name.${test.getNamedItem("name")?.nodeValue}"
+            }
+        }
+        return null
+    }
+}
