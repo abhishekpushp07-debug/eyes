@@ -27,12 +27,22 @@ public data class InteractionBinding(
     public val weight: String get() = block["weight"] ?: "normal"
     public val hints: List<String> get() = block.strings("hints")
 
+    internal val onTimeout: Int?
+        get() {
+            val marker = block.children("option").singleOrNull { it["onTimeout"] == "true" } ?: return null
+            return options.keys.single { item.options[it].label.startsWith(marker["at"].orEmpty()) }
+        }
+
     public companion object {
         public fun read(
             anchors: Anchors,
             block: BindingBlock,
         ): Outcome<InteractionBinding> =
-            anchors.choice(block).flatMap { item -> decode(anchors, block, item as Item.Choice) }
+            if (validTimeout(block)) {
+                anchors.choice(block).flatMap { item -> decode(anchors, block, item as Item.Choice) }
+            } else {
+                Outcome.Err(listOf(invalid(block.ref, "onTimeout needs one option and a deadline")))
+            }
 
         private fun decode(
             anchors: Anchors,
@@ -69,6 +79,11 @@ public data class InteractionBinding(
                 anchors.tree.apps.any { route == "app($it)" } ||
                 anchors.tree.resolved.threads.threads.keys
                     .any { route == "thread($it)" }
+        }
+
+        private fun validTimeout(block: BindingBlock): Boolean {
+            val marked = block.children("option").filter { it["onTimeout"] == "true" }
+            return marked.isEmpty() || (marked.singleOrNull() != null && block["deadline"] != null)
         }
 
         private fun options(

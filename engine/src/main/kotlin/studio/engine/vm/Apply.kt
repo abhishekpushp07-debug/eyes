@@ -8,7 +8,6 @@ import studio.engine.world.recordInput
 import studio.engine.world.save
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Resolution
 
 // Keep all twelve sealed input types visible in one exhaustive dispatch.
 @Suppress("CyclomaticComplexMethod")
@@ -26,7 +25,7 @@ internal fun Execution.accept(input: Input): String? {
             is Input.DropPin -> drop(input)
             is Input.Hint -> hint(input.interaction)
             is Input.Dismiss -> dismiss(input.interaction)
-            is Input.Timeout -> timeout(input.interaction)
+            is Input.Timeout -> return timeout(input.interaction)
         }
     if (issue == null) recordInput(input)
     return issue
@@ -40,15 +39,6 @@ internal fun Execution.open(index: Int): InteractionDef? {
 
 private fun Execution.hint(index: Int): String? =
     if (open(index) == null) "Interaction is not open for a hint" else null
-
-private fun Execution.timeout(index: Int): String? {
-    val def = open(index) ?: return "Interaction is not open"
-    if (def.resolve != Resolution.OPTIONAL && def.resolve != Resolution.PATIENCE) return "An answer is required"
-    val blocking = world.pending.interaction == index
-    close(index, CloseReason.EXPIRED)
-    if (blocking) advance()
-    return null
-}
 
 private fun Execution.save(input: Input.SavePin): String? {
     val items = world.threads[input.thread]?.items ?: return "Unknown thread"

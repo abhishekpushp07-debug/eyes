@@ -46,6 +46,20 @@ internal class InteractionBindingTest {
         }
     }
 
+    @Test
+    fun timeoutMustIdentifyOneOptionOfATimedChoice() {
+        val start = "at=\"Scroll\"\n"
+        val option = "[[choice.option]]\nat=\"Leave the dead\"\nonTimeout=true\n"
+        val timed = start + "deadline=10\n" + option
+
+        fun read(raw: String) = InteractionBinding.read(firstAnchors, block("choice", raw))
+        val def = assertNotNull(read(timed).getOrNull())
+        assertEquals(def.item.options.lastIndex, def.onTimeout)
+        assertEquals(ProblemCode.BIND_INVALID, read(start + option).problemsOrEmpty().single().code)
+        val repeated = timed + option.replace("Leave the dead", "Open")
+        assertEquals(ProblemCode.BIND_INVALID, read(repeated).problemsOrEmpty().single().code)
+    }
+
     private fun readBinding(text: String) =
         Files.createTempFile("choice", ".toml").let { path ->
             try {

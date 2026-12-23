@@ -25,12 +25,14 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `until` | anchor | next context change | `Choose a route` |
 | `choice` | `tool` | string | inferred | `clock` |
 | `choice` | `missLimit` | positive integer | no limit | `3` offers the option list on the third miss |
+| `choice` | `deadline` | positive integer in seconds | no deadline | `10` |
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
 | `choice` | `draft` | string | absent | `Follow-up draft` |
 | `choice` | `compare` | asset ID pair | absent | `[stage-before, stage-after]` |
 | `choice.option` | `at` | string | required | `Open the notes` |
 | `choice.option` | `say` | boolean or text | inferred | `false` |
+| `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
 | `pin` | `id` | pin ID | required | `P01` |
 | `pin` | `grant` | enum | auto | `manual` |

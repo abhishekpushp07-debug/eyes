@@ -1,9 +1,11 @@
 package studio.script.compiler.lower
 
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.SourceRef
+import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.Overrides
 import studio.script.model.ir.Body
 import studio.script.model.ir.GrantMode
@@ -26,10 +28,7 @@ internal fun PackTimeline.direct(
             if (op !is Op.Enter) extra.record(data, ref, pc)
             val choice = data.choices[ref]
             if (op is Op.Ask) {
-                if (choice != null) {
-                    val fields = choice.block.data - setOf("at", "option", "until", "thread")
-                    extra["choice.$pc"] = JsonObject(fields)
-                }
+                if (choice != null) extra["choice.$pc"] = choice.fields()
                 val interaction = interactions[op.interaction]
                 if (interaction.canExpire()) {
                     val end = closeIndex(pc, choice?.until, refs)
@@ -46,6 +45,12 @@ internal fun PackTimeline.direct(
             if (op is Op.Say && assets.isNotEmpty()) op.attach(assets) else op
         }
     return copy(ops = result, interactions = updated, direction = extra)
+}
+
+private fun InteractionBinding.fields(): JsonObject {
+    val values = block.data - setOf("at", "option", "until", "thread")
+    val option = onTimeout ?: return JsonObject(values)
+    return JsonObject(values + ("onTimeout" to JsonPrimitive(option)))
 }
 
 private fun MutableMap<String, JsonObject>.record(

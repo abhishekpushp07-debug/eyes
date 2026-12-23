@@ -132,21 +132,16 @@ internal class ApplyTest {
                 .dismissed,
         )
         reject(program, aside.world, Input.Dismiss(FIRST))
-        val actions = listOf(Input.Act(FIRST), Input.Timeout(FIRST))
-        for (action in actions) {
-            val answered = assertNotNull(CheckedVm.apply(program, ask.world, action).getOrNull())
-            assertEquals(Block.NeedsChoice(SECOND), answered.block)
-            assertEquals(ask.world.cursor, answered.world.cursor)
-            assertTrue(
-                answered.world.pending.optional
-                    .isEmpty(),
-            )
-            if (action is Input.Act) {
-                assertSame(answered.world, validStep(program, answered.world, action).world)
-            } else {
-                reject(program, answered.world, action)
-            }
-        }
+        reject(program, ask.world, Input.Timeout(FIRST))
+        val action = Input.Act(FIRST)
+        val answered = validStep(program, ask.world, action)
+        assertEquals(Block.NeedsChoice(SECOND), answered.block)
+        assertEquals(ask.world.cursor, answered.world.cursor)
+        assertTrue(
+            answered.world.pending.optional
+                .isEmpty(),
+        )
+        assertSame(answered.world, validStep(program, answered.world, action).world)
     }
 
     private companion object {
