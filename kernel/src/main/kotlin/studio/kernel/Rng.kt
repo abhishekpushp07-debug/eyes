@@ -27,7 +27,7 @@ public value class Rng(
         }
     }
 
-    public fun fork(label: String): Rng = Rng(mix(state xor fnv1a64(label)))
+    public fun fork(label: String): Rng = Rng(mix(state xor Hash.fnv1a64(label)))
 
     /** An empty list has no choice and consumes no draw. */
     public fun <T> pick(items: List<T>): Pair<T?, Rng> {
@@ -67,13 +67,4 @@ public value class Rng(
             return second xor (second ushr FINAL_SHIFT)
         }
     }
-}
-
-private const val FNV_OFFSET = 0xcbf29ce484222325uL
-private const val FNV_PRIME = 0x100000001b3L
-
-internal fun fnv1a64(text: String): Long {
-    var hash = FNV_OFFSET.toLong()
-    for (byte in text.encodeToByteArray()) hash = (hash xor byte.toUByte().toLong()) * FNV_PRIME
-    return hash
 }
