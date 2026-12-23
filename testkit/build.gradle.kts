@@ -8,4 +8,5 @@ dependencies {
     api(libs.kotlin.test)
     api(libs.coroutines.test)
     api(libs.turbine)
+    implementation(libs.serialization.json)
 }

@@ -43,6 +43,7 @@ external = [
     "org.jetbrains.kotlin:kotlin-test-junit",
     "org.jetbrains.kotlinx:kotlinx-coroutines-test",
     "app.cash.turbine:turbine",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json",
 ]
 
 [":platform"]

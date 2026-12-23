@@ -19,6 +19,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.SkipWhenEmpty
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
@@ -32,6 +33,18 @@ import javax.inject.Inject
 class StudioQualityPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         val root = target.rootProject
+        val update = target.providers.gradleProperty("golden.update").orNull == "true"
+        if (update) {
+            val requested = target.gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
+            if (requested.any { it == "gate" || it == "gateFast" }) {
+                throw GradleException("Run golden updates separately from the verification gate")
+            }
+            target.tasks.withType<Test>().configureEach {
+                systemProperty("golden.update", "true")
+                outputs.upToDateWhen { false }
+                outputs.doNotCacheIf("Updates expected files") { true }
+            }
+        }
         if (target == root) {
             root.qualityTask("detekt", "detekt-cli")
             root.qualityTask("ktlintCheck", "ktlint-cli")

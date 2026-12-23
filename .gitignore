@@ -19,3 +19,4 @@ service-account*.json
 google-services.json
 .env
 .env.*
+**/src/test/golden/**/*.actual
