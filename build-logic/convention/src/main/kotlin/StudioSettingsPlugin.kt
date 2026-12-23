@@ -5,6 +5,7 @@ class StudioSettingsPlugin : Plugin<Settings> {
     override fun apply(target: Settings) {
         target.gradle.rootProject {
             pluginManager.apply(StudioModuleGraphPlugin::class.java)
+            pluginManager.apply(StudioPurityPlugin::class.java)
         }
     }
 }
