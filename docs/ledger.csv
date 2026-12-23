@@ -120,3 +120,4 @@ P14.18,blocked,:/^P14.18:,2026-12-23,jvm_tests=2; failures=0; skipped=0; positiv
 P14.19,blocked,:/^P14.19:,2026-12-23,jvm_tests=1; failures=0; skipped=0; unlock_events=10; cue_pairs=2,Per-token cooldown and override isolation with ten unlock events.
 P14.20,blocked,:/^P14.20:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Validated route snapshot, invalid thread fallback and no transient overlays."
 P14.21,blocked,:/^P14.21:,2026-12-23,jvm_tests=1; failures=0; skipped=0; layer_probes=4; extra_compositions=0,Layer progress tested against four composition probes. Trace and snapshot callbacks implemented.
+P14.22,blocked,:/^P14.22:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Coverage, scene, overlay, pinning and lock semantics checked on fixture slots."
