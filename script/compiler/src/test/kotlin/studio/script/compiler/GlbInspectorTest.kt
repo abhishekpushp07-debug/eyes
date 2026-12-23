@@ -1,0 +1,154 @@
+package studio.script.compiler
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.script.compiler.assets.GlbInspector
+import studio.script.compiler.assets.Inspection
+import studio.script.compiler.assets.TextureInfo
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.HexFormat
+
+internal class GlbInspectorTest {
+    @Test
+    fun indexedBoundsCountsAndTextureHeaders() {
+        val bytes = modelBytes()
+        val model = GlbInspector.inspect(bytes) as Inspection.Model
+        assertEquals(TRIANGLES.toLong(), model.mesh.triangles)
+        assertEquals(VERTICES.toLong(), model.mesh.vertices)
+        assertEquals(MATERIALS, model.surface.materials)
+        assertEquals(listOf("box", "front", "back"), model.nodes.names)
+        assertEquals(listOf(-X, -Y, -Z), model.mesh.minimum)
+        assertEquals(listOf(X, Y, Z), model.mesh.maximum)
+        assertEquals(listOf(TextureInfo(WIDTH, HEIGHT, "image/ktx2")), model.surface.textures)
+        assertEquals(bytes.size, model.size.bytes)
+        assertEquals(BINARY_BYTES, model.size.binaryBytes)
+        assertTrue(model.nodes.animated && model.nodes.skinned)
+    }
+
+    @Test
+    fun everyTruncationAndWrongMagicHaveAnOffset() {
+        val bytes = modelBytes()
+        for (length in bytes.indices) {
+            val result = GlbInspector.inspect(bytes.copyOf(length)) as Inspection.Invalid
+            assertEquals("ASSET_MODEL_INVALID", result.code)
+            assertEquals(length, result.byteOffset)
+        }
+        bytes[MAGIC_OFFSET] = INVALID_BYTE
+        assertEquals(MAGIC_OFFSET, (GlbInspector.inspect(bytes) as Inspection.Invalid).byteOffset)
+    }
+
+    @Test
+    fun requiredExtensionsAreReportedByName() {
+        val result = GlbInspector.inspect(modelBytes(extension = "VENDOR_unknown")) as Inspection.Model
+        assertEquals(setOf("VENDOR_unknown"), result.unsupported(setOf("KHR_texture_basisu")))
+    }
+
+    @Test
+    fun malformedMetadataAndChunkSizesAreContained() {
+        val bytes = modelBytes()
+        for (size in listOf(NEGATIVE, UNALIGNED, Int.MAX_VALUE, Int.SIZE_BYTES)) {
+            val corrupt = ByteBuffer.wrap(bytes.copyOf()).order(ByteOrder.LITTLE_ENDIAN)
+            corrupt.putInt(JSON_LENGTH_OFFSET, size)
+            assertTrue(GlbInspector.inspect(corrupt.array()) is Inspection.Invalid)
+        }
+        val bad =
+            listOf(
+                modelBytes(positionCount = Int.MAX_VALUE),
+                modelBytes(positionCount = NEGATIVE),
+                modelBytes(indices = MISSING_INDEX),
+                modelBytes(width = EMPTY),
+                modelBytes(triangles = EMPTY),
+            )
+        bad.forEach { assertTrue(GlbInspector.inspect(it) is Inspection.Invalid) }
+    }
+
+    @Test
+    fun rejectsDuplicateJsonAndInvalidUtf8WithoutLeakingPayloads() {
+        val bytes = modelBytes()
+        val duplicate = ByteBuffer.wrap(bytes.copyOf()).order(ByteOrder.LITTLE_ENDIAN)
+        duplicate.putInt(bytes.size - BINARY_BYTES - Int.SIZE_BYTES, JSON_CHUNK)
+        assertTrue(GlbInspector.inspect(duplicate.array()) is Inspection.Invalid)
+        bytes[JSON_START] = MALFORMED_UTF8
+        assertEquals(JSON_START, (GlbInspector.inspect(bytes) as Inspection.Invalid).byteOffset)
+    }
+
+    private companion object {
+        const val MATERIALS = 1
+        const val X = 1.0
+        const val Y = 2.0
+        const val Z = 3.0
+        const val BINARY_BYTES = 440
+        const val MAGIC_OFFSET = 0
+        const val INVALID_BYTE: Byte = 0
+        const val MALFORMED_UTF8: Byte = -1
+        const val NEGATIVE = -1
+        const val EMPTY = 0
+        const val UNALIGNED = 1
+        const val MISSING_INDEX = 9
+        const val JSON_LENGTH_OFFSET = 12
+        const val JSON_START = 20
+    }
+}
+
+private const val TRIANGLES = 12
+private const val VERTICES = 24
+private const val WIDTH = 64
+private const val HEIGHT = 128
+private const val INDEX_ACCESSOR = 1
+private const val INDEX_BYTES_PER_TRIANGLE = 6
+private const val CORNERS = 3
+private const val POSITION_BYTES = 288
+private const val IMAGE_HEADER = 80
+private const val CHUNK_PADDING = 3
+private const val ALIGN_MASK = -4
+private const val GLB_OVERHEAD = 28
+private const val MAGIC = 0x46546c67
+private const val VERSION = 2
+private const val JSON_CHUNK = 0x4e4f534a
+private const val BIN_CHUNK = 0x004e4942
+private const val KTX_FORMAT = 0
+private const val KTX_TYPE_SIZE = 1
+
+internal fun modelBytes(
+    triangles: Int = TRIANGLES,
+    width: Int = WIDTH,
+    extension: String = "KHR_texture_basisu",
+    positionCount: Int = VERTICES,
+    indices: Int = INDEX_ACCESSOR,
+): ByteArray {
+    val indexBytes = triangles * INDEX_BYTES_PER_TRIANGLE
+    val imageOffset = (POSITION_BYTES + indexBytes + CHUNK_PADDING) and ALIGN_MASK
+    val dataLength = imageOffset + IMAGE_HEADER
+    val metadata =
+        """
+        {"asset":{"version":"2.0"},"buffers":[{"byteLength":$dataLength}],
+         "bufferViews":[{"buffer":0,"byteLength":288},
+          {"buffer":0,"byteOffset":288,"byteLength":$indexBytes},
+          {"buffer":0,"byteOffset":$imageOffset,"byteLength":80}],
+         "accessors":[{"bufferView":0,"componentType":5126,"count":$positionCount,
+            "type":"VEC3","min":[-1,-2,-3],"max":[1,2,3]},
+          {"bufferView":1,"componentType":5123,"count":${triangles * CORNERS},"type":"SCALAR"}],
+         "materials":[{}],"nodes":[{"name":"box","mesh":0},{"name":"front"},{"name":"back"}],
+         "images":[{"bufferView":2,"mimeType":"image/ktx2"}],
+         "textures":[{"extensions":{"KHR_texture_basisu":{"source":0}}}],
+         "meshes":[{"primitives":[{"indices":$indices,"attributes":{"POSITION":0},"material":0}]}],
+         "extensionsUsed":["$extension"],"extensionsRequired":["$extension"],
+         "animations":[{}],"skins":[{}]}
+        """.trimIndent().encodeToByteArray()
+    val length = (metadata.size + CHUNK_PADDING) and ALIGN_MASK
+    val out = ByteBuffer.allocate(GLB_OVERHEAD + length + dataLength).order(ByteOrder.LITTLE_ENDIAN)
+    out.putInt(MAGIC).putInt(VERSION).putInt(out.capacity())
+    out.putInt(length).putInt(JSON_CHUNK).put(metadata)
+    repeat(length - metadata.size) { out.put(' '.code.toByte()) }
+    out.putInt(dataLength).putInt(BIN_CHUNK)
+    out.position(out.position() + imageOffset)
+    out.put(HexFormat.of().parseHex("ab4b5458203230bb0d0a1a0a"))
+    out
+        .putInt(KTX_FORMAT)
+        .putInt(KTX_TYPE_SIZE)
+        .putInt(width)
+        .putInt(HEIGHT)
+    return out.array()
+}
