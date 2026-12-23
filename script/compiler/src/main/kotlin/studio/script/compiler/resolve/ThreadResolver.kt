@@ -1,0 +1,107 @@
+package studio.script.compiler.resolve
+
+import studio.kernel.AppId
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.Slug
+import studio.kernel.SourceRef
+import studio.kernel.ThreadId
+import studio.script.compiler.ast.EpisodeAst
+import studio.script.compiler.ast.Item
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.ThreadNames
+import studio.script.model.TitleManifest
+
+public data class Appearance(
+    val episode: Int,
+    val ref: SourceRef,
+)
+
+public data class ThreadTable(
+    val threads: Map<ThreadId, ThreadDef>,
+    val first: Map<ThreadId, Appearance>,
+    val problems: List<Problem>,
+)
+
+public object ThreadResolver {
+    public fun resolve(
+        episodes: List<EpisodeAst>,
+        manifest: TitleManifest,
+        cast: Cast,
+        strict: Boolean = false,
+    ): ThreadTable {
+        val collector = ThreadCollector(manifest, cast, strict)
+        for (episode in episodes.sortedBy { it.number }) {
+            for (item in episode.items.filterIsInstance<Item.ThreadSwitch>()) {
+                collector.record(item.name.trim(), Appearance(episode.number, item.ref))
+            }
+        }
+        return collector.table()
+    }
+}
+
+private class ThreadCollector(
+    private val manifest: TitleManifest,
+    private val cast: Cast,
+    private val strict: Boolean,
+) {
+    private val threads = mutableMapOf<ThreadId, ThreadDef>()
+    private val first = mutableMapOf<ThreadId, Appearance>()
+    private val problems = mutableListOf<Problem>()
+    private val slugs = mutableMapOf<String, String>()
+    private val declared = cast.threads.associateBy { it.id }
+
+    fun table(): ThreadTable = ThreadTable(threads.toMap(), first.toMap(), problems.toList())
+
+    fun record(
+        written: String,
+        at: Appearance,
+    ) {
+        val slug = Slug.of(written)
+        val known = cast.thread(written)
+        val id = known?.id ?: ThreadId(slug)
+        val previous = slugs.putIfAbsent(slug, written) ?: (declared[id] ?: threads[id])?.written
+        if (previous != null && previous != written) {
+            problems.add(
+                Problem(
+                    ProblemCode.SEMANTIC_THREAD_COLLISION,
+                    Severity.ERROR,
+                    "Two thread headings share an identifier. Rename one heading or assign distinct IDs.",
+                    at.ref,
+                ),
+            )
+            return
+        }
+        if (id in first) return
+        val thread = known ?: create(written, id, at.ref)
+        threads[id] = thread
+        first[id] = at
+    }
+
+    private fun create(
+        written: String,
+        id: ThreadId,
+        ref: SourceRef,
+    ): ThreadDef {
+        val severity = if (strict) Severity.ERROR else Severity.WARNING
+        problems.add(
+            Problem(
+                ProblemCode.SEMANTIC_THREAD_UNDECLARED,
+                severity,
+                "Declare the thread in the cast to supply its members and host app.",
+                ref,
+            ),
+        )
+        val name = ThreadNames.classify(written, manifest.vocab).value
+        val hostKind =
+            when (name.kind) {
+                ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER -> "messages"
+                else -> "chat"
+            }
+        val app = manifest.apps.find { it.label == written } ?: manifest.apps.find { it.kind == hostKind }
+        return ThreadDef(id, written, name.kind, name.title, app?.id ?: AppId(hostKind))
+    }
+}
