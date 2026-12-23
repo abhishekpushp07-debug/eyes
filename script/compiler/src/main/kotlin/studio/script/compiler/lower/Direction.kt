@@ -26,20 +26,15 @@ internal fun PackTimeline.direct(
         ops.mapIndexed { pc, op ->
             val ref = refs[pc]
             if (op !is Op.Enter) extra.record(data, ref, pc)
+            if (op is Op.Grant && op.mode == GrantMode.MANUAL) {
+                val key = "pin.$pc"
+                val until = offerWindow(pc, updated, refs)
+                extra[key] = JsonObject(extra[key].orEmpty() + ("until" to JsonPrimitive(until)))
+            }
             val choice = data.choices[ref]
             if (op is Op.Ask) {
                 if (choice != null) extra["choice.$pc"] = choice.fields()
-                val interaction = interactions[op.interaction]
-                if (interaction.canExpire()) {
-                    val end = closeIndex(pc, choice?.until, refs)
-                    val until =
-                        if (choice?.until == null && interaction.present == Presentation.ACTION) {
-                            actionWindow(pc, end, player)
-                        } else {
-                            end
-                        }
-                    updated[op.interaction] = interaction.closing(until)
-                }
+                updated[op.interaction] = window(op, pc, choice?.until, refs, player)
             }
             val assets = data.art[ref]?.assets.orEmpty()
             if (op is Op.Say && assets.isNotEmpty()) op.attach(assets) else op
@@ -71,6 +66,31 @@ private fun PackTimeline.closeIndex(
     (pc.inc()..ops.lastIndex).firstOrNull {
         if (until == null) ops[it] is Op.Enter else refs[it] == until
     } ?: ops.lastIndex
+
+private fun PackTimeline.window(
+    op: Op.Ask,
+    pc: Int,
+    until: SourceRef?,
+    refs: List<SourceRef>,
+    player: ContactId,
+): InteractionDef {
+    val interaction = interactions[op.interaction]
+    if (!interaction.canExpire()) return interaction
+    val end = closeIndex(pc, until, refs)
+    val action = until == null && interaction.present == Presentation.ACTION
+    return interaction.closing(if (action) actionWindow(pc, end, player) else end)
+}
+
+/** A conditional offer has the same window as the action that made it available. */
+private fun PackTimeline.offerWindow(
+    pc: Int,
+    updated: List<InteractionDef>,
+    refs: List<SourceRef>,
+): Int {
+    val previous = ops.getOrNull(pc.dec()) as? Op.Ask
+    val action = previous?.let { updated[it.interaction] }
+    return action?.takeIf { it.present == Presentation.ACTION }?.closesAt ?: closeIndex(pc, null, refs)
+}
 
 /** A manual find in a short scene needs one opportunity to open the chat before it disappears. */
 private fun PackTimeline.actionWindow(

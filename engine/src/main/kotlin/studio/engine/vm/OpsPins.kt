@@ -68,21 +68,3 @@ private fun Execution.receive(
     item(Item.PinDrop(world.nextSeq, world.clock, pin))
     emits.add(Emit.PinGranted(pin, how))
 }
-
-internal fun Execution.expireOffers() {
-    val pending = world.pending
-    if (pending.offers.isEmpty()) return
-    var offers = pending.offers
-    for ((pin, offer) in pending.offers) {
-        if (offer.until != null && world.cursor.pc >= offer.until) offers = offers.removing(pin)
-    }
-    if (offers !== pending.offers) world = world.copy(pending = pending.copy(offers = offers))
-}
-
-internal fun Execution.clearOffers() {
-    val pending = world.pending
-    if (pending.offers.isNotEmpty()) {
-        world =
-            world.copy(pending = pending.copy(offers = kotlinx.collections.immutable.persistentMapOf()))
-    }
-}

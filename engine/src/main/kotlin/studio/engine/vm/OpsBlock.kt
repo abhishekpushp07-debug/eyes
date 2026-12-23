@@ -25,13 +25,6 @@ internal fun Execution.ask(op: Op.Ask) {
     checkPatience(index, def, anchor)
 }
 
-internal fun Execution.expireOptional(ending: Boolean = false) {
-    for (index in world.pending.optional) {
-        val until = pack.interactions.getOrNull(index)?.closesAt
-        if (ending || (until != null && world.cursor.pc >= until)) close(index, CloseReason.EXPIRED)
-    }
-}
-
 internal fun Execution.page(op: Op.Page) {
     if (op.page in world.pages) return
     if (op.page !in pack.pages.indices) return fault(ProblemCode.ENGINE_OP_INVALID, "Missing page")
@@ -46,10 +39,7 @@ internal fun Execution.hold(op: Op.Hold) {
 
 internal fun Execution.lock(op: Op.Lock) {
     world = world.copy(clock = op.at ?: world.clock)
-    if (op.endsEpisode) {
-        clearOffers()
-        expireOptional(ending = true)
-    }
+    if (op.endsEpisode) expire(ending = true)
     emits.add(Emit.Locked(op.text, op.endsEpisode))
     if (!op.endsEpisode) return
     val result = world.finish()
