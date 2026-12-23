@@ -20,7 +20,7 @@ class DiffTest {
             assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/mini")).getOrNull())
         val episodes = checkSeason(source, source.manifest.seasons.single()).episodes.map { it.pack }
         val episode = episodes.first()
-        val later = episodes.drop(1)
+        val later = episodes.drop(FIRST_EPISODE)
         val message = episode.ops.filterIsInstance<Op.Say>().first { it.body is Body.Text }
         val word = message.copy(body = Body.Text("Reworded"))
         val text = replace(episode, ops = episode.ops.map { if (it === message) word else it })
@@ -69,4 +69,8 @@ class DiffTest {
             pack.places,
             pack.assets,
         )
+
+    private companion object {
+        const val FIRST_EPISODE = 1
+    }
 }

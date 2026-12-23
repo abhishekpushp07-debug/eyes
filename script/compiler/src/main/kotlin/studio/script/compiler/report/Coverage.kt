@@ -1,9 +1,12 @@
 package studio.script.compiler.report
 
+import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.Overrides
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.model.Vocab
 import studio.script.model.ir.Presentation
 
 public data class Coverage(
@@ -14,75 +17,71 @@ public data class Coverage(
     val assets: Int,
 ) {
     public companion object {
-        private const val FULL = 100
-
-        public fun measure(tree: SeasonTree): List<Coverage> = tree.episodes.map(::measureEpisode)
-
-        private fun measureEpisode(episode: SeasonEpisode): Coverage {
-            val bound = episode.bindings.overrides
-            val list = episode.ast?.items.orEmpty()
-            val choices = list.filterIsInstance<Item.Choice>()
-            val pins = list.filterIsInstance<Item.Pin>()
-            val kinds = setOf(Presentation.TOOL, Presentation.ACTION)
-            val options = choices.filter { bound.choices[it.ref]?.present in kinds }.flatMap { it.options }
-            val pictures =
-                episode.media.filterValues {
-                    it.media.any { tag ->
-                        tag is Media.Photo || tag is Media.Scan ||
-                            tag is Media.Screenshot
-                    }
-                }
-            val assets = pictures.keys + pins.map { it.ref }
-            return Coverage(
-                episode.number,
-                percent(choices.count { bound.choices[it.ref]?.present != null }, choices.size),
-                percent(options.count { it.ref in bound.targets }, options.size),
-                percent(pins.count { bound.pins[it.ref]?.source != null }, pins.size),
-                percent(assets.count { it in bound.art || bound.pins[it]?.card != null }, assets.size),
-            )
-        }
-
-        private fun percent(
-            n: Int,
-            total: Int,
-        ): Int = if (total == 0) 0 else n * FULL / total
+        public fun measure(tree: SeasonTree): List<Coverage> =
+            tree.episodes.map { Inventory(it, tree.vocab).coverage() }
 
         public fun markdown(tree: SeasonTree): String =
             buildString {
                 appendLine("# Binding coverage")
-                val rows = measure(tree)
-                tree.episodes.forEachIndexed { index, episode ->
-                    val row = rows[index]
-                    val data = episode.bindings.overrides
+                tree.episodes.forEach { episode ->
+                    val inventory = Inventory(episode, tree.vocab)
+                    val row = inventory.coverage()
                     appendLine("## Episode " + row.episode)
                     appendLine(
-                        "Choices " + row.choices + "%, targets " + row.targets + "%, pins " + row.pins + "%, assets " +
-                            row.assets +
-                            "%",
+                        "Choices " + row.choices + "%, targets " + row.targets + "%, pins " + row.pins +
+                            "%, assets " + row.assets + "%",
                     )
-                    episode.ast?.items.orEmpty().forEach { item ->
-                        val missing =
-                            when (item) {
-                                is Item.Choice -> {
-                                    data.choices[item.ref]?.present == null
-                                }
-
-                                is Item.Pin -> {
-                                    data.pins[item.ref]?.source == null || data.pins[item.ref]?.card == null
-                                }
-
-                                is Item.Message -> {
-                                    episode.media[item.ref]?.media?.any { it is Media.Photo } == true &&
-                                        item.ref !in data.art
-                                }
-
-                                else -> {
-                                    false
-                                }
-                            }
-                        if (missing) appendLine("- Level 0 line " + item.ref.line)
+                    for ((label, metric) in inventory.metrics) {
+                        metric.missing.forEach { appendLine("- Level 0 line " + it.line + " (" + label + ")") }
                     }
                 }
             }
     }
+}
+
+private class Metric(
+    val refs: List<SourceRef>,
+    included: (SourceRef) -> Boolean,
+) {
+    val missing = refs.filterNot(included)
+    val percent: Int get() = if (refs.isEmpty()) NONE else (refs.size - missing.size) * FULL / refs.size
+
+    private companion object {
+        const val NONE = 0
+        const val FULL = 100
+    }
+}
+
+/** Include inferred tools in the denominator even when only some choices have been bound. */
+private class Inventory(
+    episode: SeasonEpisode,
+    vocab: Vocab,
+) {
+    private val number = episode.number
+    private val bound: Overrides = episode.bindings.overrides
+    private val list = episode.ast?.items.orEmpty()
+    private val choices = list.filterIsInstance<Item.Choice>()
+    private val pins = list.filterIsInstance<Item.Pin>().map { it.ref }
+    private val options = choices.filter { needsTargets(it, vocab) }.flatMap { it.options }.map { it.ref }
+    private val pictures =
+        episode.media.filterValues {
+            it.media.any { tag -> tag is Media.Photo || tag is Media.Scan || tag is Media.Screenshot }
+        }
+    private val presentations = Metric(choices.map { it.ref }) { bound.choices[it]?.present != null }
+    private val targets = Metric(options) { it in bound.targets }
+    private val sources = Metric(pins) { bound.pins[it]?.source != null }
+    private val assets = Metric(pictures.keys.toList() + pins) { it in bound.art || bound.pins[it]?.card != null }
+    val metrics = mapOf("presentation" to presentations, "target" to targets, "source" to sources, "asset" to assets)
+
+    fun coverage() = Coverage(number, presentations.percent, targets.percent, sources.percent, assets.percent)
+
+    private fun needsTargets(
+        choice: Item.Choice,
+        vocab: Vocab,
+    ): Boolean =
+        when (bound.choices[choice.ref]?.present) {
+            Presentation.TOOL, Presentation.ACTION -> true
+            null -> vocab.toolFor(choice.prompt) != null
+            else -> false
+        }
 }

@@ -14,6 +14,39 @@ public data class DocBinding(
     val block: BindingBlock,
 ) {
     public companion object {
+        private fun validLog(block: BindingBlock): Boolean =
+            block.children("rows").isNotEmpty() &&
+                block.children("rows").all {
+                    StoryClock.parse(it["time"].orEmpty()).getOrNull() != null && it["text"] != null
+                }
+
+        private fun valid(
+            anchors: Anchors,
+            kind: String,
+            id: String,
+            block: BindingBlock,
+        ): Boolean =
+            when (kind) {
+                "doc" -> {
+                    !block["template"].isNullOrBlank() && block.strings("pages").isNotEmpty()
+                }
+
+                "log" -> {
+                    validLog(block)
+                }
+
+                "info" -> {
+                    ThreadId(id) in anchors.tree.resolved.threads.threads &&
+                        block.children("members").all {
+                            it["name"] != null && it["removed"] != null
+                        }
+                }
+
+                else -> {
+                    false
+                }
+            }
+
         public fun read(
             anchors: Anchors,
             kind: String,
@@ -21,31 +54,11 @@ public data class DocBinding(
         ): Outcome<DocBinding> {
             val name = if (kind == "info") "thread" else "id"
             val id = block[name].orEmpty()
-            val valid =
-                when (kind) {
-                    "doc" -> {
-                        !block["template"].isNullOrBlank() && block.strings("pages").isNotEmpty()
-                    }
-
-                    "log" -> {
-                        block.children("rows").isNotEmpty() &&
-                            block.children("rows").all {
-                                StoryClock.parse(it["time"].orEmpty()).getOrNull() != null && it["text"] != null
-                            }
-                    }
-
-                    "info" -> {
-                        ThreadId(id) in anchors.tree.resolved.threads.threads &&
-                            block.children("members").all {
-                                it["name"] != null && it["removed"] != null
-                            }
-                    }
-
-                    else -> {
-                        false
-                    }
-                }
-            if (id.isEmpty() || !valid) return Outcome.Err(listOf(invalid(block.ref, "Invalid $kind entry")))
+            if (id.isEmpty() ||
+                !valid(anchors, kind, id, block)
+            ) {
+                return Outcome.Err(listOf(invalid(block.ref, "Invalid $kind entry")))
+            }
             val result = DocBinding(kind, id, block)
             val key = block["pin"] ?: return Outcome.Ok(result)
             val pin =

@@ -29,6 +29,15 @@ class DoctorTest {
         assertTrue(details.size <= LINE_LIMIT)
     }
 
+    @Test
+    fun starterTitleIsAValidExample() {
+        val (status, output) = doctor("_template")
+        assertEquals(SUCCESS, status, output.joinToString("\n"))
+        assertTrue(output.size <= LINE_LIMIT)
+        assertTrue(output.contains("Episodes compiled 1/1"))
+        assertTrue(output.any { it.startsWith("Diagnostics 0 errors") })
+    }
+
     private fun doctor(title: String): Pair<Int, List<String>> {
         val buffer = ByteArrayOutputStream()
         val code = PrintStream(buffer).use { runCli(arrayOf("doctor", title), Fixtures.repoRoot(), it) }

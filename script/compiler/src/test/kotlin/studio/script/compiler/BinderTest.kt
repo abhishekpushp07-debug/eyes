@@ -8,6 +8,10 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 internal class BinderTest {
+    private companion object {
+        const val NONE = 0
+    }
+
     @Test
     fun emptyFilesKeepLevelZeroPacksIdentical() {
         val source = storySource()
@@ -16,7 +20,7 @@ internal class BinderTest {
         val bound = Binder.apply(tree, tree.episodes.associate { it.number to empty })
         assertEquals(storyPacks(source, tree), storyPacks(source, bound))
         val report = Coverage.markdown(bound)
-        assertEquals(tree.episodes.map { Coverage(it.number, 0, 0, 0, 0) }, Coverage.measure(bound))
+        assertEquals(tree.episodes.map { Coverage(it.number, NONE, NONE, NONE, NONE) }, Coverage.measure(bound))
         for (episode in tree.episodes) {
             episode.ast?.items.orEmpty().filterIsInstance<Item.Choice>().forEach {
                 assertContains(report, "line " + it.ref.line)

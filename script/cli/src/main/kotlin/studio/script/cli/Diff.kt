@@ -5,6 +5,7 @@ import studio.kernel.PinId
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
@@ -23,6 +24,7 @@ internal enum class DiffKind(
 
 internal object Diff {
     private const val EPISODE_DIGITS = 2
+    private const val UNIQUE = 1
 
     fun write(
         old: Path,
@@ -135,14 +137,20 @@ internal object Diff {
         if (old.interactions.size != new.interactions.size) return false
         return old.interactions.zip(new.interactions).all { (before, after) ->
             before.present == after.present && before.resolve == after.resolve && before.tool == after.tool &&
-                before.options.size == after.options.size && !reordered(before.options, after.options) &&
-                before.options.zip(after.options).all { (a, b) ->
-                    a.result == b.result && a.pins == b.pins && a.targets == b.targets && a.flags == b.flags &&
-                        a.meters == b.meters &&
-                        a.outcome.map(::opShape) == b.outcome.map(::opShape) && !reordered(a.outcome, b.outcome)
-                }
+                sameOptions(before.options, after.options)
         }
     }
+
+    private fun sameOptions(
+        before: List<OptionDef>,
+        after: List<OptionDef>,
+    ): Boolean =
+        before.size == after.size && !reordered(before, after) &&
+            before.zip(after).all { (a, b) ->
+                a.result == b.result && a.pins == b.pins && a.targets == b.targets && a.flags == b.flags &&
+                    a.meters == b.meters &&
+                    a.outcome.map(::opShape) == b.outcome.map(::opShape) && !reordered(a.outcome, b.outcome)
+            }
 
     private fun <T> reordered(
         old: List<T>,
@@ -152,12 +160,12 @@ internal object Diff {
             old
                 .groupingBy { it }
                 .eachCount()
-                .filterValues { it == 1 }
+                .filterValues { it == UNIQUE }
                 .keys intersect
                 new
                     .groupingBy { it }
                     .eachCount()
-                    .filterValues { it == 1 }
+                    .filterValues { it == UNIQUE }
                     .keys
         return old.filter { it in shared } != new.filter { it in shared }
     }

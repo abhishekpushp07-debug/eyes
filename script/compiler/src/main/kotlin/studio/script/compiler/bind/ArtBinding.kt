@@ -1,14 +1,10 @@
 package studio.script.compiler.bind
 
 import studio.kernel.Outcome
+import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.compiler.ast.Item
-import java.awt.geom.Area
-import java.awt.geom.Ellipse2D
-import java.awt.geom.Path2D
-import java.awt.geom.PathIterator
-import java.awt.geom.Rectangle2D
-import kotlin.math.abs
+import studio.script.model.ir.Target
 
 public data class Region(
     val id: String,
@@ -63,98 +59,45 @@ public data class ArtBinding(
         public fun comparable(
             a: ArtBinding,
             b: ArtBinding,
-        ): Boolean = (a.aspect ?: "4:3") == (b.aspect ?: "4:3")
+        ): Boolean = ratio(a) == ratio(b)
+
+        private fun ratio(image: ArtBinding): Double {
+            val aspect = image.aspect ?: "4:3"
+            return aspect.substringBefore(':').toDouble() / aspect.substringAfter(':').toDouble()
+        }
     }
 }
 
-private object Geometry {
-    const val RECT = 4
-    const val CIRCLE = 3
-    const val TRIANGLE = 6
-    const val PAIR = 2
-    const val FLATNESS = 0.00001
+private const val PAIR_SIZE = 2
 
-    fun validate(regions: List<Region>): ProblemCode? {
-        val previous = mutableMapOf<String, Area>()
-        for (region in regions) {
-            val area = shape(region) ?: return ProblemCode.BIND_REGION_BOUNDS
-            val bounds = area.bounds2D
-            if (region.id.isBlank() || area.isEmpty || !Rectangle2D.Double(0.0, 0.0, 1.0, 1.0).contains(bounds)) {
-                return ProblemCode.BIND_REGION_BOUNDS
-            }
-            if (region.id in previous ||
-                previous.values.any { overlaps(it, area) }
-            ) {
-                return ProblemCode.BIND_REGION_OVERLAP
-            }
-            previous[region.id] = area
-        }
-        return null
-    }
-
-    private fun shape(region: Region): Area? {
-        val c = region.coords
-        if (c.any { it !in 0.0..1.0 }) return null
-        return when {
-            region.shape == "rect" && c.size == RECT -> {
-                Area(Rectangle2D.Double(c[0], c[1], c[2], c.last()))
-            }
-
-            region.shape == "circle" && c.size == CIRCLE -> {
-                val r = c.last()
-                Area(Ellipse2D.Double(c[0] - r, c[1] - r, r + r, r + r))
-            }
-
-            region.shape == "polygon" && c.size >= TRIANGLE && c.size % PAIR == 0 -> {
-                val path = Path2D.Double()
-                path.moveTo(c[0], c[1])
-                for (i in PAIR until c.size step PAIR) path.lineTo(c[i], c[i.inc()])
-                path.closePath()
-                Area(path)
-            }
-
-            else -> {
-                null
-            }
+/** A single targeted image cannot identify the separate reference photograph. */
+internal fun Overrides.comparisons(): List<Problem> {
+    val assets = art.values.flatMap { media -> media.assets.map { it to media } }.toMap()
+    return choices.values.mapNotNull { choice ->
+        val block = choice.block
+        val pair = if ("compare" in block.data) block.strings("compare") else inferredPair(choice)
+        if (pair.isEmpty() && "compare" !in block.data) return@mapNotNull null
+        val images = pair.distinct().mapNotNull(assets::get)
+        if (pair.size == PAIR_SIZE && images.size == PAIR_SIZE &&
+            ArtBinding.comparable(
+                images.first(),
+                images.last(),
+            )
+        ) {
+            null
+        } else {
+            invalid(block.ref, "Compare two declared pictures of the same aspect ratio")
         }
     }
+}
 
-    private fun overlaps(
-        a: Area,
-        b: Area,
-    ): Boolean {
-        val common = Area(a)
-        common.intersect(b)
-        return measure(common) * PAIR > minOf(measure(a), measure(b))
-    }
-
-    private fun measure(area: Area): Double {
-        val iterator = area.getPathIterator(null, FLATNESS)
-        val xy = DoubleArray(TRIANGLE)
-        var sum = 0.0
-        var x = 0.0
-        var y = 0.0
-        var startX = 0.0
-        var startY = 0.0
-        while (!iterator.isDone) {
-            when (iterator.currentSegment(xy)) {
-                PathIterator.SEG_MOVETO -> {
-                    startX = xy[0]
-                    startY = xy[1]
-                }
-
-                PathIterator.SEG_LINETO -> {
-                    sum += x * xy[1] - y * xy[0]
-                }
-
-                PathIterator.SEG_CLOSE -> {
-                    sum += x * startY - y * startX
-                }
-            }
-            x = xy[0]
-            y = xy[1]
-            iterator.next()
-        }
-        return abs(sum)
-    }
+private fun Overrides.inferredPair(choice: InteractionBinding): List<String> {
+    if (choice.block["tool"] != "compare") return emptyList()
+    val ids =
+        choice.item.options
+            .flatMap { targets[it.ref].orEmpty() }
+            .filterIsInstance<Target.Hotspot>()
+            .map { it.asset.value }
+            .distinct()
+    return ids.takeIf { it.size >= PAIR_SIZE }.orEmpty()
 }

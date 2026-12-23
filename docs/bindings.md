@@ -27,6 +27,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
 | `choice` | `draft` | string | absent | `Follow-up draft` |
+| `choice` | `compare` | asset ID pair | absent | `[stage-before, stage-after]` |
 | `choice.option` | `at` | string | required | `Open the notes` |
 | `choice.option` | `say` | boolean or text | inferred | `false` |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
@@ -91,7 +92,7 @@ Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`.
 | Text | `text("early")` |
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
-Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
+Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
 
 ## Diagnostics
 
@@ -106,3 +107,7 @@ Keep targets unique within each choice. Options keep their authored order and re
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
 - `BIND_HOLD_TOO_LONG` — shorten the unskippable hold to 12 seconds or less.
 - `BIND_DOCUMENT_MISMATCH` — align document or info content with its referenced pin.
+
+## Minimum coverage
+
+A title can require a percentage on one episode in `rules.toml`. Add `[[rules]]` with `type = "min-coverage"`, `episode = 1`, `metric = "choices"` and `minimum = 100`. The metric may be `choices`, `targets`, `pins` or `assets`. Without this rule, coverage is informational.

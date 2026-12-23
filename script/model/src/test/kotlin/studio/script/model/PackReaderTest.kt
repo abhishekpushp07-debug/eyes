@@ -3,6 +3,7 @@ package studio.script.model
 import studio.kernel.EngineApi
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
+import studio.kernel.Rng
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.TitleId
@@ -14,9 +15,9 @@ import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackHeader
 import studio.script.model.pack.PackReader
 import kotlin.experimental.xor
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
@@ -57,39 +58,41 @@ internal class PackReaderTest {
         .code
 
     @Test fun twoThousandSeededCorruptionsAreOrdinaryErrors() {
-        val random = Random(SEED)
+        val root = Rng(SEED)
         val raw = encode()
         repeat(COUNT) { i ->
+            val stream = root.fork(i.toString())
+            val (pos, next) = stream.nextInt(raw.size)
             val broken =
                 when (i % MODES) {
-                    TRUNCATE -> {
-                        raw.copyOf(random.nextInt(raw.size))
-                    }
-
-                    FLIP -> {
-                        raw.copyOf().apply {
-                            val pos = random.nextInt(size)
-                            this[pos] = this[pos] xor FIRST.toByte()
-                        }
-                    }
-
-                    else -> {
-                        raw.copyOf().apply {
-                            do {
-                                shuffle(random)
-                            } while (contentEquals(raw))
-                        }
-                    }
+                    TRUNCATE -> raw.copyOf(pos)
+                    FLIP -> raw.copyOf().apply { this[pos] = this[pos] xor FIRST.toByte() }
+                    else -> next.shuffled(raw.asList()).first.toByteArray()
                 }
+            assertFalse(raw.contentEquals(broken))
             assertIs<Outcome.Err>(PackReader.read(broken, expect))
-            assertIs<Outcome.Err>(PackReader.read(random.nextBytes(random.nextInt(raw.size)), expect))
+            val noise = arbitraryBytes(stream.fork("noise"), raw.size)
+            assertIs<Outcome.Err>(PackReader.read(noise, expect))
+        }
+    }
+
+    private fun arbitraryBytes(
+        stream: Rng,
+        limit: Int,
+    ): ByteArray {
+        val (size, start) = stream.nextInt(limit)
+        var cursor = start
+        return ByteArray(size) {
+            val (value, next) = cursor.nextLong()
+            cursor = next
+            value.toByte()
         }
     }
 
     private companion object {
         const val FIRST = 1
         const val YEAR = 2028
-        const val SEED = 620
+        const val SEED = 620L
         const val COUNT = 2000
         const val MODES = 3
         const val TRUNCATE = 0

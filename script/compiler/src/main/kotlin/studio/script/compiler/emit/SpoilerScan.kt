@@ -47,13 +47,7 @@ internal object SpoilerScan {
         return try {
             for (season in seasons) {
                 for (episode in season.tree.episodes) {
-                    val items = episode.ast?.items.orEmpty()
-                    collect(items, release, ::remember)
-                    items.filterIsInstance<Item.Choice>().mapTo(prompts) { it.prompt }
-                    for (branch in items.filterIsInstance<Item.BranchOpen>()) {
-                        val key = Fold.normalize(branch.description)
-                        if (key.length >= MIN_LENGTH) branches.putIfAbsent(key, branch.ref)
-                    }
+                    collect(episode.ast?.items.orEmpty(), release, branches, prompts, ::remember)
                 }
             }
             builderLines(source.titleDir, source.titleDir.resolve("builders"), ::remember)
@@ -68,12 +62,28 @@ internal object SpoilerScan {
     private fun collect(
         items: List<Item>,
         release: Boolean,
+        branches: MutableMap<String, SourceRef>,
+        prompts: MutableSet<String>,
         remember: (String, SourceRef) -> Unit,
     ) {
         for (item in items) {
             when (item) {
-                is Item.Note -> if (!item.isArt || release) remember(item.text.removePrefix("ART:").trim(), item.ref)
-                else -> Unit
+                is Item.Note -> {
+                    if (!item.isArt || release) remember(item.text.removePrefix("ART:").trim(), item.ref)
+                }
+
+                is Item.Choice -> {
+                    prompts.add(item.prompt)
+                }
+
+                is Item.BranchOpen -> {
+                    val key = Fold.normalize(item.description)
+                    if (key.length >= MIN_LENGTH) branches.putIfAbsent(key, item.ref)
+                }
+
+                else -> {
+                    continue
+                }
             }
         }
     }
@@ -147,34 +157,33 @@ internal object SpoilerScan {
         val contents = Fold.normalize(strings(tree).joinToString(" "))
         // An author can reuse part of a choice prompt in a private branch label.
         // Exclude only the verbatim player prompt field, only for branch labels.
-        val other = Fold.normalize(branchStrings(tree, prompts).joinToString(" "))
+        val other =
+            if (name == "title.pack") {
+                contents
+            } else {
+                Fold.normalize(
+                    branchStrings(tree, prompts).joinToString(" "),
+                )
+            }
         val hits = blocked.filterKeys { it in contents }.values + branches.filterKeys { it in other }.values
         return hits.map { error("Private text detected in $name", it) }
     }
 
     private fun branchStrings(
-        node: JsonElement,
+        tree: JsonElement,
         prompts: Set<String>,
-    ): List<String> =
-        when (node) {
-            is JsonObject -> {
-                node.entries.flatMap { (key, value) ->
-                    if (key == "prompt" && value is JsonPrimitive && value.content in prompts) {
-                        listOf(key)
-                    } else {
-                        listOf(key) + branchStrings(value, prompts)
-                    }
-                }
+    ): List<String> {
+        // A lexicon or direction map may also contain a key named "prompt".
+        val root = tree as? JsonObject ?: return strings(tree)
+        val interactions = root["interactions"] as? JsonArray ?: return strings(tree)
+        val choices =
+            interactions.map { choice ->
+                val fields = choice as? JsonObject ?: return@map choice
+                val prompt = fields["prompt"] as? JsonPrimitive
+                if (prompt?.content in prompts) JsonObject(fields - "prompt") else choice
             }
-
-            is JsonArray -> {
-                node.flatMap { branchStrings(it, prompts) }
-            }
-
-            is JsonPrimitive -> {
-                strings(node)
-            }
-        }
+        return strings(JsonObject(root + ("interactions" to JsonArray(choices))))
+    }
 
     private fun strings(node: JsonElement): List<String> =
         when (node) {

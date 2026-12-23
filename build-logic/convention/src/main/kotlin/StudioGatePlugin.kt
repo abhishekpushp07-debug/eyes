@@ -66,6 +66,8 @@ class StudioGatePlugin
                     if (this is Test || name.startsWith("compile")) mustRunAfter(guard)
                 }
             }
+            // Android unit tests consume the generated asset directory. Compile packs before those tests.
+            stages["compileTitles"] = if ("compileTitles" in tasks.names) listOf(tasks.named("compileTitles")) else emptyList()
             for (name in listOf("apiCheck", "test", "verifyShots", "koverVerify")) {
                 stages[name] = modules.filter { name in it.tasks.names }.map { it.tasks.named(name) }
             }
@@ -73,7 +75,7 @@ class StudioGatePlugin
             modules.forEach { module ->
                 module.tasks.matching { it.name == "koverCachedVerify" }.configureEach { mustRunAfter(screenshots) }
             }
-            for (name in listOf("ledgerCheck", "compileTitles", "simTitles")) {
+            for (name in listOf("ledgerCheck", "simTitles")) {
                 stages[name] = if (name in tasks.names) listOf(tasks.named(name)) else emptyList()
             }
 

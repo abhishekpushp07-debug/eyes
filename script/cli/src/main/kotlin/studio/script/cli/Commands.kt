@@ -64,29 +64,33 @@ internal class Commands(
         ) {
             return Doctor(output, ::diagnostic).run(source, reports(source), loaded.problemsOrEmpty())
         }
-        val problems = loaded.problemsOrEmpty()
+        return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
+    }
+
+    private fun execute(
+        source: TitleSource,
+        args: Args,
+    ): List<Problem> {
         val options = CompileOptions(strict = args.strict, release = args.release)
-        val result =
-            when (args.command) {
-                "check" -> {
-                    Compiler.compile(source, options).problems
-                }
-
-                "compile" -> {
-                    val emitted = Emitter.emit(source, root.resolve(args.out ?: "build/titles"), options)
-                    emitted.getOrNull()?.let { output.appendLine("Compiled $it") }
-                    emitted.problemsOrEmpty()
-                }
-
-                "stats" -> {
-                    stats(source)
-                }
-
-                else -> {
-                    brief(source, args.command)
-                }
+        return when (args.command) {
+            "check" -> {
+                Compiler.compile(source, options).problems
             }
-        return diagnostics((problems + result).distinct())
+
+            "compile" -> {
+                val emitted = Emitter.emit(source, root.resolve(args.out ?: "build/titles"), options)
+                emitted.getOrNull()?.let { output.appendLine("Compiled $it") }
+                emitted.problemsOrEmpty()
+            }
+
+            "stats" -> {
+                stats(source)
+            }
+
+            else -> {
+                brief(source, args.command)
+            }
+        }
     }
 
     private fun titlePath(operand: String): Path? {

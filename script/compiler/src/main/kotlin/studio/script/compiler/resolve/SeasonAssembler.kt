@@ -1,5 +1,6 @@
 package studio.script.compiler.resolve
 
+import studio.kernel.AppId
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -8,13 +9,16 @@ import studio.kernel.SourceRef
 import studio.script.compiler.Compiler
 import studio.script.compiler.ast.AstBuilder
 import studio.script.compiler.ast.EpisodeAst
+import studio.script.compiler.bind.Overrides
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.parse.SourceIndex
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.readLines
 import studio.script.model.EpisodeRef
+import studio.script.model.PacingProfile
 import studio.script.model.SeasonDef
+import studio.script.model.Vocab
 import kotlin.io.path.invariantSeparatorsPathString
 
 /** A failed file occupies its manifest slot and owns its parse errors. */
@@ -33,9 +37,7 @@ public data class SeasonEpisode(
 public data class EpisodeBindings(
     val media: Map<SourceRef, MediaMessage> = emptyMap(),
     val notes: NoteBindings = NoteBindings(emptyList(), emptyList()),
-    val overrides: studio.script.compiler.bind.Overrides =
-        studio.script.compiler.bind
-            .Overrides(),
+    val overrides: Overrides = Overrides(),
 )
 
 public data class SeasonRegistries(
@@ -43,14 +45,16 @@ public data class SeasonRegistries(
     val flags: FlagRegistry,
 )
 
+@Suppress("LongParameterList")
 public data class SeasonTree(
     val season: SeasonDef,
     val episodes: List<SeasonEpisode>,
     val resolved: ResolvedEpisodes,
     val registries: SeasonRegistries,
     val problems: List<Problem>,
-    val apps: Set<studio.kernel.AppId> = emptySet(),
-    val pacing: studio.script.model.PacingProfile = studio.script.model.PacingProfile(),
+    val apps: Set<AppId> = emptySet(),
+    val pacing: PacingProfile = PacingProfile(),
+    val vocab: Vocab = Vocab(),
 ) {
     public val pins: PinRegistry get() = registries.pins
     public val flags: FlagRegistry get() = registries.flags
@@ -140,6 +144,7 @@ public object SeasonAssembler {
                     it.id
                 }.toSet(),
             source.manifest.pacing,
+            source.manifest.vocab,
         )
     }
 

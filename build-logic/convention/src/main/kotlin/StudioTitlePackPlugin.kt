@@ -5,8 +5,10 @@ import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileSystemOperations
-import org.gradle.api.provider.ListProperty
+import org.gradle.api.file.FileTreeElement
+import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.specs.Spec
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
@@ -25,6 +27,8 @@ import org.gradle.workers.WorkAction
 import org.gradle.workers.WorkParameters
 import org.gradle.workers.WorkerExecutor
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import javax.inject.Inject
 
 class StudioTitlePackPlugin : Plugin<Project> {
@@ -46,24 +50,28 @@ class StudioTitlePackPlugin : Plugin<Project> {
                 ),
             )
             val selected = providers.gradleProperty("studio.titles").orNull
-            val folders = availableTitles(file("titles"))
             for (isRelease in listOf(false, true)) {
-                val active = selection(folders, selected, isRelease)
                 val mode = if (isRelease) "Release" else ""
                 val output = if (isRelease) "releaseTitles" else "titles"
                 val task =
                     tasks.register<CompileTitles>("compile${mode}Titles") {
+                        val active = selection(target.file("titles"), selected, isRelease)
                         group = "build"
                         root.set(layout.projectDirectory)
                         compiler.from(cli)
                         release.set(isRelease)
                         paths.set(active)
                         destination.set(layout.buildDirectory.dir(output))
-                        for (folder in active) {
+                        if (active.isNotEmpty()) {
+                            // A common root keeps the title directory in each relative cache key.
                             inputsForTitle.from(
-                                fileTree(folder) {
-                                    include(accepted)
-                                    exclude("**/.*", "**/.*/**", "**/_*", "**/_*/**", "**/builders/**")
+                                target.fileTree("titles") {
+                                    for (folder in active.keys) {
+                                        val prefix = folder.removePrefix("titles/")
+                                        include(accepted.map { "$prefix/$it" })
+                                        exclude(hidden.map { "$prefix/$it" })
+                                    }
+                                    exclude(UnlistedInput)
                                 },
                             )
                         }
@@ -76,32 +84,57 @@ class StudioTitlePackPlugin : Plugin<Project> {
         }
     }
 
-    private fun availableTitles(directory: File): List<String> {
-        val children = directory.listFiles().orEmpty().toList() + directory.resolve("_fixtures").listFiles().orEmpty()
-        return children
-            .filter { it.resolve("title.toml").isFile && !it.name.startsWith(".") }
-            .map { it.relativeTo(directory.parentFile).invariantSeparatorsPath }
-            .sorted()
-    }
-
     private fun selection(
-        all: List<String>,
+        directory: File,
         ids: String?,
         release: Boolean,
-    ): List<String> {
-        if (ids == null) return if (release) emptyList() else all.filterNot { it.endsWith("/_template") }
-        return ids
-            .split(',')
-            .map(String::trim)
-            .filter(String::isNotEmpty)
-            .distinct()
-            .map { id ->
-                all.singleOrNull { it.substringAfterLast('/') == id }
-                    ?: throw GradleException("Unknown or ambiguous title folder: $id")
-            }.sorted()
+    ): Map<String, String> {
+        if (ids == null && release) return emptyMap()
+        val wanted =
+            ids
+                ?.split(',')
+                ?.map(String::trim)
+                ?.filter(String::isNotEmpty)
+                ?.toSet()
+        val folders = children(directory) + children(directory.resolve("_fixtures"))
+        val selected = sortedMapOf<String, String>()
+        for (folder in folders) {
+            if (wanted == null && folder.name == "_template") continue
+            val manifest = folder.resolve("title.toml")
+            if (!Files.isRegularFile(manifest.toPath(), NOFOLLOW_LINKS)) continue
+            val id = titleId(manifest)
+            if (wanted != null && id !in wanted) continue
+            if (id in selected.values) throw GradleException("Duplicate title id: $id")
+            selected[folder.relativeTo(directory.parentFile).invariantSeparatorsPath] = id
+        }
+        val missing = wanted.orEmpty() - selected.values.toSet()
+        if (missing.isNotEmpty()) throw GradleException("Unknown title ids: ${missing.sorted().joinToString()}")
+        return selected
     }
 
+    private fun children(directory: File): List<File> {
+        if (!Files.isDirectory(directory.toPath(), NOFOLLOW_LINKS)) return emptyList()
+        return directory
+            .listFiles()
+            .orEmpty()
+            .filter {
+                !it.name.startsWith(".") && !it.name.equals("builders", ignoreCase = true) &&
+                    Files.isDirectory(it.toPath(), NOFOLLOW_LINKS)
+            }.sortedBy { it.name }
+    }
+
+    // Read just the root slug. An episode or app id in a later table is never a title id.
+    private fun titleId(manifest: File): String =
+        manifest.useLines { lines ->
+            lines
+                .takeWhile { !it.trimStart().startsWith('[') }
+                .mapNotNull { idLine.matchEntire(it)?.groupValues?.last() }
+                .singleOrNull()
+        } ?: throw GradleException("Expected one root title id in ${manifest.parentFile.name}/title.toml")
+
     private companion object {
+        val idLine = Regex("""\s*(?:id|"id"|'id')\s*=\s*["']([a-z0-9]+(?:-[a-z0-9]+)*)["']\s*(?:#.*)?""")
+        val hidden = listOf("**/.*", "**/.*/**", "**/_*", "**/_*/**", "**/builders/**")
         val accepted =
             listOf(
                 "title.toml",
@@ -109,15 +142,29 @@ class StudioTitlePackPlugin : Plugin<Project> {
                 "lexicon.toml",
                 "rules.toml",
                 "clues.toml",
-                "seasons/s*/e*.txt",
-                "seasons/s*/e*.story",
-                "seasons/s*/e*.bind.toml",
+                "seasons/*/*.txt",
+                "seasons/*/*.story",
+                "seasons/*/*.bind.toml",
                 "assets/img/e*/*.webp",
                 "assets/audio/cue/*.ogg",
                 "assets/audio/voice/e*/*.ogg",
                 "assets/model/*.glb",
                 "assets/doc/*.toml",
             )
+    }
+}
+
+/** Directory links, private folders and non-numeric media folders are outside TitleWalker. */
+private object UnlistedInput : Spec<FileTreeElement> {
+    private val media = Regex("""(?:^|/)assets/(?:img|audio/voice)/([^/]+)$""")
+    private val episode = Regex("""e[0-9]+""")
+
+    override fun isSatisfiedBy(element: FileTreeElement): Boolean {
+        if (Files.isSymbolicLink(element.file.toPath())) return true
+        if (!element.isDirectory) return false
+        if (element.name.equals("builders", ignoreCase = true)) return true
+        val match = media.find(element.relativePath.pathString) ?: return false
+        return !episode.matches(match.groupValues.last())
     }
 }
 
@@ -129,7 +176,8 @@ abstract class CompileTitles
     ) : DefaultTask() {
         @get:Classpath abstract val compiler: ConfigurableFileCollection
 
-        @get:Input abstract val paths: ListProperty<String>
+        // An id change alters the output directory name. Make it a non-incremental input.
+        @get:Input abstract val paths: MapProperty<String, String>
 
         @get:Input abstract val release: Property<Boolean>
 
@@ -151,7 +199,7 @@ abstract class CompileTitles
                         inputsForTitle,
                     ).map { it.file.relativeTo(directory).invariantSeparatorsPath }
             val queue = workers.noIsolation()
-            for (folder in paths.get()) {
+            for (folder in paths.get().keys) {
                 if (changes.isIncremental && changed.none { it.startsWith("$folder/") }) continue
                 queue.submit(TitleCompileWork::class.java) {
                     runtime.from(compiler)

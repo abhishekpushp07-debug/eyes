@@ -23,7 +23,7 @@ internal class DocBindingTest {
         val result = DocBinding.read(firstAnchors, "info", info)
         val parsed = assertNotNull(result.getOrNull()).block
         assertEquals("14 March 2020", parsed["created"])
-        assertEquals(2, parsed.strings("pinned").size)
+        assertEquals(listOf("Rohit Sanghvi", "Yash Bhatia"), parsed.strings("pinned"))
         assertEquals(listOf("23:52", "13:10"), parsed.children("members").map { it["removed"] })
         assertEquals(ProblemCode.BIND_DOCUMENT_MISMATCH, result.problemsOrEmpty().single().code)
     }

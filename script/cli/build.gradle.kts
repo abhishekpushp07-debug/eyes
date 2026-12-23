@@ -4,8 +4,6 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":kernel"))
-    implementation(project(":script:model"))
     implementation(project(":script:compiler"))
 }
 
@@ -16,4 +14,13 @@ application {
 
 tasks.named<JavaExec>("run") {
     workingDir(rootProject.projectDir)
+}
+
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        rootProject.fileTree("titles") {
+            include("_fixtures/mini/**", "_template/**")
+            exclude("**/builders/**")
+        },
+    )
 }

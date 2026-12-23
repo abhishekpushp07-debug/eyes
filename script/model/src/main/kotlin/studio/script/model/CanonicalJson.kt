@@ -25,26 +25,29 @@ public object CanonicalJson {
         value: T,
     ): ByteArray {
         val tree = format.encodeToJsonElement(serializer, value)
-        return buildString { write(tree, serializer.descriptor) }.encodeToByteArray()
+        // Repeated fields share their escaped JSON spelling only within this document.
+        val keys = mutableMapOf<String, String>()
+        return buildString { write(tree, serializer.descriptor, keys) }.encodeToByteArray()
     }
 
     private fun StringBuilder.write(
         node: JsonElement,
         type: SerialDescriptor?,
+        keys: MutableMap<String, String>,
     ) {
         when (node) {
             is JsonObject -> {
                 append('{')
                 node.keys.sorted().forEachIndexed { index, key ->
                     if (index != FIRST) append(',')
-                    append(JsonPrimitive(key)).append(':')
-                    write(node.getValue(key), type?.valueType(key))
+                    append(keys.getOrPut(key) { JsonPrimitive(key).toString() }).append(':')
+                    write(node.getValue(key), type?.valueType(key), keys)
                 }
                 append('}')
             }
 
             is JsonArray -> {
-                writeArray(node, type)
+                writeArray(node, type, keys)
             }
 
             is JsonPrimitive -> {
@@ -63,16 +66,17 @@ public object CanonicalJson {
     private fun StringBuilder.writeArray(
         node: JsonArray,
         type: SerialDescriptor?,
+        keys: MutableMap<String, String>,
     ) {
         val itemType = type?.takeIf { it.kind == StructureKind.LIST }?.getElementDescriptor(FIRST)
         append('[')
         if (type?.serialName?.removeSuffix("?") == setName) {
-            val values = node.map { item -> buildString { write(item, itemType) } }
+            val values = node.map { item -> buildString { write(item, itemType, keys) } }
             values.sorted().joinTo(this, separator = ",")
         } else {
             node.forEachIndexed { index, item ->
                 if (index != FIRST) append(',')
-                write(item, itemType)
+                write(item, itemType, keys)
             }
         }
         append(']')

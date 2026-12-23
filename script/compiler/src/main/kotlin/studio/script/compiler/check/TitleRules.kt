@@ -15,6 +15,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TomlSource
 import studio.script.compiler.readLines
+import studio.script.compiler.report.Coverage
 import studio.script.compiler.report.Stats
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.TitleManifest
@@ -50,6 +51,10 @@ public class TitleRules private constructor(
         val facts = Summaries(episodes, manifest)
         return rules.flatMap { rule ->
             when (rule.type) {
+                "min-coverage" -> {
+                    listOf(rule.coverage(tree))
+                }
+
                 "min-average" -> {
                     listOf(
                         RuleResult(
@@ -170,6 +175,11 @@ private class Requirement(
                 word("literal")
             }
 
+            "min-coverage" -> {
+                require(number("episode") > ZERO && minimum <= FULL)
+                require(word("metric") in setOf("choices", "targets", "pins", "assets"))
+            }
+
             "min-per-episode" -> {
                 require(word("metric") in setOf("proof", "ledger"))
             }
@@ -196,7 +206,22 @@ private class Requirement(
 
     private companion object {
         const val ZERO = 0
+        const val FULL = 100
     }
+}
+
+private fun Requirement.coverage(tree: SeasonTree): RuleResult {
+    val episode = number("episode")
+    val metric = word("metric")
+    val row = Coverage.measure(tree).find { it.episode == episode }
+    val measured =
+        when (metric) {
+            "choices" -> row?.choices
+            "targets" -> row?.targets
+            "pins" -> row?.pins
+            else -> row?.assets
+        }
+    return RuleResult("min-coverage.$metric", episode, measured != null && measured >= minimum)
 }
 
 private class Summaries(

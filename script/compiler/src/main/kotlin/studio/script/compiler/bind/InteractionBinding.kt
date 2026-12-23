@@ -14,6 +14,7 @@ public data class OptionBinding(
     val targets: List<String>,
 )
 
+@Suppress("LongParameterList")
 public data class InteractionBinding(
     val item: Item.Choice,
     val present: Presentation?,
@@ -41,8 +42,7 @@ public data class InteractionBinding(
             val present = Presentation.entries.find { it.name.lowercase() == block["present"] }
             val resolve = Resolution.entries.find { it.name.lowercase() == block["resolve"] }
             if ((present == null && block["present"] != null) || (resolve == null && block["resolve"] != null) ||
-                block["weight"] !in setOf(null, "normal", "heavy") ||
-                block["route"]?.matches(Regex("""scene|(?:thread|app)\([^)]+\)""")) == false
+                !validRoute(anchors, block)
             ) {
                 return Outcome.Err(
                     listOf(invalid(block.ref, "Invalid choice presentation, resolution, route or weight")),
@@ -57,6 +57,18 @@ public data class InteractionBinding(
                 return Outcome.Err(listOf(invalid(block.ref, "until must follow the choice")))
             }
             return options(item, block).map { InteractionBinding(item, present, resolve, it, end, block) }
+        }
+
+        private fun validRoute(
+            anchors: Anchors,
+            block: BindingBlock,
+        ): Boolean {
+            if (block["weight"] !in setOf(null, "normal", "heavy")) return false
+            val route = block["route"] ?: return true
+            return route == "scene" ||
+                anchors.tree.apps.any { route == "app($it)" } ||
+                anchors.tree.resolved.threads.threads.keys
+                    .any { route == "thread($it)" }
         }
 
         private fun options(

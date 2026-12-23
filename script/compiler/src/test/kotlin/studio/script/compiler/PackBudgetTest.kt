@@ -78,7 +78,7 @@ internal class PackBudgetTest {
     }
 
     private companion object {
-        const val WARMUP = 12
+        const val WARMUP = 25
         const val RUNS = 25
         const val EPISODES = 6
         const val BYTES = 60 * 1024

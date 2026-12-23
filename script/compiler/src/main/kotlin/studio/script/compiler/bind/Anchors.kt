@@ -103,7 +103,7 @@ public class Anchors(
     ): Outcome<Item> {
         val candidates = items.filterIsInstance<T>().mapNotNull { item -> text(item)?.let { item to it } }
         val matched = candidates.filter { if (exact) it.second == start else it.second.startsWith(start) }
-        if (matched.size == 1) return Outcome.Ok(matched.single().first)
+        matched.singleOrNull()?.let { return Outcome.Ok(it.first) }
         val miss = matched.isEmpty()
         val possible =
             if (miss) {
@@ -127,7 +127,7 @@ public class Anchors(
         var prev = IntArray(b.length.inc()) { it }
         for ((i, x) in a.withIndex()) {
             val next = IntArray(prev.size)
-            next[0] = i.inc()
+            next[next.indices.first] = i.inc()
             for ((j, y) in b.withIndex()) {
                 next[j.inc()] = if (x == y) prev[j] else minOf(prev[j], prev[j.inc()], next[j]).inc()
             }

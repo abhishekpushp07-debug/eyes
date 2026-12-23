@@ -1,8 +1,12 @@
 package studio.script.compiler.bind
 
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -48,6 +52,7 @@ public class BindingFile private constructor(
                         "option",
                         "thread",
                         "draft",
+                        "compare",
                     ),
                 "choice.option" to setOf("at", "say", "targets"),
                 "pin" to setOf("id", "grant", "source", "card", "model", "alt"),
@@ -97,9 +102,64 @@ public class BindingFile private constructor(
                         problems.add(invalid(block.ref, "Expected tables for $child"))
                     }
                     block.children(key).forEach { validate(child, it, problems) }
+                } else if (!validValue(key, block.data.getValue(key))) {
+                    problems.add(invalid(block.ref, "Check the TOML value type for $child"))
                 }
             }
         }
+
+        private fun validValue(
+            key: String,
+            raw: JsonElement,
+        ): Boolean =
+            when (key) {
+                "coords" -> {
+                    raw is JsonArray && raw.all(::number)
+                }
+
+                "hints", "targets", "assets", "pages", "pinned", "bank", "compare" -> {
+                    raw is JsonArray &&
+                        raw.all(::text)
+                }
+
+                else -> {
+                    scalar(key, raw)
+                }
+            }
+
+        private fun scalar(
+            key: String,
+            raw: JsonElement,
+        ): Boolean =
+            when (key) {
+                "say" -> {
+                    text(raw) || boolean(raw)
+                }
+
+                "hold", "pause", "tension" -> {
+                    number(raw)
+                }
+
+                "typing" -> {
+                    number(raw) || raw == JsonPrimitive("none")
+                }
+
+                "index" -> {
+                    number(raw) && (raw as JsonPrimitive).intOrNull != null
+                }
+
+                else -> {
+                    text(raw)
+                }
+            }
+
+        private fun text(value: JsonElement) = value is JsonPrimitive && value.isString && value.content.isNotBlank()
+
+        private fun number(value: JsonElement) =
+            value is JsonPrimitive && !value.isString && value.doubleOrNull?.isFinite() == true
+
+        private fun boolean(value: JsonElement) =
+            value is JsonPrimitive && !value.isString && value.booleanOrNull != null
 
         private fun header(path: Path): List<String> =
             try {

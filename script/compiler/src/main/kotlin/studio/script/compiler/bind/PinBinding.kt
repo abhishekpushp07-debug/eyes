@@ -55,6 +55,14 @@ public data class PinBinding(
             }
             if (source == "info($thread)" || source == "scene") return true
             val item = anchors.at(source, binding.block.ref).getOrNull() as? Item.Message ?: return false
+            return delivered(anchors, item, pin)
+        }
+
+        private fun delivered(
+            anchors: Anchors,
+            item: Item.Message,
+            pin: Item.Pin,
+        ): Boolean {
             val from = anchors.items.indexOf(item)
             val to = anchors.items.indexOf(pin)
             return from < to &&

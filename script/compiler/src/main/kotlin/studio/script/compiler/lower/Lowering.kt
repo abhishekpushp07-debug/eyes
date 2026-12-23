@@ -102,17 +102,7 @@ private class LoweringRun(
                 if (entered != beforeBranch) entered = null
                 index++
             } else if (item is Item.LedgerLine) {
-                val lines =
-                    ast.items
-                        .subList(index, ast.items.size)
-                        .takeWhile {
-                            it is Item.LedgerLine
-                        }.filterIsInstance<Item.LedgerLine>()
-                emit(item, listOf(Op.Page(pages.size)))
-                val page = ledger.page(pages.size, lines)
-                val bank = overrides.banks[pages.size]
-                pages.add(if (bank == null) page else PageDef(page.lines, bank))
-                index += lines.size
+                index += emitPage(item, index)
             } else {
                 emit(item, lower(item, anchors[item.ref]))
                 index++
@@ -127,6 +117,24 @@ private class LoweringRun(
             ).direct(overrides, refs)
         val pack = makePack(source.manifest, season.season.id, ast, timeline, season.pins, narration.places.toMap())
         return Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList())), problems)
+    }
+
+    private fun emitPage(
+        item: Item.LedgerLine,
+        index: Int,
+    ): Int {
+        val lines =
+            ast.items
+                .subList(index, ast.items.size)
+                .takeWhile {
+                    it is Item.LedgerLine
+                }.filterIsInstance<Item.LedgerLine>()
+        emit(item, listOf(Op.Page(pages.size)))
+        val page = ledger.page(pages.size, lines)
+        val bank = overrides.banks[pages.size]
+        pages.add(if (bank == null) page else PageDef(page.lines, bank))
+
+        return lines.size
     }
 
     private fun lower(
@@ -197,13 +205,6 @@ private class LoweringRun(
         val present = Present.infer(item, context, source.manifest.vocab)
         val resolution = ResolveMode.infer(item, present, source.manifest.meters)
         val options = item.options.mapIndexed { index, option -> option(option, index, present, resolution, context) }
-        val kind =
-            when (present) {
-                Present.Card -> Presentation.CARD
-                Present.Reply -> Presentation.REPLY
-                Present.Proof -> Presentation.PROOF
-                is Present.Tool -> Presentation.TOOL
-            }
         val target =
             when (anchor) {
                 is SemanticAnchor.ByText -> Anchor.ByText(anchor.thread, anchor.fragment)
@@ -212,7 +213,7 @@ private class LoweringRun(
             }
         val binding = overrides.choices[item.ref]
         return InteractionDef(
-            binding?.present ?: kind,
+            binding?.present ?: presentation(present),
             binding?.block?.get("tool") ?: (present as? Present.Tool)?.kind,
             binding?.resolve ?: Resolution.valueOf(resolution.name),
             item.prompt,
@@ -220,6 +221,14 @@ private class LoweringRun(
             options,
         )
     }
+
+    private fun presentation(present: Present): Presentation =
+        when (present) {
+            Present.Card -> Presentation.CARD
+            Present.Reply -> Presentation.REPLY
+            Present.Proof -> Presentation.PROOF
+            is Present.Tool -> Presentation.TOOL
+        }
 
     private fun option(
         option: Option,
@@ -237,14 +246,7 @@ private class LoweringRun(
                 SayMode.None -> null
                 is SayMode.Quoted -> mode.text
             }
-        val settings =
-            overrides.choices.values
-                .firstOrNull {
-                    it.item.options
-                        .getOrNull(index)
-                        ?.ref == option.ref
-                }?.options
-                ?.get(index)
+        val settings = overrides.options[option.ref]
         val say = if (settings?.overridesSay == true) settings.say else inferred
         return OptionDef(
             option.label,

@@ -18,6 +18,7 @@ public typealias PackHeader = studio.script.model.ir.PackHeader
 internal object PackEnvelope {
     private const val LEVEL = 6
     private const val MAX_JSON = 4 * 1024 * 1024
+    private const val OVERRUN_PROBE_BYTES = 1
     private const val OCTET = 255
     private const val ZERO = 0
     private const val TRAILER = 8
@@ -77,16 +78,20 @@ internal object PackEnvelope {
         inflater: Inflater,
         size: Int,
     ): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        while (!inflater.finished()) {
-            val count = inflater.inflate(buffer)
+        // The footer length has already passed the allocation limit. An extra byte detects overruns.
+        val json = ByteArray(size)
+        var offset = ZERO
+        while (offset < size && !inflater.finished()) {
+            val count = inflater.inflate(json, offset, size - offset)
             require(count > ZERO || inflater.finished())
-            require(out.size() + count <= size)
-            out.write(buffer, ZERO, count)
+            offset += count
         }
-        require(out.size() == size)
-        return out.toByteArray()
+        require(offset == size)
+        if (!inflater.finished()) {
+            val extra = inflater.inflate(ByteArray(OVERRUN_PROBE_BYTES))
+            require(extra == ZERO && inflater.finished())
+        }
+        return json
     }
 
     fun hash(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()

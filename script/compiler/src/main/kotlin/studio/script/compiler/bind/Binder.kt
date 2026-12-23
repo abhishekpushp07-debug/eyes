@@ -17,7 +17,14 @@ public data class Overrides(
     val stage: Map<SourceRef, StagingBinding> = emptyMap(),
     val documents: List<DocBinding> = emptyList(),
     val banks: Map<Int, List<String>> = emptyMap(),
-)
+) {
+    internal val options: Map<SourceRef, OptionBinding> =
+        buildMap {
+            choices.values.forEach { choice ->
+                choice.options.forEach { (index, binding) -> put(choice.item.options[index].ref, binding) }
+            }
+        }
+}
 
 public object Binder {
     public fun read(
@@ -89,6 +96,10 @@ private class EpisodeBinder(
         return values
     }
 
+    private companion object {
+        const val FIRST_PAGE = 1
+    }
+
     fun resolve(): Overrides {
         val choices = entries("choice") { InteractionBinding.read(anchors, it).checked()?.let { b -> b.item.ref to b } }
         val pins = entries("pin") { PinBinding.read(anchors, it).checked()?.let { b -> b.pin.ref to b } }
@@ -104,13 +115,16 @@ private class EpisodeBinder(
         val banks = mutableMapOf<Int, List<String>>()
         file.blocks("page").forEach {
             val index = it["index"]?.toIntOrNull()
-            if (index == null || index < 1 || it.strings("bank").isEmpty()) {
+            if (index == null || index < FIRST_PAGE || it.strings("bank").isEmpty()) {
                 problems.add(invalid(it.ref, "Expected a one-based page index and word bank"))
             } else {
                 banks[index.dec()] = it.strings("bank")
             }
         }
-        return Overrides(choices, targets(choices.values), pins, art, stages, documents, banks)
+        val resolved = targets(choices.values)
+        val data = Overrides(choices, resolved, pins, art, stages, documents, banks)
+        problems.addAll(data.comparisons())
+        return data
     }
 
     private fun targets(choices: Collection<InteractionBinding>): Map<SourceRef, List<Target>> {

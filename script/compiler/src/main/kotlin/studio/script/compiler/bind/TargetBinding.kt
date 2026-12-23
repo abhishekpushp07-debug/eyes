@@ -14,7 +14,7 @@ import studio.script.model.ir.Target
 public class TargetBinding(
     private val anchors: Anchors,
     private val file: BindingFile,
-    private val apps: Set<AppId> = emptySet(),
+    private val apps: Set<AppId> = anchors.tree.apps,
 ) {
     public fun resolve(choice: InteractionBinding): Outcome<Map<Int, List<Target>>> {
         val assigned = mutableMapOf<Target, Int>()
@@ -23,7 +23,7 @@ public class TargetBinding(
             val resolved =
                 option.targets.map { raw ->
                     val target =
-                        parse(raw.trim(), choice.block, 0)
+                        parse(raw.trim(), choice.block, ROOT)
                             ?: return Outcome.Err(listOf(invalid(choice.block.ref, "Unknown or malformed target $raw")))
                     val prior = assigned.put(target, index)
                     if (prior != null && prior != index) {
@@ -45,7 +45,7 @@ public class TargetBinding(
     ): Target? {
         if (depth > MAX_DEPTH || !raw.endsWith(')')) return null
         val kind = raw.substringBefore('(')
-        val arg = raw.substringAfter('(').dropLast(1).trim()
+        val arg = raw.substringAfter('(').removeSuffix(")").trim()
         return when (kind) {
             "sequence" -> {
                 val items = split(arg).map { parse(it, block, depth.inc()) ?: return null }
@@ -53,14 +53,11 @@ public class TargetBinding(
             }
 
             "message" -> {
-                val message = anchors.at(raw, block.ref).getOrNull() as? Item.Message ?: return null
-                Target.Message(ThreadId(arg.substringBefore(',').trim()), Fold.normalize(message.text))
+                message(raw, block)
             }
 
             "text" -> {
-                arg.takeIf { it.startsWith('"') && it.endsWith('"') }?.let {
-                    Fold.normalize(it).takeIf(String::isNotBlank)?.let(Target::Text)
-                }
+                text(arg)
             }
 
             "hotspot" -> {
@@ -68,15 +65,34 @@ public class TargetBinding(
             }
 
             "time" -> {
-                val from = StoryClock.parse(arg.substringBefore(',').trim()).getOrNull() ?: return null
-                val to = StoryClock.parse(arg.substringAfter(',').trim()).getOrNull() ?: return null
-                Target.Time(from, to)
+                interval(arg)
             }
 
             else -> {
                 reference(kind, arg)
             }
         }
+    }
+
+    private fun message(
+        raw: String,
+        block: BindingBlock,
+    ): Target? {
+        val message = anchors.at(raw, block.ref).getOrNull() as? Item.Message ?: return null
+        val thread = raw.substringAfter('(').substringBefore(',').trim()
+        return Target.Message(ThreadId(thread), Fold.normalize(message.text))
+    }
+
+    private fun text(arg: String): Target? =
+        arg.takeIf { it.startsWith('"') && it.endsWith('"') }?.let {
+            Fold.normalize(it).takeIf(String::isNotBlank)?.let(Target::Text)
+        }
+
+    private fun interval(arg: String): Target? {
+        if (',' !in arg) return null
+        val from = StoryClock.parse(arg.substringBefore(',').trim()).getOrNull() ?: return null
+        val to = StoryClock.parse(arg.substringAfter(',').trim()).getOrNull() ?: return null
+        return Target.Time(from, to)
     }
 
     private fun reference(
@@ -121,8 +137,8 @@ public class TargetBinding(
     }
 
     private fun split(input: String): List<String> {
-        var depth = 0
-        var start = 0
+        var depth = ROOT
+        var start = input.indices.first
         var quote = false
         val parts = mutableListOf<String>()
         for ((i, c) in input.withIndex()) {
@@ -138,7 +154,7 @@ public class TargetBinding(
                 }
 
                 ',' -> {
-                    if (depth == 0) {
+                    if (depth == ROOT) {
                         parts.add(input.substring(start, i).trim())
                         start = i.inc()
                     }
@@ -150,6 +166,7 @@ public class TargetBinding(
     }
 
     private companion object {
+        const val ROOT = 0
         const val MAX_DEPTH = 16
     }
 }

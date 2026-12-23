@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.kernel.Fold
 import studio.kernel.ProblemCode
+import studio.script.compiler.ast.Item
 import studio.script.compiler.emit.AssetFacts
 import studio.script.compiler.emit.AssetFile
 import studio.script.compiler.emit.AssetManifest
@@ -10,6 +11,7 @@ import studio.script.compiler.emit.Placeholders
 import studio.script.compiler.emit.SpoilerScan
 import studio.script.compiler.emit.digest
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.CatalogEntry
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import java.nio.file.Path
@@ -42,6 +44,40 @@ internal class SpoilerScanTest {
         val hits = SpoilerScan.check(source, result.seasons, mapOf(TITLE to leak), true, rules)
         assertTrue(hits.any { it.code == ProblemCode.PACK_PRIVATE_TEXT && it.ref == note.ref && TITLE in it.message })
         assertTrue(hits.none { note.text in it.message })
+    }
+
+    @Test fun branchWordingReusedByAChoiceIsStillPrivateElsewhere() {
+        val source = assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/tareekh")).getOrNull())
+        val season = checkSeason(source, source.manifest.seasons.single())
+        val items = season.tree.episodes.flatMap { it.ast?.items.orEmpty() }
+        val prompts = items.filterIsInstance<Item.Choice>().map { it.prompt }
+        val branch =
+            items.filterIsInstance<Item.BranchOpen>().first { branch ->
+                val key = Fold.normalize(branch.description)
+                key.length >= MINIMUM && prompts.any { key in Fold.normalize(it) }
+            }
+        val prompt = prompts.first { Fold.normalize(branch.description) in Fold.normalize(it) }
+        val title =
+            TitlePack(
+                source.manifest,
+                source.cast,
+                emptyMap(),
+                CatalogEntry.from(source.manifest),
+                emptyMap(),
+                emptyMap(),
+                true,
+            )
+        for (leaked in listOf(branch.description, prompt)) {
+            val bytes = title.copy(lexicon = mapOf("prompt" to leaked)).encode()
+            val problems = SpoilerScan.check(source, listOf(season), mapOf(TITLE to bytes), release = true)
+            assertTrue(
+                problems.any {
+                    it.code == ProblemCode.PACK_PRIVATE_TEXT && it.ref == branch.ref &&
+                        TITLE in it.message
+                },
+            )
+            assertTrue(problems.none { branch.description in it.message })
+        }
     }
 
     private fun mockAsset(
