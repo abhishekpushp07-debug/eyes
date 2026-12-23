@@ -5,13 +5,15 @@ import studio.engine.world.Status
 import studio.kernel.ProblemCode
 import studio.script.model.ir.Op
 import studio.script.model.ir.PagePart
+import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 
 internal fun Execution.ask(op: Op.Ask) {
     val index = op.interaction
     val def = pack.interactions.getOrNull(index) ?: return fault(ProblemCode.ENGINE_OP_INVALID, "Missing interaction")
     if (index in world.pending.attempts) return
-    val pending = world.pending.update(index, world.pending.attempt(index))
+    val anchor = if (def.present == Presentation.PROOF) world.proofAnchor(def.anchor) else null
+    val pending = world.pending.update(index, world.pending.attempt(index).copy(anchor = anchor))
     if (def.resolve == Resolution.OPTIONAL) {
         world = world.copy(pending = pending.copy(optional = pending.optional.adding(index)))
     } else {

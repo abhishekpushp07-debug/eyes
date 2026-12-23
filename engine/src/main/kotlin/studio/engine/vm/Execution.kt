@@ -76,6 +76,10 @@ internal class Execution(
             world = change.world
             change.emit?.let { emits.add(Emit.FlagSet(it)) }
         }
+        meterEffects(option)
+    }
+
+    fun meterEffects(option: OptionDef) {
         for (delta in option.meters) {
             val change = world.adjustMeter(delta.meter, delta.delta)
             world = change.world

@@ -1,78 +1,18 @@
 package studio.engine.vm
 
-import studio.engine.world.use
-import studio.kernel.PinId
-import studio.script.model.ir.Anchor
 import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.OpContext
-import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
 
-internal fun Execution.pick(
-    input: Input.Choose,
-    presented: PinId? = null,
-): String? {
+internal fun Execution.pick(input: Input.Choose): String? {
     val index = input.interaction
     val def = open(index) ?: return "Interaction is not open"
     val option = def.options.getOrNull(input.option) ?: return "Option index is out of range"
-    val used = world.pending.attempt(index).tried
-    if (input.option in used) return "Option has already been used"
-    val proof = def.present == Presentation.PROOF
-    if (proof && !useProof(index, option, presented)) return "The required proof is not held"
-    attempt(index, input.option, presented)
-    val retry =
-        if (def.resolve == Resolution.PATIENCE && option.result != ChoiceResult.RIGHT) {
-            spendPatience(def)
-        } else {
-            def.retries(option.result)
-        }
-    answer(index, input.option, retry)
+    if (def.present == Presentation.PROOF) return pickProof(index, option)
+    if (input.option in world.pending.attempt(index).tried) return "Option has already been used"
+    attempt(index, input.option)
+    answer(index, input.option, def.retries(option.result))
     val miss = def.present == Presentation.TOOL && option.result == ChoiceResult.WRONG
-    recordInput(input, option.result, proof, toolMiss = miss)
-    return null
-}
-
-private fun Execution.useProof(
-    index: Int,
-    option: OptionDef,
-    presented: PinId?,
-): Boolean {
-    if (option.pins.isEmpty()) return true
-    val pin = presented ?: option.pins.firstOrNull { it in world.inventory } ?: return false
-    world = world.copy(inventory = world.inventory.use(pin, index, option.result))
-    return true
-}
-
-private fun Execution.spendPatience(def: InteractionDef): Boolean {
-    val thread =
-        when (val anchor = def.anchor) {
-            is Anchor.ByText -> anchor.thread
-            is Anchor.LastFromContact -> anchor.thread
-            null -> (world.context as? OpContext.InThread)?.id
-        }
-    val members = world.threads[thread ?: return true]?.members ?: return true
-    val contact = members.filterNot { it == world.player }.minByOrNull { it.value } ?: return true
-    val left = (world.patience[contact] ?: world.proof.patience).dec().coerceAtLeast(NONE)
-    world = world.copy(patience = world.patience.putting(contact, left))
-    emits.add(Emit.PatienceChanged(contact, left))
-    return left > NONE
-}
-
-internal fun Execution.present(input: Input.Present): String? {
-    val index = input.interaction
-    val def = open(index) ?: return "Interaction is not open"
-    if (def.present != Presentation.PROOF) return "No proof is requested"
-    if (input.pin !in world.inventory) return "Pin is not held"
-    val option = def.options.indexOfFirst { input.pin in it.pins }
-    if (option in def.options.indices) return pick(Input.Choose(index, option), input.pin)
-    world = world.copy(inventory = world.inventory.use(input.pin, index, ChoiceResult.WRONG))
-    recordInput(input, ChoiceResult.WRONG, proof = true, unlisted = true)
-    if (world.proof.unlistedCostsPatience && !spendPatience(def)) {
-        close(index, CloseReason.EXPIRED)
-        advance()
-    }
+    recordInput(input, option.result, toolMiss = miss)
     return null
 }
 
@@ -96,5 +36,3 @@ internal fun Execution.submit(
     }
     return "Target index is out of range"
 }
-
-private const val NONE = 0

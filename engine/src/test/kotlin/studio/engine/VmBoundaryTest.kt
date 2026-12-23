@@ -5,6 +5,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Invariants
 import studio.engine.world.World
+import studio.engine.world.grant
 import studio.kernel.ContactId
 import studio.kernel.ProblemCode
 import studio.script.model.ir.Anchor
@@ -63,11 +64,19 @@ internal class VmBoundaryTest {
     }
 
     @Test
-    fun unlistedEvidenceSpendsPatienceAndExpiresAtZero() {
+    fun distinctUnlistedEvidenceSpendsPatienceAndExhaustsAtZero() {
         val pack = proof(Anchor.LastFromContact(thread))
-        var step = CheckedVm.run(pack, start)
-        repeat(start.proof.patience) { attempt ->
-            step = assertNotNull(CheckedVm.apply(pack, step.world, Input.Present(FIRST, other)).getOrNull())
+        val unlisted =
+            base.pins
+                .map { it.id }
+                .filterNot { it == pin }
+                .take(start.proof.patience)
+        assertEquals(start.proof.patience, unlisted.size)
+        val held = unlisted.fold(start.inventory) { inventory, id -> inventory.grant(id, start.seq) }
+        var step = CheckedVm.run(pack, start.copy(inventory = held))
+        for ((attempt, evidence) in unlisted.withIndex()) {
+            step = validStep(pack, step.world, Input.Present(FIRST, evidence))
+            rejectProof(pack, step.world, Input.Present(FIRST, evidence))
             assertTrue(Invariants.check(pack, step.world).isEmpty())
             val change = assertIs<Emit.PatienceChanged>(step.emits.first())
             assertEquals(start.proof.patience - attempt.inc(), change.left)

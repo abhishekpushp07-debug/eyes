@@ -657,8 +657,8 @@ public final class studio/engine/vm/WorldHash {
 
 public final class studio/engine/world/Attempt {
 	public fun <init> ()V
-	public fun <init> (ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/AttemptState;)V
-	public synthetic fun <init> (ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/AttemptState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/ProofAnchor;Lstudio/engine/world/AttemptState;)V
+	public synthetic fun <init> (ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/ProofAnchor;Lstudio/engine/world/AttemptState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Lkotlinx/collections/immutable/PersistentSet;
 	public final fun component3 ()Z
@@ -666,10 +666,12 @@ public final class studio/engine/world/Attempt {
 	public final fun component5 ()I
 	public final fun component6 ()I
 	public final fun component7 ()Ljava/lang/Integer;
-	public final fun component8 ()Lstudio/engine/world/AttemptState;
-	public final fun copy (ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/AttemptState;)Lstudio/engine/world/Attempt;
-	public static synthetic fun copy$default (Lstudio/engine/world/Attempt;ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/AttemptState;ILjava/lang/Object;)Lstudio/engine/world/Attempt;
+	public final fun component8 ()Lstudio/engine/world/ProofAnchor;
+	public final fun component9 ()Lstudio/engine/world/AttemptState;
+	public final fun copy (ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/ProofAnchor;Lstudio/engine/world/AttemptState;)Lstudio/engine/world/Attempt;
+	public static synthetic fun copy$default (Lstudio/engine/world/Attempt;ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/ProofAnchor;Lstudio/engine/world/AttemptState;ILjava/lang/Object;)Lstudio/engine/world/Attempt;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchor ()Lstudio/engine/world/ProofAnchor;
 	public final fun getDismissed ()Z
 	public final fun getHints ()I
 	public final fun getMisses ()I
@@ -1062,6 +1064,21 @@ public final class studio/engine/world/PlayerPin {
 	public static synthetic fun copy-ZRgZLJU$default (Lstudio/engine/world/PlayerPin;Ljava/lang/String;IILjava/lang/Object;)Lstudio/engine/world/PlayerPin;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getSeq ()I
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/world/ProofAnchor {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3-0Cjv_1o ()Ljava/lang/String;
+	public final fun copy-i-apUq4 (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;)Lstudio/engine/world/ProofAnchor;
+	public static synthetic fun copy-i-apUq4$default (Lstudio/engine/world/ProofAnchor;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lstudio/engine/world/ProofAnchor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContact-0Cjv_1o ()Ljava/lang/String;
+	public final fun getSeq ()Ljava/lang/Integer;
 	public final fun getThread-e8XI6iE ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

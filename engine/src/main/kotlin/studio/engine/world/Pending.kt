@@ -6,7 +6,15 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import studio.kernel.ContactId
 import studio.kernel.PinId
+import studio.kernel.ThreadId
+
+public data class ProofAnchor(
+    val thread: ThreadId,
+    val seq: Int?,
+    val contact: ContactId,
+)
 
 public enum class AttemptState { OPEN, RESOLVED, EXHAUSTED, EXPIRED, TIMED_OUT }
 
@@ -19,6 +27,7 @@ public data class Attempt(
     val hints: Int = 0,
     val misses: Int = 0,
     val settled: Int? = null,
+    val anchor: ProofAnchor? = null,
     val state: AttemptState = AttemptState.OPEN,
 )
 

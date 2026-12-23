@@ -122,6 +122,7 @@ private class WorldEncoding {
                 record.misses.toString(),
                 record.settled?.toString(),
             )
+            optional(record.anchor) { fields(it.thread.value, it.seq?.toString(), it.contact.value) }
             list(record.tried.sorted()) { value(it.toString()) }
             list(record.pins) { value(it.value) }
         }
