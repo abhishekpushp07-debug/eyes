@@ -16,6 +16,8 @@ internal class Execution(
 ) {
     var world = start
     val emits = mutableListOf<Emit>()
+    val visited = mutableListOf<Int>()
+    var block: Block? = null
 
     fun item(value: Item) {
         world = world.append(value)
