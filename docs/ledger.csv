@@ -192,3 +192,4 @@ P16.15,blocked,:/^P16.15:,2026-12-23,jvm_tests=1; failures=0; skipped=0; rows=40
 P16.16,blocked,:/^P16.16:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Frozen visit divider, scroll anchors, one-shot highlights and displayed batches. Host dwell binding pending."
 P16.17,blocked,:/^P16.17:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Injected placement spring, rising badge feedback and 200 ms appearance. Kit frames pending."
 P16.18,blocked,:/^P16.18:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Anchored two-action popup, single haptic request and scoped search. Kit wiring pending."
+P16.19,blocked,:/^P16.19:,2026-12-23,jvm_tests=1; failures=0; skipped=0; synthetic_scenes=14; approved_goldens=0,Synthetic 14-scene rendering matrix. Title playback goldens pending.
