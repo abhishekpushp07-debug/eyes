@@ -53,6 +53,13 @@ public final class studio/engine/vm/CloseReason : java/lang/Enum {
 	public static fun values ()[Lstudio/engine/vm/CloseReason;
 }
 
+public final class studio/engine/vm/Dump {
+	public static final field INSTANCE Lstudio/engine/vm/Dump;
+	public final fun transcript (Lstudio/engine/world/World;Z)Ljava/lang/String;
+	public static synthetic fun transcript$default (Lstudio/engine/vm/Dump;Lstudio/engine/world/World;ZILjava/lang/Object;)Ljava/lang/String;
+	public final fun world (Lstudio/engine/world/World;)Ljava/lang/String;
+}
+
 public abstract interface class studio/engine/vm/Emit {
 }
 
