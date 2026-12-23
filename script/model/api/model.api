@@ -352,6 +352,7 @@ public final class studio/script/model/LexKeys {
 	public static final field CHAT_ONLINE Ljava/lang/String;
 	public static final field CHAT_TYPING Ljava/lang/String;
 	public static final field EVIDENCE_TITLE Ljava/lang/String;
+	public static final field HINT_DEFAULT Ljava/lang/String;
 	public static final field INSTANCE Lstudio/script/model/LexKeys;
 	public static final field LEDGER_COMMIT Ljava/lang/String;
 	public static final field PACING_LATER Ljava/lang/String;

@@ -19,7 +19,7 @@ internal fun Execution.accept(input: Input): String? {
             is Input.Fill -> fill(input)
             is Input.SavePin -> save(input)
             is Input.DropPin -> drop(input)
-            is Input.Hint -> hint(input.interaction)
+            is Input.Hint -> return hint(input)
             is Input.Dismiss -> dismiss(input.interaction)
             is Input.Timeout -> return timeout(input.interaction)
         }
@@ -32,9 +32,6 @@ internal fun Execution.open(index: Int): InteractionDef? {
     if (index != pending.interaction && index !in pending.optional) return null
     return pack.interactions.getOrNull(index)
 }
-
-private fun Execution.hint(index: Int): String? =
-    if (open(index) == null) "Interaction is not open for a hint" else null
 
 internal fun Execution.recordInput(
     input: Input,

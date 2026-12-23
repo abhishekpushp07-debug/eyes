@@ -14,6 +14,11 @@ public enum class CloseReason { CHOSEN, DISMISSED, EXPIRED, EXHAUSTED, TIMED_OUT
 
 /** Story facts, in the order observed by the director. No presentation time is recorded here. */
 public sealed interface Emit {
+    public data class HintRevealed(
+        val interaction: Int,
+        val text: String,
+    ) : Emit
+
     public data class ItemAdded(
         val context: Ctx,
         val item: Item,

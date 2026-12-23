@@ -133,6 +133,19 @@ public final class studio/engine/vm/Emit$Held : studio/engine/vm/Emit {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/vm/Emit$HintRevealed : studio/engine/vm/Emit {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lstudio/engine/vm/Emit$HintRevealed;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$HintRevealed;ILjava/lang/String;ILjava/lang/Object;)Lstudio/engine/vm/Emit$HintRevealed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/vm/Emit$ItemAdded : studio/engine/vm/Emit {
 	public fun <init> (Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;)V
 	public final fun component1 ()Lstudio/script/model/ir/OpContext;
