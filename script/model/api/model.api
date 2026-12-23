@@ -48,6 +48,11 @@ public final class studio/script/model/AttentionMode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/CanonicalJson {
+	public static final field INSTANCE Lstudio/script/model/CanonicalJson;
+	public final fun encode (Lkotlinx/serialization/SerializationStrategy;Ljava/lang/Object;)[B
+}
+
 public final class studio/script/model/CardSeriesDef {
 	public static final field Companion Lstudio/script/model/CardSeriesDef$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

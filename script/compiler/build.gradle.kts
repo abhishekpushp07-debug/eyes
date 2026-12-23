@@ -18,3 +18,15 @@ tasks.withType<Test>().configureEach {
         },
     )
 }
+
+tasks.register<JavaExec>("loadedTitleFixture") {
+    val names = rootProject.file("script/model/src/test/fixtures/catalog-ids.txt")
+    val title = rootProject.file("titles/${names.readLines().first()}")
+    val dest = layout.buildDirectory.file("fixtures/loaded-title.json")
+    inputs.file(names)
+    inputs.files(fileTree(title) { include("title.toml", "cast.toml", "seasons/*/e*.txt", "seasons/*/e*.bind.toml") })
+    outputs.file(dest)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("studio.script.compiler.LoadedTitleFixtureKt")
+    args(title.absolutePath, dest.get().asFile.absolutePath)
+}
