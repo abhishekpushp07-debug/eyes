@@ -116,3 +116,25 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.world.ThreadState` | Stores messages, membership and presence in one thread. |
 | `studio.engine.world.World` | Holds the immutable state at one point in an episode. |
 | `studio.engine.world.World$Companion` | Creates an initial world from the title, episode, carry and seed. |
+| `studio.engine.director.Ambient` | Identifies the background audio for the current place. |
+| `studio.engine.director.Composing` | Tracks the visible graphemes of an outgoing line. |
+| `studio.engine.director.Cue` | Requests one sound or tactile event in a specific context. |
+| `studio.engine.director.Director` | Receives a VM step and controls when its items become visible. |
+| `studio.engine.director.DirectorMode` | Identifies the current presentation phase. |
+| `studio.engine.director.DirectorState` | Captures the visible prefix, attention, typing and outstanding events. |
+| `studio.engine.director.DraftGhost` | Gives the text and progress of a scripted deleted draft. |
+| `studio.engine.director.DraftPhase` | Distinguishes typing, resting and deleting a draft. |
+| `studio.engine.director.EpisodeEnding` | Holds the final text during the ending interval. |
+| `studio.engine.director.Gate` | Defers presentation until a wall-clock deadline. |
+| `studio.engine.director.LockState` | Describes the current lock screen and optional final line. |
+| `studio.engine.director.Notice` | Describes an outstanding request for attention. |
+| `studio.engine.director.NoticeKind` | Selects the category of a notification. |
+| `studio.engine.director.Nudge` | Reminds the player which conversation is waiting. |
+| `studio.engine.director.Pace` | Selects normal, accelerated or immediate presentation. |
+| `studio.engine.director.ReadyToSend` | Identifies a completed line awaiting the send action. |
+| `studio.engine.director.Recap` | Carries notices worth revisiting after a long interruption. |
+| `studio.engine.director.Receipt` | Describes delivery progress of an outgoing message. |
+| `studio.engine.director.SceneStarts` | Marks the start of a scene that takes focus directly. |
+| `studio.engine.director.Silence` | Represents a deliberate interval without new items. |
+| `studio.engine.director.Tension` | Carries a requested change to the tension level. |
+| `studio.engine.director.Typing` | Identifies the speaker whose dots are visible in a context. |

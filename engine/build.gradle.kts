@@ -7,7 +7,7 @@ dependencies {
     api(project(":kernel"))
     api(project(":script:model"))
     api(libs.immutable)
-    implementation(libs.coroutines.core)
+    api(libs.coroutines.core)
     implementation(libs.serialization.json)
 }
 
@@ -25,6 +25,7 @@ tasks.withType<Test>().configureEach {
 }
 
 tasks.withType<Test>().configureEach {
+    mustRunAfter("apiDump")
     inputs.file(layout.projectDirectory.file("api/engine.api"))
     inputs.file(rootProject.file("docs/engine-api.md"))
 }
