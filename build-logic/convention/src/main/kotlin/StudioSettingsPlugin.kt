@@ -10,6 +10,7 @@ class StudioSettingsPlugin : Plugin<Settings> {
             pluginManager.apply(StudioCoveragePlugin::class.java)
             pluginManager.apply(StudioGatePlugin::class.java)
             pluginManager.apply(StudioLedgerPlugin::class.java)
+            pluginManager.apply(StudioSecretsPlugin::class.java)
         }
     }
 }

@@ -10,3 +10,12 @@ local.properties
 **/__pycache__/
 *.py[cod]
 .DS_Store
+*.p12
+*.pfx
+*.pem
+*.key
+service-account*.json
+*service-account-key*.json
+google-services.json
+.env
+.env.*

@@ -19,3 +19,4 @@ P01.17,done,:/^P01.17:,2026-12-23,instruction files=3; root lines=34; protocol d
 P01.18,done,:/^P01.18:,2026-12-23,ledger rows checked=17; checker exit=0; premature row exit=1; missing IdsTest results=1,Checked the negative case by ID against the supplied index without opening another phase. Removed the row.
 P01.19,done,:/^P01.19:,2026-12-23,new documents=4; indexed decisions=4; required index links=3; missing links=0,The index also includes ADR-0004 for the extra host and test libraries.
 P01.20,done,:/^P01.20:,2026-12-23,contributing lines=23; LFS patterns=6; LFS goldens=1; rejected subjects=1; valid subjects=2,Git provides the subject to commit-msg. Pre-commit checks indexed Kotlin and pre-push transfers LFS objects.
+P01.21,done,:/^P01.21:,2026-12-23,gate exit=0; secret checks=1; probe exit=1; reported line=1; exposed values=0,Scan tracked and new nonignored text. Require a literal to avoid matching prose that defines the assignment syntax.
