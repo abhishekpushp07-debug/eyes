@@ -16,6 +16,7 @@ import kotlin.test.assertNotNull
 
 class OpSerialTest {
     @Test
+    @Suppress("MagicNumber")
     fun roundTripsEveryInstructionAndBody() {
         val at = StoryInstant(42)
         val ops =
@@ -54,6 +55,7 @@ class OpSerialTest {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun opKind(op: Op): String =
         when (op) {
             is Op.Enter -> "enter"

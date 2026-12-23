@@ -11,6 +11,7 @@ import studio.script.model.ir.SysEvent
 public class Outcomes(
     private val hints: DelayHints = DelayHints(),
 ) {
+    @Suppress("CyclomaticComplexMethod")
     public fun lower(
         segments: List<Segment>,
         player: ContactId,

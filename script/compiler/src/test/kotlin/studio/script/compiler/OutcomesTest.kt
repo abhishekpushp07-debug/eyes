@@ -14,6 +14,7 @@ import kotlin.test.assertTrue
 
 class OutcomesTest {
     @Test
+    @Suppress("MagicNumber")
     fun putsTheQuotedPlayerBubbleFirstAndKeepsEveryOutcomeExecutable() {
         val source = assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/tareekh")).getOrNull())
         val tree = SeasonAssembler.assemble(source, source.manifest.seasons.single())

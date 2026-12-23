@@ -14,9 +14,21 @@ import studio.script.model.ir.PinDef
 import java.security.MessageDigest
 import java.util.HexFormat
 
-internal data class PackTimeline(val ops: List<Op>, val interactions: List<InteractionDef>, val pages: List<PageDef>)
+internal data class PackTimeline(
+    val ops: List<Op>,
+    val interactions: List<InteractionDef>,
+    val pages: List<PageDef>,
+)
 
-internal fun makePack(manifest: TitleManifest, season: SeasonId, ast: EpisodeAst, timeline: PackTimeline, pins: PinRegistry, places: Map<PlaceId, String>): EpisodePack {
+@Suppress("LongParameterList")
+internal fun makePack(
+    manifest: TitleManifest,
+    season: SeasonId,
+    ast: EpisodeAst,
+    timeline: PackTimeline,
+    pins: PinRegistry,
+    places: Map<PlaceId, String>,
+): EpisodePack {
     val header =
         PackHeader(
             manifest.id,
@@ -33,5 +45,5 @@ internal fun makePack(manifest: TitleManifest, season: SeasonId, ast: EpisodeAst
     val pack =
         EpisodePack(header, timeline.ops, timeline.interactions, timeline.pages, entries, places)
     val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pack.encode()))
-    return pack.copy(header = header.copy(contentHash = hash))
+    return pack.withContentHash(hash)
 }

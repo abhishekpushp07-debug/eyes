@@ -24,6 +24,7 @@ import kotlin.test.assertEquals
 
 class PackSerialTest {
     @Test
+    @Suppress("MagicNumber", "LongMethod")
     fun roundTripsEveryTargetAndRejectsUnknownPresentation() {
         val target = ThreadId("contact")
         val asset = AssetId("receipt")
@@ -53,7 +54,17 @@ class PackSerialTest {
             EpisodePack(
                 PackHeader(TitleId("sample"), SeasonId("s1"), 1, "Opening", StoryDate(2028, 1, 1), "A header"),
                 listOf(Op.Ask(0), Op.Ask(1), Op.Page(0)),
-                listOf(first, first.copy(prompt = "Choose again")),
+                listOf(
+                    first,
+                    InteractionDef(
+                        first.present,
+                        first.tool,
+                        first.resolve,
+                        "Choose again",
+                        first.anchor,
+                        first.options,
+                    ),
+                ),
                 listOf(PageDef(listOf(listOf(PagePart.Text("It was "), PagePart.Blank("early"))), listOf("early"))),
             )
         val encoded = pack.encode()

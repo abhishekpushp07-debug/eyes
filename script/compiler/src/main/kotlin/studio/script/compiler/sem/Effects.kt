@@ -17,7 +17,7 @@ public data class Effects(
     val pins: List<PinId>,
 ) {
     public companion object {
-        /** A committed proof records the chosen answer. A retryable near miss must leave story flags alone. */
+        /** A committed proof records the selection. A retryable near miss must leave story flags alone. */
         public fun extract(
             option: Option,
             registry: FlagRegistry,

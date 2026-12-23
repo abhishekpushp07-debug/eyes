@@ -18,7 +18,9 @@ import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.model.AppIdSerializer
 import studio.script.model.AssetIdSerializer
+import studio.script.model.FrozenListSerializer
 import studio.script.model.ThreadIdSerializer
+import studio.script.model.frozenList
 
 @Serializable
 public sealed interface Target {
@@ -81,7 +83,11 @@ public sealed interface Target {
 
     @Serializable
     @SerialName("sequence")
-    public data class Sequence(
+    @ConsistentCopyVisibility
+    public data class Sequence private constructor(
+        @Serializable(with = FrozenListSerializer::class)
         val items: List<Target>,
-    ) : Target
+    ) : Target {
+        public constructor(items: Collection<Target>) : this(items.frozenList())
+    }
 }

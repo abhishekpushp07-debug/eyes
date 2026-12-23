@@ -1,6 +1,7 @@
 package studio.script.model.ir
 
 import studio.kernel.FlagExpr
+import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -33,8 +34,8 @@ public object IrVerifier {
                 ),
             )
             invariant("page-reference", unique(ops.filterIsInstance<Op.Page>().map { it.page }, pack.pages.indices))
-            invariant("grant", validGrants(ops, pins) && pins.size == pack.pins.size)
-            invariant("option-pin", options.all { pins.containsAll(it.pins) })
+            invariant("grant", validGrants(pack, pins) && pins.size == pack.pins.size)
+            invariant("option-pin", options.all { pins.containsAll(it.pins) && it.targets.knownPins(pins) })
             invariant("outcome-op", outcomes.all(::allowed))
             invariant("ending-lock", ending(ops))
             invariant("say-sender", (ops + outcomes).filterIsInstance<Op.Say>().all { it.from in speakers })
@@ -49,6 +50,15 @@ public object IrVerifier {
         if (!valid) add(Problem(ProblemCode.PACK_INVARIANT, Severity.ERROR, name))
     }
 
+    private fun List<Target>.knownPins(pins: Set<PinId>): Boolean =
+        all { target ->
+            when (target) {
+                is Target.Pin -> target.id in pins
+                is Target.Sequence -> target.items.knownPins(pins)
+                else -> true
+            }
+        }
+
     private fun allowed(op: Op) = op is Op.Say || op is Op.Sys || op is Op.Narrate || op is Op.Hold
 
     private fun unique(
@@ -60,20 +70,22 @@ public object IrVerifier {
         (ops.lastOrNull() as? Op.Lock)?.endsEpisode == true &&
             ops.dropLast(LAST_COUNT).none { it is Op.Lock && it.endsEpisode }
 
+    private fun Op.destination(): Int? =
+        when (this) {
+            is Op.Jump -> to
+            is Op.JumpUnless -> to
+            else -> null
+        }
+
     private fun validJumps(ops: List<Op>): Boolean {
-        val regions = mutableListOf<IntRange>()
+        val targets = BooleanArray(ops.size)
+        var afterBlock = FIRST
         for ((pc, op) in ops.withIndex()) {
-            val target =
-                when (op) {
-                    is Op.Jump -> op.to
-                    is Op.JumpUnless -> op.to
-                    else -> continue
-                }
-            if (target !in pc.inc()..ops.lastIndex || regions.any { target in it }) return false
-            if (op is Op.JumpUnless) {
-                if (regions.any { pc in it }) return false
-                regions.add(pc.inc() until target)
-            }
+            if (pc < afterBlock && (targets[pc] || op is Op.JumpUnless)) return false
+            val target = op.destination() ?: continue
+            if (target !in pc.inc()..ops.lastIndex) return false
+            targets[target] = true
+            if (op is Op.JumpUnless) afterBlock = target
         }
         return true
     }
@@ -115,55 +127,93 @@ public object IrVerifier {
     }
 
     private fun validGrants(
-        ops: List<Op>,
+        pack: EpisodePack,
         registered: Set<PinId>,
     ): Boolean {
-        if (ops.filterIsInstance<Op.Grant>().any { it.pin !in registered }) return false
-        return uniqueGrants(ops)
+        if (pack.ops.filterIsInstance<Op.Grant>().any { it.pin !in registered }) return false
+        return uniqueGrants(pack)
     }
 
-    private fun uniqueGrants(ops: List<Op>): Boolean {
-        val conditions = mutableMapOf<PinId, MutableList<FlagExpr?>>()
-        var active: Op.JumpUnless? = null
-        var skipUntil = FIRST
-        for ((pc, op) in ops.withIndex()) {
-            if (pc < skipUntil) continue
-            active = active?.takeIf { it.to > pc }
-            when (op) {
-                is Op.JumpUnless -> {
-                    active = op
-                }
+    /** The false edge of a guard still runs when a jump skips the rest of its true path. */
+    private fun reachable(
+        ops: List<Op>,
+        start: Int,
+    ): BooleanArray {
+        val paths = BooleanArray(ops.size.inc())
+        paths[start] = true
+        for (pc in start..ops.lastIndex) {
+            if (!paths[pc]) continue
+            val op = ops[pc]
+            if (op is Op.JumpUnless) paths.mark(op.to)
+            paths.mark(if (op is Op.Jump) op.to else pc.inc())
+        }
+        return paths
+    }
 
-                is Op.Jump -> {
-                    skipUntil = op.to
-                }
+    private data class Guard(
+        val pc: Int,
+        val op: Op.JumpUnless,
+    )
 
-                is Op.Grant -> {
-                    val previous = conditions.getOrPut(op.pin) { mutableListOf() }
-                    val condition = active?.expr
-                    if (seen(previous, condition)) return false
-                    previous.add(condition)
-                }
+    private data class GrantSite(
+        val pc: Int,
+        val guard: Guard?,
+    )
 
-                else -> {
-                    continue
-                }
+    private fun uniqueGrants(pack: EpisodePack): Boolean {
+        val conditions = mutableMapOf<PinId, MutableList<GrantSite>>()
+        val paths = reachable(pack.ops, FIRST)
+        var active: Guard? = null
+        for ((pc, op) in pack.ops.withIndex()) {
+            if (!paths[pc]) continue
+            active = active?.takeIf { it.op.to > pc }
+            if (op is Op.JumpUnless) active = Guard(pc, op)
+            if (op is Op.Grant) {
+                val previous = conditions.getOrPut(op.pin) { mutableListOf() }
+                val current = GrantSite(pc, active)
+                if (previous.any { canRepeat(pack, it, current) }) return false
+                previous.add(current)
             }
         }
         return true
     }
 
-    private fun seen(
-        previous: List<FlagExpr?>,
-        condition: FlagExpr?,
-    ) = previous.any { compatible(it, condition) }
+    private fun canRepeat(
+        pack: EpisodePack,
+        previous: GrantSite,
+        current: GrantSite,
+    ): Boolean {
+        val paths = reachable(pack.ops, previous.pc)
+        if (!paths[current.pc]) return false
+        val first = previous.guard ?: return true
+        val last = current.guard ?: return true
+        val changed = pack.possibleChanges(first.pc.inc() until last.pc, previous.pc, paths)
+        return compatible(first.op.expr, last.op.expr, changed)
+    }
 
+    private fun EpisodePack.possibleChanges(
+        between: IntRange,
+        previous: Int,
+        paths: BooleanArray,
+    ): Set<FlagId> {
+        val changed = mutableSetOf<FlagId>()
+        for (pc in between) {
+            val ask = ops[pc] as? Op.Ask ?: continue
+            if (pc > previous && !paths[pc]) continue
+            val question = interactions.getOrNull(ask.interaction) ?: continue
+            question.options.flatMapTo(changed) { it.flags }
+        }
+        return changed
+    }
+
+    /** A choice can set a previously absent flag. It cannot clear a flag that was present. */
     private fun compatible(
-        left: FlagExpr?,
-        right: FlagExpr?,
+        left: FlagExpr,
+        right: FlagExpr,
+        changed: Set<FlagId>,
     ): Boolean =
-        left == null || right == null ||
-            left.terms.none { term ->
-                right.terms.any { it.flag == term.flag && it.negated != term.negated }
-            }
+        left.terms.none { term ->
+            val fixed = !term.negated || term.flag !in changed
+            fixed && right.terms.any { it.flag == term.flag && it.negated != term.negated }
+        }
 }

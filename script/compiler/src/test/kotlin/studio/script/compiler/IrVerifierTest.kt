@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.kernel.ContactId
 import studio.kernel.FlagExpr
+import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
 import studio.script.compiler.lower.IrVerifier
@@ -18,6 +19,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,6 +91,48 @@ internal class IrVerifierTest {
         assertEquals(emptyList(), IrVerifier.verify(exclusive, source.cast))
     }
 
+    @Test
+    fun rejectsJumpIntoLaterBlock() {
+        val flag = assertNotNull(FlagExpr.parse("A").getOrNull())
+        val ops = listOf(enter, Op.Jump(SECOND_BRANCH), Op.JumpUnless(flag, AFTER_BODY), enter, end)
+        assertInvariant("jump-target", EpisodePack(example.header, ops))
+    }
+
+    @Test
+    fun aJumpInsideTheBlockOnlySkipsTheTruePath() {
+        val flag = assertNotNull(FlagExpr.parse("A").getOrNull())
+        val pin = example.pins.first()
+        val grant = Op.Grant(pin.id)
+        val guard = Op.JumpUnless(flag, AFTER_BODY)
+        val repeated = listOf(enter, grant, guard, Op.Jump(END_INDEX), grant, end)
+        assertInvariant("grant", EpisodePack(example.header, repeated, pins = listOf(pin)))
+        val separate = listOf(enter, guard, grant, Op.Jump(END_INDEX), grant, end)
+        val valid = EpisodePack(example.header, separate, pins = listOf(pin))
+        assertEquals(emptyList(), IrVerifier.verify(valid, source.cast))
+    }
+
+    @Test
+    fun validatesPinsInNestedTargets() {
+        val target = Target.Sequence(listOf(Target.Sequence(listOf(Target.Pin(PinId("P40"))))))
+        assertInvariant("option-pin", withOption(OptionDef("Missing", targets = listOf(target))))
+    }
+
+    @Test
+    fun aChoiceCanMakeBothGrantConditionsTrueInSequence() {
+        val pin = example.pins.first()
+        val grant = Op.Grant(pin.id)
+        val absent = Op.JumpUnless(assertNotNull(FlagExpr.parse("-A").getOrNull()), SECOND_BRANCH)
+        val present = Op.JumpUnless(assertNotNull(FlagExpr.parse("A").getOrNull()), AFTER_CHOICE)
+        val ops = listOf(enter, absent, grant, Op.Ask(FIRST), present, grant, end)
+
+        fun choosing(flag: String): EpisodePack {
+            val choice = withOption(OptionDef("Set flag", flags = listOf(FlagId(flag))))
+            return EpisodePack(example.header, ops, choice.interactions, pins = listOf(pin))
+        }
+        assertInvariant("grant", choosing("A"))
+        assertEquals(emptyList(), IrVerifier.verify(choosing("B"), source.cast))
+    }
+
     private fun broken(
         name: String,
         op: Op,
@@ -114,6 +158,8 @@ internal class IrVerifierTest {
         const val FIRST = 0
         const val BAD_INDEX = 19
         const val SECOND_BRANCH = 3
+        const val AFTER_BODY = 4
         const val END_INDEX = 5
+        const val AFTER_CHOICE = 6
     }
 }

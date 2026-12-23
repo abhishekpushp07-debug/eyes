@@ -65,7 +65,7 @@ internal class AstBuilderTest {
         const val CHOICES = 8
         const val OPTIONS = 18
         const val LEDGERS = 1
-        const val NOTIFICATIONS = 2
+        const val NOTIFICATIONS = 3
         const val THREADS = 7
         const val BLOCKS = 7
         const val FIRST_OPTION = 9

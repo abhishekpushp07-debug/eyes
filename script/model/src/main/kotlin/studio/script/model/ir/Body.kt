@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.AssetId
 import studio.script.model.AssetIdSerializer
+import studio.script.model.FrozenListSerializer
+import studio.script.model.frozenList
 
 @Serializable
 public sealed interface Body {
@@ -18,14 +20,27 @@ public sealed interface Body {
 
     @Serializable
     @SerialName("media")
-    public data class Media(
+    @ConsistentCopyVisibility
+    @Suppress("LongParameterList")
+    public data class Media private constructor(
         val kind: String,
         val count: Int = 1,
         val seconds: Int? = null,
         val caption: String = "",
         val transcript: String? = null,
+        @Serializable(with = FrozenListSerializer::class)
         val assets: List<AssetId> = emptyList(),
-    ) : Body
+    ) : Body {
+        @Suppress("LongParameterList")
+        public constructor(
+            kind: String,
+            count: Int = 1,
+            seconds: Int? = null,
+            caption: String = "",
+            transcript: String? = null,
+            assets: Collection<AssetId> = emptyList(),
+        ) : this(kind, count, seconds, caption, transcript, assets.frozenList())
+    }
 
     @Serializable
     @SerialName("forward")

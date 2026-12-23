@@ -64,3 +64,27 @@ val generatePrivateRules by tasks.registering(Exec::class) {
 tasks.withType<Test>().configureEach {
     inputs.files(generatePrivateRules)
 }
+
+tasks.withType<Test>().configureEach {
+    inputs.file(layout.projectDirectory.file("src/test/fixtures/lower-first60.tsv"))
+    inputs.file(rootProject.file("titles/_fixtures/golden/tareekh/check-output.txt"))
+}
+
+tasks.register<JavaExec>("benchmarkChecks") {
+    group = "verification"
+    description = "Measure fresh reads and checks for the six reference episodes."
+    val report = rootProject.layout.buildDirectory.file("reports/checked-season.txt")
+    inputs.files(
+        rootProject.fileTree("titles") {
+            include("*/title.toml", "*/cast.toml", "*/rules.toml", "*/seasons/s*/e*.txt", "*/seasons/s*/e*.story")
+            exclude("**/builders/**")
+        },
+    )
+    inputs.files(generatePrivateRules)
+    outputs.file(report)
+    outputs.upToDateWhen { false }
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("studio.script.compiler.benchmark.CheckedSeasonBenchmarkKt")
+    maxHeapSize = "256m"
+    args(report.get().asFile.absolutePath)
+}

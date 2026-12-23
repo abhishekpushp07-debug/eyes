@@ -58,10 +58,3 @@ internal class DefaultGrammarTest {
         const val CARDS = 7
     }
 }
-
-// Extract the private example from the pinned script during the test.
-internal fun authorExcerpt(coordinates: String): String {
-    val (episode, line, start, end) = coordinates.split(':')
-    val script = Fixtures.read("titles/tareekh/seasons/s1/$episode.txt")
-    return script.lineSequence().elementAt(line.toInt().dec()).substring(start.toInt(), end.toInt())
-}

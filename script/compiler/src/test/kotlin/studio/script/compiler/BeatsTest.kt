@@ -68,3 +68,10 @@ internal class BeatsTest {
         const val TOTAL = 407
     }
 }
+
+// Coordinates refer to the pinned scripts. Only the local JVM test reads the selected text.
+internal fun authorExcerpt(coordinates: String): String {
+    val (episode, line, start, end) = coordinates.split(':')
+    val script = Fixtures.read("titles/tareekh/seasons/s1/$episode.txt")
+    return script.lineSequence().elementAt(line.toInt().dec()).substring(start.toInt(), end.toInt())
+}

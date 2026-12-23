@@ -105,11 +105,19 @@ public class TitleRules private constructor(
         episode: EpisodeAst,
     ): Int =
         when (metric) {
-            "proof" -> episode.proofs(keywords).size
-            "ledger" -> episode.items.indices.count { i ->
-                episode.items[i] is Item.LedgerLine && episode.items.getOrNull(i.dec()) !is Item.LedgerLine
+            "proof" -> {
+                episode.proofs(keywords).size
             }
-            else -> error("Unsupported story metric")
+
+            "ledger" -> {
+                episode.items.indices.count { i ->
+                    episode.items[i] is Item.LedgerLine && episode.items.getOrNull(i.dec()) !is Item.LedgerLine
+                }
+            }
+
+            else -> {
+                error("Unsupported story metric")
+            }
         }
 
     public companion object {

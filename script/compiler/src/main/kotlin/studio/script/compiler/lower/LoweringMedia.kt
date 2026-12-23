@@ -21,7 +21,7 @@ internal fun lowerMessage(
         tags
             .filterNot { it == Media.ForwardedLabel }
             .mapIndexed { index, media ->
-                body(media, caption.takeIf { index == 0 }.orEmpty())
+                body(media, caption.takeIf { index == tags.indices.first }.orEmpty())
             }.filterNotNull()
     val bodies =
         when {

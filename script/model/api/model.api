@@ -976,16 +976,14 @@ public final class studio/script/model/ir/Body$Forward$Companion {
 
 public final class studio/script/model/ir/Body$Media : studio/script/model/ir/Body {
 	public static final field Companion Lstudio/script/model/ir/Body$Media$Companion;
-	public fun <init> (Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()I
 	public final fun component3 ()Ljava/lang/Integer;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Lstudio/script/model/ir/Body$Media;
-	public static synthetic fun copy$default (Lstudio/script/model/ir/Body$Media;Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/ir/Body$Media;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAssets ()Ljava/util/List;
 	public final fun getCaption ()Ljava/lang/String;
@@ -1055,8 +1053,8 @@ public final class studio/script/model/ir/ChoiceResult$Companion {
 
 public final class studio/script/model/ir/EpisodePack {
 	public static final field Companion Lstudio/script/model/ir/EpisodePack$Companion;
-	public fun <init> (Lstudio/script/model/ir/PackHeader;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/List;)V
-	public synthetic fun <init> (Lstudio/script/model/ir/PackHeader;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstudio/script/model/ir/PackHeader;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Map;Ljava/util/Collection;)V
+	public synthetic fun <init> (Lstudio/script/model/ir/PackHeader;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Map;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/script/model/ir/PackHeader;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Ljava/util/List;
@@ -1064,8 +1062,6 @@ public final class studio/script/model/ir/EpisodePack {
 	public final fun component5 ()Ljava/util/List;
 	public final fun component6 ()Ljava/util/Map;
 	public final fun component7 ()Ljava/util/List;
-	public final fun copy (Lstudio/script/model/ir/PackHeader;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/List;)Lstudio/script/model/ir/EpisodePack;
-	public static synthetic fun copy$default (Lstudio/script/model/ir/EpisodePack;Lstudio/script/model/ir/PackHeader;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/ir/EpisodePack;
 	public final fun encode ()[B
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAssets ()Ljava/util/List;
@@ -1077,6 +1073,7 @@ public final class studio/script/model/ir/EpisodePack {
 	public final fun getPlaces ()Ljava/util/Map;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public final fun withContentHash (Ljava/lang/String;)Lstudio/script/model/ir/EpisodePack;
 }
 
 public final synthetic class studio/script/model/ir/EpisodePack$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
@@ -1109,8 +1106,8 @@ public final class studio/script/model/ir/GrantMode$Companion {
 
 public final class studio/script/model/ir/InteractionDef {
 	public static final field Companion Lstudio/script/model/ir/InteractionDef$Companion;
-	public fun <init> (Lstudio/script/model/ir/Presentation;Ljava/lang/String;Lstudio/script/model/ir/Resolution;Ljava/lang/String;Lstudio/script/model/ir/Anchor;Ljava/util/List;Ljava/lang/Integer;)V
-	public synthetic fun <init> (Lstudio/script/model/ir/Presentation;Ljava/lang/String;Lstudio/script/model/ir/Resolution;Ljava/lang/String;Lstudio/script/model/ir/Anchor;Ljava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstudio/script/model/ir/Presentation;Ljava/lang/String;Lstudio/script/model/ir/Resolution;Ljava/lang/String;Lstudio/script/model/ir/Anchor;Ljava/util/Collection;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lstudio/script/model/ir/Presentation;Ljava/lang/String;Lstudio/script/model/ir/Resolution;Ljava/lang/String;Lstudio/script/model/ir/Anchor;Ljava/util/Collection;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/script/model/ir/Presentation;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lstudio/script/model/ir/Resolution;
@@ -1118,8 +1115,6 @@ public final class studio/script/model/ir/InteractionDef {
 	public final fun component5 ()Lstudio/script/model/ir/Anchor;
 	public final fun component6 ()Ljava/util/List;
 	public final fun component7 ()Ljava/lang/Integer;
-	public final fun copy (Lstudio/script/model/ir/Presentation;Ljava/lang/String;Lstudio/script/model/ir/Resolution;Ljava/lang/String;Lstudio/script/model/ir/Anchor;Ljava/util/List;Ljava/lang/Integer;)Lstudio/script/model/ir/InteractionDef;
-	public static synthetic fun copy$default (Lstudio/script/model/ir/InteractionDef;Lstudio/script/model/ir/Presentation;Ljava/lang/String;Lstudio/script/model/ir/Resolution;Ljava/lang/String;Lstudio/script/model/ir/Anchor;Ljava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Lstudio/script/model/ir/InteractionDef;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAnchor ()Lstudio/script/model/ir/Anchor;
 	public final fun getClosesAt ()Ljava/lang/Integer;
@@ -1390,12 +1385,10 @@ public final class studio/script/model/ir/Op$Lock$Companion {
 
 public final class studio/script/model/ir/Op$Narrate : studio/script/model/ir/Op {
 	public static final field Companion Lstudio/script/model/ir/Op$Narrate$Companion;
-	public synthetic fun <init> (Ljava/util/List;Lstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/util/List;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/Collection;Lstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/Collection;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2-zJeHqNA ()Lstudio/kernel/StoryInstant;
-	public final fun copy-P7a5Hls (Ljava/util/List;Lstudio/kernel/StoryInstant;)Lstudio/script/model/ir/Op$Narrate;
-	public static synthetic fun copy-P7a5Hls$default (Lstudio/script/model/ir/Op$Narrate;Ljava/util/List;Lstudio/kernel/StoryInstant;ILjava/lang/Object;)Lstudio/script/model/ir/Op$Narrate;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getBeats ()Ljava/util/List;
@@ -1481,13 +1474,11 @@ public final class studio/script/model/ir/Op$Say$Companion {
 
 public final class studio/script/model/ir/Op$Scene : studio/script/model/ir/Op {
 	public static final field Companion Lstudio/script/model/ir/Op$Scene$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Collection;Lstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Collection;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-OovQE3A ()Ljava/lang/String;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3-zJeHqNA ()Lstudio/kernel/StoryInstant;
-	public final fun copy-7B02Wmk (Ljava/lang/String;Ljava/util/List;Lstudio/kernel/StoryInstant;)Lstudio/script/model/ir/Op$Scene;
-	public static synthetic fun copy-7B02Wmk$default (Lstudio/script/model/ir/Op$Scene;Ljava/lang/String;Ljava/util/List;Lstudio/kernel/StoryInstant;ILjava/lang/Object;)Lstudio/script/model/ir/Op$Scene;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getBeats ()Ljava/util/List;
@@ -1613,8 +1604,8 @@ public final class studio/script/model/ir/OpContext$InThread$Companion {
 
 public final class studio/script/model/ir/OptionDef {
 	public static final field Companion Lstudio/script/model/ir/OptionDef$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lstudio/script/model/ir/ChoiceResult;
@@ -1623,8 +1614,6 @@ public final class studio/script/model/ir/OptionDef {
 	public final fun component6 ()Ljava/util/List;
 	public final fun component7 ()Ljava/util/List;
 	public final fun component8 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lstudio/script/model/ir/OptionDef;
-	public static synthetic fun copy$default (Lstudio/script/model/ir/OptionDef;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/ir/OptionDef;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFlags ()Ljava/util/List;
 	public final fun getLabel ()Ljava/lang/String;
@@ -1699,11 +1688,9 @@ public final class studio/script/model/ir/PackHeader$Companion {
 
 public final class studio/script/model/ir/PageDef {
 	public static final field Companion Lstudio/script/model/ir/PageDef$Companion;
-	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public fun <init> (Ljava/util/Collection;Ljava/util/Collection;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;Ljava/util/List;)Lstudio/script/model/ir/PageDef;
-	public static synthetic fun copy$default (Lstudio/script/model/ir/PageDef;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/ir/PageDef;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBank ()Ljava/util/List;
 	public final fun getLines ()Ljava/util/List;
@@ -1881,12 +1868,9 @@ public final class studio/script/model/ir/SayMeta$Companion {
 
 public final class studio/script/model/ir/SysEvent {
 	public static final field Companion Lstudio/script/model/ir/SysEvent$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/util/Map;
-	public final fun copy (Ljava/lang/String;Ljava/util/Map;)Lstudio/script/model/ir/SysEvent;
-	public static synthetic fun copy$default (Lstudio/script/model/ir/SysEvent;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Lstudio/script/model/ir/SysEvent;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFields ()Ljava/util/Map;
 	public final fun getKind ()Ljava/lang/String;
@@ -1906,6 +1890,8 @@ public final synthetic class studio/script/model/ir/SysEvent$$serializer : kotli
 }
 
 public final class studio/script/model/ir/SysEvent$Companion {
+	public final fun invoke (Ljava/lang/String;Ljava/util/Map;)Lstudio/script/model/ir/SysEvent;
+	public static synthetic fun invoke$default (Lstudio/script/model/ir/SysEvent$Companion;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Lstudio/script/model/ir/SysEvent;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -2085,10 +2071,8 @@ public final class studio/script/model/ir/Target$Pin$Companion {
 
 public final class studio/script/model/ir/Target$Sequence : studio/script/model/ir/Target {
 	public static final field Companion Lstudio/script/model/ir/Target$Sequence$Companion;
-	public fun <init> (Ljava/util/List;)V
+	public fun <init> (Ljava/util/Collection;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;)Lstudio/script/model/ir/Target$Sequence;
-	public static synthetic fun copy$default (Lstudio/script/model/ir/Target$Sequence;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/ir/Target$Sequence;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getItems ()Ljava/util/List;
 	public fun hashCode ()I

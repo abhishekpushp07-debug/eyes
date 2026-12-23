@@ -22,7 +22,11 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.AppIdSerializer
 import studio.script.model.ContactIdSerializer
+import studio.script.model.FrozenListSerializer
+import studio.script.model.FrozenMapSerializer
 import studio.script.model.ThreadIdSerializer
+import studio.script.model.frozenList
+import studio.script.model.frozenMap
 
 @Serializable
 public sealed interface Op {
@@ -50,18 +54,30 @@ public sealed interface Op {
 
     @Serializable
     @SerialName("narrate")
-    public data class Narrate(
+    @ConsistentCopyVisibility
+    public data class Narrate private constructor(
+        @Serializable(with = FrozenListSerializer::class)
         val beats: List<String>,
         val at: StoryInstant? = null,
-    ) : Op
+    ) : Op {
+        public constructor(beats: Collection<String>, at: StoryInstant? = null) : this(beats.frozenList(), at)
+    }
 
     @Serializable
     @SerialName("scene")
-    public data class Scene(
+    @ConsistentCopyVisibility
+    public data class Scene private constructor(
         val place: PlaceId,
+        @Serializable(with = FrozenListSerializer::class)
         val beats: List<String>,
         val at: StoryInstant? = null,
-    ) : Op
+    ) : Op {
+        public constructor(
+            place: PlaceId,
+            beats: Collection<String>,
+            at: StoryInstant? = null,
+        ) : this(place, beats.frozenList(), at)
+    }
 
     @Serializable
     @SerialName("grant")
@@ -129,10 +145,20 @@ public sealed interface OpContext {
     public data object InScene : OpContext
 }
 
-@Serializable public data class SysEvent(
+@Serializable
+@ConsistentCopyVisibility
+public data class SysEvent private constructor(
     val kind: String,
+    @Serializable(with = FrozenMapSerializer::class)
     val fields: Map<String, String> = emptyMap(),
-)
+) {
+    public companion object {
+        public operator fun invoke(
+            kind: String,
+            fields: Map<String, String> = emptyMap(),
+        ): SysEvent = SysEvent(kind, fields.frozenMap())
+    }
+}
 
 @Serializable public data class SayMeta(
     val forwarded: Boolean = false,

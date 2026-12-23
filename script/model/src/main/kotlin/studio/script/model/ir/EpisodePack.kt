@@ -27,8 +27,12 @@ import studio.kernel.StoryDate
 import studio.kernel.TitleId
 import studio.script.model.AssetIdSerializer
 import studio.script.model.CanonicalJson
+import studio.script.model.FrozenListSerializer
+import studio.script.model.FrozenMapSerializer
 import studio.script.model.SeasonIdSerializer
 import studio.script.model.TitleIdSerializer
+import studio.script.model.frozenList
+import studio.script.model.frozenMap
 import java.nio.charset.CharacterCodingException
 
 @Serializable
@@ -53,15 +57,42 @@ public data class PackHeader(
 
 @Serializable
 @Suppress("LongParameterList")
-public data class EpisodePack(
+@ConsistentCopyVisibility
+public data class EpisodePack private constructor(
     val header: PackHeader,
+    @Serializable(with = FrozenListSerializer::class)
     val ops: List<Op>,
+    @Serializable(with = FrozenListSerializer::class)
     val interactions: List<InteractionDef> = emptyList(),
+    @Serializable(with = FrozenListSerializer::class)
     val pages: List<PageDef> = emptyList(),
+    @Serializable(with = FrozenListSerializer::class)
     val pins: List<PinDef> = emptyList(),
+    @Serializable(with = FrozenMapSerializer::class)
     val places: Map<PlaceId, String> = emptyMap(),
+    @Serializable(with = FrozenListSerializer::class)
     val assets: List<AssetId> = emptyList(),
 ) {
+    public constructor(
+        header: PackHeader,
+        ops: Collection<Op>,
+        interactions: Collection<InteractionDef> = emptyList(),
+        pages: Collection<PageDef> = emptyList(),
+        pins: Collection<PinDef> = emptyList(),
+        places: Map<PlaceId, String> = emptyMap(),
+        assets: Collection<AssetId> = emptyList(),
+    ) : this(
+        header,
+        ops.frozenList(),
+        interactions.frozenList(),
+        pages.frozenList(),
+        pins.frozenList(),
+        places.frozenMap(),
+        assets.frozenList(),
+    )
+
+    public fun withContentHash(hash: String): EpisodePack = copy(header = header.copy(contentHash = hash))
+
     public fun encode(): ByteArray = CanonicalJson.encode(serializer(), this)
 
     public companion object {

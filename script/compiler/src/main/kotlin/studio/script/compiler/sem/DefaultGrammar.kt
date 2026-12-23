@@ -36,12 +36,11 @@ public object EventKinds {
     public const val LOCATION: String = "location"
 }
 
-internal fun defaultRules(title: TitleManifest): List<EventRule> {
-    fun labels(kind: String): String {
-        val names = title.apps.filter { it.kind == kind }.map { Regex.escape(it.label) }
-        return if (names.isEmpty()) "(?!)" else names.joinToString("|", "(?:", ")")
-    }
-    return listOf(
+internal fun defaultRules(title: TitleManifest): List<EventRule> =
+    conversationRules + messageRules + reminderRules + appRules(title) + otherRules
+
+private val conversationRules =
+    listOf(
         EventRule(
             EventKinds.TYPING_START,
             "^(?<who>.+) is typing…$|^(?<me>You) are typing…$",
@@ -78,6 +77,10 @@ internal fun defaultRules(title: TitleManifest): List<EventRule> {
             EventKinds.GROUP_LEFT,
             "^(?<who>[^·]+) left$",
         ),
+    )
+
+private val messageRules =
+    listOf(
         EventRule(
             EventKinds.MSG_DELETED,
             "^This message was deleted$",
@@ -106,6 +109,10 @@ internal fun defaultRules(title: TitleManifest): List<EventRule> {
             EventKinds.CALL_ENDED,
             "^(?<label>[\\w ]*call) ended · (?<who>[^·]+) · (?<dur>\\d+ min \\d+ sec)(?: · (?<note>.+))?$",
         ),
+    )
+
+private val reminderRules =
+    listOf(
         EventRule(
             EventKinds.REMINDER,
             "^Reminder · \"(?<label>.+)\"$",
@@ -122,6 +129,14 @@ internal fun defaultRules(title: TitleManifest): List<EventRule> {
             EventKinds.RIDE_UPDATE,
             "^Ride shared by (?<who>.+) · \"(?<status>.+)\"$",
         ),
+    )
+
+private fun appRules(title: TitleManifest): List<EventRule> {
+    fun labels(kind: String): String {
+        val names = title.apps.filter { it.kind == kind }.map { Regex.escape(it.label) }
+        return if (names.isEmpty()) "(?!)" else names.joinToString("|", "(?:", ")")
+    }
+    return listOf(
         EventRule(
             EventKinds.LEDGER_OPEN,
             "^${labels("ledger")} · your day page$",
@@ -146,6 +161,11 @@ internal fun defaultRules(title: TitleManifest): List<EventRule> {
             EventKinds.APP_NOTICE,
             "^(?<app>${labels("external")}) · (?<text>.+)$",
         ),
+    )
+}
+
+private val otherRules =
+    listOf(
         EventRule(
             EventKinds.BANNERS,
             "^Banners over whatever you have open: (?<list>.+)$",
@@ -159,4 +179,3 @@ internal fun defaultRules(title: TitleManifest): List<EventRule> {
             "^You are at (?<place>[^·]+)(?: · (?<rest>.+))?$",
         ),
     )
-}
