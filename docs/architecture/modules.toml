@@ -130,6 +130,7 @@ external = [
     "androidx.compose.ui:ui",
     "androidx.compose.foundation:foundation",
     "androidx.compose.animation:animation",
+    "androidx.emoji2:emoji2",
 ]
 
 [":apps:evidence"]

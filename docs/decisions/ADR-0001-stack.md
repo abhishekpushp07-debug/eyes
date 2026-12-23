@@ -35,6 +35,7 @@ An entry reserves a coordinate. It adds no dependency until a module uses it.
 | `compose-foundation (composeBom)` | 2026.12.00 | Text, gestures and scrolling |
 | `compose-animation (composeBom)` | 2026.12.00 | Motion primitives |
 | `activity-compose (activity)` | 1.13.1 | Lifecycle-aware Android host |
+| `emoji2` | 1.7.0 | Use the existing Compose runtime version for the lazy downloadable emoji provider. No font is packaged. |
 | `coil-compose (coil)` | 3.7.0 | Decode local images for Compose |
 | `media3-exoplayer (media3)` | 1.11.2 | Long audio playback |
 | `filament-android (filament)` | 1.82.0 | Render 3D scenes |

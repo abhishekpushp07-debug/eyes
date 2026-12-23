@@ -204,3 +204,4 @@ P17.02,blocked,:/^P17.02:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Story-d
 P17.03,blocked,:/^P17.03:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Numeric placement, width cap and corner rules. Compose text adapter staged. P12 typography pending."
 P17.04,blocked,:/^P17.04:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Bounded row and glyph caches. Synthetic 2,000-row replay repeats 120 bodies. Unique-body eviction tested separately."
 P17.05,blocked,:/^P17.05:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Cached bubble outline and ordered drawing core. Native highlight and parent skip checked. Theme goldens pending.
+P17.06,blocked,:/^P17.06:,2026-12-23,jvm_tests=4; failures=0; skipped=0; library_fonts=0; eager_initializers=0,"First-use Emoji2 provider, manual startup and silent fallback. Live kit typography and final package verification pending."
