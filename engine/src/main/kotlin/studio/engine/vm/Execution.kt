@@ -3,13 +3,10 @@ package studio.engine.vm
 import studio.engine.world.AttemptState
 import studio.engine.world.Item
 import studio.engine.world.World
-import studio.engine.world.adjustMeter
 import studio.engine.world.append
-import studio.engine.world.setFlag
 import studio.kernel.PinId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
-import studio.script.model.ir.OptionDef
 
 /** One call owns this accumulator. Its inputs and published results are immutable. */
 internal class Execution(
@@ -68,22 +65,5 @@ internal class Execution(
             )
         world = world.copy(pending = next)
         emits.add(Emit.Closed(interaction, reason))
-    }
-
-    fun effects(option: OptionDef) {
-        for (flag in option.flags) {
-            val change = world.setFlag(flag)
-            world = change.world
-            change.emit?.let { emits.add(Emit.FlagSet(it)) }
-        }
-        meterEffects(option)
-    }
-
-    fun meterEffects(option: OptionDef) {
-        for (delta in option.meters) {
-            val change = world.adjustMeter(delta.meter, delta.delta)
-            world = change.world
-            change.emit?.let { emits.add(Emit.MeterChanged(it.meter, it.from, it.to)) }
-        }
     }
 }
