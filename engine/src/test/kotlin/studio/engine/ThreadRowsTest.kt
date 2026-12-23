@@ -1,16 +1,30 @@
 package studio.engine
 
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import studio.engine.director.DirectorState
+import studio.engine.director.RevealedWorld
+import studio.engine.director.Typing
 import studio.engine.query.ListPreviewKind
 import studio.engine.query.ListReceipt
 import studio.engine.query.RevealedActivity
+import studio.engine.query.Selectors
 import studio.engine.query.ThreadPreview
 import studio.engine.query.ThreadRows
 import studio.engine.query.ThreadSelection
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.world.Item
+import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -65,4 +79,40 @@ class ThreadRowsTest {
         assertFalse(display.typing)
         assertTrue(ThreadRows.project(emptyList(), now).isEmpty())
     }
+
+    @Test
+    fun aCompiledMiniPrefixShowsItsLatestVisibleLinesAndOnlyOneTypingChange() =
+        runBlocking {
+            val (title, pack) = sample()
+            val completed = playFirstRight(pack, World.start(title, pack)).world
+            assertTrue(completed.seq >= 20)
+            val visible = RevealedWorld(completed, 20, pack)
+            val director = DirectorState(revealed = 20)
+            val state = MutableStateFlow(SessionState(visible, director, SessionStatus.PLAYING))
+            val selector = Selectors(state)
+            val rows = selector.conversationRows.first()
+            val expected =
+                title.cast.threads
+                    .mapNotNull { thread ->
+                        val source = completed.threads[thread.id] ?: return@mapNotNull null
+                        val items = source.items.filter { it.seq <= 20 }
+                        if (items.isEmpty() && !thread.preexisting) null else thread.id to items
+                    }.sortedByDescending { it.second.lastOrNull()?.seq }
+            assertEquals(expected.map { it.first }, rows.map { it.row.id })
+            val text =
+                expected.mapNotNull { (id, items) ->
+                    val line = items.lastOrNull() as? Item.Bubble ?: return@mapNotNull null
+                    val body = line.body as? Body.Text ?: return@mapNotNull null
+                    id to body.text.replace(Regex("[\r\n]+"), " ")
+                }
+            assertTrue(text.isNotEmpty())
+            for ((id, preview) in text) assertTrue(rows.single { it.row.id == id }.row.preview == preview)
+            val target = rows.first { it.row.kind != ThreadKind.ARCHIVE }.row.id
+            val context = OpContext.InThread(target)
+            val typing = persistentMapOf<studio.engine.world.Ctx, Typing>(context to Typing(context, completed.player))
+            state.value = state.value.copy(director = director.copy(typing = typing))
+            val changed = selector.conversationRows.first()
+            assertEquals(listOf(target), changed.filter { it.row.typing }.map { it.row.id })
+            assertEquals(rows.filterNot { it.row.id == target }, changed.filterNot { it.row.id == target })
+        }
 }

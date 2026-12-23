@@ -16,6 +16,7 @@ internal data class Arrival<C : Any>(
     val context: C,
     val sender: String,
     val preview: String,
+    val glyph: String? = null,
 )
 
 internal data class NoticeGroup<C : Any>(

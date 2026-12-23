@@ -26,3 +26,7 @@ One early heap reading was negative during class loading. The current test warms
 ## Remaining verification
 
 Connect the production revealed query, text cache, design tokens, director and thread selectors. Run the approved screenshot matrix privately. The physical scroll budgets and benchmark launch requirements are in [the benchmark guide](../benchmarks.md). Run the complete gate on a clean clone after reconciling the prerequisite ledgers.
+
+## P09 integration
+
+Real session signals now drive typing and receipt layers. Six focused replacement and frame cases include measured message bounds, hesitation, a pixel match after 160 ms and reduced motion. The registered thread, production references and combined memory budget are still pending.

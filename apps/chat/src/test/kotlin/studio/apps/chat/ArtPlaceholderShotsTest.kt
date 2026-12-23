@@ -15,9 +15,11 @@ import studio.apps.chat.media.MediaPalette
 import studio.apps.chat.media.MediaSlot
 import studio.apps.chat.media.MediaTokens
 import studio.apps.chat.media.PlaceholderPhoto
+import studio.apps.chat.media.RevealedArtwork
 import studio.apps.chat.media.mediaSlot
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.timeline.PixelSize
+import studio.engine.director.RevealedWorld
 import studio.kernel.Lexicon
 import studio.script.model.Lexicons
 import studio.ui.phone.plugin.PhoneHost
@@ -60,11 +62,20 @@ private class ArtworkHost :
 class ArtPlaceholderShotsTest {
     private val episode = ArtworkEpisode()
     private val host = ArtworkHost()
-    private val scope = episode.scope()
+    private val world = episode.step.world
+    private val scope = visibleThrough(world.seq)
+
+    private fun visibleThrough(seq: Int) = RevealedArtwork(episode.pack, world, RevealedWorld(world, seq, episode.pack))
 
     @Test
     fun aPrematureRevealAndAMixedAlbumCannotEnterTheSinglePhotoSlot() {
-        val hidden = episode.scope(emptySet())
+        val hidden =
+            visibleThrough(
+                episode.events
+                    .first()
+                    .item.seq
+                    .dec(),
+            )
         assertNull(PlaceholderPhoto.resolve(hidden, episode.events.first(), 400, 1f))
         assertNull(PlaceholderPhoto.resolve(scope, episode.events.last(), 400, 1f))
     }

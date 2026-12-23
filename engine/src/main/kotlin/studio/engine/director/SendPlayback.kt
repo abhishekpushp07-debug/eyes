@@ -1,0 +1,95 @@
+package studio.engine.director
+
+import studio.engine.vm.Step
+import studio.engine.world.current
+import studio.script.model.ir.Op
+
+/** A generation invalidates the single outstanding continuation on a tap or focus change. */
+internal class ComposerTrack {
+    var active: Composer? = null
+    var typed = NONE
+    var generation = NONE
+}
+
+internal fun Playback.enqueueComposer(step: Step) {
+    val op = step.world.cursor.current(pack) as? Op.Say ?: return
+    val line = title.composer(step.world.context, op)
+    queue.add {
+        composer.active = line
+        composer.typed = NONE
+        advanceComposer(line)
+    }
+}
+
+internal fun Playback.resetComposer() {
+    if (composer.active == null) return
+    cancelWait()
+    composer.generation++
+    composer.active = null
+    target = null
+    current = current.copy(composing = null, ready = null)
+}
+
+internal fun Playback.tapSend() {
+    val line = composer.active ?: return
+    if (current.mode == DirectorMode.PAUSED || current.focus != line.context) return
+    if (line.tap(composer.typed) == null) {
+        cancelWait()
+        composer.generation++
+        composer.typed = line.count
+        advanceComposer(line)
+    } else {
+        resetComposer()
+        send()
+    }
+}
+
+internal fun Playback.composerFocusChanged() {
+    val line = composer.active ?: return
+    if (line.context == current.focus || current.mode == DirectorMode.WAITING_FOCUS) return
+    cancelWait()
+    composer.generation++
+    advanceComposer(line)
+}
+
+private fun Playback.advanceComposer(line: Composer) {
+    val token = composer.generation
+    when {
+        line.context != current.focus -> {
+            current = current.copy(composing = null, ready = null)
+            queue.addFirst { if (composer.generation == token) advanceComposer(line) }
+            requireFocus(line.context, Notice(line.context, null, "", NoticeKind.MESSAGE))
+        }
+
+        composer.typed == line.count -> {
+            current = current.copy(mode = DirectorMode.IDLE, composing = null, ready = line.ready)
+            if (autoSend) {
+                waitMs = pacing.scale(profile.autoSendMs, current.pace)
+                queue.addFirst { if (composer.generation == token) tapSend() }
+            }
+        }
+
+        else -> {
+            val typed = composer.typed
+            val visible = Composing(line.context, line.text, typed)
+            current = current.copy(mode = DirectorMode.REVEALING, composing = visible, ready = null)
+            val duration = pacing.scale(line.durationMs, current.pace, typing = true)
+            waitMs = componentDelay(typed, line.count, duration)
+            queue.addFirst {
+                if (composer.generation == token) {
+                    composer.typed++
+                    advanceComposer(line)
+                }
+            }
+        }
+    }
+}
+
+/** Adjacent cumulative deadlines keep sub-millisecond rounding errors out of the total. */
+internal fun componentDelay(
+    index: Int,
+    count: Int,
+    durationMs: Long,
+): Long = durationMs * index.inc() / count - durationMs * index / count
+
+private const val NONE = 0

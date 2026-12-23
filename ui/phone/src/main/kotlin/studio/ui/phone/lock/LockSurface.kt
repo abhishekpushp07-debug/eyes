@@ -68,6 +68,7 @@ internal fun <C : Any> lockSurface(
         Column(content, horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText(screen.clock, style = style.clock)
             BasicText(screen.date, style = style.date)
+            screen.lockText?.let { BasicText(it, style = style.date) }
             Box(Modifier.weight(EMPTY_WEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 unlockArea(Modifier.matchParentSize()) { onUnlock(Unlock.Home) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -46,3 +46,7 @@ completion cannot remove the replacement. Four surface tests, two typed
 mapping checks and the dialog index check passed. Tool, proof, choice and
 dismissal inputs reach the acceptance callback. A real session still has
 to verify the view version and acknowledge the input.
+
+## P09 integration
+
+The session supplies scene beats, a final readable beat interval and the active focus context. Virtual time covers one tap per beat, restore midway, a repeated location and the return to the same app stack. The registered phone root and approved captures remain open.

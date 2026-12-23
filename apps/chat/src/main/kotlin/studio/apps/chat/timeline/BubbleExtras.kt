@@ -14,13 +14,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.rememberControlAction
 
 private const val DELETE_MS = 150
 private const val BAR = 3
@@ -75,10 +79,16 @@ internal fun quoteBlock(
     surface: Color,
     jump: (Long) -> Unit,
     pin: @Composable () -> Unit = {},
-) {
+) = key(quote, jump) {
+    val active =
+        rememberControlAction {
+            jump(quote.key)
+            true
+        }
     Column(
         Modifier
-            .clickable(role = Role.Button) { jump(quote.key) }
+            .semantics { onClick(action = active) }
+            .clickable(role = Role.Button) { if (!active()) return@clickable }
             .background(quote.accent)
             .padding(start = BAR.dp)
             .background(surface)

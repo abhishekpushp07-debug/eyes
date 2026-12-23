@@ -16,6 +16,7 @@ internal data class LockScreen<C : Any>(
     val minute: StoryInstant,
     val rows: List<NoticeGroup<C>>,
     val heldRows: List<NoticeGroup<C>>? = null,
+    val lockText: String? = null,
 ) {
     val clock: String get() = minute.clock.format()
     val date: String get() = minute.date.format()

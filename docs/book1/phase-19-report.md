@@ -83,3 +83,7 @@ verification. The gate figures above are for the earlier P19.25 checkpoint.
 Mounted replacement checks cover a ride status transition, voice
 controls, a retained evidence action and a comparison choice. All passed.
 The synthetic comparison harness reproduced all 49 prior images.
+
+## P09 integration
+
+P19.18 is resolved. All four delivered preview surfaces agree on caption and leading glyph. Only the restricted director phrase is available before reveal. The session keeps operation addresses separate from the world and drops them on restart or close. Image loading through the final app service graph remains open.

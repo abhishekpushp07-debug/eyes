@@ -27,7 +27,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 private const val DURATION_MS = 900
-private const val REPLACE_MS = 160f
+internal const val REPLACE_MS = 160f
 private const val START = 0f
 private const val END = 1f
 private const val BASE = 0.65f
@@ -53,17 +53,21 @@ internal fun typingRow(
     name: String?,
     style: TypingStyle,
     modifier: Modifier = Modifier,
+    still: Boolean = false,
 ) {
     if (!LocalChatSkin.current.typing) return
     style.onComposed?.let { SideEffect(it) }
-    val transition = rememberInfiniteTransition(label = "Typing")
     val phase =
-        transition.animateFloat(
-            START,
-            END,
-            infiniteRepeatable(tween(DURATION_MS, easing = LinearEasing)),
-            label = "chat.typingDots",
-        )
+        if (still) {
+            null
+        } else {
+            rememberInfiniteTransition(label = "Typing").animateFloat(
+                START,
+                END,
+                infiniteRepeatable(tween(DURATION_MS, easing = LinearEasing)),
+                label = "chat.typingDots",
+            )
+        }
     Column(
         modifier
             .background(style.pill.background, RoundedCornerShape(CORNER.dp))
@@ -72,7 +76,7 @@ internal fun typingRow(
     ) {
         if (name != null) BasicText(name, style = style.pill.text)
         Canvas(Modifier.size(WIDTH.dp, HEIGHT.dp)) {
-            val clock = phase.value
+            val clock = phase?.value ?: START
             repeat(DOTS) { index ->
                 val alpha = BASE + WAVE * sin(TURN * (clock - index.toFloat() / DOTS)).toFloat()
                 val center = Offset((index + HALF) * size.width / DOTS, size.height * HALF)

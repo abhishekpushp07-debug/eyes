@@ -1,7 +1,6 @@
 # Phase 16 verification status
 
-The episode list comparison is blocked on the real director, view selectors, compiled title and registered chat
-routes. The comparator checks thread order, preview category, grapheme length and unread count without printing
+The episode list comparison still needs registered chat routes and the integrated episode host. The comparator checks thread order, preview category, grapheme length and unread count without printing
 private values.
 
 | Check | Result |
@@ -60,3 +59,7 @@ two-episode probe found that an unqualified positive sequence in the
 inventory can still match a different message after carry. The saved history
 owner must retain the originating episode. Negative archive rows remain
 stable for the loaded title.
+
+## P09 integration
+
+P16.02 is resolved. The selector matched the first 20 mini reveals and a single typing change. Rewinds and a value-equal replay are isolated by playback and source identity. Chat registration and approved episode frames remain open.

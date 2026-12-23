@@ -5,11 +5,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.thread.HeaderState
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.TypingProfile
+import studio.script.model.ir.OpContext
 
 private const val LIMIT = 2
 
@@ -34,12 +37,32 @@ internal data class TypingFrame(
 /** Replace one frame per director emission. Header, previews and bubbles read the same snapshot. */
 internal class TypingPresence(
     private val thread: ThreadId,
-    private val group: Boolean,
+    val group: Boolean,
     private val words: Lexicon,
 ) {
+    private val owner = OpContext.InThread(thread)
     private val current = mutableStateOf(TypingFrame(emptyList(), null))
     val frame: State<TypingFrame> get() = current
     val preview: State<Boolean> = derivedStateOf { current.value.active }
+
+    /** Read only this conversation's live signal. A missing key stops the previous dots. */
+    fun update(
+        state: DirectorState,
+        enabled: Boolean,
+        speaker: (ContactId) -> TypingSpeaker?,
+    ) {
+        val active = if (enabled) visibleContact(state)?.let { id -> speaker(id)?.takeIf { it.id == id } } else null
+        update(thread, listOfNotNull(active), enabled)
+    }
+
+    fun visibleContact(state: DirectorState): ContactId? {
+        if (state.gate != null || state.ending != null) return null
+        if (state.locked || state.mode == DirectorMode.PAUSED || state.mode == DirectorMode.ENDED) return null
+        return state.typing[owner]?.takeIf { it.context == owner }?.contact
+    }
+
+    fun description(speaker: TypingSpeaker): String =
+        if (group) words.text(LexKeys.LIVE_TYPING_ONE, "name" to speaker.name) else words.text(LexKeys.CHAT_TYPING)
 
     fun update(
         context: ThreadId,
@@ -77,7 +100,7 @@ internal class TypingPresence(
                 }
 
                 else -> {
-                    words.text(LexKeys.LIVE_TYPING_ONE, "name" to speakers.first().name)
+                    description(speakers.first())
                 }
             }
         current.value = TypingFrame(speakers, subtitle)

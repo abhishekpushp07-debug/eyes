@@ -1,5 +1,7 @@
 package studio.platform
 
+import studio.engine.director.DirectorState
+import studio.engine.director.Gate
 import studio.kernel.TitleId
 import java.io.File
 import kotlin.test.Test
@@ -29,7 +31,28 @@ class SystemNotifierTest {
         assertFalse("android.permission.POST_NOTIFICATIONS" in manifest)
     }
 
+    @Test
+    fun gateBindingReschedulesOnlyOnDeadlineChangesAndNeverUsesTheReason() {
+        val calls = mutableListOf<String>()
+        val port =
+            NoOpSystemNotifier(
+                scheduled = { _, at, text -> calls.add("$at $text") },
+                cancelled = { calls.add("cancel") },
+            )
+        val state = DirectorState(gate = Gate(EPOCH, "Private"), lockText = "Hidden", locked = false)
+        GateReminder(TitleId("sample"), port, "Reminder").use { binding ->
+            binding.update(state, EPOCH)
+            binding.update(state, START)
+            binding.update(state, START)
+            binding.update(state.copy(gate = Gate(EPOCH.inc(), "Private"), locked = true, lockText = "Shown"), START)
+            binding.update(state.copy(gate = null), START)
+            binding.update(state, START)
+        }
+        assertEquals(listOf("1000 Reminder", "cancel", "1001 Shown", "cancel", "1000 Reminder", "cancel"), calls)
+    }
+
     private companion object {
+        const val START = 0L
         const val EPOCH = 1_000L
     }
 }

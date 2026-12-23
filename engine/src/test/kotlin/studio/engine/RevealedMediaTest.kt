@@ -1,5 +1,7 @@
 package studio.engine
 
+import studio.engine.director.RevealLoop
+import studio.engine.director.RevealedWorld
 import studio.engine.query.MediaDetails
 import studio.engine.query.MediaItemKey
 import studio.engine.query.MediaPreview
@@ -12,12 +14,14 @@ import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
+import studio.script.model.LexKeys
 import studio.script.model.Lexicons
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
+import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -41,6 +45,55 @@ internal class RevealedMediaTest {
     private val query = MediaProjection(Lexicons.defaults)
     private val world = deliver()
     private val items = world.threads.getValue(thread).items
+
+    @Test
+    fun aDirectorNoticeDoesNotAuthorizeTheCaptionOrPlaceBinding() {
+        val title = fixture.first.copy(lexicon = mapOf(LexKeys.NOTICE_LOCATION to "Place shared"))
+        val context = OpContext.InThread(thread)
+        val place = Body.Media("location.pin", caption = "West")
+        val ops = listOf(Op.Enter(context), Op.Say(sender, place), Op.Lock("Stop", true))
+        val pack = EpisodePack(fixture.second.header, ops)
+        val step = CheckedVm.run(pack, World.start(title, pack))
+        val snapshot = step.world
+        val item =
+            snapshot.threads
+                .getValue(thread)
+                .items
+                .single()
+        val target = MediaItemKey(snapshot.episode, thread, item)
+        VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock) }, { it.state }).use { time ->
+            val loop = time.director
+            loop.onStep(step)
+            time.advanceUntilIdle()
+            val waiting = time.timeline().first { it.state.notices.isNotEmpty() }.state
+            val notice = waiting.notices.single()
+            assertEquals(item.seq, notice.seq)
+            assertEquals("Place shared", notice.preview)
+            val before = RevealedWorld(snapshot, waiting.revealed, pack)
+            assertNull(query.revealedItem(before, target) { error("Hidden place") })
+            loop.unlock(notice)
+            time.advanceUntilIdle()
+            val visible = RevealedWorld(snapshot, loop.state.value.revealed, pack)
+            val preview = query.revealedItem(visible, target) { MediaDetails(place = "Square") }
+            assertEquals(MediaPreview("location", "Location Square — West"), preview)
+        }
+    }
+
+    @Test
+    fun directorPrefixRejectsEqualReplayItemsAndForeignEpisodesBeforeReadingDetails() {
+        val replay = deliver()
+        val visible = RevealedWorld(replay, replay.seq)
+        val row = replay.threads.getValue(thread).items[4]
+        val foreign = MediaItemKey(replay.episode.copy(episode = 99), thread, row)
+        val elsewhere = MediaItemKey(replay.episode, ThreadId("elsewhere"), row)
+        for (target in listOf(key(2), key(4), foreign, elsewhere)) {
+            assertNull(query.revealedItem(visible, target) { error("Stale metadata") })
+        }
+        val current = MediaItemKey(replay.episode, thread, row)
+        assertEquals("Location West", query.revealedItem(visible, current)?.text)
+        val album = query.revealedItem(RevealedWorld(world, key(0).seq), key(0))
+        assertEquals("2 photos — Map", album?.threadPreview()?.text)
+    }
 
     @Test
     fun aLaterVisibleRowDoesNotAuthorizeEarlierItemsOrAnotherEpisode() {

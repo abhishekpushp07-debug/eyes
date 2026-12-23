@@ -32,8 +32,29 @@ public sealed interface Emit {
         val context: Ctx,
         val item: Item,
         @IntroducedAt("1.1")
+        val pc: Int? = null,
+        @IntroducedAt("1.2")
         val mediaOrigin: MediaOrigin? = null,
-    ) : Emit
+    ) : Emit {
+        // Older media clients used the third slot for their checked media address.
+        @Deprecated("Binary compatibility with the P19 media event", level = DeprecationLevel.HIDDEN)
+        public constructor(
+            context: Ctx,
+            item: Item,
+            mediaOrigin: MediaOrigin? = null,
+        ) : this(context, item, null, mediaOrigin)
+
+        @Deprecated("Binary compatibility with the P19 media event", level = DeprecationLevel.HIDDEN)
+        public fun copy(
+            context: Ctx = this.context,
+            item: Item = this.item,
+            mediaOrigin: MediaOrigin? = this.mediaOrigin,
+        ): ItemAdded = ItemAdded(context, item, pc, mediaOrigin)
+
+        @Deprecated("Binary compatibility with the P19 media event", level = DeprecationLevel.HIDDEN)
+        @JvmName("component3")
+        public fun previousOrigin(): MediaOrigin? = mediaOrigin
+    }
 
     public data class ContextEntered(
         val context: Ctx,

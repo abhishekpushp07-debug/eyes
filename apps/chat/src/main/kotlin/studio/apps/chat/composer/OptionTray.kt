@@ -33,16 +33,20 @@ internal class ConfirmedReply(
     val spokenLine: String?,
 )
 
+internal typealias ReplySubmit = (Int, Long, (ConfirmedReply?, Long) -> Unit) -> Boolean
+
 /** The host confirms a single selected option. No answer tags or future outcomes reach the tray. */
 internal class OptionTray private constructor(
     private val thread: ThreadId,
-    val options: List<ReplyOption>,
+    private val labels: List<ReplyOption>,
     private val localRetry: Boolean,
-    private val choose: (Int) -> ConfirmedReply?,
+    private val submit: ReplySubmit,
 ) {
     var chosen: ChosenLine? by mutableStateOf(null)
         private set
-    private var accepting = false
+    private var pending by mutableStateOf<Any?>(null)
+    private val disabled by lazy { labels.map { it.copy(enabled = false) } }
+    val options: List<ReplyOption> get() = if (pending == null) labels else disabled
     private var launched = false
     private var reopened = false
     val open: Boolean get() = options.isNotEmpty() && chosen == null
@@ -51,15 +55,25 @@ internal class OptionTray private constructor(
         index: Int,
         nowMs: Long,
     ): Boolean {
-        if (accepting || !open || options.getOrNull(index)?.enabled != true) return false
-        accepting = true
+        if (pending != null || !open || labels.getOrNull(index)?.enabled != true) return false
+        val token = Any()
+        pending = token
+        var posted = false
         try {
-            val accepted = choose(index) ?: return false
-            val ready = accepted.spokenLine?.let { ComposerState.Ready(it) }
-            chosen = ChosenLine(index, ready, nowMs)
-            return true
+            posted =
+                submit(index, nowMs) { reply, acceptedAt ->
+                    if (pending === token) {
+                        if (reply !=
+                            null
+                        ) {
+                            chosen = ChosenLine(index, reply.spokenLine?.let(ComposerState::Ready), acceptedAt)
+                        }
+                        pending = null
+                    }
+                }
+            return posted
         } finally {
-            accepting = false
+            if (!posted && pending === token) pending = null
         }
     }
 
@@ -103,16 +117,28 @@ internal class OptionTray private constructor(
             options: List<ReplyOption>,
             post: (Int) -> Unit,
         ): OptionTray =
-            OptionTray(thread, options, localRetry = true) { position ->
+            OptionTray(thread, options, localRetry = true) { position, now, done ->
                 post(position)
-                ConfirmedReply(options[position].spokenLine)
+                done(ConfirmedReply(options[position].spokenLine), now)
+                true
             }
 
         fun projected(
             thread: ThreadId,
             options: List<ReplyOption>,
             confirm: (Int) -> ConfirmedReply?,
-        ): OptionTray = OptionTray(thread, options.toList(), localRetry = false, choose = confirm)
+        ): OptionTray =
+            deferred(thread, options) { index, now, done ->
+                val answer = confirm(index)
+                done(answer, now)
+                answer != null
+            }
+
+        fun deferred(
+            thread: ThreadId,
+            options: List<ReplyOption>,
+            submit: ReplySubmit,
+        ): OptionTray = OptionTray(thread, options.toList(), localRetry = false, submit = submit)
 
         fun create(
             current: ThreadId,

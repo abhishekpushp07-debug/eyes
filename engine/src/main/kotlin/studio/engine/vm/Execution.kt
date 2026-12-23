@@ -18,13 +18,14 @@ internal class Execution(
     val emits = mutableListOf<Emit>()
     val visited = mutableListOf<Int>()
     var block: Block? = null
+    var origin: Int? = null
 
     fun item(
         value: Item,
         mediaOrigin: MediaOrigin? = null,
     ) {
         world = world.append(value)
-        emits.add(Emit.ItemAdded(world.context, value, mediaOrigin))
+        emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin))
     }
 
     fun bubble(op: Op.Say) {

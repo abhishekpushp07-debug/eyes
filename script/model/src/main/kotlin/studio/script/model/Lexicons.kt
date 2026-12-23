@@ -28,6 +28,7 @@ public object LexKeys {
     public const val LIVE_MENU_SAVE: String = "chat.menu.save"
     public const val LIVE_MENU_USE: String = "chat.menu.use"
     public const val LIVE_MENU_INFO: String = "chat.menu.info"
+    public const val LIVE_DRAFT_DELETED: String = "chat.draft.deleted"
     public const val LIVE_INFO_TYPED: String = "chat.info.typed"
     public const val LIVE_INFO_SENT: String = "chat.info.sent"
     public const val LIVE_INFO_DELIVERED: String = "chat.info.delivered"
@@ -117,6 +118,15 @@ public object LexKeys {
     public const val CHAT_TITLE: String = "chat.title"
     public const val CHAT_EARLIER: String = "chat.earlier"
     public const val CHAT_MESSAGES: String = "chat.messages"
+    public const val NOTICE_PHOTO: String = "notice.photo"
+    public const val NOTICE_VOICE: String = "notice.voice"
+    public const val NOTICE_DOCUMENT: String = "notice.document"
+    public const val NOTICE_FORWARDED: String = "notice.forwarded"
+    public const val NOTICE_SCREENSHOT: String = "notice.screenshot"
+    public const val NOTICE_SCAN: String = "notice.scan"
+    public const val NOTICE_VIDEO: String = "notice.video"
+    public const val NOTICE_LOCATION: String = "notice.location"
+    public const val NOTICE_MEDIA: String = "notice.media"
     public const val EVIDENCE_TITLE: String = "evidence.title"
     public const val PROOF_BRUSHOFF_DEFAULT: String = "proof.brushoff.default"
     public const val PROOF_EXHAUSTED_DEFAULT: String = "proof.exhausted.default"
@@ -162,6 +172,7 @@ public object Lexicons {
             LexKeys.LIVE_MENU_SAVE to "Save as {evidence}",
             LexKeys.LIVE_MENU_USE to "Use as answer",
             LexKeys.LIVE_MENU_INFO to "Message info",
+            LexKeys.LIVE_DRAFT_DELETED to "Typed, then deleted, {body}",
             LexKeys.LIVE_INFO_TYPED to "Typed {date} · {time}",
             LexKeys.LIVE_INFO_SENT to "Sent {date} · {time}",
             LexKeys.LIVE_INFO_DELIVERED to "Delivered {date} · {time}",
@@ -251,6 +262,15 @@ public object Lexicons {
             LexKeys.CHAT_TITLE to "Chats",
             LexKeys.CHAT_EARLIER to "{count} earlier messages",
             LexKeys.CHAT_MESSAGES to "Messages",
+            LexKeys.NOTICE_PHOTO to "Photo",
+            LexKeys.NOTICE_VOICE to "Voice note · {length}",
+            LexKeys.NOTICE_DOCUMENT to "Document · {name}",
+            LexKeys.NOTICE_FORWARDED to "Forwarded messages · {count}",
+            LexKeys.NOTICE_SCREENSHOT to "Screenshot",
+            LexKeys.NOTICE_SCAN to "Scan",
+            LexKeys.NOTICE_VIDEO to "Video",
+            LexKeys.NOTICE_LOCATION to "Location",
+            LexKeys.NOTICE_MEDIA to "Attachment",
             LexKeys.EVIDENCE_TITLE to "Evidence",
             LexKeys.PROOF_BRUSHOFF_DEFAULT to "I can’t help with that.",
             LexKeys.PROOF_EXHAUSTED_DEFAULT to "No more replies.",

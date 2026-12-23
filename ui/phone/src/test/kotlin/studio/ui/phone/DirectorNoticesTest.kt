@@ -1,0 +1,173 @@
+package studio.ui.phone
+
+import studio.engine.director.DirectorMode
+import studio.engine.world.Item
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
+import studio.ui.phone.NoticePlayback.Companion.app
+import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.group
+import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.lock.opening
+import studio.ui.phone.lock.tapLock
+import studio.ui.phone.notify.Leading
+import studio.ui.phone.notify.NoticeTarget
+import studio.ui.phone.notify.NotificationCenter
+import studio.ui.phone.notify.follow
+import studio.ui.phone.shell.shadeGroups
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+// Virtual time, sequence and count assertions are explicit boundary values.
+@Suppress("MagicNumber")
+internal class DirectorNoticesTest {
+    private val photo =
+        Op.Say(
+            sender,
+            Body.Media("photo", caption = "Hidden", transcript = "Unseen"),
+            StoryInstant(360L),
+        )
+    private val same = Op.Say(sender, Body.Text("Hi\nthere"), StoryInstant(361L))
+    private val start = NotificationCenter<NoticeTarget>()
+
+    @Test
+    fun theColdLockUsesTheDirectorsPreviewBeforeAnyItemIsVisible() {
+        val ops = listOf(Op.Enter(chat), photo, Op.Enter(group), same)
+        NoticePlayback(ops, follow = true, locked = true).use { playback ->
+            val selection = playback.select()
+            val opening = assertNotNull(playback.state.opening(playback.view, selection))
+            assertEquals(DirectorMode.WAITING_FOCUS, playback.state.mode)
+            assertEquals("06:00", opening.screen.clock)
+            assertTrue(opening.nudged)
+            assertTrue(playback.view.items(chat).isEmpty())
+            assertTrue(selection.badges.threads.isEmpty())
+            assertNull(start.advance(selection, 0L).banner)
+            val notice = opening.rows.single().newest
+            assertEquals("Image", notice.preview)
+            assertEquals(NoticeTarget.Open(chat), notice.context)
+            val target = assertNotNull(opening.tap(notice.seq).routeAndFocus)
+            var taps = 0
+            playback.director.tapLock(target, {
+                assertEquals(chat, it)
+                taps++
+            }, { error("Unexpected dismissal") })
+            playback.advance()
+            assertEquals(1, taps)
+            assertEquals(chat, playback.state.focus)
+            assertEquals(1, playback.state.revealed)
+            assertEquals(
+                "Jo: Hi there",
+                playback
+                    .select()
+                    .notices
+                    .single()
+                    .preview,
+            )
+            assertEquals(1, playback.select().badges.apps[app])
+            assertEquals(0, playback.select(mapOf(chat.id to 1L)).badges.apps[app])
+        }
+    }
+
+    @Test
+    fun equalLinesHaveDistinctAddressesAndReplayDoesNotRestartBannerTimers() {
+        val ops = listOf(Op.Enter(chat), same, same, Op.Enter(group), same)
+        NoticePlayback(ops).use { playback ->
+            val selection = playback.select()
+            val rows = selection.notices
+            assertEquals(3, rows.map { it.seq }.distinct().size)
+            val center = start.advance(selection, 0L)
+            val shade = shadeGroups(rows, selection.focus, { it.seq }, { it.context })
+            assertEquals(shade.map { it.size }, center.lockStack.map { it.count })
+            assertEquals(rows.first(), center.banner)
+            assertEquals(center, center.advance(selection, 1_199L))
+            assertEquals(rows[1], center.advance(selection, 1_200L).banner)
+            playback.director.focus(chat)
+            playback.advance()
+            val pruned = center.advance(playback.select(), 1_300L)
+            assertEquals(rows.last(), pruned.banner)
+            assertEquals(1, pruned.lockStack.size)
+            assertEquals(3, pruned.badges.apps[app])
+            assertNull(pruned.advance(playback.select(), 5_300L).banner)
+        }
+    }
+
+    @Test
+    fun aBatchRetainsItsPartKeysWhenAnotherChatIsCleared() {
+        val list = "Jo: one · Work: two · Jo: three"
+        val batch = Op.Sys(SysEvent("banners", mapOf("list" to list)), StoryInstant(360L))
+        NoticePlayback(listOf(Op.Enter(chat), batch), follow = true).use { playback ->
+            val initial = playback.select()
+            assertEquals(
+                3,
+                initial.notices
+                    .map { it.seq }
+                    .distinct()
+                    .size,
+            )
+            assertEquals(listOf(2, 1), start.advance(initial, 0L).lockStack.map { it.count })
+            playback.director.focus(chat)
+            playback.advance()
+            assertEquals(initial.notices[1], playback.select().notices.single())
+            assertEquals(0, playback.select().badges.apps[app])
+        }
+    }
+
+    @Test
+    fun remindersDismissWithoutOpeningTheThreadOrDroppingThePill() {
+        val reminder = Op.Sys(SysEvent("reminder", mapOf("label" to "Break")), StoryInstant(1_260L))
+        NoticePlayback(listOf(Op.Enter(chat), reminder), follow = true).use { playback ->
+            val selection = playback.select()
+            val alert = assertNotNull(start.advance(selection, 0L).banner)
+            assertEquals("“Break”", alert.sender)
+            assertEquals("21:00", alert.preview)
+            assertEquals(0, selection.badges.apps[app])
+            val dismissed = mutableSetOf<Long>()
+            alert.context.tap({ error("Unexpected route") }, { dismissed.add(it) })
+            assertEquals(setOf(1L), dismissed)
+            assertTrue(playback.select(dismissed = dismissed).notices.isEmpty())
+            assertTrue(playback.view.items(chat).single() is Item.Pill)
+            assertNull(playback.state.focus)
+        }
+    }
+
+    @Test
+    fun oneNudgeSurvivesUntilFocusAndNeverRepeats() {
+        NoticePlayback(listOf(Op.Enter(chat), photo), follow = true).use { playback ->
+            val waiting = playback.select()
+            val shown = start.advance(waiting, 0L)
+            val hidden = shown.advance(waiting, 4_000L)
+            val covered = Leading<NoticeTarget>().follow(playback.state, waiting, shown.banner, false)
+            assertFalse(covered.homeDot || covered.pulse)
+            val first = covered.follow(playback.state, waiting, hidden.banner, false)
+            assertTrue(first.homeDot && first.pulse)
+            assertFalse(first.follow(playback.state, waiting, null, false).pulse)
+            playback.director.focus(chat)
+            playback.advance()
+            assertFalse(first.follow(playback.state, playback.select(), null, false).homeDot)
+        }
+    }
+
+    @Test
+    fun composerAttentionCanRouteWithoutDisclosingAReplyOrRaisingUnreadCounts() {
+        val outgoing = Op.Say(NoticePlayback.player, Body.Text("Not sent"), StoryInstant(362L))
+        NoticePlayback(listOf(Op.Enter(chat), outgoing), follow = true).use { playback ->
+            val waiting = playback.select()
+            val cue = waiting.notices.single()
+            assertEquals("", cue.preview)
+            assertTrue(waiting.badges.threads.isEmpty())
+            assertEquals(0, playback.state.revealed)
+            cue.context.tap(playback.director::focus) { error("No reminder") }
+            playback.advance()
+            assertEquals(chat, playback.state.focus)
+            assertTrue(playback.select().notices.isEmpty())
+            assertTrue(playback.view.items(chat).isEmpty())
+            assertNotNull(playback.state.ready)
+        }
+    }
+}

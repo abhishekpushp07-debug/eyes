@@ -69,3 +69,7 @@ semantic actions produced eighteen expected player deliveries, with thirteen
 sends and five replies. The remaining seventeen inputs used the engine
 policy. They covered cards, tools, proofs, a fill and forwarded messages.
 The full phone route and the 40-input criterion are still open.
+
+## P09 integration
+
+Mounted controls and an independent replay agreed on 36 public states across 35 inputs, with 22 semantic actions and 13 direct engine actions. The 40-input proof remains open. Input confirmation rechecks the active publication, focused context and untried option. Finishing composition cannot send the same line on a stale tap.

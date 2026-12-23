@@ -3,10 +3,14 @@ package studio.engine.query
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 
-internal data class MediaPreview(
-    val glyph: String,
-    val text: String,
-)
+/** Localized text and the skin's glyph name for an already revealed attachment. */
+@ConsistentCopyVisibility
+public data class MediaPreview internal constructor(
+    public val glyph: String,
+    public val text: String,
+) {
+    override fun toString(): String = "MediaPreview(glyph=$glyph)"
+}
 
 internal sealed interface PreviewMedia {
     data class Photo(
@@ -46,7 +50,7 @@ internal sealed interface PreviewMedia {
     data object Loop : PreviewMedia
 }
 
-/** One formatter for the revealed projection used by rows, notices, shade and quotes. */
+/** The list and quote share rich text. Pre-reveal director notices have a separate, restricted vocabulary. */
 internal class MediaPreviews(
     private val words: Lexicon,
 ) {

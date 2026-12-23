@@ -32,12 +32,27 @@ private fun ThreadReadState.unreadCount(): Int {
 
 internal object Badges {
     /** Each state is a full snapshot. A later one replaces the earlier mark, rows and owning app. */
-    fun counts(threads: Collection<ThreadReadState>): BadgeCounts {
+    fun counts(threads: Collection<ThreadReadState>): BadgeCounts =
+        sum(threads.associateBy { it.thread }.values) { it.unreadCount() }
+
+    /** The director prefix contains sorted, unique incoming ids. Updating a mark need not rescan the history. */
+    fun fromPrefix(
+        threads: Collection<ThreadReadState>,
+        marks: Map<ThreadId, Long>,
+    ): BadgeCounts =
+        sum(threads) { row ->
+            val index = row.revealed.binarySearch(marks[row.thread] ?: Long.MIN_VALUE)
+            row.revealed.size - if (index >= ZERO) index.inc() else index.inv()
+        }
+
+    private inline fun sum(
+        threads: Collection<ThreadReadState>,
+        count: (ThreadReadState) -> Int,
+    ): BadgeCounts {
         val apps = mutableMapOf<AppId, Int>()
         val perThread = mutableMapOf<ThreadId, Int>()
-        val current = threads.associateBy { it.thread }
-        for (state in current.values) {
-            val unread = state.unreadCount()
+        for (state in threads) {
+            val unread = count(state)
             perThread[state.thread] = unread
             apps[state.app] = apps.getOrDefault(state.app, ZERO) + unread
         }

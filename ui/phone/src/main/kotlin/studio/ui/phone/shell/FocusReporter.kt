@@ -20,18 +20,21 @@ internal class FocusReporter<R, C : Any>(
         resumed: Boolean,
         opening: Float = FULLY_VISIBLE,
     ) {
-        val next = if (resumed && phone != null) visible(phone, opening) else null
+        publish(if (resumed) visibleContext(phone, opening) else null)
+    }
+
+    fun publish(next: C?) {
         if (reported && previous == next) return
         previous = next
         reported = true
         send(next)
     }
 
-    private fun visible(
-        phone: PhoneUiState<R>,
+    fun visibleContext(
+        phone: PhoneUiState<R>?,
         opening: Float,
     ): C? {
-        if (phone.locked || phone.modal?.coversContext == true) return null
+        if (phone == null || phone.locked || phone.modal?.coversContext == true) return null
         phone.scene?.let { return scene(it) }
         if (!opening.isFinite() || opening < HALF_VISIBLE) return null
         return when (val top = phone.current) {

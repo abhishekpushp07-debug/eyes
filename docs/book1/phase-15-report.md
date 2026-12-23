@@ -43,3 +43,7 @@ ones and repeated message IDs count once. The common ordered path scans
 without allocating a set of IDs. Two private routing and read probes covered
 live history and negative seeds, including the 299 and 300 ms dwell boundary.
 The checks used in-memory read marks. Durable storage is still pending.
+
+## P09 integration
+
+P15.17 is resolved. The default platform binding uses the inert notifier and the merged debug manifest contains no notification permission. Actual session tests cover the first presentation gap, six notices in three groups, focus pruning, a seven-hour recap and visible read dwell. The P10.11 save round trip remains open.

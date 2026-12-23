@@ -1,6 +1,8 @@
 package studio.apps.chat
 
 import studio.apps.chat.media.ArtworkKey
+import studio.apps.chat.media.RevealedArtwork
+import studio.engine.director.RevealedWorld
 import studio.engine.vm.Emit
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
@@ -18,6 +20,37 @@ class RevealedArtworkTest {
     private val first = events.first()
     private val key = fixture.keys.first()
     private val origin = checkNotNull(first.mediaOrigin)
+
+    @Test
+    fun directorPrefixUnlocksOnlyTheEmittedPageAndNeverAContradictoryPc() {
+        val world = fixture.step.world
+
+        fun visibleThrough(seq: Int) = RevealedArtwork(fixture.pack, world, RevealedWorld(world, seq, fixture.pack))
+        val visible = visibleThrough(first.item.seq)
+        assertEquals(origin.operation, first.pc)
+        assertNull(visibleThrough(first.item.seq.dec()).resolve(first, 0))
+        assertEquals("wide", visible.resolve(first, 0)?.card?.assetId)
+        assertNull(visible.resolve(first.copy(pc = events[1].pc), 0))
+        assertNull(visible.resolve(first.copy(mediaOrigin = null), 0))
+        assertNull(visible.resolve(events[1], 0))
+        assertNull(visible.resolve(events.last(), 1))
+        assertEquals("last", visibleThrough(world.seq).resolve(events.last(), 1)?.card?.assetId)
+    }
+
+    @Test
+    fun aPriorDirectorPrefixCannotUnlockAReplayInEitherDirection() {
+        val world = fixture.step.world
+        val visible = RevealedWorld(world, world.seq, fixture.pack)
+        val replay = fixture.run()
+        val fresh = replay.emits.filterIsInstance<Emit.ItemAdded>().first()
+        val stale = RevealedArtwork(fixture.pack, replay.world, visible)
+        assertNull(stale.resolve(first, 0))
+        assertNull(stale.resolve(fresh, 0))
+        val current = RevealedWorld(replay.world, replay.world.seq, fixture.pack)
+        val renewed = RevealedArtwork(fixture.pack, replay.world, current)
+        assertEquals("wide", renewed.resolve(fresh, 0)?.card?.assetId)
+        assertNull(renewed.resolve(first, 0))
+    }
 
     @Test
     fun identicalPhotosAndSkippedInstructionsSelectTheirOwnSlots() {

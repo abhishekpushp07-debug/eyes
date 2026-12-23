@@ -1,0 +1,113 @@
+package studio.ui.phone.notify
+
+import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
+import studio.engine.director.RevealedWorld
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.script.model.pack.TitlePack
+import studio.ui.phone.lock.Recap
+import studio.ui.phone.lock.SeenNotices
+import studio.ui.phone.lock.midLock
+import studio.ui.phone.lock.opening
+import studio.ui.phone.shell.shadeGroups
+import kotlin.math.roundToLong
+
+/** Sequence identities and dismissal/read presentation belong to this single playback. */
+internal class PlaybackNotices(
+    title: TitlePack,
+    val playback: Long,
+) {
+    private val source = DirectorNotices(title)
+    private val pacing = title.manifest.pacing
+    private var lastView: RevealedWorld? = null
+    private lateinit var prefix: NoticePrefix
+    private var center = NotificationCenter<NoticeTarget>()
+    private var lead = Leading<NoticeTarget>()
+    private var seen = SeenNotices()
+    private var recap: Recap<NoticeTarget>? = null
+    private var pausedAt: Long? = null
+    private var resumedAt = Long.MIN_VALUE
+    private var firstAt: Long? = null
+    var nextDeadline: Long? = null
+        private set
+
+    fun advance(
+        snapshot: SessionState,
+        input: NoticeControls,
+        now: Long,
+    ): NoticeFrame {
+        nextDeadline = null
+        if (snapshot.status != SessionStatus.PLAYING) return NoticeFrame(playback)
+        val state = snapshot.director
+        if (snapshot.view !== lastView) {
+            prefix = source.prefix(snapshot.view)
+            lastView = snapshot.view
+        }
+        resume(snapshot, input, now)
+        val marks = snapshot.readThrough.mapValues { it.value.toLong() }
+        val selected = source.select(state, prefix, marks, input.dismissed)
+        val notices = afterGap(snapshot, selected, now)
+        val active = input.window.foreground && pausedAt == null && recap == null
+        val window = input.window.copy(foreground = active)
+        center = center.advance(notices, now, window)
+        if (center.queue.active != window.accessibilityFocus) nextDeadline = center.queue.deadlineMs() ?: nextDeadline
+        if (active) {
+            val shown = if (state.locked) center.lockStack.map { it.newest } else listOfNotNull(center.banner)
+            seen = seen.showed(shown)
+        }
+        lead = lead.follow(state, notices, center.banner, input.scrolling)
+        return NoticeFrame(
+            playback,
+            center,
+            shadeGroups(notices.notices, notices.focus, { it.seq }, { it.context }),
+            state.opening(snapshot.view, notices),
+            state.midLock(snapshot.view, center),
+            lead,
+            recap,
+        )
+    }
+
+    private fun resume(
+        snapshot: SessionState,
+        input: NoticeControls,
+        now: Long,
+    ) {
+        val state = snapshot.director
+        if (state.mode == DirectorMode.PAUSED) {
+            if (pausedAt == null) pausedAt = now
+            return
+        }
+        pausedAt?.let { paused ->
+            pausedAt = null
+            resumedAt = now
+            recap = snapshot.storyClock?.let { seen.recap(state, source, now - paused, it) }
+        }
+        if (input.resume >= resumedAt || state.ending != null) recap = null
+    }
+
+    /** The director can report attention immediately. Keep the first lock row dark for the title's opening gap. */
+    private fun afterGap(
+        snapshot: SessionState,
+        selected: NoticeSelection<NoticeTarget>,
+        now: Long,
+    ): NoticeSelection<NoticeTarget> {
+        val state = snapshot.director
+        if (!state.locked || state.revealed != START || selected.notices.isEmpty()) return selected
+        val since = firstAt ?: now.also { firstAt = it }
+        val gap =
+            when (state.pace) {
+                Pace.NORMAL -> pacing.bubbleGapMs
+                Pace.FAST -> (pacing.bubbleGapMs * pacing.fastMultiplier).roundToLong()
+                Pace.INSTANT -> NO_GAP
+            }
+        if (now >= since + gap) return selected
+        nextDeadline = since + gap
+        return selected.copy(notices = emptyList())
+    }
+
+    private companion object {
+        const val START = 0
+        const val NO_GAP = 0L
+    }
+}

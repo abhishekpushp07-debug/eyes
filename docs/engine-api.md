@@ -119,3 +119,55 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.world.ThreadState` | Stores messages, membership and presence in one thread. |
 | `studio.engine.world.World` | Holds the immutable state at one point in an episode. |
 | `studio.engine.world.World$Companion` | Creates an initial world from the title, episode, carry and seed. |
+| `studio.engine.director.Ambient` | Identifies the background audio for the current place. |
+| `studio.engine.director.Composing` | Tracks the visible graphemes of an outgoing line. |
+| `studio.engine.director.Cue` | Requests one sound or tactile event in a specific context. |
+| `studio.engine.director.Director` | Receives a VM step and controls when its items become visible. |
+| `studio.engine.director.DirectorMode` | Identifies the current presentation phase. |
+| `studio.engine.director.DirectorState` | Captures the visible prefix, attention, typing and outstanding events. |
+| `studio.engine.director.DraftGhost` | Gives the text and progress of a scripted deleted draft. |
+| `studio.engine.director.DraftPhase` | Distinguishes typing, resting and deleting a draft. |
+| `studio.engine.director.EpisodeEnding` | Holds the final text during the ending interval. |
+| `studio.engine.director.Gate` | Defers presentation until a wall-clock deadline. |
+| `studio.engine.director.LockState` | Describes the current lock screen and optional final line. |
+| `studio.engine.director.Notice` | Describes an outstanding request for attention. |
+| `studio.engine.director.NoticeKind` | Selects the category of a notification. |
+| `studio.engine.director.Nudge` | Reminds the player which conversation is waiting. |
+| `studio.engine.director.Pace` | Selects normal, accelerated or immediate presentation. |
+| `studio.engine.director.ReadyToSend` | Identifies a completed line awaiting the send action. |
+| `studio.engine.director.Recap` | Carries notices worth revisiting after a long interruption. |
+| `studio.engine.director.Receipt` | Describes delivery progress of an outgoing message. |
+| `studio.engine.director.SceneStarts` | Marks the start of a scene that takes focus directly. |
+| `studio.engine.director.Silence` | Represents a deliberate interval without new items. |
+| `studio.engine.director.Tension` | Carries a requested change to the tension level. |
+| `studio.engine.director.Typing` | Identifies the speaker whose dots are visible in a context. |
+| `studio.engine.director.ItemsPrefix` | Provides indexed access limited to the revealed items of one context. |
+| `studio.engine.director.RevealedWorld` | Provides the visible portion of story state at a particular sequence. |
+| `studio.engine.director.ClockSleeper` | Corrects oversleep against a monotonic clock. |
+| `studio.engine.director.RevealLoop` | Publishes ordered state changes while serializing timed work and player controls. |
+| `studio.engine.director.Sleeper` | Suspends the director for the requested elapsed duration. |
+| `studio.engine.director.DirectorSnapshot` | Captures the durable part of presentation progress. |
+| `studio.engine.session.Intent` | Represents a request made to a title session. |
+| `studio.engine.session.Intent$ClearGate` | Clears an outstanding real-time gate for debugging. |
+| `studio.engine.session.Intent$Close` | Ends the current session and cancels playback. |
+| `studio.engine.session.Intent$Focus` | Reports the visible conversation or home screen. |
+| `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
+| `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |
+| `studio.engine.session.Intent$Play` | Submits a player action for validation. |
+| `studio.engine.session.Intent$Resume` | Continues interrupted playback. |
+| `studio.engine.session.Intent$SetPace` | Chooses how quickly to present the next actions. |
+| `studio.engine.session.Intent$StartEpisode` | Boots an available episode with its carry state. |
+| `studio.engine.session.Intent$Unlock` | Opens the phone with an optional notice. |
+| `studio.engine.session.SessionState` | Exposes the current presentation, available actions and rejection status. |
+| `studio.engine.session.SessionStatus` | Identifies the lifecycle of a title session. |
+| `studio.engine.session.TitleSession` | Serializes player intents for one active story. |
+| `studio.engine.query.Pins` | Lists the pin offers and ownership that are visible at the reveal boundary. |
+| `studio.engine.query.Selectors` | Provides distinct flows for the visible part of each screen. |
+| `studio.engine.query.SelectorsKt` | Supplies the selectors extension for a title session. |
+| `studio.engine.query.ThreadRow` | Describes one visible conversation and its unread count. |
+| `studio.engine.query.Timeline` | Describes a revealed item prefix with the active typing and composer. |
+| `studio.engine.query.ConversationRow` | Adds preview ownership, avatar, speaker, glyph, time and receipt to the visible conversation row. |
+| `studio.engine.query.MediaPreview` | Provides the localized preview and glyph for one visible media item. |
+| `studio.engine.query.MediaPreviewQueryKt` | Reads an exact revealed item before formatting its preview or resolving its active playback address. |
+| `studio.engine.query.RevealedMessagesKt` | Projects incoming message sequences by conversation from the current revealed prefix. |
+| `studio.engine.session.Intent$View` | Advances a displayed row mark only for its original playback and focused thread. |

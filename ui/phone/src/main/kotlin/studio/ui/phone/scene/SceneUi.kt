@@ -9,7 +9,7 @@ import studio.kernel.StoryClock
 internal data class SceneUi(
     val place: PlaceId,
     val heading: String,
-    val time: StoryClock,
+    val time: StoryClock?,
     val beats: ImmutableList<String>,
     val pins: ImmutableList<PinId>,
 )

@@ -29,6 +29,18 @@ internal fun BottomRequest.projectInteraction(
     scope: InteractionScope,
     current: () -> InteractionView?,
     confirm: (Input.Choose) -> ConfirmedReply?,
+): ProjectedBottom =
+    projectTray(scope, current) { view, labels ->
+        OptionTray.projected(thread, labels) { position ->
+            if (current() != view) return@projected null
+            confirm(Input.Choose(view.index, view.options[position].index))
+        }
+    }
+
+internal fun BottomRequest.projectTray(
+    scope: InteractionScope,
+    current: () -> InteractionView?,
+    createTray: (InteractionView, List<ReplyOption>) -> OptionTray,
 ): ProjectedBottom {
     val idle = ProjectedBottom(copy(interaction = null))
     if (selected || !scope.priorRevealed) return idle
@@ -39,12 +51,7 @@ internal fun BottomRequest.projectInteraction(
     val options = view.options
     if (options.isEmpty()) return idle
     val labels = options.map { ReplyOption(it.label, spokenLine = null, enabled = !it.tried) }
-    val tray =
-        OptionTray.projected(thread, labels) { position ->
-            if (current() != view) return@projected null
-            confirm(Input.Choose(view.index, options[position].index))
-        }
-    return ProjectedBottom(request, tray)
+    return ProjectedBottom(request, createTray(view, labels))
 }
 
 private fun InteractionView.route(scope: InteractionScope): PendingArea? {

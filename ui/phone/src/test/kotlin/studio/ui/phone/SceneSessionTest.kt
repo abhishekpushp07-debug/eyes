@@ -1,0 +1,94 @@
+package studio.ui.phone
+
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.kernel.PlaceId
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.testkit.VirtualDirector
+import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.scene.advanceScene
+import studio.ui.phone.scene.sceneUi
+import studio.ui.phone.scene.withDirector
+import studio.ui.phone.shell.PhoneAction
+import studio.ui.phone.shell.PhoneReducer
+import studio.ui.phone.shell.PhoneUiState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+internal class SceneSessionTest {
+    private val place = PlaceId("outside")
+    private val beats = listOf("Step", "Wait", "Leave")
+    private val home = PhoneUiState<String>(locked = false)
+    private val app = PhoneReducer.reduce(home, PhoneAction.OpenApp(NoticePlayback.app, "last"))
+
+    @Test
+    fun hurryRevealsOneBeatAndReturningToThePhoneKeepsTheRoute() {
+        val line = Op.Say(NoticePlayback.sender, Body.Text("Back"))
+        val actions = listOf(Op.Scene(place, beats), Op.Enter(chat), line)
+        NoticePlayback(actions, follow = true).use { fixture ->
+            fixture.session().use { time ->
+                val session = time.director
+                time.advance(START)
+                val opening = session.state.value
+                val active = app.withDirector(opening)
+                assertEquals(place, active.scene)
+                assertNull(opening.director.sceneUi(opening.view) { it.value })
+                session.advanceScene(opening)
+                time.advance(START)
+                revealBeats(time)
+                val finished = session.state.value
+                assertEquals(
+                    beats,
+                    finished.director
+                        .sceneUi(finished.view) { it.value }
+                        ?.beats
+                        ?.toList(),
+                )
+                session.intent(Intent.Hurry)
+                time.advance(START)
+                val back = session.state.value
+                assertNull(active.withDirector(back).scene)
+                assertSame(app.stack, active.withDirector(back).stack)
+                assertEquals(
+                    chat,
+                    back.director.notices
+                        .single()
+                        .context,
+                )
+            }
+        }
+    }
+
+    private fun revealBeats(time: VirtualDirector<TitleSession, SessionState>) {
+        val session = time.director
+        for (count in beats.indices) {
+            val frame = session.state.value
+            val visible = checkNotNull(frame.director.sceneUi(frame.view) { it.value })
+            assertEquals(beats.take(count), visible.beats.toList())
+            assertTrue(frame.director.notices.isEmpty())
+            session.advanceScene(frame)
+            time.advance(START)
+        }
+    }
+
+    @Test
+    fun repeatedPlaceStartsANewVisit() {
+        val last = listOf("Return")
+        NoticePlayback(listOf(Op.Scene(place, beats), Op.Scene(place, last))).use { fixture ->
+            val view = fixture.view
+            val current = fixture.state
+            assertEquals(last, current.sceneUi(view) { it.value }?.beats?.toList())
+            assertNull(current.copy(locked = true).sceneUi(view) { it.value })
+            assertNull(current.copy(revealed = current.revealed.dec()).sceneUi(view) { it.value })
+        }
+    }
+
+    private companion object {
+        const val START = 0L
+    }
+}

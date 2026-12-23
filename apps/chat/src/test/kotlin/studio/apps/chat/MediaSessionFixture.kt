@@ -1,0 +1,76 @@
+package studio.apps.chat
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.assertEquals
+
+internal typealias MediaSession = VirtualDirector<TitleSession, SessionState>
+
+@Suppress("MagicNumber") // Pack operation addresses and zero-delay virtual clock.
+internal class MediaSessionFixture {
+    private val base = ArtworkEpisode()
+    private val lexicon = mapOf(LexKeys.CHAT_PHOTO to "Foto", LexKeys.NOTICE_PHOTO to "Image")
+    private val title = base.titlePack.copy(lexicon = lexicon)
+    val words = Lexicons.layered(lexicon).value
+    val cast = title.cast
+    val thread = base.thread
+    val context = OpContext.InThread(thread)
+    private val player = base.start.player
+    private val sender = cast.contacts.first { it.id != player }.id
+    private val ops =
+        listOf(
+            Op.Enter(context),
+            Op.Jump(3),
+            Op.Say(sender, Body.Media("photo", caption = "Skipped")),
+            Op.Say(sender, Body.Media("photo", caption = "Blue sky")),
+            Op.Say(player, Body.Text("Continue")),
+            Op.Say(sender, Body.Media("photo", caption = "New photo")),
+            Op.Say(player, Body.Text("Next")),
+            Op.Lock("Done", true),
+        )
+    private val refs =
+        listOf(
+            AssetRef("skipped", "image", true, "4:3", op = 2),
+            AssetRef("wide", "image", true, "4:3", op = 3),
+            AssetRef("tall", "image", true, "3:4", op = 5),
+        )
+    private val header = base.pack.header
+    private val encoded = PackCodec.V1.encode(EpisodePack(header, ops).withAssets(false, refs))
+    private val expected = PackExpectation(header.title, header.season, header.episode, cast)
+    val pack = checkNotNull(PackReader.read(encoded, expected).getOrNull())
+
+    fun playing(): MediaSession =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
+
+    fun unlock(time: MediaSession) {
+        time.director.intent(Intent.SetPace(Pace.INSTANT))
+        time.advance(0L)
+        val notice =
+            time.director.state.value.director.notices
+                .single()
+        assertEquals("Image", notice.preview)
+        time.director.intent(Intent.Unlock(notice))
+        time.advanceUntilIdle()
+    }
+}
