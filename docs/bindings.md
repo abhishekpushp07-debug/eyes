@@ -24,6 +24,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `hints` | string array | empty | `Check the timestamp` |
 | `choice` | `until` | anchor | next context change | `Choose a route` |
 | `choice` | `tool` | string | inferred | `clock` |
+| `choice` | `missLimit` | positive integer | no limit | `3` offers the option list on the third miss |
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
 | `choice` | `draft` | string | absent | `Follow-up draft` |

@@ -7,6 +7,7 @@ import studio.engine.vm.Journal
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.CanonicalJson
+import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -51,6 +52,15 @@ internal class JournalTest {
         assertEquals(commands, journal.inputs)
         assertEquals(journal, reconstructed)
         assertEquals(journal.hashCode(), reconstructed.hashCode())
+    }
+
+    @Test fun bothOldAndNewTargetReferencesReplay() {
+        val submit = """{"type":"submit","interaction":1,"target":0}"""
+        val act = """{"type":"act","target":0}"""
+        assertEquals(Input.Submit(SECOND, FIRST), Json.decodeFromString(Input.serializer(), submit))
+        assertEquals(Input.Act(FIRST), Json.decodeFromString(Input.serializer(), act))
+        roundTrip(Input.Submit(SECOND, thread, FIRST))
+        roundTrip(Input.Act(Target.Thread(thread)))
     }
 
     @Test fun damagedReferencesAreRejected() {

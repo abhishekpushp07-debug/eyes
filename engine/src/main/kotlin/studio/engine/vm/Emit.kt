@@ -42,6 +42,11 @@ public sealed interface Emit {
         val to: Int,
     ) : Emit
 
+    public data class ToolMiss(
+        val interaction: Int,
+        val offerOptions: Boolean = false,
+    ) : Emit
+
     public data class Opened(
         val interaction: Int,
     ) : Emit

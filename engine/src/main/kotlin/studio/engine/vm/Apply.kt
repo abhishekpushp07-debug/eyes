@@ -17,7 +17,7 @@ internal fun Execution.accept(input: Input): String? {
         when (input) {
             is Input.Choose -> return pick(input)
             is Input.Present -> return present(input)
-            is Input.Submit -> return submit(input.interaction, input.target)
+            is Input.Submit -> return submit(input)
             is Input.Act -> return act(input.target)
             Input.Send -> send()
             is Input.PinIt -> acceptPin(input.pin)

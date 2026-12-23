@@ -49,6 +49,7 @@ public class BindingFile private constructor(
                         "hints",
                         "until",
                         "tool",
+                        "missLimit",
                         "option",
                         "thread",
                         "draft",
@@ -144,6 +145,10 @@ public class BindingFile private constructor(
                     number(raw) || raw == JsonPrimitive("none")
                 }
 
+                "missLimit" -> {
+                    positiveInteger(raw)
+                }
+
                 "index" -> {
                     number(raw) && (raw as JsonPrimitive).intOrNull != null
                 }
@@ -152,6 +157,10 @@ public class BindingFile private constructor(
                     text(raw)
                 }
             }
+
+        private const val ZERO = 0
+
+        private fun positiveInteger(raw: JsonElement) = number(raw) && ((raw as JsonPrimitive).intOrNull ?: ZERO) > ZERO
 
         private fun text(value: JsonElement) = value is JsonPrimitive && value.isString && value.content.isNotBlank()
 

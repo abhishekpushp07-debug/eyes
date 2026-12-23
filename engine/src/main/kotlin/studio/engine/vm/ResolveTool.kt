@@ -1,0 +1,83 @@
+package studio.engine.vm
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.kernel.Fold
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+
+internal fun Execution.submit(input: Input.Submit): String? {
+    val index = input.interaction
+    val def = open(index) ?: return "Interaction is not open"
+    if (def.present != Presentation.TOOL && def.present != Presentation.ACTION) return "No target is requested"
+    val target = input.target
+    if (target is Target.Pick) {
+        val option = def.numberedOption(target.index) ?: return "Target index is out of range"
+        return pick(Input.Choose(index, option))
+    }
+    val selected = world.selection(target, input.seq)
+    val option = selected?.let { def.matchingOption(it) }
+    if (option != null) return pick(Input.Choose(index, option))
+    val pending = world.pending
+    val previous = pending.attempt(index)
+    val next = previous.copy(tries = previous.tries.inc(), misses = previous.misses.inc())
+    world = world.copy(pending = pending.update(index, next))
+    emits.add(Emit.ToolMiss(index, pack.offerOptions(index, next.misses)))
+    recordInput(input, toolMiss = true)
+    return null
+}
+
+/** Preserve the original flattened numeric references in older journals. */
+private fun InteractionDef.numberedOption(index: Int): Int? {
+    var relative = index
+    for ((option, entry) in options.withIndex()) {
+        if (relative in entry.targets.indices) return option
+        relative -= entry.targets.size
+    }
+    return null
+}
+
+internal fun EpisodePack.choiceDirection(index: Int): JsonObject? {
+    if (direction.isEmpty()) return null
+    val pc = ops.indexOfFirst { it is Op.Ask && it.interaction == index }
+    return direction["choice.$pc"]
+}
+
+internal fun EpisodePack.offerOptions(
+    index: Int,
+    misses: Int,
+): Boolean {
+    val cap = (choiceDirection(index)?.get("missLimit") as? JsonPrimitive)?.intOrNull ?: return false
+    return misses >= cap
+}
+
+internal fun InteractionDef.matchingOption(target: Target): Int? =
+    options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
+
+internal fun World.selection(
+    target: Target,
+    seq: Int? = null,
+): Target? {
+    if (target !is Target.Message) return target.takeIf { seq == null }
+    val items = threads[target.thread]?.items ?: return null
+    val key = Fold.normalize(target.fragment)
+    val message =
+        items.firstOrNull {
+            it is Item.Bubble &&
+                if (seq != null) it.seq == seq else key.isNotEmpty() && key in Fold.normalize(it.searchableText())
+        } as? Item.Bubble ?: return null
+    return Target.Message(target.thread, message.searchableText())
+}
+
+private fun Target.matches(submitted: Target): Boolean =
+    if (this is Target.Message && submitted is Target.Message) {
+        thread == submitted.thread && Fold.normalize(fragment) in Fold.normalize(submitted.fragment)
+    } else {
+        this == submitted
+    }

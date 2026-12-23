@@ -15,10 +15,16 @@ import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonTransformingSerializer
+import kotlinx.serialization.json.intOrNull
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.Target
 
-/** Compact references into the pack. No player-visible text is stored in a journal. */
+/** Prefer delivered message references so a journal need not duplicate story text. */
 @Serializable
 public sealed interface Input {
     @Serializable
@@ -39,13 +45,22 @@ public sealed interface Input {
         val pin: PinId,
     ) : Input
 
-    /** Targets are numbered in option order, then in target order within each option. */
+    /** A message can be selected by thread and sequence, without sending a copy of the text. */
     @Serializable
     @SerialName("submit")
     public data class Submit(
         val interaction: Int,
-        val target: Int,
-    ) : Input
+        @Serializable(with = JournalTarget::class)
+        val target: Target,
+        val seq: Int? = null,
+    ) : Input {
+        public constructor(interaction: Int, target: Int) : this(interaction, Target.Pick(target))
+        public constructor(
+            interaction: Int,
+            thread: ThreadId,
+            seq: Int,
+        ) : this(interaction, Target.Message(thread, ""), seq)
+    }
 
     @Serializable
     @SerialName("fill")
@@ -81,8 +96,11 @@ public sealed interface Input {
     @Serializable
     @SerialName("act")
     public data class Act(
-        val target: Int,
-    ) : Input
+        @Serializable(with = JournalTarget::class)
+        val target: Target,
+    ) : Input {
+        public constructor(target: Int) : this(Target.Pick(target))
+    }
 
     @Serializable
     @SerialName("dismiss")
@@ -137,4 +155,12 @@ private object JournalThread : KSerializer<ThreadId> {
 
     override fun deserialize(decoder: Decoder) =
         ThreadId.of(decoder.decodeString()).getOrNull() ?: throw SerializationException("Invalid thread id")
+}
+
+/** Numeric targets from older journals retain their flattened, option-major numbering. */
+private object JournalTarget : JsonTransformingSerializer<Target>(Target.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement {
+        val number = (element as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull ?: return element
+        return Json.encodeToJsonElement(Target.serializer(), Target.Pick(number))
+    }
 }
