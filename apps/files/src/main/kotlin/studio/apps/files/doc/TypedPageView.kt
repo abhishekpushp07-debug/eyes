@@ -1,0 +1,113 @@
+package studio.apps.files.doc
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+internal val DocumentLineIndex = SemanticsPropertyKey<Int>("DocumentLineIndex")
+internal val DocumentLineText = SemanticsPropertyKey<String>("DocumentLineText")
+
+private const val TOP_LEFT = 0f
+private const val NORMAL = 1f
+private const val MAXIMUM = 3f
+private const val TEXT_SCALE = 0.032f
+private const val LEADING = 1.4f
+private const val FIRST = 0
+private const val FOOTER = 1
+
+@Composable
+internal fun typedPageView(
+    page: TypedPage,
+    paper: Color,
+    ink: Color,
+    modifier: Modifier = Modifier,
+    zoom: Float = NORMAL,
+) {
+    val visibleZoom = if (zoom.isFinite()) zoom.coerceIn(NORMAL, MAXIMUM) else NORMAL
+    val layer =
+        modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT).graphicsLayer {
+            transformOrigin = TransformOrigin(TOP_LEFT, TOP_LEFT)
+            scaleX = visibleZoom
+            scaleY = visibleZoom
+            clip = true
+        }
+    BoxWithConstraints(layer.background(paper)) {
+        val margins = page.template.margins
+        val font = if (page.template.face == DocumentFace.SERIF) FontFamily.Serif else FontFamily.Monospace
+        val typeSize = maxWidth * TEXT_SCALE
+        val size = with(LocalDensity.current) { typeSize.toSp() }
+        val style = TextStyle(color = ink, fontFamily = font, fontSize = size, lineHeight = size * LEADING)
+        val inset =
+            Modifier.padding(
+                start = maxWidth * margins.left,
+                end = maxWidth * margins.right,
+                top = maxHeight * margins.top,
+                bottom = maxHeight * margins.bottom,
+            )
+        Column(inset) { pageBody(page, style, typeSize) }
+        if (page.template.footerLine) {
+            Spacer(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .then(inset)
+                    .fillMaxWidth()
+                    .height(FOOTER.dp)
+                    .background(ink),
+            )
+        }
+    }
+}
+
+@Composable
+private fun selectableLine(
+    line: DocumentLine,
+    style: TextStyle,
+) {
+    SelectionContainer {
+        BasicText(
+            line.prefix + line.text,
+            Modifier.fillMaxWidth().semantics {
+                this[DocumentLineIndex] = line.index
+                this[DocumentLineText] = line.text
+            },
+            style,
+        )
+    }
+}
+
+@Composable
+private fun pageBody(
+    page: TypedPage,
+    style: TextStyle,
+    typeSize: Dp,
+) {
+    page.template.header?.let { title ->
+        BasicText(title, style = style.copy(fontWeight = FontWeight.Bold))
+        Spacer(Modifier.height(typeSize))
+    }
+    for (line in page.lines) {
+        if (line.index != FIRST && line.prefix.isNotEmpty()) Spacer(Modifier.height(typeSize))
+        selectableLine(line, style)
+    }
+}

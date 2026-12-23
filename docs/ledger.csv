@@ -312,3 +312,4 @@ P19.10,blocked,:/^P19.10:,2026-12-23,jvm_tests=7; failures=0; skipped=0; peaks=6
 P19.11,blocked,:/^P19.11:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Quote removal, silent access and initial expansion tested. Search routing and goldens pending."
 P19.12,blocked,:/^P19.12:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Forward visibility, range targeting and translated message counts verified. Integrated source navigation and goldens pending."
 P19.13,blocked,:/^P19.13:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Document event and body reservations agree. Card, translated page count, middle truncation and fallback dialog compiled. Integrated row and goldens pending."
+P19.14,blocked,:/^P19.14:,2026-12-23,jvm_tests=3; failures=0; skipped=0; lines=6; templates=2; zooms=2; pairs=24,"P06.07 accepts document binding fields. Native indexed text passed both templates and zooms. Runtime aliases, paper tokens and approved shots pending."
