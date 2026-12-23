@@ -128,3 +128,4 @@ P15.01,blocked,:/^P15.01:,2026-12-23,jvm_tests=4; failures=0; skipped=0; notices
 P15.02,blocked,:/^P15.02:,2026-12-23,jvm_tests=4; failures=0; skipped=0,Stable touches and 32 isolated lock captures. Title-backed goldens pending.
 P15.03,blocked,:/^P15.03:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Cold-open fade, input gating, cue and pulse tested independently of title playback."
 P15.04,blocked,:/^P15.04:,2026-12-23,jvm_tests=4; failures=0; skipped=0; minimum_ms=1200,"Timeout, gestures and Compose isolation verified locally. Production captures pending."
+P15.05,blocked,:/^P15.05:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Waiting pill, dot, one-shot nudges and scroll suppression. Director connection pending."
