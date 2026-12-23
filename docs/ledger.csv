@@ -17,3 +17,4 @@ P01.15,done,:/^P01.15:,2026-12-23,gate exit=0; gate ms=110590; tasks=721; files 
 P01.16,blocked,:/^P01.16:,2026-12-23,workflows=2; actionlint exit=0; diagnostics=0; test JVMs=17/21; test cases per JVM=3; hosted runs=0,First green link pending until push. The upstream is public. See docs/blockers/P01.16.md.
 P01.17,done,:/^P01.17:,2026-12-23,instruction files=3; root lines=34; protocol differences=0; contradictory rules=0; forced rereads=0,Compared the root to Part 9 byte for byte and reviewed the three files line by line.
 P01.18,done,:/^P01.18:,2026-12-23,ledger rows checked=17; checker exit=0; premature row exit=1; missing IdsTest results=1,Checked the negative case by ID against the supplied index without opening another phase. Removed the row.
+P01.19,done,:/^P01.19:,2026-12-23,new documents=4; indexed decisions=4; required index links=3; missing links=0,The index also includes ADR-0004 for the extra host and test libraries.

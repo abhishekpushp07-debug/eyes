@@ -1,0 +1,9 @@
+# Architecture decisions
+
+Use the [template](ADR-0000-template.md). Keep each decision to one page.
+Before breaking a law, record the proposal here and stop for the owner's approval.
+
+- [ADR-0001](ADR-0001-stack.md) pins the tools, SDKs and library versions.
+- [ADR-0002](ADR-0002-module-graph.md) limits dependencies between modules.
+- [ADR-0003](ADR-0003-titles-are-data.md) keeps each story in a data pack.
+- [ADR-0004](ADR-0004-host-and-tests.md) supplies the Compose host and test harness.
