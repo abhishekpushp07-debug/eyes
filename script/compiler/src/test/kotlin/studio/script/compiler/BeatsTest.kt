@@ -1,0 +1,70 @@
+package studio.script.compiler
+
+import studio.script.compiler.ast.Item
+import studio.script.compiler.resolve.Context
+import studio.script.compiler.sem.Beats
+import studio.script.compiler.sem.EventGrammar
+import studio.script.compiler.sem.EventKinds
+import studio.script.compiler.sem.Segment
+import studio.testkit.Fixtures
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+internal class BeatsTest {
+    @Test
+    fun allSegmentsMatchTheReference() {
+        val fixture = AstFixture.load()
+        val source = fixture.source
+        val grammar = EventGrammar(source.manifest)
+        val beats = Beats(source.manifest, source.cast, grammar, fixture.episodes)
+        val rows = mutableListOf<String>()
+        for (episode in fixture.episodes) {
+            var context: Context = Context.InScene
+            for (item in episode.items) {
+                if (item is Item.ThreadSwitch) {
+                    context = Context.InThread(assertNotNull(source.cast.thread(item.name)).id)
+                }
+                if (item is Item.Event && grammar.classify(item.text).kind == EventKinds.LEDGER_OPEN) {
+                    context = Context.InScene
+                }
+                if (item is Item.Choice) {
+                    val prefix = episode.number.toString() + "\t" + item.ref.line + "\t"
+                    val segments = item.options.flatMap { beats.split(it.outcome, context) }
+                    rows.addAll(segments.map { prefix + it.kind + "\t" + spelling(it) })
+                }
+            }
+        }
+        val expected =
+            Fixtures
+                .read("titles/_fixtures/golden/tareekh/beats.tsv")
+                .trimEnd()
+                .lines()
+                .drop(HEADER)
+        assertEquals(TOTAL, rows.size)
+        assertTrue(rows == expected, "Mismatch at segment " + rows.indices.firstOrNull { rows[it] != expected[it] })
+    }
+
+    @Test
+    fun directSpeechCanHaveANarrativeTail() {
+        val source = AstFixture.load().source
+        val context = Context.InThread(assertNotNull(source.cast.thread("Ratan Bhatia")).id)
+        val input = authorExcerpt("e1:134:95:172")
+        val parts = Beats(source.manifest, source.cast).split(input, context)
+        assertEquals(listOf("say", "narration"), parts.map { it.kind })
+    }
+
+    private fun spelling(s: Segment): String =
+        when (s.kind) {
+            "say", "say.me" -> s.alias + ": \"" + s.text + "\""
+            "say.cont" -> "\"" + s.text + "\""
+            "say.led" -> s.lead + ": \"" + s.text + "\""
+            else -> s.text
+        }
+
+    private companion object {
+        const val HEADER = 1
+        const val TOTAL = 407
+    }
+}
