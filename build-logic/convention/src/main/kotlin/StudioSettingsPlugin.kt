@@ -9,6 +9,7 @@ class StudioSettingsPlugin : Plugin<Settings> {
             pluginManager.apply(StudioGenericityPlugin::class.java)
             pluginManager.apply(StudioCoveragePlugin::class.java)
             pluginManager.apply(StudioGatePlugin::class.java)
+            pluginManager.apply(StudioLedgerPlugin::class.java)
         }
     }
 }
