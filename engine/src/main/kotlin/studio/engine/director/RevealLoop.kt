@@ -175,6 +175,7 @@ internal class Playback(
             current = current.copy(mode = DirectorMode.REVEALING)
             waitMs = pacing.gapBefore(item, previous, current.pace)
         }
+        enqueueDraft(ctx, item)
         queue.add {
             waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
             current = current.copy(typing = dots.active)
