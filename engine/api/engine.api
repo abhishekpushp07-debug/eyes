@@ -576,6 +576,41 @@ public final class studio/engine/vm/Journal {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class studio/engine/vm/ReplayResult {
+	public abstract fun getStep ()Lstudio/engine/vm/Step;
+}
+
+public final class studio/engine/vm/ReplayResult$Finished : studio/engine/vm/ReplayResult {
+	public fun <init> (Lstudio/engine/vm/Step;)V
+	public final fun component1 ()Lstudio/engine/vm/Step;
+	public final fun copy (Lstudio/engine/vm/Step;)Lstudio/engine/vm/ReplayResult$Finished;
+	public static synthetic fun copy$default (Lstudio/engine/vm/ReplayResult$Finished;Lstudio/engine/vm/Step;ILjava/lang/Object;)Lstudio/engine/vm/ReplayResult$Finished;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getStep ()Lstudio/engine/vm/Step;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/ReplayResult$Rejected : studio/engine/vm/ReplayResult {
+	public fun <init> (ILstudio/engine/vm/Step;Ljava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lstudio/engine/vm/Step;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (ILstudio/engine/vm/Step;Ljava/util/List;)Lstudio/engine/vm/ReplayResult$Rejected;
+	public static synthetic fun copy$default (Lstudio/engine/vm/ReplayResult$Rejected;ILstudio/engine/vm/Step;Ljava/util/List;ILjava/lang/Object;)Lstudio/engine/vm/ReplayResult$Rejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex ()I
+	public final fun getProblems ()Ljava/util/List;
+	public fun getStep ()Lstudio/engine/vm/Step;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Replayer {
+	public static final field INSTANCE Lstudio/engine/vm/Replayer;
+	public final fun replay (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;Lstudio/engine/vm/Journal;)Lstudio/engine/vm/ReplayResult;
+}
+
 public final class studio/engine/vm/Step {
 	public fun <init> (Lstudio/engine/world/World;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/vm/Block;Lkotlinx/collections/immutable/PersistentList;)V
 	public synthetic fun <init> (Lstudio/engine/world/World;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/vm/Block;Lkotlinx/collections/immutable/PersistentList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
