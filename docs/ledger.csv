@@ -259,3 +259,4 @@ P11.07,done,:/^P11.07:,2026-12-23,"ExhaustiveTest=2/2, mini explored states=1697
 P11.08,done,:/^P11.08:,2026-12-23,"PathLengthTest=5/5, mini manual words=267, reference ranges=6","Count only delivered items, chosen labels and their outcomes. The reference distribution stays in the local report."
 P11.09,done,:/^P11.09:,2026-12-23,"EndingRulesTest=4/4, reference seasons=4000, episode 5 rule violations=0",The three ending flags are in a private rules supplement. Restore the local patch before running the checks.
 P11.10,done,:/^P11.10:,2026-12-23,"TranscriptGoldenTest=3/3, reference transcripts=18/18, mini=6/6, removed outcomes=1",Compare per-line summaries for three policies. Keep every route baseline in the private handoff.
+P11.11,done,:/^P11.11:,2026-12-23,"CarryMatrixTest=3/3, distinct mini carries=8, reference rows=6",The mini count matches the independent fixture tally. Report compact carry summaries per episode.
