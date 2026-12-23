@@ -19,6 +19,7 @@ internal fun TitlePack.attention(
     focus: Ctx?,
 ): Attention {
     val scene = (item as? Item.SceneHeader)?.let { SceneStarts(it.place) }
-    val elsewhere = context != OpContext.InScene && focus != context
+    val batch = item is Item.Pill && item.event.kind == "banners"
+    val elsewhere = !batch && context != OpContext.InScene && focus != context
     return Attention(elsewhere && manifest.attention == AttentionMode.FOLLOW, elsewhere, scene)
 }

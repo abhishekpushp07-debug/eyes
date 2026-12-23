@@ -121,6 +121,8 @@ internal class Playback(
     val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
     val dots = TypingTrack(title.cast, pacing)
     var target: Ctx? = null
+    var watching: Emit.ItemAdded? = null
+    var nudgeIn: Long? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
     private var previous: Item? = null
     private var timer: Job? = null
@@ -206,6 +208,8 @@ internal class Playback(
             receipts.reveal(ctx, item, current.pace)
             current = current.copy(revealed = item.seq, typing = dots.active, receipts = receipts.states)
             previous = item
+            watching = null
+            target = null
             publishItem(event)
             skipping = false
         }
@@ -224,7 +228,11 @@ internal class Playback(
 
     private fun elapse(duration: Long) {
         timer = null
-        waitMs = (waitMs - duration).coerceAtLeast(ZERO_MS)
+        if (current.mode == DirectorMode.WAITING_FOCUS) {
+            elapseNudge(duration)
+        } else {
+            waitMs = (waitMs - duration).coerceAtLeast(ZERO_MS)
+        }
         receipts.elapse(duration)
         current = current.copy(receipts = receipts.states, silence = current.silence?.copy(remainingMs = waitMs))
     }
@@ -244,7 +252,7 @@ internal class Playback(
         if (timer != null || current.mode == DirectorMode.PAUSED) return
         drain()
         skipping = false
-        val delay = waitMs.takeIf { it > ZERO_MS } ?: Long.MAX_VALUE
+        val delay = nextWait()
         val duration = minOf(delay, receipts.nextDelayMs ?: Long.MAX_VALUE)
         if (duration == Long.MAX_VALUE) return
         started = clock.monotonicMs()

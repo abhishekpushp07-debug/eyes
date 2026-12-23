@@ -4,6 +4,8 @@ import studio.engine.vm.Emit
 
 internal fun Playback.publishItem(event: Emit.ItemAdded) {
     val context = event.context
+    val batch = title.banners(context, event.item)
+    if (batch.isNotEmpty()) current = current.copy(notices = current.notices.addingAll(batch))
     val stage = event.pc?.let { pack.direction["stage.$it"] }
     val signals = title.signals(context, event.item, current.focus, stage, lastContext != context)
     lastContext = context
