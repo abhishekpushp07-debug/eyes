@@ -104,3 +104,4 @@ P14.02,blocked,:/^P14.02:,2026-12-23,jvm_tests=3; failures=0; skipped=0; cancel_
 P14.03,blocked,:/^P14.03:,2026-12-23,jvm_tests=1; failures=0; skipped=0; stable_host=1,Stable host verified with a composed fixture. Concrete selectors and services pending.
 P14.04,blocked,:/^P14.04:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Registry fallback, pinned request and once-only submission. Session intent mapping pending."
 P14.05,blocked,:/^P14.05:,2026-12-23,jvm_tests=2; failures=0; skipped=0; same_minute=30; status_reads=1,"Minute invalidation, story date rollover and battery bounds. Themed images pending."
+P14.06,blocked,:/^P14.06:,2026-12-23,jvm_tests=1; failures=0; skipped=0; badge_updates=1; icon_redraws=0,"Filter missing plugins, isolate badge invalidation and preserve app order."
