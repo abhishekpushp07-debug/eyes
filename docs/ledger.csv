@@ -196,3 +196,4 @@ P16.19,blocked,:/^P16.19:,2026-12-23,jvm_tests=1; failures=0; skipped=0; synthet
 P16.20,blocked,:/^P16.20:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Composed reorder, routing, read projection and anchor restoration. Scripted journal test pending."
 P16.21,blocked,:/^P16.21:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Host resolution, sparse reveal guard and list-first stack. Plugin navigation pending."
 P16.22,blocked,:/^P16.22:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Fixed-size avatar fallback, per-title LRU and exact pixel requests. Host image integration pending."
+P16.23,blocked,:/^P16.23:,2026-12-23,jvm_tests=3; failures=0; skipped=0; chat_keys=50; invalid_UI_literals_rejected=5,Title overrides and default chat vocabulary with a composable literal lint rule. Live membership integration pending.

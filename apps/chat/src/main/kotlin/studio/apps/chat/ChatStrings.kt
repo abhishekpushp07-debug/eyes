@@ -1,0 +1,84 @@
+package studio.apps.chat
+
+import studio.apps.chat.list.RowOption
+import studio.apps.chat.list.ThreadKinds
+import studio.apps.chat.list.ThreadRowData
+import studio.apps.chat.thread.HeaderWords
+import studio.apps.chat.thread.MembershipKind
+import studio.apps.chat.thread.MembershipWords
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
+
+private const val SINGLE = 1
+private const val NONE = 0
+
+/** Title overrides are resolved once by the host. User-facing argument order belongs to the lexicon. */
+internal class ChatStrings(
+    private val lexicon: Lexicon,
+) {
+    val typing: String get() = lexicon.text(LexKeys.CHAT_TYPING)
+    val searchHint: String get() = lexicon.text(LexKeys.CHAT_SEARCH_LATER)
+    val membership = MembershipWords(lexicon, ::membershipKey)
+    val header =
+        HeaderWords(
+            online = lexicon.text(LexKeys.CHAT_ONLINE),
+            seen = { lexicon.text(LexKeys.CHAT_LAST_SEEN, "when" to it) },
+            members = ::joinNames,
+            heading = { title, subtitle ->
+                if (subtitle.isBlank()) {
+                    title
+                } else {
+                    lexicon.text(
+                        LexKeys.CHAT_HEADING,
+                        "title" to title,
+                        "subtitle" to subtitle,
+                    )
+                }
+            },
+        )
+    val kinds =
+        ThreadKinds(
+            groupPreview = { sender, preview ->
+                lexicon.text(LexKeys.CHAT_GROUP_PREVIEW, "sender" to sender, "preview" to preview)
+            },
+            archiveTitle = { lexicon.text(LexKeys.CHAT_OLD, "title" to it) },
+        )
+
+    fun row(
+        row: ThreadRowData,
+        preview: String,
+    ): String {
+        val key = if (row.unread > NONE) LexKeys.CHAT_DESCRIPTION else LexKeys.CHAT_DESCRIPTION_READ
+        return lexicon.text(key, "title" to row.label.title, "preview" to preview, "count" to row.unread.toString())
+    }
+
+    fun divider(count: Int): String {
+        val key = if (count == SINGLE) LexKeys.CHAT_NEW_MESSAGE else LexKeys.CHAT_NEW_MESSAGES
+        return lexicon.text(key, "count" to count.toString())
+    }
+
+    fun option(option: RowOption): String =
+        when (option) {
+            RowOption.INFO -> lexicon.text(LexKeys.CHAT_INFO)
+            RowOption.SEARCH -> lexicon.text(LexKeys.CHAT_SEARCH_THREAD)
+        }
+
+    private fun membershipKey(kind: MembershipKind): String =
+        when (kind) {
+            MembershipKind.CREATED -> LexKeys.CHAT_MEMBER_CREATED
+            MembershipKind.ADDED -> LexKeys.CHAT_MEMBER_ADDED
+            MembershipKind.ADDED_YOU -> LexKeys.CHAT_MEMBER_ADDED_YOU
+            MembershipKind.REMOVED -> LexKeys.CHAT_MEMBER_REMOVED
+            MembershipKind.LEFT -> LexKeys.CHAT_MEMBER_LEFT
+            MembershipKind.JOINED -> LexKeys.CHAT_MEMBER_JOINED
+        }
+
+    private fun joinNames(names: List<String>): String =
+        names
+            .reduceOrNull {
+                left,
+                right,
+                ->
+                lexicon.text(LexKeys.CHAT_JOIN, "left" to left, "right" to right)
+            }.orEmpty()
+}

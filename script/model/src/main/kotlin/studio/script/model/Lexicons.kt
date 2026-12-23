@@ -19,6 +19,52 @@ public object LexKeys {
     public const val CHAT_LAST_SEEN: String = "chat.lastSeen"
     public const val CHAT_ONLINE: String = "chat.online"
     public const val CHAT_DELETED: String = "chat.deleted"
+    public const val CHAT_MEMBER_CREATED: String = "chat.member.created"
+    public const val CHAT_MEMBER_ADDED: String = "chat.member.added"
+    public const val CHAT_MEMBER_ADDED_YOU: String = "chat.member.addedYou"
+    public const val CHAT_MEMBER_REMOVED: String = "chat.member.removed"
+    public const val CHAT_MEMBER_LEFT: String = "chat.member.left"
+    public const val CHAT_MEMBER_JOINED: String = "chat.member.joined"
+    public const val CHAT_FORWARDED: String = "chat.forwarded"
+    public const val CHAT_PHOTO: String = "chat.media.photo"
+    public const val CHAT_VIDEO: String = "chat.media.video"
+    public const val CHAT_VOICE: String = "chat.media.voice"
+    public const val CHAT_AUDIO: String = "chat.media.audio"
+    public const val CHAT_DOCUMENT: String = "chat.media.document"
+    public const val CHAT_STICKER: String = "chat.media.sticker"
+    public const val CHAT_LOCATION: String = "chat.media.location"
+    public const val CHAT_CONTACT: String = "chat.media.contact"
+    public const val CHAT_NEW_MESSAGES: String = "chat.newMessages"
+    public const val CHAT_NEW_MESSAGE: String = "chat.newMessage"
+    public const val CHAT_OLD: String = "chat.old"
+    public const val CHAT_GROUP_PREVIEW: String = "chat.groupPreview"
+    public const val CHAT_GROUP_CREATED: String = "chat.info.created"
+    public const val CHAT_INFO: String = "chat.info.title"
+    public const val CHAT_PINNED: String = "chat.info.pinned"
+    public const val CHAT_PIN_ENTRY: String = "chat.info.entry"
+    public const val CHAT_MEMBERS: String = "chat.info.members"
+    public const val CHAT_ADMIN: String = "chat.info.admin"
+    public const val CHAT_YOU: String = "chat.info.you"
+    public const val CHAT_PAST: String = "chat.info.past"
+    public const val CHAT_ADDED_AT: String = "chat.info.addedAt"
+    public const val CHAT_REMOVED_AT: String = "chat.info.removedAt"
+    public const val CHAT_COMMON: String = "chat.info.common"
+    public const val CHAT_UNKNOWN: String = "chat.info.unknown"
+    public const val CHAT_SHARED: String = "chat.info.media"
+    public const val CHAT_ABOUT: String = "chat.info.about"
+    public const val CHAT_SEARCH: String = "chat.search.all"
+    public const val CHAT_SEARCH_THREAD: String = "chat.search.thread"
+    public const val CHAT_SEARCH_LATER: String = "chat.search.later"
+    public const val CHAT_CALL_DISABLED: String = "chat.a11y.call"
+    public const val CHAT_VIDEO_DISABLED: String = "chat.a11y.video"
+    public const val CHAT_BACK: String = "chat.a11y.back"
+    public const val CHAT_DESCRIPTION: String = "chat.a11y.description"
+    public const val CHAT_DESCRIPTION_READ: String = "chat.a11y.read"
+    public const val CHAT_HEADING: String = "chat.a11y.heading"
+    public const val CHAT_JOIN: String = "chat.names.join"
+    public const val CHAT_TITLE: String = "chat.title"
+    public const val CHAT_EARLIER: String = "chat.earlier"
+    public const val CHAT_MESSAGES: String = "chat.messages"
     public const val EVIDENCE_TITLE: String = "evidence.title"
     public const val PROOF_BRUSHOFF_DEFAULT: String = "proof.brushoff.default"
     public const val PROOF_EXHAUSTED_DEFAULT: String = "proof.exhausted.default"
@@ -54,6 +100,52 @@ public object Lexicons {
             LexKeys.CHAT_LAST_SEEN to "last seen {when}",
             LexKeys.CHAT_ONLINE to "online",
             LexKeys.CHAT_DELETED to "This message was deleted",
+            LexKeys.CHAT_MEMBER_CREATED to "{actor} created the group",
+            LexKeys.CHAT_MEMBER_ADDED to "{actor} added {target}",
+            LexKeys.CHAT_MEMBER_ADDED_YOU to "{actor} added you",
+            LexKeys.CHAT_MEMBER_REMOVED to "{actor} removed {target}",
+            LexKeys.CHAT_MEMBER_LEFT to "{actor} left",
+            LexKeys.CHAT_MEMBER_JOINED to "{actor} joined using the invite link",
+            LexKeys.CHAT_FORWARDED to "Forwarded",
+            LexKeys.CHAT_PHOTO to "Photo",
+            LexKeys.CHAT_VIDEO to "Video",
+            LexKeys.CHAT_VOICE to "Voice message",
+            LexKeys.CHAT_AUDIO to "Audio",
+            LexKeys.CHAT_DOCUMENT to "Document",
+            LexKeys.CHAT_STICKER to "Sticker",
+            LexKeys.CHAT_LOCATION to "Location",
+            LexKeys.CHAT_CONTACT to "Contact",
+            LexKeys.CHAT_NEW_MESSAGES to "{count} new messages",
+            LexKeys.CHAT_NEW_MESSAGE to "1 new message",
+            LexKeys.CHAT_OLD to "{title} · old chat",
+            LexKeys.CHAT_GROUP_PREVIEW to "{sender}: {preview}",
+            LexKeys.CHAT_GROUP_CREATED to "Created by {actor} · {date}",
+            LexKeys.CHAT_INFO to "Conversation info",
+            LexKeys.CHAT_PINNED to "Pinned",
+            LexKeys.CHAT_PIN_ENTRY to "📌 {entry}",
+            LexKeys.CHAT_MEMBERS to "Members",
+            LexKeys.CHAT_ADMIN to "{name} · admin",
+            LexKeys.CHAT_YOU to "You",
+            LexKeys.CHAT_PAST to "Past members",
+            LexKeys.CHAT_ADDED_AT to "Added {when}",
+            LexKeys.CHAT_REMOVED_AT to "Removed {when}",
+            LexKeys.CHAT_COMMON to "Groups in common",
+            LexKeys.CHAT_UNKNOWN to "Not in your contacts",
+            LexKeys.CHAT_SHARED to "Shared media · {count}",
+            LexKeys.CHAT_ABOUT to "About",
+            LexKeys.CHAT_SEARCH to "Search conversations",
+            LexKeys.CHAT_SEARCH_THREAD to "Search in this chat",
+            LexKeys.CHAT_SEARCH_LATER to "Search is unavailable right now",
+            LexKeys.CHAT_CALL_DISABLED to "Voice call unavailable",
+            LexKeys.CHAT_VIDEO_DISABLED to "Video call unavailable",
+            LexKeys.CHAT_BACK to "Back",
+            LexKeys.CHAT_DESCRIPTION to "{title}, {preview}, {count} unread",
+            LexKeys.CHAT_DESCRIPTION_READ to "{title}, {preview}",
+            LexKeys.CHAT_HEADING to "{title}, {subtitle}",
+            LexKeys.CHAT_JOIN to "{left}, {right}",
+            LexKeys.CHAT_TITLE to "Chats",
+            LexKeys.CHAT_EARLIER to "{count} earlier messages",
+            LexKeys.CHAT_MESSAGES to "Messages",
             LexKeys.EVIDENCE_TITLE to "Evidence",
             LexKeys.PROOF_BRUSHOFF_DEFAULT to "I can’t help with that.",
             LexKeys.PROOF_EXHAUSTED_DEFAULT to "No more replies.",

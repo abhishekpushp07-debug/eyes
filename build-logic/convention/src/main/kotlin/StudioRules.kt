@@ -37,6 +37,7 @@ class StudioRules : RuleSetProvider {
                 InjectedDispatchers(config),
                 MutableStableApi(config),
                 TitleFileWalk(config),
+                ComposableString(config),
             ),
         )
 }
