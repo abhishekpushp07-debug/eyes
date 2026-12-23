@@ -9,6 +9,12 @@ public final class studio/engine/director/Ambient {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/director/ClockSleeper : studio/engine/director/Sleeper {
+	public fun <init> (Lstudio/kernel/WallClock;Lkotlin/jvm/functions/Function2;)V
+	public synthetic fun <init> (Lstudio/kernel/WallClock;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun sleep (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class studio/engine/director/Composing {
 	public fun <init> (Lstudio/script/model/ir/OpContext;Ljava/lang/String;I)V
 	public final fun component1 ()Lstudio/script/model/ir/OpContext;
@@ -271,6 +277,21 @@ public final class studio/engine/director/Receipt : java/lang/Enum {
 	public static fun values ()[Lstudio/engine/director/Receipt;
 }
 
+public final class studio/engine/director/RevealLoop : java/lang/AutoCloseable, studio/engine/director/Director {
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/EpisodePack;Lstudio/kernel/WallClock;Lstudio/engine/director/Sleeper;ZZLkotlin/jvm/functions/Function0;Lstudio/script/model/PacingProfile;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/EpisodePack;Lstudio/kernel/WallClock;Lstudio/engine/director/Sleeper;ZZLkotlin/jvm/functions/Function0;Lstudio/script/model/PacingProfile;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public fun focus (Lstudio/script/model/ir/OpContext;)V
+	public fun getState ()Lkotlinx/coroutines/flow/StateFlow;
+	public fun hurry ()V
+	public fun onStep (Lstudio/engine/vm/Step;)V
+	public fun pause ()V
+	public fun resume ()V
+	public fun setPace (Lstudio/engine/director/Pace;)V
+	public final fun unlock (Lstudio/engine/director/Notice;)V
+	public static synthetic fun unlock$default (Lstudio/engine/director/RevealLoop;Lstudio/engine/director/Notice;ILjava/lang/Object;)V
+}
+
 public final class studio/engine/director/RevealedWorld {
 	public fun <init> (Lstudio/engine/world/World;ILstudio/script/model/ir/EpisodePack;)V
 	public synthetic fun <init> (Lstudio/engine/world/World;ILstudio/script/model/ir/EpisodePack;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -304,6 +325,10 @@ public final class studio/engine/director/Silence {
 	public final fun getRemainingMs ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class studio/engine/director/Sleeper {
+	public abstract fun sleep (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class studio/engine/director/Tension {
