@@ -569,6 +569,11 @@ public final class studio/engine/vm/Input$Timeout$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/engine/vm/Invariants {
+	public static final field INSTANCE Lstudio/engine/vm/Invariants;
+	public final fun check (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;)Ljava/util/List;
+}
+
 public final class studio/engine/vm/Journal {
 	public fun <init> ()V
 	public fun <init> (Lkotlinx/collections/immutable/PersistentList;)V
