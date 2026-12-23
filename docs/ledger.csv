@@ -109,3 +109,4 @@ P14.07,blocked,:/^P14.07:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Layer-on
 P14.08,blocked,:/^P14.08:,2026-12-23,source_files=1; jvm_tests=0; omissions=6,Six scope exclusions documented. Existing JSON decision preserved.
 P14.09,blocked,:/^P14.09:,2026-12-23,jvm_tests=2; failures=0; skipped=0; dp_per_edge=200,"Independent per-edge budgets, clipped rows, tap and swipe behavior."
 P14.10,blocked,:/^P14.10:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Revealed text and pins only. Backdrop slot and route preservation verified in isolation.
+P14.11,blocked,:/^P14.11:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Shared narration and action rendering with quoted text and reading order.
