@@ -111,3 +111,4 @@ P14.09,blocked,:/^P14.09:,2026-12-23,jvm_tests=2; failures=0; skipped=0; dp_per_
 P14.10,blocked,:/^P14.10:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Revealed text and pins only. Backdrop slot and route preservation verified in isolation.
 P14.11,blocked,:/^P14.11:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Shared narration and action rendering with quoted text and reading order.
 P14.12,blocked,:/^P14.12:,2026-12-23,jvm_tests=1; failures=0; skipped=0; deduplicated_focus_events=5,"Focus deduplication across coverage, pinning, entry threshold and background."
+P14.13,blocked,:/^P14.13:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Bitmap replacement, two-color fallback and lock dim tested in native graphics."

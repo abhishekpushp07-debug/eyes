@@ -1,0 +1,48 @@
+package studio.ui.phone
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.dp
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.ui.phone.shell.WallpaperLayer
+import studio.ui.phone.shell.WallpaperPalette
+import studio.ui.phone.shell.wallpaper
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+
+// Sample points are inside the view, away from rounded device corners.
+@Suppress("MagicNumber")
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class WallpaperShotsTest {
+    @Test
+    fun bitmapReplacesGradientAndLockDimsTheSharedImage() {
+        val palette = WallpaperPalette(Color.Red, Color.Blue, Color.Black.copy(alpha = .5f), 8.dp)
+        val asset = Bitmap.createBitmap(10, 20, Bitmap.Config.ARGB_8888)
+        asset.eraseColor(android.graphics.Color.WHITE)
+        val layer = mutableStateOf(WallpaperLayer.Home)
+        val source = mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+        withShell({ wallpaper(source.value, palette, layer.value) }) { view ->
+            val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            val target = Canvas(frame)
+            view.draw(target)
+            assertNotEquals(frame.getPixel(20, 20), frame.getPixel(20, frame.height - 20))
+            source.value = asset.asImageBitmap()
+            view.settleShell()
+            view.shellNodes()
+            view.draw(target)
+            assertEquals(android.graphics.Color.WHITE, frame.getPixel(20, frame.height - 20))
+            layer.value = WallpaperLayer.Locked
+            view.settleShell()
+            view.shellNodes()
+            view.draw(target)
+            assertNotEquals(android.graphics.Color.WHITE, frame.getPixel(20, frame.height - 20))
+        }
+    }
+}
