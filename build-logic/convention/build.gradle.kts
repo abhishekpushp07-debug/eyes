@@ -8,6 +8,7 @@ dependencies {
     implementation(libs.agp)
     implementation(libs.compose.compiler)
     implementation(libs.kover.gradle.plugin)
+    runtimeOnly(libs.binary.validator)
     testImplementation(libs.junit)
     compileOnly(variantOf(libs.detekt.cli) { classifier("all") }) { isTransitive = false }
 }

@@ -53,3 +53,16 @@ Gradle's wrapper, CI provisioning and SDK selection must move with their corresp
 The release dependency report also resolves Compose UI Graphics Android 1.13.1
 and its AndroidX Graphics Path 1.1.0 dependency. The latter supplies the native
 path iterator on older Android versions. See [ADR-0005](ADR-0005-path.md).
+
+## Public API checks
+
+Kotlin 2.5.0 marks its built-in ABI validation DSL with `ExperimentalAbiValidation`.
+Use the catalog's binary compatibility validator 0.18.2 for `:kernel`,
+`:script:model` and `:engine`. It runs in the build and adds no runtime
+dependency to those modules.
+
+The gate runs `apiCheck` against each committed `api/<module>.api`. For an
+intentional change, run the affected module's `apiDump`, review the diff
+and commit it with the source. Explain what changed and why in the commit
+message. Revisit the built-in validator once its DSL is stable and compare
+the generated signatures before migrating.

@@ -8,6 +8,7 @@ class StudioSettingsPlugin : Plugin<Settings> {
             pluginManager.apply(StudioPurityPlugin::class.java)
             pluginManager.apply(StudioGenericityPlugin::class.java)
             pluginManager.apply(StudioCoveragePlugin::class.java)
+            pluginManager.apply(StudioApiPlugin::class.java)
             pluginManager.apply(StudioGatePlugin::class.java)
             pluginManager.apply(StudioLedgerPlugin::class.java)
             pluginManager.apply(StudioSecretsPlugin::class.java)

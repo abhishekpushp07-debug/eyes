@@ -66,7 +66,7 @@ class StudioGatePlugin
                     if (this is Test || name.startsWith("compile")) mustRunAfter(guard)
                 }
             }
-            for (name in listOf("test", "verifyShots", "koverVerify")) {
+            for (name in listOf("apiCheck", "test", "verifyShots", "koverVerify")) {
                 stages[name] = modules.filter { name in it.tasks.names }.map { it.tasks.named(name) }
             }
             val screenshots = stages.getValue("verifyShots")

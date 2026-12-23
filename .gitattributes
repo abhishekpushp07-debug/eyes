@@ -6,3 +6,4 @@
 *.glb filter=lfs diff=lfs merge=lfs -text
 *.ktx2 filter=lfs diff=lfs merge=lfs -text
 *.keystore filter=lfs diff=lfs merge=lfs -text
+*.api whitespace=-blank-at-eof
