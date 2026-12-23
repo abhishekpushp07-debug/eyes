@@ -635,6 +635,16 @@ public final class studio/engine/session/Intent$Unlock : studio/engine/session/I
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/session/PackCache {
+	public static final field PERCENT I
+	public static final field PREFETCH I
+	public static final field ZERO I
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/kernel/AppDispatchers;Lkotlin/jvm/functions/Function2;)V
+	public final fun open-gpjz5gY (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun progress-0i2ySdA (Ljava/lang/String;IILjava/lang/String;)V
+	public final fun trim ()V
+}
+
 public abstract interface class studio/engine/session/PackSource {
 	public abstract fun episode (Lstudio/engine/world/EpisodeKey;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun openAsset-As7cB4s (Ljava/lang/String;Ljava/lang/String;)Lstudio/kernel/Outcome;

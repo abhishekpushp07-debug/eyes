@@ -165,3 +165,4 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.Timeline` | Describes a revealed item prefix with the active typing and composer. |
 | `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
 | `studio.engine.session.PackSourceKt` | Loads catalog metadata through the pack source without decoding an episode. |
+| `studio.engine.session.PackCache` | Shares in-flight pack reads, prefetches one next episode and trims inactive entries. |
