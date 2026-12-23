@@ -29,7 +29,11 @@ internal class AttentionTest {
         VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock) }, { it.state }).use { time ->
             val loop = time.director
             loop.onStep(step)
-            loop.focus(first.context)
+            time.advance(ZERO)
+            loop.unlock(
+                loop.state.value.notices
+                    .first(),
+            )
             time.advanceUntilIdle()
             val waiting = loop.state.value
             assertEquals(DirectorMode.WAITING_FOCUS, waiting.mode)
@@ -57,5 +61,6 @@ internal class AttentionTest {
 
     private companion object {
         const val FIRST = 1
+        const val ZERO = 0L
     }
 }

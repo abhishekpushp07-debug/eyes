@@ -50,12 +50,14 @@ public class RevealLoop(
     }
 
     override fun focus(ctx: Ctx?) {
-        mailbox.trySend { changeFocus(ctx) }
+        mailbox.trySend { if (!current.locked) changeFocus(ctx) }
     }
 
     public fun unlock(notice: Notice? = null) {
         mailbox.trySend {
-            current = current.copy(locked = false)
+            if (current.ending != null) return@trySend
+            midLock = false
+            current = current.copy(locked = false, lockText = null)
             changeFocus(notice?.context)
         }
     }
@@ -107,6 +109,7 @@ internal class Playback(
     val pacing = PacingMath(profile, title.cast)
     private val holds = Holds(pacing)
     var fixed = false
+    var midLock = false
     val composer = ComposerTrack()
     val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
     val dots = TypingTrack(title.cast, pacing)
@@ -126,6 +129,10 @@ internal class Playback(
                 is Emit.ItemAdded -> {
                     context = event.context
                     enqueueItem(event)
+                }
+
+                is Emit.Locked -> {
+                    enqueueLock(event)
                 }
 
                 is Emit.Held -> {
@@ -212,7 +219,7 @@ internal class Playback(
 
     private fun drain() {
         while (queue.isNotEmpty() && waitMs == ZERO_MS) {
-            if (current.mode == DirectorMode.WAITING_FOCUS) break
+            if (midLock || current.mode == DirectorMode.ENDED || current.mode == DirectorMode.WAITING_FOCUS) break
             queue.removeFirst().invoke(this)
         }
     }
