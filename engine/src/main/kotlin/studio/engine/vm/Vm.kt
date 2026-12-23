@@ -96,7 +96,7 @@ private fun Execution.executeNext() {
         return
     }
     if (world.cursor.frame == null) {
-        if (op is Op.Say && op.from == world.player) {
+        if (waitsForSend(op)) {
             block = Block.NeedsSend
             return
         }
