@@ -198,3 +198,4 @@ P16.21,blocked,:/^P16.21:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Host re
 P16.22,blocked,:/^P16.22:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Fixed-size avatar fallback, per-title LRU and exact pixel requests. Host image integration pending."
 P16.23,blocked,:/^P16.23:,2026-12-23,jvm_tests=3; failures=0; skipped=0; chat_keys=50; invalid_UI_literals_rejected=5,Title overrides and default chat vocabulary with a composable literal lint rule. Live membership integration pending.
 P16.24,blocked,:/^P16.24:,2026-12-23,jvm_tests=3; failures=0; skipped=0; max_scale=1.5; target_dp=48,"Semantic roles, 48 dp bounds, heading order, divider and 1.5× layout checks. Title captures pending."
+P16.25,blocked,:/^P16.25:,2026-12-23,jvm_tests=2; failures=0; skipped=0; phase_tests=49; real_checkpoints=0; approved_goldens=0,Three-point structural comparator and interim evidence report. Zero real checkpoints run.
