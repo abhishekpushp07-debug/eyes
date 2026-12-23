@@ -191,3 +191,4 @@ P16.14,blocked,:/^P16.14:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Gated s
 P16.15,blocked,:/^P16.15:,2026-12-23,jvm_tests=1; failures=0; skipped=0; rows=40; changed_rows=1; reordered_changes=1; typing_changes=100; whole_row_updates=0,Keyed lazy list and isolated row/typing selectors. Production kit placement pending.
 P16.16,blocked,:/^P16.16:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Frozen visit divider, scroll anchors, one-shot highlights and displayed batches. Host dwell binding pending."
 P16.17,blocked,:/^P16.17:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Injected placement spring, rising badge feedback and 200 ms appearance. Kit frames pending."
+P16.18,blocked,:/^P16.18:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Anchored two-action popup, single haptic request and scoped search. Kit wiring pending."
