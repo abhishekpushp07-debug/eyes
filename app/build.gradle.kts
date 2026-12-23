@@ -39,3 +39,11 @@ dependencies {
     implementation(project(":apps:ledger"))
     implementation(project(":surfaces"))
 }
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        val mode = if (variant.buildType == "release") "Release" else ""
+        val assetsTask = rootProject.tasks.named<StudioTitleAssets>("stage${mode}TitleAssets")
+        variant.sources.assets?.addGeneratedSourceDirectory(assetsTask, StudioTitleAssets::assets)
+    }
+}
