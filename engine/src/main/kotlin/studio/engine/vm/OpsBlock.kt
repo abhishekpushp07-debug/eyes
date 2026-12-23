@@ -11,7 +11,11 @@ internal fun Execution.ask(op: Op.Ask) {
     val def = pack.interactions.getOrNull(index) ?: return fault(ProblemCode.ENGINE_OP_INVALID, "Missing interaction")
     if (index in world.pending.attempts) return
     val anchor = if (def.present == Presentation.PROOF) world.proofAnchor(def.anchor) else null
-    val pending = world.pending.update(index, world.pending.attempt(index).copy(anchor = anchor))
+    val pending =
+        world.pending.update(
+            index,
+            world.pending.attempt(index).copy(anchor = anchor, presentation = def.present),
+        )
     if (def.resolve == Resolution.OPTIONAL) {
         world = world.copy(pending = pending.copy(optional = pending.optional.adding(index)))
     } else {

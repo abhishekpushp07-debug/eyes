@@ -9,6 +9,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.Presentation
 
 public data class ProofAnchor(
     val thread: ThreadId,
@@ -28,6 +29,7 @@ public data class Attempt(
     val misses: Int = 0,
     val settled: Int? = null,
     val anchor: ProofAnchor? = null,
+    val presentation: Presentation? = null,
     val state: AttemptState = AttemptState.OPEN,
 )
 

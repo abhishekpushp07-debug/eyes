@@ -134,6 +134,7 @@ public data class Carry(
 public data class EpisodeResult(
     val carry: Carry,
     val stats: Stats,
+    val attempts: PersistentList<InteractionRecord> = persistentListOf(),
 ) {
     public val flags: PersistentSet<FlagId> get() = carry.flags
 }
@@ -176,7 +177,7 @@ public data class World internal constructor(
 
     public fun finish(): EpisodeResult {
         val remaining = if (proof.resetEachEpisode) persistentMapOf() else patience
-        return EpisodeResult(Carry(flags, inventory, meters, cards, totals(), remaining), stats)
+        return EpisodeResult(Carry(flags, inventory, meters, cards, totals(), remaining), stats, pending.records())
     }
 
     private fun totals(): Stats =

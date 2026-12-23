@@ -49,6 +49,17 @@ private class WorldEncoding {
         optional(world.result) { result ->
             carry(result.carry)
             stats(result.stats)
+            list(result.attempts) { record ->
+                fields(
+                    record.index.toString(),
+                    record.presentation.name,
+                    record.state.name,
+                    record.tries.toString(),
+                    record.settled?.toString(),
+                    record.hints.toString(),
+                )
+                list(record.pins) { value(it.value) }
+            }
         }
         optional(world.fault) { fault -> fields(fault.code.name, fault.opIndex.toString(), fault.message) }
         optional(world.lastGood, ::world)
@@ -116,6 +127,7 @@ private class WorldEncoding {
             fields(
                 interaction.toString(),
                 record.state.name,
+                record.presentation?.name,
                 record.tries.toString(),
                 record.dismissed.toString(),
                 record.hints.toString(),
