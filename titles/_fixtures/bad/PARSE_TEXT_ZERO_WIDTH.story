@@ -1,0 +1,2 @@
+A\u200BB
+# EXPECT 1

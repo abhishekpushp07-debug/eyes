@@ -10,10 +10,12 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("docs/dsl-diagnostics.md"))
     inputs.files(
         rootProject.fileTree("titles") {
             include("*/seasons/s*/SHA256SUMS", "**/seasons/s*/e*.txt", "**/seasons/s*/e*.story")
             include("**/*.toml", "_fixtures/golden/**/*.json", "_fixtures/golden/**/*.tsv")
+            include("_fixtures/bad/*.story", "_fixtures/mini/COVERAGE.md")
             exclude("**/builders/**")
         },
     )

@@ -1,0 +1,2 @@
+A\tB
+# EXPECT 1

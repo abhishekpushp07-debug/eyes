@@ -1,0 +1,2 @@
+\xFF
+# EXPECT 1
