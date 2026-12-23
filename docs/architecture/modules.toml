@@ -122,7 +122,7 @@ external = [
 ]
 
 [":apps:chat"]
-projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":render:fx", ":render:scene3d"]
+projects = [":ui:kit", ":ui:phone", ":engine", ":script:model", ":media", ":render:fx", ":render:scene3d"]
 external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
