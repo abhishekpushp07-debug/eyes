@@ -97,6 +97,7 @@ internal class Playback(
         }
 
     val pacing = PacingMath(profile, title.cast)
+    val dots = TypingTrack(title.cast, pacing)
     val queue = ArrayDeque<Playback.() -> Unit>()
     private var previous: Item? = null
     private var timer: Job? = null
@@ -114,18 +115,13 @@ internal class Playback(
             waitMs = pacing.gapBefore(item, previous, current.pace)
         }
         queue.add {
-            if (item is Item.Bubble) {
-                waitMs = pacing.typingFor(item, current.pace)
-                if (waitMs >
-                    ZERO_MS
-                ) {
-                    current = current.copy(typing = current.typing.putting(ctx, Typing(ctx, item.from)))
-                }
-            }
+            waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
+            current = current.copy(typing = dots.active)
         }
         queue.add {
             check(item.seq == current.revealed.inc())
-            current = current.copy(revealed = item.seq, typing = current.typing.removing(ctx))
+            dots.reveal(ctx, item)
+            current = current.copy(revealed = item.seq, typing = dots.active)
             previous = item
         }
     }
