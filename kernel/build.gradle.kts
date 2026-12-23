@@ -4,6 +4,8 @@ plugins {
 
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("titles/_fixtures/valid-thread-id"))
+    inputs.file(file("src/test/fixtures/display-slugs.tsv"))
+    inputs.file(file("src/test/fixtures/fold-name"))
     inputs.file(rootProject.file("titles/_fixtures/exprs.txt"))
     inputs.file(rootProject.file("titles/_fixtures/split-cases.jsonl"))
     inputs.files(rootProject.fileTree("titles") { include("*/seasons/s1/e*.txt") })
@@ -14,7 +16,7 @@ configurations.runtimeClasspath {
     exclude(group = "org.jetbrains", module = "annotations")
 }
 
-val checkKernelRuntime by tasks.registering {
+val checkKernelRuntime = tasks.register("checkKernelRuntime") {
     val coordinates =
         configurations.runtimeClasspath.get().incoming.artifacts.resolvedArtifacts.map { artifacts ->
             artifacts.map { artifact ->

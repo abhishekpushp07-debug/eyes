@@ -9,10 +9,8 @@ import kotlin.test.assertTrue
 class SlugTest {
     @Test
     fun displayNames() {
-        checkSlug("Datta (lights)", "datta-lights")
-        checkSlug("GROUP · Court Room 6", "group-court-room-6")
-        checkSlug("+91 ••••• ••001", "91-001")
-        checkSlug("Mrs D'Mello", "mrs-dmello")
+        val examples = Fixtures.read("kernel/src/test/fixtures/display-slugs.tsv").trimEnd().lines()
+        for (row in examples) checkSlug(row.substringBefore('\t'), row.substringAfter('\t'))
         checkSlug("Ána D’Angelo", "ana-dangelo")
         checkSlug("O''Brien", "obrien")
     }

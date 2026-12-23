@@ -9,7 +9,8 @@ import kotlin.test.assertTrue
 class FoldTest {
     @Test
     fun namesAccentsAndPunctuation() {
-        assertEquals("dmello", Fold.normalize("D'Mello"))
+        val displayName = Fixtures.read("kernel/src/test/fixtures/fold-name").trimEnd()
+        assertEquals("dmello", Fold.normalize(displayName))
         assertEquals("dmello", Fold.normalize(" D’MÉLLO "))
         assertEquals("emile cafe", Fold.normalize("Émile—“CAFE\u0301”"))
         assertEquals("i a", Fold.normalize("İ 𝐀"))

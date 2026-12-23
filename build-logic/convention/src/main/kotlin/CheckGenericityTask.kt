@@ -28,7 +28,7 @@ class StudioGenericityPlugin : Plugin<Project> {
             project.subprojects.filter { it.childProjects.isEmpty() }.forEach { module ->
                 sources.from(module.fileTree("src").matching {
                     include(
-                        "**/*.kt", "**/*.kts", "**/res/**", "**/resources/**", "**/assets/**",
+                        "main/**", "**/*.kt", "**/*.kts", "**/res/**", "**/resources/**", "**/assets/**",
                         "**/AndroidManifest.xml",
                     )
                     if (module.path in setOf(":script:compiler", ":sim")) exclude("test/**")
@@ -61,17 +61,20 @@ abstract class CheckGenericityTask : DefaultTask() {
 
     @TaskAction
     fun verify() {
-        val forbidden = titleWords() - exceptions()
+        val forbidden = forbiddenTitleWords(seed.get().asFile, allow.get().asFile, manifests.files)
+        logger.lifecycle("checkGenericity: ${forbidden.size} forbidden words")
         if (forbidden.isEmpty()) return
-        val alternatives = forbidden.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
-        val words = Regex("""(?<![\p{L}\p{M}\p{N}_])(?:$alternatives)(?![\p{L}\p{M}\p{N}_])""", RegexOption.IGNORE_CASE)
+        val words = forbiddenPattern(forbidden)
         val problems = sortedSetOf<String>()
         for (file in sources.files) {
             val path = file.relativeTo(root.get().asFile).invariantSeparatorsPath
             if (file.inputStream().use { it.readNBytes(4096).contains(0) }) continue
+            val kotlin = file.extension == "kt" || file.extension == "kts"
             file.useLines { lines ->
                 lines.forEachIndexed { index, line ->
-                    words.findAll(line).forEach {
+                    // Treat Kotlin escapes as separators so a newline cannot hide or create a match.
+                    val text = if (kotlin) escapedSpace.replace(line, " ") else line
+                    words.findAll(text).forEach {
                         problems.add("$path:${index + 1}: forbidden title word '${it.value}'")
                     }
                 }
@@ -79,65 +82,84 @@ abstract class CheckGenericityTask : DefaultTask() {
         }
         if (problems.isNotEmpty()) throw GradleException(problems.joinToString("\n"))
     }
-
-    private fun titleWords(): Set<String> {
-        val titles = manifests.files.filter { it.name == "title.toml" }
-        val values = if (titles.isEmpty()) {
-            seed.get().asFile.readLines().map { it.substringBefore('#') }
-        } else {
-            val directories = titles.map { it.parentFile }.toSet()
-            manifests.files.filter { it.parentFile in directories }.flatMap { it.manifestWords() }
-        }
-        return values.map { it.trim().lowercase() }.filter(String::isNotBlank).toSet()
-    }
-
-    private fun exceptions(): Set<String> = allow.get().asFile.readLines().mapIndexedNotNull { index, raw ->
-        val line = raw.trim()
-        if (line.isBlank() || line.startsWith('#')) return@mapIndexedNotNull null
-        val (word, reason) = line.substringBefore('#').trim() to line.substringAfter('#', "").trim()
-        require(reason.isNotEmpty()) { "allow.txt:${index + 1}: use word # reason" }
-        word.lowercase()
-    }.toSet()
 }
 
-// Only quoted strings in the manifest fields below contribute title vocabulary.
-// Ignore comments and keys, including keys inside inline tables and arrays of contacts.
-private val quoted = Regex(""""(?:\\.|[^"\\])*"|'[^']*'|#.*""")
-private val section = Regex("""^\[{1,2}([^\]]+)]{1,2}\s*(?:#.*)?$""")
-private val contactKey = Regex("""(?:^|[,{])\s*["']?(?:display[_-]?name|display|name)["']?\s*=\s*$""",
-    RegexOption.IGNORE_CASE,
-)
-private val unicode = Regex("""\\(?:u([a-fA-F0-9]{4})|U([a-fA-F0-9]{8}))""")
+private val escapedSpace = Regex("""\\[nrt]""")
+
+internal fun forbiddenPattern(forbidden: Set<String>): Regex {
+    val alternatives = forbidden.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
+    return Regex("""(?<![\p{L}\p{M}\p{N}_])(?:$alternatives)(?![\p{L}\p{M}\p{N}_])""", RegexOption.IGNORE_CASE)
+}
+
+internal fun forbiddenTitleWords(seed: File, allow: File, manifests: Set<File>): Set<String> {
+    val exceptions = allow.readLines().mapIndexedNotNull { index, raw ->
+        val word = raw.substringBefore('#').trim()
+        if (word.isBlank()) return@mapIndexedNotNull null
+        require(raw.substringAfter('#', "").isNotBlank()) { "allow.txt:${index + 1}: use word # reason" }
+        word.lowercase()
+    }.toSet()
+    val floor = seed.readLines().map { it.substringBefore('#') }
+    val values = floor + manifests.flatMap { it.manifestWords() }
+    return values.map { it.trim().lowercase() }.filter(String::isNotBlank).toSet() - exceptions
+}
+
+// A small field scanner, independent of the compiler. The enclosing key is inherited
+// by array elements (including across lines) and by fields inside inline tables.
+private val token = Regex(""""(?:\\.|[^"\\])*"|'[^']*'|#.*|[A-Za-z0-9_-]+|[.,=\[\]{}]""")
+private val titleKeys = setOf("id", "name", "title.id", "title.name", "titleid", "title_id")
+private val contactKeys = setOf("display_name", "display-name", "displayname", "display", "name")
 
 private fun File.manifestWords(): List<String> {
     val cast = name == "cast.toml"
-    var table = ""
     val words = mutableListOf<String>()
-    for (raw in readLines()) {
-        val line = raw.trim()
-        val header = section.matchEntire(line)
-        if (header != null) {
-            table = header.groupValues[1].trim('"', '\'').lowercase()
+    val parents = ArrayDeque<String>()
+    var table = ""
+    for (line in readLines()) {
+        val parts = token.findAll(line).map { it.value }.takeWhile { !it.startsWith('#') }.toList()
+        if (parents.isEmpty() && parts.firstOrNull() == "[") {
+            table = parts.filterNot { it == "[" || it == "]" }.joinToString("") { it.unquote() }.lowercase()
             continue
         }
-        val key = line.substringBefore('=').trim().trim('"', '\'').lowercase()
-        val identity = (table == "" || table == "title") &&
-            key in setOf("id", "name", "title.id", "title.name", "titleid", "title_id")
-        val vocab = table.substringBefore('.') == "vocab" || key.startsWith("vocab.") || key == "vocab"
-        for (value in quoted.findAll(line)) {
-            if (value.value.startsWith('#')) break
-            if (line.substring(value.range.last + 1).trimStart().startsWith('=')) continue
-            val contact = cast && contactKey.containsMatchIn(line.take(value.range.first))
-            if (contact || (!cast && (identity || vocab))) words.add(value.value.unquote())
+        var field = parents.lastOrNull() ?: table
+        for ((i, part) in parts.withIndex()) {
+            when {
+                part == "[" || part == "{" -> parents.addLast(field)
+                part == "]" || part == "}" -> parents.removeLastOrNull()
+                part == "," -> field = parents.lastOrNull() ?: table
+                parts.getOrNull(i + 1) == "=" || parts.getOrNull(i + 1) == "." -> {
+                    val key = part.unquote()
+                    // Tool keywords are writer-facing text as well as table keys.
+                    if (!cast && field == "vocab.tools") words.add(key)
+                    field = if (field.isEmpty()) key.lowercase() else "$field.${key.lowercase()}"
+                }
+                part.startsWith('"') || part.startsWith('\'') -> {
+                    val value = part.unquote()
+                    when {
+                        cast && field.removePrefix("contacts.") in contactKeys -> firstName(value)?.let(words::add)
+                        !cast && (field in titleKeys || field.startsWith("vocab.") || field == "apps.label") ->
+                            words.add(value)
+                    }
+                }
+            }
         }
     }
     return words
 }
 
+private val givenName = Regex(
+    """^\s*(?:(?:Mr|Mrs|Ms|Dr|Prof|Insp|Sister|Rev|Capt)\.?\s+)*([\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*)""",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun firstName(value: String): String? =
+    givenName.find(value)?.groupValues?.get(1)?.takeIf { it.codePoints().filter(Character::isLetter).count() > 3 }
+
+private val unicode = Regex("""\\(?:u([a-fA-F0-9]{4})|U([a-fA-F0-9]{8}))""")
+
 private fun String.unquote(): String {
-    val content = substring(1, length - 1)
-    if (startsWith('\'')) return content
-    return unicode.replace(content) {
+    if (startsWith('\'')) return substring(1, length - 1)
+    if (!startsWith('"')) return this
+    return unicode.replace(substring(1, length - 1)) {
         String(Character.toChars((it.groupValues[1] + it.groupValues[2]).toInt(16)))
     }.replace("\\\"", "\"").replace("\\\\", "\\")
 }

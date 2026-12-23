@@ -1,0 +1,65 @@
+# Labels shared by the default phone.
+Chats # generic app name
+Files # generic app name
+Recorder # generic app name
+
+# Shared script and surface identifiers.
+ME # default player token and contact kind
+GROUP # default group prefix and thread kind
+SMS # default text message prefix and thread kind
+ARCHIVE # default archive prefix and thread kind
+clock # generic surface kind and time source
+compare # generic surface kind and comparison operation
+cross # generic surface kind and English word
+search # generic surface kind and lookup operation
+
+# Short tokens that occur independently in reusable code.
+main # Kotlin entry point and source set
+hi # English greeting and ISO language code
+Jo # common short given name in lexicon examples
+
+# The action vocabulary includes ordinary English and Kotlin keywords.
+a # English article
+an # English article
+and # English conjunction and bitwise operation
+as # Kotlin cast and import alias
+ask # common English verb
+at # English preposition
+by # Kotlin delegation
+for # Kotlin loop
+from # common factory method
+he # English pronoun
+her # English pronoun
+his # English pronoun
+i # English pronoun and common index variable
+in # Kotlin membership test
+is # Kotlin type check
+it # Kotlin implicit parameter
+leave # common English verb
+my # English possessive
+no # common English response
+not # Boolean negation
+nothing # Kotlin bottom type
+of # common factory method
+on # English preposition
+one # English number
+open # Kotlin inheritance modifier
+or # English conjunction and bitwise operation
+out # Kotlin variance modifier
+own # common English adjective
+say # common English verb
+she # English pronoun
+that # English pronoun
+the # English article
+their # English possessive
+them # English pronoun
+they # English pronoun
+this # Kotlin receiver
+to # Kotlin pair constructor
+was # common English verb
+what # English pronoun
+who # English pronoun
+whose # English possessive
+with # Kotlin scope function
+you # English pronoun
+your # English possessive
