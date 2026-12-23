@@ -23,8 +23,8 @@ class StudioKotlinJvmPlugin : Plugin<Project> {
                 freeCompilerArgs.add("-Xjsr305=strict")
             }
         }
-        for (alias in listOf("junit", "kotlin-test")) {
-            dependencies.add("testImplementation", catalog.findLibrary(alias).get())
+        if (path != ":testkit") {
+            dependencies.add("testImplementation", dependencies.project(":testkit"))
         }
         tasks.withType<Test>().configureEach {
             useJUnit()

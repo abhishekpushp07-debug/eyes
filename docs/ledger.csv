@@ -10,3 +10,4 @@ P01.08,done,:/^P01.08:,2026-12-23,pure modules=7; purity exit=0; forbidden clock
 P01.09,done,:/^P01.09:,2026-12-23,detekt exit=0; ktlint exit=0; method probe body lines=41; LongMethod exit=1,Run each CLI once across modules. Supplement type-resolved detekt with custom rules.
 P01.10,done,:/^P01.10:,2026-12-23,genericity exit=0; seed terms=8; forbidden literal exit=1; probe line=3,Removed probe.
 P01.11,done,:/^P01.11:,2026-12-23,document lines=22; rule pairs=10; longest example lines=1; PublicAny errors=1; probe exit=1,Detekt examines declared public types including generic arguments. Probe removed.
+P01.12,done,:/^P01.12:,2026-12-23,FixturesTest cases=3; skipped=0; failures=0; errors=0; test APIs=4,"Tested reading settings, an absolute diagnostic for a missing file and rejection of paths outside the repository."
