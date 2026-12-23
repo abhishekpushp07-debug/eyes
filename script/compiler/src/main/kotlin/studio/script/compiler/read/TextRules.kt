@@ -34,7 +34,7 @@ public object TextRules {
         }
 }
 
-private class TextInspection(
+internal class TextInspection(
     private val file: String,
     private val visit: (SourceRef, String) -> Unit,
 ) {
