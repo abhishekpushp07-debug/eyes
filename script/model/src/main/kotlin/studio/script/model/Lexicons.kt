@@ -15,6 +15,29 @@ public object LexKeys {
     public const val PACING_LATER: String = "pacing.later"
     public const val PACING_PASS: String = "pacing.pass"
     public const val PACING_SILENCE: String = "pacing.silence"
+    public const val LIVE_PLACEHOLDER: String = "chat.composer.placeholder"
+    public const val LIVE_SEND: String = "chat.composer.send"
+    public const val LIVE_FINISH: String = "chat.composer.finish"
+    public const val LIVE_MESSAGE: String = "chat.composer.message"
+    public const val LIVE_REPLY_ACTION: String = "chat.a11y.reply"
+    public const val LIVE_TRAY_ONE: String = "chat.tray.one"
+    public const val LIVE_TRAY_COUNT: String = "chat.tray.count"
+    public const val LIVE_DISABLED: String = "chat.tray.disabled"
+    public const val LIVE_TYPING_ONE: String = "chat.typing.one"
+    public const val LIVE_TYPING_PAIR: String = "chat.typing.pair"
+    public const val LIVE_MENU_SAVE: String = "chat.menu.save"
+    public const val LIVE_MENU_USE: String = "chat.menu.use"
+    public const val LIVE_MENU_INFO: String = "chat.menu.info"
+    public const val LIVE_INFO_TYPED: String = "chat.info.typed"
+    public const val LIVE_INFO_SENT: String = "chat.info.sent"
+    public const val LIVE_INFO_DELIVERED: String = "chat.info.delivered"
+    public const val LIVE_INFO_READ: String = "chat.info.read"
+    public const val LIVE_INFO_TAKEN: String = "chat.info.taken"
+    public const val LIVE_INFO_FILE_SENT: String = "chat.info.fileSent"
+    public const val LIVE_INFO_DEVICE: String = "chat.info.device"
+    public const val LIVE_DELAYED: String = "msg.delayed"
+    public const val LIVE_FORWARDED: String = "chat.action.forwarded"
+    public const val LIVE_ANNOUNCE: String = "chat.a11y.incoming"
     public const val CHAT_TYPING: String = "chat.typing"
     public const val CHAT_LAST_SEEN: String = "chat.lastSeen"
     public const val CHAT_ONLINE: String = "chat.online"
@@ -96,6 +119,29 @@ public object Lexicons {
                 "pass,passes",
             LexKeys.PACING_SILENCE to
                 "nothing for,nobody types for",
+            LexKeys.LIVE_PLACEHOLDER to "Message",
+            LexKeys.LIVE_SEND to "Send",
+            LexKeys.LIVE_FINISH to "Complete",
+            LexKeys.LIVE_MESSAGE to "Your message, {body}",
+            LexKeys.LIVE_REPLY_ACTION to "Reply to this message",
+            LexKeys.LIVE_TRAY_ONE to "Choose a reply, 1 option",
+            LexKeys.LIVE_TRAY_COUNT to "Choose a reply, {count} options",
+            LexKeys.LIVE_DISABLED to "Already said",
+            LexKeys.LIVE_TYPING_ONE to "{name} is typing…",
+            LexKeys.LIVE_TYPING_PAIR to "{first} and {second} are typing…",
+            LexKeys.LIVE_MENU_SAVE to "Save as {evidence}",
+            LexKeys.LIVE_MENU_USE to "Use as answer",
+            LexKeys.LIVE_MENU_INFO to "Message info",
+            LexKeys.LIVE_INFO_TYPED to "Typed {date} · {time}",
+            LexKeys.LIVE_INFO_SENT to "Sent {date} · {time}",
+            LexKeys.LIVE_INFO_DELIVERED to "Delivered {date} · {time}",
+            LexKeys.LIVE_INFO_READ to "Read {date} · {time}",
+            LexKeys.LIVE_INFO_TAKEN to "Taken {date} · {time}",
+            LexKeys.LIVE_INFO_FILE_SENT to "File sent {date} · {time}",
+            LexKeys.LIVE_INFO_DEVICE to "Device · {device}",
+            LexKeys.LIVE_DELAYED to "Delayed · {count} · Typed {typed} · Sent {sent}",
+            LexKeys.LIVE_FORWARDED to "Forwarded · {count}",
+            LexKeys.LIVE_ANNOUNCE to "{sender} · {body}",
             LexKeys.CHAT_TYPING to "typing…",
             LexKeys.CHAT_LAST_SEEN to "last seen {when}",
             LexKeys.CHAT_ONLINE to "online",
