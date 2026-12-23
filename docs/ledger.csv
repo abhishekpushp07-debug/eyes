@@ -106,3 +106,4 @@ P14.04,blocked,:/^P14.04:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Registr
 P14.05,blocked,:/^P14.05:,2026-12-23,jvm_tests=2; failures=0; skipped=0; same_minute=30; status_reads=1,"Minute invalidation, story date rollover and battery bounds. Themed images pending."
 P14.06,blocked,:/^P14.06:,2026-12-23,jvm_tests=1; failures=0; skipped=0; badge_updates=1; icon_redraws=0,"Filter missing plugins, isolate badge invalidation and preserve app order."
 P14.07,blocked,:/^P14.07:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Layer-only progress and reduced-motion window disposal. Motion-token strips pending.
+P14.08,blocked,:/^P14.08:,2026-12-23,source_files=1; jvm_tests=0; omissions=6,Six scope exclusions documented. Existing JSON decision preserved.
