@@ -3,9 +3,15 @@ package studio.engine.director
 import kotlinx.collections.immutable.PersistentList
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.kernel.AppId
 import studio.kernel.Graphemes
+import studio.script.model.ContactKind
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 
 internal fun TitlePack.notice(
@@ -13,17 +19,110 @@ internal fun TitlePack.notice(
     item: Item,
 ): Notice {
     val bubble = item as? Item.Bubble
-    val thread = context as? OpContext.InThread
-    val fallback =
-        cast.threads
-            .firstOrNull { it.id == thread?.id }
-            ?.title
-            .orEmpty()
-    val text = (bubble?.body as? Body.Text)?.text ?: fallback
-    return Notice(context, bubble?.from, Graphemes.take(text, PREVIEW_LIMIT), NoticeKind.MESSAGE)
+    val event = (item as? Item.Pill)?.event
+    val sender = bubble?.from ?: eventSender(event)
+    val thread = threadFor(context)
+    val app = (context as? OpContext.InApp)?.id ?: thread?.takeIf { it.kind == ThreadKind.APP }?.host
+    val system = bubble == null || cast.contacts.any { it.id == sender && it.kind == ContactKind.SYSTEM }
+    val kind = noticeKind(event, app, thread?.kind, system)
+    val preview =
+        when {
+            app != null -> manifest.apps.firstOrNull { it.id == app }?.label ?: app.value
+            bubble != null -> preview(bubble.body)
+            else -> eventPreview(event, thread?.title)
+        }
+    return Notice(context, sender, Graphemes.take(preview, PREVIEW_LIMIT), kind)
 }
+
+private fun TitlePack.threadFor(context: Ctx) =
+    (context as? OpContext.InThread)?.let { ctx -> cast.threads.firstOrNull { it.id == ctx.id } }
+
+private fun noticeKind(
+    event: SysEvent?,
+    app: AppId?,
+    thread: ThreadKind?,
+    system: Boolean,
+): NoticeKind =
+    when {
+        event?.kind?.startsWith("call.") == true -> NoticeKind.CALL
+        event?.kind == "reminder" -> NoticeKind.REMINDER
+        app != null -> NoticeKind.APP
+        thread == ThreadKind.GROUP -> NoticeKind.GROUP
+        system -> NoticeKind.SYSTEM
+        else -> NoticeKind.MESSAGE
+    }
+
+private fun TitlePack.eventSender(event: SysEvent?) =
+    (event?.fields?.get("who") ?: event?.fields?.get("who2"))?.let { cast.resolve(it)?.id }
+
+private fun eventPreview(
+    event: SysEvent?,
+    title: String?,
+): String = event?.fields?.get("label") ?: event?.fields?.get("text") ?: title.orEmpty()
 
 internal fun PersistentList<Notice>.clearing(context: Ctx?): PersistentList<Notice> =
     if (context == null || isEmpty()) this else removingAll { it.context == context }
 
+private fun TitlePack.phrase(key: String) = lexicon[key] ?: Lexicons.defaults.text(key)
+
+private fun TitlePack.preview(body: Body): String =
+    when (body) {
+        is Body.Text -> {
+            body.text
+        }
+
+        is Body.Media -> {
+            mediaPreview(body)
+        }
+
+        is Body.Doc -> {
+            phrase(LexKeys.NOTICE_DOCUMENT).replace("{name}", body.name)
+        }
+
+        is Body.Forward -> {
+            val count =
+                body.what
+                    .trimStart()
+                    .takeWhile { it.isDigit() }
+                    .ifEmpty { "1" }
+            phrase(LexKeys.NOTICE_FORWARDED).replace("{count}", count)
+        }
+    }
+
+private fun TitlePack.mediaPreview(body: Body.Media): String =
+    when (body.kind) {
+        "photo" -> {
+            phrase(LexKeys.NOTICE_PHOTO)
+        }
+
+        "voice" -> {
+            val duration = body.seconds ?: ZERO
+            val remainder = (duration % MINUTE).toString().padStart(DIGITS, '0')
+            phrase(LexKeys.NOTICE_VOICE).replace("{length}", "${duration / MINUTE}:$remainder")
+        }
+
+        "screenshot" -> {
+            phrase(LexKeys.NOTICE_SCREENSHOT)
+        }
+
+        "scan" -> {
+            phrase(LexKeys.NOTICE_SCAN)
+        }
+
+        "video.loop" -> {
+            phrase(LexKeys.NOTICE_VIDEO)
+        }
+
+        "location.pin" -> {
+            phrase(LexKeys.NOTICE_LOCATION)
+        }
+
+        else -> {
+            phrase(LexKeys.NOTICE_MEDIA)
+        }
+    }
+
 private const val PREVIEW_LIMIT = 80
+private const val MINUTE = 60
+private const val DIGITS = 2
+private const val ZERO = 0

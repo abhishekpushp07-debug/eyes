@@ -10,7 +10,7 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
         current.copy(
             focus = ctx,
             mode = if (resumed) DirectorMode.REVEALING else current.mode,
-            notices = current.notices.removingAll { it.context == ctx },
+            notices = current.notices.clearing(ctx),
             scene = current.scene.takeIf { ctx == OpContext.InScene },
         )
 }
@@ -32,7 +32,7 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
     if (attention.scene != null) {
         current = current.copy(scene = attention.scene, focus = ctx)
     } else if (attention.notify) {
-        val notice = Notice(ctx, null, "", NoticeKind.MESSAGE)
+        val notice = title.notice(ctx, item)
         if (attention.waitForFocus) {
             requireFocus(ctx, notice)
         } else {

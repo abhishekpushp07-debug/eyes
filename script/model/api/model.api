@@ -355,6 +355,15 @@ public final class studio/script/model/LexKeys {
 	public static final field HINT_DEFAULT Ljava/lang/String;
 	public static final field INSTANCE Lstudio/script/model/LexKeys;
 	public static final field LEDGER_COMMIT Ljava/lang/String;
+	public static final field NOTICE_DOCUMENT Ljava/lang/String;
+	public static final field NOTICE_FORWARDED Ljava/lang/String;
+	public static final field NOTICE_LOCATION Ljava/lang/String;
+	public static final field NOTICE_MEDIA Ljava/lang/String;
+	public static final field NOTICE_PHOTO Ljava/lang/String;
+	public static final field NOTICE_SCAN Ljava/lang/String;
+	public static final field NOTICE_SCREENSHOT Ljava/lang/String;
+	public static final field NOTICE_VIDEO Ljava/lang/String;
+	public static final field NOTICE_VOICE Ljava/lang/String;
 	public static final field PACING_LATER Ljava/lang/String;
 	public static final field PACING_MINUTES Ljava/lang/String;
 	public static final field PACING_NUMBERS Ljava/lang/String;
