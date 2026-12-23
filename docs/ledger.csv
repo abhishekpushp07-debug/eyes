@@ -145,3 +145,4 @@ P15.18,blocked,:/^P15.18:,2026-12-23,jvm_tests=2; failures=0; skipped=0; live_ch
 P15.19,blocked,:/^P15.19:,2026-12-23,jvm_tests=4; failures=0; skipped=0,Robolectric semantics and focus-held timeout. Platform accessibility signal pending.
 P15.20,blocked,:/^P15.20:,2026-12-23,jvm_tests=1; failures=0; skipped=0; rows=200; extra_row_compositions=0; extra_list_measures=0; changed_minutes=5,"200 Compose rows, 100 arrivals, 20 badges, 0 extra measures. Full shell comparison pending."
 P15.21,blocked,:/^P15.21:,2026-12-23,jvm_tests=1; failures=0; skipped=0; synthetic_frames=22; approved_goldens=0,22 synthetic full-screen renders. Title-backed and motion goldens pending.
+P15.22,blocked,:/^P15.22:,2026-12-23,source_files=2; jvm_tests=0; patterns=5; owner_marks=0; DEV=pending-device,"Five proposed patterns, fallbacks and phone review sheet. Media verification and owner marks pending."
