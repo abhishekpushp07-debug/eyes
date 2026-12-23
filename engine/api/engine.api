@@ -47,7 +47,9 @@ public final class studio/engine/vm/Block$NeedsSend : studio/engine/vm/Block {
 public final class studio/engine/vm/CloseReason : java/lang/Enum {
 	public static final field CHOSEN Lstudio/engine/vm/CloseReason;
 	public static final field DISMISSED Lstudio/engine/vm/CloseReason;
+	public static final field EXHAUSTED Lstudio/engine/vm/CloseReason;
 	public static final field EXPIRED Lstudio/engine/vm/CloseReason;
+	public static final field TIMED_OUT Lstudio/engine/vm/CloseReason;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/vm/CloseReason;
 	public static fun values ()[Lstudio/engine/vm/CloseReason;
@@ -653,6 +655,44 @@ public final class studio/engine/vm/WorldHash {
 	public final fun of (Lstudio/engine/world/World;)Ljava/lang/String;
 }
 
+public final class studio/engine/world/Attempt {
+	public fun <init> ()V
+	public fun <init> (ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/AttemptState;)V
+	public synthetic fun <init> (ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/AttemptState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun component3 ()Z
+	public final fun component4 ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Lstudio/engine/world/AttemptState;
+	public final fun copy (ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/AttemptState;)Lstudio/engine/world/Attempt;
+	public static synthetic fun copy$default (Lstudio/engine/world/Attempt;ILkotlinx/collections/immutable/PersistentSet;ZLkotlinx/collections/immutable/PersistentList;IILjava/lang/Integer;Lstudio/engine/world/AttemptState;ILjava/lang/Object;)Lstudio/engine/world/Attempt;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDismissed ()Z
+	public final fun getHints ()I
+	public final fun getMisses ()I
+	public final fun getPins ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun getSettled ()Ljava/lang/Integer;
+	public final fun getState ()Lstudio/engine/world/AttemptState;
+	public final fun getTried ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun getTries ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/world/AttemptState : java/lang/Enum {
+	public static final field EXHAUSTED Lstudio/engine/world/AttemptState;
+	public static final field EXPIRED Lstudio/engine/world/AttemptState;
+	public static final field OPEN Lstudio/engine/world/AttemptState;
+	public static final field RESOLVED Lstudio/engine/world/AttemptState;
+	public static final field TIMED_OUT Lstudio/engine/world/AttemptState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/world/AttemptState;
+	public static fun values ()[Lstudio/engine/world/AttemptState;
+}
+
 public final class studio/engine/world/CardKey {
 	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-V2TVxhA ()Ljava/lang/String;
@@ -952,6 +992,7 @@ public final class studio/engine/world/Pending {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;)V
 	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun attempt (I)Lstudio/engine/world/Attempt;
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component2 ()Ljava/lang/Integer;
 	public final fun component3 ()Lkotlinx/collections/immutable/PersistentSet;
@@ -960,11 +1001,11 @@ public final class studio/engine/world/Pending {
 	public final fun copy (Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;)Lstudio/engine/world/Pending;
 	public static synthetic fun copy$default (Lstudio/engine/world/Pending;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;ILjava/lang/Object;)Lstudio/engine/world/Pending;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttempts ()Lkotlinx/collections/immutable/PersistentMap;
 	public final fun getInteraction ()Ljava/lang/Integer;
 	public final fun getOffers ()Lkotlinx/collections/immutable/PersistentMap;
 	public final fun getOptional ()Lkotlinx/collections/immutable/PersistentSet;
 	public final fun getPage ()Ljava/lang/Integer;
-	public final fun getUsed ()Lkotlinx/collections/immutable/PersistentMap;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1111,33 +1152,34 @@ public final class studio/engine/world/ThreadStateKt {
 
 public final class studio/engine/world/World {
 	public static final field Companion Lstudio/engine/world/World$Companion;
-	public synthetic fun <init> (Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/engine/world/EpisodeKey;
 	public final fun component10 ()Lkotlinx/collections/immutable/PersistentMap;
-	public final fun component11 ()Lkotlinx/collections/immutable/PersistentSet;
-	public final fun component12 ()Lstudio/engine/world/Stats;
-	public final fun component13-HJ-tha4 ()J
-	public final fun component14 ()Lstudio/engine/world/Cursor;
-	public final fun component15 ()Lstudio/script/model/ir/OpContext;
-	public final fun component16-Nc7ST0A ()Ljava/lang/String;
-	public final fun component17-zJeHqNA ()Lstudio/kernel/StoryInstant;
-	public final fun component18 ()Lkotlinx/collections/immutable/PersistentMap;
-	public final fun component19 ()I
+	public final fun component11 ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun component12 ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun component13 ()Lstudio/engine/world/Stats;
+	public final fun component14-HJ-tha4 ()J
+	public final fun component15 ()Lstudio/engine/world/Cursor;
+	public final fun component16 ()Lstudio/script/model/ir/OpContext;
+	public final fun component17-Nc7ST0A ()Ljava/lang/String;
+	public final fun component18-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component19 ()Lkotlinx/collections/immutable/PersistentMap;
 	public final fun component2 ()Lstudio/script/model/Cast;
-	public final fun component20 ()Lstudio/engine/world/Pending;
-	public final fun component21 ()Lkotlinx/collections/immutable/PersistentMap;
-	public final fun component22 ()Lstudio/engine/world/Stats;
-	public final fun component23 ()Lstudio/engine/world/Status;
-	public final fun component24 ()Lstudio/engine/world/EpisodeResult;
-	public final fun component25 ()Lstudio/engine/world/EngineFault;
-	public final fun component26 ()Lstudio/engine/world/World;
+	public final fun component20 ()I
+	public final fun component21 ()Lstudio/engine/world/Pending;
+	public final fun component22 ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun component23 ()Lstudio/engine/world/Stats;
+	public final fun component24 ()Lstudio/engine/world/Status;
+	public final fun component25 ()Lstudio/engine/world/EpisodeResult;
+	public final fun component26 ()Lstudio/engine/world/EngineFault;
+	public final fun component27 ()Lstudio/engine/world/World;
 	public final fun component3-0Cjv_1o ()Ljava/lang/String;
 	public final fun component4 ()Lstudio/script/model/ProofRules;
 	public final fun component5 ()Lkotlinx/collections/immutable/PersistentMap;
-	public final fun component6 ()Lkotlinx/collections/immutable/PersistentSet;
-	public final fun component7 ()Lkotlinx/collections/immutable/PersistentMap;
-	public final fun component8 ()Lstudio/engine/world/Inventory;
-	public final fun component9 ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun component6 ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun component7 ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun component8 ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun component9 ()Lstudio/engine/world/Inventory;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun finish ()Lstudio/engine/world/EpisodeResult;
 	public final fun getCards ()Lkotlinx/collections/immutable/PersistentSet;
@@ -1151,6 +1193,7 @@ public final class studio/engine/world/World {
 	public final fun getFlags ()Lkotlinx/collections/immutable/PersistentSet;
 	public final fun getInventory ()Lstudio/engine/world/Inventory;
 	public final fun getLastGood ()Lstudio/engine/world/World;
+	public final fun getLexicon ()Lkotlinx/collections/immutable/PersistentMap;
 	public final fun getMeterDefs ()Lkotlinx/collections/immutable/PersistentMap;
 	public final fun getMeters ()Lkotlinx/collections/immutable/PersistentMap;
 	public final fun getNextSeq ()I

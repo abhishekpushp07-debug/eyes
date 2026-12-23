@@ -71,14 +71,6 @@ public data class PinOffer(
     val until: Int? = null,
 )
 
-public data class Pending(
-    val interaction: Int? = null,
-    val page: Int? = null,
-    val optional: PersistentSet<Int> = persistentSetOf(),
-    val offers: PersistentMap<PinId, PinOffer> = persistentMapOf(),
-    val used: PersistentMap<Int, PersistentSet<Int>> = persistentMapOf(),
-)
-
 public data class PinUse(
     val interaction: Int,
     val result: ChoiceResult,
@@ -150,6 +142,7 @@ public data class World internal constructor(
     val cast: Cast,
     val player: ContactId,
     val proof: ProofRules,
+    val lexicon: PersistentMap<String, String>,
     val meterDefs: PersistentMap<MeterId, MeterDef>,
     val flags: PersistentSet<FlagId>,
     val meters: PersistentMap<MeterId, Int>,
@@ -223,6 +216,7 @@ public data class World internal constructor(
                 cast = cast,
                 player = player,
                 proof = proof,
+                lexicon = title.lexicon.toPersistentMap(),
                 meterDefs = definitions,
                 flags = carry.flags,
                 meters = meters.toPersistentMap(),

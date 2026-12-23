@@ -10,10 +10,14 @@ import studio.script.model.ir.Resolution
 internal fun Execution.ask(op: Op.Ask) {
     val index = op.interaction
     val def = pack.interactions.getOrNull(index) ?: return fault(ProblemCode.ENGINE_OP_INVALID, "Missing interaction")
-    val pending = world.pending
+    if (index in world.pending.attempts) return
+    val pending = world.pending.update(index, world.pending.attempt(index))
     if (def.resolve == Resolution.OPTIONAL) {
         world = world.copy(pending = pending.copy(optional = pending.optional.adding(index)))
     } else {
+        if (pending.interaction != null || pending.page != null) {
+            return fault(ProblemCode.ENGINE_INVARIANT, "Another interaction is blocking")
+        }
         world = world.copy(pending = pending.copy(interaction = index))
         block = Block.NeedsChoice(index)
     }

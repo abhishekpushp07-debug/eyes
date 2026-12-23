@@ -30,6 +30,7 @@ private class WorldEncoding {
     }
 
     private fun world(world: World) {
+        list(world.lexicon.entries.sortedBy { it.key }) { fields(it.key, it.value) }
         val identity = world.episode
         fields(identity.title.value, identity.season.value, identity.episode.toString(), world.status.name)
         cursor(world)
@@ -110,9 +111,18 @@ private class WorldEncoding {
                 it.key.value
             },
         ) { fields(it.key.value, it.value.source, it.value.until?.toString()) }
-        list(pending.used.entries.sortedBy { it.key }) { (interaction, used) ->
-            value(interaction.toString())
-            list(used.sorted()) { value(it.toString()) }
+        list(pending.attempts.entries.sortedBy { it.key }) { (interaction, record) ->
+            fields(
+                interaction.toString(),
+                record.state.name,
+                record.tries.toString(),
+                record.dismissed.toString(),
+                record.hints.toString(),
+                record.misses.toString(),
+                record.settled?.toString(),
+            )
+            list(record.tried.sorted()) { value(it.toString()) }
+            list(record.pins) { value(it.value) }
         }
     }
 

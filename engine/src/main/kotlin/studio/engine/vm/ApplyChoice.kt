@@ -1,6 +1,5 @@
 package studio.engine.vm
 
-import kotlinx.collections.immutable.persistentSetOf
 import studio.engine.world.outcome
 import studio.engine.world.use
 import studio.kernel.PinId
@@ -19,19 +18,20 @@ internal fun Execution.pick(
     val index = input.interaction
     val def = open(index) ?: return "Interaction is not open"
     val option = def.options.getOrNull(input.option) ?: return "Option index is out of range"
-    val used = world.pending.used[index] ?: persistentSetOf()
+    val used = world.pending.attempt(index).tried
     if (input.option in used) return "Option has already been used"
     val proof = def.present == Presentation.PROOF
     if (proof && !useProof(index, option, presented)) return "The required proof is not held"
-    choose(index, option)
+    attempt(index, input.option, presented)
+    choose(index, option, input.option)
     val retry = retry(def, option.result)
     val cursor = world.cursor.outcome(pack, index, input.option)
     if (retry) {
         val pending = world.pending
-        val attempts = pending.used.putting(index, used.adding(input.option))
+        val record = pending.attempt(index).copy(state = studio.engine.world.AttemptState.OPEN, settled = null)
         world =
             world.copy(
-                pending = pending.copy(interaction = index, used = attempts),
+                pending = pending.update(index, record).copy(interaction = index),
                 cursor = cursor.copy(pc = world.cursor.pc),
             )
         emits.add(Emit.Opened(index))

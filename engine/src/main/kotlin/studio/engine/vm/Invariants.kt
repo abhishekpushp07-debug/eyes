@@ -38,7 +38,7 @@ public object Invariants {
         val pending = world.pending
         val preceding = pack.ops.getOrNull(world.cursor.pc.dec()) as? Op.Ask
         return pending.interaction == frame.interaction || frame.interaction in pending.optional ||
-            preceding?.interaction == frame.interaction || frame.option in pending.used[frame.interaction].orEmpty()
+            preceding?.interaction == frame.interaction || frame.option in pending.attempt(frame.interaction).tried
     }
 
     private fun validSequence(world: World): Boolean {
@@ -68,9 +68,9 @@ public object Invariants {
         return pending.interaction?.let { it in pack.interactions.indices } != false &&
             pending.page?.let { it in pack.pages.indices } != false &&
             pending.optional.all { it in pack.interactions.indices } &&
-            pending.used.all { (interaction, used) ->
+            pending.attempts.all { (interaction, record) ->
                 val choice = pack.interactions.getOrNull(interaction)
-                choice != null && used.all { it in choice.options.indices }
+                choice != null && record.tried.all { it in choice.options.indices }
             }
     }
 
