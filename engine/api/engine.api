@@ -1,3 +1,198 @@
+public final class studio/engine/vm/CloseReason : java/lang/Enum {
+	public static final field CHOSEN Lstudio/engine/vm/CloseReason;
+	public static final field DISMISSED Lstudio/engine/vm/CloseReason;
+	public static final field EXPIRED Lstudio/engine/vm/CloseReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/vm/CloseReason;
+	public static fun values ()[Lstudio/engine/vm/CloseReason;
+}
+
+public abstract interface class studio/engine/vm/Emit {
+}
+
+public final class studio/engine/vm/Emit$Closed : studio/engine/vm/Emit {
+	public fun <init> (ILstudio/engine/vm/CloseReason;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lstudio/engine/vm/CloseReason;
+	public final fun copy (ILstudio/engine/vm/CloseReason;)Lstudio/engine/vm/Emit$Closed;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$Closed;ILstudio/engine/vm/CloseReason;ILjava/lang/Object;)Lstudio/engine/vm/Emit$Closed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHow ()Lstudio/engine/vm/CloseReason;
+	public final fun getInteraction ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$ContextEntered : studio/engine/vm/Emit {
+	public fun <init> (Lstudio/script/model/ir/OpContext;)V
+	public final fun component1 ()Lstudio/script/model/ir/OpContext;
+	public final fun copy (Lstudio/script/model/ir/OpContext;)Lstudio/engine/vm/Emit$ContextEntered;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$ContextEntered;Lstudio/script/model/ir/OpContext;ILjava/lang/Object;)Lstudio/engine/vm/Emit$ContextEntered;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Lstudio/script/model/ir/OpContext;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$Ended : studio/engine/vm/Emit {
+	public fun <init> (Lstudio/engine/world/EpisodeResult;)V
+	public final fun component1 ()Lstudio/engine/world/EpisodeResult;
+	public final fun copy (Lstudio/engine/world/EpisodeResult;)Lstudio/engine/vm/Emit$Ended;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$Ended;Lstudio/engine/world/EpisodeResult;ILjava/lang/Object;)Lstudio/engine/vm/Emit$Ended;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getResult ()Lstudio/engine/world/EpisodeResult;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$Faulted : studio/engine/vm/Emit {
+	public fun <init> (Lstudio/engine/world/EngineFault;)V
+	public final fun component1 ()Lstudio/engine/world/EngineFault;
+	public final fun copy (Lstudio/engine/world/EngineFault;)Lstudio/engine/vm/Emit$Faulted;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$Faulted;Lstudio/engine/world/EngineFault;ILjava/lang/Object;)Lstudio/engine/vm/Emit$Faulted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProblem ()Lstudio/engine/world/EngineFault;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$FlagSet : studio/engine/vm/Emit {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-21xnoLI ()Ljava/lang/String;
+	public final fun copy-dX9VJKY (Ljava/lang/String;)Lstudio/engine/vm/Emit$FlagSet;
+	public static synthetic fun copy-dX9VJKY$default (Lstudio/engine/vm/Emit$FlagSet;Ljava/lang/String;ILjava/lang/Object;)Lstudio/engine/vm/Emit$FlagSet;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFlag-21xnoLI ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$Held : studio/engine/vm/Emit {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/engine/vm/Emit$Held;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$Held;IILjava/lang/Object;)Lstudio/engine/vm/Emit$Held;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStoryMinutes ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$ItemAdded : studio/engine/vm/Emit {
+	public fun <init> (Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;)V
+	public final fun component1 ()Lstudio/script/model/ir/OpContext;
+	public final fun component2 ()Lstudio/engine/world/Item;
+	public final fun copy (Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;)Lstudio/engine/vm/Emit$ItemAdded;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$ItemAdded;Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;ILjava/lang/Object;)Lstudio/engine/vm/Emit$ItemAdded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Lstudio/script/model/ir/OpContext;
+	public final fun getItem ()Lstudio/engine/world/Item;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$Locked : studio/engine/vm/Emit {
+	public fun <init> (Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lstudio/engine/vm/Emit$Locked;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$Locked;Ljava/lang/String;ZILjava/lang/Object;)Lstudio/engine/vm/Emit$Locked;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndsEpisode ()Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$MeterChanged : studio/engine/vm/Emit {
+	public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-pHVXP8U ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun copy-8kKHqZI (Ljava/lang/String;II)Lstudio/engine/vm/Emit$MeterChanged;
+	public static synthetic fun copy-8kKHqZI$default (Lstudio/engine/vm/Emit$MeterChanged;Ljava/lang/String;IIILjava/lang/Object;)Lstudio/engine/vm/Emit$MeterChanged;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()I
+	public final fun getMeter-pHVXP8U ()Ljava/lang/String;
+	public final fun getTo ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$Opened : studio/engine/vm/Emit {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/engine/vm/Emit$Opened;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$Opened;IILjava/lang/Object;)Lstudio/engine/vm/Emit$Opened;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$PageCommitted : studio/engine/vm/Emit {
+	public fun <init> (III)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun copy (III)Lstudio/engine/vm/Emit$PageCommitted;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$PageCommitted;IIIILjava/lang/Object;)Lstudio/engine/vm/Emit$PageCommitted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCorrect ()I
+	public final fun getPage ()I
+	public final fun getTotal ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$PageOpened : studio/engine/vm/Emit {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/engine/vm/Emit$PageOpened;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$PageOpened;IILjava/lang/Object;)Lstudio/engine/vm/Emit$PageOpened;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPage ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$PatienceChanged : studio/engine/vm/Emit {
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0Cjv_1o ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy-4lHKllc (Ljava/lang/String;I)Lstudio/engine/vm/Emit$PatienceChanged;
+	public static synthetic fun copy-4lHKllc$default (Lstudio/engine/vm/Emit$PatienceChanged;Ljava/lang/String;IILjava/lang/Object;)Lstudio/engine/vm/Emit$PatienceChanged;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContact-0Cjv_1o ()Ljava/lang/String;
+	public final fun getLeft ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$PinGranted : studio/engine/vm/Emit {
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/ir/GrantMode;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-3KfDQzU ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/script/model/ir/GrantMode;
+	public final fun copy-tx91Tgw (Ljava/lang/String;Lstudio/script/model/ir/GrantMode;)Lstudio/engine/vm/Emit$PinGranted;
+	public static synthetic fun copy-tx91Tgw$default (Lstudio/engine/vm/Emit$PinGranted;Ljava/lang/String;Lstudio/script/model/ir/GrantMode;ILjava/lang/Object;)Lstudio/engine/vm/Emit$PinGranted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHow ()Lstudio/script/model/ir/GrantMode;
+	public final fun getPin-3KfDQzU ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Emit$PinOffered : studio/engine/vm/Emit {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-3KfDQzU ()Ljava/lang/String;
+	public final fun copy-U2vqCFI (Ljava/lang/String;)Lstudio/engine/vm/Emit$PinOffered;
+	public static synthetic fun copy-U2vqCFI$default (Lstudio/engine/vm/Emit$PinOffered;Ljava/lang/String;ILjava/lang/Object;)Lstudio/engine/vm/Emit$PinOffered;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPin-3KfDQzU ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class studio/engine/vm/Input {
 	public static final field Companion Lstudio/engine/vm/Input$Companion;
 }

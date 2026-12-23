@@ -1,0 +1,85 @@
+package studio.engine.vm
+
+import studio.engine.world.Ctx
+import studio.engine.world.EngineFault
+import studio.engine.world.EpisodeResult
+import studio.engine.world.Item
+import studio.kernel.ContactId
+import studio.kernel.FlagId
+import studio.kernel.MeterId
+import studio.kernel.PinId
+import studio.script.model.ir.GrantMode
+
+public enum class CloseReason { CHOSEN, DISMISSED, EXPIRED }
+
+/** Story facts, in the order observed by the director. No presentation time is recorded here. */
+public sealed interface Emit {
+    public data class ItemAdded(
+        val context: Ctx,
+        val item: Item,
+    ) : Emit
+
+    public data class ContextEntered(
+        val context: Ctx,
+    ) : Emit
+
+    public data class PinGranted(
+        val pin: PinId,
+        val how: GrantMode,
+    ) : Emit
+
+    public data class PinOffered(
+        val pin: PinId,
+    ) : Emit
+
+    public data class FlagSet(
+        val flag: FlagId,
+    ) : Emit
+
+    public data class MeterChanged(
+        val meter: MeterId,
+        val from: Int,
+        val to: Int,
+    ) : Emit
+
+    public data class Opened(
+        val interaction: Int,
+    ) : Emit
+
+    public data class Closed(
+        val interaction: Int,
+        val how: CloseReason,
+    ) : Emit
+
+    public data class PatienceChanged(
+        val contact: ContactId,
+        val left: Int,
+    ) : Emit
+
+    public data class PageOpened(
+        val page: Int,
+    ) : Emit
+
+    public data class PageCommitted(
+        val page: Int,
+        val correct: Int,
+        val total: Int,
+    ) : Emit
+
+    public data class Locked(
+        val text: String,
+        val endsEpisode: Boolean,
+    ) : Emit
+
+    public data class Held(
+        val storyMinutes: Int,
+    ) : Emit
+
+    public data class Ended(
+        val result: EpisodeResult,
+    ) : Emit
+
+    public data class Faulted(
+        val problem: EngineFault,
+    ) : Emit
+}
