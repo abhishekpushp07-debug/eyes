@@ -1,0 +1,39 @@
+# Phase 14 · Phone shell checkpoint
+
+**Blocked for title integration.** The phone can display registered content through
+slots. The installed app registry, title session, design tokens, view-state codec
+and outer phone frame still need to be bound to those slots. No title launch,
+release build or integrated navigation result is implied.
+
+## Measured on Android JVM tests
+
+The phone module ran 32 tests across 25 classes with zero failures or skips.
+The reducer checked 20 sequences and 10,000 seeded actions. A semantics walk
+opened two apps, navigated to a detail, cancelled a back preview, pulsed a
+required prompt once and rebuilt the view from its saved route. A separate
+test retained a prompt across three sizes. The world hash and journal require
+a live session.
+
+| Probe | Observed result | Remaining evidence |
+| --- | --- | --- |
+| App open and close | Four probes stayed at one composition each over six layer changes | Installed grid and app, spring frame strips |
+| Shade | The same four probes stayed at one through six changes | Integrated pull and settle |
+| Overlay | The same four probes stayed at one through six changes | Installed surface transitions |
+| Status clock | One read over 30 same-minute updates, two after advancing a minute | Director interpolation |
+| Badge | One changed badge redrew while the other icon stayed unchanged | Manifest and plugin mapping |
+| Ghost keys | One parent composition for 40 key changes | Director playback |
+| Theme baselines | Zero approved title goldens | Both home images and the complete screenshot matrix |
+
+The Compose compiler reported a stable host parameter in the fixture plugin.
+The module graph covered 22 projects. The genericity guard checked 83 terms.
+The phone source has no imports from app plugin implementations.
+
+## Public surface
+
+Seven public types are exposed. The navigation contracts are `PhoneNavigator`
+and `PhoneHost`. Surfaces use `SurfaceStyle`, `SurfaceHost`, `SystemPrompt` and
+`PromptStyle`. The decorative keyboard uses `GhostKeys`. The parameterized host
+keeps route, selector and intent types separate until the session contract lands.
+No binary API baselines changed in this phase.
+
+See [the exit blocker](../blockers/P14.25.md) before assessing phase completion.
