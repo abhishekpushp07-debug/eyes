@@ -109,6 +109,15 @@ public final class studio/engine/world/Inventory {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/world/InventoryKt {
+	public static final fun drop-7umsI-o (Lstudio/engine/world/Inventory;Ljava/lang/String;I)Lstudio/engine/world/Inventory;
+	public static final fun grant-q3Sa2FI (Lstudio/engine/world/Inventory;Ljava/lang/String;ILjava/lang/String;)Lstudio/engine/world/Inventory;
+	public static synthetic fun grant-q3Sa2FI$default (Lstudio/engine/world/Inventory;Ljava/lang/String;ILjava/lang/String;ILjava/lang/Object;)Lstudio/engine/world/Inventory;
+	public static final fun remove-B8eH12I (Lstudio/engine/world/Inventory;Ljava/lang/String;)Lstudio/engine/world/Inventory;
+	public static final fun save-7umsI-o (Lstudio/engine/world/Inventory;Ljava/lang/String;I)Lstudio/engine/world/Inventory;
+	public static final fun use-q3Sa2FI (Lstudio/engine/world/Inventory;Ljava/lang/String;ILstudio/script/model/ir/ChoiceResult;)Lstudio/engine/world/Inventory;
+}
+
 public abstract interface class studio/engine/world/Item {
 	public abstract fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public abstract fun getSeq ()I
