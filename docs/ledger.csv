@@ -250,3 +250,4 @@ P10.23,blocked,:/^P10.23:,2026-12-23,"upstream timing=665161 ms, minimum=840000 
 P10.24,blocked,:/^P10.24:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0","P09.25 remains open. The session cannot own persistent progress until loading, updates, reset and history agree."
 P10.25,blocked,:/^P10.25:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0, phone runs=0","P09.25 remains open. The save phase cannot pass until the integrated session, crash matrix, isolation and backup checks are ready."
 P11.01,done,:/^P11.01:,2026-12-23,"BotTest=2/2, mini replays=1/1, differing final hashes=0",The VM-backed walker uses the same accepted-input trace as the policy and move checks.
+P11.02,done,:/^P11.02:,2026-12-23,"MovesTest=2/2, interaction fixtures=2/2, mini walks=200, invalid choices=0",The proof menu has one submission per held pin and an exit. Seeded walks validate every offered input.
