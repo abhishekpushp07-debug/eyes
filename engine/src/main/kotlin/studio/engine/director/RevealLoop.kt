@@ -32,11 +32,12 @@ public class RevealLoop(
     autoSend: Boolean = false,
     send: () -> Unit = {},
     profile: PacingProfile = title.manifest.pacing,
+    gate: Gate? = null,
 ) : Director,
     AutoCloseable {
     private val mailbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
     private val playback =
-        Playback(title, pack, clock, sleeper, DirectorState(locked = locked), autoSend, send, profile)
+        Playback(title, pack, clock, sleeper, DirectorState(locked = locked, gate = gate), autoSend, send, profile)
     override val state: StateFlow<DirectorState> = playback.output.asStateFlow()
     public val cues: Flow<Cue> = playback.cueBus.events
     private val reader =
@@ -61,6 +62,15 @@ public class RevealLoop(
             midLock = false
             current = current.copy(locked = false, lockText = null)
             changeFocus(notice?.context)
+        }
+    }
+
+    public fun clearGate() {
+        mailbox.trySend {
+            if (current.gate != null) {
+                cancelWait()
+                current = current.copy(gate = null)
+            }
         }
     }
 
@@ -250,7 +260,7 @@ internal class Playback(
         mailbox: Channel<Playback.() -> Unit>,
     ) {
         if (timer != null || current.mode == DirectorMode.PAUSED) return
-        drain()
+        if (!awaitingGate()) drain()
         skipping = false
         val delay = nextWait()
         val duration = minOf(delay, receipts.nextDelayMs ?: Long.MAX_VALUE)
