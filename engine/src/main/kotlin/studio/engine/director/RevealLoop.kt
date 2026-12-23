@@ -49,11 +49,14 @@ public class RevealLoop(
     }
 
     override fun focus(ctx: Ctx?) {
-        mailbox.trySend { current = current.copy(focus = ctx) }
+        mailbox.trySend { changeFocus(ctx) }
     }
 
     public fun unlock(notice: Notice? = null) {
-        mailbox.trySend { current = current.copy(locked = false, focus = notice?.context) }
+        mailbox.trySend {
+            current = current.copy(locked = false)
+            changeFocus(notice?.context)
+        }
     }
 
     override fun setPace(pace: Pace) {
@@ -100,10 +103,11 @@ internal class Playback(
     private val holds = Holds(pacing)
     var fixed = false
     val dots = TypingTrack(title.cast, pacing)
+    var target: Ctx? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
     private var previous: Item? = null
     private var timer: Job? = null
-    private var waitMs = ZERO_MS
+    var waitMs = ZERO_MS
 
     fun enqueue(step: Step) {
         holds.reset()
@@ -157,6 +161,7 @@ internal class Playback(
 
     private fun enqueueItem(event: Emit.ItemAdded) {
         val (ctx, item) = event
+        queue.add { attend(event) }
         event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
         queue.add {
             current = current.copy(mode = DirectorMode.REVEALING)
@@ -185,7 +190,10 @@ internal class Playback(
         mailbox: Channel<Playback.() -> Unit>,
     ) {
         if (timer != null || current.mode == DirectorMode.PAUSED) return
-        while (queue.isNotEmpty() && waitMs == ZERO_MS) queue.removeFirst().invoke(this)
+        while (queue.isNotEmpty() && waitMs == ZERO_MS) {
+            if (current.mode == DirectorMode.WAITING_FOCUS) return
+            queue.removeFirst().invoke(this)
+        }
         if (waitMs > ZERO_MS) {
             val duration = waitMs
             timer =
