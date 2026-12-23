@@ -84,6 +84,7 @@ public enum class ProblemCode {
     BIND_REGION_BOUNDS,
     BIND_REGION_OVERLAP,
     BIND_HOLD_TOO_LONG,
+    BIND_DOCUMENT_MISMATCH,
     ASSET_MISSING,
 }
 
