@@ -12,6 +12,7 @@ import studio.engine.world.PinOffer
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.PinId
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
@@ -66,13 +67,9 @@ public class RevealedWorld(
 
     public val ended: Boolean get() = revealed == raw.seq && raw.status == Status.ENDED
 
-    public val storyClock: StoryInstant?
-        get() =
-            (
-                raw.threads.values
-                    .asSequence()
-                    .map { it.items } + raw.timelines.values.asSequence()
-            ).mapNotNull { ItemsPrefix(it, revealed).lastOrNull { item -> item.at != null } }
-                .maxByOrNull { it.seq }
-                ?.at
+    private val time by lazy { clockView() }
+
+    public val storyClock: StoryInstant? get() = time.clock
+    public val storyDate: StoryDate? get() = time.clock?.date
+    public val nextTimed: StoryInstant? get() = time.nextTimed
 }
