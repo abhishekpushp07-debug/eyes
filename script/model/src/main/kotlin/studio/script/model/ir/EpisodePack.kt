@@ -9,10 +9,13 @@
 
 package studio.script.model.ir
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
 import studio.kernel.EngineApi
 import studio.kernel.Outcome
@@ -47,7 +50,50 @@ public data class PackHeader(
     val formatVersion: Int = PackFormat.CURRENT,
     val engineApi: Int = EngineApi.CURRENT,
     val contentHash: String = "",
-)
+    val release: Boolean = false,
+    @Serializable(with = FrozenListSerializer::class)
+    val assetRefs: List<AssetRef> = emptyList(),
+) {
+    // Keep the pre-media JVM descriptors. Version overloading changes the value-class constructor bridge.
+    @Deprecated("Binary compatibility for packs built before media metadata", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        title: TitleId,
+        season: SeasonId,
+        episode: Int,
+        name: String,
+        date: StoryDate,
+        logline: String,
+        formatVersion: Int = PackFormat.CURRENT,
+        engineApi: Int = EngineApi.CURRENT,
+        contentHash: String = "",
+    ) : this(title, season, episode, name, date, logline, formatVersion, engineApi, contentHash, false, emptyList())
+
+    @Deprecated("Binary compatibility for packs built before media metadata", level = DeprecationLevel.HIDDEN)
+    public fun copy(
+        title: TitleId = this.title,
+        season: SeasonId = this.season,
+        episode: Int = this.episode,
+        name: String = this.name,
+        date: StoryDate = this.date,
+        logline: String = this.logline,
+        formatVersion: Int = this.formatVersion,
+        engineApi: Int = this.engineApi,
+        contentHash: String = this.contentHash,
+    ): PackHeader =
+        PackHeader(
+            title,
+            season,
+            episode,
+            name,
+            date,
+            logline,
+            formatVersion,
+            engineApi,
+            contentHash,
+            release,
+            assetRefs,
+        )
+}
 
 @Serializable public data class PinDef(
     val id: PinId,
@@ -55,6 +101,7 @@ public data class PackHeader(
     val description: String,
 )
 
+@OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @Serializable
 @Suppress("LongParameterList")
 @ConsistentCopyVisibility
@@ -72,6 +119,11 @@ public data class EpisodePack private constructor(
     val places: Map<PlaceId, String> = emptyMap(),
     @Serializable(with = FrozenListSerializer::class)
     val assets: List<AssetId> = emptyList(),
+    @Serializable(with = FrozenMapSerializer::class)
+    val direction: Map<String, JsonObject> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @Serializable(with = FrozenListSerializer::class)
+    val infoPages: List<InfoPage> = emptyList(),
 ) {
     public constructor(
         header: PackHeader,
@@ -81,6 +133,10 @@ public data class EpisodePack private constructor(
         pins: Collection<PinDef> = emptyList(),
         places: Map<PlaceId, String> = emptyMap(),
         assets: Collection<AssetId> = emptyList(),
+        @IntroducedAt("1.1")
+        direction: Map<String, JsonObject> = emptyMap(),
+        @IntroducedAt("1.2")
+        infoPages: Collection<InfoPage> = emptyList(),
     ) : this(
         header,
         ops.frozenList(),
@@ -89,7 +145,17 @@ public data class EpisodePack private constructor(
         pins.frozenList(),
         places.frozenMap(),
         assets.frozenList(),
+        direction.frozenMap(),
+        infoPages.frozenList(),
     )
+
+    public fun withInfoPages(pages: Collection<InfoPage>): EpisodePack =
+        copy(header = header.copy(contentHash = ""), infoPages = pages.frozenList())
+
+    public fun withAssets(
+        release: Boolean,
+        refs: List<AssetRef>,
+    ): EpisodePack = copy(header = header.copy(release = release, assetRefs = refs.frozenList(), contentHash = ""))
 
     public fun withContentHash(hash: String): EpisodePack = copy(header = header.copy(contentHash = hash))
 

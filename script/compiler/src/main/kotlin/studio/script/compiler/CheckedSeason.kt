@@ -24,7 +24,9 @@ public fun checkSeason(
     strict: Boolean = false,
     authorRules: Path? = null,
 ): CheckedSeason {
-    val tree = SeasonAssembler.assemble(source, season, strict)
+    val tree =
+        studio.script.compiler.bind.Binder
+            .bind(source, SeasonAssembler.assemble(source, season, strict))
     val problems = tree.problems.toMutableList()
     val episodes =
         tree.episodes.filter { it.ast != null }.mapNotNull { episode ->

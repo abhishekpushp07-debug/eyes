@@ -16,9 +16,11 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TomlSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.ResolvedEpisodes
+import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.Cast
 import studio.script.model.ThreadKind
 import studio.script.model.ir.SeedEntry
@@ -42,11 +44,33 @@ private data class EarlierMessage(
 )
 
 internal object SeedBinding {
+    /** Read the shared title file once and sort all seasons on one stable history timeline. */
+    fun compileTitle(
+        source: TitleSource,
+        seasons: List<SeasonTree>,
+    ): Outcome<SeedHistory> =
+        collect(source.seeds, source.cast) { reader ->
+            for (season in seasons) {
+                for (episode in season.episodes.sortedBy { it.number }) {
+                    episode.ast?.let { reader.archive(it, season.resolved) }
+                }
+            }
+        }.map { it.history }
+
     fun compile(
         file: Path?,
         cast: Cast,
         episodes: List<EpisodeAst>,
         resolved: ResolvedEpisodes,
+    ): Outcome<CompiledSeeds> =
+        collect(file, cast) { reader ->
+            episodes.sortedBy { it.number }.forEach { reader.archive(it, resolved) }
+        }
+
+    private fun collect(
+        file: Path?,
+        cast: Cast,
+        archives: (SeedReader) -> Unit,
     ): Outcome<CompiledSeeds> {
         val reader = SeedReader(cast)
         if (file != null) {
@@ -55,7 +79,7 @@ internal object SeedBinding {
                 is Outcome.Ok -> reader.read(source.value)
             }
         }
-        episodes.sortedBy { it.number }.forEach { reader.archive(it, resolved) }
+        archives(reader)
         return reader.finish()
     }
 }
@@ -156,14 +180,14 @@ private class SeedReader(
         episode: EpisodeAst,
         resolved: ResolvedEpisodes,
     ) {
-        var conditional = false
+        var depth = ZERO
         for (item in episode.items) {
-            if (item is Item.BranchOpen) conditional = true
-            if (item is Item.BranchClose) conditional = false
+            if (item is Item.BranchOpen) depth++
+            if (item is Item.BranchClose) depth--
             if (item !is Item.Message) continue
             val id = (resolved.contexts[item.ref] as? Context.InThread)?.id ?: continue
             if (resolved.threads.threads[id]?.kind != ThreadKind.ARCHIVE) continue
-            addArchiveMessage(id, item, resolved, conditional)
+            addArchiveMessage(id, item, resolved, depth != ZERO)
         }
     }
 
@@ -174,7 +198,11 @@ private class SeedReader(
         conditional: Boolean,
     ) {
         val at = resolved.times[item.ref]
-        val sender = resolved.speakers[item.ref]
+        val sender = resolved.speakers[item.ref]?.takeIf { it in contacts }
+        if (id !in declared) {
+            invalid(item.ref, "Declare the archive thread in the cast", ProblemCode.BIND_SEED_THREAD_UNKNOWN)
+            return
+        }
         if (conditional || at == null || sender == null || StoryDate.parse(item.time).getOrNull() == null) {
             invalid(item.ref, "Archive history requires an unconditional dated message with a resolved sender")
         } else {

@@ -22,6 +22,7 @@ import studio.script.compiler.sem.ProofAnchor
 import studio.script.compiler.sem.ResolveMode
 import studio.script.compiler.sem.SayMode
 import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Anchor
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
@@ -63,6 +64,7 @@ private class LoweringRun(
     private val episode: SeasonEpisode,
     private val ast: EpisodeAst,
 ) {
+    private val overrides = episode.bindings.overrides
     private val ops = mutableListOf<Op>()
     private val refs = mutableListOf<SourceRef>()
     private val interactions = mutableListOf<InteractionDef>()
@@ -101,24 +103,39 @@ private class LoweringRun(
                 if (entered != beforeBranch) entered = null
                 index++
             } else if (item is Item.LedgerLine) {
-                val lines =
-                    ast.items
-                        .subList(index, ast.items.size)
-                        .takeWhile {
-                            it is Item.LedgerLine
-                        }.filterIsInstance<Item.LedgerLine>()
-                emit(item, listOf(Op.Page(pages.size)))
-                pages.add(ledger.page(pages.size, lines))
-                index += lines.size
+                index += emitPage(item, index)
             } else {
                 emit(item, lower(item, anchors[item.ref]))
                 index++
             }
         }
         if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
-        val timeline = PackTimeline(branches.resolve(ops), interactions.toList(), pages.toList())
+        val timeline =
+            PackTimeline(
+                branches.resolve(ops),
+                interactions.toList(),
+                pages.toList(),
+            ).direct(overrides, refs)
         val pack = makePack(source.manifest, season.season.id, ast, timeline, season.pins, narration.places.toMap())
         return Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList())), problems)
+    }
+
+    private fun emitPage(
+        item: Item.LedgerLine,
+        index: Int,
+    ): Int {
+        val lines =
+            ast.items
+                .subList(index, ast.items.size)
+                .takeWhile {
+                    it is Item.LedgerLine
+                }.filterIsInstance<Item.LedgerLine>()
+        emit(item, listOf(Op.Page(pages.size)))
+        val page = ledger.page(pages.size, lines)
+        val bank = overrides.banks[pages.size]
+        pages.add(if (bank == null) page else PageDef(page.lines, bank))
+
+        return lines.size
     }
 
     private fun lower(
@@ -136,7 +153,7 @@ private class LoweringRun(
             }
 
             is Item.Pin -> {
-                listOf(Op.Grant(item.id))
+                listOf(Op.Grant(item.id, overrides.pins[item.ref]?.mode ?: studio.script.model.ir.GrantMode.AUTO))
             }
 
             is Item.Choice -> {
@@ -176,6 +193,9 @@ private class LoweringRun(
     }
 
     private fun message(item: Item.Message): List<Op> {
+        val id = (contexts[item.ref] as? Context.InThread)?.id
+        val thread = season.resolved.threads.threads[id]
+        if (thread?.kind == ThreadKind.ARCHIVE) return emptyList()
         val resolved = season.resolved.speakers[item.ref] ?: player
         val from = if (source.cast.contacts.any { it.id == resolved }) resolved else player
         return lowerMessage(item, from, episode.media[item.ref], season.resolved.times[item.ref])
@@ -189,28 +209,30 @@ private class LoweringRun(
         val present = Present.infer(item, context, source.manifest.vocab)
         val resolution = ResolveMode.infer(item, present, source.manifest.meters)
         val options = item.options.mapIndexed { index, option -> option(option, index, present, resolution, context) }
-        val kind =
-            when (present) {
-                Present.Card -> Presentation.CARD
-                Present.Reply -> Presentation.REPLY
-                Present.Proof -> Presentation.PROOF
-                is Present.Tool -> Presentation.TOOL
-            }
         val target =
             when (anchor) {
                 is SemanticAnchor.ByText -> Anchor.ByText(anchor.thread, anchor.fragment)
                 is SemanticAnchor.LastFromContact -> Anchor.LastFromContact(anchor.thread)
                 null -> null
             }
+        val binding = overrides.choices[item.ref]
         return InteractionDef(
-            kind,
-            (present as? Present.Tool)?.kind,
-            Resolution.valueOf(resolution.name),
+            binding?.present ?: presentation(present),
+            binding?.block?.get("tool") ?: (present as? Present.Tool)?.kind,
+            binding?.resolve ?: Resolution.valueOf(resolution.name),
             item.prompt,
             target,
             options,
         )
     }
+
+    private fun presentation(present: Present): Presentation =
+        when (present) {
+            Present.Card -> Presentation.CARD
+            Present.Reply -> Presentation.REPLY
+            Present.Proof -> Presentation.PROOF
+            is Present.Tool -> Presentation.TOOL
+        }
 
     private fun option(
         option: Option,
@@ -222,18 +244,21 @@ private class LoweringRun(
         val extracted = Effects.extract(option, season.flags, resolution)
         problems.addAll(extracted.problemsOrEmpty())
         val effects = extracted.getOrNull()
-        val say =
+        val inferred =
             when (val mode = SayMode.infer(option.label, present, context, source.manifest.vocab)) {
                 SayMode.Label -> option.label
                 SayMode.None -> null
                 is SayMode.Quoted -> mode.text
             }
+        val settings = overrides.options[option.ref]
+        val say = if (settings?.overridesSay == true) settings.say else inferred
         return OptionDef(
             option.label,
             say,
             ChoiceResult.valueOf(option.result.name),
             effects?.pins.orEmpty(),
-            if (option.pins.isEmpty()) listOf(Target.Pick(index)) else option.pins.map { Target.Pin(it) },
+            overrides.targets[option.ref]
+                ?: if (option.pins.isEmpty()) listOf(Target.Pick(index)) else option.pins.map { Target.Pin(it) },
             effects?.flags.orEmpty(),
             effects?.meters.orEmpty().map { MeterChange(it.meterId, it.delta) },
             outcome = outcomes.lower(beats.split(option.outcome, context), player, say),

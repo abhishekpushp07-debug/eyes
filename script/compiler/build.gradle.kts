@@ -4,13 +4,14 @@ plugins {
 
 dependencies {
     implementation(project(":kernel"))
-    implementation(project(":script:model"))
+    api(project(":script:model"))
     implementation(libs.tomlj)
     implementation(libs.serialization.json)
 }
 
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("docs/dsl-diagnostics.md"))
+    inputs.file(rootProject.file("docs/bindings.md"))
     inputs.files(
         rootProject.fileTree("titles") {
             include("*/seasons/s*/SHA256SUMS", "**/seasons/s*/e*.txt", "**/seasons/s*/e*.story")

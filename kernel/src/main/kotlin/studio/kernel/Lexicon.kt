@@ -9,6 +9,8 @@ public class Lexicon(
     private val entries = entries.toMap()
     private val missing = MissingKeyLog()
 
+    public fun snapshot(): Map<String, String> = entries.toMap()
+
     public fun text(
         key: String,
         vararg args: Pair<String, String>,

@@ -7,6 +7,7 @@
 
 package studio.script.model.ir
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.ContactId
@@ -33,10 +34,12 @@ public data class PastMember(
     val removed: StoryInstant,
 )
 
+@Serializable
+@SerialName("info")
 public data class InfoTarget(
     val thread: ThreadId,
     val row: String,
-)
+) : Target
 
 /** Authored information is immutable. Only a projection at the current reveal index may reach a screen. */
 @Serializable

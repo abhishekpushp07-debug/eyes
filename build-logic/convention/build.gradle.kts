@@ -15,6 +15,10 @@ dependencies {
 
 gradlePlugin {
     plugins {
+        register("titlepack") {
+            id = "studio.titlepack"
+            implementationClass = "StudioTitlePackPlugin"
+        }
         register("jvm") {
             id = "studio.kotlin.jvm"
             implementationClass = "StudioKotlinJvmPlugin"

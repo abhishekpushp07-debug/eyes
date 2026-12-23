@@ -14,9 +14,9 @@ import studio.script.model.MeterIdSerializer
 import studio.script.model.ThreadIdSerializer
 import studio.script.model.frozenList
 
-@Serializable public enum class Presentation { CARD, REPLY, PROOF, TOOL }
+@Serializable public enum class Presentation { CARD, REPLY, PROOF, TOOL, ACTION, DIALOG }
 
-@Serializable public enum class Resolution { COMMIT, RETRY, PATIENCE }
+@Serializable public enum class Resolution { COMMIT, RETRY, PATIENCE, OPTIONAL }
 
 @Serializable public enum class ChoiceResult { RIGHT, PARTIAL, WRONG }
 

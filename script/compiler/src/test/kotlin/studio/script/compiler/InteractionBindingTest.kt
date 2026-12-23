@@ -1,0 +1,53 @@
+package studio.script.compiler
+
+import studio.kernel.ProblemCode
+import studio.script.compiler.bind.InteractionBinding
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+internal class InteractionBindingTest {
+    @Test
+    fun optionalActionAndSilentOptions() {
+        val scroll =
+            block(
+                "choice",
+                """at="Scroll to his chat?"
+            |present="action"
+            |resolve="optional"
+            |route="thread(yash-bhatia)"
+                """.trimMargin(),
+            )
+        val action = assertNotNull(InteractionBinding.read(firstAnchors, scroll).getOrNull())
+        assertEquals(Presentation.ACTION, action.present)
+        assertEquals(Resolution.OPTIONAL, action.resolve)
+        assertEquals("thread(yash-bhatia)", action.route)
+        val rows =
+            listOf("You are holding" to "Seedha dikha do.", "Scroll" to "Leave the dead", "TALAASH" to "Her voice")
+        for ((prompt, label) in rows) {
+            val option = assertNotNull(bind(prompt, label).getOrNull()).options.values.single()
+            assertTrue(option.overridesSay)
+            assertNull(option.say)
+        }
+        assertEquals(ProblemCode.BIND_OPTION_NOT_FOUND, bind("Scroll", "Absent").problemsOrEmpty().single().code)
+    }
+
+    private fun bind(
+        prompt: String,
+        label: String,
+    ) = InteractionBinding.read(
+        firstAnchors,
+        block(
+            "choice",
+            """at="$prompt"
+            |[[choice.option]]
+            |at="$label"
+            |say=false
+            """.trimMargin(),
+        ),
+    )
+}

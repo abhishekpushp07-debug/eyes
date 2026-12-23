@@ -138,4 +138,28 @@ internal class SeedBindingTest {
         val result = SeedBinding.compile(null, cast, episodes, resolved)
         assertEquals(ProblemCode.BIND_SEED_INVALID, result.problemsOrEmpty().single().code)
     }
+
+    @Test
+    fun inferredArchiveIdsCannotOutliveTheCompilerRegistry() {
+        fun rejected(
+            thread: String,
+            name: String,
+        ): ProblemCode {
+            val input =
+                """
+                = EP 1 | Sample | 2 Apr 2025 | Start
+                @ ARCHIVE · $thread
+                1 Jan 2024 $name: Old
+                """.trimIndent()
+            val episodes = listOf(assertNotNull(AstFixture.parse(input).getOrNull()))
+            val resolved = ResolveEpisodes.resolve(episodes, title, cast, strict = false)
+            return SeedBinding
+                .compile(null, cast, episodes, resolved)
+                .problemsOrEmpty()
+                .single()
+                .code
+        }
+        assertEquals(ProblemCode.BIND_SEED_INVALID, rejected("Old", "Unknown"))
+        assertEquals(ProblemCode.BIND_SEED_THREAD_UNKNOWN, rejected("Unknown", "ME"))
+    }
 }

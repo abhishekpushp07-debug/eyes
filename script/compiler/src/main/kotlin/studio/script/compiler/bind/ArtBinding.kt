@@ -1,0 +1,103 @@
+package studio.script.compiler.bind
+
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.script.compiler.ast.Item
+import studio.script.model.ir.Target
+
+public data class Region(
+    val id: String,
+    val shape: String,
+    val coords: List<Double>,
+    val altLabel: String?,
+)
+
+public data class ArtBinding(
+    val item: Item,
+    val block: BindingBlock,
+    val regions: List<Region>,
+) {
+    public val assets: List<String> get() = block.strings("assets")
+    public val aspect: String? get() = block["aspect"]
+    public val depth: String? get() = block["depth"]
+    public val alt: String? get() = block["alt"]
+    public val taken: String? get() = block["taken"]
+    public val sent: String? get() = block["sent"]
+    public val device: String? get() = block["device"]
+
+    public companion object {
+        public fun read(
+            anchors: Anchors,
+            block: BindingBlock,
+        ): Outcome<ArtBinding> {
+            val found = anchors.at(block["at"].orEmpty(), block.ref)
+            val item = found.getOrNull() ?: return Outcome.Err(found.problemsOrEmpty())
+            val media =
+                anchors.episode.media[item.ref]
+                    ?.media
+                    .orEmpty()
+            if (item !is Item.Pin &&
+                media.isEmpty()
+            ) {
+                return Outcome.Err(listOf(invalid(block.ref, "Expected media or pin")))
+            }
+            val regions =
+                block.children("regions").map {
+                    val coords = it.strings("coords").map { value -> value.toDoubleOrNull() ?: Double.NaN }
+                    Region(it["id"].orEmpty(), it["shape"] ?: "rect", coords, it["altLabel"])
+                }
+            val art = ArtBinding(item, block, regions)
+            if (art.assets.isEmpty() || art.aspect?.matches(Regex("[1-9][0-9]*:[1-9][0-9]*")) == false) {
+                return Outcome.Err(listOf(invalid(block.ref, "Expected assets and a positive aspect ratio")))
+            }
+            val issue = Geometry.validate(regions)
+            if (issue != null) return Outcome.Err(listOf(invalid(block.ref, "Check region bounds and overlap", issue)))
+            return Outcome.Ok(art)
+        }
+
+        public fun comparable(
+            a: ArtBinding,
+            b: ArtBinding,
+        ): Boolean = ratio(a) == ratio(b)
+
+        private fun ratio(image: ArtBinding): Double {
+            val aspect = image.aspect ?: "4:3"
+            return aspect.substringBefore(':').toDouble() / aspect.substringAfter(':').toDouble()
+        }
+    }
+}
+
+private const val PAIR_SIZE = 2
+
+/** A single targeted image cannot identify the separate reference photograph. */
+internal fun Overrides.comparisons(): List<Problem> {
+    val assets = art.values.flatMap { media -> media.assets.map { it to media } }.toMap()
+    return choices.values.mapNotNull { choice ->
+        val block = choice.block
+        val pair = if ("compare" in block.data) block.strings("compare") else inferredPair(choice)
+        if (pair.isEmpty() && "compare" !in block.data) return@mapNotNull null
+        val images = pair.distinct().mapNotNull(assets::get)
+        if (pair.size == PAIR_SIZE && images.size == PAIR_SIZE &&
+            ArtBinding.comparable(
+                images.first(),
+                images.last(),
+            )
+        ) {
+            null
+        } else {
+            invalid(block.ref, "Compare two declared pictures of the same aspect ratio")
+        }
+    }
+}
+
+private fun Overrides.inferredPair(choice: InteractionBinding): List<String> {
+    if (choice.block["tool"] != "compare") return emptyList()
+    val ids =
+        choice.item.options
+            .flatMap { targets[it.ref].orEmpty() }
+            .filterIsInstance<Target.Hotspot>()
+            .map { it.asset.value }
+            .distinct()
+    return ids.takeIf { it.size >= PAIR_SIZE }.orEmpty()
+}

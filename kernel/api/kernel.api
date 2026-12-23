@@ -254,6 +254,7 @@ public final class studio/kernel/Level : java/lang/Enum {
 public final class studio/kernel/Lexicon {
 	public static final field Companion Lstudio/kernel/Lexicon$Companion;
 	public fun <init> (Ljava/util/Map;)V
+	public final fun snapshot ()Ljava/util/Map;
 	public final fun text (Ljava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;
 }
 
@@ -402,16 +403,37 @@ public final class studio/kernel/Problem {
 }
 
 public final class studio/kernel/ProblemCode : java/lang/Enum {
+	public static final field ASSET_DUPLICATE Lstudio/kernel/ProblemCode;
+	public static final field ASSET_INVALID Lstudio/kernel/ProblemCode;
 	public static final field ASSET_MISSING Lstudio/kernel/ProblemCode;
+	public static final field ASSET_TOO_LARGE Lstudio/kernel/ProblemCode;
+	public static final field ASSET_UNUSED Lstudio/kernel/ProblemCode;
+	public static final field BIND_ANCHOR_AMBIGUOUS Lstudio/kernel/ProblemCode;
+	public static final field BIND_ANCHOR_NOT_FOUND Lstudio/kernel/ProblemCode;
+	public static final field BIND_DOCUMENT_MISMATCH Lstudio/kernel/ProblemCode;
 	public static final field BIND_DUPLICATE_KEY Lstudio/kernel/ProblemCode;
+	public static final field BIND_HOLD_TOO_LONG Lstudio/kernel/ProblemCode;
 	public static final field BIND_INFO_PIN_MISMATCH Lstudio/kernel/ProblemCode;
+	public static final field BIND_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_OPTION_NOT_FOUND Lstudio/kernel/ProblemCode;
+	public static final field BIND_PIN_SOURCE_UNREACHABLE Lstudio/kernel/ProblemCode;
+	public static final field BIND_REGION_BOUNDS Lstudio/kernel/ProblemCode;
+	public static final field BIND_REGION_OVERLAP Lstudio/kernel/ProblemCode;
 	public static final field BIND_SEED_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_SEED_THREAD_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field BIND_TARGET_SHARED Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INVALID_ACTION Lstudio/kernel/ProblemCode;
 	public static final field ID_INVALID Lstudio/kernel/ProblemCode;
+	public static final field IO_PACK_WRITE Lstudio/kernel/ProblemCode;
+	public static final field PACK_DEVELOPMENT Lstudio/kernel/ProblemCode;
 	public static final field PACK_ENGINE_TOO_OLD Lstudio/kernel/ProblemCode;
+	public static final field PACK_FORMAT_TOO_NEW Lstudio/kernel/ProblemCode;
+	public static final field PACK_HASH_MISMATCH Lstudio/kernel/ProblemCode;
 	public static final field PACK_INVARIANT Lstudio/kernel/ProblemCode;
+	public static final field PACK_NOT_A_PACK Lstudio/kernel/ProblemCode;
+	public static final field PACK_PRIVATE_TEXT Lstudio/kernel/ProblemCode;
 	public static final field PACK_UNKNOWN_ENUM Lstudio/kernel/ProblemCode;
+	public static final field PACK_WRONG_EPISODE Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_NESTED Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_STRAY Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_UNCLOSED Lstudio/kernel/ProblemCode;
