@@ -185,3 +185,4 @@ P16.08,blocked,:/^P16.08:,2026-12-23,jvm_tests=2; failures=0; skipped=0; indepen
 P16.09,blocked,:/^P16.09:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Permanent removal, authored presence and director linger. Event-stream adapter pending."
 P16.10,blocked,:/^P16.10:,2026-12-23,jvm_tests=6; failures=0; skipped=0; authored_pins=2; past_members=2; real_checkpoints=0,Typed info pages and revealed membership projections. Episode binding integration pending.
 P16.11,blocked,:/^P16.11:,2026-12-23,jvm_tests=3; failures=0; skipped=0; themes=2; read_actions_per_visit=1,"Revealed group page, scoped evidence targets, headings and a single bottom-read action. Title checks pending."
+P16.12,blocked,:/^P16.12:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Known/unknown contact layouts and media action. Visible-group query pending.
