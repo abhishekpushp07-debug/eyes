@@ -25,18 +25,19 @@ internal class PacingProfileTest {
 
     @Test
     fun inconsistentRangesAreErrors() {
-        val invalid = listOf(
-            defaults.copy(minCps = Double.NaN),
-            defaults.copy(minTypingMs = defaults.maxTypingMs),
-            defaults.copy(floorMs = defaults.ceilMs),
-            defaults.copy(scale = Double.POSITIVE_INFINITY),
-            defaults.copy(minReadMs = defaults.maxReadMs.inc()),
-            defaults.copy(lockHoldMs = NEGATIVE),
-            defaults.copy(silenceMs = NEGATIVE),
-            defaults.copy(bubbleGapMs = NEGATIVE),
-            defaults.copy(fastMultiplier = TOO_FAST),
-            defaults.copy(fastTypingMultiplier = TOO_FAST),
-        )
+        val invalid =
+            listOf(
+                defaults.copy(minCps = Double.NaN),
+                defaults.copy(minTypingMs = defaults.maxTypingMs),
+                defaults.copy(floorMs = defaults.ceilMs),
+                defaults.copy(scale = Double.POSITIVE_INFINITY),
+                defaults.copy(minReadMs = defaults.maxReadMs.inc()),
+                defaults.copy(lockHoldMs = NEGATIVE),
+                defaults.copy(silenceMs = NEGATIVE),
+                defaults.copy(bubbleGapMs = NEGATIVE),
+                defaults.copy(fastMultiplier = TOO_FAST),
+                defaults.copy(fastTypingMultiplier = TOO_FAST),
+            )
         for (profile in invalid) {
             val issue = profile.validate().problemsOrEmpty().single()
             assertEquals(ProblemCode.SEMANTIC_PACING_RANGE, issue.code)
@@ -45,14 +46,15 @@ internal class PacingProfileTest {
 
     @Test
     fun manifestCollectsMoreThanOnePacingProblem() {
-        val title = TitleManifest(
-            TitleId("sample-game"),
-            "Sample",
-            VERSION,
-            EngineApi.CURRENT,
-            seasons = emptyList(),
-            pacing = defaults.copy(floorMs = NEGATIVE, silenceMs = NEGATIVE),
-        )
+        val title =
+            TitleManifest(
+                TitleId("sample-game"),
+                "Sample",
+                VERSION,
+                EngineApi.CURRENT,
+                seasons = emptyList(),
+                pacing = defaults.copy(floorMs = NEGATIVE, silenceMs = NEGATIVE),
+            )
         val paths = title.validate().problemsOrEmpty().map { it.ref?.file }
         assertEquals(listOf("pacing.floorMs", "pacing.silenceMs"), paths)
     }

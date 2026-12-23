@@ -36,20 +36,56 @@ private class IdCodec<T>(
         parse(decoder.decodeString()).getOrNull() ?: throw SerializationException("Invalid $name")
 }
 
-internal object TitleIdSerializer : KSerializer<TitleId> by IdCodec("TitleId", TitleId.Companion::of, TitleId::value)
+internal object TitleIdSerializer : KSerializer<TitleId> by IdCodec(
+    "TitleId",
+    TitleId.Companion::of,
+    TitleId::value,
+)
 
-internal object SeasonIdSerializer : KSerializer<SeasonId> by IdCodec("SeasonId", SeasonId.Companion::of, SeasonId::value)
+internal object SeasonIdSerializer : KSerializer<SeasonId> by IdCodec(
+    "SeasonId",
+    SeasonId.Companion::of,
+    SeasonId::value,
+)
 
-internal object EpisodeIdSerializer : KSerializer<EpisodeId> by IdCodec("EpisodeId", EpisodeId.Companion::of, EpisodeId::value)
+internal object EpisodeIdSerializer : KSerializer<EpisodeId> by IdCodec(
+    "EpisodeId",
+    EpisodeId.Companion::of,
+    EpisodeId::value,
+)
 
-internal object AssetIdSerializer : KSerializer<AssetId> by IdCodec("AssetId", AssetId.Companion::of, AssetId::value)
+internal object AssetIdSerializer : KSerializer<AssetId> by IdCodec(
+    "AssetId",
+    AssetId.Companion::of,
+    AssetId::value,
+)
 
-internal object ContactIdSerializer : KSerializer<ContactId> by IdCodec("ContactId", ContactId.Companion::of, ContactId::value)
+internal object ContactIdSerializer : KSerializer<ContactId> by IdCodec(
+    "ContactId",
+    ContactId.Companion::of,
+    ContactId::value,
+)
 
-internal object ThreadIdSerializer : KSerializer<ThreadId> by IdCodec("ThreadId", ThreadId.Companion::of, ThreadId::value)
+internal object ThreadIdSerializer : KSerializer<ThreadId> by IdCodec(
+    "ThreadId",
+    ThreadId.Companion::of,
+    ThreadId::value,
+)
 
-internal object AppIdSerializer : KSerializer<AppId> by IdCodec("AppId", AppId.Companion::of, AppId::value)
+internal object AppIdSerializer : KSerializer<AppId> by IdCodec(
+    "AppId",
+    AppId.Companion::of,
+    AppId::value,
+)
 
-internal object MeterIdSerializer : KSerializer<MeterId> by IdCodec("MeterId", MeterId.Companion::of, MeterId::value)
+internal object MeterIdSerializer : KSerializer<MeterId> by IdCodec(
+    "MeterId",
+    MeterId.Companion::of,
+    MeterId::value,
+)
 
-internal object CardIdSerializer : KSerializer<CardId> by IdCodec("CardId", CardId.Companion::of, CardId::value)
+internal object CardIdSerializer : KSerializer<CardId> by IdCodec(
+    "CardId",
+    CardId.Companion::of,
+    CardId::value,
+)

@@ -1,4 +1,9 @@
-@file:UseSerializers(TitleIdSerializer::class, SeasonIdSerializer::class, EpisodeIdSerializer::class, AssetIdSerializer::class)
+@file:UseSerializers(
+    TitleIdSerializer::class,
+    SeasonIdSerializer::class,
+    EpisodeIdSerializer::class,
+    AssetIdSerializer::class,
+)
 
 package studio.script.model
 
@@ -86,22 +91,23 @@ public data class TitleManifest private constructor(
         contentNote,
     )
 
-    public fun validate(knownTokens: Set<String> = emptySet()): Outcome<TitleManifest> = validate {
-        uniqueIds("seasons", seasons.map { it.id })
-        val episodeIds = mutableSetOf<EpisodeId>()
-        seasons.forEachIndexed { seasonIndex, season ->
-            season.episodes.forEachIndexed { index, episode ->
-                val path = "seasons[$seasonIndex].episodes[$index].id"
-                check(episodeIds.add(episode.id), ProblemCode.SEMANTIC_DUPLICATE_ID, fieldRef(path)) {
-                    "Duplicate episode id ${episode.id}"
+    public fun validate(knownTokens: Set<String> = emptySet()): Outcome<TitleManifest> =
+        validate {
+            uniqueIds("seasons", seasons.map { it.id })
+            val episodeIds = mutableSetOf<EpisodeId>()
+            seasons.forEachIndexed { seasonIndex, season ->
+                season.episodes.forEachIndexed { index, episode ->
+                    val path = "seasons[$seasonIndex].episodes[$index].id"
+                    check(episodeIds.add(episode.id), ProblemCode.SEMANTIC_DUPLICATE_ID, fieldRef(path)) {
+                        "Duplicate episode id ${episode.id}"
+                    }
                 }
             }
+            checkRules(this@TitleManifest)
+            checkPhone(phone, apps, knownTokens)
+            checkPacing(pacing)
+            this@TitleManifest
         }
-        checkRules(this@TitleManifest)
-        checkPhone(phone, apps, knownTokens)
-        checkPacing(pacing)
-        this@TitleManifest
-    }
 }
 
 @Serializable
@@ -131,7 +137,6 @@ public data class EpisodeRef(
     val name: String = "",
     val logline: String? = null,
 )
-
 
 @Serializable
 public enum class AttentionMode {

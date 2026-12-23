@@ -61,12 +61,12 @@ public data class PhoneProfile private constructor(
     public fun validate(
         apps: List<AppDef>,
         knownTokens: Set<String> = emptySet(),
-    ): Outcome<PhoneProfile> = validate {
-        checkPhone(this@PhoneProfile, apps, knownTokens)
-        this@PhoneProfile
-    }
+    ): Outcome<PhoneProfile> =
+        validate {
+            checkPhone(this@PhoneProfile, apps, knownTokens)
+            this@PhoneProfile
+        }
 }
-
 
 internal fun ValidationScope.checkPhone(
     profile: PhoneProfile,

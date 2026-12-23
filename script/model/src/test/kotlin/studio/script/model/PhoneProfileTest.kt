@@ -38,14 +38,15 @@ internal class PhoneProfileTest {
         val ids = mutableListOf(AppId("missing"))
         val phone = PhoneProfile(dock = ids, grid = ids)
         ids.clear()
-        val manifest = TitleManifest(
-            TitleId("sample-game"),
-            "Sample",
-            VERSION,
-            EngineApi.CURRENT,
-            seasons = emptyList(),
-            phone = phone,
-        )
+        val manifest =
+            TitleManifest(
+                TitleId("sample-game"),
+                "Sample",
+                VERSION,
+                EngineApi.CURRENT,
+                seasons = emptyList(),
+                phone = phone,
+            )
         val problems = manifest.validate().problemsOrEmpty()
         assertEquals(listOf("phone.grid[0]", "phone.dock[0]"), problems.map { it.ref?.file })
         assertTrue(problems.all { it.code == ProblemCode.SEMANTIC_APP_UNKNOWN })

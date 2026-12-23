@@ -14,6 +14,8 @@ import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
 
 @Serializable
+// Keep all six authored meter fields in the flat manifest format.
+@Suppress("LongParameterList")
 public data class MeterDef(
     val id: MeterId,
     val up: String,

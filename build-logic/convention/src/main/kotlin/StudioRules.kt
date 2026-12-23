@@ -20,6 +20,8 @@ import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 import org.jetbrains.kotlin.psi.KtTypeParameter
 import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.psiUtil.parentsWithSelf
+import org.jetbrains.kotlin.resolve.BindingContext
+import org.jetbrains.kotlin.resolve.DescriptorUtils
 
 // Loaded by detekt's isolated CLI via ServiceLoader, never on Gradle's runtime classpath.
 class StudioRules : RuleSetProvider {
@@ -34,6 +36,7 @@ class StudioRules : RuleSetProvider {
                 PublicAny(config),
                 InjectedDispatchers(config),
                 MutableStableApi(config),
+                TitleFileWalk(config),
             ),
         )
 }
@@ -159,5 +162,23 @@ private class MutableStableApi(
         if (original in mutableTypes && type.inPublicSignature()) {
             report(CodeSmell(issue, Entity.from(type), "Replace $original with an immutable type."))
         }
+    }
+}
+
+private class TitleFileWalk(
+    config: Config,
+) : Rule(config) {
+    override val issue = Issue("TitleFileWalk", Severity.Defect, "Keep file discovery in TitleWalker.", Debt.TEN_MINS)
+    private val traversal = setOf("walk", "walkFileTree", "walkTopDown", "walkBottomUp")
+
+    override fun visitSimpleNameExpression(expression: KtSimpleNameExpression) {
+        super.visitSimpleNameExpression(expression)
+        if (expression.getReferencedName() !in traversal) return
+        val target = bindingContext[BindingContext.REFERENCE_TARGET, expression]
+        if (target != null) {
+            val name = DescriptorUtils.getFqName(target).asString()
+            if (!name.startsWith("java.nio.file.Files.") && !name.startsWith("kotlin.io.")) return
+        }
+        report(CodeSmell(issue, Entity.from(expression), "Use TitleWalker.files(titleDir) for title files."))
     }
 }

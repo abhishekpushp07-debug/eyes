@@ -75,3 +75,7 @@ studio:
   MutableStableApi:
     active: true
     includes: ['**/src/main/**']
+  TitleFileWalk:
+    active: true
+    includes: ['**/script/compiler/src/**']
+    excludes: ['**/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt']

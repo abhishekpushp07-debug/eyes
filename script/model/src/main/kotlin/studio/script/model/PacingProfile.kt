@@ -33,12 +33,12 @@ public data class PacingProfile(
     val fastMultiplier: Double = FAST_MULTIPLIER,
     val fastTypingMultiplier: Double = FAST_TYPING_MULTIPLIER,
 ) {
-    public fun validate(): Outcome<PacingProfile> = validate {
-        checkPacing(this@PacingProfile)
-        this@PacingProfile
-    }
+    public fun validate(): Outcome<PacingProfile> =
+        validate {
+            checkPacing(this@PacingProfile)
+            this@PacingProfile
+        }
 }
-
 
 internal fun ValidationScope.checkPacing(profile: PacingProfile) {
     with(profile) {
