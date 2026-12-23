@@ -15,3 +15,9 @@ tasks.withType<Test>().configureEach {
     dependsOn(":compileTitles")
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
 }
+
+tasks.withType<Test>().configureEach {
+    dependsOn(":script:compiler:engineTraceFixture")
+    inputs.dir(rootProject.file("script/compiler/build/fixtures/engine-level-zero"))
+    inputs.files(rootProject.fileTree("titles/_fixtures/golden") { include("**/*-first-right.tsv") })
+}
