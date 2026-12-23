@@ -227,3 +227,4 @@ P09.25,blocked,:/^P09.25:,2026-12-23,JVM tests=2; failed=1; skipped=0; NORMAL ms
 P10.01,blocked,:/^P10.01:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0, proposal=1",P09.25 remains open. Confirm that the one-slot policy can be adopted after the P09. Proposal only.
 P10.02,blocked,:/^P10.02:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Persisting a replay point needs the approved save policy.
 P10.03,blocked,:/^P10.03:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. The wire format must match a verified typed save.
+P10.04,blocked,:/^P10.04:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Atomic recovery needs a verified codec for both generations.
