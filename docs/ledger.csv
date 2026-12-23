@@ -302,3 +302,4 @@ P18.25,blocked,:/^P18.25:,2026-12-23,source_files=2; jvm_tests=0; phase_tests=69
 P19.01,blocked,:/^P19.01:,2026-12-23,jvm_tests=11; failures=0; skipped=0,"Coil WebP size, alpha, key reuse, URI rejection, bounded header and shutdown verified in Robolectric/JVM. Graph integration pending P10.21/18.25."
 P19.02,blocked,:/^P19.02:,2026-12-23,jvm_tests=3; failures=0; skipped=0; decode_width=32; decode_height=24,Bounded pixel sizing and session prefetch policy. Lazy list and image slot wiring pending P19.01.
 P19.03,blocked,:/^P19.03:,2026-12-23,jvm_tests=14; failures=0; skipped=0,"Media events retain the exact main operation, episode and content version. Repeated photos, accepted sends and choice outcomes verified. Live image slot and reviewed goldens pending."
+P19.04,blocked,:/^P19.04:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Photo footer supports live P17 ticks and hides receipts in Messages. Integrated timeline, image slot and approved goldens pending."
