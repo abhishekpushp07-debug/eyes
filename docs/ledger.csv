@@ -264,3 +264,4 @@ P18.12,blocked,:/^P18.12:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Delayed
 P18.13,blocked,:/^P18.13:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Inert call pills use supplied notification wording. End replaces ringing in place with optional narration.
 P18.14,blocked,:/^P18.14:,2026-12-23,jvm_tests=3; failures=0; skipped=0; compositions=2; shrink_px=158; anchor_index=50; offset_px=13,One priority owner with animated height and list in the same measurement pass. Navigation and IME overlap checked. Selector wiring pending.
 P18.15,blocked,:/^P18.15:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Masked header, neutral presence and disabled strip. Story identity reveal and approved theme images pending."
+P18.16,blocked,:/^P18.16:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Group first-name and final-avatar policy, stable identity snapshots, player mention flags and alignment."
