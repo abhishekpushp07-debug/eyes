@@ -165,4 +165,4 @@ public data class SysEvent private constructor(
     val delayedStoryMinutes: Int? = null,
 )
 
-@Serializable public enum class GrantMode { AUTO }
+@Serializable public enum class GrantMode { AUTO, MANUAL }

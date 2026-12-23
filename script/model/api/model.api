@@ -1095,6 +1095,7 @@ public final class studio/script/model/ir/EpisodePack$Companion {
 public final class studio/script/model/ir/GrantMode : java/lang/Enum {
 	public static final field AUTO Lstudio/script/model/ir/GrantMode;
 	public static final field Companion Lstudio/script/model/ir/GrantMode$Companion;
+	public static final field MANUAL Lstudio/script/model/ir/GrantMode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/ir/GrantMode;
 	public static fun values ()[Lstudio/script/model/ir/GrantMode;

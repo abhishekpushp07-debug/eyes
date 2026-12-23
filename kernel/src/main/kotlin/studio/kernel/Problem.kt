@@ -80,6 +80,7 @@ public enum class ProblemCode {
     BIND_INVALID,
     BIND_OPTION_NOT_FOUND,
     BIND_TARGET_SHARED,
+    BIND_PIN_SOURCE_UNREACHABLE,
     ASSET_MISSING,
 }
 
