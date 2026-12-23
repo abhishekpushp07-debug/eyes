@@ -45,9 +45,10 @@ public object Emitter {
     internal fun prepare(
         source: TitleSource,
         options: CompileOptions,
+        assets: AssetManifest = AssetManifest.collect(source),
+        authorRules: Path? = null,
     ): PreparedTitle {
         val seasons = source.manifest.seasons.map { checkSeason(source, it, options.strict) }
-        val assets = AssetManifest.collect(source)
         val lexicon = LexiconReader.read(source.titleDir)
         val problems = seasons.flatMap { it.problems }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty())
@@ -64,6 +65,11 @@ public object Emitter {
             val title = titlePack(source, words, episodes, assets, options)
             files["title.pack"] = title.encode()
             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
+        }
+        if (files.isNotEmpty()) {
+            val leaks = SpoilerScan.check(source, seasons, files, options.release, authorRules)
+            problems.addAll(leaks)
+            if (leaks.isNotEmpty()) files.clear()
         }
         val reports = report(seasons, options)
         val packs = files.filterKeys { it != "title.pack" }.values.toList()
