@@ -440,6 +440,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_CLOCK_BACK Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CONTACT_NAME Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CONTACT_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CONTEXT_LEAK Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_DUPLICATE_ALIAS Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_DUPLICATE_ID Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_EMOJI_VERSION Lstudio/kernel/ProblemCode;

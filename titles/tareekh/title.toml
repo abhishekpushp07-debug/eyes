@@ -101,6 +101,10 @@ pattern = '^Recorder · on · .+$'
 kind = "recorder.off"
 pattern = '^Recorder · stopped · .+$'
 
+[[eventPatterns]]
+kind = "scene.open"
+pattern = '^\d{2}:\d{2} · The green room · .+$'
+
 [phone]
 owner = "Samar"
 grid = ["evidence", "recorder"]
