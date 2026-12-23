@@ -163,3 +163,5 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.SelectorsKt` | Supplies the selectors extension for a title session. |
 | `studio.engine.query.ThreadRow` | Describes one visible conversation and its unread count. |
 | `studio.engine.query.Timeline` | Describes a revealed item prefix with the active typing and composer. |
+| `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
+| `studio.engine.session.PackSourceKt` | Loads catalog metadata through the pack source without decoding an episode. |

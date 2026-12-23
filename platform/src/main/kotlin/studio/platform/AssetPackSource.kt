@@ -1,0 +1,212 @@
+package studio.platform
+
+import android.content.Context
+import android.os.Looper
+import kotlinx.coroutines.withContext
+import studio.engine.session.PackSource
+import studio.engine.world.EpisodeKey
+import studio.kernel.AppDispatchers
+import studio.kernel.AssetId
+import studio.kernel.ContentHash
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
+import studio.kernel.Severity
+import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import studio.script.model.pack.TitlePack
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+
+/** Select a complete title directory. Never mix a downloaded episode with a bundled title or asset. */
+public class AssetPackSource(
+    context: Context,
+    private val dispatchers: AppDispatchers,
+    private val release: Boolean,
+) : PackSource {
+    private val app = context.applicationContext
+    private val verified = ConcurrentHashMap<AssetVersion, Boolean>()
+
+    override suspend fun titles(): List<TitleId> =
+        withContext(dispatchers.io) {
+            val local =
+                File(app.filesDir, ROOT)
+                    .listFiles()
+                    .orEmpty()
+                    .filter { it.isDirectory }
+                    .map { it.name }
+            val bundled = bundledTitles()
+            (local + bundled).distinct().sorted().mapNotNull { TitleId.of(it).getOrNull() }
+        }
+
+    // The generated list is authoritative, including an intentionally empty selection.
+    private fun bundledTitles(): List<String> =
+        try {
+            app.assets
+                .open("$ROOT/catalog")
+                .bufferedReader()
+                .use { it.readLines() }
+        } catch (_: IOException) {
+            legacyDirectories()
+        }
+
+    private fun legacyDirectories(): List<String> =
+        try {
+            app.assets
+                .list(ROOT)
+                .orEmpty()
+                .filterNot { it == "catalog" }
+        } catch (_: IOException) {
+            emptyList()
+        }
+
+    override suspend fun title(id: TitleId): Outcome<TitlePack> =
+        withContext(dispatchers.io) { select(id).map { it.title } }
+
+    /** Index digests refer to the exact compressed bytes in the selected directory. No episodes are opened. */
+    public suspend fun digests(id: TitleId): Outcome<Map<EpisodeKey, ContentHash>> =
+        withContext(dispatchers.io) {
+            select(id).flatMap { source -> checked { Outcome.Ok(source.index.digests(source.title.manifest)) } }
+        }
+
+    override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> = readEpisode(key, null)
+
+    public suspend fun episode(
+        key: EpisodeKey,
+        expected: ContentHash,
+    ): Outcome<EpisodePack> = readEpisode(key, expected)
+
+    private suspend fun readEpisode(
+        key: EpisodeKey,
+        digest: ContentHash?,
+    ): Outcome<EpisodePack> =
+        withContext(dispatchers.io) {
+            if (key.episode <= ZERO || SeasonId.of(key.season.value).getOrNull() == null) return@withContext missing()
+            select(key.title).flatMap { source ->
+                if (digest != null && digest != source.index.digest(key)) return@flatMap mismatch()
+                checked {
+                    val bytes = source.index.pack(key.packPath, source.open)
+                    val expected = PackExpectation(key.title, key.season, key.episode, source.title.cast, release)
+                    PackReader.read(bytes, expected)
+                }
+            }
+        }
+
+    override fun openAsset(
+        title: TitleId,
+        asset: AssetId,
+    ): Outcome<InputStream> {
+        if (Looper.myLooper() == Looper.getMainLooper() || AssetId.of(asset.value).getOrNull() == null) return missing()
+        return select(title).flatMap { source ->
+            val name = source.title.assets[asset.value] ?: return@flatMap missing()
+            checked { source.stream(ContentHash(name)) }
+        }
+    }
+
+    private fun Source.stream(hash: ContentHash): Outcome<InputStream> {
+        val entry = index.asset(hash) ?: return missing()
+        val path = "assets/${hash.hex}"
+        val version = AssetVersion(title.manifest.id, hash, installed?.let { File(it, path).lastModified() })
+        verified.computeIfAbsent(version) {
+            open(path).use { input ->
+                require(input.available() == entry.size)
+                val digest = MessageDigest.getInstance("SHA-256")
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                var count = input.read(buffer)
+                while (count > ZERO) {
+                    digest.update(buffer, ZERO, count)
+                    count = input.read(buffer)
+                }
+                require(digest.digest().toHexString() == hash.hex)
+                true
+            }
+        }
+        val stream = open(path)
+        try {
+            if (stream.available() == entry.size) return Outcome.Ok(stream)
+        } catch (error: IOException) {
+            stream.close()
+            throw error
+        }
+        stream.close()
+        return missing()
+    }
+
+    private fun select(id: TitleId): Outcome<Source> {
+        if (TitleId.of(id.value).getOrNull() == null) return missing()
+        val installed = read(id, File(app.filesDir, "$ROOT/${id.value}"))
+        val bundled = read(id, null)
+        val local = installed.getOrNull()
+        val apk = bundled.getOrNull()
+        return when {
+            local == null -> bundled
+            apk == null -> installed
+            apk.index.version > local.index.version -> bundled
+            else -> installed
+        }
+    }
+
+    private fun read(
+        id: TitleId,
+        installed: File?,
+    ): Outcome<Source> =
+        checked {
+            val open: (String) -> InputStream = { path ->
+                if (installed == null) {
+                    app.assets.open("$ROOT/${id.value}/$path")
+                } else {
+                    val file = File(installed, path)
+                    if (file.canonicalFile != file) throw IOException("Invalid pack path")
+                    file.inputStream()
+                }
+            }
+            val index = PackIndex.read(id, open)
+            val bytes = index.pack("title.pack", open)
+            PackReader.readTitle(bytes, id, release).map { pack ->
+                require(index.version == pack.manifest.version && index.engineApi == pack.manifest.engineApi)
+                Source(pack, installed, index, open)
+            }
+        }
+
+    private fun <R> checked(read: () -> Outcome<R>): Outcome<R> =
+        try {
+            read()
+        } catch (_: PackIntegrityFailure) {
+            mismatch()
+        } catch (_: IOException) {
+            missing()
+        } catch (_: IllegalArgumentException) {
+            missing()
+        } catch (_: NoSuchElementException) {
+            missing()
+        }
+
+    private fun mismatch() =
+        Outcome.Err(listOf(Problem(ProblemCode.PACK_HASH_MISMATCH, Severity.ERROR, "Pack changed during load")))
+
+    private fun missing() = Outcome.Err(listOf(Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Asset unavailable")))
+
+    private class Source(
+        val title: TitlePack,
+        val installed: File?,
+        val index: PackIndex,
+        val open: (String) -> InputStream,
+    )
+
+    private data class AssetVersion(
+        val title: TitleId,
+        val hash: ContentHash,
+        val modified: Long?,
+    )
+
+    private companion object {
+        const val ROOT = "titles"
+        const val ZERO = 0
+    }
+}

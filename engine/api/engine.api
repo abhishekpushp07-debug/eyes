@@ -635,6 +635,17 @@ public final class studio/engine/session/Intent$Unlock : studio/engine/session/I
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class studio/engine/session/PackSource {
+	public abstract fun episode (Lstudio/engine/world/EpisodeKey;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun openAsset-As7cB4s (Ljava/lang/String;Ljava/lang/String;)Lstudio/kernel/Outcome;
+	public abstract fun title-K_12evU (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun titles (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class studio/engine/session/PackSourceKt {
+	public static final fun catalog (Lstudio/engine/session/PackSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class studio/engine/session/SessionState {
 	public fun <init> (Lstudio/engine/director/RevealedWorld;Lstudio/engine/director/DirectorState;Lstudio/engine/session/SessionStatus;Lkotlinx/collections/immutable/PersistentMap;Lstudio/kernel/Problem;)V
 	public synthetic fun <init> (Lstudio/engine/director/RevealedWorld;Lstudio/engine/director/DirectorState;Lstudio/engine/session/SessionStatus;Lkotlinx/collections/immutable/PersistentMap;Lstudio/kernel/Problem;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
