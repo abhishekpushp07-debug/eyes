@@ -64,6 +64,7 @@ internal fun World.selection(
     target: Target,
     seq: Int? = null,
 ): Target? {
+    if (target is Target.Sequence) return Target.Sequence(target.items.map { selection(it) ?: return null })
     if (target !is Target.Message) return target.takeIf { seq == null }
     val items = threads[target.thread]?.items ?: return null
     val key = Fold.normalize(target.fragment)
@@ -74,10 +75,3 @@ internal fun World.selection(
         } as? Item.Bubble ?: return null
     return Target.Message(target.thread, message.searchableText())
 }
-
-private fun Target.matches(submitted: Target): Boolean =
-    if (this is Target.Message && submitted is Target.Message) {
-        thread == submitted.thread && Fold.normalize(fragment) in Fold.normalize(submitted.fragment)
-    } else {
-        this == submitted
-    }
