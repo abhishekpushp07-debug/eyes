@@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
+import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.bind.InfoPages
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.TitleSource
@@ -13,7 +14,9 @@ import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.ImageRegion
 import studio.script.model.ir.Op
+import studio.script.model.ir.PictureMetadata
 
 public object Placeholders {
     public fun resolve(
@@ -111,11 +114,21 @@ private class MediaRefs(
             } else {
                 null
             }
-        refs.add(AssetRef(id, kind, asset == null, aspect, brief, asset?.sha256, pc))
+        val picture = if (kind == "image") overrides.art[ref]?.pictureMetadata(id) else null
+        refs.add(AssetRef(id, kind, asset == null, aspect, brief, asset?.sha256, pc, picture))
     }
 
     private companion object {
         const val MIN_COUNT = 1
         const val MAX_COUNT = 1024
     }
+}
+
+/** Emit only player-facing fields for an explicitly bound image. Never copy the binding block. */
+internal fun ArtBinding.pictureMetadata(asset: String): PictureMetadata? {
+    if (asset !in assets) return null
+    val description = alt?.takeUnless(String::isBlank)
+    if (description == null && regions.isEmpty()) return null
+    val areas = regions.map { ImageRegion(it.id, it.shape, it.coords, it.altLabel) }
+    return PictureMetadata(description, areas)
 }

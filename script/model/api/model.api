@@ -999,6 +999,8 @@ public final class studio/script/model/ir/AssetRef {
 	public static final field Companion Lstudio/script/model/ir/AssetRef$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/ir/PictureMetadata;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/ir/PictureMetadata;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Z
@@ -1006,8 +1008,11 @@ public final class studio/script/model/ir/AssetRef {
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Lstudio/script/model/ir/PictureMetadata;
 	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)Lstudio/script/model/ir/AssetRef;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/ir/PictureMetadata;)Lstudio/script/model/ir/AssetRef;
 	public static synthetic fun copy$default (Lstudio/script/model/ir/AssetRef;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lstudio/script/model/ir/AssetRef;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/AssetRef;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Lstudio/script/model/ir/PictureMetadata;ILjava/lang/Object;)Lstudio/script/model/ir/AssetRef;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAspect ()Ljava/lang/String;
 	public final fun getBrief ()Ljava/lang/String;
@@ -1015,6 +1020,7 @@ public final class studio/script/model/ir/AssetRef {
 	public final fun getId ()Ljava/lang/String;
 	public final fun getKind ()Ljava/lang/String;
 	public final fun getOp ()Ljava/lang/Integer;
+	public final fun getPicture ()Lstudio/script/model/ir/PictureMetadata;
 	public final fun getPlaceholder ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -1238,6 +1244,37 @@ public final class studio/script/model/ir/GrantMode : java/lang/Enum {
 }
 
 public final class studio/script/model/ir/GrantMode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/ImageRegion {
+	public static final field Companion Lstudio/script/model/ir/ImageRegion$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAltLabel ()Ljava/lang/String;
+	public final fun getCoords ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getShape ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/ImageRegion$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/ImageRegion$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/ImageRegion;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/ImageRegion;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/ImageRegion$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -2040,6 +2077,33 @@ public final synthetic class studio/script/model/ir/PastMember$$serializer : kot
 }
 
 public final class studio/script/model/ir/PastMember$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PictureMetadata {
+	public static final field Companion Lstudio/script/model/ir/PictureMetadata$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/Collection;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlt ()Ljava/lang/String;
+	public final fun getRegions ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/PictureMetadata$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/PictureMetadata$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/PictureMetadata;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/PictureMetadata;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PictureMetadata$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

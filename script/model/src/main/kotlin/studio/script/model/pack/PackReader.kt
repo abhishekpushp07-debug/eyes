@@ -6,8 +6,11 @@ import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
 import studio.kernel.TitleId
 import studio.script.model.Cast
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.IrVerifier
+import studio.script.model.ir.Op
 
 public data class PackExpectation(
     val title: TitleId,
@@ -58,6 +61,20 @@ public object PackReader {
     private fun mediaValid(pack: EpisodePack): Boolean =
         pack.header.assetRefs.all { ref ->
             val allowed = !pack.header.release || (!ref.placeholder && ref.brief == null)
-            allowed && ref.placeholder == (ref.hash == null) && (ref.op == null || ref.op in pack.ops.indices)
+            allowed && ref.placeholder == (ref.hash == null) &&
+                (ref.op == null || ref.op in pack.ops.indices) && metadataValid(pack, ref)
         }
+
+    private fun metadataValid(
+        pack: EpisodePack,
+        ref: AssetRef,
+    ): Boolean {
+        val picture = ref.picture ?: return true
+        val index = ref.op ?: return false
+        val op = pack.ops.getOrNull(index) as? Op.Say ?: return false
+        val media = op.body as? Body.Media ?: return false
+        return ref.kind == "image" && media.kind in stillKinds && picture.valid()
+    }
+
+    private val stillKinds = setOf("photo", "screenshot", "scan")
 }
