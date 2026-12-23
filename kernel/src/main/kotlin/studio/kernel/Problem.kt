@@ -47,6 +47,8 @@ public enum class ProblemCode {
     PARSE_HEADER,
     PARSE_HEADER_POSITION,
     PARSE_LINE,
+    PARSE_OPTION,
+    PARSE_OPTION_ORPHAN,
     ASSET_MISSING,
 }
 

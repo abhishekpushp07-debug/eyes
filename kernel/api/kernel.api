@@ -413,6 +413,8 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field PARSE_KEY_MISSING Lstudio/kernel/ProblemCode;
 	public static final field PARSE_KEY_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field PARSE_LINE Lstudio/kernel/ProblemCode;
+	public static final field PARSE_OPTION Lstudio/kernel/ProblemCode;
+	public static final field PARSE_OPTION_ORPHAN Lstudio/kernel/ProblemCode;
 	public static final field PARSE_QUOTE_UNBALANCED Lstudio/kernel/ProblemCode;
 	public static final field PARSE_TEXT_BOM Lstudio/kernel/ProblemCode;
 	public static final field PARSE_TEXT_CONTROL Lstudio/kernel/ProblemCode;
