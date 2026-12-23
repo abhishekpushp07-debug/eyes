@@ -33,18 +33,31 @@ public class RevealLoop(
     send: () -> Unit = {},
     profile: PacingProfile = title.manifest.pacing,
     gate: Gate? = null,
+    restored: DirectorSnapshot? = null,
 ) : Director,
     AutoCloseable {
     private val mailbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
     private val playback =
-        Playback(title, pack, clock, sleeper, DirectorState(locked = locked, gate = gate), autoSend, send, profile)
+        Playback(
+            title,
+            pack,
+            clock,
+            sleeper,
+            restored?.restore() ?: DirectorState(locked = locked, gate = gate),
+            autoSend,
+            send,
+            profile,
+            Progress(restored),
+        )
     override val state: StateFlow<DirectorState> = playback.output.asStateFlow()
     public val cues: Flow<Cue> = playback.cueBus.events
     private val reader =
         scope.launch {
             for (command in mailbox) {
-                playback.command()
-                playback.pump(this, mailbox)
+                synchronized(playback) {
+                    playback.command()
+                    playback.pump(this, mailbox)
+                }
             }
         }
 
@@ -64,6 +77,8 @@ public class RevealLoop(
             changeFocus(notice?.context)
         }
     }
+
+    public fun snapshot(): DirectorSnapshot = synchronized(playback) { playback.capture() }
 
     public fun clearGate() {
         mailbox.trySend {
@@ -110,6 +125,7 @@ internal class Playback(
     val autoSend: Boolean,
     val send: () -> Unit,
     val profile: PacingProfile,
+    val progress: Progress,
 ) {
     val output = MutableStateFlow(initial)
     var current: DirectorState
@@ -119,7 +135,7 @@ internal class Playback(
         }
 
     val pacing = PacingMath(profile, title.cast)
-    private val holds = Holds(pacing)
+    val holds = Holds(pacing)
     var fixed = false
     var skipping = false
     var paused: Interruption? = null
@@ -134,7 +150,7 @@ internal class Playback(
     var watching: Emit.ItemAdded? = null
     var nudgeIn: Long? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
-    private var previous: Item? = null
+    var previous: Item? = null
     private var timer: Job? = null
     private var started = ZERO_MS
     var waitMs = ZERO_MS
@@ -143,36 +159,12 @@ internal class Playback(
         interrupt()
         resetComposer()
         holds.reset()
-        var context = current.focus ?: step.world.context
-        for (event in step.emits) {
-            when (event) {
-                is Emit.ItemAdded -> {
-                    context = event.context
-                    enqueueItem(event)
-                }
-
-                is Emit.Locked -> {
-                    enqueueLock(event)
-                }
-
-                is Emit.Held -> {
-                    enqueueSilence(context, event.storyMinutes)
-                }
-
-                is Emit.ContextEntered -> {
-                    context = event.context
-                }
-
-                else -> {
-                    continue
-                }
-            }
-        }
+        scheduleEmits(step)
         if (step.block == Block.NeedsSend) enqueueComposer(step)
         queue.add { current = current.copy(mode = DirectorMode.IDLE) }
     }
 
-    private fun enqueueSilence(
+    fun enqueueSilence(
         ctx: Ctx,
         minutes: Int,
     ) {
@@ -187,16 +179,16 @@ internal class Playback(
         if (plan.fixedMs == ZERO_MS && plan.skippableMs == ZERO_MS) return
         queue.add {
             current = current.copy(mode = DirectorMode.HOLDING)
-            waitMs = pacing.scale(plan.fixedMs, current.pace)
-            fixed = waitMs > ZERO_MS
+            fixedWait(plan.fixedMs)
         }
         queue.add {
             fixed = false
+            progress.hold = ZERO_MS
             waitMs = pacing.scale(plan.skippableMs, current.pace)
         }
     }
 
-    private fun enqueueItem(event: Emit.ItemAdded) {
+    fun enqueueItem(event: Emit.ItemAdded) {
         val (ctx, item) = event
         queue.add { attend(event) }
         event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
@@ -223,6 +215,13 @@ internal class Playback(
             publishItem(event)
             skipping = false
         }
+    }
+
+    fun capture(): DirectorSnapshot {
+        val elapsed = if (timer == null) ZERO_MS else clock.monotonicMs() - started
+        val remaining = (waitMs - elapsed).coerceAtLeast(ZERO_MS)
+        val spent = (progress.hold - remaining).coerceAtLeast(ZERO_MS)
+        return current.snapshot(spent, progress.completed)
     }
 
     fun cancelWait() {

@@ -143,3 +143,4 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.ClockSleeper` | Corrects oversleep against a monotonic clock. |
 | `studio.engine.director.RevealLoop` | Publishes ordered state changes while serializing timed work and player controls. |
 | `studio.engine.director.Sleeper` | Suspends the director for the requested elapsed duration. |
+| `studio.engine.director.DirectorSnapshot` | Captures the durable part of presentation progress. |

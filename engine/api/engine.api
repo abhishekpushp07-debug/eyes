@@ -10,6 +10,9 @@ public final class studio/engine/director/Ambient {
 }
 
 public final class studio/engine/director/ClockSleeper : studio/engine/director/Sleeper {
+	public static final field MAX_DRIFT J
+	public static final field MIN_DRIFT J
+	public static final field ZERO J
 	public fun <init> (Lstudio/kernel/WallClock;Lkotlin/jvm/functions/Function2;)V
 	public synthetic fun <init> (Lstudio/kernel/WallClock;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun sleep (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -63,6 +66,47 @@ public final class studio/engine/director/DirectorMode : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/director/DirectorMode;
 	public static fun values ()[Lstudio/engine/director/DirectorMode;
+}
+
+public final class studio/engine/director/DirectorSnapshot {
+	public fun <init> ()V
+	public fun <init> (ILstudio/script/model/ir/OpContext;ZLstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Gate;JILjava/lang/String;Lstudio/engine/director/EpisodeEnding;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Z)V
+	public synthetic fun <init> (ILstudio/script/model/ir/OpContext;ZLstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Gate;JILjava/lang/String;Lstudio/engine/director/EpisodeEnding;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Lstudio/engine/director/EpisodeEnding;
+	public final fun component12 ()Lstudio/engine/director/SceneStarts;
+	public final fun component13 ()Lstudio/engine/director/Tension;
+	public final fun component14 ()Lstudio/engine/director/Ambient;
+	public final fun component15 ()Z
+	public final fun component2 ()Lstudio/script/model/ir/OpContext;
+	public final fun component3 ()Z
+	public final fun component4 ()Lstudio/engine/director/Pace;
+	public final fun component5 ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun component6 ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun component7 ()Lstudio/engine/director/Gate;
+	public final fun component8 ()J
+	public final fun component9 ()I
+	public final fun copy (ILstudio/script/model/ir/OpContext;ZLstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Gate;JILjava/lang/String;Lstudio/engine/director/EpisodeEnding;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Z)Lstudio/engine/director/DirectorSnapshot;
+	public static synthetic fun copy$default (Lstudio/engine/director/DirectorSnapshot;ILstudio/script/model/ir/OpContext;ZLstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Gate;JILjava/lang/String;Lstudio/engine/director/EpisodeEnding;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;ZILjava/lang/Object;)Lstudio/engine/director/DirectorSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAmbient ()Lstudio/engine/director/Ambient;
+	public final fun getCompletedEmits ()I
+	public final fun getElapsedHoldMs ()J
+	public final fun getEnded ()Z
+	public final fun getEnding ()Lstudio/engine/director/EpisodeEnding;
+	public final fun getFocus ()Lstudio/script/model/ir/OpContext;
+	public final fun getGate ()Lstudio/engine/director/Gate;
+	public final fun getLockText ()Ljava/lang/String;
+	public final fun getLocked ()Z
+	public final fun getNotices ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun getPace ()Lstudio/engine/director/Pace;
+	public final fun getReceipts ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun getRevealed ()I
+	public final fun getScene ()Lstudio/engine/director/SceneStarts;
+	public final fun getTension ()Lstudio/engine/director/Tension;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class studio/engine/director/DirectorState {
@@ -278,8 +322,8 @@ public final class studio/engine/director/Receipt : java/lang/Enum {
 }
 
 public final class studio/engine/director/RevealLoop : java/lang/AutoCloseable, studio/engine/director/Director {
-	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/EpisodePack;Lstudio/kernel/WallClock;Lstudio/engine/director/Sleeper;ZZLkotlin/jvm/functions/Function0;Lstudio/script/model/PacingProfile;Lstudio/engine/director/Gate;)V
-	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/EpisodePack;Lstudio/kernel/WallClock;Lstudio/engine/director/Sleeper;ZZLkotlin/jvm/functions/Function0;Lstudio/script/model/PacingProfile;Lstudio/engine/director/Gate;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/EpisodePack;Lstudio/kernel/WallClock;Lstudio/engine/director/Sleeper;ZZLkotlin/jvm/functions/Function0;Lstudio/script/model/PacingProfile;Lstudio/engine/director/Gate;Lstudio/engine/director/DirectorSnapshot;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/EpisodePack;Lstudio/kernel/WallClock;Lstudio/engine/director/Sleeper;ZZLkotlin/jvm/functions/Function0;Lstudio/script/model/PacingProfile;Lstudio/engine/director/Gate;Lstudio/engine/director/DirectorSnapshot;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun clearGate ()V
 	public fun close ()V
 	public fun focus (Lstudio/script/model/ir/OpContext;)V
@@ -290,6 +334,7 @@ public final class studio/engine/director/RevealLoop : java/lang/AutoCloseable, 
 	public fun pause ()V
 	public fun resume ()V
 	public fun setPace (Lstudio/engine/director/Pace;)V
+	public final fun snapshot ()Lstudio/engine/director/DirectorSnapshot;
 	public final fun tapSend ()V
 	public final fun unlock (Lstudio/engine/director/Notice;)V
 	public static synthetic fun unlock$default (Lstudio/engine/director/RevealLoop;Lstudio/engine/director/Notice;ILjava/lang/Object;)V
