@@ -1,0 +1,108 @@
+# Bindings reference
+
+Scripts carry the story and builders leave their text untouched. Bindings change how a moment is performed while preserving its dialogue and narration. An unbound choice remains playable through the decision-sheet fallback.
+
+Place `e<N>.bind.toml` beside its episode. Use `[[block]]` for each entry. Strings and string array elements use TOML quotes.
+
+## Anchors
+
+- A choice anchor uses the start of its prompt. Use `at = "Choose a route"`.
+- A message anchor uses thread ID, clock and a text prefix. Use `at = 'message(contact, 06:05, "I found it")'` and omit the clock when a prefix already identifies one message.
+- A pin anchor uses the stable ID. Use `at = 'pin(P01)'`.
+
+Each anchor must match exactly once. Extend the prefix when several items match. Staging also accepts a system line prefix through `event("The bell rings")`.
+
+## Keys
+
+| Block | Key | Type | Default | Example value |
+| --- | --- | --- | --- | --- |
+| `choice` | `at` | string | required | `Choose a route` |
+| `choice` | `present` | enum | inferred | `action` |
+| `choice` | `resolve` | enum | inferred | `optional` |
+| `choice` | `route` | target reference | current context | `thread(contact)` |
+| `choice` | `weight` | enum | normal | `heavy` |
+| `choice` | `hints` | string array | empty | `Check the timestamp` |
+| `choice` | `until` | anchor | next context change | `Choose a route` |
+| `choice` | `tool` | string | inferred | `clock` |
+| `choice` | `option` | table array | empty | `[[choice.option]]` |
+| `choice` | `thread` | string | current thread | `contact` |
+| `choice` | `draft` | string | absent | `Follow-up draft` |
+| `choice.option` | `at` | string | required | `Open the notes` |
+| `choice.option` | `say` | boolean or text | inferred | `false` |
+| `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
+| `pin` | `id` | pin ID | required | `P01` |
+| `pin` | `grant` | enum | auto | `manual` |
+| `pin` | `source` | target reference | absent | `info(contact)` |
+| `pin` | `card` | asset ID | absent | `note-photo` |
+| `pin` | `model` | asset ID | absent | `clasp-model` |
+| `pin` | `alt` | string | absent | `Red folder on a desk` |
+| `art` | `at` | anchor | required | `pin(P01)` |
+| `art` | `assets` | asset ID array | empty | `[note-photo]` |
+| `art` | `depth` | asset ID | absent | `note-depth` |
+| `art` | `aspect` | ratio | 4:3 | `16:9` |
+| `art` | `alt` | string | absent | `Red folder beside a lamp` |
+| `art` | `taken` | string | absent | `06:00` |
+| `art` | `sent` | string | absent | `06:05` |
+| `art` | `device` | string | absent | `Rear camera` |
+| `art` | `regions` | table array | empty | `[[art.regions]]` |
+| `art.regions` | `id` | string | required | `folder` |
+| `art.regions` | `shape` | enum | required | `rect` |
+| `art.regions` | `coords` | number array | required | `[0.1,0.2,0.3,0.4]` |
+| `art.regions` | `altLabel` | string | absent | `Folder at the left` |
+| `stage` | `at` | anchor | required | `event("The bell rings")` |
+| `stage` | `hold` | seconds | none | `2.5` |
+| `stage` | `pause` | seconds | none | `1.5` |
+| `stage` | `typing` | seconds or none | contact pacing | `none` |
+| `stage` | `cue` | cue ID | absent | `door-bell` |
+| `stage` | `tension` | number 0–1 | unchanged | `0.5` |
+| `stage` | `ambient` | sound ID | absent | `room-tone` |
+| `doc` | `id` | string | required | `receipt` |
+| `doc` | `template` | string | default template | `typewritten` |
+| `doc` | `pages` | string array | empty | `[Receipt contents]` |
+| `doc` | `pin` | pin ID | absent | `P01` |
+| `log` | `id` | string | required | `gate-log` |
+| `log` | `rows` | table array | empty | `[{time="06:05", text="Opened"}]` |
+| `log.rows` | `time` | string | required | `06:05` |
+| `log.rows` | `text` | string | required | `Opened` |
+| `info` | `thread` | thread ID | required | `contact` |
+| `info` | `created` | string | absent | `Created in May` |
+| `info` | `pinned` | string array | empty | `[Read the notice]` |
+| `info` | `members` | table array | empty | `[{name="Guest", removed="06:05"}]` |
+| `info` | `pin` | pin ID | absent | `P01` |
+| `info` | `text` | string | absent | `Notice contents` |
+| `info.members` | `name` | string | required | `Guest` |
+| `info.members` | `removed` | string | required | `06:05` |
+| `page` | `index` | integer | required | `1` |
+| `page` | `bank` | string array | generated | `[early, late]` |
+
+Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
+
+## Targets
+
+| Target | Example |
+| --- | --- |
+| Message | `message(contact, 06:05, "I found it")` |
+| Pin | `pin(P01)` |
+| Hotspot | `hotspot(note-photo, folder)` |
+| Time range | `time(06:00, 06:05)` |
+| Thread | `thread(contact)` |
+| App | `app(files)` |
+| File | `file(receipt)` |
+| Text | `text("early")` |
+| Ordered combination | `sequence(thread(contact), pin(P01))` |
+
+Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
+
+## Diagnostics
+
+- `BIND_DUPLICATE_KEY` — keep one value for the key.
+- `BIND_ANCHOR_NOT_FOUND` — check the anchor against the episode and use a unique prefix.
+- `BIND_ANCHOR_AMBIGUOUS` — lengthen the prefix so one item matches.
+- `BIND_INVALID` — use a supported key and value shape.
+- `BIND_OPTION_NOT_FOUND` — match an existing option label.
+- `BIND_TARGET_SHARED` — assign the target to one option.
+- `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path.
+- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates.
+- `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
+- `BIND_HOLD_TOO_LONG` — shorten the unskippable hold to 12 seconds or less.
+- `BIND_DOCUMENT_MISMATCH` — align document or info content with its referenced pin.
