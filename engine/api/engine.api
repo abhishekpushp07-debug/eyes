@@ -49,6 +49,12 @@ public final class studio/engine/world/Cursor {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/world/CursorKt {
+	public static final fun advance (Lstudio/engine/world/Cursor;Lstudio/script/model/ir/EpisodePack;)Lstudio/engine/world/Cursor;
+	public static final fun current (Lstudio/engine/world/Cursor;Lstudio/script/model/ir/EpisodePack;)Lstudio/script/model/ir/Op;
+	public static final fun outcome (Lstudio/engine/world/Cursor;Lstudio/script/model/ir/EpisodePack;II)Lstudio/engine/world/Cursor;
+}
+
 public final class studio/engine/world/EngineFault {
 	public fun <init> (Lstudio/kernel/ProblemCode;ILjava/lang/String;)V
 	public final fun component1 ()Lstudio/kernel/ProblemCode;
