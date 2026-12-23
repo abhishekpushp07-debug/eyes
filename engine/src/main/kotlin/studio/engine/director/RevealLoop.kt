@@ -67,11 +67,11 @@ public class RevealLoop(
     }
 
     override fun setPace(pace: Pace) {
-        mailbox.trySend { current = current.copy(pace = pace) }
+        mailbox.trySend { changePace(pace) }
     }
 
     override fun hurry() {
-        mailbox.trySend { if (!fixed) cancelWait() }
+        mailbox.trySend { skipOne() }
     }
 
     override fun pause() {
@@ -109,6 +109,7 @@ internal class Playback(
     val pacing = PacingMath(profile, title.cast)
     private val holds = Holds(pacing)
     var fixed = false
+    var skipping = false
     var paused: Interruption? = null
     var typingMs = ZERO_MS
     var midLock = false
@@ -201,6 +202,7 @@ internal class Playback(
             receipts.reveal(ctx, item, current.pace)
             current = current.copy(revealed = item.seq, typing = dots.active, receipts = receipts.states)
             previous = item
+            skipping = false
         }
     }
 
@@ -226,6 +228,7 @@ internal class Playback(
         while (queue.isNotEmpty() && waitMs == ZERO_MS) {
             if (midLock || current.mode == DirectorMode.ENDED || current.mode == DirectorMode.WAITING_FOCUS) break
             queue.removeFirst().invoke(this)
+            if (skipping && !fixed) waitMs = ZERO_MS
         }
     }
 
@@ -235,6 +238,7 @@ internal class Playback(
     ) {
         if (timer != null || current.mode == DirectorMode.PAUSED) return
         drain()
+        skipping = false
         val delay = waitMs.takeIf { it > ZERO_MS } ?: Long.MAX_VALUE
         val duration = minOf(delay, receipts.nextDelayMs ?: Long.MAX_VALUE)
         if (duration == Long.MAX_VALUE) return

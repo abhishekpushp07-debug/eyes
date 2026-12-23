@@ -1,6 +1,7 @@
 package studio.engine.director
 
 import kotlinx.collections.immutable.persistentMapOf
+import kotlin.math.roundToLong
 
 internal data class Interruption(
     val at: Long,
@@ -21,3 +22,35 @@ internal fun Playback.thaw() {
     val recap = if (clock.monotonicMs() - pause.at > profile.ceilMs) Recap(current.notices) else null
     current = current.copy(mode = pause.mode, typing = dots.active, recap = recap)
 }
+
+internal fun Playback.changePace(pace: Pace) {
+    if (current.pace == pace) return
+    interrupt()
+    val typing = typingMs > ZERO_MS || current.composing != null
+    val before = multiplier(current.pace, typing)
+    val after = multiplier(pace, typing)
+    val factor = if (before == NONE) NONE else after / before
+    waitMs = (waitMs * factor).roundToLong()
+    typingMs = (typingMs * factor).roundToLong()
+    current = current.copy(pace = pace, silence = current.silence?.copy(remainingMs = waitMs))
+}
+
+private fun Playback.multiplier(
+    pace: Pace,
+    typing: Boolean,
+): Double =
+    when (pace) {
+        Pace.NORMAL -> FULL
+        Pace.FAST -> if (typing) profile.fastTypingMultiplier else profile.fastMultiplier
+        Pace.INSTANT -> NONE
+    }
+
+internal fun Playback.skipOne() {
+    if (fixed || waitMs == ZERO_MS || composer.active != null) return
+    if (current.mode != DirectorMode.HOLDING && current.mode != DirectorMode.REVEALING) return
+    cancelWait()
+    skipping = true
+}
+
+private const val FULL = 1.0
+private const val NONE = 0.0
