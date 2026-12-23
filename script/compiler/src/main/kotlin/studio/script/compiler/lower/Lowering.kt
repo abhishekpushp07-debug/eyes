@@ -79,6 +79,8 @@ private class LoweringRun(
     private val choiceContexts = ChoiceContext.resolve(ast, contexts)
     private val beats = Beats(source.manifest, source.cast, grammar, episodes = season.episodes.mapNotNull { it.ast })
     private var entered: OpContext? = null
+    private val branches = Branches()
+    private var beforeBranch: OpContext? = null
 
     fun run(): Outcome<LoweredEpisode> {
         val result = ProofAnchor.resolve(ast, contexts, beats)
@@ -87,7 +89,16 @@ private class LoweringRun(
         var index = 0
         while (index < ast.items.size) {
             val item = ast.items[index]
-            if (item is Item.LedgerLine) {
+            if (item is Item.BranchOpen) {
+                beforeBranch = entered
+                branches.open(ops.size)
+                append(Op.JumpUnless(item.expr, ops.size), item.ref)
+                index++
+            } else if (item is Item.BranchClose) {
+                branches.close(ops.size)
+                if (entered != beforeBranch) entered = null
+                index++
+            } else if (item is Item.LedgerLine) {
                 val lines =
                     ast.items
                         .subList(index, ast.items.size)
@@ -103,7 +114,7 @@ private class LoweringRun(
             }
         }
         if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
-        val timeline = PackTimeline(ops.toList(), interactions.toList(), pages.toList())
+        val timeline = PackTimeline(branches.resolve(ops), interactions.toList(), pages.toList())
         val pack = makePack(source.manifest, season.season.id, ast, timeline, season.pins, narration.places.toMap())
         return Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList())), problems)
     }
