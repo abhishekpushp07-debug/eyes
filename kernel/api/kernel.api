@@ -454,6 +454,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_MEDIA_TAG_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_METER_RANGE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PACING_RANGE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_PARTIAL_HAS_FLAG Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PATTERN_INVALID Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PIN_DUPLICATE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PIN_UNDEFINED Lstudio/kernel/ProblemCode;
