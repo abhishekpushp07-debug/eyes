@@ -5,6 +5,7 @@ import studio.engine.world.Ctx
 import studio.script.model.ir.OpContext
 
 internal fun Playback.changeFocus(ctx: Ctx?) {
+    interrupt()
     val resumed = ctx != null && target == ctx && current.mode == DirectorMode.WAITING_FOCUS
     current =
         current.copy(

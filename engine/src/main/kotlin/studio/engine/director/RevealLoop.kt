@@ -108,11 +108,13 @@ internal class Playback(
     private val holds = Holds(pacing)
     var fixed = false
     val composer = ComposerTrack()
+    val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
     val dots = TypingTrack(title.cast, pacing)
     var target: Ctx? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
     private var previous: Item? = null
     private var timer: Job? = null
+    private var started = ZERO_MS
     var waitMs = ZERO_MS
 
     fun enqueue(step: Step) {
@@ -178,20 +180,41 @@ internal class Playback(
         enqueueDraft(ctx, item)
         queue.add {
             waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
-            current = current.copy(typing = dots.active)
+            dots.active[ctx]?.let { receipts.typing(ctx, it.contact) }
+            current = current.copy(typing = dots.active, receipts = receipts.states)
         }
         queue.add {
             check(item.seq == current.revealed.inc())
             dots.reveal(ctx, item)
-            current = current.copy(revealed = item.seq, typing = dots.active)
+            receipts.reveal(ctx, item, current.pace)
+            current = current.copy(revealed = item.seq, typing = dots.active, receipts = receipts.states)
             previous = item
         }
     }
 
     fun cancelWait() {
-        timer?.cancel()
-        timer = null
+        interrupt()
         waitMs = ZERO_MS
+    }
+
+    fun interrupt() {
+        val job = timer ?: return
+        job.cancel()
+        elapse((clock.monotonicMs() - started).coerceAtLeast(ZERO_MS))
+    }
+
+    private fun elapse(duration: Long) {
+        timer = null
+        waitMs = (waitMs - duration).coerceAtLeast(ZERO_MS)
+        receipts.elapse(duration)
+        current = current.copy(receipts = receipts.states, silence = current.silence?.copy(remainingMs = waitMs))
+    }
+
+    private fun drain() {
+        while (queue.isNotEmpty() && waitMs == ZERO_MS) {
+            if (current.mode == DirectorMode.WAITING_FOCUS) break
+            queue.removeFirst().invoke(this)
+        }
     }
 
     fun pump(
@@ -199,18 +222,16 @@ internal class Playback(
         mailbox: Channel<Playback.() -> Unit>,
     ) {
         if (timer != null || current.mode == DirectorMode.PAUSED) return
-        while (queue.isNotEmpty() && waitMs == ZERO_MS) {
-            if (current.mode == DirectorMode.WAITING_FOCUS) return
-            queue.removeFirst().invoke(this)
-        }
-        if (waitMs > ZERO_MS) {
-            val duration = waitMs
-            timer =
-                scope.launch {
-                    val wake = coroutineContext[Job]
-                    sleeper.sleep(duration)
-                    mailbox.trySend { if (wake === timer) cancelWait() }
-                }
-        }
+        drain()
+        val delay = waitMs.takeIf { it > ZERO_MS } ?: Long.MAX_VALUE
+        val duration = minOf(delay, receipts.nextDelayMs ?: Long.MAX_VALUE)
+        if (duration == Long.MAX_VALUE) return
+        started = clock.monotonicMs()
+        timer =
+            scope.launch {
+                val wake = coroutineContext[Job]
+                sleeper.sleep(duration)
+                mailbox.trySend { if (wake === timer) elapse(duration) }
+            }
     }
 }
