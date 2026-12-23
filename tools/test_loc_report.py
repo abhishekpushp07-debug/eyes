@@ -1,0 +1,114 @@
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
+
+from loc_report import (
+    approved_file, cleaned, functions, inventory, main, missed_when_lines, sources, supertypes, when_arrows,
+)
+
+
+class LocReportTest(unittest.TestCase):
+    def test_strings_and_nested_comments_leave_real_structure(self):
+        sample = 'fun example() {\n/* } /* { */ } */ val s = """}"""\n// }\n}\n'
+        self.assertEqual([("example", 1, 4)], list(functions(cleaned(sample))))
+        self.assertIsNone(missed_when_lines(None))
+
+    def test_exclusions_and_thresholds(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            item = "a/src/main/kotlin/Example.kt"
+            path = root / item
+            path.parent.mkdir(parents=True)
+            path.write_text("public interface Port {}\nclass Real : Port {}\nfun long() {\n" + "ping()\n" * 300 + "}\n")
+            report = inventory(root, [item], set())
+            self.assertEqual({"Port": ["Real"]}, report["single_implementation_candidates"])
+            self.assertEqual([[item, 304]], report["files_over_300"])
+            self.assertEqual([[item, "long", 3, 302]], report["block_functions_over_60"])
+            self.assertEqual({}, inventory(root, [item], {"Port"})["single_implementation_candidates"])
+
+    def test_when_arrows_exclude_comments_literals_and_lambda_bodies(self):
+        code = cleaned(
+            'fun render() = when (next(items.map { x -> x })) {\n'
+            '    0 -> { view { model -> name(model) } }\n'
+            '    1 -> when {\n'
+            '        ready() -> "->" // branch\n'
+            '        else -> "wait"\n'
+            '    }\n'
+            '    else -> finish()\n'
+            '}\n'
+            'fun map() = items.map { x -> x }\n'
+        )
+        self.assertEqual([2, 3, 4, 5, 7], list(when_arrows(code)))
+
+    def test_coverage_distinguishes_missed_from_partially_covered_lines(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            report = Path(temporary) / "coverage.xml"
+            report.write_text(
+                '<report><package name="studio"><sourcefile name="A.kt">'
+                '<line nr="1" mi="3" ci="1"/><line nr="2" mi="1" ci="0"/>'
+                '<line nr="3" mi="0" ci="0"/></sourcefile></package></report>',
+                encoding="utf-8",
+            )
+            self.assertEqual([("studio", "A.kt", 2)], missed_when_lines(report))
+
+    def test_constructor_fields_and_generic_arguments_are_not_supertypes(self):
+        raw = (
+            "public interface Port {}\n"
+            "class User(private val port: Port) {}\n"
+            "class Generic<T : Port>(val value: T)\n"
+            "class Real(val port: Port, val active: Boolean = value < limit) : Base<Port>(),\n studio.Api, Port by port {}\n"
+        )
+        self.assertEqual([("Real", "Base"), ("Real", "Api"), ("Real", "Port")], list(supertypes(cleaned(raw))))
+
+    def test_source_inventory_and_coverage_skip_links_missing_files_and_outside_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = base / "project"
+            folder = root / "a/src/main/kotlin"
+            folder.mkdir(parents=True)
+            excluded = root / "Builders"
+            excluded.mkdir()
+            content = excluded / "X.kt"
+            content.write_text("public fun localOnly() {}", encoding="utf-8")
+            other = base / "other.kt"
+            other.write_text("public fun outside() {}", encoding="utf-8")
+            (folder / "File.kt").symlink_to(content)
+            (folder / "Tree").symlink_to(excluded, target_is_directory=True)
+            files = [
+                "Builders/X.kt", "a/src/main/kotlin/File.kt", "a/src/main/kotlin/Tree/X.kt",
+                "a/src/main/kotlin/Missing.kt", "../other.kt", str(other),
+            ]
+            self.assertEqual([], list(sources(root, files)))
+            self.assertEqual([], inventory(root, files, set())["unused_public_candidates"])
+            self.assertIsNone(approved_file(root, "../other.kt"))
+
+    def test_coverage_cli_reads_only_regular_project_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = base / "project"
+            root.mkdir()
+            valid = root / "coverage.xml"
+            valid.write_text("<report/>", encoding="utf-8")
+            (root / "alias.xml").symlink_to(valid)
+            outside = base / "outside.xml"
+            outside.write_text("<report/>", encoding="utf-8")
+            args = ["loc_report.py", "--root", str(root), "--coverage"]
+            missing = b"app/src/main/kotlin/Removed.kt\0"
+            with patch("loc_report.subprocess.check_output", return_value=missing):
+                for name in ("coverage.xml", str(valid)):
+                    output = StringIO()
+                    with patch("sys.argv", args + [name]), redirect_stdout(output):
+                        main()
+                    self.assertEqual([], json.loads(output.getvalue())["unexecuted_when_candidates"])
+                for name in ("../outside.xml", "alias.xml", str(outside)):
+                    with patch("sys.argv", args + [name]), redirect_stderr(StringIO()):
+                        with self.assertRaises(SystemExit):
+                            main()
+
+
+if __name__ == "__main__":
+    unittest.main()
