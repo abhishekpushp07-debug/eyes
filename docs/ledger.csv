@@ -200,3 +200,4 @@ P16.23,blocked,:/^P16.23:,2026-12-23,jvm_tests=3; failures=0; skipped=0; chat_ke
 P16.24,blocked,:/^P16.24:,2026-12-23,jvm_tests=3; failures=0; skipped=0; max_scale=1.5; target_dp=48,"Semantic roles, 48 dp bounds, heading order, divider and 1.5× layout checks. Title captures pending."
 P16.25,blocked,:/^P16.25:,2026-12-23,jvm_tests=2; failures=0; skipped=0; phase_tests=49; real_checkpoints=0; approved_goldens=0,Three-point structural comparator and interim evidence report. Zero real checkpoints run.
 P17.01,blocked,:/^P17.01:,2026-12-23,jvm_tests=5; failures=0; skipped=0; signed_keys=11; collisions=0,Isolated revealed-row projection and tail delta. P09.24 and P16.25 integration unavailable.
+P17.02,blocked,:/^P17.02:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Story-day insertion and date formatter over revealed projections, waiting on P17.01."
