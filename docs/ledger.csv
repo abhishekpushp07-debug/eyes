@@ -203,3 +203,4 @@ P17.01,blocked,:/^P17.01:,2026-12-23,jvm_tests=5; failures=0; skipped=0; signed_
 P17.02,blocked,:/^P17.02:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Story-day insertion and date formatter over revealed projections, waiting on P17.01."
 P17.03,blocked,:/^P17.03:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Numeric placement, width cap and corner rules. Compose text adapter staged. P12 typography pending."
 P17.04,blocked,:/^P17.04:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Bounded row and glyph caches. Synthetic 2,000-row replay repeats 120 bodies. Unique-body eviction tested separately."
+P17.05,blocked,:/^P17.05:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Cached bubble outline and ordered drawing core. Native highlight and parent skip checked. Theme goldens pending.
