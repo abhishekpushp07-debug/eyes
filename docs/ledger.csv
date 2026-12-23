@@ -268,3 +268,4 @@ P18.16,blocked,:/^P18.16:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Group f
 P18.17,blocked,:/^P18.17:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Bound action lines with optional glyph, compact forward count card and title visibility switch."
 P18.18,blocked,:/^P18.18:,2026-12-23,jvm_tests=7; failures=0; skipped=0; burst_taps=10; sends=1; simulated_events=500; unique_accepted=145; live_journal=0,"Shared version and draw-generation guard for send, choice and message actions. Stale row keys preserve the input lock. A real journal is pending."
 P18.19,blocked,:/^P18.19:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Conversation cue table resolves profile set IDs and binding overrides. Additive notification documentation. Ports pending.
+P18.20,blocked,:/^P18.20:,2026-12-23,jvm_tests=7; failures=0; skipped=0; batch_ms=1000,Localized swipe alternative and focus-scoped incoming announcements that discard paused or stale events. Real screen reader pending.
