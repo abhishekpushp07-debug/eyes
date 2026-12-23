@@ -1,0 +1,28 @@
+[[contacts]] # The player needs one contact entry.
+id = "player" # Stable id for the phone owner.
+name = "Eli" # The player's display name.
+kind = "ME" # Exactly one contact owns the phone.
+aliases = ["ME"] # The script token for player messages.
+
+[[contacts]] # The person on the other end.
+id = "rue" # Stable id used in membership lists.
+name = "Rue" # Name visible in the chat.
+aliases = ["R"] # Short speaker token in the script.
+kind = "PERSON" # A person can type and send replies.
+
+[[threads]] # A private conversation.
+id = "rue" # This id is unique among threads.
+written = "Rue" # Exact header following the at sign.
+kind = "CHAT" # Direct chat with one contact.
+title = "Rue" # Title shown in the phone header.
+host = "chat" # Id of the default chat app.
+members = ["player", "rue"] # The two contact ids present.
+
+[[threads]] # A group conversation.
+id = "caretakers" # Stable group id.
+written = "GROUP · Caretakers" # Include the group prefix in the script.
+kind = "GROUP" # Group messages show their sender.
+title = "Caretakers" # Group name without the prefix.
+host = "chat" # App that owns the conversation.
+members = ["player", "rue"] # List all contacts who can speak.
+preexisting = true # The group is already on the phone at launch.

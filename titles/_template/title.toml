@@ -1,0 +1,16 @@
+id = "starter" # Choose the stable lowercase folder id before publication.
+name = "The Last Lift" # The title on the hub.
+version = 1 # Raise this integer on every published change.
+engineApi = 1 # The lowest player API required by this story.
+locale = "en" # Language tag for the script.
+attention = "FOLLOW" # Follow story prompts by default.
+blurb = "An empty lift keeps stopping at your floor." # A short, spoiler-free introduction.
+
+[[seasons]] # Add one entry per season in reading order.
+id = "s1" # The season folder under seasons.
+name = "Night Shift" # The season name on the hub.
+[[seasons.episodes]] # List every available episode in number order.
+id = "e1" # Stable episode id for progress.
+number = 1 # Episode numbers start at one.
+file = "e1.story" # File under this season, exported as e1.txt for production.
+name = "Going Down" # The label in the episode list.
