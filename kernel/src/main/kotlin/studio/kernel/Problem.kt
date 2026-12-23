@@ -53,6 +53,7 @@ public enum class ProblemCode {
     PARSE_BRANCH_NESTED,
     PARSE_BRANCH_STRAY,
     PARSE_BRANCH_UNCLOSED,
+    PARSE_FLAG_LOOKALIKE,
     ASSET_MISSING,
 }
 
