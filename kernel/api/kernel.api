@@ -419,6 +419,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field BIND_REGION_BOUNDS Lstudio/kernel/ProblemCode;
 	public static final field BIND_REGION_OVERLAP Lstudio/kernel/ProblemCode;
 	public static final field BIND_TARGET_SHARED Lstudio/kernel/ProblemCode;
+	public static final field ENGINE_BACKWARD_JUMP Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INPUT_INVALID Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INVALID_ACTION Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_OP_INVALID Lstudio/kernel/ProblemCode;

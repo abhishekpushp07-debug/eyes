@@ -99,6 +99,7 @@ public enum class ProblemCode {
     ENGINE_INPUT_INVALID,
     ENGINE_OP_INVALID,
     ENGINE_RUNAWAY,
+    ENGINE_BACKWARD_JUMP,
     ASSET_MISSING,
 }
 

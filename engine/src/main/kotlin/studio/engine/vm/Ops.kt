@@ -1,7 +1,7 @@
 package studio.engine.vm
 
-import studio.engine.world.Cursor
 import studio.engine.world.Status
+import studio.engine.world.current
 import studio.engine.world.outcome
 import studio.kernel.ProblemCode
 import studio.script.model.ir.Op
@@ -17,21 +17,13 @@ internal fun Execution.execute(op: Op) {
         is Op.Scene -> scene(op)
         is Op.Grant -> grantPin(op)
         is Op.Jump -> return jump(op.to)
-        is Op.JumpUnless -> if (!op.expr.holds(world.flags)) return jump(op.to)
+        is Op.JumpUnless -> return jump(op.to, !op.expr.holds(world.flags))
         is Op.Ask -> ask(op)
         is Op.Page -> page(op)
         is Op.Hold -> emits.add(Emit.Held(op.storyMinutes))
         is Op.Lock -> lock(op)
     }
     if (block == null) advance()
-}
-
-private fun Execution.jump(to: Int) {
-    if (to <= world.cursor.pc) {
-        fault(ProblemCode.ENGINE_RUNAWAY, "Looping jump target")
-    } else {
-        world = world.copy(cursor = Cursor(to))
-    }
 }
 
 private fun Execution.ask(op: Op.Ask) {
@@ -61,6 +53,14 @@ private fun Execution.lock(op: Op.Lock) {
 }
 
 internal fun Execution.accept(input: Input): String? {
+    if (input is Input.Send) {
+        val op = world.cursor.current(pack)
+        if (op !is Op.Say || op.from != world.player || world.cursor.frame != null) return "No pending send"
+        visited.add(world.cursor.pc)
+        bubble(op)
+        advance()
+        return null
+    }
     if (input is Input.PinIt) return acceptPin(input.pin)
     if (input !is Input.Choose) return "Expected a choice"
     if (input.interaction != world.pending.interaction) return "Interaction is not open"
