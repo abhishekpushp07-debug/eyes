@@ -1,0 +1,61 @@
+package studio.ui.phone.notify
+
+import studio.kernel.AppId
+import studio.kernel.ThreadId
+
+private const val READ_DWELL_MS = 300L
+private const val ZERO = 0
+
+/** The caller passes revealed item sequences only, including sparse sequences across conversations. */
+internal data class ThreadReadState(
+    val app: AppId,
+    val thread: ThreadId,
+    val revealed: List<Long>,
+    val through: Long = Long.MIN_VALUE,
+)
+
+internal object Badges {
+    fun counts(threads: Collection<ThreadReadState>): BadgeCounts {
+        val apps = mutableMapOf<AppId, Int>()
+        val perThread = mutableMapOf<ThreadId, Int>()
+        for (state in threads) {
+            val unread = state.revealed.count { it > state.through }
+            perThread[state.thread] = unread
+            apps[state.app] = apps.getOrDefault(state.app, ZERO) + unread
+        }
+        return BadgeCounts(apps.toMap(), perThread.toMap())
+    }
+
+    fun animate(
+        before: Int,
+        after: Int,
+    ): Boolean = after > before
+}
+
+/** UI-only exposure state. Send just the highest newly qualified sequence through the session writer. */
+internal data class ReadDwell(
+    val thread: ThreadId,
+    val sinceMs: Map<Long, Long> = emptyMap(),
+    val sentThrough: Long = Long.MIN_VALUE,
+) {
+    fun observe(
+        nowMs: Long,
+        focused: ThreadId?,
+        visible: Set<Long>,
+        savedThrough: Long,
+    ): ReadStep {
+        val floor = maxOf(savedThrough, sentThrough)
+        if (focused != thread) return ReadStep(ReadDwell(thread, sentThrough = floor))
+        val active = visible.filter { it > floor }.associateWith { sinceMs[it] ?: nowMs }
+        val mark = active.filterValues { nowMs - it >= READ_DWELL_MS }.keys.maxOrNull()
+        val through = mark ?: floor
+        return ReadStep(ReadDwell(thread, active.filterKeys { it > through }, through), mark)
+    }
+
+    fun nextDeadlineMs(): Long? = sinceMs.values.minOrNull()?.plus(READ_DWELL_MS)
+}
+
+internal data class ReadStep(
+    val state: ReadDwell,
+    val markThrough: Long? = null,
+)
