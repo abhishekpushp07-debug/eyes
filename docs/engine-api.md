@@ -138,3 +138,5 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.Silence` | Represents a deliberate interval without new items. |
 | `studio.engine.director.Tension` | Carries a requested change to the tension level. |
 | `studio.engine.director.Typing` | Identifies the speaker whose dots are visible in a context. |
+| `studio.engine.director.ItemsPrefix` | Provides indexed access limited to the revealed items of one context. |
+| `studio.engine.director.RevealedWorld` | Provides the visible portion of story state at a particular sequence. |

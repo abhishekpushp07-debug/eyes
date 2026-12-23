@@ -160,6 +160,18 @@ public final class studio/engine/director/Gate {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/director/ItemsPrefix : kotlin/collections/AbstractList {
+	public final fun contains (Ljava/lang/Object;)Z
+	public fun contains (Lstudio/engine/world/Item;)Z
+	public synthetic fun get (I)Ljava/lang/Object;
+	public fun get (I)Lstudio/engine/world/Item;
+	public fun getSize ()I
+	public final fun indexOf (Ljava/lang/Object;)I
+	public fun indexOf (Lstudio/engine/world/Item;)I
+	public final fun lastIndexOf (Ljava/lang/Object;)I
+	public fun lastIndexOf (Lstudio/engine/world/Item;)I
+}
+
 public final class studio/engine/director/LockState {
 	public fun <init> ()V
 	public fun <init> (ZLjava/lang/String;Lstudio/engine/director/EpisodeEnding;)V
@@ -257,6 +269,17 @@ public final class studio/engine/director/Receipt : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/director/Receipt;
 	public static fun values ()[Lstudio/engine/director/Receipt;
+}
+
+public final class studio/engine/director/RevealedWorld {
+	public fun <init> (Lstudio/engine/world/World;ILstudio/script/model/ir/EpisodePack;)V
+	public synthetic fun <init> (Lstudio/engine/world/World;ILstudio/script/model/ir/EpisodePack;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getEnded ()Z
+	public final fun getInteraction ()Lstudio/engine/query/InteractionView;
+	public final fun getOffers ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun getRevealed ()I
+	public final fun getStoryClock-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun items (Lstudio/script/model/ir/OpContext;)Lstudio/engine/director/ItemsPrefix;
 }
 
 public final class studio/engine/director/SceneStarts {
