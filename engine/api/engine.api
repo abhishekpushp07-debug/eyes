@@ -133,13 +133,19 @@ public final class studio/engine/vm/Emit$Held : studio/engine/vm/Emit {
 
 public final class studio/engine/vm/Emit$ItemAdded : studio/engine/vm/Emit {
 	public fun <init> (Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;)V
+	public fun <init> (Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;Lstudio/engine/vm/MediaOrigin;)V
+	public synthetic fun <init> (Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;Lstudio/engine/vm/MediaOrigin;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/script/model/ir/OpContext;
 	public final fun component2 ()Lstudio/engine/world/Item;
+	public final fun component3 ()Lstudio/engine/vm/MediaOrigin;
 	public final fun copy (Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;)Lstudio/engine/vm/Emit$ItemAdded;
+	public final fun copy (Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;Lstudio/engine/vm/MediaOrigin;)Lstudio/engine/vm/Emit$ItemAdded;
 	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$ItemAdded;Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;ILjava/lang/Object;)Lstudio/engine/vm/Emit$ItemAdded;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Emit$ItemAdded;Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;Lstudio/engine/vm/MediaOrigin;ILjava/lang/Object;)Lstudio/engine/vm/Emit$ItemAdded;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContext ()Lstudio/script/model/ir/OpContext;
 	public final fun getItem ()Lstudio/engine/world/Item;
+	public final fun getMediaOrigin ()Lstudio/engine/vm/MediaOrigin;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -584,6 +590,21 @@ public final class studio/engine/vm/Journal {
 	public static synthetic fun copy$default (Lstudio/engine/vm/Journal;Lkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/vm/Journal;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getInputs ()Lkotlinx/collections/immutable/PersistentList;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/MediaOrigin {
+	public fun <init> (Lstudio/engine/world/EpisodeKey;ILjava/lang/String;)V
+	public final fun component1 ()Lstudio/engine/world/EpisodeKey;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Lstudio/engine/world/EpisodeKey;ILjava/lang/String;)Lstudio/engine/vm/MediaOrigin;
+	public static synthetic fun copy$default (Lstudio/engine/vm/MediaOrigin;Lstudio/engine/world/EpisodeKey;ILjava/lang/String;ILjava/lang/Object;)Lstudio/engine/vm/MediaOrigin;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContentHash ()Ljava/lang/String;
+	public final fun getEpisode ()Lstudio/engine/world/EpisodeKey;
+	public final fun getOperation ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

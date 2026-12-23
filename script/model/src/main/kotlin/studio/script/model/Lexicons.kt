@@ -38,6 +38,23 @@ public object LexKeys {
     public const val LIVE_DELAYED: String = "msg.delayed"
     public const val LIVE_FORWARDED: String = "chat.action.forwarded"
     public const val LIVE_ANNOUNCE: String = "chat.a11y.incoming"
+    public const val MEDIA_BY_TIME: String = "chat.media.byTime"
+    public const val MEDIA_SAVE: String = "chat.media.save"
+    public const val MEDIA_SPOKEN: String = "chat.media.spoken"
+    public const val MEDIA_NO_TRANSCRIPT: String = "chat.media.noTranscript"
+    public const val MEDIA_FORWARD_LABEL: String = "chat.media.forwardLabel"
+    public const val MEDIA_ONE_MESSAGE: String = "chat.media.oneMessage"
+    public const val MEDIA_MESSAGES: String = "chat.media.messages"
+    public const val MEDIA_ONE_PAGE: String = "chat.media.onePage"
+    public const val MEDIA_PAGES: String = "chat.media.pages"
+    public const val MEDIA_FILE_DETAIL: String = "chat.media.fileDetail"
+    public const val MEDIA_RIDE_SHARED: String = "chat.media.rideShared"
+    public const val MEDIA_RIDE_UPDATE: String = "chat.media.rideUpdate"
+    public const val MEDIA_LOOP_BADGE: String = "chat.media.loopBadge"
+    public const val MEDIA_EMPTY: String = "chat.media.empty"
+    public const val MEDIA_VOICE_NOTES: String = "chat.media.voiceNotes"
+    public const val MEDIA_DIFFERENCES: String = "chat.media.differences"
+    public const val MEDIA_PHOTO_ALT: String = "chat.media.photoAlt"
     public const val CHAT_TYPING: String = "chat.typing"
     public const val CHAT_LAST_SEEN: String = "chat.lastSeen"
     public const val CHAT_ONLINE: String = "chat.online"
@@ -142,6 +159,23 @@ public object Lexicons {
             LexKeys.LIVE_DELAYED to "Delayed · {count} · Typed {typed} · Sent {sent}",
             LexKeys.LIVE_FORWARDED to "Forwarded · {count}",
             LexKeys.LIVE_ANNOUNCE to "{sender} · {body}",
+            LexKeys.MEDIA_BY_TIME to "{sender} · {time}",
+            LexKeys.MEDIA_SAVE to "Save as evidence",
+            LexKeys.MEDIA_SPOKEN to "Transcript. {text}",
+            LexKeys.MEDIA_NO_TRANSCRIPT to "No transcript",
+            LexKeys.MEDIA_FORWARD_LABEL to "↪  Forwarded",
+            LexKeys.MEDIA_ONE_MESSAGE to "1 message",
+            LexKeys.MEDIA_MESSAGES to "{count} messages",
+            LexKeys.MEDIA_ONE_PAGE to "1 page",
+            LexKeys.MEDIA_PAGES to "{count} pages",
+            LexKeys.MEDIA_FILE_DETAIL to "▤  {pages} · {kind}",
+            LexKeys.MEDIA_RIDE_SHARED to "🚘  Ride shared by {sender}",
+            LexKeys.MEDIA_RIDE_UPDATE to "{time} · {status}",
+            LexKeys.MEDIA_LOOP_BADGE to "↻ Loop",
+            LexKeys.MEDIA_EMPTY to "No media",
+            LexKeys.MEDIA_VOICE_NOTES to "Voice notes",
+            LexKeys.MEDIA_DIFFERENCES to "Differences you can choose",
+            LexKeys.MEDIA_PHOTO_ALT to "Photo from {sender}, {time}",
             LexKeys.CHAT_TYPING to "typing…",
             LexKeys.CHAT_LAST_SEEN to "last seen {when}",
             LexKeys.CHAT_ONLINE to "online",

@@ -1,0 +1,92 @@
+package studio.apps.chat
+
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+@Suppress("MagicNumber") // Exact fixture operations, episode numbers, page indices and dimensions.
+class RevealedArtworkTest {
+    private val fixture = ArtworkEpisode()
+    private val events = fixture.events
+    private val first = events.first()
+    private val key = fixture.keys.first()
+    private val origin = checkNotNull(first.mediaOrigin)
+
+    @Test
+    fun identicalPhotosAndSkippedInstructionsSelectTheirOwnSlots() {
+        assertEquals(listOf(3, 4, 5), events.map { it.mediaOrigin?.operation })
+        assertNotEquals(first.item.seq, origin.operation)
+        val scope = fixture.scope()
+        val wide = assertNotNull(scope.resolve(first, 0)).card
+        val tall = assertNotNull(scope.resolve(events[1], 0)).card
+        assertEquals("wide", wide.assetId)
+        assertEquals("tall", tall.assetId)
+        assertEquals(4f / 3f, wide.ratio)
+        assertEquals(3f / 4f, tall.ratio)
+        assertEquals("Artist", wide.sender)
+        assertEquals("12:30", wide.time)
+        assertNull(scope.resolve(first, 1))
+    }
+
+    @Test
+    fun mixedAlbumRetainsLoadedPageAndRefusesIncompleteTables() {
+        val scope = fixture.scope()
+        val album = events.last()
+        for (page in listOf(-1, 0, 2)) assertNull(scope.resolve(album, page))
+        assertEquals("last", scope.resolve(album, 1)?.card?.assetId)
+        val incomplete = ArtworkEpisode(omitLoadedPage = true)
+        assertNull(incomplete.scope().resolve(incomplete.events.last(), 0))
+    }
+
+    @Test
+    fun laterVisibleItemsDoNotRevealEarlierPhotosOrOtherThreads() {
+        val elsewhere = ThreadId("elsewhere")
+        val wrongKeys =
+            setOf(
+                fixture.keys.last(),
+                key.copy(episode = key.episode.copy(episode = 2)),
+                key.copy(thread = elsewhere),
+                key.copy(seq = key.seq + 1),
+            )
+        assertNull(fixture.scope(wrongKeys).resolve(first, 0))
+        assertNull(fixture.scope(snapshot = fixture.start).resolve(first, 0))
+        val changed = first.copy(context = OpContext.InThread(elsewhere))
+        assertNull(fixture.scope(wrongKeys).resolve(changed, 0))
+        assertNull(fixture.scope().resolve(first.copy(context = OpContext.InScene), 0))
+    }
+
+    @Test
+    fun anOldEmissionCannotAuthorizeAnIdenticalReplayOrAnotherEpisode() {
+        val replay = fixture.run()
+        val fresh = replay.emits.filterIsInstance<studio.engine.vm.Emit.ItemAdded>().first()
+        val scope = fixture.scope(snapshot = replay.world)
+        assertNull(scope.resolve(first, 0))
+        assertEquals("wide", scope.resolve(fresh, 0)?.card?.assetId)
+        val next = ArtworkEpisode(episode = 2)
+        assertNull(fixture.scope(source = next.pack).resolve(first, 0))
+        assertNull(next.scope().resolve(first, 0))
+    }
+
+    @Test
+    fun anOriginCannotBeReassignedToAnotherOperationOrPack() {
+        val scope = fixture.scope()
+        val changed =
+            listOf(
+                null,
+                origin.copy(contentHash = "wrong"),
+                origin.copy(episode = origin.episode.copy(episode = 2)),
+                origin.copy(operation = -1),
+                origin.copy(operation = 1),
+                origin.copy(operation = 2),
+                origin.copy(operation = 4),
+            )
+        for (value in changed) assertNull(scope.resolve(first.copy(mediaOrigin = value), 0))
+        val blank = fixture.pack.withContentHash("")
+        val noHash = first.copy(mediaOrigin = origin.copy(contentHash = ""))
+        assertNull(fixture.scope(source = blank).resolve(noHash, 0))
+    }
+}

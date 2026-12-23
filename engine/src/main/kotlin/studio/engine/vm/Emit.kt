@@ -2,6 +2,7 @@ package studio.engine.vm
 
 import studio.engine.world.Ctx
 import studio.engine.world.EngineFault
+import studio.engine.world.EpisodeKey
 import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.kernel.ContactId
@@ -12,11 +13,21 @@ import studio.script.model.ir.GrantMode
 
 public enum class CloseReason { CHOSEN, DISMISSED, EXPIRED }
 
+/** A main-stream media slot in a specific compiled episode. Never a timeline sequence. */
+public data class MediaOrigin(
+    val episode: EpisodeKey,
+    val operation: Int,
+    val contentHash: String,
+)
+
 /** Story facts, in the order observed by the director. No presentation time is recorded here. */
 public sealed interface Emit {
+    @OptIn(ExperimentalVersionOverloading::class)
     public data class ItemAdded(
         val context: Ctx,
         val item: Item,
+        @IntroducedAt("1.1")
+        val mediaOrigin: MediaOrigin? = null,
     ) : Emit
 
     public data class ContextEntered(
