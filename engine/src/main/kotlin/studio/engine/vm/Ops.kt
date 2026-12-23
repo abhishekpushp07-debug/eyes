@@ -1,15 +1,12 @@
 package studio.engine.vm
 
-import studio.engine.world.CardKey
 import studio.engine.world.Cursor
 import studio.engine.world.Item
 import studio.engine.world.Status
 import studio.engine.world.grant
 import studio.engine.world.outcome
-import studio.kernel.CardId
 import studio.kernel.ProblemCode
 import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
 
 // One exhaustive dispatch keeps every instruction visible when the sealed instruction set changes.
 @Suppress("CyclomaticComplexMethod")
@@ -29,38 +26,6 @@ internal fun Execution.execute(op: Op) {
         is Op.Lock -> lock(op)
     }
     if (block == null) advance()
-}
-
-private fun Execution.enter(context: OpContext) {
-    world = world.copy(context = context)
-    emits.add(Emit.ContextEntered(context))
-}
-
-private fun Execution.system(op: Op.Sys) {
-    val at = op.at ?: world.clock
-    world = world.copy(clock = at)
-    item(Item.Pill(world.nextSeq, at, op.event))
-    if (op.event.kind == "card") {
-        val fields = op.event.fields
-        val series = fields["series"] ?: return
-        val number = fields["n"]?.toIntOrNull() ?: return
-        val key = CardKey(CardId(series), number)
-        if (key in world.cards) return
-        world = world.copy(cards = world.cards.adding(key))
-        item(Item.CardEarned(world.nextSeq, at, key.series, key.n, fields["text"].orEmpty()))
-    }
-}
-
-private fun Execution.narrate(op: Op.Narrate) {
-    world = world.copy(clock = op.at ?: world.clock)
-    item(Item.Narration(world.nextSeq, world.clock, op.beats))
-}
-
-private fun Execution.scene(op: Op.Scene) {
-    if (world.context != OpContext.InScene) enter(OpContext.InScene)
-    world = world.copy(scene = op.place, clock = op.at ?: world.clock)
-    item(Item.SceneHeader(world.nextSeq, world.clock, op.place))
-    if (op.beats.isNotEmpty()) item(Item.Narration(world.nextSeq, world.clock, op.beats))
 }
 
 private fun Execution.grantPin(op: Op.Grant) {
