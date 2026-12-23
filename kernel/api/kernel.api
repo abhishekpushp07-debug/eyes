@@ -418,6 +418,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_DUPLICATE_ALIAS Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_DUPLICATE_ID Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PIN_UNDEFINED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_THREAD_PREFIX_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_TYPING_RANGE Lstudio/kernel/ProblemCode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/ProblemCode;

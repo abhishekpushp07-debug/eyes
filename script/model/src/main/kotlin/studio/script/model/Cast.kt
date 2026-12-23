@@ -16,18 +16,25 @@ import studio.kernel.validate
 public data class Cast private constructor(
     @Serializable(with = FrozenListSerializer::class)
     val contacts: List<Contact>,
+    @Serializable(with = FrozenListSerializer::class)
+    val threads: List<ThreadDef> = emptyList(),
 ) {
     public constructor(
         contacts: Collection<Contact>,
+        threads: Collection<ThreadDef> = emptyList(),
     ) : this(
         contacts.frozenList(),
+        threads.frozenList(),
     )
 
     public fun resolve(speaker: String): Contact? = contacts.find { it.name == speaker || speaker in it.aliases }
 
+    public fun thread(written: String): ThreadDef? = threads.find { it.written == written.removePrefix("@ ").trim() }
+
     public fun validate(): Outcome<Cast> =
         validate {
             uniqueIds("contacts", contacts.map { it.id })
+            uniqueIds("threads", threads.map { it.id })
 
             val players = contacts.indices.filter { contacts[it].kind == ContactKind.ME }
             val path = players.lastOrNull()?.let { "contacts[$it].kind" } ?: "contacts"

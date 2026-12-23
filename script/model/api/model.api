@@ -13,12 +13,16 @@ public final class studio/script/model/AttentionMode$Companion {
 
 public final class studio/script/model/Cast {
 	public static final field Companion Lstudio/script/model/Cast$Companion;
-	public fun <init> (Ljava/util/Collection;)V
+	public fun <init> (Ljava/util/Collection;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/util/Collection;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContacts ()Ljava/util/List;
+	public final fun getThreads ()Ljava/util/List;
 	public fun hashCode ()I
 	public final fun resolve (Ljava/lang/String;)Lstudio/script/model/Contact;
+	public final fun thread (Ljava/lang/String;)Lstudio/script/model/ThreadDef;
 	public fun toString ()Ljava/lang/String;
 	public final fun validate ()Lstudio/kernel/Outcome;
 }
@@ -160,6 +164,95 @@ public final class studio/script/model/SeasonDef$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/ThreadDef {
+	public static final field Companion Lstudio/script/model/ThreadDef$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ThreadKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ThreadKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstudio/script/model/ThreadKind;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5-uFSZY_Q ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Z
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHost-uFSZY_Q ()Ljava/lang/String;
+	public final fun getId-e8XI6iE ()Ljava/lang/String;
+	public final fun getKind ()Lstudio/script/model/ThreadKind;
+	public final fun getMembers ()Ljava/util/List;
+	public final fun getPreexisting ()Z
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getWritten ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ThreadDef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ThreadDef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ThreadDef;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ThreadDef;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ThreadDef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ThreadKind : java/lang/Enum {
+	public static final field APP Lstudio/script/model/ThreadKind;
+	public static final field ARCHIVE Lstudio/script/model/ThreadKind;
+	public static final field CHAT Lstudio/script/model/ThreadKind;
+	public static final field Companion Lstudio/script/model/ThreadKind$Companion;
+	public static final field GROUP Lstudio/script/model/ThreadKind;
+	public static final field SMS Lstudio/script/model/ThreadKind;
+	public static final field UNKNOWN_NUMBER Lstudio/script/model/ThreadKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/ThreadKind;
+	public static fun values ()[Lstudio/script/model/ThreadKind;
+}
+
+public final class studio/script/model/ThreadKind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ThreadName {
+	public static final field Companion Lstudio/script/model/ThreadName$Companion;
+	public fun <init> (Lstudio/script/model/ThreadKind;Ljava/lang/String;)V
+	public final fun component1 ()Lstudio/script/model/ThreadKind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Lstudio/script/model/ThreadKind;Ljava/lang/String;)Lstudio/script/model/ThreadName;
+	public static synthetic fun copy$default (Lstudio/script/model/ThreadName;Lstudio/script/model/ThreadKind;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ThreadName;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lstudio/script/model/ThreadKind;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ThreadName$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ThreadName$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ThreadName;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ThreadName;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ThreadName$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ThreadNames {
+	public static final field INSTANCE Lstudio/script/model/ThreadNames;
+	public final fun classify (Ljava/lang/String;Lstudio/script/model/Vocab;)Lstudio/kernel/Checked;
+}
+
 public final class studio/script/model/TitleManifest {
 	public static final field Companion Lstudio/script/model/TitleManifest$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/util/Collection;Lstudio/script/model/AttentionMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -239,6 +332,38 @@ public final synthetic class studio/script/model/TypingProfile$$serializer : kot
 }
 
 public final class studio/script/model/TypingProfile$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/Vocab {
+	public static final field Companion Lstudio/script/model/Vocab$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/Set;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppNames ()Ljava/util/Set;
+	public final fun getArchivePrefix ()Ljava/lang/String;
+	public final fun getGroupPrefix ()Ljava/lang/String;
+	public final fun getSmsPrefix ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/Vocab$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/Vocab$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/Vocab;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/Vocab;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/Vocab$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

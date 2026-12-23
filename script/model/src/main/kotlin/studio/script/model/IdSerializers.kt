@@ -6,11 +6,13 @@ import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.EpisodeId
 import studio.kernel.Outcome
 import studio.kernel.SeasonId
+import studio.kernel.ThreadId
 import studio.kernel.TitleId
 
 // Keep serialization out of the kernel. IDs are single checked strings on the wire.
@@ -41,3 +43,7 @@ internal object EpisodeIdSerializer : KSerializer<EpisodeId> by IdCodec("Episode
 internal object AssetIdSerializer : KSerializer<AssetId> by IdCodec("AssetId", AssetId.Companion::of, AssetId::value)
 
 internal object ContactIdSerializer : KSerializer<ContactId> by IdCodec("ContactId", ContactId.Companion::of, ContactId::value)
+
+internal object ThreadIdSerializer : KSerializer<ThreadId> by IdCodec("ThreadId", ThreadId.Companion::of, ThreadId::value)
+
+internal object AppIdSerializer : KSerializer<AppId> by IdCodec("AppId", AppId.Companion::of, AppId::value)
