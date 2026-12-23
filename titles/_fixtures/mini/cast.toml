@@ -1,0 +1,61 @@
+[[contacts]]
+id = "ash"
+name = "Ash"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "nell"
+name = "Nell"
+typing = { cps=26.0, burstGapMs=180 }
+brushOffs = ["Try the date stamp.", "Keep looking."]
+exhausted = "The desk is closing."
+[[contacts]]
+id = "kit"
+name = "Kit"
+aliases = ["+44 001"]
+kind = "UNKNOWN_NUMBER"
+typing = { cps=10.0, hesitationChance=0.4 }
+
+[[threads]]
+id = "nell"
+written = "Nell"
+title = "Nell"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "nell"]
+[[threads]]
+id = "desk"
+written = "GROUP · Night Desk"
+title = "Night Desk"
+kind = "GROUP"
+host = "chat"
+members = ["ash", "nell", "kit"]
+[[threads]]
+id = "sms-kit"
+written = "SMS · Kit"
+title = "Kit"
+kind = "SMS"
+host = "messages"
+members = ["ash", "kit"]
+[[threads]]
+id = "old-desk"
+written = "ARCHIVE · Returns"
+title = "Returns"
+kind = "ARCHIVE"
+host = "chat"
+members = ["ash", "nell", "kit"]
+preexisting = true
+[[threads]]
+id = "unknown"
+written = "+44 001"
+title = "+44 001"
+kind = "UNKNOWN_NUMBER"
+host = "messages"
+members = ["ash", "kit"]
+[[threads]]
+id = "files"
+written = "Files"
+title = "Files"
+kind = "APP"
+host = "files"
+members = ["ash"]

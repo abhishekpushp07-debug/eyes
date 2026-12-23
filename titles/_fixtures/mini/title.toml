@@ -1,0 +1,66 @@
+id = "mini"
+name = "The Return Slot"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "One book is missing. A receipt says you returned it ten minutes from now."
+[[seasons]]
+id = "s1"
+name = "After Hours"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="Due Tonight"},
+  {id="e2", number=2, file="e2.story", name="Renewal"},
+]
+
+[vocab]
+me = "ME"
+tools = { CLOCK="clock", DIFF="compare", FIND="search", CROSS="cross" }
+unknownToken = "unsure"
+appNames = ["Files", "Loans", "Recorder"]
+replyPrompts = ["Reply", "Answer."]
+saidWords = ["you", "did", "who", "where", "please"]
+actionWords = ["inspect", "read", "save", "leave"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Stacks"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "ledger"
+kind = "ledger"
+label = "Loans"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Bookmarks"
+[[apps]]
+id = "recorder"
+kind = "recorder"
+label = "Recorder"
+[[apps]]
+id = "catalogue"
+kind = "external"
+label = "Catalogue"
+
+[[cardSeries]]
+id = "shelf"
+label = "Shelf rule"
+pattern = '^Shelf rule (?<n>[0-9]+) · "(?<text>.+)"$'
+total = 1
+[[meters]]
+id = "rapport"
+up = "M+"
+down = "M-"
+start = 0
+min = -2
+max = 2
+[phone]
+owner = "Ash"
