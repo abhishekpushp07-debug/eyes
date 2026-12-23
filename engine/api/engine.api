@@ -689,6 +689,14 @@ public final class studio/engine/world/Carry {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/world/CarryKt {
+	public static final fun getHints (Lstudio/engine/world/EpisodeResult;)I
+	public static final fun getInputs (Lstudio/engine/world/EpisodeResult;)I
+	public static final fun getPins (Lstudio/engine/world/Carry;)Lkotlinx/collections/immutable/PersistentMap;
+	public static final fun getPlayerPins (Lstudio/engine/world/Carry;)Lkotlinx/collections/immutable/PersistentSet;
+	public static final fun getWrongAttempts (Lstudio/engine/world/EpisodeResult;)I
+}
+
 public final class studio/engine/world/Cursor {
 	public fun <init> ()V
 	public fun <init> (ILstudio/engine/world/OutcomeFrame;)V
@@ -1015,6 +1023,22 @@ public final class studio/engine/world/PlayerPin {
 	public final fun getSeq ()I
 	public final fun getThread-e8XI6iE ()Ljava/lang/String;
 	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/world/SeasonState {
+	public static final field FIRST I
+	public fun <init> ()V
+	public fun <init> (Lkotlinx/collections/immutable/PersistentList;)V
+	public synthetic fun <init> (Lkotlinx/collections/immutable/PersistentList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun carryFor (I)Lstudio/engine/world/Carry;
+	public final fun component1 ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun copy (Lkotlinx/collections/immutable/PersistentList;)Lstudio/engine/world/SeasonState;
+	public static synthetic fun copy$default (Lstudio/engine/world/SeasonState;Lkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/world/SeasonState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getResults ()Lkotlinx/collections/immutable/PersistentList;
+	public fun hashCode ()I
+	public final fun record (Lstudio/engine/world/EpisodeResult;)Lstudio/engine/world/SeasonState;
 	public fun toString ()Ljava/lang/String;
 }
 
