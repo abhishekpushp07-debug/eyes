@@ -1,0 +1,136 @@
+package studio.media
+
+import studio.media.audio.ClipPhase
+import studio.media.audio.ClipPlayer
+import studio.media.audio.ClipSpeed
+import studio.media.audio.ClipTransport
+import studio.media.image.PackKey
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+// Transport event counts and millisecond positions specify the test timeline.
+@Suppress("MagicNumber")
+class ClipPlayerTest {
+    private val first = checkNotNull(PackKey.parse("pack://mini/one"))
+    private val second = checkNotNull(PackKey.parse("pack://mini/two"))
+    private val transport = FakeTransport()
+    private var creations = 0
+    private val player =
+        ClipPlayer {
+            creations++
+            transport
+        }
+
+    @Test
+    fun createsOnceAndRejectsLateEventsFromAReplacedClip() {
+        assertEquals(ClipPhase.IDLE, player.state.value.phase)
+        assertEquals(0, creations)
+        player.play(first)
+        assertEquals(ClipPhase.LOADING, player.state.value.phase)
+        transport.event(ClipPhase.PLAYING)
+        player.play(first)
+        assertEquals(1, transport.loads)
+        val stale = transport.event
+        player.play(second)
+        assertEquals(1, transport.stops)
+        assertEquals(1, creations)
+        stale(ClipPhase.ENDED)
+        stale(ClipPhase.ERROR)
+        assertEquals(second, player.state.value.clip)
+        assertEquals(ClipPhase.LOADING, player.state.value.phase)
+        transport.event(ClipPhase.PLAYING)
+        assertEquals(ClipPhase.PLAYING, player.state.value.phase)
+    }
+
+    @Test
+    fun pauseSeekSpeedEndAndExplicitRetry() {
+        player.play(first)
+        transport.event(ClipPhase.PLAYING)
+        for (speed in ClipSpeed.entries) {
+            player.speed(speed)
+            assertEquals(speed, transport.rate)
+            assertEquals(speed, player.state.value.speed)
+        }
+        player.pause()
+        assertEquals(ClipPhase.PAUSED, player.state.value.phase)
+        player.seek(-1L)
+        assertEquals(0L, player.positionMs)
+        player.seek(40L)
+        assertEquals(40L, player.positionMs)
+        player.seek(Long.MAX_VALUE)
+        assertEquals(1000L, player.positionMs)
+        player.play(first)
+        assertEquals(1, transport.resumes)
+        transport.event(ClipPhase.ENDED)
+        assertEquals(ClipPhase.ENDED, player.state.value.phase)
+        player.play(first)
+        transport.event(ClipPhase.ERROR)
+        transport.event(ClipPhase.PLAYING)
+        assertEquals(ClipPhase.ERROR, player.state.value.phase)
+        assertEquals(2, transport.loads)
+        player.play(first)
+        assertEquals(3, transport.loads)
+    }
+
+    @Test
+    fun interruptionsPauseEvenDuringLoadingAndCloseIsTerminal() {
+        for (interrupt in listOf(player::onBackground, player::onFocusLost, player::onHeadphonesUnplugged)) {
+            player.play(first)
+            interrupt()
+            transport.event(ClipPhase.PLAYING)
+            assertEquals(ClipPhase.PAUSED, player.state.value.phase)
+        }
+        assertTrue(transport.pauses >= 3)
+        player.close()
+        player.close()
+        transport.event(ClipPhase.PLAYING)
+        player.play(second)
+        assertEquals(1, transport.closes)
+        assertEquals(ClipPhase.IDLE, player.state.value.phase)
+    }
+
+    private class FakeTransport : ClipTransport {
+        override var positionMs = 0L
+        override val durationMs = 1000L
+        var event: (ClipPhase) -> Unit = { error("No active load") }
+        var rate = ClipSpeed.NORMAL
+        var loads = 0
+        var stops = 0
+        var pauses = 0
+        var resumes = 0
+        var closes = 0
+
+        override fun load(
+            clip: PackKey,
+            onPhase: (ClipPhase) -> Unit,
+        ) {
+            loads++
+            event = onPhase
+        }
+
+        override fun resume() {
+            resumes++
+        }
+
+        override fun pause() {
+            pauses++
+        }
+
+        override fun stop() {
+            stops++
+        }
+
+        override fun seek(positionMs: Long) {
+            this.positionMs = positionMs
+        }
+
+        override fun speed(value: ClipSpeed) {
+            rate = value
+        }
+
+        override fun close() {
+            closes++
+        }
+    }
+}
