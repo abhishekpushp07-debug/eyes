@@ -354,6 +354,12 @@ public final class studio/script/model/LexKeys {
 	public static final field EVIDENCE_TITLE Ljava/lang/String;
 	public static final field INSTANCE Lstudio/script/model/LexKeys;
 	public static final field LEDGER_COMMIT Ljava/lang/String;
+	public static final field PACING_LATER Ljava/lang/String;
+	public static final field PACING_MINUTES Ljava/lang/String;
+	public static final field PACING_NUMBERS Ljava/lang/String;
+	public static final field PACING_PASS Ljava/lang/String;
+	public static final field PACING_SECONDS Ljava/lang/String;
+	public static final field PACING_SILENCE Ljava/lang/String;
 	public static final field PROOF_BRUSHOFF_DEFAULT Ljava/lang/String;
 	public static final field PROOF_EXHAUSTED_DEFAULT Ljava/lang/String;
 	public static final field TOOL_MISS_DEFAULT Ljava/lang/String;
@@ -836,6 +842,1338 @@ public final synthetic class studio/script/model/Vocab$$serializer : kotlinx/ser
 }
 
 public final class studio/script/model/Vocab$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class studio/script/model/ir/Anchor {
+	public static final field Companion Lstudio/script/model/ir/Anchor$Companion;
+}
+
+public final class studio/script/model/ir/Anchor$ByText : studio/script/model/ir/Anchor {
+	public static final field Companion Lstudio/script/model/ir/Anchor$ByText$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy-ZRgZLJU (Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/ir/Anchor$ByText;
+	public static synthetic fun copy-ZRgZLJU$default (Lstudio/script/model/ir/Anchor$ByText;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Anchor$ByText;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFragment ()Ljava/lang/String;
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Anchor$ByText$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Anchor$ByText$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Anchor$ByText;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Anchor$ByText;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Anchor$ByText$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Anchor$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Anchor$LastFromContact : studio/script/model/ir/Anchor {
+	public static final field Companion Lstudio/script/model/ir/Anchor$LastFromContact$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun copy-mP-wPq8 (Ljava/lang/String;)Lstudio/script/model/ir/Anchor$LastFromContact;
+	public static synthetic fun copy-mP-wPq8$default (Lstudio/script/model/ir/Anchor$LastFromContact;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Anchor$LastFromContact;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Anchor$LastFromContact$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Anchor$LastFromContact$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Anchor$LastFromContact;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Anchor$LastFromContact;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Anchor$LastFromContact$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class studio/script/model/ir/Body {
+	public static final field Companion Lstudio/script/model/ir/Body$Companion;
+}
+
+public final class studio/script/model/ir/Body$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Body$Doc : studio/script/model/ir/Body {
+	public static final field Companion Lstudio/script/model/ir/Body$Doc$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-hN8KyHQ ()Ljava/lang/String;
+	public final fun copy-YsQ6K8w (Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/ir/Body$Doc;
+	public static synthetic fun copy-YsQ6K8w$default (Lstudio/script/model/ir/Body$Doc;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Body$Doc;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsset-hN8KyHQ ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Body$Doc$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Body$Doc$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Body$Doc;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Body$Doc;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Body$Doc$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Body$Forward : studio/script/model/ir/Body {
+	public static final field Companion Lstudio/script/model/ir/Body$Forward$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstudio/script/model/ir/Body$Forward;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Body$Forward;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Body$Forward;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWhat ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Body$Forward$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Body$Forward$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Body$Forward;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Body$Forward;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Body$Forward$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Body$Media : studio/script/model/ir/Body {
+	public static final field Companion Lstudio/script/model/ir/Body$Media$Companion;
+	public fun <init> (Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssets ()Ljava/util/List;
+	public final fun getCaption ()Ljava/lang/String;
+	public final fun getCount ()I
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getSeconds ()Ljava/lang/Integer;
+	public final fun getTranscript ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Body$Media$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Body$Media$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Body$Media;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Body$Media;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Body$Media$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Body$Text : studio/script/model/ir/Body {
+	public static final field Companion Lstudio/script/model/ir/Body$Text$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstudio/script/model/ir/Body$Text;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Body$Text;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Body$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Body$Text$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Body$Text$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Body$Text;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Body$Text;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Body$Text$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/ChoiceResult : java/lang/Enum {
+	public static final field Companion Lstudio/script/model/ir/ChoiceResult$Companion;
+	public static final field PARTIAL Lstudio/script/model/ir/ChoiceResult;
+	public static final field RIGHT Lstudio/script/model/ir/ChoiceResult;
+	public static final field WRONG Lstudio/script/model/ir/ChoiceResult;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/ir/ChoiceResult;
+	public static fun values ()[Lstudio/script/model/ir/ChoiceResult;
+}
+
+public final class studio/script/model/ir/ChoiceResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/EpisodePack {
+	public static final field Companion Lstudio/script/model/ir/EpisodePack$Companion;
+	public fun <init> (Lstudio/script/model/ir/PackHeader;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Map;Ljava/util/Collection;)V
+	public synthetic fun <init> (Lstudio/script/model/ir/PackHeader;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Map;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/script/model/ir/PackHeader;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Ljava/util/List;
+	public final fun encode ()[B
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssets ()Ljava/util/List;
+	public final fun getHeader ()Lstudio/script/model/ir/PackHeader;
+	public final fun getInteractions ()Ljava/util/List;
+	public final fun getOps ()Ljava/util/List;
+	public final fun getPages ()Ljava/util/List;
+	public final fun getPins ()Ljava/util/List;
+	public final fun getPlaces ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withContentHash (Ljava/lang/String;)Lstudio/script/model/ir/EpisodePack;
+}
+
+public final synthetic class studio/script/model/ir/EpisodePack$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/EpisodePack$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/EpisodePack;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/EpisodePack;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/EpisodePack$Companion {
+	public final fun decode ([B)Lstudio/kernel/Outcome;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/GrantMode : java/lang/Enum {
+	public static final field AUTO Lstudio/script/model/ir/GrantMode;
+	public static final field Companion Lstudio/script/model/ir/GrantMode$Companion;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/ir/GrantMode;
+	public static fun values ()[Lstudio/script/model/ir/GrantMode;
+}
+
+public final class studio/script/model/ir/GrantMode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/InteractionDef {
+	public static final field Companion Lstudio/script/model/ir/InteractionDef$Companion;
+	public fun <init> (Lstudio/script/model/ir/Presentation;Ljava/lang/String;Lstudio/script/model/ir/Resolution;Ljava/lang/String;Lstudio/script/model/ir/Anchor;Ljava/util/Collection;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lstudio/script/model/ir/Presentation;Ljava/lang/String;Lstudio/script/model/ir/Resolution;Ljava/lang/String;Lstudio/script/model/ir/Anchor;Ljava/util/Collection;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/script/model/ir/Presentation;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstudio/script/model/ir/Resolution;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lstudio/script/model/ir/Anchor;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/Integer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchor ()Lstudio/script/model/ir/Anchor;
+	public final fun getClosesAt ()Ljava/lang/Integer;
+	public final fun getOptions ()Ljava/util/List;
+	public final fun getPresent ()Lstudio/script/model/ir/Presentation;
+	public final fun getPrompt ()Ljava/lang/String;
+	public final fun getResolve ()Lstudio/script/model/ir/Resolution;
+	public final fun getTool ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/InteractionDef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/InteractionDef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/InteractionDef;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/InteractionDef;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/InteractionDef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/IrVerifier {
+	public static final field INSTANCE Lstudio/script/model/ir/IrVerifier;
+	public final fun verify (Lstudio/script/model/ir/EpisodePack;Lstudio/script/model/Cast;)Ljava/util/List;
+}
+
+public final class studio/script/model/ir/MeterChange {
+	public static final field Companion Lstudio/script/model/ir/MeterChange$Companion;
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-pHVXP8U ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy-lwCjuEg (Ljava/lang/String;I)Lstudio/script/model/ir/MeterChange;
+	public static synthetic fun copy-lwCjuEg$default (Lstudio/script/model/ir/MeterChange;Ljava/lang/String;IILjava/lang/Object;)Lstudio/script/model/ir/MeterChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelta ()I
+	public final fun getMeter-pHVXP8U ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/MeterChange$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/MeterChange$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/MeterChange;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/MeterChange;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/MeterChange$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Companion;
+}
+
+public final class studio/script/model/ir/Op$Ask : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Ask$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/script/model/ir/Op$Ask;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Op$Ask;IILjava/lang/Object;)Lstudio/script/model/ir/Op$Ask;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Ask$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Ask$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Ask;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Ask;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Ask$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Enter : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Enter$Companion;
+	public fun <init> (Lstudio/script/model/ir/OpContext;)V
+	public final fun component1 ()Lstudio/script/model/ir/OpContext;
+	public final fun copy (Lstudio/script/model/ir/OpContext;)Lstudio/script/model/ir/Op$Enter;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Op$Enter;Lstudio/script/model/ir/OpContext;ILjava/lang/Object;)Lstudio/script/model/ir/Op$Enter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContext ()Lstudio/script/model/ir/OpContext;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Enter$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Enter$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Enter;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Enter;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Enter$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Grant : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Grant$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/ir/GrantMode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/ir/GrantMode;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-3KfDQzU ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/script/model/ir/GrantMode;
+	public final fun copy-tx91Tgw (Ljava/lang/String;Lstudio/script/model/ir/GrantMode;)Lstudio/script/model/ir/Op$Grant;
+	public static synthetic fun copy-tx91Tgw$default (Lstudio/script/model/ir/Op$Grant;Ljava/lang/String;Lstudio/script/model/ir/GrantMode;ILjava/lang/Object;)Lstudio/script/model/ir/Op$Grant;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMode ()Lstudio/script/model/ir/GrantMode;
+	public final fun getPin-3KfDQzU ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Grant$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Grant$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Grant;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Grant;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Grant$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Hold : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Hold$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/script/model/ir/Op$Hold;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Op$Hold;IILjava/lang/Object;)Lstudio/script/model/ir/Op$Hold;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStoryMinutes ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Hold$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Hold$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Hold;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Hold;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Hold$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Jump : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Jump$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/script/model/ir/Op$Jump;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Op$Jump;IILjava/lang/Object;)Lstudio/script/model/ir/Op$Jump;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTo ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Jump$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Jump$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Jump;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Jump;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Jump$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$JumpUnless : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$JumpUnless$Companion;
+	public fun <init> (Lstudio/kernel/FlagExpr;I)V
+	public final fun component1 ()Lstudio/kernel/FlagExpr;
+	public final fun component2 ()I
+	public final fun copy (Lstudio/kernel/FlagExpr;I)Lstudio/script/model/ir/Op$JumpUnless;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Op$JumpUnless;Lstudio/kernel/FlagExpr;IILjava/lang/Object;)Lstudio/script/model/ir/Op$JumpUnless;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExpr ()Lstudio/kernel/FlagExpr;
+	public final fun getTo ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$JumpUnless$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$JumpUnless$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$JumpUnless;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$JumpUnless;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$JumpUnless$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Lock : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Lock$Companion;
+	public synthetic fun <init> (Ljava/lang/String;ZLstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun copy-ODZda3A (Ljava/lang/String;ZLstudio/kernel/StoryInstant;)Lstudio/script/model/ir/Op$Lock;
+	public static synthetic fun copy-ODZda3A$default (Lstudio/script/model/ir/Op$Lock;Ljava/lang/String;ZLstudio/kernel/StoryInstant;ILjava/lang/Object;)Lstudio/script/model/ir/Op$Lock;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getEndsEpisode ()Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Lock$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Lock$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Lock;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Lock;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Lock$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Narrate : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Narrate$Companion;
+	public synthetic fun <init> (Ljava/util/Collection;Lstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/Collection;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getBeats ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Narrate$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Narrate$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Narrate;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Narrate;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Narrate$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Page : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Page$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/script/model/ir/Op$Page;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Op$Page;IILjava/lang/Object;)Lstudio/script/model/ir/Op$Page;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPage ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Page$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Page$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Page;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Page;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Page$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Say : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Say$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/ir/Body;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/SayMeta;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/ir/Body;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/SayMeta;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0Cjv_1o ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/script/model/ir/Body;
+	public final fun component3-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component4 ()Lstudio/script/model/ir/SayMeta;
+	public final fun copy-dymtSAY (Ljava/lang/String;Lstudio/script/model/ir/Body;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/SayMeta;)Lstudio/script/model/ir/Op$Say;
+	public static synthetic fun copy-dymtSAY$default (Lstudio/script/model/ir/Op$Say;Ljava/lang/String;Lstudio/script/model/ir/Body;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/SayMeta;ILjava/lang/Object;)Lstudio/script/model/ir/Op$Say;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getBody ()Lstudio/script/model/ir/Body;
+	public final fun getFrom-0Cjv_1o ()Ljava/lang/String;
+	public final fun getMeta ()Lstudio/script/model/ir/SayMeta;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Say$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Say$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Say;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Say;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Say$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Scene : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Scene$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Collection;Lstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Collection;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-OovQE3A ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getBeats ()Ljava/util/List;
+	public final fun getPlace-OovQE3A ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Scene$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Scene$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Scene;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Scene;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Scene$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Sys : studio/script/model/ir/Op {
+	public static final field Companion Lstudio/script/model/ir/Op$Sys$Companion;
+	public synthetic fun <init> (Lstudio/script/model/ir/SysEvent;Lstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstudio/script/model/ir/SysEvent;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/script/model/ir/SysEvent;
+	public final fun component2-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun copy-P7a5Hls (Lstudio/script/model/ir/SysEvent;Lstudio/kernel/StoryInstant;)Lstudio/script/model/ir/Op$Sys;
+	public static synthetic fun copy-P7a5Hls$default (Lstudio/script/model/ir/Op$Sys;Lstudio/script/model/ir/SysEvent;Lstudio/kernel/StoryInstant;ILjava/lang/Object;)Lstudio/script/model/ir/Op$Sys;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getEvent ()Lstudio/script/model/ir/SysEvent;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Op$Sys$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Op$Sys$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Op$Sys;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Op$Sys;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Op$Sys$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class studio/script/model/ir/OpContext {
+	public static final field Companion Lstudio/script/model/ir/OpContext$Companion;
+}
+
+public final class studio/script/model/ir/OpContext$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/OpContext$InApp : studio/script/model/ir/OpContext {
+	public static final field Companion Lstudio/script/model/ir/OpContext$InApp$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-uFSZY_Q ()Ljava/lang/String;
+	public final fun copy-tLy6dRA (Ljava/lang/String;)Lstudio/script/model/ir/OpContext$InApp;
+	public static synthetic fun copy-tLy6dRA$default (Lstudio/script/model/ir/OpContext$InApp;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/OpContext$InApp;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-uFSZY_Q ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/OpContext$InApp$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/OpContext$InApp$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/OpContext$InApp;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/OpContext$InApp;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/OpContext$InApp$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/OpContext$InScene : studio/script/model/ir/OpContext {
+	public static final field INSTANCE Lstudio/script/model/ir/OpContext$InScene;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/script/model/ir/OpContext$InThread : studio/script/model/ir/OpContext {
+	public static final field Companion Lstudio/script/model/ir/OpContext$InThread$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun copy-mP-wPq8 (Ljava/lang/String;)Lstudio/script/model/ir/OpContext$InThread;
+	public static synthetic fun copy-mP-wPq8$default (Lstudio/script/model/ir/OpContext$InThread;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/OpContext$InThread;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/OpContext$InThread$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/OpContext$InThread$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/OpContext$InThread;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/OpContext$InThread;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/OpContext$InThread$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/OptionDef {
+	public static final field Companion Lstudio/script/model/ir/OptionDef$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstudio/script/model/ir/ChoiceResult;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFlags ()Ljava/util/List;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getMeters ()Ljava/util/List;
+	public final fun getOutcome ()Ljava/util/List;
+	public final fun getPins ()Ljava/util/List;
+	public final fun getResult ()Lstudio/script/model/ir/ChoiceResult;
+	public final fun getSay ()Ljava/lang/String;
+	public final fun getTargets ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/OptionDef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/OptionDef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/OptionDef;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/OptionDef;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/OptionDef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PackHeader {
+	public static final field Companion Lstudio/script/model/ir/PackHeader$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-XXinGRI ()Ljava/lang/String;
+	public final fun component2-OYqAojU ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lstudio/kernel/StoryDate;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy-BNEKB9U (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;)Lstudio/script/model/ir/PackHeader;
+	public static synthetic fun copy-BNEKB9U$default (Lstudio/script/model/ir/PackHeader;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/PackHeader;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContentHash ()Ljava/lang/String;
+	public final fun getDate ()Lstudio/kernel/StoryDate;
+	public final fun getEngineApi ()I
+	public final fun getEpisode ()I
+	public final fun getFormatVersion ()I
+	public final fun getLogline ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSeason-OYqAojU ()Ljava/lang/String;
+	public final fun getTitle-XXinGRI ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/PackHeader$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/PackHeader$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/PackHeader;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/PackHeader;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PackHeader$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PageDef {
+	public static final field Companion Lstudio/script/model/ir/PageDef$Companion;
+	public fun <init> (Ljava/util/Collection;Ljava/util/Collection;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBank ()Ljava/util/List;
+	public final fun getLines ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/PageDef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/PageDef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/PageDef;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/PageDef;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PageDef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class studio/script/model/ir/PagePart {
+	public static final field Companion Lstudio/script/model/ir/PagePart$Companion;
+}
+
+public final class studio/script/model/ir/PagePart$Blank : studio/script/model/ir/PagePart {
+	public static final field Companion Lstudio/script/model/ir/PagePart$Blank$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstudio/script/model/ir/PagePart$Blank;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/PagePart$Blank;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/PagePart$Blank;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnswer ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/PagePart$Blank$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/PagePart$Blank$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/PagePart$Blank;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/PagePart$Blank;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PagePart$Blank$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PagePart$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PagePart$Text : studio/script/model/ir/PagePart {
+	public static final field Companion Lstudio/script/model/ir/PagePart$Text$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstudio/script/model/ir/PagePart$Text;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/PagePart$Text;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/PagePart$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/PagePart$Text$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/PagePart$Text$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/PagePart$Text;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/PagePart$Text;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PagePart$Text$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PinDef {
+	public static final field Companion Lstudio/script/model/ir/PinDef$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-3KfDQzU ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy-C7tcEq8 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/ir/PinDef;
+	public static synthetic fun copy-C7tcEq8$default (Lstudio/script/model/ir/PinDef;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/PinDef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getId-3KfDQzU ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/PinDef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/PinDef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/PinDef;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/PinDef;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/PinDef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Presentation : java/lang/Enum {
+	public static final field CARD Lstudio/script/model/ir/Presentation;
+	public static final field Companion Lstudio/script/model/ir/Presentation$Companion;
+	public static final field PROOF Lstudio/script/model/ir/Presentation;
+	public static final field REPLY Lstudio/script/model/ir/Presentation;
+	public static final field TOOL Lstudio/script/model/ir/Presentation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/ir/Presentation;
+	public static fun values ()[Lstudio/script/model/ir/Presentation;
+}
+
+public final class studio/script/model/ir/Presentation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Resolution : java/lang/Enum {
+	public static final field COMMIT Lstudio/script/model/ir/Resolution;
+	public static final field Companion Lstudio/script/model/ir/Resolution$Companion;
+	public static final field PATIENCE Lstudio/script/model/ir/Resolution;
+	public static final field RETRY Lstudio/script/model/ir/Resolution;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/ir/Resolution;
+	public static fun values ()[Lstudio/script/model/ir/Resolution;
+}
+
+public final class studio/script/model/ir/Resolution$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/SayMeta {
+	public static final field Companion Lstudio/script/model/ir/SayMeta$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/Integer;)V
+	public synthetic fun <init> (ZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun copy (ZLjava/lang/Integer;)Lstudio/script/model/ir/SayMeta;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/SayMeta;ZLjava/lang/Integer;ILjava/lang/Object;)Lstudio/script/model/ir/SayMeta;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelayedStoryMinutes ()Ljava/lang/Integer;
+	public final fun getForwarded ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/SayMeta$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/SayMeta$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/SayMeta;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/SayMeta;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/SayMeta$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/SysEvent {
+	public static final field Companion Lstudio/script/model/ir/SysEvent$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Map;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFields ()Ljava/util/Map;
+	public final fun getKind ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/SysEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/SysEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/SysEvent;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/SysEvent;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/SysEvent$Companion {
+	public final fun invoke (Ljava/lang/String;Ljava/util/Map;)Lstudio/script/model/ir/SysEvent;
+	public static synthetic fun invoke$default (Lstudio/script/model/ir/SysEvent$Companion;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Lstudio/script/model/ir/SysEvent;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$Companion;
+}
+
+public final class studio/script/model/ir/Target$App : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$App$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-uFSZY_Q ()Ljava/lang/String;
+	public final fun copy-tLy6dRA (Ljava/lang/String;)Lstudio/script/model/ir/Target$App;
+	public static synthetic fun copy-tLy6dRA$default (Lstudio/script/model/ir/Target$App;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Target$App;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-uFSZY_Q ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$App$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$App$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$App;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$App;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$App$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$File : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$File$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-otUj3t8 ()Ljava/lang/String;
+	public final fun copy-jc14Wd0 (Ljava/lang/String;)Lstudio/script/model/ir/Target$File;
+	public static synthetic fun copy-jc14Wd0$default (Lstudio/script/model/ir/Target$File;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Target$File;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-otUj3t8 ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$File$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$File$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$File;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$File;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$File$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Hotspot : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$Hotspot$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-otUj3t8 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy-Smbq6tk (Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/ir/Target$Hotspot;
+	public static synthetic fun copy-Smbq6tk$default (Lstudio/script/model/ir/Target$Hotspot;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Target$Hotspot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsset-otUj3t8 ()Ljava/lang/String;
+	public final fun getRegion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$Hotspot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$Hotspot$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$Hotspot;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$Hotspot;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Hotspot$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Message : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$Message$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy-ZRgZLJU (Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/ir/Target$Message;
+	public static synthetic fun copy-ZRgZLJU$default (Lstudio/script/model/ir/Target$Message;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Target$Message;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFragment ()Ljava/lang/String;
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$Message$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$Message$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$Message;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$Message;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Message$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Pick : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$Pick$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/script/model/ir/Target$Pick;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Target$Pick;IILjava/lang/Object;)Lstudio/script/model/ir/Target$Pick;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndex ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$Pick$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$Pick$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$Pick;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$Pick;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Pick$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Pin : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$Pin$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-3KfDQzU ()Ljava/lang/String;
+	public final fun copy-U2vqCFI (Ljava/lang/String;)Lstudio/script/model/ir/Target$Pin;
+	public static synthetic fun copy-U2vqCFI$default (Lstudio/script/model/ir/Target$Pin;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Target$Pin;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-3KfDQzU ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$Pin$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$Pin$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$Pin;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$Pin;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Pin$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Sequence : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$Sequence$Companion;
+	public fun <init> (Ljava/util/Collection;)V
+	public final fun component1 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getItems ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$Sequence$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$Sequence$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$Sequence;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$Sequence;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Sequence$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Text : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$Text$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lstudio/script/model/ir/Target$Text;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/Target$Text;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Target$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFolded ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$Text$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$Text$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$Text;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$Text;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Text$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Thread : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$Thread$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun copy-mP-wPq8 (Ljava/lang/String;)Lstudio/script/model/ir/Target$Thread;
+	public static synthetic fun copy-mP-wPq8$default (Lstudio/script/model/ir/Target$Thread;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/Target$Thread;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$Thread$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$Thread$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$Thread;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$Thread;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Thread$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Time : studio/script/model/ir/Target {
+	public static final field Companion Lstudio/script/model/ir/Target$Time$Companion;
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-xNebJv0 ()I
+	public final fun component2-xNebJv0 ()I
+	public final fun copy-SHiZuZs (II)Lstudio/script/model/ir/Target$Time;
+	public static synthetic fun copy-SHiZuZs$default (Lstudio/script/model/ir/Target$Time;IIILjava/lang/Object;)Lstudio/script/model/ir/Target$Time;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom-xNebJv0 ()I
+	public final fun getTo-xNebJv0 ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/Target$Time$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/Target$Time$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/Target$Time;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/Target$Time;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/Target$Time$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

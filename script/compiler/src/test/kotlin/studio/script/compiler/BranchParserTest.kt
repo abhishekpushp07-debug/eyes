@@ -14,7 +14,7 @@ internal class BranchParserTest {
     @Test
     fun preservesDescriptionAndExpressionSpelling() {
         val parser = BranchParser(FILE)
-        val description = "A constable is at the console, and the cue is still hers"
+        val description = authorExcerpt("e1:247:15:71")
         val line = Lexer.lex("% IF RIG-WHY | $description", FIRST) as RawLine.BranchOpen
         val branch = assertNotNull(parser.open(line).getOrNull())
         assertEquals("RIG-WHY", parser.current)

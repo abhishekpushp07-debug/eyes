@@ -9,6 +9,12 @@ import studio.kernel.SourceRef
 
 /** Engine-owned key names stay independent of each title's visible labels. */
 public object LexKeys {
+    public const val PACING_NUMBERS: String = "pacing.numbers"
+    public const val PACING_MINUTES: String = "pacing.minutes"
+    public const val PACING_SECONDS: String = "pacing.seconds"
+    public const val PACING_LATER: String = "pacing.later"
+    public const val PACING_PASS: String = "pacing.pass"
+    public const val PACING_SILENCE: String = "pacing.silence"
     public const val CHAT_TYPING: String = "chat.typing"
     public const val CHAT_LAST_SEEN: String = "chat.lastSeen"
     public const val CHAT_ONLINE: String = "chat.online"
@@ -23,6 +29,27 @@ public object LexKeys {
 public object Lexicons {
     private val english =
         mapOf(
+            LexKeys.PACING_NUMBERS to
+                "one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve," +
+                "thirteen,fourteen,fifteen,sixteen,seventeen,eighteen,nineteen," +
+                "twenty,twenty one,twenty two,twenty three,twenty four,twenty five," +
+                "twenty six,twenty seven,twenty eight,twenty nine,thirty," +
+                "thirty one,thirty two,thirty three,thirty four,thirty five," +
+                "thirty six,thirty seven,thirty eight,thirty nine,forty,forty one," +
+                "forty two,forty three,forty four,forty five,forty six,forty seven," +
+                "forty eight,forty nine,fifty,fifty one,fifty two,fifty three," +
+                "fifty four,fifty five,fifty six,fifty seven,fifty eight," +
+                "fifty nine,sixty",
+            LexKeys.PACING_MINUTES to
+                "minute,minutes",
+            LexKeys.PACING_SECONDS to
+                "second,seconds",
+            LexKeys.PACING_LATER to
+                "later",
+            LexKeys.PACING_PASS to
+                "pass,passes",
+            LexKeys.PACING_SILENCE to
+                "nothing for,nobody types for",
             LexKeys.CHAT_TYPING to "typing…",
             LexKeys.CHAT_LAST_SEEN to "last seen {when}",
             LexKeys.CHAT_ONLINE to "online",

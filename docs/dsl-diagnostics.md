@@ -33,6 +33,8 @@
 | `SEMANTIC_BRANCH_FUTURE_FLAG` | The condition depends on a flag set later. Move the choice that sets it ahead of this branch. |
 | `SEMANTIC_BRANCH_SPLIT_CHOICE` | A choice spans a branch boundary. Keep the prompt and every option in the same branch or move them all outside it. |
 | `SEMANTIC_BRANCH_UNSATISFIABLE` | One branch both requires and excludes a flag. Remove one condition. |
+| `SEMANTIC_CARD_DUPLICATE` | A card number repeats in its series. Give each card a unique number. |
+| `SEMANTIC_CARD_GAP` | A card number is out of sequence. Count from one without gaps. |
 | `SEMANTIC_CAST_ME` | The player is missing or repeated. Mark exactly one contact as ME. |
 | `SEMANTIC_CLOCK_BACK` | Time moves backwards. Check the order and day of both messages. |
 | `SEMANTIC_CONTACT_NAME` | Blank contact name. Give the speaker a visible name. |
@@ -42,15 +44,18 @@
 | `SEMANTIC_DUPLICATE_ID` | An identifier is repeated. Give each entry a distinct ID. |
 | `SEMANTIC_EMOJI_VERSION` | Newer emoji may appear blank. Choose an older equivalent or include a fallback. |
 | `SEMANTIC_EPISODE_GAP` | The script number and season order disagree. Check both episode numbers. |
+| `SEMANTIC_EPISODE_NO_ENDING` | The episode has no closing notification. End it with a ! line. |
 | `SEMANTIC_EPISODE_SEQUENCE` | Episode numbers skip or repeat. Number each season consecutively from 1. |
 | `SEMANTIC_FLAG_NEVER_SET` | No option sets this flag by the current episode. Set it in an earlier choice or correct its spelling. |
 | `SEMANTIC_LEXICON_KEY_UNKNOWN` | Unknown lexicon key. Use an existing interface text key. |
 | `SEMANTIC_MEDIA_TAG_UNKNOWN` | The bracketed media tag has no supported form. Use photo, screenshot, scan, video loop, location pin, voice note or forwarded. |
 | `SEMANTIC_METER_RANGE` | The meter starts outside its limits. Put its start between the minimum and maximum. |
 | `SEMANTIC_PACING_RANGE` | Pacing multiplier is out of range. Check the title pacing limits. |
+| `SEMANTIC_PARTIAL_HAS_FLAG` | Remove story flags from a near miss that allows another try. |
 | `SEMANTIC_PATTERN_INVALID` | Invalid event pattern. Check the regular expression and close its groups. |
 | `SEMANTIC_PIN_DUPLICATE` | The season defines this pin ID twice. Give each pin a distinct ID. |
 | `SEMANTIC_PIN_UNDEFINED` | The choice refers to a pin the player has not seen. Define the pin earlier or correct its ID. |
+| `SEMANTIC_PROOF_ANCHOR_MISSING` | The proof has no target. Place its message before the prompt in the same thread. |
 | `SEMANTIC_SCRIPT_MISSING` | A listed script is absent. Restore it or correct its filename. |
 | `SEMANTIC_SCRIPT_UNLISTED` | A script has no episode entry. List it in its season or move it outside the title. |
 | `SEMANTIC_SPEAKER_NOT_IN_THREAD` | The speaker is outside this one-to-one chat. Check the preceding thread heading. |

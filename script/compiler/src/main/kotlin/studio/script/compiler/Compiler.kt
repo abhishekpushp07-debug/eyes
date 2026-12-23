@@ -6,7 +6,6 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.read.TitleSource
-import studio.script.compiler.resolve.SeasonAssembler
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -31,13 +30,15 @@ public object Compiler {
         title: TitleSource,
         options: CompileOptions = CompileOptions(),
     ): Compilation {
-        val seasons = title.manifest.seasons.map { SeasonAssembler.assemble(title, it, options.strict) }
+        val seasons = title.manifest.seasons.map { checkSeason(title, it, options.strict) }
         val reports =
             mapOf(
                 "strict" to options.strict.toString(),
                 "release" to options.release.toString(),
                 "seasons" to seasons.size.toString(),
-                "episodes" to seasons.sumOf { it.episodes.size }.toString(),
+                "episodes" to seasons.sumOf { it.tree.episodes.size }.toString(),
+                "checks" to seasons.sumOf { it.report.results.size }.toString(),
+                "failures" to seasons.sumOf { it.report.failed }.toString(),
             )
         return Compilation(emptyList(), seasons.flatMap { it.problems }, reports)
     }

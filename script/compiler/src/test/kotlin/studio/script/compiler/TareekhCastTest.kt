@@ -61,7 +61,7 @@ class TareekhCastTest {
             cast.threads.groupingBy { it.kind }.eachCount(),
         )
         assertEquals(
-            setOf("Yash Bhatia", "GROUP · Mirchandani Sangeet: Vendors"),
+            setOf("Yash Bhatia", authorExcerpt("e1:190:2:38")),
             cast.threads
                 .filter { it.preexisting }
                 .map { it.written }

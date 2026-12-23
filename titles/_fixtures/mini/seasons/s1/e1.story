@@ -72,3 +72,4 @@ K | The slot was [ten minutes fast]. The card belonged to [the hatch].
 * Loans synced · west-desk
 ! 23:59 · Catalogue · Your reservation is ready.
 00:01 +44 001: Don't lift the handle. I'm on the other side.
+! 00:02 · Catalogue · Your return was logged from inside.

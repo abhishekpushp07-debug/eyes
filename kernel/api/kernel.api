@@ -407,6 +407,8 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field ENGINE_INVALID_ACTION Lstudio/kernel/ProblemCode;
 	public static final field ID_INVALID Lstudio/kernel/ProblemCode;
 	public static final field PACK_ENGINE_TOO_OLD Lstudio/kernel/ProblemCode;
+	public static final field PACK_INVARIANT Lstudio/kernel/ProblemCode;
+	public static final field PACK_UNKNOWN_ENUM Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_NESTED Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_STRAY Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_UNCLOSED Lstudio/kernel/ProblemCode;
@@ -439,6 +441,8 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_BRANCH_FUTURE_FLAG Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BRANCH_SPLIT_CHOICE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BRANCH_UNSATISFIABLE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CARD_DUPLICATE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CARD_GAP Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CAST_ME Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CLOCK_BACK Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CONTACT_NAME Lstudio/kernel/ProblemCode;
@@ -448,15 +452,18 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_DUPLICATE_ID Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_EMOJI_VERSION Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_EPISODE_GAP Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_EPISODE_NO_ENDING Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_EPISODE_SEQUENCE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_FLAG_NEVER_SET Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_LEXICON_KEY_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_MEDIA_TAG_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_METER_RANGE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PACING_RANGE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_PARTIAL_HAS_FLAG Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PATTERN_INVALID Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PIN_DUPLICATE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PIN_UNDEFINED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_PROOF_ANCHOR_MISSING Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_SCRIPT_MISSING Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_SCRIPT_UNLISTED Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_SPEAKER_NOT_IN_THREAD Lstudio/kernel/ProblemCode;
@@ -468,6 +475,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_TOOL_EMPTY Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_TYPING_RANGE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_VOICE_NO_TRANSCRIPT Lstudio/kernel/ProblemCode;
+	public static final field STORY_RULE_FAILED Lstudio/kernel/ProblemCode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/ProblemCode;
 	public static fun values ()[Lstudio/kernel/ProblemCode;

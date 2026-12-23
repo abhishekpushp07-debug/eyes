@@ -67,7 +67,7 @@ internal class SeasonAssemblerTest {
         assertNotNull(result.episodes.last().ast)
         assertContains(frames.single(), "broken header")
         val compiled = Compiler.compile(title, CompileOptions(strict = true))
-        assertEquals(result.problems, compiled.problems)
+        assertTrue(compiled.problems.containsAll(result.problems))
         assertEquals(THIRD.toString(), compiled.reports["episodes"])
         assertTrue(compiled.reports.values.none { it.contains("broken header") })
     }
@@ -83,7 +83,7 @@ internal class SeasonAssemblerTest {
         assertEquals(ProblemCode.SEMANTIC_SCRIPT_MISSING, result.problems.single().code)
         assertNull(result.episodes.first().ast)
         assertEquals(SECOND, assertNotNull(result.episodes.last().ast).number)
-        assertEquals(result.problems, Compiler.compile(title).problems)
+        assertTrue(Compiler.compile(title).problems.containsAll(result.problems))
     }
 
     private fun fixture(numbers: List<Int>): TitleSource {
