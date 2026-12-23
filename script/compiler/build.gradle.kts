@@ -50,3 +50,17 @@ tasks.register<JavaExec>("benchmarkFrontEnd") {
     maxHeapSize = "256m"
     args(report.get().asFile.absolutePath)
 }
+
+val generatePrivateRules by tasks.registering(Exec::class) {
+    val tool = file("src/test/python/private_rules.py")
+    val reference = rootProject.file("tools/reference/ref_check.py")
+    val destination = layout.buildDirectory.dir("private-rules")
+    val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    inputs.files(tool, reference)
+    outputs.dir(destination)
+    commandLine(python, "-I", tool.absolutePath, reference.absolutePath, destination.get().asFile.absolutePath)
+}
+
+tasks.withType<Test>().configureEach {
+    inputs.files(generatePrivateRules)
+}
