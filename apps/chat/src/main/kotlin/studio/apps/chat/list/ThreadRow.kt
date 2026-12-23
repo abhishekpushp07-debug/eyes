@@ -1,0 +1,202 @@
+package studio.apps.chat.list
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import studio.kernel.AssetId
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
+
+internal const val ROW_HEIGHT_DP = 84
+internal const val AVATAR_DP = 48
+private const val SIDE = 16
+private const val GAP = 12
+private const val DETAIL_GAP = 4
+private const val BADGE = 22
+private const val BADGE_PAD = 6
+private const val ONE = 1
+private const val ZERO = 0
+private const val WEIGHT = 1f
+
+internal enum class Receipt { SENT, DELIVERED, READ }
+
+@Immutable
+internal data class ThreadLabel(
+    val id: ThreadId,
+    val kind: ThreadKind,
+    val title: String,
+    val avatar: AssetId? = null,
+)
+
+@Immutable
+internal data class ThreadRowData(
+    val label: ThreadLabel,
+    val preview: String,
+    val stamp: String,
+    val unread: Int,
+    val receipt: Receipt? = null,
+)
+
+internal data class RowPalette(
+    val title: TextStyle,
+    val detail: TextStyle,
+    val meta: TextStyle,
+    val accent: Color,
+    val onAccent: Color,
+)
+
+internal class RowStyle(
+    val palette: RowPalette,
+    val avatar: @Composable (ThreadLabel) -> Unit,
+    val typing: String,
+    val describe: (ThreadRowData, String) -> String,
+    val shape: Shape = CircleShape,
+)
+
+internal val LocalPreviewLine =
+    staticCompositionLocalOf<@Composable (ThreadId, String, TextStyle) -> Unit> {
+        { _, text, style -> singleLine(text, style) }
+    }
+
+internal val LocalBadgeEffect = staticCompositionLocalOf<@Composable (Int) -> Modifier> { { Modifier } }
+
+internal class RowActions(
+    val open: (ThreadId) -> Unit,
+    val menu: ((ThreadId) -> Unit)? = null,
+)
+
+@Composable
+internal fun threadRow(
+    data: ThreadRowData,
+    typing: State<Boolean>,
+    style: RowStyle,
+    actions: RowActions,
+    modifier: Modifier = Modifier,
+) {
+    val id = data.label.id
+    val tap = remember(actions, id) { { actions.open(id) } }
+    val menu = remember(actions, id) { actions.menu?.let { callback -> { callback(id) } } }
+    val item =
+        modifier
+            .fillMaxWidth()
+            .height(ROW_HEIGHT_DP.dp)
+            .combinedClickable(role = Role.Button, onClick = tap, onLongClick = menu)
+            .clearAndSetSemantics {
+                val preview = if (data.label.kind != ThreadKind.ARCHIVE && typing.value) style.typing else data.preview
+                contentDescription = style.describe(data, preview)
+                role = Role.Button
+                onClick {
+                    tap()
+                    true
+                }
+                if (menu != null) {
+                    onLongClick {
+                        menu()
+                        true
+                    }
+                }
+            }.padding(horizontal = SIDE.dp)
+    val palette = style.palette
+    val title = if (data.unread > ZERO) palette.title.copy(fontWeight = FontWeight.SemiBold) else palette.title
+    Row(item, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(AVATAR_DP.dp).clip(style.shape), contentAlignment = Alignment.Center) {
+            style.avatar(data.label)
+        }
+        Column(Modifier.weight(WEIGHT), Arrangement.spacedBy(DETAIL_GAP.dp)) {
+            singleLine(data.label.title, title)
+            preview(data, typing, style)
+        }
+        stamp(data, palette)
+    }
+}
+
+@Composable
+private fun preview(
+    data: ThreadRowData,
+    typing: State<Boolean>,
+    style: RowStyle,
+) {
+    val palette = style.palette
+    if (data.label.kind != ThreadKind.ARCHIVE && typing.value) {
+        LocalPreviewLine.current(data.label.id, style.typing, palette.detail.copy(color = palette.accent))
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(DETAIL_GAP.dp)) {
+            when (data.receipt) {
+                Receipt.SENT -> {
+                    singleLine("✓", palette.detail)
+                }
+
+                Receipt.DELIVERED -> {
+                    singleLine("✓✓", palette.detail)
+                }
+
+                Receipt.READ -> {
+                    singleLine("✓✓", palette.detail.copy(color = palette.accent))
+                }
+
+                null -> {}
+            }
+            LocalPreviewLine.current(data.label.id, data.preview, palette.detail)
+        }
+    }
+}
+
+@Composable
+private fun stamp(
+    data: ThreadRowData,
+    palette: RowPalette,
+) {
+    val accent = data.unread > ZERO
+    val effect = LocalBadgeEffect.current(data.unread)
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(DETAIL_GAP.dp)) {
+        singleLine(data.stamp, if (accent) palette.meta.copy(color = palette.accent) else palette.meta)
+        if (accent) {
+            val badge =
+                effect
+                    .defaultMinSize(BADGE.dp, BADGE.dp)
+                    .background(palette.accent, CircleShape)
+                    .padding(horizontal = BADGE_PAD.dp)
+            Box(badge, contentAlignment = Alignment.Center) {
+                singleLine(data.unread.toString(), palette.meta.copy(color = palette.onAccent))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun singleLine(
+    text: String,
+    style: TextStyle,
+) {
+    BasicText(text, style = style, maxLines = ONE, overflow = TextOverflow.Ellipsis)
+}

@@ -176,3 +176,4 @@ P15.24,blocked,:/^P15.24:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Strict s
 P15.25,blocked,:/^P15.25:,2026-12-23,source_files=2; jvm_tests=0; phase_tests=64; live_checkpoints=0; script_syntax=0; DEV=pending-device,"Opening capture script and interim report. Gate, title playback, production goldens and device review pending."
 P16.01,blocked,:/^P16.01:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Per-app routes, host-bound Compose scope and distinct badges. Plugin registration pending."
 P16.02,blocked,:/^P16.02:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Typed revealed activity selector, visibility and ordering. Live engine selector pending."
+P16.03,blocked,:/^P16.03:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Fixed-height conversation row, receipt and accessibility renderer. Kit integration pending."
