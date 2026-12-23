@@ -53,7 +53,7 @@ private fun Execution.listed(
         meterEffects(option)
     } else {
         val anchor = world.pending.attempt(index).anchor
-        if (anchor != null && spendPatience(anchor)) exhaust(index)
+        if (anchor != null && spendPatience(anchor)) exhaust(index, anchor)
     }
     playerLine(option)
     val cursor = world.cursor.outcome(pack, index, position)
@@ -69,26 +69,12 @@ private fun Execution.unlisted(
     brushOff(anchor)
     if (exhausted) {
         val blocking = world.pending.interaction == index
-        exhaust(index)
+        exhaust(index, anchor)
         if (blocking) advance()
     }
-}
-
-private fun Execution.spendPatience(anchor: ProofAnchor): Boolean {
-    val contact = anchor.contact
-    val left = (world.patience[contact] ?: world.proof.patience).dec().coerceAtLeast(NONE)
-    world = world.copy(patience = world.patience.putting(contact, left))
-    emits.add(Emit.PatienceChanged(contact, left))
-    return left == NONE
-}
-
-private fun Execution.exhaust(index: Int) {
-    close(index, CloseReason.EXHAUSTED)
 }
 
 private fun Execution.brushOff(anchor: ProofAnchor) {
     val contact = world.cast.contacts.firstOrNull { it.id == anchor.contact }
     proofReply(anchor, contact?.brushOffs?.firstOrNull(), LexKeys.PROOF_BRUSHOFF_DEFAULT)
 }
-
-private const val NONE = 0

@@ -24,6 +24,7 @@ internal fun Execution.ask(op: Op.Ask) {
         block = Block.NeedsChoice(index)
     }
     emits.add(Emit.Opened(index))
+    checkPatience(index, def, anchor)
 }
 
 internal fun Execution.expireOptional(ending: Boolean = false) {
