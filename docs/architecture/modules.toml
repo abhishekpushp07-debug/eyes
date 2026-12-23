@@ -98,8 +98,10 @@ external = [
 ]
 
 [":ui:phone"]
-projects = [":ui:kit", ":engine"]
+projects = [":ui:kit", ":engine", ":kernel"]
 external = [
+    "androidx.activity:activity-compose",
+    "org.jetbrains.kotlinx:kotlinx-collections-immutable",
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
     "androidx.compose.runtime:runtime",
