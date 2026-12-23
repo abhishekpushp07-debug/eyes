@@ -1,0 +1,363 @@
+# Speaker tokens that differ from the display name are listed as aliases.
+# Unwritten brush-offs and exhausted replies inherit the neutral defaults.
+
+[[contacts]]
+id = "samar"
+name = "Samar"
+kind = "ME"
+aliases = ["ME"]
+colourSeed = 141267567
+
+[[contacts]]
+id = "khata"
+name = "Khata"
+kind = "SYSTEM"
+aliases = ["~Khata"]
+colourSeed = 914143878
+typing = { indicator = false }
+
+[[contacts]]
+id = "91-001"
+name = "+91 ••••• ••001"
+kind = "UNKNOWN_NUMBER"
+aliases = ["+91 ••001"]
+colourSeed = 408295253
+
+[[contacts]]
+id = "advait-kulkarni"
+name = "Advait Kulkarni"
+aliases = ["Advait"]
+colourSeed = 413982840
+
+[[contacts]]
+id = "anaya"
+name = "Anaya"
+colourSeed = 622228207
+
+[[contacts]]
+id = "caterer"
+name = "Caterer"
+colourSeed = 269649547
+
+[[contacts]]
+id = "datta-lights"
+name = "Datta (lights)"
+colourSeed = 175538653
+
+[[contacts]]
+id = "dr-hemant-wadhwa"
+name = "Dr Hemant Wadhwa"
+colourSeed = 641296396
+
+[[contacts]]
+id = "florist"
+name = "Florist"
+colourSeed = 1684582506
+
+[[contacts]]
+id = "hotel-events"
+name = "Hotel Events"
+colourSeed = 937334897
+
+[[contacts]]
+id = "imran-sound"
+name = "Imran (sound)"
+colourSeed = 49111438
+
+[[contacts]]
+id = "ira-deshmukh"
+name = "Ira Deshmukh"
+aliases = ["Ira"]
+colourSeed = 595121705
+
+[[contacts]]
+id = "jay-daruwala"
+name = "Jay Daruwala"
+aliases = ["Jay"]
+colourSeed = 911973435
+typing = { cps = 12.0, hesitationChance = 0.16, burstGapMs = 140 }
+
+[[contacts]]
+id = "judge-sahab"
+name = "Judge Sahab"
+colourSeed = 913153086
+
+[[contacts]]
+id = "kunal-sethi"
+name = "Kunal Sethi"
+colourSeed = 518687030
+
+[[contacts]]
+id = "maa"
+name = "Maa"
+colourSeed = 393037582
+typing = { cps = 10.0, hesitationChance = 0.20, burstGapMs = 600 }
+
+[[contacts]]
+id = "mahesh-sethi"
+name = "Mahesh Sethi"
+colourSeed = 1838879161
+
+[[contacts]]
+id = "maya-kripalani"
+name = "Maya Kripalani"
+colourSeed = 1036580941
+
+[[contacts]]
+id = "insp-meera-kamat"
+name = "Insp. Meera Kamat"
+aliases = ["Meera"]
+colourSeed = 538921355
+typing = { cps = 24.0, hesitationChance = 0.00, burstGapMs = 180 }
+
+[[contacts]]
+id = "mrs-dmello"
+name = "Mrs D'Mello"
+colourSeed = 1661782473
+
+[[contacts]]
+id = "philomena"
+name = "Philomena"
+colourSeed = 1419493742
+
+[[contacts]]
+id = "ratan-bhatia"
+name = "Ratan Bhatia"
+colourSeed = 1966158115
+
+[[contacts]]
+id = "rhea-dmello"
+name = "Rhea D'Mello"
+colourSeed = 1621914143
+
+[[contacts]]
+id = "sister-lata"
+name = "Sister Lata"
+colourSeed = 1485639156
+
+[[contacts]]
+id = "tanvi-soberup"
+name = "Tanvi (SoberUp)"
+aliases = ["Tanvi"]
+colourSeed = 1296423326
+
+[[contacts]]
+id = "yash-bhatia"
+name = "Yash Bhatia"
+colourSeed = 1895482274
+
+[[contacts]]
+id = "zarine-engineer"
+name = "Zarine Engineer"
+aliases = ["Zarine"]
+colourSeed = 1277608554
+
+[[threads]]
+id = "91-001"
+written = "+91 ••••• ••001"
+kind = "UNKNOWN_NUMBER"
+title = "+91 ••••• ••001"
+host = "chat"
+members = ["samar", "91-001"]
+
+[[threads]]
+id = "advait-kulkarni"
+written = "Advait Kulkarni"
+kind = "CHAT"
+title = "Advait Kulkarni"
+host = "chat"
+members = ["samar", "advait-kulkarni"]
+
+[[threads]]
+id = "anaya"
+written = "Anaya"
+kind = "CHAT"
+title = "Anaya"
+host = "chat"
+members = ["samar", "anaya"]
+
+[[threads]]
+id = "datta-lights"
+written = "Datta (lights)"
+kind = "CHAT"
+title = "Datta (lights)"
+host = "chat"
+members = ["samar", "datta-lights"]
+
+[[threads]]
+id = "dr-hemant-wadhwa"
+written = "Dr Hemant Wadhwa"
+kind = "CHAT"
+title = "Dr Hemant Wadhwa"
+host = "chat"
+members = ["samar", "dr-hemant-wadhwa"]
+
+[[threads]]
+id = "files"
+written = "Files"
+kind = "APP"
+title = "Files"
+host = "files"
+members = []
+
+[[threads]]
+id = "group-cr6-minus-psycho"
+written = "GROUP · CR6 minus psycho"
+kind = "GROUP"
+title = "CR6 minus psycho"
+host = "chat"
+members = ["samar", "khata", "kunal-sethi", "maya-kripalani", "ratan-bhatia", "sister-lata"]
+
+[[threads]]
+id = "group-court-room-6"
+written = "GROUP · Court Room 6"
+kind = "GROUP"
+title = "Court Room 6"
+host = "chat"
+members = ["samar", "dr-hemant-wadhwa", "khata", "kunal-sethi", "maya-kripalani", "ratan-bhatia", "rhea-dmello", "sister-lata"]
+
+[[threads]]
+id = "group-mirchandani-sangeet-vendors"
+written = "GROUP · Mirchandani Sangeet: Vendors"
+kind = "GROUP"
+title = "Mirchandani Sangeet: Vendors"
+host = "chat"
+members = ["samar", "anaya", "caterer", "datta-lights", "florist", "hotel-events", "imran-sound", "ira-deshmukh", "rhea-dmello"]
+preexisting = true
+
+[[threads]]
+id = "insp-meera-kamat"
+written = "Insp. Meera Kamat"
+kind = "CHAT"
+title = "Insp. Meera Kamat"
+host = "chat"
+members = ["samar", "insp-meera-kamat"]
+
+[[threads]]
+id = "ira-deshmukh"
+written = "Ira Deshmukh"
+kind = "CHAT"
+title = "Ira Deshmukh"
+host = "chat"
+members = ["samar", "ira-deshmukh"]
+
+[[threads]]
+id = "jay-daruwala"
+written = "Jay Daruwala"
+kind = "CHAT"
+title = "Jay Daruwala"
+host = "chat"
+members = ["samar", "jay-daruwala"]
+
+[[threads]]
+id = "judge-sahab"
+written = "Judge Sahab"
+kind = "CHAT"
+title = "Judge Sahab"
+host = "chat"
+members = ["samar", "judge-sahab"]
+
+[[threads]]
+id = "kunal-sethi"
+written = "Kunal Sethi"
+kind = "CHAT"
+title = "Kunal Sethi"
+host = "chat"
+members = ["samar", "kunal-sethi"]
+
+[[threads]]
+id = "maa"
+written = "Maa"
+kind = "CHAT"
+title = "Maa"
+host = "chat"
+members = ["samar", "maa"]
+
+[[threads]]
+id = "mahesh-sethi"
+written = "Mahesh Sethi"
+kind = "CHAT"
+title = "Mahesh Sethi"
+host = "chat"
+members = ["samar", "mahesh-sethi"]
+
+[[threads]]
+id = "maya-kripalani"
+written = "Maya Kripalani"
+kind = "CHAT"
+title = "Maya Kripalani"
+host = "chat"
+members = ["samar", "maya-kripalani"]
+
+[[threads]]
+id = "mrs-dmello"
+written = "Mrs D'Mello"
+kind = "CHAT"
+title = "Mrs D'Mello"
+host = "chat"
+members = ["samar", "mrs-dmello"]
+
+[[threads]]
+id = "philomena"
+written = "Philomena"
+kind = "CHAT"
+title = "Philomena"
+host = "chat"
+members = ["samar", "philomena"]
+
+[[threads]]
+id = "ratan-bhatia"
+written = "Ratan Bhatia"
+kind = "CHAT"
+title = "Ratan Bhatia"
+host = "chat"
+members = ["samar", "ratan-bhatia"]
+
+[[threads]]
+id = "recorder-crime-branch"
+written = "Recorder · Crime Branch"
+kind = "CHAT"
+title = "Recorder · Crime Branch"
+host = "recorder"
+members = ["samar", "insp-meera-kamat"]
+
+[[threads]]
+id = "rhea-dmello"
+written = "Rhea D'Mello"
+kind = "CHAT"
+title = "Rhea D'Mello"
+host = "chat"
+members = ["samar", "rhea-dmello"]
+
+[[threads]]
+id = "sister-lata"
+written = "Sister Lata"
+kind = "CHAT"
+title = "Sister Lata"
+host = "chat"
+members = ["samar", "sister-lata"]
+
+[[threads]]
+id = "tanvi-soberup"
+written = "Tanvi (SoberUp)"
+kind = "CHAT"
+title = "Tanvi (SoberUp)"
+host = "chat"
+members = ["samar", "tanvi-soberup"]
+
+[[threads]]
+id = "yash-bhatia"
+written = "Yash Bhatia"
+kind = "CHAT"
+title = "Yash Bhatia"
+host = "chat"
+members = ["samar", "yash-bhatia"]
+preexisting = true
+
+[[threads]]
+id = "zarine-engineer"
+written = "Zarine Engineer"
+kind = "CHAT"
+title = "Zarine Engineer"
+host = "chat"
+members = ["samar", "zarine-engineer"]
