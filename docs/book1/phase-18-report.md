@@ -8,7 +8,7 @@
 | --- | --- |
 | Opening inputs | 0 of 40 production inputs exercised |
 | Conversation checkpoints | 0 of 10 verified. Each must include the thread, last three message kinds and senders, bottom control, clock and badges |
-| Final world hash | Unavailable on both paths. Equality at the required endpoint is unverified |
+| Final world hash | The private engine walk matched on all 35 prefixes. Equality at the required UI endpoint is unverified |
 | Semantic actions and virtual time | No production measurement. The isolated driver activated two enabled controls and rejected a disabled one |
 
 The integration run needs the director, real notices and chat selectors, an independent engine replay and private choices. The comparator checks the input count, terminal line, checkpoint data and hash. It cannot supply those observations.
@@ -40,3 +40,11 @@ tasks (371 executed, 379 cached) in 87 seconds. It remains blocked. Three of
 Episode 1 binding. The ledger check points to the same P06.09 failure. The
 binding reference test checks every nested key, including the mixed-case
 table names. No check was excluded.
+
+## P07 replay
+
+The available first-right route ended after 35 accepted inputs. All 35
+prefixes agreed with the independent replayer on the world, hash and blocking
+state. The target line fell inside a step. No extra inputs were manufactured.
+The private evidence contains ten sampled engine observations. The production
+UI still has to supply its own observations and the requested route.

@@ -2,6 +2,7 @@ package studio.apps.chat.thread
 
 import studio.kernel.ThreadId
 
+private const val FIRST_LIVE = 0L
 private const val CENTER = 0.5f
 private const val THIRD = 1f / 3f
 private const val BOTTOM = 1f
@@ -32,7 +33,7 @@ internal class ReadTracking(
     allUnreadFit: Boolean,
 ) {
     private val items = revealed.toSet()
-    private val visibleUnread = items.filter { it in unread }
+    private val visibleUnread = items.filter { it >= FIRST_LIVE && it in unread }
     private val requestedRow = requested?.takeIf { it in items }
     private var highlight = requestedRow
     val divider = visibleUnread.firstOrNull()?.let { UnreadDivider(it, visibleUnread.size) }
@@ -58,7 +59,12 @@ internal class ReadTracking(
         nowMs: Long,
         latestRevealed: Set<Long> = items,
     ): DisplayBatch {
-        val shown = if (focused) displayed.intersect(latestRevealed) else emptySet()
+        val shown =
+            if (focused) {
+                displayed.filterTo(linkedSetOf()) { it >= FIRST_LIVE && it in latestRevealed }
+            } else {
+                emptySet()
+            }
         return DisplayBatch(thread, shown, focused, nowMs)
     }
 }

@@ -6,6 +6,9 @@ import studio.kernel.ThreadId
 private const val READ_DWELL_MS = 300L
 private const val ZERO = 0
 
+// Negative sequences are already-read title history. Zero is a valid first reveal.
+private fun Long.unreadAfter(through: Long): Boolean = this >= ZERO && this > through
+
 /** The caller passes revealed item sequences only, including sparse sequences across conversations. */
 internal data class ThreadReadState(
     val app: AppId,
@@ -19,7 +22,7 @@ internal object Badges {
         val apps = mutableMapOf<AppId, Int>()
         val perThread = mutableMapOf<ThreadId, Int>()
         for (state in threads) {
-            val unread = state.revealed.count { it > state.through }
+            val unread = state.revealed.count { it.unreadAfter(state.through) }
             perThread[state.thread] = unread
             apps[state.app] = apps.getOrDefault(state.app, ZERO) + unread
         }
@@ -46,7 +49,7 @@ internal data class ReadDwell(
     ): ReadStep {
         val floor = maxOf(savedThrough, sentThrough)
         if (focused != thread) return ReadStep(ReadDwell(thread, sentThrough = floor))
-        val active = visible.filter { it > floor }.associateWith { sinceMs[it] ?: nowMs }
+        val active = visible.filter { it.unreadAfter(floor) }.associateWith { sinceMs[it] ?: nowMs }
         val mark = active.filterValues { nowMs - it >= READ_DWELL_MS }.keys.maxOrNull()
         val through = mark ?: floor
         return ReadStep(ReadDwell(thread, active.filterKeys { it > through }, through), mark)

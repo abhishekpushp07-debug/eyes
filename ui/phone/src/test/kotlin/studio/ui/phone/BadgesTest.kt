@@ -49,6 +49,24 @@ class BadgesTest {
     }
 
     @Test
+    fun historyDoesNotRaiseBadgesOrScheduleReadMarksBeforeTheFirstLiveReveal() {
+        val history = ThreadReadState(app, thread, listOf(-3L, -2L, -1L))
+        val cleared = Badges.counts(listOf(history))
+        assertEquals(0, cleared.threads[thread])
+        assertEquals(0, cleared.apps[app])
+        val visible = history.revealed.toSet()
+        val start = ReadDwell(thread).observe(0L, thread, visible, history.through)
+        assertNull(start.state.nextDeadlineMs())
+        assertNull(start.state.observe(300L, thread, visible, history.through).markThrough)
+        val current = history.copy(revealed = history.revealed + listOf(0L, 1L))
+        assertEquals(2, Badges.counts(listOf(current)).apps[app])
+        val seen = start.state.observe(300L, thread, visible + 0L, current.through)
+        val read = seen.state.observe(600L, thread, visible + 0L, current.through)
+        assertEquals(0L, read.markThrough)
+        assertEquals(1, Badges.counts(listOf(current.copy(through = read.state.sentThrough))).threads[thread])
+    }
+
+    @Test
     fun appTotalsAndRisingEdges() {
         val other = ThreadReadState(app, ThreadId("other"), listOf(6L, 7L))
         assertEquals(7, Badges.counts(listOf(five, other)).apps[app])

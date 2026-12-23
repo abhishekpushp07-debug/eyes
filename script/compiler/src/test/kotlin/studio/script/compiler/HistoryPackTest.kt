@@ -10,6 +10,7 @@ import studio.script.compiler.bind.infoTarget
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleWalker
+import studio.script.model.ir.Anchor
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -75,6 +76,39 @@ internal class HistoryPackTest {
             if (op is Op.Enter) active = (op.context as? OpContext.InThread)?.id == archive
             assertFalse(active && op is Op.Say)
         }
+    }
+
+    @Test
+    fun aProofCanPointToASeedBeforeAnyLiveReply() {
+        val root = mini()
+        val episode = root.resolve("seasons/s1/e1.story")
+        val lines = Files.readAllLines(episode).toMutableList()
+        val prompt = lines.indexOfFirst { it.startsWith("? Show") }
+        assertTrue(prompt > 0)
+        lines[prompt] = "? Show \"archived stamp\"."
+        val previous = lines.take(prompt).last { it.startsWith("@ ") }
+        val end = lines.drop(prompt).indexOfFirst { it.startsWith("% IF") }
+        assertTrue(end > 0)
+        lines.add(prompt + end, previous)
+        lines.add(prompt, "@ ARCHIVE · Returns")
+        Files.write(episode, lines)
+        val source = assertNotNull(ManifestReader.read(root).getOrNull())
+        val missing = Emitter.emit(source, folder.newFolder().toPath())
+        assertTrue(missing.problemsOrEmpty().any { it.code == ProblemCode.SEMANTIC_PROOF_ANCHOR_MISSING })
+        Files.writeString(
+            root.resolve("seeds.toml"),
+            """
+            [[seed]]
+            thread = "old-desk"
+            messages = [{date="1 Jan 1901",time="07:00",sender="nell",text="An archived stamp"}]
+            """.trimIndent(),
+        )
+        val updated = assertNotNull(ManifestReader.read(root).getOrNull())
+        val result = Emitter.emit(updated, folder.newFolder().toPath())
+        val dir = assertNotNull(result.getOrNull(), result.problemsOrEmpty().map { it.code }.toString())
+        val decoded = PackCodec.V1.decode(Files.readAllBytes(dir.resolve("s1/e01.pack")))
+        val proofs = assertNotNull(decoded.getOrNull()).interactions.mapNotNull { it.anchor }
+        assertTrue(Anchor.ByText(ThreadId("old-desk"), "archived stamp") in proofs)
     }
 
     @Test

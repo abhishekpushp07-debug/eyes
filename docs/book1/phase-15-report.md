@@ -1,11 +1,11 @@
 # Phase 15 verification status
 
 The episode opening, media ports and shell integration still depend on earlier work. The phase remains blocked.
-Only revealed synthetic data was used for isolated controls.
+Isolated control tests used synthetic data. A separate private P07 run exercised revealed Episode 1 items.
 
 | Check | Evidence |
 | --- | --- |
-| Opening | 0 of 6 real checkpoints run. The comparison also requires equal world hashes. |
+| Opening | 6 of 6 checkpoints passed in a private P07 probe. Production integration is open. |
 | Composition | 200 placeholder rows, 100 banner arrivals, 20 badge changes, one sample shade and a burst. |
 | Counter deltas | 0 row recompositions and 0 list remeasures. The sample status clock recomposed for 5 minute changes. |
 | Ending | JVM timing checks enforce a 2,500 ms hold from the first visible frame. Session completion remains open. |
@@ -25,3 +25,13 @@ The final sound and vibration adapter needs a device check.
 - Judge the transition from black, time to the first notice, preview readability and the timing of the ending.
 - Compare sound levels in person and complete the [five vibration marks](../../tools/device/haptics-demo.md).
 - Record the build revision and verdict in the ledger after the review. No owner verdict has been received.
+
+## P07 follow-up
+
+The private opening probe observed 25 eligible arrivals, one lock notification,
+five banners and 19 focus suppressions. Six semantic taps drove the notice
+surfaces. All 25 dwell checks passed, and the replayed world hash matched at
+the accepted engine step. The step included seven more items beyond the chosen
+boundary. A second probe compared 50 rendered states with 17 focus visits,
+five locked steps, 37 banners and ten multi-group states. Neither run claims
+the production director or device path.

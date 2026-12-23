@@ -28,3 +28,19 @@ The emitter rejects unknown seed threads before replacing output. Empty optional
 fields are omitted when encoding legacy-shaped V1 values. Nested info targets
 require valid rows. These checks resolve P16.06. P16.10 still requires the
 private Episode 1 binding and reveal checks described in its blocker.
+
+## P07 engine integration
+
+The combined run passed 21 engine tests and 12 compiler tests. The default
+and carried world cases now check both the original empty-history condition
+and the actual mini archive. Seed rows have negative sequence numbers, never
+add unread counts and cannot create a presence signal. The same title history
+is available to proof resolution and emission. P16.07 and P16.09 are resolved.
+
+A separate private Episode 1 trial verified five row targets, five dates and
+two removal clocks using a proposed cast extension. It leaves the page hidden.
+It supplies no production reveal point or choice bindings. P16.10 remains open.
+
+Two further engine checks rebuild membership from the revealed prefix.
+An unrevealed removal cannot leak into a rewind. Before the first story clock,
+membership changes are visible without fabricating dates.

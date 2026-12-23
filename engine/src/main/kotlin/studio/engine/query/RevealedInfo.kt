@@ -1,0 +1,91 @@
+package studio.engine.query
+
+import studio.engine.world.EpisodeKey
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.kernel.ContactId
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Membership
+import studio.script.model.ir.VisibleInfo
+import studio.script.model.ir.reveal
+
+/**
+ * The VM may have delivered a whole batch ahead of the screen. Reconstruct membership from
+ * the displayed prefix, never from the world's current member set. Rewinding removes later facts.
+ */
+internal fun World.infoAt(
+    pack: EpisodePack,
+    thread: ThreadId,
+    through: Int,
+): VisibleInfo? {
+    val header = pack.header
+    if (episode != EpisodeKey(header.title, header.season, header.episode)) return null
+    val page = pack.infoPages.singleOrNull { it.thread == thread } ?: return null
+    val bound = minOf(seq, through)
+    if (bound < page.visibleFrom) return null
+    val rows = threads[thread]?.items ?: return null
+    val history = MemberHistory(thread, cast)
+    for (row in rows) {
+        if (row.seq > bound) break
+        if (row is Item.Pill) history.record(row)
+    }
+    return page.reveal(bound.toLong(), history.initial, history.events)
+}
+
+private class MemberHistory(
+    private val thread: ThreadId,
+    private val cast: Cast,
+) {
+    val initial = linkedMapOf<ContactId, StoryInstant?>()
+    val events = mutableListOf<Membership>()
+
+    init {
+        cast.threads
+            .firstOrNull { it.id == thread }
+            ?.members
+            ?.forEach { initial[it] = null }
+    }
+
+    fun record(row: Item.Pill) {
+        val event = row.event
+        val fields = event.fields
+        val joined =
+            when (event.kind) {
+                "group.created" -> return created(fields["members"], fields["who"], row.at)
+                "group.added", "group.joined" -> true
+                "group.removed", "group.left" -> false
+                else -> return
+            }
+        val member = fields.person()?.let(::resolve) ?: return
+        val time = row.at
+        if (time != null) {
+            events.add(Membership(thread, member, time, row.seq.toLong(), joined))
+        } else {
+            // Before the first story clock a membership has no defensible added or removed stamp.
+            if (joined) initial[member] = null else initial.remove(member)
+        }
+    }
+
+    private fun Map<String, String>.person(): String? =
+        this["target"] ?: this["who"] ?: this["member"] ?: this["contact"]
+
+    private fun created(
+        members: String?,
+        creator: String?,
+        at: StoryInstant?,
+    ) {
+        val people = (members.orEmpty().split(',') + creator.orEmpty()).mapNotNull(::resolve)
+        if (people.isEmpty()) return
+        initial.clear()
+        events.clear()
+        people.forEach { initial[it] = at }
+    }
+
+    private fun resolve(value: String): ContactId? {
+        val name = value.trim()
+        return cast.resolve(name)?.id ?: cast.contacts.firstOrNull { it.id.value == name }?.id
+    }
+}

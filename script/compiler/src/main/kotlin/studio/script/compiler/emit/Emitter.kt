@@ -8,7 +8,8 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.bind.SeedBinding
-import studio.script.compiler.checkSeason
+import studio.script.compiler.bindSeason
+import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
 import studio.script.model.CatalogEntry
@@ -50,11 +51,12 @@ public object Emitter {
         assets: AssetManifest = AssetManifest.collect(source),
         authorRules: Path? = null,
     ): PreparedTitle {
-        val seasons = source.manifest.seasons.map { checkSeason(source, it, options.strict) }
+        val trees = source.manifest.seasons.map { bindSeason(source, it, options.strict) }
+        val seeds = SeedBinding.compileTitle(source, trees)
+        val seasons = trees.map { checkBoundSeason(source, it, seeds) }
         val lexicon = LexiconReader.read(source.titleDir)
         val problems = seasons.flatMap { it.problems }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty())
-        val seeds = SeedBinding.compileTitle(source, seasons.map { it.tree })
         problems.addAll(seeds.problemsOrEmpty())
         val episodes =
             seasons.flatMap {

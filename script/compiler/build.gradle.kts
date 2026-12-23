@@ -89,3 +89,20 @@ tasks.register<JavaExec>("benchmarkChecks") {
     maxHeapSize = "256m"
     args(report.get().asFile.absolutePath)
 }
+
+tasks.register<JavaExec>("engineTraceFixture") {
+    val names = rootProject.file("script/model/src/test/fixtures/catalog-ids.txt")
+    val title = rootProject.file("titles/" + names.readLines().first())
+    val dest = layout.buildDirectory.dir("fixtures/engine-level-zero")
+    inputs.file(names)
+    inputs.files(
+        fileTree(title) {
+            include("*.toml", "seasons/*/*.txt", "seasons/*/*.story", "seasons/*/*.bind.toml")
+            exclude("**/builders/**")
+        },
+    )
+    outputs.dir(dest)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("studio.script.compiler.EngineSourceMapKt")
+    args(title.absolutePath, dest.get().asFile.absolutePath)
+}

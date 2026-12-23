@@ -12,12 +12,20 @@ public object Fixtures {
             ?: error("Could not find settings.gradle.kts above $start")
     }
 
-    public fun read(relativePath: String): String {
+    /** Read generated binary fixtures without introducing file access into engine code. */
+    public fun bytes(relativePath: String): ByteArray = Files.readAllBytes(resolve(relativePath))
+
+    private fun resolve(relativePath: String): Path {
         val root = repoRoot()
         val file = root.resolve(relativePath).normalize()
         require(!Path.of(relativePath).isAbsolute && file.startsWith(root)) {
             "Fixture must be relative to $root, tried $file"
         }
+        return file
+    }
+
+    public fun read(relativePath: String): String {
+        val file = resolve(relativePath)
         return try {
             Files.readString(file, Charsets.UTF_8)
         } catch (failure: IOException) {

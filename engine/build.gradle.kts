@@ -1,8 +1,25 @@
 plugins {
     id("studio.kotlin.jvm")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 dependencies {
-    implementation(project(":kernel"))
-    implementation(project(":script:model"))
+    api(project(":kernel"))
+    api(project(":script:model"))
+    api(libs.immutable)
+    implementation(libs.coroutines.core)
+    implementation(libs.serialization.json)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(":script:compiler:engineTraceFixture")
+    inputs.dir(rootProject.file("script/compiler/build/fixtures/engine-level-zero"))
+    inputs.file(rootProject.file("titles/_fixtures/branches.tsv"))
+    inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
+    inputs.files(rootProject.fileTree("titles/_fixtures/golden") { include("**/*-first-right.tsv") })
 }

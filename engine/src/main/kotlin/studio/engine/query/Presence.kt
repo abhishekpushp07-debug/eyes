@@ -42,7 +42,7 @@ internal data class Presence(
             }
 
             is PresenceEvent.Seen -> {
-                Presence(PresenceLabel.Seen(event.written))
+                if (event.written.isBlank()) Presence() else Presence(PresenceLabel.Seen(event.written))
             }
 
             PresenceEvent.Removed -> {

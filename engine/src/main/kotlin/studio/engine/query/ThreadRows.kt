@@ -73,7 +73,14 @@ internal object ThreadRows {
             }
         val archive = state.definition.kind == ThreadKind.ARCHIVE
         val unread =
-            if (archive) NONE else state.activities.count { it.countsAsUnread && it.seq > state.readThrough }
+            if (archive) {
+                NONE
+            } else {
+                state.activities.count {
+                    it.seq >= NONE && it.countsAsUnread &&
+                        it.seq > state.readThrough
+                }
+            }
         val latest =
             state.activities
                 .asSequence()

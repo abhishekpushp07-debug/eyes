@@ -49,4 +49,20 @@ class ReadTrackingTest {
         assertEquals(ReadAnchor(10L, 1f), fitting.anchor)
         assertNull(ReadTracking(thread, items, unread, 99L, true).takeHighlight())
     }
+
+    @Test
+    fun historyIsAddressableButNeverUnreadAndCannotStartADwell() {
+        val rows = listOf(-3L, -2L, -1L, 0L, 2L)
+        val visit = ReadTracking(thread, rows, rows.toSet(), -2L, false)
+        assertEquals(ReadAnchor(-2L, 0.5f), visit.anchor)
+        assertEquals(-2L, visit.takeHighlight())
+        assertNull(visit.takeHighlight())
+        assertEquals(UnreadDivider(0L, 2), visit.divider)
+        assertEquals(setOf(0L, 2L), visit.batch(rows.toSet(), true, 0L).visible)
+        val history = rows.take(3).toSet()
+        val initial = ReadTracking(thread, history.toList(), history, null, true)
+        assertNull(initial.divider)
+        assertEquals(ReadAnchor(-1L, 1f), initial.anchor)
+        assertTrue(initial.batch(history, true, 300L).visible.isEmpty())
+    }
 }
