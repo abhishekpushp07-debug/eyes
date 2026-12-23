@@ -40,6 +40,10 @@ internal class Commands(
     }
 
     fun run(args: Args): Int {
+        if (args.command == "diff") {
+            val (old, new) = args.operands
+            return Diff.write(root.resolve(old), root.resolve(new), output)
+        }
         val operand = args.operands.single()
         if (args.command == "explain") return explain(operand)
         val path = titlePath(operand) ?: return CONTENT_ERROR

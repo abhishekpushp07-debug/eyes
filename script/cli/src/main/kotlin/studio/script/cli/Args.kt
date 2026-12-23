@@ -9,13 +9,19 @@ internal data class Args(
 ) {
     companion object {
         private const val FIRST_OPERAND = 1
+        private const val DIFF_OPERANDS = 2
         private val commands =
-            setOf("check", "compile", "stats", "art-brief", "voice-brief", "writing-brief", "explain", "doctor")
+            setOf("check", "compile", "stats", "art-brief", "voice-brief", "writing-brief", "explain", "doctor", "diff")
         private val briefs = setOf("art-brief", "voice-brief", "writing-brief")
 
         fun parse(values: Array<String>): Args? {
             val command = values.firstOrNull()?.takeIf { it in commands } ?: return null
             val rest = values.drop(FIRST_OPERAND)
+            if (command == "diff") {
+                return rest
+                    .takeIf { it.size == DIFF_OPERANDS && it.none { value -> value.startsWith("--") } }
+                    ?.let { Args(command, it, false, false, null) }
+            }
             if (command != "compile") {
                 if (rest.any { it.startsWith("--") }) return null
                 val operands = if (command in briefs && rest.isEmpty()) listOf(".") else rest
