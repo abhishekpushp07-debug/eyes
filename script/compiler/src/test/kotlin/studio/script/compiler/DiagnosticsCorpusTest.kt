@@ -25,7 +25,7 @@ class DiagnosticsCorpusTest {
         val prior = priorDiagnosticCases()
         val added = phaseFourDiagnosticCases()
         assertEquals(emptySet(), prior.keys intersect added.keys)
-        val cases = prior + added + choiceDiagnosticCases()
+        val cases = prior + added + choiceDiagnosticCases() + cardDiagnosticCases()
         val expectedCodes =
             ProblemCode.entries
                 .filter {

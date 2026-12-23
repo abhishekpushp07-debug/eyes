@@ -84,10 +84,11 @@ private class LoweringRun(
     private var beforeBranch: OpContext? = null
 
     fun run(): Outcome<LoweredEpisode> {
+        problems.addAll(Endings.check(ast, season, grammar, episode.entry.file))
         val result = ProofAnchor.resolve(ast, contexts, beats)
         problems.addAll(result.problemsOrEmpty())
         val anchors = result.getOrNull().orEmpty()
-        var index = 0
+        var index = ast.items.indices.first
         while (index < ast.items.size) {
             val item = ast.items[index]
             if (item is Item.BranchOpen) {
@@ -131,22 +132,7 @@ private class LoweringRun(
             }
 
             is Item.Event -> {
-                val event = grammar.classify(item.text)
-                when (event.kind) {
-                    EventKinds.NARRATION -> {
-                        listOf(Op.Narrate(narration.read(event).beats, at))
-                    }
-
-                    EventKinds.LOCATION -> {
-                        narration.read(event).let { scene ->
-                            listOfNotNull(scene.place?.let { Op.Scene(it, scene.beats, at) })
-                        }
-                    }
-
-                    else -> {
-                        listOf(Op.Sys(SysEvent(event.kind, event.fields), at))
-                    }
-                }
+                lowerEvent(item)
             }
 
             is Item.Pin -> {
@@ -165,6 +151,26 @@ private class LoweringRun(
 
             is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen, is Item.BranchClose, is Item.LedgerLine -> {
                 emptyList()
+            }
+        }
+    }
+
+    private fun lowerEvent(item: Item.Event): List<Op> {
+        val at = season.resolved.times[item.ref]
+        val event = grammar.classify(item.text)
+        return when (event.kind) {
+            EventKinds.NARRATION -> {
+                listOf(Op.Narrate(narration.read(event).beats, at))
+            }
+
+            EventKinds.LOCATION -> {
+                narration.read(event).let { scene ->
+                    listOfNotNull(scene.place?.let { Op.Scene(it, scene.beats, at) })
+                }
+            }
+
+            else -> {
+                listOf(Op.Sys(SysEvent(event.kind, event.fields), at))
             }
         }
     }

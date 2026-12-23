@@ -440,6 +440,8 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_BRANCH_FUTURE_FLAG Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BRANCH_SPLIT_CHOICE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BRANCH_UNSATISFIABLE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CARD_DUPLICATE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CARD_GAP Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CAST_ME Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CLOCK_BACK Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CONTACT_NAME Lstudio/kernel/ProblemCode;
@@ -449,6 +451,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_DUPLICATE_ID Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_EMOJI_VERSION Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_EPISODE_GAP Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_EPISODE_NO_ENDING Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_EPISODE_SEQUENCE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_FLAG_NEVER_SET Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_LEXICON_KEY_UNKNOWN Lstudio/kernel/ProblemCode;
