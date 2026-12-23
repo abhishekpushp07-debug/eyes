@@ -1,0 +1,67 @@
+package studio.apps.chat.list
+
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.semantics
+import studio.kernel.ThreadId
+
+private const val TOP = 0
+private const val COLUMNS = 1
+
+/** Keep the same cell while its position changes. Typing is observed inside the preview, never by the list. */
+@Stable
+internal class ThreadCell(
+    val id: ThreadId,
+    val row: State<ThreadRowData>,
+    val typing: State<Boolean>,
+)
+
+private object ConversationType
+
+@Composable
+internal fun threadList(
+    order: State<List<ThreadCell>>,
+    scroll: LazyListState,
+    modifier: Modifier = Modifier,
+    movement: LazyItemScope.() -> Modifier = { Modifier.animateItem() },
+    row: @Composable (ThreadRowData, State<Boolean>, Modifier) -> Unit,
+) {
+    val cells = order.value
+    val first = cells.firstOrNull()?.id
+    val previous = remember(scroll) { mutableStateOf(first) }
+    SideEffect {
+        if (first != previous.value && scroll.firstVisibleItemIndex == TOP &&
+            scroll.firstVisibleItemScrollOffset == TOP
+        ) {
+            scroll.requestScrollToItem(TOP)
+        }
+        previous.value = first
+    }
+    val list = modifier.semantics { collectionInfo = CollectionInfo(cells.size, COLUMNS) }
+    LazyColumn(list, state = scroll) {
+        items(cells, key = { it.id.value }, contentType = { ConversationType }) { item ->
+            val placement = remember(movement) { movement() }
+            listedThread(item, placement, row)
+        }
+    }
+}
+
+@Composable
+private fun listedThread(
+    item: ThreadCell,
+    placement: Modifier,
+    content: @Composable (ThreadRowData, State<Boolean>, Modifier) -> Unit,
+) {
+    content(item.row.value, item.typing, placement)
+}
