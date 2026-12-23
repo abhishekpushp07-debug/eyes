@@ -76,6 +76,8 @@ public enum class ProblemCode {
     PACK_INVARIANT,
     STORY_RULE_FAILED,
     ASSET_MISSING,
+    BIND_SEED_THREAD_UNKNOWN,
+    BIND_SEED_INVALID,
 }
 
 public enum class Severity {

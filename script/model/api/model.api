@@ -1866,6 +1866,69 @@ public final class studio/script/model/ir/SayMeta$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/ir/SeedEntry {
+	public static final field Companion Lstudio/script/model/ir/SeedEntry$Companion;
+	public synthetic fun <init> (JLjava/lang/String;JLjava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2-e8XI6iE ()Ljava/lang/String;
+	public final fun component3-6yvWkdA ()J
+	public final fun component4-0Cjv_1o ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy-fOdGTKg (JLjava/lang/String;JLjava/lang/String;Ljava/lang/String;)Lstudio/script/model/ir/SeedEntry;
+	public static synthetic fun copy-fOdGTKg$default (Lstudio/script/model/ir/SeedEntry;JLjava/lang/String;JLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/SeedEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-6yvWkdA ()J
+	public final fun getSender-0Cjv_1o ()Ljava/lang/String;
+	public final fun getSeq ()J
+	public final fun getText ()Ljava/lang/String;
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/SeedEntry$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/SeedEntry$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/SeedEntry;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/SeedEntry;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/SeedEntry$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/SeedHistory {
+	public static final field Companion Lstudio/script/model/ir/SeedHistory$Companion;
+	public fun <init> (Ljava/util/Collection;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Collection;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/Map;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEarlier ()Ljava/util/Map;
+	public final fun getEntries ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ir/SeedHistory$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ir/SeedHistory$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ir/SeedHistory;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ir/SeedHistory;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/SeedHistory$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/ir/SysEvent {
 	public static final field Companion Lstudio/script/model/ir/SysEvent$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
