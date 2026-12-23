@@ -266,3 +266,4 @@ P18.14,blocked,:/^P18.14:,2026-12-23,jvm_tests=3; failures=0; skipped=0; composi
 P18.15,blocked,:/^P18.15:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Masked header, neutral presence and disabled strip. Story identity reveal and approved theme images pending."
 P18.16,blocked,:/^P18.16:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Group first-name and final-avatar policy, stable identity snapshots, player mention flags and alignment."
 P18.17,blocked,:/^P18.17:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Bound action lines with optional glyph, compact forward count card and title visibility switch."
+P18.18,blocked,:/^P18.18:,2026-12-23,jvm_tests=7; failures=0; skipped=0; burst_taps=10; sends=1; simulated_events=500; unique_accepted=145; live_journal=0,"Shared version and draw-generation guard for send, choice and message actions. Stale row keys preserve the input lock. A real journal is pending."
