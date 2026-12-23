@@ -216,3 +216,4 @@ P17.14,blocked,:/^P17.14:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Metadata
 P17.15,blocked,:/^P17.15:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Five-entry arrival burst, timing strip and layer-only translation. Motion token and send path pending."
 P17.16,blocked,:/^P17.16:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Single transition and canvas for typing, draw-phase replacement and dismissal. Director wiring pending."
 P17.17,blocked,:/^P17.17:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Per-thread keyed receipt layer and 150 ms glyph fade. P16 skin and receipt enum wired. Engine selector pending.
+P17.18,blocked,:/^P17.18:,2026-12-23,jvm_tests=3; failures=0; skipped=0; min_dp=48; actions=3; scale=1.5,"Selection, dismissal, draw-phase tint read and action bar. P12 haptics and action routing pending. 48 dp minimum action targets."
