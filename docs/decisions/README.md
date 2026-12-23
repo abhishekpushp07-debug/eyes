@@ -7,3 +7,5 @@ Before breaking a law, record the proposal here and stop for the owner's approva
 - [ADR-0002](ADR-0002-module-graph.md) limits dependencies between modules.
 - [ADR-0003](ADR-0003-titles-are-data.md) keeps each story in a data pack.
 - [ADR-0004](ADR-0004-host-and-tests.md) supplies the Compose host and test harness.
+
+- [ADR-0005](ADR-0005-path.md) accounts for two ARM copies of AndroidX Graphics Path.

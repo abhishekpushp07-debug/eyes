@@ -1,0 +1,3 @@
+# One reviewed native library per line, followed by its supplying group:artifact.
+# Compose UI Graphics 1.13.1 uses this path iterator on pre-34 Android.
+libandroidx.graphics.path.so androidx.graphics:graphics-path

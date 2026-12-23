@@ -49,3 +49,7 @@ An entry reserves a coordinate. It adds no dependency until a module uses it.
 Production keeps the API 26 floor. Tests require a second Java runtime for API 37.
 To reverse a pin, update the catalog and this table, verify the floors and run the gate.
 Gradle's wrapper, CI provisioning and SDK selection must move with their corresponding pins.
+
+The release dependency report also resolves Compose UI Graphics Android 1.13.1
+and its AndroidX Graphics Path 1.1.0 dependency. The latter supplies the native
+path iterator on older Android versions. See [ADR-0005](ADR-0005-path.md).

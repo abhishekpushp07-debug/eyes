@@ -8,6 +8,7 @@ class StudioAndroidAppPlugin : Plugin<Project> {
     override fun apply(target: Project) =
         with(target) {
             pluginManager.apply("com.android.application")
+            pluginManager.apply(StudioNativeLibsPlugin::class.java)
             configureAndroid()
             configureCompose()
             dependencies.add("implementation", androidCatalog.findLibrary("activity-compose").get())
