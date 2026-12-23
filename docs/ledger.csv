@@ -208,3 +208,4 @@ P17.06,blocked,:/^P17.06:,2026-12-23,jvm_tests=4; failures=0; skipped=0; library
 P17.07,blocked,:/^P17.07:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Inert ranges and group alias styling computed once per body. Compose spans adapter staged. Shell semantics pending.
 P17.08,blocked,:/^P17.08:,2026-12-23,jvm_tests=4; failures=0; skipped=0,"Reverse view, key and pixel restoration, bounded prefetch ranges. No StudioLazyColumn available."
 P17.09,blocked,:/^P17.09:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Scroll requests, touch precedence and chip counts. Spring and chip adapter staged. Gesture host pending."
+P17.10,blocked,:/^P17.10:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Derived top visible story day, list and floating chips with delayed fade. Theme shots pending."
