@@ -8,8 +8,10 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import studio.kernel.AppId
 import studio.kernel.AssetId
+import studio.kernel.CardId
 import studio.kernel.ContactId
 import studio.kernel.EpisodeId
+import studio.kernel.MeterId
 import studio.kernel.Outcome
 import studio.kernel.SeasonId
 import studio.kernel.ThreadId
@@ -47,3 +49,7 @@ internal object ContactIdSerializer : KSerializer<ContactId> by IdCodec("Contact
 internal object ThreadIdSerializer : KSerializer<ThreadId> by IdCodec("ThreadId", ThreadId.Companion::of, ThreadId::value)
 
 internal object AppIdSerializer : KSerializer<AppId> by IdCodec("AppId", AppId.Companion::of, AppId::value)
+
+internal object MeterIdSerializer : KSerializer<MeterId> by IdCodec("MeterId", MeterId.Companion::of, MeterId::value)
+
+internal object CardIdSerializer : KSerializer<CardId> by IdCodec("CardId", CardId.Companion::of, CardId::value)

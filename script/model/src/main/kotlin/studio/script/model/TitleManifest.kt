@@ -32,6 +32,15 @@ public data class TitleManifest private constructor(
     @Serializable(with = FrozenListSerializer::class)
     val seasons: List<SeasonDef>,
     val vocab: Vocab = Vocab(),
+    @Serializable(with = FrozenListSerializer::class)
+    val apps: List<AppDef> = AppDef.defaults,
+    @Serializable(with = FrozenListSerializer::class)
+    val meters: List<MeterDef> = emptyList(),
+    @Serializable(with = FrozenListSerializer::class)
+    val cardSeries: List<CardSeriesDef> = emptyList(),
+    @Serializable(with = FrozenListSerializer::class)
+    val eventPatterns: List<EventPatternDef> = emptyList(),
+    val proof: ProofRules = ProofRules(),
     val attention: AttentionMode = AttentionMode.FOLLOW,
     val blurb: String = "",
     val cover: AssetId? = null,
@@ -46,6 +55,11 @@ public data class TitleManifest private constructor(
         locale: String = "en",
         seasons: Collection<SeasonDef>,
         vocab: Vocab = Vocab(),
+        apps: Collection<AppDef> = AppDef.defaults,
+        meters: Collection<MeterDef> = emptyList(),
+        cardSeries: Collection<CardSeriesDef> = emptyList(),
+        eventPatterns: Collection<EventPatternDef> = emptyList(),
+        proof: ProofRules = ProofRules(),
         attention: AttentionMode = AttentionMode.FOLLOW,
         blurb: String = "",
         cover: AssetId? = null,
@@ -59,6 +73,11 @@ public data class TitleManifest private constructor(
         locale,
         seasons.frozenList(),
         vocab,
+        apps.frozenList(),
+        meters.frozenList(),
+        cardSeries.frozenList(),
+        eventPatterns.frozenList(),
+        proof,
         attention,
         blurb,
         cover,
@@ -78,6 +97,7 @@ public data class TitleManifest private constructor(
                     }
                 }
             }
+            checkRules(this@TitleManifest)
             this@TitleManifest
         }
 }

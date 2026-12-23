@@ -1,0 +1,120 @@
+@file:UseSerializers(MeterIdSerializer::class, CardIdSerializer::class)
+
+package studio.script.model
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import studio.kernel.CardId
+import studio.kernel.MeterId
+import studio.kernel.Outcome
+import studio.kernel.ProblemCode
+import studio.kernel.ValidationScope
+import studio.kernel.validate
+import java.util.regex.Pattern
+import java.util.regex.PatternSyntaxException
+
+@Serializable
+public data class MeterDef(
+    val id: MeterId,
+    val up: String,
+    val down: String,
+    val start: Int,
+    val min: Int,
+    val max: Int,
+) {
+    public fun clamp(value: Int): Int = value.coerceIn(min, max)
+
+    public fun apply(
+        value: Int,
+        token: String,
+    ): Int {
+        val bounded = clamp(value)
+        return when {
+            token == up && bounded < max -> bounded.inc()
+            token == down && bounded > min -> bounded.dec()
+            else -> bounded
+        }
+    }
+}
+
+@Serializable
+public data class ProofRules(
+    val patience: Int = DEFAULT_PATIENCE,
+    val unlistedCostsPatience: Boolean = true,
+    val resetEachEpisode: Boolean = true,
+)
+
+@Serializable
+public data class CardSeriesDef(
+    val id: CardId,
+    val label: String,
+    val pattern: String,
+    val total: Int,
+) {
+    public fun validate(): Outcome<CardSeriesDef> =
+        validate {
+            checkPattern(pattern, "pattern", card = true)
+            this@CardSeriesDef
+        }
+}
+
+@Serializable
+public data class EventPatternDef(
+    val kind: String,
+    val pattern: String,
+) {
+    public fun validate(): Outcome<EventPatternDef> =
+        validate {
+            checkPattern(pattern, "pattern")
+            this@EventPatternDef
+        }
+}
+
+internal fun ValidationScope.checkRules(title: TitleManifest) {
+    checkApps(title.apps)
+    uniqueIds("meters", title.meters.map { it.id })
+    uniqueIds("cardSeries", title.cardSeries.map { it.id })
+    title.meters.forEachIndexed { index, meter ->
+        val valid = meter.start in meter.min..meter.max && meter.up != meter.down
+        check(valid, ProblemCode.SEMANTIC_METER_RANGE, fieldRef("meters[$index].start")) {
+            "Meter ${meter.id} needs a start within its bounds and two different tokens"
+        }
+    }
+    title.cardSeries.forEachIndexed { index, series ->
+        checkPattern(series.pattern, "cardSeries[$index].pattern", card = true)
+    }
+    title.eventPatterns.forEachIndexed { index, event ->
+        checkPattern(event.pattern, "eventPatterns[$index].pattern")
+    }
+}
+
+private fun ValidationScope.checkPattern(
+    pattern: String,
+    path: String,
+    card: Boolean = false,
+) {
+    val error =
+        try {
+            Pattern.compile(pattern)
+            if (card) verifyCardGroups(pattern)
+            null
+        } catch (invalid: PatternSyntaxException) {
+            invalid.description
+        } catch (missing: IllegalArgumentException) {
+            missing.message ?: "Card pattern requires the named groups n and text"
+        }
+    check(error == null, ProblemCode.SEMANTIC_PATTERN_INVALID, fieldRef(path)) {
+        "Invalid regular expression in $path: $error"
+    }
+}
+
+private fun verifyCardGroups(pattern: String) {
+    // A leading empty alternative guarantees a match without evaluating the writer's expression.
+    // The regex engine can then distinguish a missing group from an unmatched declared group.
+    val matcher = Pattern.compile("|$pattern").matcher("")
+    matcher.matches()
+    matcher.start("n")
+    matcher.start("text")
+}
+
+private const val DEFAULT_PATIENCE = 3
