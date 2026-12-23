@@ -1,3 +1,340 @@
+public abstract interface class studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$Companion;
+}
+
+public final class studio/engine/vm/Input$Act : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$Act$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/engine/vm/Input$Act;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Act;IILjava/lang/Object;)Lstudio/engine/vm/Input$Act;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTarget ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$Act$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$Act$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$Act;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$Act;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Act$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Choose : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$Choose$Companion;
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lstudio/engine/vm/Input$Choose;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Choose;IIILjava/lang/Object;)Lstudio/engine/vm/Input$Choose;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public final fun getOption ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$Choose$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$Choose$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$Choose;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$Choose;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Choose$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Dismiss : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$Dismiss$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/engine/vm/Input$Dismiss;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Dismiss;IILjava/lang/Object;)Lstudio/engine/vm/Input$Dismiss;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$Dismiss$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$Dismiss$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$Dismiss;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$Dismiss;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Dismiss$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$DropPin : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$DropPin$Companion;
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy-ZRgZLJU (Ljava/lang/String;I)Lstudio/engine/vm/Input$DropPin;
+	public static synthetic fun copy-ZRgZLJU$default (Lstudio/engine/vm/Input$DropPin;Ljava/lang/String;IILjava/lang/Object;)Lstudio/engine/vm/Input$DropPin;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSeq ()I
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$DropPin$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$DropPin$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$DropPin;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$DropPin;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$DropPin$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Fill : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$Fill$Companion;
+	public fun <init> (ILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lkotlinx/collections/immutable/PersistentList;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPage ()I
+	public final fun getValues ()Lkotlinx/collections/immutable/PersistentList;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$Fill$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$Fill$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$Fill;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$Fill;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Fill$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Hint : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$Hint$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/engine/vm/Input$Hint;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Hint;IILjava/lang/Object;)Lstudio/engine/vm/Input$Hint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$Hint$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$Hint$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$Hint;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$Hint;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Hint$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$PinIt : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$PinIt$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-3KfDQzU ()Ljava/lang/String;
+	public final fun copy-U2vqCFI (Ljava/lang/String;)Lstudio/engine/vm/Input$PinIt;
+	public static synthetic fun copy-U2vqCFI$default (Lstudio/engine/vm/Input$PinIt;Ljava/lang/String;ILjava/lang/Object;)Lstudio/engine/vm/Input$PinIt;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPin-3KfDQzU ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$PinIt$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$PinIt$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$PinIt;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$PinIt;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$PinIt$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Present : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$Present$Companion;
+	public synthetic fun <init> (ILjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2-3KfDQzU ()Ljava/lang/String;
+	public final fun copy-B8eH12I (ILjava/lang/String;)Lstudio/engine/vm/Input$Present;
+	public static synthetic fun copy-B8eH12I$default (Lstudio/engine/vm/Input$Present;ILjava/lang/String;ILjava/lang/Object;)Lstudio/engine/vm/Input$Present;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public final fun getPin-3KfDQzU ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$Present$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$Present$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$Present;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$Present;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Present$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$SavePin : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$SavePin$Companion;
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy-ZRgZLJU (Ljava/lang/String;I)Lstudio/engine/vm/Input$SavePin;
+	public static synthetic fun copy-ZRgZLJU$default (Lstudio/engine/vm/Input$SavePin;Ljava/lang/String;IILjava/lang/Object;)Lstudio/engine/vm/Input$SavePin;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSeq ()I
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$SavePin$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$SavePin$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$SavePin;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$SavePin;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$SavePin$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Send : studio/engine/vm/Input {
+	public static final field INSTANCE Lstudio/engine/vm/Input$Send;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/vm/Input$Submit : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$Submit$Companion;
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lstudio/engine/vm/Input$Submit;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Submit;IIILjava/lang/Object;)Lstudio/engine/vm/Input$Submit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public final fun getTarget ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$Submit$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$Submit$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$Submit;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$Submit;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Submit$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Timeout : studio/engine/vm/Input {
+	public static final field Companion Lstudio/engine/vm/Input$Timeout$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lstudio/engine/vm/Input$Timeout;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Timeout;IILjava/lang/Object;)Lstudio/engine/vm/Input$Timeout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/engine/vm/Input$Timeout$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/engine/vm/Input$Timeout$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/engine/vm/Input$Timeout;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/engine/vm/Input$Timeout;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Input$Timeout$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/engine/vm/Journal {
+	public fun <init> ()V
+	public fun <init> (Lkotlinx/collections/immutable/PersistentList;)V
+	public synthetic fun <init> (Lkotlinx/collections/immutable/PersistentList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun append (Lstudio/engine/vm/Input;)Lstudio/engine/vm/Journal;
+	public final fun component1 ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun copy (Lkotlinx/collections/immutable/PersistentList;)Lstudio/engine/vm/Journal;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Journal;Lkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/vm/Journal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInputs ()Lkotlinx/collections/immutable/PersistentList;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/world/CardKey {
 	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-V2TVxhA ()Ljava/lang/String;
