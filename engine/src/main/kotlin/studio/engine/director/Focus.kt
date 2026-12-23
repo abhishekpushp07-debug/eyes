@@ -13,6 +13,7 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
             notices = current.notices.clearing(ctx),
             scene = current.scene.takeIf { ctx == OpContext.InScene },
         )
+    composerFocusChanged()
 }
 
 internal fun Playback.requireFocus(

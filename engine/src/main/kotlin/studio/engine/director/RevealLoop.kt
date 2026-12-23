@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
@@ -59,6 +60,10 @@ public class RevealLoop(
         }
     }
 
+    public fun tapSend() {
+        mailbox.trySend { this.tapSend() }
+    }
+
     override fun setPace(pace: Pace) {
         mailbox.trySend { current = current.copy(pace = pace) }
     }
@@ -102,6 +107,7 @@ internal class Playback(
     val pacing = PacingMath(profile, title.cast)
     private val holds = Holds(pacing)
     var fixed = false
+    val composer = ComposerTrack()
     val dots = TypingTrack(title.cast, pacing)
     var target: Ctx? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
@@ -110,6 +116,7 @@ internal class Playback(
     var waitMs = ZERO_MS
 
     fun enqueue(step: Step) {
+        resetComposer()
         holds.reset()
         var context = current.focus ?: step.world.context
         for (event in step.emits) {
@@ -132,6 +139,7 @@ internal class Playback(
                 }
             }
         }
+        if (step.block == Block.NeedsSend) enqueueComposer(step)
         queue.add { current = current.copy(mode = DirectorMode.IDLE) }
     }
 

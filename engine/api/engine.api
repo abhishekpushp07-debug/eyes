@@ -288,6 +288,7 @@ public final class studio/engine/director/RevealLoop : java/lang/AutoCloseable, 
 	public fun pause ()V
 	public fun resume ()V
 	public fun setPace (Lstudio/engine/director/Pace;)V
+	public final fun tapSend ()V
 	public final fun unlock (Lstudio/engine/director/Notice;)V
 	public static synthetic fun unlock$default (Lstudio/engine/director/RevealLoop;Lstudio/engine/director/Notice;ILjava/lang/Object;)V
 }
