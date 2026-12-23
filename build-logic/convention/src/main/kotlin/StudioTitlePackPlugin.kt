@@ -140,6 +140,7 @@ class StudioTitlePackPlugin : Plugin<Project> {
                 "title.toml",
                 "cast.toml",
                 "lexicon.toml",
+                "files.toml",
                 "rules.toml",
                 "clues.toml",
                 "seasons/*/*.txt",

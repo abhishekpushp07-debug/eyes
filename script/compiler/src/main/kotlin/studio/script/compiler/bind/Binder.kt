@@ -49,12 +49,20 @@ public object Binder {
     ): SeasonTree {
         val result = read(source, tree)
         val files = result.getOrNull() ?: return tree.copy(problems = tree.problems + result.problemsOrEmpty())
-        return apply(tree, files)
+        val directory = source.fileDeclarations()
+        if (directory is Outcome.Err) return tree.copy(problems = tree.problems + directory.problems)
+        return apply(tree, files, directory.getOrNull())
     }
 
     public fun apply(
         tree: SeasonTree,
         bindings: Map<Int, BindingFile>,
+    ): SeasonTree = apply(tree, bindings, null)
+
+    private fun apply(
+        tree: SeasonTree,
+        bindings: Map<Int, BindingFile>,
+        directory: FileDeclarations?,
     ): SeasonTree {
         if (bindings.isEmpty()) return tree
         val errors = tree.problems.toMutableList()
@@ -64,7 +72,7 @@ public object Binder {
                 if (file == null || episode.ast == null) {
                     episode
                 } else {
-                    val data = EpisodeBinder(Anchors(tree, episode), file, errors).resolve()
+                    val data = EpisodeBinder(Anchors(tree, episode, directory), file, errors).resolve()
                     episode.copy(bindings = episode.bindings.copy(overrides = data))
                 }
             }

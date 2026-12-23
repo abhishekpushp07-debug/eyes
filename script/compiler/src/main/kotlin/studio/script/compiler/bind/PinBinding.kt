@@ -1,10 +1,12 @@
 package studio.script.compiler.bind
 
+import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
 import studio.kernel.StoryDate
 import studio.script.compiler.ast.Item
+import studio.script.compiler.resolve.BranchBlock
 import studio.script.compiler.resolve.Context
 import studio.script.model.ir.GrantMode
 
@@ -32,6 +34,11 @@ public data class PinBinding(
                 GrantMode.entries.find { it.name.lowercase() == (block["grant"] ?: "auto") }
                     ?: return Outcome.Err(listOf(invalid(block.ref, "Expected auto or manual")))
             val binding = PinBinding(pin, mode, block)
+            val source = binding.source
+            if (source != null && source.startsWith("file(") && anchors.fileEntry(source) == null) {
+                val code = ProblemCode.BIND_FILE_TARGET_MISSING
+                return Outcome.Err(listOf(invalid(block.ref, "Expected one declared source file", code)))
+            }
             if (mode == GrantMode.MANUAL && !reachable(anchors, binding)) {
                 val code = ProblemCode.BIND_PIN_SOURCE_UNREACHABLE
                 return Outcome.Err(listOf(invalid(block.ref, "Source must precede this grant on every path", code)))
@@ -45,6 +52,7 @@ public data class PinBinding(
         ): Boolean {
             val source = binding.source ?: return false
             val pin = binding.pin
+            if (source.startsWith("file(")) return anchors.fileEntry(source)?.precedes(anchors, pin) == true
             val thread = (anchors.tree.resolved.contexts[pin.ref] as? Context.InThread)?.id?.value
             val match = archive.matchEntire(source)
             if (match != null) {
@@ -65,10 +73,75 @@ public data class PinBinding(
         ): Boolean {
             val from = anchors.items.indexOf(item)
             val to = anchors.items.indexOf(pin)
-            return from < to &&
-                anchors.episode.branches.none {
-                    from in it.firstItem..it.lastItem && to !in it.firstItem..it.lastItem
-                }
+            return anchors.episode.branches.grantReachable(from, to)
         }
     }
 }
+
+private fun Anchors.fileEntry(source: String): FileEntry? {
+    if (!source.endsWith(')')) return null
+    val id = AssetId.of(source.removePrefix("file(").removeSuffix(")").trim()).getOrNull() ?: return null
+    return directory?.byId?.get(id)
+}
+
+private fun FileEntry.precedes(
+    anchors: Anchors,
+    pin: Item.Pin,
+): Boolean {
+    if (gate == FileGate.Always) return true
+    val origin = gate.episode(anchors) ?: return false
+    if (origin > anchors.episode.number) return false
+    val episode = anchors.tree.episodes.singleOrNull { it.number == origin } ?: return false
+    val scope = Anchors(anchors.tree, episode)
+    val item = gate.item(scope, pin) ?: return false
+    val from = scope.items.indexOf(item)
+    val to = if (origin == anchors.episode.number) scope.items.indexOf(pin) else scope.items.size
+    return episode.branches.grantReachable(from, to)
+}
+
+/** A source in a conditional block is guaranteed only while granting inside that same block. */
+internal fun List<BranchBlock>.grantReachable(
+    from: Int,
+    to: Int,
+): Boolean =
+    from >= FIRST_ITEM && from < to &&
+        none {
+            from in it.firstItem..it.lastItem && to !in it.firstItem..it.lastItem
+        }
+
+private const val FIRST_ITEM = 0
+
+private fun FileGate.episode(anchors: Anchors): Int? =
+    when (this) {
+        is FileGate.Pin -> {
+            anchors.tree.pins.pins[id]
+                ?.episode
+        }
+
+        is FileGate.Point -> {
+            episode
+        }
+
+        FileGate.Always -> {
+            null
+        }
+    }
+
+private fun FileGate.item(
+    anchors: Anchors,
+    pin: Item.Pin,
+): Item? =
+    when (this) {
+        is FileGate.Pin -> {
+            anchors.tree.pins.pins[id]
+                ?.pin
+        }
+
+        is FileGate.Point -> {
+            anchors.at(anchor, pin.ref).getOrNull()
+        }
+
+        FileGate.Always -> {
+            null
+        }
+    }

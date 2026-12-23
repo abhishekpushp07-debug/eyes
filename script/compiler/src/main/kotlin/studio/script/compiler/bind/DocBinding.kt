@@ -28,7 +28,8 @@ public data class DocBinding(
         ): Boolean =
             when (kind) {
                 "doc" -> {
-                    !block["template"].isNullOrBlank() && block.strings("pages").isNotEmpty()
+                    !block["template"].isNullOrBlank() &&
+                        (block.strings("pages").isNotEmpty() || anchors.directory?.documents?.contains(id) == true)
                 }
 
                 "log" -> {

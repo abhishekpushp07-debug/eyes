@@ -101,6 +101,7 @@ public enum class ProblemCode {
     ENGINE_RUNAWAY,
     ENGINE_BACKWARD_JUMP,
     ASSET_MISSING,
+    BIND_FILE_TARGET_MISSING,
 }
 
 public enum class Severity {
