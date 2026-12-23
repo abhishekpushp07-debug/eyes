@@ -1,0 +1,90 @@
+package studio.script.compiler.bind
+
+import kotlinx.serialization.json.JsonPrimitive
+import studio.kernel.Outcome
+import studio.kernel.ProblemCode
+import studio.kernel.SourceRef
+import studio.script.compiler.ast.Item
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+
+public data class OptionBinding(
+    val overridesSay: Boolean,
+    val say: String?,
+    val targets: List<String>,
+)
+
+public data class InteractionBinding(
+    val item: Item.Choice,
+    val present: Presentation?,
+    val resolve: Resolution?,
+    val options: Map<Int, OptionBinding>,
+    val until: SourceRef?,
+    val block: BindingBlock,
+) {
+    public val route: String? get() = block["route"]
+    public val weight: String get() = block["weight"] ?: "normal"
+    public val hints: List<String> get() = block.strings("hints")
+
+    public companion object {
+        public fun read(
+            anchors: Anchors,
+            block: BindingBlock,
+        ): Outcome<InteractionBinding> =
+            anchors.choice(block).flatMap { item -> decode(anchors, block, item as Item.Choice) }
+
+        private fun decode(
+            anchors: Anchors,
+            block: BindingBlock,
+            item: Item.Choice,
+        ): Outcome<InteractionBinding> {
+            val present = Presentation.entries.find { it.name.lowercase() == block["present"] }
+            val resolve = Resolution.entries.find { it.name.lowercase() == block["resolve"] }
+            if ((present == null && block["present"] != null) || (resolve == null && block["resolve"] != null) ||
+                block["weight"] !in setOf(null, "normal", "heavy") ||
+                block["route"]?.matches(Regex("""scene|(?:thread|app)\([^)]+\)""")) == false
+            ) {
+                return Outcome.Err(
+                    listOf(invalid(block.ref, "Invalid choice presentation, resolution, route or weight")),
+                )
+            }
+            val until = block["until"]?.let { anchors.at(it, block.ref) }
+            if (until is Outcome.Err) return until
+            val end = until?.getOrNull()?.ref
+            if (end != null &&
+                end.line <= item.ref.line
+            ) {
+                return Outcome.Err(listOf(invalid(block.ref, "until must follow the choice")))
+            }
+            return options(item, block).map { InteractionBinding(item, present, resolve, it, end, block) }
+        }
+
+        private fun options(
+            item: Item.Choice,
+            block: BindingBlock,
+        ): Outcome<Map<Int, OptionBinding>> {
+            val result = mutableMapOf<Int, OptionBinding>()
+            for (child in block.children("option")) {
+                val start = child["at"].orEmpty()
+                val index = item.options.indices.singleOrNull { item.options[it].label.startsWith(start) }
+                if (index == null || index in result || start.isBlank()) {
+                    val code = ProblemCode.BIND_OPTION_NOT_FOUND
+                    return Outcome.Err(
+                        listOf(invalid(child.ref, "Expected one unbound option starting with $start", code)),
+                    )
+                }
+                val raw = child.data["say"] as? JsonPrimitive
+                val say =
+                    when {
+                        raw == null -> null
+                        raw.isString -> raw.content
+                        raw.content == "true" -> item.options[index].label
+                        raw.content == "false" -> null
+                        else -> return Outcome.Err(listOf(invalid(child.ref, "Expected say boolean or text")))
+                    }
+                result[index] = OptionBinding(raw != null, say, child.strings("targets"))
+            }
+            return Outcome.Ok(result)
+        }
+    }
+}

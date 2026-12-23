@@ -1807,8 +1807,10 @@ public final class studio/script/model/ir/PinDef$Companion {
 }
 
 public final class studio/script/model/ir/Presentation : java/lang/Enum {
+	public static final field ACTION Lstudio/script/model/ir/Presentation;
 	public static final field CARD Lstudio/script/model/ir/Presentation;
 	public static final field Companion Lstudio/script/model/ir/Presentation$Companion;
+	public static final field DIALOG Lstudio/script/model/ir/Presentation;
 	public static final field PROOF Lstudio/script/model/ir/Presentation;
 	public static final field REPLY Lstudio/script/model/ir/Presentation;
 	public static final field TOOL Lstudio/script/model/ir/Presentation;
@@ -1824,6 +1826,7 @@ public final class studio/script/model/ir/Presentation$Companion {
 public final class studio/script/model/ir/Resolution : java/lang/Enum {
 	public static final field COMMIT Lstudio/script/model/ir/Resolution;
 	public static final field Companion Lstudio/script/model/ir/Resolution$Companion;
+	public static final field OPTIONAL Lstudio/script/model/ir/Resolution;
 	public static final field PATIENCE Lstudio/script/model/ir/Resolution;
 	public static final field RETRY Lstudio/script/model/ir/Resolution;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
