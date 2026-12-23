@@ -251,3 +251,4 @@ P17.24,blocked,:/^P17.24:,2026-12-23,jvm_tests=1; failures=0; skipped=0; synthet
 P17.25,blocked,:/^P17.25:,2026-12-23,source_files=1; jvm_tests=0; phase_tests=47; device_tiers=0; approved_goldens=0; DEV=pending-device,"47 staged JVM and Robolectric tests plus five frame parser tests passed. Upstream integration, title goldens and devices pending."
 P18.01,blocked,:/^P18.01:,2026-12-23,jvm_tests=6; failures=0; skipped=0; live_keys=23; max_lines=5,"Read-only grapheme-safe composer, localized semantics and 23 shared live chat keys. Director and design-kit pending."
 P18.02,blocked,:/^P18.02:,2026-12-23,jvm_tests=6; failures=0; skipped=0; layer_samples=4; first_frame_ms=16,"Optimistic send state, acknowledgements and shared-bound layer. Real Play intent and cues pending."
+P18.03,blocked,:/^P18.03:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Active-clock auto-send and pace policy, early cancellation, progress overlay. Director timer source pending."
