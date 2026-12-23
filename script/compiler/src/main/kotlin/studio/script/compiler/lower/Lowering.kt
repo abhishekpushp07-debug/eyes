@@ -71,6 +71,7 @@ private class LoweringRun(
     private val problems = mutableListOf<Problem>()
     private val grammar = EventGrammar(source.manifest)
     private val narration = Narration()
+    private val outcomes = Outcomes()
     private val player =
         source.cast.contacts
             .single { it.kind == ContactKind.ME }
@@ -229,6 +230,7 @@ private class LoweringRun(
             if (option.pins.isEmpty()) listOf(Target.Pick(index)) else option.pins.map { Target.Pin(it) },
             effects?.flags.orEmpty(),
             effects?.meters.orEmpty().map { MeterChange(it.meterId, it.delta) },
+            outcome = outcomes.lower(beats.split(option.outcome, context), player, say),
         )
     }
 
