@@ -1,0 +1,48 @@
+package studio.apps.chat.media
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import studio.script.model.LexKeys
+
+@Composable
+internal fun Modifier.photoDescription(
+    alt: String?,
+    sender: String,
+    time: String,
+): Modifier {
+    val label = MediaA11y.photo(alt, sender, time, LocalMediaWords.current)
+    return semantics { contentDescription = label }
+}
+
+@Composable
+internal fun regionChoices(
+    regions: List<PictureRegion>,
+    onRegionTap: ((String) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    if (onRegionTap == null) return
+    val items = MediaA11y.choices(comparing = true, regions)
+    if (items.isEmpty()) return
+    val surface = LocalMediaPalette.current.surface
+    Column(modifier.background(surface, MediaTokens.rounded).verticalScroll(rememberScrollState())) {
+        mediaText(
+            LocalMediaWords.current.text(LexKeys.MEDIA_DIFFERENCES),
+            Modifier.semantics { heading() }.padding(MediaTokens.inset),
+            MediaTokens.title,
+        )
+        for (choice in items) {
+            val action = Modifier.fillMaxWidth().clickable { onRegionTap(choice.id) }.padding(MediaTokens.inset)
+            mediaText(choice.label, action)
+        }
+    }
+}

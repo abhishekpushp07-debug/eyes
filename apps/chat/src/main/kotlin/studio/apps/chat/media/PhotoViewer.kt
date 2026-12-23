@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,21 +22,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import studio.script.model.LexKeys
+import studio.script.model.ir.PictureMetadata
 
 internal data class ViewerDetails(
     val sender: String,
     val time: String,
     val info: String,
     val origin: PhotoBounds? = null,
+    val picture: PictureMetadata? = null,
 )
 
 internal data class ViewerActions(
     val close: () -> Unit,
     val save: () -> Unit,
     val tap: (Offset) -> Unit = {},
+    val onRegionTap: ((String) -> Unit)? = null,
 )
 
+private const val CHOICES_HEIGHT = 180
 private const val OPEN = 1f
 private const val CLOSED = 0f
 private const val HALF = 0.5f
@@ -54,6 +61,11 @@ internal fun photoViewer(
     val closing = remember(state) { mutableStateOf(false) }
     val info = remember(state) { mutableStateOf(showInfo) }
     val dismiss = remember(state) { { closing.value = true } }
+    val density = LocalDensity.current.density
+    val comparison =
+        remember(state, actions, details.picture, density) {
+            ViewerComparison(state, details.picture, actions, density)
+        }
     LaunchedEffect(state, closing.value) {
         val destination = if (closing.value) CLOSED else OPEN
         opening.animateTo(destination, tween(TRANSITION_MS))
@@ -69,24 +81,43 @@ internal fun photoViewer(
         Box(
             Modifier
                 .fillMaxSize()
-                .photoGestures(state, dismiss, actions.tap)
+                .photoDescription(details.picture?.alt, details.sender, details.time)
+                .photoGestures(state, dismiss, comparison.tap)
                 .graphicsLayer { viewerTransform(state, details.origin, opening.value) },
             contentAlignment = Alignment.Center,
         ) { image() }
         viewerToolbar(details, dismiss, actions.save) { info.value = !info.value }
+        val bottom = Modifier.align(Alignment.BottomStart).fillMaxWidth()
         if (info.value) {
-            mediaText(
-                details.info,
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .background(Color.Black)
-                    .padding(MediaTokens.inset),
-                color = Color.White,
-            )
+            mediaText(details.info, bottom.background(Color.Black).padding(MediaTokens.inset), color = Color.White)
+        } else {
+            regionChoices(comparison.regions, actions.onRegionTap, bottom.heightIn(max = CHOICES_HEIGHT.dp))
         }
     }
 }
+
+internal class ViewerComparison(
+    state: ZoomState,
+    picture: PictureMetadata?,
+    actions: ViewerActions,
+    density: Float,
+) {
+    val regions = picture?.activeRegions(actions.onRegionTap != null).orEmpty()
+    private val mapping = Regions(state.geometry, density)
+    val tap: (Offset) -> Unit = { point ->
+        if (actions.onRegionTap == null) {
+            actions.tap(point)
+        } else {
+            mapping.tap(ImagePoint(point.x, point.y), regions, actions.onRegionTap)
+        }
+    }
+}
+
+@Composable
+internal fun PhotoActions.forPicture(details: ViewerDetails): PhotoActions =
+    copy(
+        description = MediaA11y.photo(details.picture?.alt, details.sender, details.time, LocalMediaWords.current),
+    )
 
 private fun GraphicsLayerScope.viewerTransform(
     state: ZoomState,
