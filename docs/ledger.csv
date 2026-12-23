@@ -133,3 +133,4 @@ P15.06,blocked,:/^P15.06:,2026-12-23,jvm_tests=3; failures=0; skipped=0; dwell_m
 P15.07,blocked,:/^P15.07:,2026-12-23,jvm_tests=3; failures=0; skipped=0; hold_ms=2500,Measured hold begins on visible frame. Session completion and golden captures pending.
 P15.08,blocked,:/^P15.08:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Clamped sleep and wake frame values with reduced-motion fades. Frame strips pending.
 P15.09,blocked,:/^P15.09:,2026-12-23,jvm_tests=3; failures=0; skipped=0; cue_cells=27,27 cue cells with title overrides and ringer filters. Media port verification pending.
+P15.10,blocked,:/^P15.10:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Reminder dismissal preserves the original thread pill. Host captures pending.
