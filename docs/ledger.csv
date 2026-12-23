@@ -258,3 +258,4 @@ P18.06,blocked,:/^P18.06:,2026-12-23,jvm_tests=4; failures=0; skipped=0; typing_
 P18.07,blocked,:/^P18.07:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Per-thread receipt times, preview and P17 tick layer. Group reply read time and silent offscreen updates."
 P18.08,blocked,:/^P18.08:,2026-12-23,jvm_tests=5; failures=0; skipped=0,Mutually exclusive routing and actual AutoScroll chip counts. Pause cancels partial exposure. Production notification binding pending.
 P18.09,blocked,:/^P18.09:,2026-12-23,jvm_tests=4; failures=0; skipped=0,"Direction lock, threshold haptic, release/cancel and layer spring. Window edge reservations supplied by shell."
+P18.10,blocked,:/^P18.10:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Message selection routes save, eligible submission and info with translated labels. Engine pin and journal pending."
