@@ -118,3 +118,4 @@ P14.16,blocked,:/^P14.16:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Visibili
 P14.17,blocked,:/^P14.17:,2026-12-23,jvm_tests=1; failures=0; skipped=0; draw_updates=40; parent_compositions=1,"One cached canvas, draw-time highlights and 40 changes without parent recomposition."
 P14.18,blocked,:/^P14.18:,2026-12-23,jvm_tests=2; failures=0; skipped=0; positive_insets=3,Search input privacy flags and animated insets tested at three heights plus zero.
 P14.19,blocked,:/^P14.19:,2026-12-23,jvm_tests=1; failures=0; skipped=0; unlock_events=10; cue_pairs=2,Per-token cooldown and override isolation with ten unlock events.
+P14.20,blocked,:/^P14.20:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Validated route snapshot, invalid thread fallback and no transient overlays."
