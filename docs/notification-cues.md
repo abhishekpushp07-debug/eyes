@@ -20,3 +20,16 @@ vibration. Silent mode suppresses both. Test the balance at ordinary listening v
 
 These names describe the phone UI mapping. Audio asset and vibration playback still need verification against
 the media ports.
+
+## Conversation controls
+
+| Event | Sound | Haptic |
+| --- | --- | --- |
+| Send | `ui.send` | `confirm` |
+| Receive in focus | `ui.receive` | — |
+| Save a pin | `ui.pin` | `confirm` |
+| Choose a reply | — | `tick` |
+| Arm a swipe | — | `tick` |
+| Select by long press | — | `tick` |
+
+The phone profile selects the sound and haptic sets. An item binding replaces both defaults for its event, including an explicitly quiet channel. Only the active conversation requests the in-focus receive token. Background notifications own their own playback. Receipts and idle reminders are silent. Evidence outcomes belong to the evidence controls.
