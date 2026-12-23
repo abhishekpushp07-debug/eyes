@@ -1,0 +1,188 @@
+package studio.apps.chat.media
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import studio.apps.chat.timeline.PixelSize
+import studio.apps.chat.timeline.attachmentSlot
+
+internal data class VoiceNote(
+    val playing: Boolean,
+    val playable: Boolean,
+    val rate: VoiceRate,
+    val bars: List<Float>,
+)
+
+internal data class VoiceControls(
+    val toggle: () -> Unit,
+    val rate: (VoiceRate) -> Unit,
+)
+
+private const val START = 0f
+private const val FULL = 1f
+private const val CENTER = 0.5f
+private const val BAR_HEIGHT = 0.28f
+private const val BAR_WIDTH = 0.64f
+private const val MIN_AMPLITUDE = 0.12f
+private const val START_FRAME = 0L
+
+@Composable
+internal fun voiceBubbleView(
+    note: VoiceNote,
+    head: VoicePlayhead,
+    actions: VoiceControls,
+    modifier: Modifier = Modifier,
+    transcript: @Composable () -> Unit,
+) {
+    val palette = LocalMediaPalette.current
+    Column(modifier.background(palette.surface, MediaTokens.rounded).padding(MediaTokens.gap)) {
+        voiceRow(note, head, actions, Modifier.fillMaxWidth())
+        voiceCaption(note, transcript)
+    }
+}
+
+/** The timeline reserves only the controls. Text below them can expand without shrinking the touch targets. */
+@Composable
+internal fun reservedVoiceBubble(
+    size: PixelSize,
+    note: VoiceNote,
+    head: VoicePlayhead,
+    actions: VoiceControls,
+    transcript: @Composable () -> Unit,
+) {
+    attachmentSlot(size, LocalMediaPalette.current.surface, caption = { voiceCaption(note, transcript) }) {
+        val frame = Modifier.fillMaxWidth().padding(horizontal = MediaTokens.gap, vertical = MediaTokens.small)
+        voiceRow(note, head, actions, frame)
+    }
+}
+
+@Composable
+private fun voiceCaption(
+    note: VoiceNote,
+    transcript: @Composable () -> Unit,
+) {
+    if (!note.playable) mediaText("Unavailable", style = MediaTokens.detail)
+    transcript()
+}
+
+@Composable
+private fun voiceRow(
+    note: VoiceNote,
+    head: VoicePlayhead,
+    actions: VoiceControls,
+    modifier: Modifier,
+) {
+    val palette = LocalMediaPalette.current
+    val touch = Modifier.sizeIn(minWidth = MediaTokens.touch, minHeight = MediaTokens.touch)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        val description = if (note.playing) "Pause" else "Play"
+        mediaText(
+            if (note.playing) "Ⅱ" else "▶",
+            touch
+                .semantics { contentDescription = description }
+                .clickable(enabled = note.playable, onClick = actions.toggle)
+                .padding(MediaTokens.inset),
+            MediaTokens.title,
+            palette.accent,
+        )
+        waveform(note, head, Modifier.weight(FULL))
+        mediaText(
+            note.rate.label,
+            touch
+                .clickable(enabled = note.playable) { actions.rate(note.rate.next()) }
+                .padding(MediaTokens.gap),
+            MediaTokens.detail,
+            palette.accent,
+        )
+    }
+}
+
+@Composable
+private fun waveform(
+    note: VoiceNote,
+    head: VoicePlayhead,
+    modifier: Modifier,
+) {
+    val palette = LocalMediaPalette.current
+    val measure = rememberTextMeasurer()
+    val time = MediaTokens.detail.copy(color = palette.ink)
+    val timeSize = remember(measure, time) { measure.measure("00:00", time).size }
+    val pulse = remember(head) { mutableLongStateOf(START_FRAME) }
+    val advancing = note.playing && !LocalInspectionMode.current
+    LaunchedEffect(head, advancing) {
+        while (advancing) withFrameNanos { pulse.longValue = it }
+    }
+    val labelWidth = timeSize.width + with(LocalDensity.current) { MediaTokens.gap.toPx() }
+    val actions = if (note.playable) Modifier.seek(head, labelWidth) else Modifier
+    Canvas(modifier.height(MediaTokens.touch).then(actions)) {
+        // Read the frame only in draw, keeping both the time and bars out of composition.
+        if (pulse.longValue >= START_FRAME) {
+            val width = (size.width - labelWidth).coerceAtLeast(START)
+            bars(note.bars, width, head.fraction, palette)
+            val origin = Offset(size.width - timeSize.width, (size.height - timeSize.height) * CENTER)
+            drawText(measure, head.remaining, topLeft = origin, style = time)
+        }
+    }
+}
+
+private fun Modifier.seek(
+    head: VoicePlayhead,
+    labelWidth: Float,
+): Modifier =
+    semantics {
+        contentDescription = "Seek"
+        progressBarRangeInfo = ProgressBarRangeInfo(head.fraction, START..FULL)
+        setProgress { head.seek(it, FULL) }
+    }.pointerInput(head, labelWidth) {
+        detectTapGestures { head.seek(it.x, size.width - labelWidth) }
+    }.pointerInput(head, labelWidth) {
+        detectHorizontalDragGestures { change, _ ->
+            change.consume()
+            head.seek(change.position.x, size.width - labelWidth)
+        }
+    }
+
+private fun DrawScope.bars(
+    amplitudes: List<Float>,
+    width: Float,
+    fraction: Float,
+    palette: MediaPalette,
+) {
+    if (amplitudes.isEmpty() || width <= START) return
+    val stride = width / amplitudes.size
+    val y = size.height * CENTER
+    amplitudes.forEachIndexed { index, level ->
+        val x = (index + CENTER) * stride
+        val rise = size.height * BAR_HEIGHT * level.coerceIn(MIN_AMPLITUDE, FULL)
+        val shade = if (x <= fraction * width) palette.accent else palette.muted
+        drawLine(shade, Offset(x, y - rise), Offset(x, y + rise), stride * BAR_WIDTH, StrokeCap.Round)
+    }
+}

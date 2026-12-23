@@ -307,3 +307,4 @@ P19.05,blocked,:/^P19.05:,2026-12-23,jvm_tests=5; failures=0; skipped=0; gesture
 P19.06,blocked,:/^P19.06:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Grid and horizontal pager compiled, snap tests passed. Host integration and shot verification pending."
 P19.07,blocked,:/^P19.07:,2026-12-23,jvm_tests=9; failures=0; skipped=0,"P06.05 art metadata, legacy encoding, reader validation, geometry conversion and hit testing passed. Host comparison and debug overlay review pending."
 P19.08,blocked,:/^P19.08:,2026-12-23,jvm_tests=7; failures=0; skipped=0; phone_runs=0; DEV=pending-device,"Robolectric stop/destroy and pack range tests passed. Lazy Media3 transport compiles, manual device playback and graph binding pending."
+P19.09,blocked,:/^P19.09:,2026-12-23,jvm_tests=5; failures=0; skipped=0; frames=60; extra_content_compositions=0,"P17.14 reserved controls, separate caption, semantic seek and 60 draw updates verified. Live player and integrated shots pending."
