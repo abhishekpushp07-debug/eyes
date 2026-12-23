@@ -1,0 +1,2 @@
+id,status,commit,date,checks,notes
+P01.01,done,:/^P01.01:,2026-12-23,modules=22; grouping projects=4; help cache stored=1; cache problems=0,Empty upstream. Imported the supplied starter unchanged except for the generated Python cache. Gradle also prints four parent paths.
