@@ -452,6 +452,8 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_PIN_UNDEFINED Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_SCRIPT_MISSING Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_SCRIPT_UNLISTED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_SPEAKER_NOT_IN_THREAD Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_SPEAKER_UNDECLARED Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_THREAD_COLLISION Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_THREAD_PREFIX_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_THREAD_UNDECLARED Lstudio/kernel/ProblemCode;
