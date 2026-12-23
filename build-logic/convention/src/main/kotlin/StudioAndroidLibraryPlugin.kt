@@ -22,6 +22,7 @@ internal val Project.androidCatalog: VersionCatalog
 internal fun VersionCatalog.level(name: String): Int = findVersion(name).get().requiredVersion.toInt()
 
 internal fun Project.configureAndroid() {
+    pluginManager.apply("studio.quality")
     val catalog = androidCatalog
     val java = JavaVersion.toVersion(catalog.level("jvm"))
     extensions.configure<CommonExtension> {

@@ -1,0 +1,62 @@
+build:
+  maxIssues: 0
+config:
+  validation: true
+  warningsAsErrors: true
+
+# Stable detekt reports when the metric reaches the threshold (>=).
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    threshold: 41
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 11
+  LongParameterList:
+    active: true
+    functionThreshold: 6
+    constructorThreshold: 6
+    ignoreDataClasses: false
+  NestedBlockDepth:
+    active: true
+    threshold: 4
+
+empty-blocks:
+  active: true
+  EmptyCatchBlock:
+    active: true
+    allowedExceptionNameRegex: '(?!)'
+
+potential-bugs:
+  active: true
+  LateinitUsage:
+    active: true
+    includes: ['**/kernel/src/**', '**/script/*/src/**', '**/engine/src/**', '**/sim/src/**', '**/testkit/src/**']
+    excludes: ['**/ui/testkit/src/**']
+
+style:
+  active: true
+  WildcardImport:
+    active: true
+    excludeImports: []
+  ForbiddenMethodCall:
+    active: true
+    methods: ['kotlin.io.println', 'java.io.PrintStream.println']
+  MagicNumber:
+    active: true
+    excludes: ['**/*Tokens.kt', '**/tokens/**']
+    ignoreNumbers: []
+    ignoreConstantDeclaration: true
+    ignoreHashCodeFunction: false
+    ignoreCompanionObjectPropertyDeclaration: false
+    ignoreNamedArgument: false
+    ignoreExtensionFunctions: false
+
+studio:
+  active: true
+  FileLength:
+    active: true
+    maxLines: 300
+  NonNullAssertion:
+    active: true

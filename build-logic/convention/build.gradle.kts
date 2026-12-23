@@ -7,6 +7,7 @@ dependencies {
     implementation(libs.serialization.plugin)
     implementation(libs.agp)
     implementation(libs.compose.compiler)
+    compileOnly(variantOf(libs.detekt.cli) { classifier("all") }) { isTransitive = false }
 }
 
 gradlePlugin {
@@ -30,6 +31,10 @@ gradlePlugin {
         register("settings") {
             id = "studio.settings"
             implementationClass = "StudioSettingsPlugin"
+        }
+        register("quality") {
+            id = "studio.quality"
+            implementationClass = "StudioQualityPlugin"
         }
     }
 }

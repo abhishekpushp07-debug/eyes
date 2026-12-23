@@ -12,6 +12,7 @@ class StudioKotlinJvmPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("java-library")
         pluginManager.apply("org.jetbrains.kotlin.jvm")
+        pluginManager.apply("studio.quality")
         val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
         extensions.configure<KotlinJvmProjectExtension> {
             jvmToolchain(catalog.findVersion("jvm").get().requiredVersion.toInt())
