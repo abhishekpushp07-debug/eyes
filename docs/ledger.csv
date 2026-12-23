@@ -136,3 +136,4 @@ P15.09,blocked,:/^P15.09:,2026-12-23,jvm_tests=3; failures=0; skipped=0; cue_cel
 P15.10,blocked,:/^P15.10:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Reminder dismissal preserves the original thread pill. Host captures pending.
 P15.11,blocked,:/^P15.11:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Call state, count and duration rows with thread-specific pills. Visual captures pending."
 P15.12,blocked,:/^P15.12:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"App row, grapheme-safe initials and quoted lines. Asset rendering pending."
+P15.13,blocked,:/^P15.13:,2026-12-23,jvm_tests=2; failures=0; skipped=0; banners=4,Quote-aware cadence and synthetic three-row capture. Real motion host pending.
