@@ -6,11 +6,14 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
+import studio.engine.world.Inventory
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.engine.world.grant
 import studio.kernel.FlagId
 import studio.kernel.ProblemCode
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.GrantMode
 import studio.script.model.ir.Op
 import studio.testkit.Fixtures
 import kotlin.test.Test
@@ -31,7 +34,14 @@ internal class OpsFlowTest {
         golden.forEach { line ->
             val (bits, expected) = line.split('\t')
             val names = listOf("RIG", "WHY").filterIndexed { index, _ -> bits[index] == '1' }
-            val carry = Carry(flags = names.map { assertNotNull(FlagId.of(it).getOrNull()) }.toPersistentSet())
+            val prior =
+                full.ops
+                    .take(BEGIN)
+                    .filterIsInstance<Op.Grant>()
+                    .filter { it.mode == GrantMode.AUTO }
+            val held = prior.fold(Inventory()) { inventory, grant -> inventory.grant(grant.pin, START) }
+            val flags = names.map { assertNotNull(FlagId.of(it).getOrNull()) }.toPersistentSet()
+            val carry = Carry(flags = flags, inventory = held)
             val world = World.start(title, pack, carry)
             assertEquals(expected, play(pack, world, bits), bits)
         }

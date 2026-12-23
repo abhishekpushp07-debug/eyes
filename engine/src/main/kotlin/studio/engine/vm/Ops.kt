@@ -1,6 +1,5 @@
 package studio.engine.vm
 
-import studio.engine.world.outcome
 import studio.script.model.ir.Op
 
 // One exhaustive dispatch keeps every instruction visible when the sealed instruction set changes.
@@ -21,25 +20,4 @@ internal fun Execution.execute(op: Op) {
         is Op.Lock -> lock(op)
     }
     if (block == null) advance()
-}
-
-internal fun Execution.accept(input: Input): String? {
-    if (input is Input.Send) return send()
-    if (input is Input.PinIt) return acceptPin(input.pin)
-    if (input is Input.Fill) return fill(input)
-    if (input !is Input.Choose) return "Expected a choice"
-    return acceptChoice(input)
-}
-
-private fun Execution.acceptChoice(input: Input.Choose): String? {
-    if (input.interaction != world.pending.interaction &&
-        input.interaction !in world.pending.optional
-    ) {
-        return "Interaction is not open"
-    }
-    val def = pack.interactions.getOrNull(input.interaction) ?: return "Unknown interaction"
-    val option = def.options.getOrNull(input.option) ?: return "Option index is out of range"
-    choose(input.interaction, option)
-    world = world.copy(cursor = world.cursor.outcome(pack, input.interaction, input.option))
-    return null
 }
