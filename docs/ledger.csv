@@ -315,3 +315,4 @@ P19.13,blocked,:/^P19.13:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Documen
 P19.14,blocked,:/^P19.14:,2026-12-23,jvm_tests=3; failures=0; skipped=0; lines=6; templates=2; zooms=2; pairs=24,"P06.07 accepts document binding fields. Native indexed text passed both templates and zooms. Runtime aliases, paper tokens and approved shots pending."
 P19.15,blocked,:/^P19.15:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Seeded tile geometry and Compose pin card compiled. P17.14 host image and goldens pending.
 P19.16,blocked,:/^P19.16:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Per-sender flows isolated, Robolectric showed updated card with unchanged parent composition count. Notice routing and goldens pending."
+P19.17,blocked,:/^P19.17:,2026-12-23,jvm_tests=5; failures=0; skipped=0,"Android ImageDecoder and runtime ownership compiled. API path, visibility, memory reservation and RIFF timing tested. Real loop/device timing pending."
