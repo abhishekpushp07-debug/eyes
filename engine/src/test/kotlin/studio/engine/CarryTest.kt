@@ -1,7 +1,6 @@
 package studio.engine
 
 import kotlinx.collections.immutable.persistentMapOf
-import studio.engine.vm.Vm
 import studio.engine.world.Carry
 import studio.engine.world.SeasonState
 import studio.engine.world.Stats
@@ -95,7 +94,7 @@ internal class CarryTest {
         pack: EpisodePack,
         start: World,
     ): Set<Int> {
-        var step = Vm.run(pack, start)
+        var step = CheckedVm.run(pack, start)
         val visited = step.visited.toMutableSet()
         repeat(INPUT_LIMIT) {
             val input = firstRightInput(pack, step.block)

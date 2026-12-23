@@ -2,7 +2,6 @@ package studio.engine
 
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.vm.Invariants
-import studio.engine.vm.Vm
 import studio.engine.world.Cursor
 import studio.engine.world.Item
 import studio.engine.world.OutcomeFrame
@@ -19,7 +18,7 @@ internal class InvariantsTest {
     @Test
     fun verifiesTheHealthyWorldAtEveryFirstRightStep() {
         val (title, pack) = sample()
-        var step = Vm.run(pack, World.start(title, pack))
+        var step = CheckedVm.run(pack, World.start(title, pack))
         repeat(INPUT_LIMIT) {
             assertEquals(emptyList(), Invariants.check(pack, step.world))
             val input = firstRightInput(pack, step.block)

@@ -3,7 +3,6 @@ package studio.engine
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
-import studio.engine.vm.Vm
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.ProblemCode
@@ -30,15 +29,15 @@ internal class OpsSendTest {
     @Test
     fun eachMainMessageNeedsOneTapAndOneVisit() {
         val pack = EpisodePack(fixture.second.header, listOf(first, second, end))
-        val step = Vm.run(pack, start)
+        val step = CheckedVm.run(pack, start)
         assertEquals(Block.NeedsSend, step.block)
         assertTrue(step.visited.isEmpty())
         assertTrue(step.emits.isEmpty())
-        val one = assertNotNull(Vm.apply(pack, step.world, Input.Send).getOrNull())
+        val one = assertNotNull(CheckedVm.apply(pack, step.world, Input.Send).getOrNull())
         assertEquals(Block.NeedsSend, one.block)
         assertEquals(listOf(FIRST), one.visited.toList())
         assertEquals(first.body, assertIs<Item.Bubble>(assertIs<Emit.ItemAdded>(one.emits.single()).item).body)
-        val two = assertNotNull(Vm.apply(pack, one.world, Input.Send).getOrNull())
+        val two = assertNotNull(CheckedVm.apply(pack, one.world, Input.Send).getOrNull())
         assertEquals(Block.Ended, two.block)
         assertEquals(pack.ops.indices.toList(), one.visited + two.visited)
         assertEquals(second.body, assertIs<Item.Bubble>(assertIs<Emit.ItemAdded>(two.emits.first()).item).body)
@@ -49,11 +48,11 @@ internal class OpsSendTest {
         val option = OptionDef("Answer", outcome = listOf(first, second))
         val choice = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Pick", null, listOf(option))
         val pack = EpisodePack(fixture.second.header, listOf(Op.Ask(FIRST), end), listOf(choice))
-        val ask = Vm.run(pack, start)
-        val bad = Vm.apply(pack, ask.world, Input.Send)
+        val ask = CheckedVm.run(pack, start)
+        val bad = CheckedVm.apply(pack, ask.world, Input.Send)
         assertEquals(ProblemCode.ENGINE_INPUT_INVALID, bad.problemsOrEmpty().single().code)
         val pick = Input.Choose(FIRST, FIRST)
-        val done = assertNotNull(Vm.apply(pack, ask.world, pick).getOrNull())
+        val done = assertNotNull(CheckedVm.apply(pack, ask.world, pick).getOrNull())
         assertEquals(Block.Ended, done.block)
         assertEquals(listOf(pack.ops.lastIndex), done.visited.toList())
         val lines = done.emits.filterIsInstance<Emit.ItemAdded>().map { assertIs<Item.Bubble>(it.item).body }

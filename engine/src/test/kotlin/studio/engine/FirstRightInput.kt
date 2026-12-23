@@ -3,7 +3,6 @@ package studio.engine
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
-import studio.engine.vm.Vm
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -42,10 +41,10 @@ internal fun playFirstRight(
     pack: EpisodePack,
     start: World,
 ): Step {
-    var step = Vm.run(pack, start)
+    var step = CheckedVm.run(pack, start)
     repeat(INPUT_LIMIT) {
         val input = firstRightInput(pack, step.block) ?: return step
-        step = checkNotNull(Vm.apply(pack, step.world, input).getOrNull()) { "First-right input was rejected" }
+        step = checkNotNull(CheckedVm.apply(pack, step.world, input).getOrNull()) { "First-right input was rejected" }
     }
     error("First-right fixture exceeded the input limit")
 }
@@ -54,7 +53,7 @@ internal fun validStep(
     pack: EpisodePack,
     world: World,
     input: Input,
-): Step = checkNotNull(Vm.apply(pack, world, input).getOrNull()) { "Fixture input was rejected" }
+): Step = checkNotNull(CheckedVm.apply(pack, world, input).getOrNull()) { "Fixture input was rejected" }
 
 internal fun randomPlay(
     pack: EpisodePack,
@@ -62,7 +61,7 @@ internal fun randomPlay(
     seed: Long,
     observe: (Step) -> Unit = {},
 ): List<Input> {
-    var state = Vm.run(pack, start)
+    var state = CheckedVm.run(pack, start)
     var rng = Rng(seed).fork("engine-test-inputs")
     val inputs = mutableListOf<Input>()
     observe(state)
@@ -73,7 +72,7 @@ internal fun randomPlay(
         rng = next.second
         val accepted =
             next.first.firstNotNullOfOrNull { input ->
-                Vm.apply(pack, state.world, input).getOrNull()?.let { input to it }
+                CheckedVm.apply(pack, state.world, input).getOrNull()?.let { input to it }
             } ?: error("The fixture has no valid input")
         inputs.add(accepted.first)
         state = accepted.second

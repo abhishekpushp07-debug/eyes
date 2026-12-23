@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 internal class TareekhFirstRightTest {
     private val expected =
         Fixtures
-            .read(GOLDEN)
+            .read("titles/_fixtures/golden/$referenceId/$referenceId-first-right.tsv")
             .trimEnd()
             .lines()
             .drop(FIRST)
@@ -34,14 +34,14 @@ internal class TareekhFirstRightTest {
         expected.associate { row ->
             val number = row.first().toInt()
             val bytes = Fixtures.bytes("$ROOT/e$number.pack")
-            number to (sample(TITLE, number).first to checkNotNull(PackCodec.V1.decode(bytes).getOrNull()))
+            number to (sample(referenceId, number).first to checkNotNull(PackCodec.V1.decode(bytes).getOrNull()))
         }
 
     @Test
     fun sourcePathAndCarryMatchAllSixReferenceEpisodes() {
         assertEquals(EPISODES, expected.size)
         val trace = Trace()
-        val driver = EngineDriver.forTitle(TITLE, { _, episode -> raw.getValue(episode) }, trace::observe)
+        val driver = EngineDriver.forTitle(referenceId, { _, episode -> raw.getValue(episode) }, trace::observe)
         for (row in expected) {
             val episode = row.first().toInt()
             trace.reset()
@@ -63,7 +63,7 @@ internal class TareekhFirstRightTest {
     }
 
     @Test fun actualBoundPacksReachAllLocksAndPreserveTheAuthorFlags() {
-        val driver = EngineDriver.forTitle(TITLE)
+        val driver = EngineDriver.forTitle(referenceId)
         for (row in expected) {
             val step = end(driver, row.first().toInt())
             assertEquals(
@@ -77,10 +77,10 @@ internal class TareekhFirstRightTest {
     }
 
     @Test fun firstRightSeasonFitsTheExecutionBudget() {
-        val bound = expected.associate { it.first().toInt() to sample(TITLE, it.first().toInt()) }
+        val bound = expected.associate { it.first().toInt() to sample(referenceId, it.first().toInt()) }
         val elapsed =
             Bench.medianMs {
-                val driver = EngineDriver.forTitle(TITLE, { _, episode -> bound.getValue(episode) })
+                val driver = EngineDriver.forTitle(referenceId, { _, episode -> bound.getValue(episode) })
                 for (episode in FIRST..EPISODES) end(driver, episode)
             }
         System.out.appendLine("Six episodes: $elapsed ms")
@@ -126,8 +126,6 @@ internal class TareekhFirstRightTest {
         const val LINE = 2
         const val WORDS = 3
         const val LIMIT = 60.0
-        const val TITLE = "tareekh"
         const val ROOT = "script/compiler/build/fixtures/engine-level-zero"
-        const val GOLDEN = "titles/_fixtures/golden/tareekh/tareekh-first-right.tsv"
     }
 }

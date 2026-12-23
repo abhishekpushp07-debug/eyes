@@ -5,7 +5,6 @@ import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
-import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.ProblemCode
 import studio.testkit.Bench
@@ -46,7 +45,7 @@ internal class ReplayerTest {
             inputs
                 .take(
                     CORRUPTED_INDEX,
-                ).fold(Vm.run(pack, start)) { step, input -> validStep(pack, step.world, input) }
+                ).fold(CheckedVm.run(pack, start)) { step, input -> validStep(pack, step.world, input) }
         val invalid = Input.Choose(Int.MAX_VALUE, Int.MAX_VALUE)
         val journal =
             Journal(

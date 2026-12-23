@@ -2,7 +2,6 @@ package studio.engine
 
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
-import studio.engine.vm.Vm
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.CardId
@@ -65,7 +64,7 @@ internal class OpsDeliverTest {
 
     private fun run(ops: List<Op>): World {
         val pack = EpisodePack(sample.second.header, ops + Op.Lock("End", true))
-        val step = Vm.run(pack, start)
+        val step = CheckedVm.run(pack, start)
         assertEquals(Block.Ended, step.block)
         val items = step.emits.filterIsInstance<Emit.ItemAdded>()
         assertEquals(items.indices.map(Int::inc), items.map { it.item.seq })

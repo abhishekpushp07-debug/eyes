@@ -3,7 +3,6 @@ package studio.engine
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import studio.engine.vm.Input
-import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
 import studio.script.model.CanonicalJson
@@ -31,7 +30,7 @@ internal class DeterminismTest {
             val start = World.start(title, pack, seed = seed)
             val live = mutableListOf<String>()
             val journal = randomPlay(pack, start, seed) { live.add(WorldHash.of(it.world)) }
-            var replay = Vm.run(pack, start)
+            var replay = CheckedVm.run(pack, start)
             assertEquals(live.first(), WorldHash.of(replay.world), "seed $seed, initial world")
             journal.forEachIndexed { position, input ->
                 replay = validStep(pack, replay.world, input)
@@ -85,7 +84,7 @@ internal fun main() {
         for (line in lines) {
             val seed = line.substringBefore('\t').toLong()
             val journal = Json.decodeFromString(inputs, line.substringAfter('\t'))
-            var step = Vm.run(pack, World.start(title, pack, seed = seed))
+            var step = CheckedVm.run(pack, World.start(title, pack, seed = seed))
             for (input in journal) step = validStep(pack, step.world, input)
             System.out.appendLine(WorldHash.of(step.world))
         }

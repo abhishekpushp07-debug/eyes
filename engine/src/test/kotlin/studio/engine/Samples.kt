@@ -22,3 +22,7 @@ internal fun sample(
             catalog to pack
         }
     }
+
+internal val referenceId: String by lazy {
+    Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
+}

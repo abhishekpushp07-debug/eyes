@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
-import studio.engine.vm.Vm
 import studio.engine.world.Carry
 import studio.engine.world.Inventory
 import studio.engine.world.Item
@@ -23,13 +22,13 @@ import kotlin.test.assertNotNull
 
 internal class OpsFlowTest {
     @Test fun threeAdjacentBranchBlocks() {
-        val (title, full) = sample("tareekh")
+        val (title, full) = sample(referenceId)
         // Retain absolute jump targets when isolating the lowered passage (source lines 229 through 255).
         val program = full.ops.take(AFTER).toMutableList()
         program[START] = Op.Jump(BEGIN)
         program.add(Op.Lock("End", true))
         val pack = EpisodePack(full.header, program, full.interactions, full.pages, full.pins, full.places)
-        val golden = Fixtures.read("engine/src/test/resources/branches.tsv").trim().lines()
+        val golden = Fixtures.read("titles/_fixtures/branches.tsv").trim().lines()
         assertEquals(CASES, golden.size)
         golden.forEach { line ->
             val (bits, expected) = line.split('\t')
@@ -50,7 +49,7 @@ internal class OpsFlowTest {
     @Test fun aJumpToAnEarlierInstructionIsRejected() {
         val (title, full) = sample()
         val program = EpisodePack(full.header, listOf(Op.Hold(FIRST), Op.Jump(START)))
-        val step = Vm.run(program, World.start(title, program))
+        val step = CheckedVm.run(program, World.start(title, program))
         assertIs<Block.Faulted>(step.block)
         assertEquals(ProblemCode.ENGINE_BACKWARD_JUMP, step.world.fault?.code)
     }
@@ -60,7 +59,7 @@ internal class OpsFlowTest {
         start: World,
         bits: String,
     ): String {
-        var step = Vm.run(pack, start)
+        var step = CheckedVm.run(pack, start)
         val seen = mutableListOf<String>()
         repeat(LIMIT) {
             for (event in step.emits.filterIsInstance<Emit.ItemAdded>()) {
@@ -78,7 +77,7 @@ internal class OpsFlowTest {
                     is Block.NeedsChoice -> Input.Choose(block.interaction, pick(block.interaction, bits))
                     else -> error("Invalid VM block " + step.block)
                 }
-            step = assertNotNull(Vm.apply(pack, step.world, next).getOrNull())
+            step = assertNotNull(CheckedVm.apply(pack, step.world, next).getOrNull())
         }
         error("No terminal block")
     }

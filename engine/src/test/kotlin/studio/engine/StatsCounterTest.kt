@@ -2,7 +2,6 @@ package studio.engine
 
 import studio.engine.vm.Block
 import studio.engine.vm.Input
-import studio.engine.vm.Vm
 import studio.engine.world.Stats
 import studio.engine.world.Status
 import studio.engine.world.World
@@ -16,7 +15,7 @@ internal class StatsCounterTest {
     @Test
     fun recordsTwoToolMistakesAndOnePartialProofOnMini() {
         val (title, pack) = sample()
-        var step = Vm.run(pack, World.start(title, pack))
+        var step = CheckedVm.run(pack, World.start(title, pack))
         val planned = mutableMapOf<Int, ChoiceResult>()
         val tools =
             pack.interactions.indices
