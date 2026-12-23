@@ -246,3 +246,4 @@ P10.19,blocked,:/^P10.19:,2026-12-23,"upstream timing=665161 ms, minimum=840000 
 P10.20,blocked,:/^P10.20:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0, proposal=1",P09.25 remains open. The integrity decision needs the accepted scope of saved progress. Proposal only.
 P10.21,done,:/^P10.21:,2026-12-23,"AssetPackSourceRoboTest=3/3, titles=2, first episode=1, preferred upgrades=1, API check=0, seeded focus routes=500/500","Index installed and bundled sources. Validate pack identity, digests and asset boundaries on open."
 P10.22,done,:/^P10.22:,2026-12-23,"PackCacheTest=2/2, requests=2, cold decodes=1, prefetch after 90 percent=1, retained after trim=1",Share in-flight work under the supplied scope and retain the active episode when memory is trimmed.
+P10.23,blocked,:/^P10.23:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Pack enumeration can run independently.
