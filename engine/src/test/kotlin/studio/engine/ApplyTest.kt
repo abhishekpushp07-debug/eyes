@@ -141,7 +141,11 @@ internal class ApplyTest {
                 answered.world.pending.optional
                     .isEmpty(),
             )
-            reject(program, answered.world, action)
+            if (action is Input.Act) {
+                assertSame(answered.world, validStep(program, answered.world, action).world)
+            } else {
+                reject(program, answered.world, action)
+            }
         }
     }
 

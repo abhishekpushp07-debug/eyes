@@ -601,6 +601,7 @@ public final class studio/engine/vm/Journal {
 	public fun <init> (Lkotlinx/collections/immutable/PersistentList;)V
 	public synthetic fun <init> (Lkotlinx/collections/immutable/PersistentList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun append (Lstudio/engine/vm/Input;)Lstudio/engine/vm/Journal;
+	public final fun append (Lstudio/engine/vm/Input;Lstudio/engine/world/World;Lstudio/engine/vm/Step;)Lstudio/engine/vm/Journal;
 	public final fun component1 ()Lkotlinx/collections/immutable/PersistentList;
 	public final fun copy (Lkotlinx/collections/immutable/PersistentList;)Lstudio/engine/vm/Journal;
 	public static synthetic fun copy$default (Lstudio/engine/vm/Journal;Lkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/vm/Journal;
@@ -643,6 +644,10 @@ public final class studio/engine/vm/ReplayResult$Rejected : studio/engine/vm/Rep
 public final class studio/engine/vm/Replayer {
 	public static final field INSTANCE Lstudio/engine/vm/Replayer;
 	public final fun replay (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;Lstudio/engine/vm/Journal;)Lstudio/engine/vm/ReplayResult;
+}
+
+public final class studio/engine/vm/ResolveActKt {
+	public static final fun actTargets (Lstudio/engine/world/World;Lstudio/script/model/ir/EpisodePack;)Lkotlinx/collections/immutable/PersistentSet;
 }
 
 public final class studio/engine/vm/Step {

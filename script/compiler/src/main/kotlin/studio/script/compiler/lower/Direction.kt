@@ -2,9 +2,11 @@ package studio.script.compiler.lower
 
 import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.Overrides
 import studio.script.model.ir.Body
+import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
@@ -13,6 +15,7 @@ import studio.script.model.ir.Resolution
 internal fun PackTimeline.direct(
     data: Overrides,
     refs: List<SourceRef>,
+    player: ContactId,
 ): PackTimeline {
     val extra = mutableMapOf<String, JsonObject>()
     data.documents.forEach { extra[it.kind + "." + it.id] = it.block.data }
@@ -30,7 +33,13 @@ internal fun PackTimeline.direct(
                 val interaction = interactions[op.interaction]
                 if (interaction.canExpire()) {
                     val end = closeIndex(pc, choice?.until, refs)
-                    updated[op.interaction] = interaction.closing(end)
+                    val until =
+                        if (choice?.until == null && interaction.present == Presentation.ACTION) {
+                            actionWindow(pc, end, player)
+                        } else {
+                            end
+                        }
+                    updated[op.interaction] = interaction.closing(until)
                 }
             }
             val assets = data.art[ref]?.assets.orEmpty()
@@ -57,6 +66,26 @@ private fun PackTimeline.closeIndex(
     (pc.inc()..ops.lastIndex).firstOrNull {
         if (until == null) ops[it] is Op.Enter else refs[it] == until
     } ?: ops.lastIndex
+
+/** A manual find in a short scene needs one opportunity to open the chat before it disappears. */
+private fun PackTimeline.actionWindow(
+    pc: Int,
+    end: Int,
+    player: ContactId,
+): Int {
+    val next = ops.getOrNull(pc.inc()) as? Op.Grant ?: return end
+    if (next.mode != GrantMode.MANUAL) return end
+    val stop =
+        (pc.inc()..ops.lastIndex).firstOrNull { index ->
+            when (val op = ops[index]) {
+                is Op.Say -> op.from == player
+                is Op.Ask -> interactions[op.interaction].resolve != Resolution.OPTIONAL
+                is Op.Page -> true
+                else -> false
+            }
+        } ?: return end
+    return maxOf(end, stop.inc())
+}
 
 private fun InteractionDef.canExpire(): Boolean =
     resolve == Resolution.OPTIONAL || (present == Presentation.PROOF && resolve != Resolution.COMMIT)

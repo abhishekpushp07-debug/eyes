@@ -114,7 +114,7 @@ private class LoweringRun(
                 branches.resolve(ops),
                 interactions.toList(),
                 pages.toList(),
-            ).direct(overrides, refs)
+            ).direct(overrides, refs, player)
         val pack = makePack(source.manifest, season.season.id, ast, timeline, season.pins, narration.places.toMap())
         return Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList())), problems)
     }

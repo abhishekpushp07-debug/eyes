@@ -7,20 +7,46 @@ import studio.engine.world.PinOffer
 import studio.engine.world.grant
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 
-internal fun Execution.grantPin(op: Op.Grant) {
+internal fun Execution.grantPin(
+    op: Op.Grant,
+    pc: Int = world.cursor.pc,
+) {
     val pin = op.pin
     if (pin in world.inventory || pin in world.pending.offers) return
     if (pack.pins.none { it.id == pin }) return fault(ProblemCode.ENGINE_OP_INVALID, "Unknown grant pin")
-    val fields = pack.direction["pin." + world.cursor.pc]
+    val fields = pack.direction["pin.$pc"]
     val source = (fields?.get("source") as? JsonPrimitive)?.content
     if (op.mode == GrantMode.AUTO) return receive(pin, source, op.mode)
-    val until = (fields?.get("until") as? JsonPrimitive)?.intOrNull
+    val action = precedingAction(pc)
+    if (action != null && !won(action)) return
+    val until = (fields?.get("until") as? JsonPrimitive)?.intOrNull ?: action?.let { pack.interactions[it].closesAt }
     val offers = world.pending.offers.putting(pin, PinOffer(source, until))
     world = world.copy(pending = world.pending.copy(offers = offers))
     emits.add(Emit.PinOffered(pin))
+}
+
+/** A manual grant immediately after an optional action is conditional on actually taking it. */
+private fun Execution.precedingAction(pc: Int): Int? {
+    val ask = pack.ops.getOrNull(pc.dec()) as? Op.Ask ?: return null
+    val def = pack.interactions.getOrNull(ask.interaction) ?: return null
+    return ask.interaction.takeIf { def.present == Presentation.ACTION && def.resolve == Resolution.OPTIONAL }
+}
+
+private fun Execution.won(index: Int): Boolean {
+    val settled = world.pending.attempt(index).settled ?: return false
+    return pack.interactions[index].options[settled].result == ChoiceResult.RIGHT
+}
+
+internal fun Execution.offerActionPin(index: Int) {
+    val pc = pack.ops.indexOfFirst { it is Op.Ask && it.interaction == index }.inc()
+    val grant = pack.ops.getOrNull(pc) as? Op.Grant ?: return
+    if (grant.mode == GrantMode.MANUAL && precedingAction(pc) == index) grantPin(grant, pc)
 }
 
 internal fun Execution.acceptPin(pin: PinId): String? {
