@@ -261,3 +261,4 @@ P18.09,blocked,:/^P18.09:,2026-12-23,jvm_tests=4; failures=0; skipped=0,"Directi
 P18.10,blocked,:/^P18.10:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Message selection routes save, eligible submission and info with translated labels. Engine pin and journal pending."
 P18.11,blocked,:/^P18.11:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Scrollable info sheet and one media-read callback per opening. Binding and act routing pending.
 P18.12,blocked,:/^P18.12:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Delayed message registry, original clock and typed/sent metadata with stable delivery key."
+P18.13,blocked,:/^P18.13:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Inert call pills use supplied notification wording. End replaces ringing in place with optional narration.
