@@ -102,3 +102,4 @@ P04.25,done,:/^P04.25:,2026-12-23,"gate=0, parity 6/6 + 2/2, 1554 lines, 0 unpar
 P14.01,blocked,:/^P14.01:,2026-12-23,jvm_tests=2; failures=0; skipped=0; sequences=20; seeded_actions=10000,Persistent stack and exhaustive action reduction. Plugin route parameter stays generic.
 P14.02,blocked,:/^P14.02:,2026-12-23,jvm_tests=3; failures=0; skipped=0; cancel_and_stale=2; pulse=1,"Back order, required-overlay pulse, cancellation, stale gesture and single commit."
 P14.03,blocked,:/^P14.03:,2026-12-23,jvm_tests=1; failures=0; skipped=0; stable_host=1,Stable host verified with a composed fixture. Concrete selectors and services pending.
+P14.04,blocked,:/^P14.04:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Registry fallback, pinned request and once-only submission. Session intent mapping pending."
