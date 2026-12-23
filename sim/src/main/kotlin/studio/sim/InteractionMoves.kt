@@ -78,5 +78,6 @@ internal fun <I : Any> Moves<I>.page(
     fill: (List<String>) -> I,
 ) {
     val answers = page.lines.flatMap { line -> line.filterIsInstance<PagePart.Blank>().map { it.answer } }
+    if (page.bank.isEmpty() || !page.bank.containsAll(answers)) return
     fill(answers, page.bank, unknown, fill)
 }
