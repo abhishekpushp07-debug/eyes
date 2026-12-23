@@ -1,11 +1,7 @@
 package studio.engine.vm
 
 import studio.engine.world.InputResult
-import studio.engine.world.Item
-import studio.engine.world.PlayerPin
-import studio.engine.world.drop
 import studio.engine.world.recordInput
-import studio.engine.world.save
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
 
@@ -39,22 +35,6 @@ internal fun Execution.open(index: Int): InteractionDef? {
 
 private fun Execution.hint(index: Int): String? =
     if (open(index) == null) "Interaction is not open for a hint" else null
-
-private fun Execution.save(input: Input.SavePin): String? {
-    val items = world.threads[input.thread]?.items ?: return "Unknown thread"
-    if (items.none { it.seq == input.seq && it is Item.Bubble }) return "Message does not exist"
-    val inventory = world.inventory
-    if (PlayerPin(input.thread, input.seq) in inventory.playerPins) return "Message is already saved"
-    world = world.copy(inventory = inventory.save(input.thread, input.seq))
-    return null
-}
-
-private fun Execution.drop(input: Input.DropPin): String? {
-    val inventory = world.inventory
-    if (PlayerPin(input.thread, input.seq) !in inventory.playerPins) return "Message is not saved"
-    world = world.copy(inventory = inventory.drop(input.thread, input.seq))
-    return null
-}
 
 internal fun Execution.recordInput(
     input: Input,

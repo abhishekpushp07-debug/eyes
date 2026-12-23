@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonTransformingSerializer
 import kotlinx.serialization.json.intOrNull
+import studio.engine.world.PlayerPin
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.Target
@@ -43,7 +44,9 @@ public sealed interface Input {
     public data class Present(
         val interaction: Int,
         val pin: PinId,
-    ) : Input
+    ) : Input {
+        public constructor(interaction: Int, pin: PlayerPin) : this(interaction, pin.evidenceId)
+    }
 
     /** A message can be selected by thread and sequence, without sending a copy of the text. */
     @Serializable
@@ -53,7 +56,10 @@ public sealed interface Input {
         @Serializable(with = JournalTarget::class)
         val target: Target,
         val seq: Int? = null,
+        val saved: Boolean = false,
     ) : Input {
+        public constructor(interaction: Int, pin: PlayerPin) :
+            this(interaction, Target.Message(pin.thread, ""), pin.seq, saved = true)
         public constructor(interaction: Int, target: Int) : this(interaction, Target.Pick(target))
         public constructor(
             interaction: Int,
@@ -141,8 +147,11 @@ private object JournalPin : KSerializer<PinId> {
         value: PinId,
     ) = encoder.encodeString(value.value)
 
-    override fun deserialize(decoder: Decoder) =
-        PinId.of(decoder.decodeString()).getOrNull() ?: throw SerializationException("Invalid pin id")
+    override fun deserialize(decoder: Decoder): PinId {
+        val raw = decoder.decodeString()
+        return PinId.of(raw).getOrNull() ?: playerEvidence(raw)?.evidenceId
+            ?: throw SerializationException("Invalid pin id")
+    }
 }
 
 private object JournalThread : KSerializer<ThreadId> {

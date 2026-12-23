@@ -32,7 +32,8 @@ public fun Inventory.save(
     seq: Int,
 ): Inventory {
     val pin = PlayerPin(thread, seq)
-    return if (pin in playerPins) this else Inventory(pins, playerPins.adding(pin))
+    if (pin in playerPins || playerPins.size >= PLAYER_PIN_LIMIT) return this
+    return Inventory(pins, playerPins.adding(pin))
 }
 
 public fun Inventory.drop(
@@ -42,3 +43,5 @@ public fun Inventory.drop(
     val pin = PlayerPin(thread, seq)
     return if (pin !in playerPins) this else Inventory(pins, playerPins.removing(pin))
 }
+
+internal const val PLAYER_PIN_LIMIT = 60

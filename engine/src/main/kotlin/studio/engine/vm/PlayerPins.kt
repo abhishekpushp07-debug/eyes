@@ -1,0 +1,88 @@
+package studio.engine.vm
+
+import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.world.Item
+import studio.engine.world.PLAYER_PIN_LIMIT
+import studio.engine.world.PlayerPin
+import studio.engine.world.drop
+import studio.engine.world.save
+import studio.kernel.Fold
+import studio.kernel.PinId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.ThreadId
+import studio.script.model.ir.Op
+import studio.script.model.ir.Target
+
+/** The delimiter is outside the story id alphabet, so a bookmark cannot impersonate a story pin. */
+internal val PlayerPin.evidenceId: PinId get() = PinId("saved:${thread.value}:$seq")
+
+internal fun playerEvidence(raw: String): PlayerPin? {
+    if (!raw.startsWith("saved:")) return null
+    val thread = ThreadId.of(raw.substringAfter(':').substringBefore(':')).getOrNull() ?: return null
+    val seq = raw.substringAfterLast(':').toIntOrNull() ?: return null
+    return PlayerPin(thread, seq).takeIf { it.evidenceId.value == raw }
+}
+
+internal fun Execution.save(input: Input.SavePin): String? {
+    val items = world.threads[input.thread]?.items ?: return "Unknown thread"
+    if (items.none { it.seq == input.seq }) return "Item does not exist"
+    val inventory = world.inventory
+    if (inventory.playerPins.size >= PLAYER_PIN_LIMIT) return "Player pin limit reached"
+    if (PlayerPin(input.thread, input.seq) in inventory.playerPins) return "Item is already saved"
+    world = world.copy(inventory = inventory.save(input.thread, input.seq))
+    return null
+}
+
+internal fun Execution.drop(input: Input.DropPin): String? {
+    val inventory = world.inventory
+    if (PlayerPin(input.thread, input.seq) !in inventory.playerPins) return "Item is not saved"
+    world = world.copy(inventory = inventory.drop(input.thread, input.seq))
+    return null
+}
+
+internal fun Execution.holdsMessage(input: Input.Submit): Boolean {
+    val message = input.target as? Target.Message ?: return false
+    val seq = input.seq ?: return false
+    return PlayerPin(message.thread, seq) in world.inventory.playerPins
+}
+
+internal fun Execution.evidence(pin: PinId): PinId? {
+    if (pin in world.inventory) return pin
+    val saved = playerEvidence(pin.value) ?: return null
+    if (saved !in world.inventory.playerPins) return null
+    val item = world.threads[saved.thread]?.items?.firstOrNull { it.seq == saved.seq } as? Item.Bubble ?: return pin
+    val held =
+        world.inventory.pins.entries
+            .firstOrNull { item.matchesSource(saved.thread, it.value.source) }
+    if (held != null) return held.key
+    // A player who found the source independently need not have accepted the story's manual offer.
+    for ((pc, op) in pack.ops.withIndex()) {
+        if (op !is Op.Grant) continue
+        val source = (pack.direction["pin.$pc"]?.get("source") as? JsonPrimitive)?.content
+        if (item.matchesSource(saved.thread, source)) return op.pin
+    }
+    return pin
+}
+
+private val messageSource = Regex("""message\(\s*([^,]+),\s*([^,]+),\s*"(.+)"\s*\)""")
+
+private fun Item.Bubble.matchesSource(
+    thread: ThreadId,
+    source: String?,
+): Boolean {
+    val binding = messageSource.matchEntire(source ?: return false) ?: return false
+    val (name, whenSent, prefix) = binding.destructured
+    if (thread.value != name.trim()) return false
+    val sent = at ?: return false
+    val clock = StoryClock.parse(whenSent.trim()).getOrNull()
+    val matchesTime =
+        if (clock ==
+            null
+        ) {
+            sent.date == StoryDate.parse(whenSent.trim()).getOrNull()
+        } else {
+            sent.clock == clock
+        }
+    return matchesTime && Fold.normalize(searchableText()).startsWith(Fold.normalize(prefix))
+}

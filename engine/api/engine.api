@@ -467,6 +467,7 @@ public final class studio/engine/vm/Input$PinIt$Companion {
 public final class studio/engine/vm/Input$Present : studio/engine/vm/Input {
 	public static final field Companion Lstudio/engine/vm/Input$Present$Companion;
 	public synthetic fun <init> (ILjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILstudio/engine/world/PlayerPin;)V
 	public final fun component1 ()I
 	public final fun component2-3KfDQzU ()Ljava/lang/String;
 	public final fun copy-B8eH12I (ILjava/lang/String;)Lstudio/engine/vm/Input$Present;
@@ -534,15 +535,18 @@ public final class studio/engine/vm/Input$Submit : studio/engine/vm/Input {
 	public static final field Companion Lstudio/engine/vm/Input$Submit$Companion;
 	public fun <init> (II)V
 	public synthetic fun <init> (ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;)V
-	public synthetic fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILstudio/engine/world/PlayerPin;)V
+	public fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;Z)V
+	public synthetic fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Lstudio/script/model/ir/Target;
 	public final fun component3 ()Ljava/lang/Integer;
-	public final fun copy (ILstudio/script/model/ir/Target;Ljava/lang/Integer;)Lstudio/engine/vm/Input$Submit;
-	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Submit;ILstudio/script/model/ir/Target;Ljava/lang/Integer;ILjava/lang/Object;)Lstudio/engine/vm/Input$Submit;
+	public final fun component4 ()Z
+	public final fun copy (ILstudio/script/model/ir/Target;Ljava/lang/Integer;Z)Lstudio/engine/vm/Input$Submit;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Submit;ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZILjava/lang/Object;)Lstudio/engine/vm/Input$Submit;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getInteraction ()I
+	public final fun getSaved ()Z
 	public final fun getSeq ()Ljava/lang/Integer;
 	public final fun getTarget ()Lstudio/script/model/ir/Target;
 	public fun hashCode ()I

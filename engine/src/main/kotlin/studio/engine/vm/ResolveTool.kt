@@ -17,6 +17,7 @@ internal fun Execution.submit(input: Input.Submit): String? {
     val def = open(index) ?: return "Interaction is not open"
     if (def.present != Presentation.TOOL && def.present != Presentation.ACTION) return "No target is requested"
     val target = input.target
+    if (input.saved && !holdsMessage(input)) return "Message is not saved"
     if (target is Target.Pick) {
         val option = def.numberedOption(target.index) ?: return "Target index is out of range"
         return pick(Input.Choose(index, option))

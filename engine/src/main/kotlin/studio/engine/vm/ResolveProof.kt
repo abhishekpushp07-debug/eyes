@@ -2,13 +2,10 @@ package studio.engine.vm
 
 import studio.engine.world.outcome
 import studio.engine.world.use
-import studio.kernel.PinId
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
-
-internal fun Execution.evidence(pin: PinId): PinId? = pin.takeIf { it in world.inventory }
 
 /** The list fallback obeys exactly the same possession and reuse checks as Present. */
 internal fun Execution.pickProof(
