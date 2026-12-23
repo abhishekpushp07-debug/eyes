@@ -1,1 +1,38 @@
 proofKeywords = ["JIRAH", "TALAASH"]
+
+[[rules]]
+type = "require-message"
+speaker = "Judge Sahab"
+time = "06:00"
+except = [3]
+
+[[rules]]
+type = "require-text"
+literal = 'Reminder · "Tablet"'
+except = [2]
+
+[[rules]]
+type = "min-per-episode"
+metric = "proof"
+minimum = 2
+
+[[rules]]
+type = "min-per-episode"
+metric = "ledger"
+minimum = 1
+except = [2]
+
+[[rules]]
+type = "min-average"
+metric = "tool"
+minimum = 3
+
+[[rules]]
+type = "count-cards"
+after = 3
+count = 3
+
+[[rules]]
+type = "count-cards"
+after = 6
+count = 7
