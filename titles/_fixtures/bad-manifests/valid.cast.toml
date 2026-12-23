@@ -1,0 +1,5 @@
+[[contacts]]
+id = "player"
+name = "Player"
+kind = "ME"
+aliases = ["ME"]
