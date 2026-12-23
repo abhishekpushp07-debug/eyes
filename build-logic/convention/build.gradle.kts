@@ -5,6 +5,8 @@ plugins {
 dependencies {
     implementation(libs.kotlin.gradle.plugin)
     implementation(libs.serialization.plugin)
+    implementation(libs.agp)
+    implementation(libs.compose.compiler)
 }
 
 gradlePlugin {
@@ -12,6 +14,14 @@ gradlePlugin {
         register("jvm") {
             id = "studio.kotlin.jvm"
             implementationClass = "StudioKotlinJvmPlugin"
+        }
+        register("android-library") {
+            id = "studio.android.library"
+            implementationClass = "StudioAndroidLibraryPlugin"
+        }
+        register("android-compose") {
+            id = "studio.android.compose"
+            implementationClass = "StudioAndroidComposePlugin"
         }
     }
 }
