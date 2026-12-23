@@ -7,6 +7,7 @@ class StudioSettingsPlugin : Plugin<Settings> {
             pluginManager.apply(StudioModuleGraphPlugin::class.java)
             pluginManager.apply(StudioPurityPlugin::class.java)
             pluginManager.apply(StudioGenericityPlugin::class.java)
+            pluginManager.apply(StudioCoveragePlugin::class.java)
         }
     }
 }

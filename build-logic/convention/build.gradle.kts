@@ -7,6 +7,7 @@ dependencies {
     implementation(libs.serialization.plugin)
     implementation(libs.agp)
     implementation(libs.compose.compiler)
+    implementation(libs.kover.gradle.plugin)
     compileOnly(variantOf(libs.detekt.cli) { classifier("all") }) { isTransitive = false }
 }
 
