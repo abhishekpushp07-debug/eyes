@@ -2,8 +2,24 @@ plugins {
     id("studio.android.app")
 }
 
+val publicId = providers.gradleProperty("studio.applicationId")
+
 android {
     namespace = "studio.app"
+    defaultConfig {
+        applicationId = publicId.get()
+        versionCode = providers.gradleProperty("studio.versionCode").get().toInt()
+        versionName = providers.gradleProperty("studio.versionName").get()
+        manifestPlaceholders["studioAppName"] = providers.gradleProperty("studio.appName").get()
+    }
+}
+
+val checkIdentity by tasks.registering(CheckIdentityTask::class) {
+    applicationId.set(publicId)
+}
+
+tasks.named("checkReleaseSigning") {
+    dependsOn(checkIdentity)
 }
 
 dependencies {
