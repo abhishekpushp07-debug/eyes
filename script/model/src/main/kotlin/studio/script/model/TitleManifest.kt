@@ -1,0 +1,131 @@
+@file:UseSerializers(
+    TitleIdSerializer::class,
+    SeasonIdSerializer::class,
+    EpisodeIdSerializer::class,
+    AssetIdSerializer::class,
+)
+
+package studio.script.model
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import studio.kernel.AssetId
+import studio.kernel.EpisodeId
+import studio.kernel.Outcome
+import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
+import studio.kernel.SourceRef
+import studio.kernel.TitleId
+import studio.kernel.ValidationScope
+import studio.kernel.validate
+
+@Serializable
+@ConsistentCopyVisibility
+// Keep the serialized fields flat so writers can edit this table directly.
+@Suppress("LongParameterList")
+public data class TitleManifest private constructor(
+    val id: TitleId,
+    val name: String,
+    val version: Int,
+    val engineApi: Int,
+    val locale: String = "en",
+    @Serializable(with = FrozenListSerializer::class)
+    val seasons: List<SeasonDef>,
+    val attention: AttentionMode = AttentionMode.FOLLOW,
+    val blurb: String = "",
+    val cover: AssetId? = null,
+    val banner: AssetId? = null,
+    val contentNote: String? = null,
+) {
+    public constructor(
+        id: TitleId,
+        name: String,
+        version: Int,
+        engineApi: Int,
+        locale: String = "en",
+        seasons: Collection<SeasonDef>,
+        attention: AttentionMode = AttentionMode.FOLLOW,
+        blurb: String = "",
+        cover: AssetId? = null,
+        banner: AssetId? = null,
+        contentNote: String? = null,
+    ) : this(
+        id,
+        name,
+        version,
+        engineApi,
+        locale,
+        seasons.frozenList(),
+        attention,
+        blurb,
+        cover,
+        banner,
+        contentNote,
+    )
+
+    public fun validate(): Outcome<TitleManifest> =
+        validate {
+            uniqueIds("seasons", seasons.map { it.id })
+            val episodeIds = mutableSetOf<EpisodeId>()
+            seasons.forEachIndexed { seasonIndex, season ->
+                season.episodes.forEachIndexed { index, episode ->
+                    val path = "seasons[$seasonIndex].episodes[$index].id"
+                    check(episodeIds.add(episode.id), ProblemCode.SEMANTIC_DUPLICATE_ID, fieldRef(path)) {
+                        "Duplicate episode id ${episode.id}"
+                    }
+                }
+            }
+            this@TitleManifest
+        }
+}
+
+@Serializable
+@ConsistentCopyVisibility
+public data class SeasonDef private constructor(
+    val id: SeasonId,
+    val name: String,
+    @Serializable(with = FrozenListSerializer::class)
+    val episodes: List<EpisodeRef>,
+) {
+    public constructor(
+        id: SeasonId,
+        name: String,
+        episodes: Collection<EpisodeRef>,
+    ) : this(
+        id,
+        name,
+        episodes.frozenList(),
+    )
+}
+
+@Serializable
+public data class EpisodeRef(
+    val id: EpisodeId,
+    val number: Int,
+    val file: String,
+    val name: String = "",
+    val logline: String? = null,
+)
+
+@Serializable
+public enum class AttentionMode {
+    FOLLOW,
+    FREE,
+}
+
+// The compiler maps the serialized field path to the writer's file and line.
+internal fun fieldRef(path: String): SourceRef = SourceRef(path, FIRST_LINE)
+
+internal fun <T> ValidationScope.uniqueIds(
+    path: String,
+    ids: List<T>,
+) {
+    val seen = mutableSetOf<T>()
+    ids.forEachIndexed { index, id ->
+        check(seen.add(id), ProblemCode.SEMANTIC_DUPLICATE_ID, fieldRef("$path[$index].id")) {
+            "Duplicate id $id in $path"
+        }
+    }
+}
+
+private const val FIRST_LINE = 1

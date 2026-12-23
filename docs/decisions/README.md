@@ -11,3 +11,4 @@ Before breaking a law, record the proposal here and stop for the owner's approva
 - [ADR-0005](ADR-0005-path.md) accounts for two ARM copies of AndroidX Graphics Path.
 - [ADR-0006](ADR-0006-test-dispatchers.md) shares the kernel's dispatchers with the JVM test kit.
 - [ADR-0007](ADR-0007-golden-json.md) compares JSON in test fixtures.
+- [ADR-0008](ADR-0008-title-model.md) keeps serialization out of the kernel.
