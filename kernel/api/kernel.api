@@ -436,6 +436,8 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_APP_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_ART_UNBOUND Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BATTERY_RANGE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_BRANCH_FUTURE_FLAG Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_BRANCH_SPLIT_CHOICE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BRANCH_UNSATISFIABLE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CAST_ME Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CLOCK_BACK Lstudio/kernel/ProblemCode;
