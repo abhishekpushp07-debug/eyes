@@ -1,0 +1,98 @@
+package studio.build
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+class SizeBudgetTest {
+    @get:Rule
+    val directory = TemporaryFolder()
+
+    private val pack = "base/assets/episode.pack"
+    private val atLimit = MeasuredDownload(8_500_000L, 15_000_000L)
+
+    private fun inspect(
+        bundle: File,
+        measured: MeasuredDownload,
+        packs: Set<String>,
+    ): SizeBudget = SizeBudget.inspect(bundle, measured, packs) { it.endsWith(".pack") }
+
+    private fun release(packSize: Int): File {
+        val bundle = directory.newFile()
+        val entries =
+            buildList {
+                add(pack to packSize)
+                add("base/dex/classes.dex" to 800)
+                add("base/lib/arm64-v8a/libfixture.so" to 400)
+                add("base/lib/armeabi-v7a/libfixture.so" to 400)
+                add("base/resources.pb" to 200)
+                repeat(9) { add("base/assets/studio-$it" to 100) }
+            }
+        ZipOutputStream(bundle.outputStream()).use { zip ->
+            for ((name, size) in entries) {
+                val bytes = ByteArray(size)
+                val entry = ZipEntry(name)
+                entry.method = ZipEntry.STORED
+                entry.size = size.toLong()
+                entry.crc = CRC32().apply { update(bytes) }.value
+                zip.putNextEntry(entry)
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+        }
+        return bundle
+    }
+
+    @Test
+    fun enforcesEveryBoundaryAndOnlyCountsArm64Libraries() {
+        val budget = inspect(release(60_000), atLimit, setOf(pack))
+        assertTrue(budget.failures().isEmpty())
+        assertEquals(10, budget.largest.size)
+        assertEquals(pack, budget.largest.first().path)
+        assertEquals(400L, budget.parts[ReleasePart.NATIVE])
+        assertEquals(900L, budget.parts[ReleasePart.STUDIO_ASSETS])
+        val over = inspect(release(60_001), atLimit.copy(afterBytes = 15_000_001), setOf(pack))
+        assertEquals(3, over.failures().size)
+        assertTrue(over.report().contains("60001 $pack"))
+    }
+
+    @Test
+    fun missingPackCannotBeCountedAsZero() {
+        assertThrows(IllegalArgumentException::class.java) {
+            inspect(release(100), atLimit, setOf("base/assets/missing.pack"))
+        }
+    }
+
+    @Test
+    fun recognizerCannotChangeTheManifestAfterPackClassification() {
+        val manifest = mutableSetOf("base/assets/missing.pack")
+        val bundle = release(60_001)
+        assertThrows(IllegalArgumentException::class.java) {
+            SizeBudget.inspect(bundle, atLimit, manifest) { path ->
+                if (path == pack) {
+                    manifest.clear()
+                    manifest.add(path)
+                }
+                path.endsWith(".pack")
+            }
+        }
+    }
+
+    @Test
+    fun omissionsNonAssetsAndUnrelatedAssetsCannotMasqueradeAsPacks() {
+        val bundle = release(100)
+        val unrelated = "base/assets/studio-0"
+        assertThrows(IllegalArgumentException::class.java) { inspect(bundle, atLimit, setOf(unrelated)) }
+        assertThrows(IllegalArgumentException::class.java) { inspect(bundle, atLimit, setOf("base/dex/classes.dex")) }
+        assertThrows(IllegalArgumentException::class.java) {
+            SizeBudget.inspect(bundle, atLimit, setOf(pack)) { it.endsWith(".pack") || it == unrelated }
+        }
+    }
+}
