@@ -1,10 +1,8 @@
 package studio.engine.vm
 
-import studio.engine.world.ProofAnchor
 import studio.engine.world.outcome
 import studio.engine.world.use
 import studio.kernel.PinId
-import studio.script.model.LexKeys
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
@@ -72,9 +70,4 @@ private fun Execution.unlisted(
         exhaust(index, anchor)
         if (blocking) advance()
     }
-}
-
-private fun Execution.brushOff(anchor: ProofAnchor) {
-    val contact = world.cast.contacts.firstOrNull { it.id == anchor.contact }
-    proofReply(anchor, contact?.brushOffs?.firstOrNull(), LexKeys.PROOF_BRUSHOFF_DEFAULT)
 }

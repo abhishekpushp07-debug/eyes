@@ -42,6 +42,7 @@ private class WorldEncoding {
             world.seq.toString(),
         )
         value(world.rng.state.toString())
+        list(world.brushOffsets.entries.sortedBy { it.key.value }) { fields(it.key.value, it.value.toString()) }
         state(world)
         contents(world)
         configuration(world)

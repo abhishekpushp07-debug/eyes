@@ -153,6 +153,7 @@ public data class World internal constructor(
     val cards: PersistentSet<CardKey>,
     val counters: Stats,
     val rng: Rng,
+    internal val brushOffsets: PersistentMap<ContactId, Int> = persistentMapOf(),
     val cursor: Cursor = Cursor(),
     val context: Ctx = OpContext.InScene,
     val scene: PlaceId? = null,
