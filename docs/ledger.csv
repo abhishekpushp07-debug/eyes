@@ -229,3 +229,4 @@ P10.02,blocked,:/^P10.02:,2026-12-23,"upstream timing=665161 ms, minimum=840000 
 P10.03,blocked,:/^P10.03:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. The wire format must match a verified typed save.
 P10.04,blocked,:/^P10.04:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Atomic recovery needs a verified codec for both generations.
 P10.05,blocked,:/^P10.05:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. A crash matrix is meaningful only against the accepted atomic writer.
+P10.06,blocked,:/^P10.06:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0, phone runs=0",P09.25 remains open. The Android implementation needs the file-space contract used by the verified store.
