@@ -3,6 +3,8 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JavaToolchainService
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.withType
@@ -26,7 +28,12 @@ class StudioKotlinJvmPlugin : Plugin<Project> {
         if (path != ":testkit") {
             dependencies.add("testImplementation", dependencies.project(":testkit"))
         }
+        val testJvm = providers.gradleProperty("studio.testJvm")
+        val toolchains = extensions.getByType<JavaToolchainService>()
         tasks.withType<Test>().configureEach {
+            if (testJvm.isPresent) {
+                javaLauncher.set(toolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(testJvm.get())) })
+            }
             useJUnit()
             testLogging {
                 events("failed")
