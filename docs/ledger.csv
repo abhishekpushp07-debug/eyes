@@ -243,3 +243,4 @@ P10.16,blocked,:/^P10.16:,2026-12-23,"upstream timing=665161 ms, minimum=840000 
 P10.17,blocked,:/^P10.17:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. The offline inspector needs the accepted versioned decoder.
 P10.18,blocked,:/^P10.18:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0, phone runs=0",P09.25 remains open. Backup exclusions must match the verified Android storage paths.
 P10.19,blocked,:/^P10.19:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Write failure handling depends on the actual autosave queue.
+P10.20,blocked,:/^P10.20:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0, proposal=1",P09.25 remains open. The integrity decision needs the accepted scope of saved progress. Proposal only.
