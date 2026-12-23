@@ -61,7 +61,7 @@ public class RevealLoop(
     }
 
     override fun hurry() {
-        mailbox.trySend { cancelWait() }
+        mailbox.trySend { if (!fixed) cancelWait() }
     }
 
     override fun pause() {
@@ -97,6 +97,8 @@ internal class Playback(
         }
 
     val pacing = PacingMath(profile, title.cast)
+    private val holds = Holds(pacing)
+    var fixed = false
     val dots = TypingTrack(title.cast, pacing)
     val queue = ArrayDeque<Playback.() -> Unit>()
     private var previous: Item? = null
@@ -104,12 +106,58 @@ internal class Playback(
     private var waitMs = ZERO_MS
 
     fun enqueue(step: Step) {
-        step.emits.filterIsInstance<Emit.ItemAdded>().forEach { enqueueItem(it) }
+        holds.reset()
+        var context = current.focus ?: step.world.context
+        for (event in step.emits) {
+            when (event) {
+                is Emit.ItemAdded -> {
+                    context = event.context
+                    enqueueItem(event)
+                }
+
+                is Emit.Held -> {
+                    enqueueSilence(context, event.storyMinutes)
+                }
+
+                is Emit.ContextEntered -> {
+                    context = event.context
+                }
+
+                else -> {
+                    continue
+                }
+            }
+        }
         queue.add { current = current.copy(mode = DirectorMode.IDLE) }
+    }
+
+    private fun enqueueSilence(
+        ctx: Ctx,
+        minutes: Int,
+    ) {
+        queue.add {
+            waitMs = holds.silence(minutes, current.pace)
+            current = current.copy(mode = DirectorMode.HOLDING, silence = Silence(ctx, waitMs))
+        }
+        queue.add { current = current.copy(silence = null) }
+    }
+
+    private fun enqueueHold(plan: HoldPlan) {
+        if (plan.fixedMs == ZERO_MS && plan.skippableMs == ZERO_MS) return
+        queue.add {
+            current = current.copy(mode = DirectorMode.HOLDING)
+            waitMs = pacing.scale(plan.fixedMs, current.pace)
+            fixed = waitMs > ZERO_MS
+        }
+        queue.add {
+            fixed = false
+            waitMs = pacing.scale(plan.skippableMs, current.pace)
+        }
     }
 
     private fun enqueueItem(event: Emit.ItemAdded) {
         val (ctx, item) = event
+        event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
         queue.add {
             current = current.copy(mode = DirectorMode.REVEALING)
             waitMs = pacing.gapBefore(item, previous, current.pace)

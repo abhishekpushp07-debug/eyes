@@ -127,6 +127,7 @@ private fun Execution.executeNext() {
         fault(ProblemCode.ENGINE_OP_INVALID, "Instruction is invalid in an outcome")
         return
     }
+    origin = world.cursor.pc.takeIf { world.cursor.frame == null }
     execute(op)
 }
 

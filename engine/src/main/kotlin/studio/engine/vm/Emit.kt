@@ -22,6 +22,7 @@ public sealed interface Emit {
     public data class ItemAdded(
         val context: Ctx,
         val item: Item,
+        val pc: Int? = null,
     ) : Emit
 
     public data class ContextEntered(

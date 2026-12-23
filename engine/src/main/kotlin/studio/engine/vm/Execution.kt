@@ -17,10 +17,11 @@ internal class Execution(
     val emits = mutableListOf<Emit>()
     val visited = mutableListOf<Int>()
     var block: Block? = null
+    var origin: Int? = null
 
     fun item(value: Item) {
         world = world.append(value)
-        emits.add(Emit.ItemAdded(world.context, value))
+        emits.add(Emit.ItemAdded(world.context, value, origin))
     }
 
     fun bubble(op: Op.Say) {
