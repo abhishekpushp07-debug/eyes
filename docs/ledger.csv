@@ -141,3 +141,4 @@ P15.14,blocked,:/^P15.14:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Preview 
 P15.15,blocked,:/^P15.15:,2026-12-23,jvm_tests=1; failures=0; skipped=0; comparison_steps=50; disagreements=0,"50 steps against P14.15 shadeGroups, lock projection and read totals. Integrated rendering pending."
 P15.16,blocked,:/^P15.16:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Two widget types and distinct minute projection. Mini title declaration still needed.
 P15.17,blocked,:/^P15.17:,2026-12-23,jvm_tests=2; failures=0; skipped=0; permissions_added=0,Permission-free no-op and manifest assertion. Live graph wiring pending.
+P15.18,blocked,:/^P15.18:,2026-12-23,jvm_tests=2; failures=0; skipped=0; live_checkpoints=0; required=6,Six-checkpoint comparator only. Zero real episode checkpoints run.
