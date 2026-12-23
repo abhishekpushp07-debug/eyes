@@ -1,0 +1,65 @@
+package studio.script.model
+
+import kotlinx.serialization.json.Json
+import studio.kernel.AppId
+import studio.kernel.EngineApi
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.TitleId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+internal class PhoneProfileTest {
+    @Test
+    fun decodesTokenOverridesAndDockInOrder() {
+        val json = """{"tokens":{"accent":"#012345","radius":"8"},"dock":["files","chat","messages"]}"""
+        val profile = Json.decodeFromString(PhoneProfile.serializer(), json)
+        assertEquals(mapOf("accent" to "#012345", "radius" to "8"), profile.tokens)
+        assertEquals(listOf("files", "chat", "messages"), profile.dock.map { it.value })
+        val result = profile.validate(AppDef.defaults, setOf("radius", "accent"))
+        assertEquals(profile, result.getOrNull())
+        assertTrue(result.problemsOrEmpty().isEmpty())
+    }
+
+    @Test
+    fun newTokenIsOnlyAWarning() {
+        val profile = PhoneProfile(tokens = mapOf("future" to "123"))
+        val result = profile.validate(AppDef.defaults)
+        assertNotNull(result.getOrNull())
+        val warning = result.problemsOrEmpty().single()
+        assertEquals(ProblemCode.SEMANTIC_TOKEN_UNKNOWN, warning.code)
+        assertEquals(Severity.WARNING, warning.severity)
+    }
+
+    @Test
+    fun requiresInstalledAppsOnBothSurfaces() {
+        val ids = mutableListOf(AppId("missing"))
+        val phone = PhoneProfile(dock = ids, grid = ids)
+        ids.clear()
+        val manifest = TitleManifest(
+            TitleId("sample-game"),
+            "Sample",
+            VERSION,
+            EngineApi.CURRENT,
+            seasons = emptyList(),
+            phone = phone,
+        )
+        val problems = manifest.validate().problemsOrEmpty()
+        assertEquals(listOf("phone.grid[0]", "phone.dock[0]"), problems.map { it.ref?.file })
+        assertTrue(problems.all { it.code == ProblemCode.SEMANTIC_APP_UNKNOWN })
+    }
+
+    @Test
+    fun rejectsBatteryAboveFullCharge() {
+        val invalid = PhoneProfile(battery = OVERCHARGE)
+        val issue = invalid.validate(AppDef.defaults).problemsOrEmpty().single()
+        assertEquals(ProblemCode.SEMANTIC_BATTERY_RANGE, issue.code)
+    }
+
+    private companion object {
+        const val VERSION = 1
+        const val OVERCHARGE = 101
+    }
+}

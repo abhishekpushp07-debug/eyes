@@ -411,6 +411,8 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field PARSE_QUOTE_UNBALANCED Lstudio/kernel/ProblemCode;
 	public static final field PARSE_TIME Lstudio/kernel/ProblemCode;
 	public static final field SAVE_FORMAT_UNSUPPORTED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_APP_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_BATTERY_RANGE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BRANCH_UNSATISFIABLE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CAST_ME Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CLOCK_BACK Lstudio/kernel/ProblemCode;
@@ -421,6 +423,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_PATTERN_INVALID Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PIN_UNDEFINED Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_THREAD_PREFIX_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_TOKEN_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_TYPING_RANGE Lstudio/kernel/ProblemCode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/ProblemCode;

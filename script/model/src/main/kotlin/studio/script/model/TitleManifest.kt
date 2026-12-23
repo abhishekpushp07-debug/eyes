@@ -1,9 +1,4 @@
-@file:UseSerializers(
-    TitleIdSerializer::class,
-    SeasonIdSerializer::class,
-    EpisodeIdSerializer::class,
-    AssetIdSerializer::class,
-)
+@file:UseSerializers(TitleIdSerializer::class, SeasonIdSerializer::class, EpisodeIdSerializer::class, AssetIdSerializer::class)
 
 package studio.script.model
 
@@ -41,6 +36,7 @@ public data class TitleManifest private constructor(
     @Serializable(with = FrozenListSerializer::class)
     val eventPatterns: List<EventPatternDef> = emptyList(),
     val proof: ProofRules = ProofRules(),
+    val phone: PhoneProfile = PhoneProfile(),
     val attention: AttentionMode = AttentionMode.FOLLOW,
     val blurb: String = "",
     val cover: AssetId? = null,
@@ -60,6 +56,7 @@ public data class TitleManifest private constructor(
         cardSeries: Collection<CardSeriesDef> = emptyList(),
         eventPatterns: Collection<EventPatternDef> = emptyList(),
         proof: ProofRules = ProofRules(),
+        phone: PhoneProfile = PhoneProfile(),
         attention: AttentionMode = AttentionMode.FOLLOW,
         blurb: String = "",
         cover: AssetId? = null,
@@ -78,6 +75,7 @@ public data class TitleManifest private constructor(
         cardSeries.frozenList(),
         eventPatterns.frozenList(),
         proof,
+        phone,
         attention,
         blurb,
         cover,
@@ -85,21 +83,21 @@ public data class TitleManifest private constructor(
         contentNote,
     )
 
-    public fun validate(): Outcome<TitleManifest> =
-        validate {
-            uniqueIds("seasons", seasons.map { it.id })
-            val episodeIds = mutableSetOf<EpisodeId>()
-            seasons.forEachIndexed { seasonIndex, season ->
-                season.episodes.forEachIndexed { index, episode ->
-                    val path = "seasons[$seasonIndex].episodes[$index].id"
-                    check(episodeIds.add(episode.id), ProblemCode.SEMANTIC_DUPLICATE_ID, fieldRef(path)) {
-                        "Duplicate episode id ${episode.id}"
-                    }
+    public fun validate(knownTokens: Set<String> = emptySet()): Outcome<TitleManifest> = validate {
+        uniqueIds("seasons", seasons.map { it.id })
+        val episodeIds = mutableSetOf<EpisodeId>()
+        seasons.forEachIndexed { seasonIndex, season ->
+            season.episodes.forEachIndexed { index, episode ->
+                val path = "seasons[$seasonIndex].episodes[$index].id"
+                check(episodeIds.add(episode.id), ProblemCode.SEMANTIC_DUPLICATE_ID, fieldRef(path)) {
+                    "Duplicate episode id ${episode.id}"
                 }
             }
-            checkRules(this@TitleManifest)
-            this@TitleManifest
         }
+        checkRules(this@TitleManifest)
+        checkPhone(phone, apps, knownTokens)
+        this@TitleManifest
+    }
 }
 
 @Serializable
@@ -129,6 +127,7 @@ public data class EpisodeRef(
     val name: String = "",
     val logline: String? = null,
 )
+
 
 @Serializable
 public enum class AttentionMode {
