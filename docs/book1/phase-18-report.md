@@ -1,0 +1,42 @@
+# Phase 18 · Sending and live conversations
+
+**Status remains blocked.** The isolated chat build compiled release Kotlin and passed 69 tests across 41 named suites in the chat and model modules. It used generated sample messages with an Android host, a controlled frame clock and a local callback recorder. Production replay, approved images and device scores remain open.
+
+## Episode proof
+
+| Required evidence | Result |
+| --- | --- |
+| Opening inputs | 0 of 40 production inputs exercised |
+| Conversation checkpoints | 0 of 10 verified. Each must include the thread, last three message kinds and senders, bottom control, clock and badges |
+| Final world hash | Unavailable on both paths. Equality at the required endpoint is unverified |
+| Semantic actions and virtual time | No production measurement. The isolated driver activated two enabled controls and rejected a disabled one |
+
+The integration run needs the director, real notices and chat selectors, an independent engine replay and private choices. The comparator checks the input count, terminal line, checkpoint data and hash. It cannot supply those observations.
+
+## Local measurements
+
+| Exercise | Observation |
+| --- | --- |
+| Send press | An enabled semantics tap changed the button pixels and advanced the flight by the first 16 ms test frame, before any session reply |
+| Flight | Four native layer samples at 0, 70, 140 and 220 ms. Early and late rejections returned to the original field |
+| Repeated actions | 10 taps in 100 ms produced 1 send. Two concurrent option presses produced 1 choice |
+| Seeded storm | 500 events, 145 accepted, 145 distinct callback versions. A production journal count is still required |
+| Composer | 1 initial composition and 0 more over 30 unrelated parent updates. The composer updated when its own selector changed |
+| Bottom control | 2 compositions total, one composer and one option tray. The viewport shrank by 158 px and the anchor stayed at index 50 with a 13 px offset |
+| Images | 24 synthetic live renders, 636,340 bytes in total. 20 tall day and night states plus 4 small states at 1.3× text. 0 approved production goldens compared |
+| Retry and message selection | A confirmed retry reopened the tray with prior choices disabled. A stale row could neither consume the send lock nor trigger the info action. |
+| Read tracking | Pausing after 299 ms cancelled a pending 300 ms exposure. Returning required a fresh dwell. |
+| Soft keyboard | The four bottom-control states had no text input connection. Navigation and keyboard insets were applied once during dismissal. |
+| Localization | 23 keys, including complete screen-reader phrases. Compose checks exercised translated word order, disabled choices and the alternate reply action. |
+| Idle hints | At most two indications per input at 20 and 60 active seconds. Paused and disabled samples emitted none |
+
+Record all ten [phone scores](../../tools/device/feel-check-chat.md) on the device. Use 1 for very poor and 5 for excellent. All ten are pending-device. The [motion sheet](../chat-motion.md) names the timings to review.
+
+## Clean-clone check
+
+The corrected reference and all 69 scoped tests pass. The full gate ran 750
+tasks (371 executed, 379 cached) in 87 seconds. It remains blocked. Three of
+187 compiler tests failed because the restored inputs do not include the full
+Episode 1 binding. The ledger check points to the same P06.09 failure. The
+binding reference test checks every nested key, including the mixed-case
+table names. No check was excluded.
