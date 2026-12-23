@@ -7,13 +7,13 @@ import studio.script.compiler.bind.Overrides
 import studio.script.model.ir.Body
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 
 internal fun PackTimeline.direct(
     data: Overrides,
     refs: List<SourceRef>,
 ): PackTimeline {
-    if (data == Overrides()) return this
     val extra = mutableMapOf<String, JsonObject>()
     data.documents.forEach { extra[it.kind + "." + it.id] = it.block.data }
     val updated = interactions.toMutableList()
@@ -22,12 +22,14 @@ internal fun PackTimeline.direct(
             val ref = refs[pc]
             if (op !is Op.Enter) extra.record(data, ref, pc)
             val choice = data.choices[ref]
-            if (op is Op.Ask && choice != null) {
-                val fields = choice.block.data - setOf("at", "option", "until", "thread")
-                extra["choice.$pc"] = JsonObject(fields)
+            if (op is Op.Ask) {
+                if (choice != null) {
+                    val fields = choice.block.data - setOf("at", "option", "until", "thread")
+                    extra["choice.$pc"] = JsonObject(fields)
+                }
                 val interaction = interactions[op.interaction]
-                if (interaction.resolve == Resolution.OPTIONAL) {
-                    val end = closeIndex(pc, choice.until, refs)
+                if (interaction.canExpire()) {
+                    val end = closeIndex(pc, choice?.until, refs)
                     updated[op.interaction] = interaction.closing(end)
                 }
             }
@@ -55,6 +57,9 @@ private fun PackTimeline.closeIndex(
     (pc.inc()..ops.lastIndex).firstOrNull {
         if (until == null) ops[it] is Op.Enter else refs[it] == until
     } ?: ops.lastIndex
+
+private fun InteractionDef.canExpire(): Boolean =
+    resolve == Resolution.OPTIONAL || (present == Presentation.PROOF && resolve != Resolution.COMMIT)
 
 private fun InteractionDef.closing(end: Int): InteractionDef =
     InteractionDef(present, tool, resolve, prompt, anchor, options, end)

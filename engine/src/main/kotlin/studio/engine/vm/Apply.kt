@@ -25,8 +25,8 @@ internal fun Execution.accept(input: Input): String? {
             is Input.SavePin -> save(input)
             is Input.DropPin -> drop(input)
             is Input.Hint -> hint(input.interaction)
-            is Input.Dismiss -> dismiss(input.interaction, CloseReason.DISMISSED)
-            is Input.Timeout -> dismiss(input.interaction, CloseReason.EXPIRED)
+            is Input.Dismiss -> dismiss(input.interaction)
+            is Input.Timeout -> timeout(input.interaction)
         }
     if (issue == null) recordInput(input)
     return issue
@@ -41,14 +41,11 @@ internal fun Execution.open(index: Int): InteractionDef? {
 private fun Execution.hint(index: Int): String? =
     if (open(index) == null) "Interaction is not open for a hint" else null
 
-private fun Execution.dismiss(
-    index: Int,
-    reason: CloseReason,
-): String? {
+private fun Execution.timeout(index: Int): String? {
     val def = open(index) ?: return "Interaction is not open"
     if (def.resolve != Resolution.OPTIONAL && def.resolve != Resolution.PATIENCE) return "An answer is required"
     val blocking = world.pending.interaction == index
-    close(index, reason)
+    close(index, CloseReason.EXPIRED)
     if (blocking) advance()
     return null
 }

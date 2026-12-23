@@ -122,7 +122,17 @@ internal class ApplyTest {
         val extra = InteractionDef(Presentation.ACTION, null, Resolution.OPTIONAL, "Act", null, listOf(right))
         val program = EpisodePack(base.header, listOf(Op.Ask(FIRST), Op.Ask(SECOND), end), listOf(extra, retry))
         val ask = CheckedVm.run(program, start)
-        val actions = listOf(Input.Act(FIRST), Input.Dismiss(FIRST), Input.Timeout(FIRST))
+        val aside = validStep(program, ask.world, Input.Dismiss(FIRST))
+        assertEquals(ask.block, aside.block)
+        assertEquals(ask.world.cursor, aside.world.cursor)
+        assertTrue(FIRST in aside.world.pending.optional)
+        assertTrue(
+            aside.world.pending
+                .attempt(FIRST)
+                .dismissed,
+        )
+        reject(program, aside.world, Input.Dismiss(FIRST))
+        val actions = listOf(Input.Act(FIRST), Input.Timeout(FIRST))
         for (action in actions) {
             val answered = assertNotNull(CheckedVm.apply(program, ask.world, action).getOrNull())
             assertEquals(Block.NeedsChoice(SECOND), answered.block)
