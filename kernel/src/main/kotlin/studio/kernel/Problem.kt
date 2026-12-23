@@ -79,6 +79,7 @@ public enum class ProblemCode {
     BIND_ANCHOR_NOT_FOUND,
     BIND_INVALID,
     BIND_OPTION_NOT_FOUND,
+    BIND_TARGET_SHARED,
     ASSET_MISSING,
 }
 

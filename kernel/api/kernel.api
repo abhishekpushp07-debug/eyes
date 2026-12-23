@@ -408,6 +408,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field BIND_DUPLICATE_KEY Lstudio/kernel/ProblemCode;
 	public static final field BIND_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_OPTION_NOT_FOUND Lstudio/kernel/ProblemCode;
+	public static final field BIND_TARGET_SHARED Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INVALID_ACTION Lstudio/kernel/ProblemCode;
 	public static final field ID_INVALID Lstudio/kernel/ProblemCode;
 	public static final field PACK_ENGINE_TOO_OLD Lstudio/kernel/ProblemCode;
