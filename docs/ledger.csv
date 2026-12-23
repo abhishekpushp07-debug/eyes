@@ -122,3 +122,4 @@ P14.20,blocked,:/^P14.20:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Validat
 P14.21,blocked,:/^P14.21:,2026-12-23,jvm_tests=1; failures=0; skipped=0; layer_probes=4; extra_compositions=0,Layer progress tested against four composition probes. Trace and snapshot callbacks implemented.
 P14.22,blocked,:/^P14.22:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Coverage, scene, overlay, pinning and lock semantics checked on fixture slots."
 P14.23,blocked,:/^P14.23:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Semantics-driven navigation, pulse, focus and recreation with typed test routes."
+P14.24,blocked,:/^P14.24:,2026-12-23,jvm_tests=1; failures=0; skipped=0; window_sizes=3,Retained the overlay while changing three window sizes. Outer-frame evidence pending.
