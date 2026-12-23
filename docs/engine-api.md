@@ -158,3 +158,8 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.SessionState` | Exposes the current presentation, available actions and rejection status. |
 | `studio.engine.session.SessionStatus` | Identifies the lifecycle of a title session. |
 | `studio.engine.session.TitleSession` | Serializes player intents for one active story. |
+| `studio.engine.query.Pins` | Lists the pin offers and ownership that are visible at the reveal boundary. |
+| `studio.engine.query.Selectors` | Provides distinct flows for the visible part of each screen. |
+| `studio.engine.query.SelectorsKt` | Supplies the selectors extension for a title session. |
+| `studio.engine.query.ThreadRow` | Describes one visible conversation and its unread count. |
+| `studio.engine.query.Timeline` | Describes a revealed item prefix with the active typing and composer. |

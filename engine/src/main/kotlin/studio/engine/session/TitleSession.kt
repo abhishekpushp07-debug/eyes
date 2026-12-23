@@ -53,11 +53,15 @@ public class TitleSession(
     private val gate: Gate? = null,
     private val episodes: (Int) -> EpisodePack? = { n -> pack.takeIf { it.header.episode == n } },
 ) {
+    @get:JvmSynthetic
     internal var world: World = World.start(title, pack, carry, seed)
         private set
+
+    @get:JvmSynthetic
     internal var journal: Journal = Journal()
         private set
 
+    private var opening = world
     private var episode = pack
     private val mailbox = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     private val output =
@@ -128,6 +132,7 @@ public class TitleSession(
                 }
             }
         }
+        opening = world
         val step = Vm.run(episode, world)
         world = step.world
         director.onStep(step)
@@ -234,9 +239,10 @@ public class TitleSession(
     ) {
         val previous = state.value
         val screen = loop.state.value
+        val visible = if (screen.gate == null) world else opening
         val view =
-            previous.view.takeIf { it.raw === world && it.revealed == screen.revealed }
-                ?: RevealedWorld(world, screen.revealed, episode)
+            previous.view.takeIf { it.raw === visible && it.revealed == screen.revealed }
+                ?: RevealedWorld(visible, screen.revealed, episode)
         val status = status(screen)
         val thread = screen.focus as? OpContext.InThread
         val read = if (restart) persistentMapOf() else previous.readThrough

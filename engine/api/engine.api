@@ -466,6 +466,80 @@ public final class studio/engine/query/OptionView {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/query/Pins {
+	public fun <init> (Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;)V
+	public final fun component1 ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun component2 ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun component3 ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun copy (Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;)Lstudio/engine/query/Pins;
+	public static synthetic fun copy$default (Lstudio/engine/query/Pins;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;ILjava/lang/Object;)Lstudio/engine/query/Pins;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeld ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun getOffered ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun getSaved ()Lkotlinx/collections/immutable/PersistentSet;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/query/Selectors {
+	public fun <init> (Lkotlinx/coroutines/flow/StateFlow;)V
+	public final fun getInteraction ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getLock ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getNotices ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getPins ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getStoryClock ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getThreadRows ()Lkotlinx/coroutines/flow/Flow;
+	public final fun timeline (Lstudio/script/model/ir/OpContext;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class studio/engine/query/SelectorsKt {
+	public static final fun getSelectors (Lstudio/engine/session/TitleSession;)Lstudio/engine/query/Selectors;
+}
+
+public final class studio/engine/query/ThreadRow {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ThreadKind;Ljava/lang/String;ILstudio/kernel/StoryInstant;ZLstudio/engine/director/Receipt;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lstudio/script/model/ThreadKind;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()I
+	public final fun component6-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component7 ()Z
+	public final fun component8 ()Lstudio/engine/director/Receipt;
+	public final fun copy-CSaiiB4 (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ThreadKind;Ljava/lang/String;ILstudio/kernel/StoryInstant;ZLstudio/engine/director/Receipt;)Lstudio/engine/query/ThreadRow;
+	public static synthetic fun copy-CSaiiB4$default (Lstudio/engine/query/ThreadRow;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ThreadKind;Ljava/lang/String;ILstudio/kernel/StoryInstant;ZLstudio/engine/director/Receipt;ILjava/lang/Object;)Lstudio/engine/query/ThreadRow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getId-e8XI6iE ()Ljava/lang/String;
+	public final fun getKind ()Lstudio/script/model/ThreadKind;
+	public final fun getPreview ()Ljava/lang/String;
+	public final fun getReceipt ()Lstudio/engine/director/Receipt;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getTyping ()Z
+	public final fun getUnread ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/query/Timeline {
+	public fun <init> (Lstudio/engine/director/ItemsPrefix;Lstudio/engine/director/Typing;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;)V
+	public final fun component1 ()Lstudio/engine/director/ItemsPrefix;
+	public final fun component2 ()Lstudio/engine/director/Typing;
+	public final fun component3 ()Lstudio/engine/director/Composing;
+	public final fun component4 ()Lstudio/engine/director/ReadyToSend;
+	public final fun component5 ()Lstudio/engine/director/DraftGhost;
+	public final fun copy (Lstudio/engine/director/ItemsPrefix;Lstudio/engine/director/Typing;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;)Lstudio/engine/query/Timeline;
+	public static synthetic fun copy$default (Lstudio/engine/query/Timeline;Lstudio/engine/director/ItemsPrefix;Lstudio/engine/director/Typing;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;ILjava/lang/Object;)Lstudio/engine/query/Timeline;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getComposing ()Lstudio/engine/director/Composing;
+	public final fun getDraft ()Lstudio/engine/director/DraftGhost;
+	public final fun getItems ()Lstudio/engine/director/ItemsPrefix;
+	public final fun getReady ()Lstudio/engine/director/ReadyToSend;
+	public final fun getTyping ()Lstudio/engine/director/Typing;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract interface class studio/engine/session/Intent {
 }
 
