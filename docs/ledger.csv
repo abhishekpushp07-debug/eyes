@@ -310,3 +310,4 @@ P19.08,blocked,:/^P19.08:,2026-12-23,jvm_tests=7; failures=0; skipped=0; phone_r
 P19.09,blocked,:/^P19.09:,2026-12-23,jvm_tests=5; failures=0; skipped=0; frames=60; extra_content_compositions=0,"P17.14 reserved controls, separate caption, semantic seek and 60 draw updates verified. Live player and integrated shots pending."
 P19.10,blocked,:/^P19.10:,2026-12-23,jvm_tests=7; failures=0; skipped=0; peaks=64; duration_ms=1000,"P06.10 sidecar ingestion, packed metadata, bounded validation and deterministic fallback passed. P19.09 live bubble binding pending."
 P19.11,blocked,:/^P19.11:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Quote removal, silent access and initial expansion tested. Search routing and goldens pending."
+P19.12,blocked,:/^P19.12:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Forward visibility, range targeting and translated message counts verified. Integrated source navigation and goldens pending."
