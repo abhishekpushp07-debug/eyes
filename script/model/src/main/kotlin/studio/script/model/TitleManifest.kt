@@ -31,6 +31,7 @@ public data class TitleManifest private constructor(
     val locale: String = "en",
     @Serializable(with = FrozenListSerializer::class)
     val seasons: List<SeasonDef>,
+    val vocab: Vocab = Vocab(),
     val attention: AttentionMode = AttentionMode.FOLLOW,
     val blurb: String = "",
     val cover: AssetId? = null,
@@ -44,6 +45,7 @@ public data class TitleManifest private constructor(
         engineApi: Int,
         locale: String = "en",
         seasons: Collection<SeasonDef>,
+        vocab: Vocab = Vocab(),
         attention: AttentionMode = AttentionMode.FOLLOW,
         blurb: String = "",
         cover: AssetId? = null,
@@ -56,6 +58,7 @@ public data class TitleManifest private constructor(
         engineApi,
         locale,
         seasons.frozenList(),
+        vocab,
         attention,
         blurb,
         cover,
