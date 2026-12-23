@@ -1,0 +1,87 @@
+@file:UseSerializers(
+    AppIdSerializer::class,
+    AssetIdSerializer::class,
+    ClockSerializer::class,
+    PinSerializer::class,
+    ThreadIdSerializer::class,
+)
+
+package studio.script.model.ir
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import studio.kernel.AppId
+import studio.kernel.AssetId
+import studio.kernel.PinId
+import studio.kernel.StoryClock
+import studio.kernel.ThreadId
+import studio.script.model.AppIdSerializer
+import studio.script.model.AssetIdSerializer
+import studio.script.model.ThreadIdSerializer
+
+@Serializable
+public sealed interface Target {
+    @Serializable
+    @SerialName("pick")
+    public data class Pick(
+        val index: Int,
+    ) : Target
+
+    @Serializable
+    @SerialName("message")
+    public data class Message(
+        val thread: ThreadId,
+        val fragment: String,
+    ) : Target
+
+    @Serializable
+    @SerialName("pin")
+    public data class Pin(
+        val id: PinId,
+    ) : Target
+
+    @Serializable
+    @SerialName("hotspot")
+    public data class Hotspot(
+        val asset: AssetId,
+        val region: String,
+    ) : Target
+
+    @Serializable
+    @SerialName("time")
+    public data class Time(
+        val from: StoryClock,
+        val to: StoryClock,
+    ) : Target
+
+    @Serializable
+    @SerialName("file")
+    public data class File(
+        val id: AssetId,
+    ) : Target
+
+    @Serializable
+    @SerialName("thread")
+    public data class Thread(
+        val id: ThreadId,
+    ) : Target
+
+    @Serializable
+    @SerialName("app")
+    public data class App(
+        val id: AppId,
+    ) : Target
+
+    @Serializable
+    @SerialName("text")
+    public data class Text(
+        val folded: String,
+    ) : Target
+
+    @Serializable
+    @SerialName("sequence")
+    public data class Sequence(
+        val items: List<Target>,
+    ) : Target
+}
