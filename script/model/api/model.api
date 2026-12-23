@@ -1147,6 +1147,11 @@ public final class studio/script/model/ir/InteractionDef$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/ir/IrVerifier {
+	public static final field INSTANCE Lstudio/script/model/ir/IrVerifier;
+	public final fun verify (Lstudio/script/model/ir/EpisodePack;Lstudio/script/model/Cast;)Ljava/util/List;
+}
+
 public final class studio/script/model/ir/MeterChange {
 	public static final field Companion Lstudio/script/model/ir/MeterChange$Companion;
 	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
