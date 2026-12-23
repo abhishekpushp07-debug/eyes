@@ -14,7 +14,7 @@ internal sealed interface EndingRule {
     ): Boolean
 
     class ExactlyOneOf(
-        private val at: Int,
+        val at: Int,
         flags: Set<FlagId>,
     ) : EndingRule {
         private val required = flags.toSet()
@@ -46,7 +46,7 @@ internal sealed interface EndingRule {
     }
 
     class AlwaysBy(
-        private val at: Int,
+        val at: Int,
         private val flag: FlagId,
     ) : EndingRule {
         init {

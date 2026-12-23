@@ -43,6 +43,7 @@ internal class RunTrace<W : Any, I : Any>(
     val world: W,
     execution: ExecutionCounts,
     val stop: Stop,
+    val evidence: RouteEvidence? = null,
 ) {
     val ops = execution.ops
     val picks = execution.picks

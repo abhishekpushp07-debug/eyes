@@ -16,18 +16,7 @@ internal fun PlaytestResult.write(
     Files.createDirectories(directory)
     val selected = episodes.indices.filter { request.episode == null || it.inc() == request.episode }
     val stats = selected.map { row(it) }
-    val text =
-        buildString {
-            appendLine("# Campaign")
-            appendLine()
-            summary(request).lines().forEach { appendLine("- $it") }
-            for (values in stats) {
-                appendLine()
-                appendLine("## Episode ${values["episode"]}")
-                appendLine()
-                values.forEach { (key, value) -> if (key != "episode") appendLine("- $key · $value") }
-            }
-        }
+    val text = SimReport.markdown(this, request, selected)
     val json =
         buildJsonObject {
             put("runs", request.runs)
@@ -59,12 +48,18 @@ private fun PlaytestResult.row(index: Int): JsonObject =
             "unreachableLines",
             JsonArray(coverage.unreachable.map { JsonPrimitive("${it.lines.first}-${it.lines.last}") }),
         )
+        put("dominantChoices", JsonArray(item.notes.choices.map(::JsonPrimitive)))
+        put("missableProofs", JsonArray(item.notes.proofs.map(::JsonPrimitive)))
+        put("unsetFlags", JsonArray(item.notes.flags.map(::JsonPrimitive)))
+        put("endingRules", JsonArray(item.notes.rules.map(::JsonPrimitive)))
         val words = item.words
         if (words != null) {
             put("minimumWords", words.minimum)
             put("medianWords", words.median)
             put("maximumWords", words.maximum)
+            put("minimumMinutes", words.minimumMinutes)
             put("medianMinutes", words.medianMinutes)
+            put("maximumMinutes", words.maximumMinutes)
         }
     }
 

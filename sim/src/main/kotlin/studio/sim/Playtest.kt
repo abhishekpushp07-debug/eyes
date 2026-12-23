@@ -31,7 +31,12 @@ internal class Playtest(
         seed = rootSeed
         val runner = Campaign(episodes.size, ::observe, ::play)
         val result = runner.run(runs, rootSeed, threads = threads)
-        val rows = metrics.mapIndexed { index, it -> it.finish(carries.summary(index.inc())) }
+        val rows =
+            metrics.mapIndexed { index, item ->
+                val number = index.inc()
+                val checks = ruleResults(number, rules, failures, result.report.stops[index])
+                item.finish(carries.summary(number), checks)
+            }
         return PlaytestResult(result.report, rows, SimulationFailures(invariantFailures, failures.size))
     }
 
@@ -44,7 +49,10 @@ internal class Playtest(
         val pack = episodes[episode.dec()].pack
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
         val start = World.start(title, pack, carry)
-        return VmRun(pack, title.manifest.vocab).play(start, policy, rng)
+        val evidence = RouteEvidence(pack, policy is Random)
+        val trace = VmRun(pack, title.manifest.vocab, evidence::observe).play(start, policy, rng)
+        val counts = ExecutionCounts(trace.ops, trace.picks, trace.counts)
+        return RunTrace(trace.journal, trace.world, counts, trace.stop, evidence)
     }
 
     private fun observe(
@@ -94,6 +102,7 @@ internal class EpisodeMetrics(
     private val pack = episode.pack
     private val coverage = Coverage(episode, emptySet())
     private val lengths = mutableListOf<Int>()
+    private val writer = WriterMetrics(episode)
     private val words = RouteWords(episode)
     private val jumps = pack.ops.indices.filter { pack.ops[it] is Op.JumpUnless }
 
@@ -101,10 +110,12 @@ internal class EpisodeMetrics(
         val coverage: EpisodeCoverage,
         val words: ReadingRange?,
         val carries: CarrySummary,
+        val notes: WriterNotes,
     )
 
     fun record(trace: RunTrace<World, Input>) {
         coverage.record(trace.ops, trace.picks, trace.world.flags)
+        writer.record(trace)
         for (pc in jumps) if (trace.ops[pc]) coverage.branch(pc, !trace.ops[pc.inc()])
         for (input in trace.journal) {
             if (input is Input.Present) coverage.shown(input.interaction, input.pin)
@@ -112,12 +123,18 @@ internal class EpisodeMetrics(
         if (trace.stop == Stop.ENDED) lengths.add(words.total(trace.ops, trace.picks))
     }
 
-    fun finish(carries: CarrySummary) =
-        Result(
-            coverage.report(),
+    fun finish(
+        carries: CarrySummary,
+        checks: List<String> = emptyList(),
+    ): Result {
+        val seen = coverage.report()
+        return Result(
+            seen,
             lengths.takeIf { it.isNotEmpty() }?.let(PathLength::summarize),
             carries,
+            writer.notes(seen, checks),
         )
+    }
 }
 
 private class RouteWords(
