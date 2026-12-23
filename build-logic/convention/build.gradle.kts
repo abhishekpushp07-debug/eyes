@@ -23,5 +23,9 @@ gradlePlugin {
             id = "studio.android.compose"
             implementationClass = "StudioAndroidComposePlugin"
         }
+        register("android-app") {
+            id = "studio.android.app"
+            implementationClass = "StudioAndroidAppPlugin"
+        }
     }
 }

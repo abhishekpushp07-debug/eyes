@@ -11,6 +11,7 @@ An entry reserves a coordinate. It adds no dependency until a module uses it.
 | `jvm` | 17 | Java language and bytecode for modules |
 | `robolectricJvm` | 21 | Java runtime required by the Android 17 test sandbox |
 | `compileSdk` | 37 | Android compile API |
+| `compileSdkMinor` | 2 | Latest stable API 37 minor SDK. Compose Foundation requires at least minor 1. |
 | `targetSdk` | 37 | Android target API |
 | `minSdk` | 26 | Oldest supported Android API |
 | `robolectricSdk` | 37 | Android framework in native graphics tests |

@@ -26,6 +26,7 @@ internal fun Project.configureAndroid() {
     val java = JavaVersion.toVersion(catalog.level("jvm"))
     extensions.configure<CommonExtension> {
         compileSdk = catalog.level("compileSdk")
+        compileSdkMinor = catalog.level("compileSdkMinor")
         defaultConfig.minSdk = catalog.level("minSdk")
         compileOptions.sourceCompatibility = java
         compileOptions.targetCompatibility = java
