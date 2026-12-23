@@ -260,3 +260,4 @@ P18.08,blocked,:/^P18.08:,2026-12-23,jvm_tests=5; failures=0; skipped=0,Mutually
 P18.09,blocked,:/^P18.09:,2026-12-23,jvm_tests=4; failures=0; skipped=0,"Direction lock, threshold haptic, release/cancel and layer spring. Window edge reservations supplied by shell."
 P18.10,blocked,:/^P18.10:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Message selection routes save, eligible submission and info with translated labels. Engine pin and journal pending."
 P18.11,blocked,:/^P18.11:,2026-12-23,jvm_tests=1; failures=0; skipped=0,Scrollable info sheet and one media-read callback per opening. Binding and act routing pending.
+P18.12,blocked,:/^P18.12:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Delayed message registry, original clock and typed/sent metadata with stable delivery key."
