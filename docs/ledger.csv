@@ -138,3 +138,4 @@ P15.11,blocked,:/^P15.11:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Call st
 P15.12,blocked,:/^P15.12:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"App row, grapheme-safe initials and quoted lines. Asset rendering pending."
 P15.13,blocked,:/^P15.13:,2026-12-23,jvm_tests=2; failures=0; skipped=0; banners=4,Quote-aware cadence and synthetic three-row capture. Real motion host pending.
 P15.14,blocked,:/^P15.14:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Preview policies and measured grapheme capacity. Binding and lexicon mapping pending.
+P15.15,blocked,:/^P15.15:,2026-12-23,jvm_tests=1; failures=0; skipped=0; comparison_steps=50; disagreements=0,"50 steps against P14.15 shadeGroups, lock projection and read totals. Integrated rendering pending."
