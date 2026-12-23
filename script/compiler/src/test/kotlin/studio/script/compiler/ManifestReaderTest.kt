@@ -1,0 +1,158 @@
+package studio.script.compiler
+
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.kernel.Outcome
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TomlSource
+import studio.script.model.nearestKey
+import studio.testkit.Fixtures
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ManifestReaderTest {
+    @get:Rule
+    val temporary = TemporaryFolder()
+
+    @Test
+    fun readsMiniAndDiscoversBothScripts() {
+        val dir = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+        val result = ManifestReader.read(dir)
+        assertEquals(emptyList(), result.problemsOrEmpty())
+        val title = assertNotNull(result.getOrNull())
+        assertEquals("mini", title.manifest.id.value)
+        assertEquals(listOf("e1.story", "e2.story"), title.scripts.map { it.fileName.toString() })
+        assertEquals(
+            "clock",
+            title.manifest.vocab.tools
+                .getValue("CLOCK"),
+        )
+        assertNotNull(title.cast.resolve("ME"))
+    }
+
+    @Test
+    fun findsBindingsAndSuppliesDefaults() {
+        val dir = source()
+        val season = Files.createDirectories(dir.resolve("seasons/s1"))
+        val binding = Files.createFile(season.resolve("e1.bind.toml"))
+        val result = assertNotNull(ManifestReader.read(dir).getOrNull())
+        assertEquals(listOf(binding), result.bindings)
+        assertEquals("en", result.manifest.locale)
+        assertTrue(result.scripts.isEmpty())
+    }
+
+    @Test
+    fun typoIsBothAnUnknownKeyAndAMissingRequiredKeyOnTheRelevantLine() {
+        val dir = source(TITLE.replace("engineApi", "engineAPI"))
+        val result = assertIs<Outcome.Err>(ManifestReader.read(dir))
+        val warning = result.problems.single { it.severity == Severity.WARNING }
+        val error = result.problems.single { it.severity == Severity.ERROR }
+        assertEquals(ProblemCode.PARSE_KEY_UNKNOWN, warning.code)
+        assertEquals(ProblemCode.PARSE_KEY_MISSING, error.code)
+        assertContains(warning.message, "engineApi")
+        assertEquals(SourceRef("title.toml", API_LINE), warning.ref)
+        assertEquals(warning.ref, error.ref)
+    }
+
+    @Test
+    fun nestedWarningSurvivesDecodeAndModelValidation() {
+        val dir = source("$TITLE\n[pacing]\nminCp = 15")
+        val result = ManifestReader.read(dir)
+        val warning = result.problemsOrEmpty().single()
+        assertEquals(Severity.WARNING, warning.severity)
+        assertEquals(SourceRef("title.toml", NESTED_LINE), warning.ref)
+        assertContains(warning.message, "minCps")
+        assertNotNull(result.getOrNull())
+    }
+
+    @Test
+    fun reportsAllMissingKeysAndBadTypesAcrossBothFiles() {
+        val bad = "id = 'BAD'\nname = 8\nversion = '1'\nengineApi = 1\nattention = 'NEVER'\nseasons = false"
+        val issues = ManifestReader.read(source(bad, "contacts = [{}]")).problemsOrEmpty()
+        assertEquals(
+            mapOf(
+                ProblemCode.ID_INVALID to ONE,
+                ProblemCode.PARSE_VALUE_INVALID to INVALID_VALUES,
+                ProblemCode.PARSE_KEY_MISSING to MISSING_FIELDS,
+            ),
+            issues.groupingBy { it.code }.eachCount(),
+        )
+        assertEquals(setOf("title.toml", "cast.toml"), issues.map { assertNotNull(it.ref).file }.toSet())
+    }
+
+    @Test
+    fun mapsSemanticFailuresBackToBothTables() {
+        val dir = source("$TITLE\n[pacing]\nminCps = -1", CAST.replace("'ME'", "'PERSON'"))
+        val errors = ManifestReader.read(dir).problemsOrEmpty()
+        assertEquals(
+            setOf(ProblemCode.SEMANTIC_PACING_RANGE, ProblemCode.SEMANTIC_CAST_ME),
+            errors.map { it.code }.toSet(),
+        )
+        assertEquals(setOf("title.toml", "cast.toml"), errors.map { assertNotNull(it.ref).file }.toSet())
+    }
+
+    @Test
+    fun missingFileAndSyntaxProblemsCarryLocations() {
+        val dir = source("$TITLE\n[unfinished")
+        val missing = source()
+        val cast = missing.resolve("cast.toml")
+        Files.move(cast, missing.resolve("backup.toml"))
+        assertIs<Outcome.Err>(ManifestReader.read(missing))
+        Files.write(dir.resolve("cast.toml"), byteArrayOf(INVALID_UTF8))
+        val errors = ManifestReader.read(dir).problemsOrEmpty()
+        assertEquals(setOf("title.toml", "cast.toml"), errors.map { assertNotNull(it.ref).file }.toSet())
+        assertTrue(errors.all { it.code == ProblemCode.PARSE_TOML })
+        assertTrue(errors.any { assertNotNull(it.ref).line > ONE })
+    }
+
+    @Test
+    fun preservesQuotedDottedKeysAndDoesNotTurnDatesIntoStrings() {
+        val file = source().resolve("lexicon.toml")
+        Files.writeString(file, "'chat.typing' = 'Typing'\n'date' = 2026-01-01")
+        val doc = assertNotNull(TomlSource.read(file).getOrNull())
+        assertEquals(setOf("chat.typing", "date"), doc.keys)
+        assertEquals("Typing", doc.string("chat.typing"))
+        assertEquals(ONE, doc.line("chat.typing"))
+        assertNull(doc.string("date"))
+        assertFalse(doc.keys.contains("chat"))
+    }
+
+    @Test
+    fun suggestionsHaveStableTiesAndAcceptEmptyDictionaries() {
+        assertNull(nearestKey("anything", emptyList()))
+        assertEquals("abc", nearestKey("ab", setOf("abd", "abc")))
+        assertEquals("engineApi", nearestKey("ENGINEAPI", listOf("version", "engineApi")))
+    }
+
+    private fun source(
+        title: String = TITLE,
+        cast: String = CAST,
+    ): Path {
+        val dir = temporary.newFolder().toPath()
+        Files.writeString(dir.resolve("title.toml"), title)
+        Files.writeString(dir.resolve("cast.toml"), cast)
+        return dir
+    }
+
+    private companion object {
+        const val INVALID_UTF8: Byte = -1
+        const val ONE = 1
+        const val API_LINE = 4
+        const val NESTED_LINE = 7
+        const val INVALID_VALUES = 4
+        const val MISSING_FIELDS = 2
+        const val TITLE = "id='desk'\nname='Desk'\nversion=1\nengineApi=1\nseasons=[]"
+        const val CAST = "contacts=[{ id='guest', name='Guest', kind='ME' }]"
+    }
+}

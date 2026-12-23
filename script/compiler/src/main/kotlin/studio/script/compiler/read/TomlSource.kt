@@ -1,0 +1,110 @@
+package studio.script.compiler.read
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.tomlj.Toml
+import org.tomlj.TomlArray
+import org.tomlj.TomlTable
+import org.tomlj.TomlVersion
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
+
+private const val FIRST_LINE = 1
+
+/** A typed value tree with one-based positions for fields and array items, e.g. seasons[0].id. */
+internal interface TomlSource {
+    val data: JsonObject
+    val lines: Map<String, Int>
+    val keys: Set<String> get() = data.keys
+
+    fun line(key: String): Int = lines[key] ?: FIRST_LINE
+
+    fun string(key: String): String? = (data[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    companion object {
+        fun read(path: Path): Outcome<TomlSource> {
+            val name = path.fileName.toString()
+            if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+                return Outcome.Err(listOf(failure("Missing regular file '$name'", SourceRef(name, FIRST_LINE))))
+            }
+            val result =
+                try {
+                    Toml.parse(Files.readString(path), TomlVersion.V1_0_0)
+                } catch (error: IOException) {
+                    return Outcome.Err(
+                        listOf(failure("Cannot read $name. ${error.message}", SourceRef(name, FIRST_LINE))),
+                    )
+                }
+            if (result.hasErrors()) {
+                val issues =
+                    result.errors().map { error ->
+                        val at = error.position()
+                        failure(error.message.orEmpty(), SourceRef(name, at.line(), at.column()))
+                    }
+                return Outcome.Err(issues)
+            }
+            return Outcome.Ok(ParsedToml(result))
+        }
+
+        private fun failure(
+            message: String,
+            ref: SourceRef,
+        ): Problem = Problem(ProblemCode.PARSE_TOML, Severity.ERROR, message, ref)
+    }
+}
+
+private class ParsedToml(
+    root: TomlTable,
+) : TomlSource {
+    override val lines = mutableMapOf<String, Int>()
+    override val data = table(root, "")
+
+    private fun table(
+        source: TomlTable,
+        prefix: String,
+    ): JsonObject =
+        JsonObject(
+            source.keySet().associateWith { key ->
+                // Pass a single path component so quoted keys containing dots remain literal.
+                val literal = listOf(key)
+                val path = if (prefix.isEmpty()) key else "$prefix.$key"
+                lines[path] = source.inputPositionOf(literal)?.line() ?: FIRST_LINE
+                value(source.get(literal), path)
+            },
+        )
+
+    private fun array(
+        source: TomlArray,
+        prefix: String,
+    ): JsonArray =
+        JsonArray(
+            List(source.size()) { index ->
+                val path = "$prefix[$index]"
+                lines[path] = source.inputPositionOf(index)?.line() ?: FIRST_LINE
+                value(source.get(index), path)
+            },
+        )
+
+    private fun value(
+        raw: Any?,
+        path: String,
+    ): JsonElement =
+        when (raw) {
+            is TomlTable -> table(raw, path)
+            is TomlArray -> array(raw, path)
+            is String -> JsonPrimitive(raw)
+            is Boolean -> JsonPrimitive(raw)
+            is Number -> JsonPrimitive(raw)
+            else -> JsonNull // Dates and times have no implicit conversion to manifest strings.
+        }
+}

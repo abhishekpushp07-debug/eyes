@@ -275,6 +275,10 @@ public final class studio/script/model/MeterDef$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/NearestKeyKt {
+	public static final fun nearestKey (Ljava/lang/String;Ljava/util/Collection;)Ljava/lang/String;
+}
+
 public final class studio/script/model/PacingProfile {
 	public static final field Companion Lstudio/script/model/PacingProfile$Companion;
 	public fun <init> ()V

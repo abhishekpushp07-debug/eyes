@@ -15,6 +15,7 @@ projects = [":kernel", ":script:model"]
 external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "org.jetbrains.kotlinx:kotlinx-serialization-json",
+    "org.tomlj:tomlj",
     "com.squareup.okio:okio",
 ]
 
