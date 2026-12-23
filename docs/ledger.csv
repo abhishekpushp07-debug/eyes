@@ -237,3 +237,4 @@ P10.10,blocked,:/^P10.10:,2026-12-23,"upstream timing=665161 ms, minimum=840000 
 P10.11,blocked,:/^P10.11:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. View-state persistence needs the canonical save field layout.
 P10.12,blocked,:/^P10.12:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Settings persist through the shared atomic file contract.
 P10.13,blocked,:/^P10.13:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Title isolation depends on the real autosave owner.
+P10.14,blocked,:/^P10.14:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. A restart must coordinate with the session writer.
