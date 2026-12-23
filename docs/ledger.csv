@@ -235,3 +235,4 @@ P10.08,blocked,:/^P10.08:,2026-12-23,"upstream timing=665161 ms, minimum=840000 
 P10.09,blocked,:/^P10.09:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. The update decision needs an accepted loader and its recorded pack identity.
 P10.10,blocked,:/^P10.10:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Format migrations require the versioned wire contract.
 P10.11,blocked,:/^P10.11:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. View-state persistence needs the canonical save field layout.
+P10.12,blocked,:/^P10.12:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Settings persist through the shared atomic file contract.
