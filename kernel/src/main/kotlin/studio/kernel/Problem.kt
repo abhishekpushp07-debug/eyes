@@ -43,6 +43,7 @@ public enum class ProblemCode {
     PARSE_TEXT_UTF8,
     PARSE_TEXT_LINE_LENGTH,
     PARSE_TEXT_CONTROL,
+    SEMANTIC_EMOJI_VERSION,
     ASSET_MISSING,
 }
 
