@@ -425,6 +425,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_DUPLICATE_ALIAS Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_DUPLICATE_ID Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_EPISODE_SEQUENCE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_LEXICON_KEY_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_METER_RANGE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PACING_RANGE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PATTERN_INVALID Lstudio/kernel/ProblemCode;
