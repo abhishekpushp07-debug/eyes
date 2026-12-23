@@ -78,6 +78,7 @@ public enum class ProblemCode {
     ASSET_MISSING,
     BIND_SEED_THREAD_UNKNOWN,
     BIND_SEED_INVALID,
+    BIND_INFO_PIN_MISMATCH,
 }
 
 public enum class Severity {

@@ -183,3 +183,4 @@ P16.06,blocked,:/^P16.06:,2026-12-23,jvm_tests=5; failures=0; skipped=0; seed_me
 P16.07,blocked,:/^P16.07:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Real SeedHistory loader, search, read-safe activity and anchor matching. World.start wiring pending."
 P16.08,blocked,:/^P16.08:,2026-12-23,jvm_tests=2; failures=0; skipped=0; independent_changes=50; extra_avatar_compositions=0,"Header presence priority, labelled controls and 50-reveal isolation test. Host and goldens pending."
 P16.09,blocked,:/^P16.09:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Permanent removal, authored presence and director linger. Event-stream adapter pending."
+P16.10,blocked,:/^P16.10:,2026-12-23,jvm_tests=6; failures=0; skipped=0; authored_pins=2; past_members=2; real_checkpoints=0,Typed info pages and revealed membership projections. Episode binding integration pending.
