@@ -6,6 +6,7 @@ class StudioSettingsPlugin : Plugin<Settings> {
         target.gradle.rootProject {
             pluginManager.apply(StudioModuleGraphPlugin::class.java)
             pluginManager.apply(StudioPurityPlugin::class.java)
+            pluginManager.apply(StudioGenericityPlugin::class.java)
         }
     }
 }

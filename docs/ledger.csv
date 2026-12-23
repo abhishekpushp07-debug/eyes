@@ -8,3 +8,4 @@ P01.06,pending-device,:/^P01.06:,2026-12-23,assembled modules=22; module markers
 P01.07,done,:/^P01.07:,2026-12-23,policy modules=22; direct project edges=46; graph exit=0; prohibited edge exit=1; named endpoints=2,Production compile classpaths resolve api and implementation. Deferred optional media and renderer edges until used.
 P01.08,done,:/^P01.08:,2026-12-23,pure modules=7; purity exit=0; forbidden clock exit=1; probe line=3,Removed probe.
 P01.09,done,:/^P01.09:,2026-12-23,detekt exit=0; ktlint exit=0; method probe body lines=41; LongMethod exit=1,Run each CLI once across modules. Supplement type-resolved detekt with custom rules.
+P01.10,done,:/^P01.10:,2026-12-23,genericity exit=0; seed terms=8; forbidden literal exit=1; probe line=3,Removed probe.
