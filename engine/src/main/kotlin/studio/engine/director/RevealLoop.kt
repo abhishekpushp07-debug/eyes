@@ -50,12 +50,12 @@ public class RevealLoop(
     }
 
     override fun focus(ctx: Ctx?) {
-        mailbox.trySend { if (!current.locked) changeFocus(ctx) }
+        mailbox.trySend { if (!current.locked && paused == null) changeFocus(ctx) }
     }
 
     public fun unlock(notice: Notice? = null) {
         mailbox.trySend {
-            if (current.ending != null) return@trySend
+            if (current.ending != null || paused != null) return@trySend
             midLock = false
             current = current.copy(locked = false, lockText = null)
             changeFocus(notice?.context)
@@ -75,11 +75,11 @@ public class RevealLoop(
     }
 
     override fun pause() {
-        mailbox.trySend { current = current.copy(mode = DirectorMode.PAUSED) }
+        mailbox.trySend { freeze() }
     }
 
     override fun resume() {
-        mailbox.trySend { current = current.copy(mode = DirectorMode.IDLE) }
+        mailbox.trySend { thaw() }
     }
 
     override fun close() {
@@ -109,6 +109,8 @@ internal class Playback(
     val pacing = PacingMath(profile, title.cast)
     private val holds = Holds(pacing)
     var fixed = false
+    var paused: Interruption? = null
+    var typingMs = ZERO_MS
     var midLock = false
     val composer = ComposerTrack()
     val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
@@ -121,6 +123,7 @@ internal class Playback(
     var waitMs = ZERO_MS
 
     fun enqueue(step: Step) {
+        interrupt()
         resetComposer()
         holds.reset()
         var context = current.focus ?: step.world.context
@@ -187,11 +190,13 @@ internal class Playback(
         enqueueDraft(ctx, item)
         queue.add {
             waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
+            typingMs = waitMs
             dots.active[ctx]?.let { receipts.typing(ctx, it.contact) }
             current = current.copy(typing = dots.active, receipts = receipts.states)
         }
         queue.add {
             check(item.seq == current.revealed.inc())
+            typingMs = ZERO_MS
             dots.reveal(ctx, item)
             receipts.reveal(ctx, item, current.pace)
             current = current.copy(revealed = item.seq, typing = dots.active, receipts = receipts.states)
