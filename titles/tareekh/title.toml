@@ -1,0 +1,107 @@
+id = "tareekh"
+name = "Tareekh"
+version = 1
+engineApi = 1
+locale = "hi-Latn-IN"
+
+[[seasons]]
+id = "s1"
+name = "Season 1"
+episodes = [
+  { id = "e1", number = 1, file = "e1.txt", name = "Tareekh" },
+  { id = "e2", number = 2, file = "e2.txt", name = "Teen Niyam" },
+  { id = "e3", number = 3, file = "e3.txt", name = "Bachav" },
+  { id = "e4", number = 4, file = "e4.txt", name = "Ek Light Wala" },
+  { id = "e5", number = 5, file = "e5.txt", name = "21.15" },
+  { id = "e6", number = 6, file = "e6.txt", name = "Sister Lata" },
+]
+
+[vocab]
+me = "ME"
+unknownToken = "nahi pata"
+groupPrefix = "GROUP"
+smsPrefix = "SMS"
+archivePrefix = "ARCHIVE"
+appNames = ["Files"]
+replyPrompts = ["Reply", "Answer."]
+saidWords = ["hai", "hain", "ka", "ki", "ke", "ko", "se", "mein", "main", "nahi", "kya", "aur", "tum", "aap", "yeh", "woh", "mat", "hoon", "tha", "thi", "the", "karo", "hi", "bhi", "par", "ek", "kuch", "ho", "to", "na", "jo", "kal", "aaj", "abhi", "mujhe", "maine", "tumhe", "usne", "apna", "meri", "mera", "kaun", "kahan", "kab", "kyun", "bas", "wahi", "wahin", "theek", "haan", "ji"]
+actionWords = ["the", "is", "it", "to", "of", "and", "a", "his", "her", "you", "with", "not", "no", "at", "in", "on", "for", "that", "this", "was", "who", "whose", "what", "open", "ask", "say", "leave", "nothing", "she", "he", "they", "them", "their", "your", "i", "my", "an", "as", "by", "or", "from", "one", "own", "out"]
+
+[vocab.tools]
+GHADI = "clock"
+COMPARE = "compare"
+TALAASH = "search"
+JIRAH = "cross"
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chats"
+dock = true
+
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+dock = true
+
+[[apps]]
+id = "ledger"
+kind = "ledger"
+label = "Khata"
+dock = true
+
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Saboot"
+
+[[apps]]
+id = "recorder"
+kind = "recorder"
+label = "Recorder"
+
+[[apps]]
+id = "office-it"
+kind = "external"
+label = "Office IT"
+
+[[apps]]
+id = "instagram"
+kind = "external"
+label = "Instagram"
+
+[[meters]]
+id = "kamat-trust"
+up = "M+"
+down = "M-"
+min = -5
+max = 5
+start = 0
+
+[[cardSeries]]
+id = "jay"
+label = "Jay ka niyam"
+pattern = '^Jay ka niyam (?<n>[0-9]+) · "(?<text>.+)"$'
+total = 15
+
+[[eventPatterns]]
+kind = "ledger.open"
+pattern = '^Khata · your day page$'
+
+[[eventPatterns]]
+kind = "ledger.synced"
+pattern = '^Khata synced · office account$'
+
+[[eventPatterns]]
+kind = "recorder.on"
+pattern = '^Recorder · on · .+$'
+
+[[eventPatterns]]
+kind = "recorder.off"
+pattern = '^Recorder · stopped · .+$'
+
+[phone]
+owner = "Samar"
+grid = ["evidence", "recorder"]
+dock = ["chat", "files", "ledger"]
