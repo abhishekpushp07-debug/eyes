@@ -41,7 +41,7 @@ class IdsTest {
         }
         invalid(PinId.of("P 07"))
         invalid(PinId.of("1"))
-        invalid(PinId.of("P".repeat(MAX_PIN + 1)))
+        invalid(PinId.of("P".repeat(TOO_LONG_PIN)))
         assertIs<Outcome.Ok<PinId>>(PinId.of("p".repeat(MAX_PIN)))
         invalid(FlagId.of("rig"))
         invalid(FlagId.of(""))
@@ -57,5 +57,6 @@ class IdsTest {
     private companion object {
         const val MAX_SLUG = 48
         const val MAX_PIN = 24
+        const val TOO_LONG_PIN = 25
     }
 }
