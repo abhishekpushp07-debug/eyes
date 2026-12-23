@@ -1,6 +1,5 @@
 package studio.engine.vm
 
-import studio.engine.world.outcome
 import studio.engine.world.use
 import studio.kernel.PinId
 import studio.script.model.ir.Anchor
@@ -23,32 +22,13 @@ internal fun Execution.pick(
     val proof = def.present == Presentation.PROOF
     if (proof && !useProof(index, option, presented)) return "The required proof is not held"
     attempt(index, input.option, presented)
-    if (def.resolve == Resolution.COMMIT) {
-        answer(index, input.option, retry = false)
-        recordInput(
-            input,
-            option.result,
-            proof,
-            toolMiss =
-                def.present == Presentation.TOOL && option.result == ChoiceResult.WRONG,
-        )
-        return null
-    }
-    choose(index, option, input.option)
-    val retry = retry(def, option.result)
-    val cursor = world.cursor.outcome(pack, index, input.option)
-    if (retry) {
-        val pending = world.pending
-        val record = pending.attempt(index).copy(state = studio.engine.world.AttemptState.OPEN, settled = null)
-        world =
-            world.copy(
-                pending = pending.update(index, record).copy(interaction = index),
-                cursor = cursor.copy(pc = world.cursor.pc),
-            )
-        emits.add(Emit.Opened(index))
-    } else {
-        world = world.copy(cursor = cursor)
-    }
+    val retry =
+        if (def.resolve == Resolution.PATIENCE && option.result != ChoiceResult.RIGHT) {
+            spendPatience(def)
+        } else {
+            def.retries(option.result)
+        }
+    answer(index, input.option, retry)
     val miss = def.present == Presentation.TOOL && option.result == ChoiceResult.WRONG
     recordInput(input, option.result, proof, toolMiss = miss)
     return null
@@ -64,17 +44,6 @@ private fun Execution.useProof(
     world = world.copy(inventory = world.inventory.use(pin, index, option.result))
     return true
 }
-
-private fun Execution.retry(
-    def: InteractionDef,
-    result: ChoiceResult,
-): Boolean =
-    result != ChoiceResult.RIGHT &&
-        when (def.resolve) {
-            Resolution.RETRY -> true
-            Resolution.PATIENCE -> spendPatience(def)
-            Resolution.COMMIT, Resolution.OPTIONAL -> false
-        }
 
 private fun Execution.spendPatience(def: InteractionDef): Boolean {
     val thread =

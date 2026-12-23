@@ -82,13 +82,4 @@ internal class Execution(
             change.emit?.let { emits.add(Emit.MeterChanged(it.meter, it.from, it.to)) }
         }
     }
-
-    fun choose(
-        interaction: Int,
-        option: OptionDef,
-        index: Int,
-    ) {
-        close(interaction, CloseReason.CHOSEN, index)
-        effects(option)
-    }
 }

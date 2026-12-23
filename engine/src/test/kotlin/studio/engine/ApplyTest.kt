@@ -1,7 +1,6 @@
 package studio.engine
 
 import studio.engine.vm.Block
-import studio.engine.vm.CloseReason
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.WorldHash
@@ -65,7 +64,7 @@ internal class ApplyTest {
         reject(pack, ask.world, Input.Dismiss(FIRST))
         val tryAgain = Input.Choose(FIRST, SECOND)
         val tried = assertNotNull(CheckedVm.apply(pack, ask.world, tryAgain).getOrNull())
-        assertEquals(Emit.Closed(FIRST, CloseReason.CHOSEN), tried.emits.first())
+        assertTrue(tried.emits.none { it is Emit.Closed || it is Emit.Opened })
         assertEquals(ask.block, tried.block)
         assertTrue(tried.visited.isEmpty())
         reject(pack, tried.world, tryAgain)
