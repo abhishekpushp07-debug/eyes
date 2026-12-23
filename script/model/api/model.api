@@ -2238,3 +2238,47 @@ public final class studio/script/model/pack/PackCodec$Companion {
 	public final fun getV1 ()Lstudio/script/model/pack/PackCodec;
 }
 
+public final class studio/script/model/pack/TitlePack {
+	public static final field Companion Lstudio/script/model/pack/TitlePack$Companion;
+	public fun <init> (Lstudio/script/model/TitleManifest;Lstudio/script/model/Cast;Ljava/util/Map;Lstudio/script/model/CatalogEntry;Ljava/util/Map;Ljava/util/Map;ZLjava/lang/String;)V
+	public synthetic fun <init> (Lstudio/script/model/TitleManifest;Lstudio/script/model/Cast;Ljava/util/Map;Lstudio/script/model/CatalogEntry;Ljava/util/Map;Ljava/util/Map;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/script/model/TitleManifest;
+	public final fun component2 ()Lstudio/script/model/Cast;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()Lstudio/script/model/CatalogEntry;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Lstudio/script/model/TitleManifest;Lstudio/script/model/Cast;Ljava/util/Map;Lstudio/script/model/CatalogEntry;Ljava/util/Map;Ljava/util/Map;ZLjava/lang/String;)Lstudio/script/model/pack/TitlePack;
+	public static synthetic fun copy$default (Lstudio/script/model/pack/TitlePack;Lstudio/script/model/TitleManifest;Lstudio/script/model/Cast;Ljava/util/Map;Lstudio/script/model/CatalogEntry;Ljava/util/Map;Ljava/util/Map;ZLjava/lang/String;ILjava/lang/Object;)Lstudio/script/model/pack/TitlePack;
+	public final fun encode ()[B
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssets ()Ljava/util/Map;
+	public final fun getCast ()Lstudio/script/model/Cast;
+	public final fun getCatalog ()Lstudio/script/model/CatalogEntry;
+	public final fun getContentHash ()Ljava/lang/String;
+	public final fun getLexicon ()Ljava/util/Map;
+	public final fun getManifest ()Lstudio/script/model/TitleManifest;
+	public final fun getPlaces ()Ljava/util/Map;
+	public final fun getRelease ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/pack/TitlePack$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/pack/TitlePack$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/pack/TitlePack;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/pack/TitlePack;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/pack/TitlePack$Companion {
+	public final fun decode ([B)Lstudio/kernel/Outcome;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

@@ -1,0 +1,131 @@
+package studio.script.compiler.emit
+
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.script.compiler.CheckedSeason
+import studio.script.compiler.Compilation
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.checkSeason
+import studio.script.compiler.read.LexiconReader
+import studio.script.compiler.read.TitleSource
+import studio.script.model.CatalogEntry
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.TitlePack
+import java.io.IOException
+import java.nio.file.Path
+
+internal data class PreparedTitle(
+    val compilation: Compilation,
+    val files: Map<String, ByteArray>,
+    val assets: AssetManifest,
+    val seasons: List<CheckedSeason>,
+)
+
+public object Emitter {
+    public fun emit(
+        source: TitleSource,
+        out: Path,
+        options: CompileOptions = CompileOptions(),
+    ): Outcome<Path> =
+        try {
+            val prepared = prepare(source, options)
+            val diagnostics = prepared.compilation.problems
+            if (diagnostics.any { it.severity == Severity.ERROR }) {
+                Outcome.Err(diagnostics)
+            } else {
+                Outcome.Ok(writeTitle(source, out, prepared), diagnostics)
+            }
+        } catch (_: IOException) {
+            Outcome.Err(listOf(Problem(ProblemCode.IO_PACK_WRITE, Severity.ERROR, "Cannot write compiled title")))
+        }
+
+    internal fun prepare(
+        source: TitleSource,
+        options: CompileOptions,
+    ): PreparedTitle {
+        val seasons = source.manifest.seasons.map { checkSeason(source, it, options.strict) }
+        val assets = AssetManifest.collect(source)
+        val lexicon = LexiconReader.read(source.titleDir)
+        val problems = seasons.flatMap { it.problems }.toMutableList()
+        problems.addAll(lexicon.problemsOrEmpty())
+        val episodes =
+            seasons.flatMap {
+                val result = Placeholders.resolve(source, it, assets, options.release)
+                problems.addAll(result.problemsOrEmpty())
+                result.getOrNull().orEmpty()
+            }
+        problems.addAll(assetProblems(assets, options, problems))
+        val files = linkedMapOf<String, ByteArray>()
+        if (problems.none { it.severity == Severity.ERROR }) {
+            val words = checkNotNull(lexicon.getOrNull()).snapshot()
+            val title = titlePack(source, words, episodes, assets, options)
+            files["title.pack"] = title.encode()
+            episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
+        }
+        val reports = report(seasons, options)
+        val packs = files.filterKeys { it != "title.pack" }.values.toList()
+        return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons)
+    }
+
+    private fun assetProblems(
+        assets: AssetManifest,
+        options: CompileOptions,
+        problems: List<Problem>,
+    ): List<Problem> {
+        if (!options.release) return assets.problems
+        val seen = problems.filter { it.code == ProblemCode.ASSET_MISSING }.map { it.message.substringAfterLast(' ') }
+        return assets.problems.mapNotNull {
+            when {
+                it.code != ProblemCode.ASSET_MISSING -> it
+                it.message.substringAfterLast(' ') in seen -> null
+                else -> it.copy(severity = Severity.ERROR)
+            }
+        }
+    }
+
+    private fun titlePack(
+        source: TitleSource,
+        words: Map<String, String>,
+        episodes: List<EpisodePack>,
+        assets: AssetManifest,
+        options: CompileOptions,
+    ): TitlePack {
+        val places = episodes.flatMap { pack -> pack.places.map { (id, name) -> id.value to name } }.toMap()
+        val media = assets.files.associate { it.id to it.sha256 }
+        return TitlePack(
+            source.manifest,
+            source.cast,
+            words,
+            CatalogEntry.from(source.manifest),
+            places,
+            media,
+            options.release,
+        )
+    }
+
+    private fun episodeName(pack: EpisodePack): String {
+        val number =
+            pack.header.episode
+                .toString()
+                .padStart(DIGITS, '0')
+        return "${pack.header.season}/e$number.pack"
+    }
+
+    private fun report(
+        seasons: List<CheckedSeason>,
+        options: CompileOptions,
+    ): Map<String, String> =
+        mapOf(
+            "strict" to options.strict.toString(),
+            "release" to options.release.toString(),
+            "seasons" to seasons.size.toString(),
+            "episodes" to seasons.sumOf { it.tree.episodes.size }.toString(),
+            "checks" to seasons.sumOf { it.report.results.size }.toString(),
+            "failures" to seasons.sumOf { it.report.failed }.toString(),
+        )
+
+    private const val DIGITS = 2
+}

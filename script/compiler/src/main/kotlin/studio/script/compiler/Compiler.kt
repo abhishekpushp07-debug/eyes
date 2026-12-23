@@ -29,19 +29,10 @@ public object Compiler {
     public fun compile(
         title: TitleSource,
         options: CompileOptions = CompileOptions(),
-    ): Compilation {
-        val seasons = title.manifest.seasons.map { checkSeason(title, it, options.strict) }
-        val reports =
-            mapOf(
-                "strict" to options.strict.toString(),
-                "release" to options.release.toString(),
-                "seasons" to seasons.size.toString(),
-                "episodes" to seasons.sumOf { it.tree.episodes.size }.toString(),
-                "checks" to seasons.sumOf { it.report.results.size }.toString(),
-                "failures" to seasons.sumOf { it.report.failed }.toString(),
-            )
-        return Compilation(emptyList(), seasons.flatMap { it.problems }, reports)
-    }
+    ): Compilation =
+        studio.script.compiler.emit.Emitter
+            .prepare(title, options)
+            .compilation
 
     internal fun compileWith(
         title: TitleSource,

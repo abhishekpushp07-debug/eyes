@@ -254,6 +254,7 @@ public final class studio/kernel/Level : java/lang/Enum {
 public final class studio/kernel/Lexicon {
 	public static final field Companion Lstudio/kernel/Lexicon$Companion;
 	public fun <init> (Ljava/util/Map;)V
+	public final fun snapshot ()Ljava/util/Map;
 	public final fun text (Ljava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;
 }
 
@@ -420,6 +421,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field BIND_TARGET_SHARED Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INVALID_ACTION Lstudio/kernel/ProblemCode;
 	public static final field ID_INVALID Lstudio/kernel/ProblemCode;
+	public static final field IO_PACK_WRITE Lstudio/kernel/ProblemCode;
 	public static final field PACK_ENGINE_TOO_OLD Lstudio/kernel/ProblemCode;
 	public static final field PACK_FORMAT_TOO_NEW Lstudio/kernel/ProblemCode;
 	public static final field PACK_HASH_MISMATCH Lstudio/kernel/ProblemCode;

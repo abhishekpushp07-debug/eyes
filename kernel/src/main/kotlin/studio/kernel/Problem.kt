@@ -92,6 +92,7 @@ public enum class ProblemCode {
     PACK_FORMAT_TOO_NEW,
     PACK_HASH_MISMATCH,
     PACK_NOT_A_PACK,
+    IO_PACK_WRITE,
     ASSET_MISSING,
 }
 
