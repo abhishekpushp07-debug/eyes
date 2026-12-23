@@ -351,7 +351,36 @@ public final class studio/script/model/LexKeys {
 	public static final field CHAT_LAST_SEEN Ljava/lang/String;
 	public static final field CHAT_ONLINE Ljava/lang/String;
 	public static final field CHAT_TYPING Ljava/lang/String;
+	public static final field DECISION_CONFIRM Ljava/lang/String;
+	public static final field DECISION_SHOW_OPTIONS Ljava/lang/String;
+	public static final field DECISION_TITLE Ljava/lang/String;
+	public static final field DECISION_TRIED Ljava/lang/String;
+	public static final field EVIDENCE_ALL Ljava/lang/String;
+	public static final field EVIDENCE_ALREADY_SHOWN Ljava/lang/String;
+	public static final field EVIDENCE_ATTACH Ljava/lang/String;
+	public static final field EVIDENCE_BY_EPISODE Ljava/lang/String;
+	public static final field EVIDENCE_BY_THREAD Ljava/lang/String;
+	public static final field EVIDENCE_EMPTY Ljava/lang/String;
+	public static final field EVIDENCE_LIMIT Ljava/lang/String;
+	public static final field EVIDENCE_MINE Ljava/lang/String;
+	public static final field EVIDENCE_NO_MATCHES Ljava/lang/String;
+	public static final field EVIDENCE_PICKER_COUNT Ljava/lang/String;
+	public static final field EVIDENCE_PICKER_SEARCH Ljava/lang/String;
+	public static final field EVIDENCE_PICKER_TITLE Ljava/lang/String;
+	public static final field EVIDENCE_RECENT Ljava/lang/String;
+	public static final field EVIDENCE_REMOVE Ljava/lang/String;
+	public static final field EVIDENCE_RENAME Ljava/lang/String;
+	public static final field EVIDENCE_SAVE Ljava/lang/String;
+	public static final field EVIDENCE_SAVED Ljava/lang/String;
+	public static final field EVIDENCE_SHOWN_TO Ljava/lang/String;
+	public static final field EVIDENCE_SHOW_TO Ljava/lang/String;
+	public static final field EVIDENCE_SOURCE Ljava/lang/String;
 	public static final field EVIDENCE_TITLE Ljava/lang/String;
+	public static final field EVIDENCE_USE Ljava/lang/String;
+	public static final field HINT_LINK Ljava/lang/String;
+	public static final field HINT_NEXT Ljava/lang/String;
+	public static final field HINT_REMAINING Ljava/lang/String;
+	public static final field HINT_TITLE Ljava/lang/String;
 	public static final field INSTANCE Lstudio/script/model/LexKeys;
 	public static final field LEDGER_COMMIT Ljava/lang/String;
 	public static final field PACING_LATER Ljava/lang/String;
@@ -362,6 +391,8 @@ public final class studio/script/model/LexKeys {
 	public static final field PACING_SILENCE Ljava/lang/String;
 	public static final field PROOF_BRUSHOFF_DEFAULT Ljava/lang/String;
 	public static final field PROOF_EXHAUSTED_DEFAULT Ljava/lang/String;
+	public static final field PROOF_NO_CHALLENGE Ljava/lang/String;
+	public static final field PROOF_STRIP Ljava/lang/String;
 	public static final field TOOL_MISS_DEFAULT Ljava/lang/String;
 }
 
