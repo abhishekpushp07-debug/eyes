@@ -239,3 +239,4 @@ P10.12,blocked,:/^P10.12:,2026-12-23,"upstream timing=665161 ms, minimum=840000 
 P10.13,blocked,:/^P10.13:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Title isolation depends on the real autosave owner.
 P10.14,blocked,:/^P10.14:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. A restart must coordinate with the session writer.
 P10.15,blocked,:/^P10.15:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. Completed-episode compaction needs the accepted write path.
+P10.16,blocked,:/^P10.16:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. History reconstruction needs confirmed compacted episode records.
