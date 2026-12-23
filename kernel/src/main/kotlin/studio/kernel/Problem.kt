@@ -74,6 +74,7 @@ public enum class ProblemCode {
     SEMANTIC_CARD_GAP,
     SEMANTIC_EPISODE_NO_ENDING,
     PACK_INVARIANT,
+    STORY_RULE_FAILED,
     ASSET_MISSING,
 }
 

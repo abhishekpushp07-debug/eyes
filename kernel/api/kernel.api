@@ -475,6 +475,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_TOOL_EMPTY Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_TYPING_RANGE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_VOICE_NO_TRANSCRIPT Lstudio/kernel/ProblemCode;
+	public static final field STORY_RULE_FAILED Lstudio/kernel/ProblemCode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/ProblemCode;
 	public static fun values ()[Lstudio/kernel/ProblemCode;
