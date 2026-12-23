@@ -231,3 +231,4 @@ P10.04,blocked,:/^P10.04:,2026-12-23,"upstream timing=665161 ms, minimum=840000 
 P10.05,blocked,:/^P10.05:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. A crash matrix is meaningful only against the accepted atomic writer.
 P10.06,blocked,:/^P10.06:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0, phone runs=0",P09.25 remains open. The Android implementation needs the file-space contract used by the verified store.
 P10.07,blocked,:/^P10.07:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0",P09.25 remains open. The autosave queue must own the accepted atomic writer and session clock.
+P10.08,blocked,:/^P10.08:,2026-12-23,"upstream timing=665161 ms, minimum=840000 ms, integrated checks credited=0","P09.25 remains open. A load requires a stable save, slot reader and director projection."
