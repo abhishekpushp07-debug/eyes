@@ -317,3 +317,4 @@ P19.15,blocked,:/^P19.15:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Seeded t
 P19.16,blocked,:/^P19.16:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Per-sender flows isolated, Robolectric showed updated card with unchanged parent composition count. Notice routing and goldens pending."
 P19.17,blocked,:/^P19.17:,2026-12-23,jvm_tests=5; failures=0; skipped=0,"Android ImageDecoder and runtime ownership compiled. API path, visibility, memory reservation and RIFF timing tested. Real loop/device timing pending."
 P19.18,blocked,:/^P19.18:,2026-12-23,jvm_tests=12; failures=0; skipped=0,"Twelve preview keys with episode, thread and reveal checks against real P07 media items. P09.09 consumer wiring remains pending."
+P19.19,blocked,:/^P19.19:,2026-12-23,jvm_tests=4; failures=0; skipped=0,"Grid tabs, accessible image labels, rewind filtering and stale-action rejection verified. P16.12 navigation and shared thumbnail cache pending."
