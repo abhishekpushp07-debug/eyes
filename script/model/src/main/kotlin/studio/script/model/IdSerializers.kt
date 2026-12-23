@@ -7,6 +7,7 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.EpisodeId
 import studio.kernel.Outcome
 import studio.kernel.SeasonId
@@ -38,3 +39,5 @@ internal object SeasonIdSerializer : KSerializer<SeasonId> by IdCodec("SeasonId"
 internal object EpisodeIdSerializer : KSerializer<EpisodeId> by IdCodec("EpisodeId", EpisodeId.Companion::of, EpisodeId::value)
 
 internal object AssetIdSerializer : KSerializer<AssetId> by IdCodec("AssetId", AssetId.Companion::of, AssetId::value)
+
+internal object ContactIdSerializer : KSerializer<ContactId> by IdCodec("ContactId", ContactId.Companion::of, ContactId::value)

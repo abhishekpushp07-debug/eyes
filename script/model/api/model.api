@@ -11,6 +11,90 @@ public final class studio/script/model/AttentionMode$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/Cast {
+	public static final field Companion Lstudio/script/model/Cast$Companion;
+	public fun <init> (Ljava/util/Collection;)V
+	public final fun component1 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContacts ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun resolve (Ljava/lang/String;)Lstudio/script/model/Contact;
+	public fun toString ()Ljava/lang/String;
+	public final fun validate ()Lstudio/kernel/Outcome;
+}
+
+public final synthetic class studio/script/model/Cast$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/Cast$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/Cast;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/Cast;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/Cast$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/Contact {
+	public static final field Companion Lstudio/script/model/Contact$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Lstudio/script/model/ContactKind;Lstudio/script/model/TypingProfile;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Lstudio/script/model/ContactKind;Lstudio/script/model/TypingProfile;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0Cjv_1o ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Lstudio/script/model/ContactKind;
+	public final fun component5 ()Lstudio/script/model/TypingProfile;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8-hN8KyHQ ()Ljava/lang/String;
+	public final fun component9 ()I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAliases ()Ljava/util/List;
+	public final fun getAvatar-hN8KyHQ ()Ljava/lang/String;
+	public final fun getBrushOffs ()Ljava/util/List;
+	public final fun getColourSeed ()I
+	public final fun getExhausted ()Ljava/lang/String;
+	public final fun getId-0Cjv_1o ()Ljava/lang/String;
+	public final fun getKind ()Lstudio/script/model/ContactKind;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getTyping ()Lstudio/script/model/TypingProfile;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/Contact$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/Contact$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/Contact;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/Contact;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/Contact$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ContactKind : java/lang/Enum {
+	public static final field Companion Lstudio/script/model/ContactKind$Companion;
+	public static final field ME Lstudio/script/model/ContactKind;
+	public static final field PERSON Lstudio/script/model/ContactKind;
+	public static final field SYSTEM Lstudio/script/model/ContactKind;
+	public static final field UNKNOWN_NUMBER Lstudio/script/model/ContactKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/ContactKind;
+	public static fun values ()[Lstudio/script/model/ContactKind;
+}
+
+public final class studio/script/model/ContactKind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class studio/script/model/EpisodeRef {
 	public static final field Companion Lstudio/script/model/EpisodeRef$Companion;
 	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -120,6 +204,41 @@ public final synthetic class studio/script/model/TitleManifest$$serializer : kot
 }
 
 public final class studio/script/model/TitleManifest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/TypingProfile {
+	public static final field Companion Lstudio/script/model/TypingProfile$Companion;
+	public fun <init> ()V
+	public fun <init> (DDJZ)V
+	public synthetic fun <init> (DDJZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun component3 ()J
+	public final fun component4 ()Z
+	public final fun copy (DDJZ)Lstudio/script/model/TypingProfile;
+	public static synthetic fun copy$default (Lstudio/script/model/TypingProfile;DDJZILjava/lang/Object;)Lstudio/script/model/TypingProfile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBurstGapMs ()J
+	public final fun getCps ()D
+	public final fun getHesitationChance ()D
+	public final fun getIndicator ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/TypingProfile$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/TypingProfile$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/TypingProfile;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/TypingProfile;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/TypingProfile$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

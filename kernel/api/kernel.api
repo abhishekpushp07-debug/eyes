@@ -412,9 +412,13 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field PARSE_TIME Lstudio/kernel/ProblemCode;
 	public static final field SAVE_FORMAT_UNSUPPORTED Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BRANCH_UNSATISFIABLE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CAST_ME Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CLOCK_BACK Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CONTACT_NAME Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_DUPLICATE_ALIAS Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_DUPLICATE_ID Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_PIN_UNDEFINED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_TYPING_RANGE Lstudio/kernel/ProblemCode;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/ProblemCode;
 	public static fun values ()[Lstudio/kernel/ProblemCode;
