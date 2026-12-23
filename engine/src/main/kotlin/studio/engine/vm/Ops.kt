@@ -1,9 +1,7 @@
 package studio.engine.vm
 
 import studio.engine.world.Cursor
-import studio.engine.world.Item
 import studio.engine.world.Status
-import studio.engine.world.grant
 import studio.engine.world.outcome
 import studio.kernel.ProblemCode
 import studio.script.model.ir.Op
@@ -26,13 +24,6 @@ internal fun Execution.execute(op: Op) {
         is Op.Lock -> lock(op)
     }
     if (block == null) advance()
-}
-
-private fun Execution.grantPin(op: Op.Grant) {
-    if (op.pin in world.inventory) return
-    world = world.copy(inventory = world.inventory.grant(op.pin, world.nextSeq))
-    item(Item.PinDrop(world.nextSeq, world.clock, op.pin))
-    emits.add(Emit.PinGranted(op.pin, op.mode))
 }
 
 private fun Execution.jump(to: Int) {
@@ -62,6 +53,7 @@ private fun Execution.lock(op: Op.Lock) {
     world = world.copy(clock = op.at ?: world.clock)
     emits.add(Emit.Locked(op.text, op.endsEpisode))
     if (!op.endsEpisode) return
+    clearOffers()
     val result = world.finish()
     world = world.copy(status = Status.ENDED, result = result)
     emits.add(Emit.Ended(result))
@@ -69,6 +61,7 @@ private fun Execution.lock(op: Op.Lock) {
 }
 
 internal fun Execution.accept(input: Input): String? {
+    if (input is Input.PinIt) return acceptPin(input.pin)
     if (input !is Input.Choose) return "Expected a choice"
     if (input.interaction != world.pending.interaction) return "Interaction is not open"
     val def = pack.interactions.getOrNull(input.interaction) ?: return "Unknown interaction"

@@ -82,6 +82,7 @@ private fun Execution.waiting(): Block? {
     if (world.status == Status.ENDED) return Block.Ended
     if (world.status == Status.FAULTED) return Block.Faulted
     if (world.cursor.frame != null) return null
+    expireOffers()
     world.pending.interaction?.let { return Block.NeedsChoice(it) }
     world.pending.page?.let { return Block.NeedsPage(it) }
     return null

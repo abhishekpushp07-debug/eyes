@@ -1,0 +1,110 @@
+package studio.engine
+
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import studio.engine.vm.Block
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.kernel.ProblemCode
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.GrantMode
+import studio.script.model.ir.Op
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+internal class OpsPinsTest {
+    private val fixture = sample()
+    private val base = fixture.second
+    private val pin = base.pins.first().id
+
+    private fun pack(
+        mode: GrantMode,
+        until: Int? = null,
+    ): EpisodePack {
+        val ops =
+            listOf(base.ops.first(), Op.Grant(pin, mode), Op.Ask(base.interactions.indices.first), Op.Lock("End", true))
+        val field =
+            buildJsonObject {
+                put("source", "scene")
+                until?.let { put("until", it) }
+            }
+        return EpisodePack(base.header, ops, base.interactions, pins = base.pins, direction = mapOf("pin.1" to field))
+    }
+
+    @Test
+    fun autoGrantAndManualOffer() {
+        val auto = pack(GrantMode.AUTO)
+        val start = World.start(fixture.first, auto)
+        val step = Vm.run(auto, start)
+        assertTrue(pin in step.world.inventory)
+        assertIs<Item.PinDrop>(
+            step.emits
+                .filterIsInstance<Emit.ItemAdded>()
+                .single()
+                .item,
+        )
+        assertTrue(Emit.PinGranted(pin, GrantMode.AUTO) in step.emits)
+        val manual = pack(GrantMode.MANUAL)
+        val waiting = Vm.run(manual, start)
+        assertIs<Block.NeedsChoice>(waiting.block)
+        assertFalse(pin in waiting.world.inventory)
+        assertTrue(Emit.PinOffered(pin) in waiting.emits)
+        assertEquals(
+            "scene",
+            waiting.world.pending.offers[pin]
+                ?.source,
+        )
+        val result = Vm.apply(manual, waiting.world, Input.PinIt(pin))
+        val accepted = assertNotNull(result.getOrNull())
+        assertEquals(waiting.block, accepted.block)
+        assertEquals(
+            "scene",
+            accepted.world.inventory.pins[pin]
+                ?.source,
+        )
+        assertTrue(
+            accepted.world.pending.offers
+                .isEmpty(),
+        )
+        assertTrue(Emit.PinGranted(pin, GrantMode.MANUAL) in accepted.emits)
+        val again = Vm.apply(manual, accepted.world, Input.PinIt(pin))
+        assertEquals(ProblemCode.ENGINE_INPUT_INVALID, again.problemsOrEmpty().single().code)
+    }
+
+    @Test
+    fun closesAtTheSpecifiedPointOrEpisodeEnd() {
+        val manual = pack(GrantMode.MANUAL)
+        val start = World.start(fixture.first, manual)
+        val expired = Vm.run(pack(GrantMode.MANUAL, ASK_PC), start)
+        assertTrue(
+            expired.world.pending.offers
+                .isEmpty(),
+        )
+        val open = Vm.run(manual, start)
+        val index = assertIs<Block.NeedsChoice>(open.block).interaction
+        val picked =
+            Input.Choose(
+                index,
+                base.interactions[index]
+                    .options.indices.first,
+            )
+        val end = assertNotNull(Vm.apply(manual, open.world, picked).getOrNull())
+        assertEquals(Block.Ended, end.block)
+        assertTrue(
+            end.world.pending.offers
+                .isEmpty(),
+        )
+        assertFalse(pin in end.world.inventory)
+    }
+
+    private companion object {
+        const val ASK_PC = 2
+    }
+}
