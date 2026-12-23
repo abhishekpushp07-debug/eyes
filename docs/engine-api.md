@@ -144,3 +144,17 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.RevealLoop` | Publishes ordered state changes while serializing timed work and player controls. |
 | `studio.engine.director.Sleeper` | Suspends the director for the requested elapsed duration. |
 | `studio.engine.director.DirectorSnapshot` | Captures the durable part of presentation progress. |
+| `studio.engine.session.Intent` | Represents a request made to a title session. |
+| `studio.engine.session.Intent$ClearGate` | Clears an outstanding real-time gate for debugging. |
+| `studio.engine.session.Intent$Close` | Ends the current session and cancels playback. |
+| `studio.engine.session.Intent$Focus` | Reports the visible conversation or home screen. |
+| `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
+| `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |
+| `studio.engine.session.Intent$Play` | Submits a player action for validation. |
+| `studio.engine.session.Intent$Resume` | Continues interrupted playback. |
+| `studio.engine.session.Intent$SetPace` | Chooses how quickly to present the next actions. |
+| `studio.engine.session.Intent$StartEpisode` | Boots an available episode with its carry state. |
+| `studio.engine.session.Intent$Unlock` | Opens the phone with an optional notice. |
+| `studio.engine.session.SessionState` | Exposes the current presentation, available actions and rejection status. |
+| `studio.engine.session.SessionStatus` | Identifies the lifecycle of a title session. |
+| `studio.engine.session.TitleSession` | Serializes player intents for one active story. |

@@ -1,5 +1,6 @@
 package studio.engine.director
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -76,6 +77,12 @@ public class RevealLoop(
             current = current.copy(locked = false, lockText = null)
             changeFocus(notice?.context)
         }
+    }
+
+    internal suspend fun sync() {
+        val barrier = CompletableDeferred<Unit>(reader)
+        mailbox.send { barrier.complete(Unit) }
+        barrier.await()
     }
 
     public fun snapshot(): DirectorSnapshot = synchronized(playback) { playback.capture() }
