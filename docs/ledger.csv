@@ -1,3 +1,4 @@
 id,status,commit,date,checks,notes
 P01.01,done,:/^P01.01:,2026-12-23,modules=22; grouping projects=4; help cache stored=1; cache problems=0,Empty upstream. Imported the supplied starter unchanged except for the generated Python cache. Gradle also prints four parent paths.
 P01.02,done,:/^P01.02:,2026-12-23,catalog libraries=29; version pins=27; dynamic versions=0; build literals=0; buildEnvironment exit=0,"Stable metadata from Gradle, Google Maven and Maven Central. ADR-0004 covers host and JVM test support."
+P01.03,done,:/^P01.03:,2026-12-23,empty compile exit=0; strict API probe exit=1; missing visibility errors=1; probe line=3,Probe removed. Serialization is available and opt-in.
