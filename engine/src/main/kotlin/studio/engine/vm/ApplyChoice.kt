@@ -23,6 +23,17 @@ internal fun Execution.pick(
     val proof = def.present == Presentation.PROOF
     if (proof && !useProof(index, option, presented)) return "The required proof is not held"
     attempt(index, input.option, presented)
+    if (def.resolve == Resolution.COMMIT) {
+        answer(index, input.option, retry = false)
+        recordInput(
+            input,
+            option.result,
+            proof,
+            toolMiss =
+                def.present == Presentation.TOOL && option.result == ChoiceResult.WRONG,
+        )
+        return null
+    }
     choose(index, option, input.option)
     val retry = retry(def, option.result)
     val cursor = world.cursor.outcome(pack, index, input.option)

@@ -46,8 +46,8 @@ internal class EmitTest {
         val flag = FlagId("READ")
         val lines = listOf("First", "Second").map { Op.Say(start.player, Body.Text(it)) }
         val events = select(OptionDef("Read", flags = listOf(flag, flag), outcome = lines))
-        assertEquals(Emit.Closed(FIRST, CloseReason.CHOSEN), events.first())
-        assertEquals(Emit.FlagSet(flag), events[FLAG_INDEX])
+        assertEquals(Emit.Closed(FIRST, CloseReason.CHOSEN), events[FLAG_INDEX])
+        assertEquals(Emit.FlagSet(flag), events.first())
         val bubbles = events.drop(PREAMBLE).map { assertIs<Item.Bubble>(assertIs<Emit.ItemAdded>(it).item) }
         assertEquals(lines.map { it.body }, bubbles.map { it.body })
     }
@@ -59,7 +59,10 @@ internal class EmitTest {
                 .first()
         val ceiling = MeterChange(meter.id, Int.MAX_VALUE)
         val events = select(OptionDef("Increase", meters = listOf(ceiling, ceiling)))
-        assertEquals(Emit.MeterChanged(meter.id, meter.start, meter.max), events.drop(FLAG_INDEX).single())
+        assertEquals(
+            Emit.MeterChanged(meter.id, meter.start, meter.max),
+            events.filterIsInstance<Emit.MeterChanged>().single(),
+        )
     }
 
     private companion object {
