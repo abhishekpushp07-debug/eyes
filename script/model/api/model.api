@@ -354,6 +354,12 @@ public final class studio/script/model/LexKeys {
 	public static final field EVIDENCE_TITLE Ljava/lang/String;
 	public static final field INSTANCE Lstudio/script/model/LexKeys;
 	public static final field LEDGER_COMMIT Ljava/lang/String;
+	public static final field PACING_LATER Ljava/lang/String;
+	public static final field PACING_MINUTES Ljava/lang/String;
+	public static final field PACING_NUMBERS Ljava/lang/String;
+	public static final field PACING_PASS Ljava/lang/String;
+	public static final field PACING_SECONDS Ljava/lang/String;
+	public static final field PACING_SILENCE Ljava/lang/String;
 	public static final field PROOF_BRUSHOFF_DEFAULT Ljava/lang/String;
 	public static final field PROOF_EXHAUSTED_DEFAULT Ljava/lang/String;
 	public static final field TOOL_MISS_DEFAULT Ljava/lang/String;
