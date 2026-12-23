@@ -206,3 +206,4 @@ P17.04,blocked,:/^P17.04:,2026-12-23,jvm_tests=2; failures=0; skipped=0,"Bounded
 P17.05,blocked,:/^P17.05:,2026-12-23,jvm_tests=3; failures=0; skipped=0,Cached bubble outline and ordered drawing core. Native highlight and parent skip checked. Theme goldens pending.
 P17.06,blocked,:/^P17.06:,2026-12-23,jvm_tests=4; failures=0; skipped=0; library_fonts=0; eager_initializers=0,"First-use Emoji2 provider, manual startup and silent fallback. Live kit typography and final package verification pending."
 P17.07,blocked,:/^P17.07:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Inert ranges and group alias styling computed once per body. Compose spans adapter staged. Shell semantics pending.
+P17.08,blocked,:/^P17.08:,2026-12-23,jvm_tests=4; failures=0; skipped=0,"Reverse view, key and pixel restoration, bounded prefetch ranges. No StudioLazyColumn available."
