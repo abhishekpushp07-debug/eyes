@@ -256,3 +256,4 @@ P18.04,blocked,:/^P18.04:,2026-12-23,jvm_tests=6; failures=0; skipped=0; presses
 P18.05,blocked,:/^P18.05:,2026-12-23,jvm_tests=3; failures=0; skipped=0,"Draft timing and keyboard adapter, grapheme deletion at triple speed and one announcement. One-character and emoji key flashes verified. Director pill pending."
 P18.06,blocked,:/^P18.06:,2026-12-23,jvm_tests=4; failures=0; skipped=0; typing_slots=2,"A shared atomic typing projection drives the header, preview and two bubbles. Active route changes preserve typing and reset the visit. Director subscription pending."
 P18.07,blocked,:/^P18.07:,2026-12-23,jvm_tests=1; failures=0; skipped=0,"Per-thread receipt times, preview and P17 tick layer. Group reply read time and silent offscreen updates."
+P18.08,blocked,:/^P18.08:,2026-12-23,jvm_tests=5; failures=0; skipped=0,Mutually exclusive routing and actual AutoScroll chip counts. Pause cancels partial exposure. Production notification binding pending.
