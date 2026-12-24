@@ -1,38 +1,82 @@
 package studio.surfaces
 
-import studio.surfaces.card.OutcomeRoute
-import studio.surfaces.card.OutcomeRouting
-import kotlin.test.Test
+import org.junit.Test
+import studio.engine.director.DirectorMode
+import studio.engine.vm.Input
+import studio.kernel.AppId
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.surfaces.card.outcomeOrigin
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 internal class OutcomeRoutingTest {
     @Test
-    fun retryWaitsForLastItemAndIgnoresStaleAndRepeatedReveals() {
-        val subject = OutcomeRouting<String>()
-        val events = mutableListOf<String>()
-        val route = OutcomeRoute.Thread("news")
-        subject.start("new", route, LAST) { events += it.toString() }
-        subject.revealed("old", LAST) { error("stale") }
-        subject.revealed("new", BEFORE) { error("early") }
-        subject.revealed("new", LAST) { events += "open" }
-        subject.revealed("new", LAST) { error("duplicate") }
-        assertEquals(listOf(route.toString(), "open"), events)
+    fun onlyThePublishedPromptCanRouteToItsThreadAppOrScene() {
+        for (place in Place.entries) {
+            ToolSession { fixture(it, place) }.use { phone ->
+                val frame = phone.state
+                val prompt = assertNotNull(frame.interaction)
+                val context = (phone.pack.ops.first() as Op.Enter).context
+                assertEquals(context, frame.outcomeOrigin(prompt))
+                assertNull(frame.outcomeOrigin(prompt.copy(index = prompt.index.inc())))
+                assertNull(frame.copy(director = frame.director.copy(locked = true)).outcomeOrigin(prompt))
+                val busy = frame.director.copy(mode = DirectorMode.REVEALING)
+                assertNull(frame.copy(director = busy).outcomeOrigin(prompt))
+            }
+        }
     }
 
     @Test
-    fun commitReplacesAnOutstandingRetryAndRoutesToItsOrigin() {
-        val routes = listOf(OutcomeRoute.Thread("t"), OutcomeRoute.AppMain("log"), OutcomeRoute.Scene)
-        val actual = mutableListOf<OutcomeRoute>()
-        val subject = OutcomeRouting<String>()
-        for (route in routes) {
-            subject.start("attempt", route, null, actual::add)
-            subject.revealed("attempt", LAST) { error("commit must stay closed") }
+    fun retryOnlyReturnsAfterBothNarrationRowsHaveBeenRevealed() {
+        ToolSession { fixture(it, Place.APP) }.use { phone ->
+            val first = assertNotNull(phone.state.interaction)
+            val origin = assertNotNull(phone.state.outcomeOrigin(first))
+            val before = phone.state.view.revealed
+            var ready = false
+            phone.time.observe(phone.session.state) { frame ->
+                val retry = frame.interaction
+                if (retry != null && retry.options.first().tried && frame.outcomeOrigin(retry) != null) {
+                    assertEquals(before + ROWS, frame.view.revealed)
+                    assertEquals(ROWS, frame.view.items(origin).size)
+                    ready = true
+                }
+            }
+            phone.play(Input.Choose(FIRST, FIRST))
+            check(ready)
+            assertNull(phone.state.outcomeOrigin(first))
+            phone.verify()
         }
-        assertEquals(routes, actual)
     }
 
+    private fun fixture(
+        source: EpisodePack,
+        place: Place,
+    ): EpisodePack {
+        val where =
+            when (place) {
+                Place.THREAD -> source.ops.filterIsInstance<Op.Enter>().first { it.context is OpContext.InThread }.context
+                Place.APP -> OpContext.InApp(AppId("files"))
+                Place.SCENE -> OpContext.InScene
+            }
+        val feedback = listOf(Op.Narrate(listOf("Step back")), Op.Narrate(listOf("Try again")))
+        val wrong = OptionDef("First", result = ChoiceResult.WRONG, outcome = feedback)
+        val rows = listOf(wrong, OptionDef("Next"))
+        val card = InteractionDef(Presentation.CARD, null, Resolution.RETRY, "Which?", null, rows)
+        return EpisodePack(source.header, listOf(Op.Enter(where), Op.Ask(FIRST), Op.Lock("End", true)), listOf(card))
+    }
+
+    private enum class Place { THREAD, APP, SCENE }
+
     private companion object {
-        const val BEFORE = 12L
-        const val LAST = 13L
+        const val FIRST = 0
+        const val ROWS = 2
     }
 }

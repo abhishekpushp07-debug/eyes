@@ -91,6 +91,7 @@ internal class InstalledSurfaces(
     private fun visiblePrompt(frame: SessionState): InteractionView? {
         val prompt = frame.interaction ?: return null
         if (frame.director.locked || frame.director.gate != null) return null
+        if (prompt.present == Presentation.CARD && frame.decisionContext == null) return null
         return prompt.overlayUnlessInline(notebook.inline(frame))
     }
 

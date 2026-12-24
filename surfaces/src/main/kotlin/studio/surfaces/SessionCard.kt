@@ -14,6 +14,7 @@ import studio.engine.vm.Input
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.surfaces.card.HintSheet
+import studio.surfaces.card.outcomeOrigin
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
@@ -41,11 +42,11 @@ private class SessionCard(
     ) {
         val frame = owner.state.collectAsState().value
         val prompt = request.interaction
-        if (frame.interaction != prompt || frame.director.locked || frame.director.gate != null) return
+        val origin = frame.outcomeOrigin(prompt) ?: return
         val extra = choices?.takeIf { prompt.options.isEmpty() }?.options(frame)
         val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
-        val sheet = remember(owner, frame.view, prompt) { HintSheet(info?.remaining ?: NO_HINTS, info?.revealed) }
+        val sheet = remember(owner, frame.view, origin, prompt) { HintSheet(info?.remaining ?: NO_HINTS, info?.revealed) }
         val card =
             remember(info, visible, owner, keywords, frame) {
                 val hint: ((SurfaceRequest) -> Unit)? =
