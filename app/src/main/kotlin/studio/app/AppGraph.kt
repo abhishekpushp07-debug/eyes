@@ -19,6 +19,7 @@ import studio.logging.Log
 import studio.platform.AssetPackSource
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.plugin.Plugins
 import kotlin.coroutines.ContinuationInterceptor
 
 internal interface GraphPorts {
@@ -42,6 +43,7 @@ internal class AppGraph(
 
     val dispatchers: AppDispatchers get() = ports.dispatchers
     val clock: WallClock get() = ports.clock
+    val plugins: Plugins by lazy { PluginWiring.build() }
     val cache: EpisodeCache by lazy { EpisodeCache() }
     val packs: PackSource by lazy { ports.source() }
 

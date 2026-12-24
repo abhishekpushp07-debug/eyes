@@ -48,3 +48,11 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(assetsTask, StudioTitleAssets::assets)
     }
 }
+
+// Plugin coverage reads compiled title metadata and the unbuilt starter manifest.
+tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
+    inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
+    inputs.file(rootProject.file("titles/_template/title.toml"))
+}
