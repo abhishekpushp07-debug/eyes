@@ -2,12 +2,17 @@ plugins {
     id("studio.android.app")
 }
 
+val solo = providers.gradleProperty("studio.solo").orNull
+val library = if (solo == null) "hub" else "solo"
 val publicId = providers.gradleProperty("studio.applicationId")
 
 android {
     namespace = "studio.app"
     buildFeatures.buildConfig = true
+    if (solo == null) sourceSets.getByName("test").kotlin.directories.add("src/hubTest/kotlin")
+    sourceSets.getByName("main").kotlin.directories.add("src/$library/kotlin")
     defaultConfig {
+        buildConfigField("String", "SOLO_TITLE", "\"" + solo.orEmpty() + "\"")
         applicationId = publicId.get()
         versionCode = providers.gradleProperty("studio.versionCode").get().toInt()
         versionName = providers.gradleProperty("studio.versionName").get()
@@ -28,7 +33,7 @@ dependencies {
     implementation(project(":kernel"))
     implementation(project(":script:model"))
     implementation(project(":platform"))
-    implementation(project(":ui:hub"))
+    if (solo == null) implementation(project(":ui:hub"))
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))

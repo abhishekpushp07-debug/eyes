@@ -20,3 +20,8 @@ google-services.json
 .env
 .env.*
 **/src/test/golden/**/*.actual
+*.env
+*.env.*
+key.properties
+secrets.properties
+*.der

@@ -48,8 +48,8 @@ internal class CrashGuardTest {
                 active.install()
                 active.enter(title, EPISODE)
                 repeat(SAMPLES) { Log.i { LogEvent.LEXICON_MISSING_KEY } }
-                Log.d("private") { SECRET }
-                Log.sink(Level.WARN, "private", SECRET)
+                Log.d("private") { PRIVATE_STORY_MARKER }
+                Log.sink(Level.WARN, "private", PRIVATE_STORY_MARKER)
                 val thread = Thread { throw error }
                 thread.start()
                 thread.join()
@@ -90,11 +90,11 @@ internal class CrashGuardTest {
     }
 
     private fun sampleError(): IllegalStateException {
-        val error = IllegalStateException(SECRET)
+        val error = IllegalStateException(PRIVATE_STORY_MARKER)
         error.stackTrace =
             Array(SAMPLES) { index ->
                 val owner = if (index == ZERO) "other.Library" else "studio.app.Root"
-                StackTraceElement(owner, "method", SECRET, index)
+                StackTraceElement(owner, "method", PRIVATE_STORY_MARKER, index)
             }
         return error
     }
@@ -109,7 +109,7 @@ internal class CrashGuardTest {
         assertEquals(EPISODE, record.episode)
         val text = file.readText()
         assertEquals(record.debugText, text)
-        assertFalse(SECRET in text)
+        assertFalse(PRIVATE_STORY_MARKER in text)
         assertFalse("other.Library" in text)
         val values = Json.parseToJsonElement(text).jsonObject
         assertEquals(clock.epochMs().toString(), values.getValue("time").jsonPrimitive.content)
@@ -122,7 +122,7 @@ internal class CrashGuardTest {
     private companion object {
         const val VERSION = "0.1"
         const val EPISODE = 3
-        const val SECRET = "sensitive test string"
+        const val PRIVATE_STORY_MARKER = "sensitive test string"
         const val SAMPLES = 27
         const val ZERO = 0
         const val LOGS = 20

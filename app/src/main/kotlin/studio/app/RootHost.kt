@@ -37,7 +37,7 @@ internal class RootHost(
     savedId: String?,
 ) {
     private val holder = SessionHolder(graph, scope)
-    private val current = MutableStateFlow(RootState.restore(soloTitle?.value ?: savedId))
+    private val current = MutableStateFlow(initialRoot(soloTitle, savedId))
     private val loaded = MutableStateFlow<StartupData?>(null)
     private val display = MutableStateFlow<TitlePack?>(null)
     private var exiting = false
@@ -82,7 +82,7 @@ internal class RootHost(
         restore: TitleId?,
     ) {
         when {
-            data.catalog.getOrNull() == null -> current.value = RootState.Hub()
+            data.catalog.getOrNull() == null -> current.value = unavailableLibrary(soloTitle)
             link != null && soloTitle == null -> selectPage(link, data)
             restore != null && data.restored == null -> current.value = RootState.Hub("Title not installed")
             restore != null -> boot(restore)
@@ -117,6 +117,7 @@ internal class RootHost(
                     display.value = null
                     current.value = current.value.next(RootEvent.Failed(id, result.message))
                 }
+
                 is BootResult.Ready -> {
                     current.value = current.value.next(RootEvent.Ready(id, result.session))
                     applySettings(preferences.value)
