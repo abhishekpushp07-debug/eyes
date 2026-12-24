@@ -120,7 +120,7 @@ private fun renderPageRuns(
     for ((index, run) in page.runs.withIndex()) {
         when (run) {
             PageRun.LineBreak -> {
-                Unit
+                continue
             }
 
             is PageRun.Text -> {
