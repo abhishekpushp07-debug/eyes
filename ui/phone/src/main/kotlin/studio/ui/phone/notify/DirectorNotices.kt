@@ -69,6 +69,19 @@ internal class NoticePrefix(
         return view.mediaPreview(thread.id, item, words)
     }
 
+    fun call(
+        notice: Notice,
+        original: Arrival<NoticeTarget>,
+    ): Arrival<NoticeTarget> {
+        val thread = notice.context as? OpContext.InThread ?: return original
+        val seq = notice.seq ?: return original
+        if (seq > through) return original
+        val items = view.items(thread)
+        val pill = items.getOrNull(items.binarySearchBy(seq) { it.seq }) as? Item.Pill ?: return original
+        val call = pill.callRow(thread.id, original.sender) ?: return original
+        return original.copy(preview = checkNotNull(call.pill(thread.id)), glyph = pill.event.kind)
+    }
+
     fun badges(marks: Map<ThreadId, Long>): BadgeCounts = Badges.fromPrefix(threads, marks)
 }
 
@@ -128,7 +141,11 @@ internal class DirectorNotices(
     ): NoticeSelection<NoticeTarget> {
         require(prefix.through == state.revealed)
         if (state.ending != null) return NoticeSelection(emptyList(), prefix.badges(readThrough), locked = true)
-        val notices = state.notices.mapNotNull { arrival(it, state.revealed, prefix.media(it, words)) }
+        val notices =
+            state.notices.mapNotNull {
+                val row = arrival(it, state.revealed, prefix.media(it, words)) ?: return@mapNotNull null
+                if (it.kind == SourceKind.CALL) prefix.call(it, row) else row
+            }
         val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed }
         return NoticeSelection(
             (notices + passive).sortedBy { it.seq },

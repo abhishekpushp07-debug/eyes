@@ -1,5 +1,6 @@
 package studio.ui.phone.notify
 
+import studio.engine.world.Item
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 
@@ -51,4 +52,36 @@ internal data class CallRow(
         val seconds = (total % SECONDS_PER_MINUTE).toString().padStart(TWO_DIGITS, '0')
         return "$minutes:$seconds"
     }
+}
+
+internal fun Item.Pill.callRow(
+    thread: ThreadId,
+    name: String,
+): CallRow? {
+    val clock = at?.clock ?: return null
+    val status =
+        when (event.kind) {
+            "call.missed" -> {
+                CallStatus.Missed(event.fields["n"]?.toIntOrNull()?.coerceAtLeast(SINGLE_CALL) ?: SINGLE_CALL)
+            }
+
+            "call.dialing" -> {
+                CallStatus.Dialing
+            }
+
+            "call.ended" -> {
+                CallStatus.Ended(durationSeconds(event.fields["dur"]) ?: return null)
+            }
+
+            else -> {
+                return null
+            }
+        }
+    return CallRow(thread, name, clock, status)
+}
+
+private fun durationSeconds(value: String?): Long? {
+    val minutes = value?.substringBefore(" min ")?.toIntOrNull() ?: return null
+    val seconds = value.substringAfter(" min ").removeSuffix(" sec").toIntOrNull() ?: return null
+    return minutes.toLong() * SECONDS_PER_MINUTE + seconds
 }
