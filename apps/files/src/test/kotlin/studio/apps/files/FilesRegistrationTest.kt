@@ -43,7 +43,7 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
-import studio.ui.phone.shell.ShellNavigator
+import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 
@@ -115,7 +115,21 @@ internal class FilesRegistrationTest {
         )
 
     private fun host(session: TitleSession): SessionPhoneHost<AppRoute, SurfaceRequest, Unit> {
-        val nav = ShellNavigator<AppRoute, SurfaceRequest>({ error("Unexpected route") }, {}, {})
+        val nav =
+            object : PhoneNavigator<AppRoute, SurfaceRequest> {
+                override fun open(
+                    app: AppId,
+                    route: AppRoute,
+                ): Unit = error("Unexpected app switch")
+
+                override fun push(route: AppRoute): Unit = error("Unexpected route")
+
+                override fun back(): Unit = error("Unexpected back")
+
+                override fun home(): Unit = error("Unexpected home")
+
+                override fun showSurface(request: SurfaceRequest): Unit = error("Unexpected surface")
+            }
         return SessionPhoneHost(session, title, nav, Unit) {}
     }
 
