@@ -60,6 +60,7 @@ private class EpisodeRoute(
     private val route: Route,
 ) {
     private val inputs = mutableListOf<Input>()
+    private val visited = phone.step.visited.toMutableSet()
     private val surfaces = mutableListOf<MountedTool>()
     private var signed = false
     private var compared = false
@@ -247,6 +248,7 @@ private class EpisodeRoute(
         action: () -> Unit,
     ) {
         phone.play(input, action)
+        visited.addAll(phone.step.visited)
         inputs.add(input)
     }
 
@@ -258,6 +260,11 @@ private class EpisodeRoute(
             check(signed && compared)
             check(searched == (route != Route.OTHER_SPOT))
             check(secondChance == (route == Route.VOICE))
+            val alternate =
+                pack.ops.indexOfLast { op ->
+                    op is Op.JumpUnless && op.expr.toString() == "-WHY"
+                }
+            check(alternate in visited && (alternate.inc() in visited) == (route == Route.OTHER_SPOT))
             val last = step.emits.filterIsInstance<Emit.Locked>().single { it.endsEpisode }
             check(last.text == (pack.ops.last() as Op.Lock).text)
             val result = checkNotNull(step.world.result)
