@@ -25,6 +25,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `until` | anchor | next context change | `Choose a route` |
 | `choice` | `tool` | string | inferred | `clock` |
 | `choice` | `missLimit` | positive integer | tool setting | `3` offers the option list on the third miss |
+| `choice` | `missCost` | nonnegative integer | tool cost or zero | `0` waives the cost for this question |
 | `choice` | `missLine` | nonblank string | tool setting | `"Look at the time again"` |
 | `choice` | `optionPolicy` | `always` or `never` | tool setting | `"always"` |
 | `choice` | `optionDelayMs` | positive integer in milliseconds | tool setting | `12000` |
@@ -123,7 +124,9 @@ hint = "subtle"
 showOptions = false
 ```
 
-In the episode binding, a choice can replace the feedback or the access rule independently. This example keeps the title’s search feedback and offers the list after 12 seconds. Pick just one of `missLimit`, `optionDelayMs` and `optionPolicy` in each choice.
+The optional `cost` is the number of penalty units per miss for the writer’s statistics. The default is zero. A miss leaves the question open and preserves dialogue, story flags and proof patience. Search and off-target taps stay local to the current playthrough.
+
+In the episode binding, a choice can replace the feedback, cost or access rule independently. This example keeps the title’s search feedback and offers the list after 12 seconds. Pick just one of `missLimit`, `optionDelayMs` and `optionPolicy` in each choice.
 
 ```toml
 [[choice]]

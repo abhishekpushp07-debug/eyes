@@ -54,6 +54,7 @@ public class BindingFile private constructor(
                         "tool",
                         "missLimit",
                         "missLine",
+                        "missCost",
                         "optionPolicy",
                         "optionDelayMs",
                         "deadline",
@@ -201,12 +202,8 @@ public class BindingFile private constructor(
                     number(raw) || raw == JsonPrimitive("none")
                 }
 
-                "optionPolicy" -> {
-                    raw in listOf(JsonPrimitive("always"), JsonPrimitive("never"))
-                }
-
-                "missLimit", "deadline", "optionDelayMs" -> {
-                    positiveInteger(raw)
+                "missCost", "optionPolicy", "missLimit", "deadline", "optionDelayMs" -> {
+                    choiceRule(key, raw)
                 }
 
                 "index" -> {
@@ -216,6 +213,16 @@ public class BindingFile private constructor(
                 else -> {
                     text(raw)
                 }
+            }
+
+        private fun choiceRule(
+            key: String,
+            raw: JsonElement,
+        ): Boolean =
+            when (key) {
+                "optionPolicy" -> raw == JsonPrimitive("always") || raw == JsonPrimitive("never")
+                "missCost" -> number(raw) && (raw as JsonPrimitive).intOrNull?.let { it >= ZERO } == true
+                else -> positiveInteger(raw)
             }
 
         private fun revealIndex(raw: JsonElement): Boolean =

@@ -61,6 +61,23 @@ public data class SessionState(
             return value.content.takeIf { value.isString && it.isNotBlank() }
         }
 
+    /** Cost in the writer's units for a visible prompt or a previously recorded miss. */
+    public fun toolMissCost(index: Int): Int {
+        val current = interaction?.takeIf { it.index == index && it.tool != null }
+        if (current == null || decisionContext == null) {
+            if (view.revealed != view.raw.seq || director.revealed != view.revealed) return INITIAL
+            if (view.raw.pending
+                    .attempt(index)
+                    .misses <= INITIAL
+            ) {
+                return INITIAL
+            }
+        }
+        val fields = view.pack?.choiceDirection(index) ?: return INITIAL
+        val cost = (fields["missCost"] as? JsonPrimitive)?.intOrNull ?: return INITIAL
+        return cost.coerceAtLeast(INITIAL)
+    }
+
     /** Only the active question can request a timer. It never contains a target or result. */
     public val toolOptionDelayMs: Long?
         get() {

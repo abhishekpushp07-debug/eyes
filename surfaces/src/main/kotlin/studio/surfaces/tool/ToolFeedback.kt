@@ -27,7 +27,8 @@ public class ToolFeedback internal constructor(
     private val playback = owner.state.value.playback
     private val durations = mutableStateMapOf<Int, Long>()
     private val local = mutableStateMapOf<Int, Int>()
-    internal val comparison: ComparisonFeedback = VisibleComparison(owner, local)
+    private val rates = mutableMapOf<Int, Int>()
+    internal val comparison: ComparisonFeedback = VisibleComparison(owner, local, ::rememberMiss)
 
     /** One playback only. Local misses never enter the story journal or include a search term. */
     public fun statistics(frame: SessionState): PersistentMap<Int, Int> {
@@ -40,12 +41,31 @@ public class ToolFeedback internal constructor(
         return counts.build()
     }
 
+    /** Miss penalties for the writer. Free attempts never change the story or create a cost entry. */
+    public fun costs(frame: SessionState): PersistentMap<Int, Long> {
+        val result = persistentMapOf<Int, Long>().builder()
+        for ((index, count) in statistics(frame)) {
+            val rate = rates[index] ?: frame.toolMissCost(index)
+            if (rate > ZERO) result[index] = rate.toLong() * count
+        }
+        return result.build()
+    }
+
+    private fun rememberMiss(
+        frame: SessionState,
+        index: Int,
+        count: Int,
+    ) {
+        rates.getOrPut(index) { frame.toolMissCost(index) }
+        local[index] = count
+    }
+
     internal fun recordSearch(frame: SessionState): Int {
         val prompt = frame.interaction ?: return ZERO
         if (!active(frame) || prompt.tool != SEARCH) return ZERO
         val previous = local[prompt.index] ?: ZERO
         val count = if (previous == Int.MAX_VALUE) previous else previous.inc()
-        local[prompt.index] = count
+        rememberMiss(frame, prompt.index, count)
         return count
     }
 
@@ -114,7 +134,8 @@ public class ToolFeedback internal constructor(
 /** Only the engine can resolve the limit, visible labels, tried options and the original hotspot. */
 private class VisibleComparison(
     owner: TitleSession,
-    private val misses: MutableMap<Int, Int>,
+    private val misses: Map<Int, Int>,
+    private val recordMiss: (SessionState, Int, Int) -> Unit,
 ) : ComparisonFeedback {
     private val engine = ComparisonFeedback(owner)
 
@@ -132,7 +153,7 @@ private class VisibleComparison(
     override fun record(frame: SessionState): Int {
         val prompt = frame.interaction ?: return ZERO
         val count = engine.record(frame)
-        if (count > ZERO) misses[prompt.index] = count
+        if (count > ZERO) recordMiss(frame, prompt.index, count)
         return count
     }
 

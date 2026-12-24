@@ -66,14 +66,19 @@ internal fun PackTimeline.missDefaults(defaults: ToolMisses): Map<String, JsonOb
         val key = "choice.$pc"
         val fields = direction[key] ?: return@forEachIndexed
         val rule = defaults[interactions[op.interaction].tool] ?: return@forEachIndexed
-        val merged = fields.toMutableMap()
-        if (listOf("missLimit", "optionPolicy", "optionDelayMs").none(fields::containsKey)) {
-            rule.limit?.let { merged["missLimit"] = JsonPrimitive(it) }
-            rule.optionPolicy?.let { merged["optionPolicy"] = JsonPrimitive(it) }
-            rule.optionDelayMs?.let { merged["optionDelayMs"] = JsonPrimitive(it) }
-        }
-        rule.line?.let { merged.putIfAbsent("missLine", JsonPrimitive(it)) }
-        result[key] = JsonObject(merged)
+        result[key] = rule.applyTo(fields)
     }
     return result
+}
+
+private fun ToolMisses.Rule.applyTo(fields: JsonObject): JsonObject {
+    val merged = fields.toMutableMap()
+    if (listOf("missLimit", "optionPolicy", "optionDelayMs").none(fields::containsKey)) {
+        limit?.let { merged["missLimit"] = JsonPrimitive(it) }
+        optionPolicy?.let { merged["optionPolicy"] = JsonPrimitive(it) }
+        optionDelayMs?.let { merged["optionDelayMs"] = JsonPrimitive(it) }
+    }
+    cost?.let { merged.putIfAbsent("missCost", JsonPrimitive(it)) }
+    line?.let { merged.putIfAbsent("missLine", JsonPrimitive(it)) }
+    return JsonObject(merged)
 }

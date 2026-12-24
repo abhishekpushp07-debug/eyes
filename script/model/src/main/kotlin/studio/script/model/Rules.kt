@@ -94,7 +94,7 @@ public data class EventPatternDef(
         }
 }
 
-/** Optional defaults for bound tools. A choice may replace either value independently. */
+/** Optional defaults for bound tools. Choices can replace feedback, access and cost independently. */
 @Serializable
 public data class ToolMisses(
     val compare: Rule? = null,
@@ -107,6 +107,7 @@ public data class ToolMisses(
         val limit: Int? = null,
         val optionPolicy: String? = null,
         val optionDelayMs: Int? = null,
+        val cost: Int? = null,
     )
 
     public operator fun get(tool: String?): Rule? =
@@ -168,6 +169,7 @@ private fun verifyCardGroups(pattern: String) {
 
 private const val DEFAULT_PATIENCE = 3
 private const val SINGLE_MODE = 1
+private const val FREE = 0
 private const val MINIMUM_POSITIVE = 1
 
 private fun ValidationScope.checkToolMisses(defaults: ToolMisses) {
@@ -197,6 +199,9 @@ private fun ValidationScope.checkToolMisses(defaults: ToolMisses) {
             fieldRef("toolMiss.$kind.limit"),
         ) {
             "The missed attempt limit for $kind must be positive"
+        }
+        check(rule.cost == null || rule.cost >= FREE, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.cost")) {
+            "The miss cost for $kind cannot be negative"
         }
         check(rule.line == null || rule.line.isNotBlank(), ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.line")) {
             "The missed attempt message for $kind cannot be blank"

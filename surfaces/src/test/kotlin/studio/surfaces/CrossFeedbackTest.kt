@@ -52,6 +52,7 @@ internal class CrossFeedbackTest {
                     host.sent.clear()
                 }
                 check(controls.statistics(phone.state) == mapOf(phone.index to count.inc()))
+                check(controls.costs(phone.state) == mapOf(phone.index to COST.toLong() * count.inc()))
             }
             check(checkNotNull(phone.state.interaction).options.single().label == OPTION)
         }
@@ -131,7 +132,7 @@ internal class CrossFeedbackTest {
         val ops = listOf(room, Op.Grant(pins.first().id), Op.Grant(pins.last().id), Op.Ask(FIRST), Op.Lock("End", true))
         val option = OptionDef(OPTION, targets = listOf(Target.Pin(pins.last().id)))
         val prompt = InteractionDef(Presentation.TOOL, "cross", Resolution.RETRY, "Evidence", null, listOf(option))
-        val fields = JsonObject(mapOf("missLine" to JsonPrimitive(MESSAGE)))
+        val fields = JsonObject(mapOf("missLine" to JsonPrimitive(MESSAGE), "missCost" to JsonPrimitive(COST)))
         val direction = mapOf("choice.${ops.indexOfFirst { it is Op.Ask }}" to fields)
         return EpisodePack(source.header, ops, listOf(prompt), pins = pins, direction = direction).withHashes()
     }
@@ -140,6 +141,7 @@ internal class CrossFeedbackTest {
         const val FIRST = 0
         const val PINS = 2
         const val LIMIT = 3
+        const val COST = 2
         const val PAST_MISS = 2_100L
         const val MESSAGE = "Try a different note."
         const val OPTION = "Check note"

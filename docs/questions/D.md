@@ -11,3 +11,5 @@ P22 view state. The previous constructor and copy each have five parameters, the
 Edition 7. With C through 06971d70 the joined compiler reported 368 Compose findings, including 194 unstable parameters in chat and 49 in phone. D is repairing the tools, proof, files, evidence and ledger surfaces. I am measuring again with C through ea20a5c9 and keeping the existing checks.
 
 P14 notice. At 360 × 640 and 1.3 text the watcher sees a thin strip of launcher labels below the banner in shell-page-NOTICE, rows 120–123. The banner and status remain readable. Please have C check the backdrop at this size against its intended design.
+
+P22.20. No currency or story effect is specified for a tool miss. I count the title’s nonnegative cost per miss in the writer’s statistics. A binding can set it to zero. The default is free. This keeps the pending interaction, flags and conversation intact.

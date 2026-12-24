@@ -29,8 +29,10 @@ class ManifestReaderTest {
     @Test
     fun missDefaultsAreScopedToAToolAndRequireValidContent() {
         fun read(setting: String) = ManifestReader.readManifest(source("$TITLE\n[toolMiss.compare]\n$setting"))
-        val title = assertNotNull(read("line='Look closer'\nlimit=1").getOrNull())
+        val title = assertNotNull(read("line='Look closer'\nlimit=1\ncost=1").getOrNull())
         assertEquals(ONE, title.toolMiss.compare?.limit)
+        assertEquals(ONE, title.toolMiss.compare?.cost)
+        assertNull(read("cost=-1").getOrNull())
         assertEquals("Look closer", title.toolMiss.compare?.line)
         assertNull(title.toolMiss.search)
         val delayed = assertNotNull(read("optionDelayMs=300").getOrNull())
