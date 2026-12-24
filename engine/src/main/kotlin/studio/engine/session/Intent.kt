@@ -18,15 +18,11 @@ public sealed interface Intent {
     ) : Intent
 
     /** Highest revealed row that actually completed its on-screen dwell. */
-    public data class View(
+    public data class Read(
         val thread: ThreadId,
         val through: Int,
         val playback: Long,
-    ) : Intent {
-        public companion object {
-            public operator fun invoke(state: ViewState): Intent = RestoreView(state)
-        }
-    }
+    ) : Intent
 
     public data class Unlock(
         val notice: Notice? = null,
@@ -47,6 +43,19 @@ public sealed interface Intent {
     public data class StartEpisode(
         val n: Int,
     ) : Intent
+
+    public data class View(
+        val state: ViewState,
+    ) : Intent {
+        public companion object {
+            /** Existing mounted controls submit a dwell mark, never a replacement navigation snapshot. */
+            public operator fun invoke(
+                thread: ThreadId,
+                through: Int,
+                playback: Long,
+            ): Read = Read(thread, through, playback)
+        }
+    }
 
     public data object AcknowledgeNotice : Intent
 
@@ -70,7 +79,3 @@ public sealed interface Intent {
 
     public data object Close : Intent
 }
-
-internal class RestoreView(
-    val state: ViewState,
-) : Intent

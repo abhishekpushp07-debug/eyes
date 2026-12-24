@@ -13,7 +13,6 @@ import studio.engine.director.Gate
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
-import studio.engine.query.replyLine
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
@@ -59,10 +58,11 @@ internal class SessionActor(
         private set
     private var closing = false
     val reader: Job
-    private var episode = pack
+    var episode = pack
+        private set
     val mediaOrigins = SessionMediaIndex()
     val mailbox = sessionMailbox()
-    private val output =
+    val output =
         SessionPublication(
             SessionState(RevealedWorld(world, world.seq, pack), DirectorState(gate = gate), SessionStatus.BOOTING),
             persistent = storage != null,
@@ -85,14 +85,15 @@ internal class SessionActor(
                         if (closing) break
                     }
                 } finally {
-                    mediaOrigins.clear()
                     mailbox.cancel()
+                    mediaOrigins.clear()
                     active?.close()
                     saving?.close()
                 }
             }
         // The flush may time out during a blocking write. Retain the lease until every child has stopped.
         reader.invokeOnCompletion {
+            mailbox.cancel()
             storage?.release?.invoke()
             output.close()
         }
@@ -100,50 +101,6 @@ internal class SessionActor(
 
     fun intent(intent: Intent) {
         mailbox.trySend { handle(intent) }
-    }
-
-    /**
-     * Submit a mounted control against its original publication. Undelivered taps are rejected,
-     * even during shutdown. Only a committed reply can carry words. A first tap can just finish typing.
-     */
-    fun playFrom(
-        expected: SessionState,
-        input: Input,
-        completed: (Boolean, String?) -> Unit,
-    ) {
-        mailbox.queueControl(completed) {
-            val screen = loop.state.value
-            when {
-                !state.value.allows(expected, screen, input) -> {
-                    completed(false, null)
-                }
-
-                input == Input.Send -> {
-                    completed(tapMounted(expected.director), null)
-                }
-
-                else -> {
-                    val before = world
-                    apply(input)
-                    val accepted = before !== world
-                    val line =
-                        if (accepted && input is Input.Choose) {
-                            before.replyLine(episode, input.interaction, input.option)
-                        } else {
-                            null
-                        }
-                    completed(accepted, line)
-                }
-            }
-        }
-    }
-
-    private suspend fun tapMounted(expected: DirectorState): Boolean {
-        if (!loop.tapMounted(expected)) return false
-        loop.sync()
-        if (expected.ready != null) return commitSend()
-        publish(accepted = true)
-        return true
     }
 
     suspend fun flush(): Boolean = mailbox.barrier(reader) { saveAndFlush() }
@@ -196,18 +153,21 @@ internal class SessionActor(
             is Intent.Play -> play(intent.input)
             is Intent.StartEpisode -> restart(intent.n)
             is Intent.Slot -> slot(intent)
-            is RestoreView -> update(intent.state)
-            is Intent.View -> markRead(intent)
+            is Intent.View -> update(intent.state)
+            is Intent.Read -> markRead(intent)
             Intent.AcknowledgeNotice -> output.offer(output.current.copy(notice = null))
             Intent.Close -> close()
             else -> navigate(intent)
         }
     }
 
-    private fun markRead(intent: Intent.View) {
+    private fun markRead(intent: Intent.Read) {
         val current = output.current
-        val next = current.withReadMark(intent, loop.state.value)
-        if (next !== current) update(current.viewState.copy(readThrough = next.readThrough))
+        val marked = current.withReadMark(intent, loop.state.value)
+        if (marked !== current) {
+            output.offer(marked)
+            save()
+        }
     }
 
     private fun update(view: ViewState) {
@@ -290,28 +250,14 @@ internal class SessionActor(
         begin(CoroutineScope(kotlin.coroutines.coroutineContext), gate)
     }
 
-    private suspend fun play(input: Input) {
-        val screen = loop.state.value
-        val typing = screen.composing != null && screen.mode == DirectorMode.REVEALING
-        if (input == Input.Send && (typing || screen.accepts(input, world.seq))) {
-            loop.tapSend()
-            loop.sync()
-            if (!commitSend()) publish(accepted = true)
-        } else if (screen.accepts(input, world.seq)) {
-            apply(input)
-        } else if (input != Input.Send || !commitSend()) {
-            output.reject("Wait for the current reveal")
-        }
-    }
-
     /** A tap and a timer can race. Only the director can authorize a send, once per ready line. */
-    private suspend fun commitSend(): Boolean {
+    suspend fun commitSend(): Boolean {
         if (!checkNotNull(active).sends.tryReceive().isSuccess) return false
         apply(Input.Send)
         return true
     }
 
-    private suspend fun apply(input: Input) {
+    suspend fun apply(input: Input) {
         val before = world
         val result = Vm.apply(episode, before, input)
         if (result is Outcome.Err) {
@@ -329,7 +275,7 @@ internal class SessionActor(
         publish(accepted = true)
     }
 
-    private suspend fun publish(
+    suspend fun publish(
         restart: Boolean = false,
         accepted: Boolean = false,
     ) {

@@ -50,12 +50,11 @@ internal fun SessionState.advance(
             ?: RevealedWorld(visible, screen.revealed, episode)
     val status = visible.status(screen)
     val activeView = if (restart) ViewState() else viewState
-    val read = activeView.readThrough
     return copy(
         view = view,
         director = screen,
         status = status,
-        readThrough = read,
+        readThrough = activeView.readThrough,
         viewState = activeView,
         playback = if (restart) playback.inc() else playback,
         lastRejection = this.lastRejection.takeUnless { accepted || restart },

@@ -63,7 +63,7 @@ internal class ShellShotsTest {
         val home = PhoneUiState<String>(locked = false)
         val state = androidx.compose.runtime.mutableStateOf(home)
         val slots = sampleSlots {}
-        withShell({ shellLayers(state.value, slots) {} }) { view ->
+        withShell({ shellLayers(state::value, slots) {} }) { view ->
             assertEquals(listOf("First", "Second"), view.shellText())
             state.value = home.copy(scene = PlaceId("park"))
             view.settleShell()

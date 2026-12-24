@@ -45,6 +45,10 @@ internal fun RevealLoop.tapLock(
         is NoticeTarget.Reminder -> {
             dismiss(target.row.seq)
         }
+
+        is NoticeTarget.External -> {
+            dismiss(target.seq)
+        }
     }
 }
 

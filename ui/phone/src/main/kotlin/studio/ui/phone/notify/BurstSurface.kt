@@ -1,11 +1,6 @@
 package studio.ui.phone.notify
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +23,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+private const val SHOWN = 1f
+private const val HIDDEN = 0f
 private const val GAP = 4
 private const val INSET = 14
 private const val CORNER = 18
@@ -39,13 +36,22 @@ internal fun burstSurface(
     palette: NoticePalette,
     motion: BannerMotion,
 ) {
-    var previous by remember { mutableStateOf(emptyList<BurstLine>()) }
-    LaunchedEffect(rows) { if (rows.isNotEmpty()) previous = rows }
-    val duration = motion.durationMs
-    val enter = if (motion.reduceMotion) fadeIn(tween(duration)) else slideInVertically(tween(duration)) { -it }
-    val exit = if (motion.reduceMotion) fadeOut(tween(duration)) else slideOutVertically(tween(duration)) { -it }
-    AnimatedVisibility(visible = rows.isNotEmpty(), enter = enter, exit = exit) {
-        Column(verticalArrangement = Arrangement.spacedBy(GAP.dp)) {
+    var previous by remember { mutableStateOf(rows) }
+    val progress = remember { Animatable(if (rows.isEmpty()) HIDDEN else SHOWN) }
+    LaunchedEffect(rows) {
+        if (rows.isNotEmpty()) {
+            previous = rows
+            progress.animateTo(SHOWN, motion.spec)
+        } else if (previous.isNotEmpty()) {
+            progress.animateTo(HIDDEN, motion.spec)
+            previous = emptyList()
+        }
+    }
+    if (rows.isNotEmpty() || previous.isNotEmpty()) {
+        Column(
+            Modifier.bannerPlacement(motion) { progress.value },
+            verticalArrangement = Arrangement.spacedBy(GAP.dp),
+        ) {
             for (row in rows.ifEmpty { previous }) {
                 key(row.index) {
                     val item =

@@ -9,6 +9,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import studio.ui.kit.text.TextCache
 
 private const val DISABLED = 0
 
@@ -32,14 +33,21 @@ internal fun rememberRowLayouts(
     val currentStyle = rememberUpdatedState(style)
     val currentAnnotated = rememberUpdatedState(annotated)
     return remember(window, measurer, budget) {
+        val plain = TextCache(measurer, budget.texts)
         RowLayouts(window, budget.rows, budget.texts) { key, width, _ ->
+            val body = currentAnnotated.value(key)
+            val type = currentStyle.value(key)
             val text =
-                measurer.measure(
-                    text = currentAnnotated.value(key),
-                    style = currentStyle.value(key),
-                    constraints = Constraints(maxWidth = width),
-                    skipCache = true,
-                )
+                if (body.spanStyles.isEmpty() && body.paragraphStyles.isEmpty()) {
+                    plain.layout(body.text, type, width)
+                } else {
+                    measurer.measure(
+                        text = body,
+                        style = type,
+                        constraints = Constraints(maxWidth = width),
+                        skipCache = true,
+                    )
+                }
             MeasuredText(text, text.textBounds())
         }
     }

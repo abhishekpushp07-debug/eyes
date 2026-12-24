@@ -92,7 +92,7 @@ internal class ShellInputTest {
         val slots = ShellSlots<String>({}, { BasicText("Home") }, { searchPage() }, {}, {})
         controller.dispatch(PhoneAction.OpenApp(fixtureApp, "Search"))
         val start = controller.state
-        withShell({ shellLayers(controller.state, slots, controller::back) }) { view ->
+        withShell({ shellLayers(controller::state, slots, controller::back) }) { view ->
             for (step in listOf(64, 170, 300)) {
                 inset.intValue = step
                 view.settleShell()

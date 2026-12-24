@@ -42,6 +42,25 @@ class RegionsTest {
     }
 
     @Test
+    fun starCenterUsesNonzeroWindingInBothDirections() {
+        val regions = Regions(ZoomGeometry(frame, frame), 1f)
+        val star =
+            listOf(
+                ImagePoint(0.5f, 0.1f),
+                ImagePoint(0.75f, 0.9f),
+                ImagePoint(0.1f, 0.4f),
+                ImagePoint(0.9f, 0.4f),
+                ImagePoint(0.25f, 0.9f),
+            )
+        for (vertices in listOf(star, star.reversed())) {
+            val target = listOf(PictureRegion("star", RegionShape.Polygon(vertices)))
+            // The center is 40 px from the nearest edge, beyond the 12 px slop.
+            assertEquals("star", regions.hit(regions.screen(center), target))
+            assertNull(regions.hit(ImagePoint(90f, 235f), target))
+        }
+    }
+
+    @Test
     fun inverseUsesLetterboxingAndLivePanWithinHalfAPixel() {
         val zoom = ZoomGeometry(ImagePoint(640f, 480f), frame)
         zoom.onGesture(zoom.center, ImagePoint(-43f, 21f), 2.5f)

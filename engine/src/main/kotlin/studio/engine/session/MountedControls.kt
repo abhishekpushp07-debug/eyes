@@ -10,7 +10,7 @@ import studio.script.model.ir.Target
 
 /** Read marks are UI state. Never journal them as story actions, or infer them from navigation. */
 internal fun SessionState.withReadMark(
-    intent: Intent.View,
+    intent: Intent.Read,
     screen: DirectorState,
 ): SessionState {
     if (intent.playback != playback || !screen.interactive() || status != SessionStatus.PLAYING) return this
@@ -18,7 +18,8 @@ internal fun SessionState.withReadMark(
     if (screen.focus != thread || director.focus != thread) return this
     if (intent.through <= (readThrough[thread.id] ?: START) || intent.through > screen.revealed) return this
     if (view.items(thread).binarySearchBy(intent.through) { it.seq } < START) return this
-    return copy(readThrough = readThrough.putting(thread.id, intent.through))
+    val marked = viewState.markRead(thread.id, intent.through)
+    return copy(readThrough = marked.readThrough, viewState = marked)
 }
 
 internal fun SessionState.allows(

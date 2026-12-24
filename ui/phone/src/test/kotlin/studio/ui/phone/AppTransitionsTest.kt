@@ -1,12 +1,12 @@
 package studio.ui.phone
 
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.geometry.Rect
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.shell.WindowMotion
 import studio.ui.phone.shell.windowLayer
 import kotlin.test.Test
@@ -21,7 +21,7 @@ internal class AppTransitionsTest {
     @Test
     fun layerProgressSkipsComposition() {
         val progress = mutableFloatStateOf(0f)
-        val motion = WindowMotion(Rect(12f, 48f, 68f, 104f), spring(), reduced = false)
+        val motion = WindowMotion(Rect(12f, 48f, 68f, 104f), MotionTokens.returning(), reduced = false)
         var layers = 0
         var content = 0
         withShell({

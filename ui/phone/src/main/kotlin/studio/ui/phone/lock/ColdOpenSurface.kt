@@ -1,7 +1,6 @@
 package studio.ui.phone.lock
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,10 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import studio.ui.kit.Studio
 
 private const val STEADY = 1f
 private const val PULSE_LOW = 0.74f
-private const val PULSE_MS = 180
 
 @Composable
 internal fun <C : Any> coldOpenSurface(
@@ -25,11 +24,12 @@ internal fun <C : Any> coldOpenSurface(
     home: () -> Unit = {},
     onStep: (OpeningStep<C>) -> Unit,
 ) {
+    val spec = Studio.motion.pillIn.spec
     val pulse = remember { Animatable(STEADY) }
     LaunchedEffect(opening.nudged) {
         if (opening.nudged) {
-            pulse.animateTo(PULSE_LOW, tween(PULSE_MS))
-            pulse.animateTo(STEADY, tween(PULSE_MS))
+            pulse.animateTo(PULSE_LOW, spec)
+            pulse.animateTo(STEADY, spec)
         }
     }
     val first =

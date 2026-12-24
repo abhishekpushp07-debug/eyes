@@ -1,6 +1,7 @@
 package studio.ui.phone.notify
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -10,6 +11,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import studio.engine.world.Ctx
 import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.LockScreen
@@ -142,7 +145,8 @@ internal fun sessionAlerts(
                         notices.tap(playback, it, open)
                     }
                 } else {
-                    bannerOverlay(rememberUpdatedState(current.banner), style, motion) { action ->
+                    val focus = bannerFocus(notices, playback, current.banner?.seq)
+                    bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
                         when (action) {
                             is BannerAction.Open -> notices.tap(playback, action.context, open)
                             is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
@@ -152,4 +156,17 @@ internal fun sessionAlerts(
             }
         }
     }
+}
+
+@Composable
+private fun bannerFocus(
+    notices: SessionNotices,
+    playback: Long,
+    seq: Long?,
+): Modifier {
+    if (seq == null) return Modifier
+    DisposableEffect(notices, playback, seq) {
+        onDispose { notices.bannerFocus(playback, seq, false) }
+    }
+    return Modifier.onFocusChanged { notices.bannerFocus(playback, seq, it.hasFocus) }
 }
