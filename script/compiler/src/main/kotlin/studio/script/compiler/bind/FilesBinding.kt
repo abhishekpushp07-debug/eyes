@@ -182,6 +182,10 @@ internal fun Map<AssetId, FileDef>.containsTarget(target: Target): Boolean =
             target.id in this
         }
 
+        is Target.Against -> {
+            containsTarget(target.target)
+        }
+
         is Target.Sequence -> {
             target.items.all(::containsTarget)
         }

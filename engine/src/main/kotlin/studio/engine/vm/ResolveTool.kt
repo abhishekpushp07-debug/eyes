@@ -75,7 +75,13 @@ internal fun World.selection(
     target: Target,
     seq: Int? = null,
 ): Target? {
-    if (target is Target.Sequence) return Target.Sequence(target.items.map { selection(it) ?: return null })
+    if (target is Target.Against) {
+        return Target.Against(target.claim, selection(target.target, seq) ?: return null)
+    }
+    if (target is Target.Sequence) {
+        if (target.openTail) return null
+        return Target.Sequence(target.items.map { selection(it) ?: return null })
+    }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val items = threads[target.thread]?.items ?: return null
     val key = Fold.normalize(target.fragment)

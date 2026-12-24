@@ -10,6 +10,7 @@ import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
 
 public class TargetBinding(
@@ -49,8 +50,18 @@ public class TargetBinding(
         val arg = raw.substringAfter('(').removeSuffix(")").trim()
         return when (kind) {
             "sequence" -> {
-                val items = split(arg).map { parse(it, block, depth.inc()) ?: return null }
-                Target.Sequence(items)
+                val parts = split(arg)
+                val open = parts.last() == "*"
+                val values = if (open) parts.dropLast(ONE) else parts
+                if (open && values.size < MIN_SEQUENCE) return null
+                Target.Sequence(values.map { parse(it, block, depth.inc()) ?: return null }, open)
+            }
+
+            "against" -> {
+                val parts = split(arg)
+                if (parts.size != PAIR || !CLAIM.matches(parts.first())) return null
+                val target = parse(parts.last(), block, depth.inc()) ?: return null
+                Target.Against(ClaimId(parts.first()), target)
             }
 
             "message" -> {
@@ -193,6 +204,10 @@ public class TargetBinding(
     }
 
     private companion object {
+        val CLAIM = Regex("[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*")
+        const val ONE = 1
+        const val PAIR = 2
+        const val MIN_SEQUENCE = 2
         const val FIRST_LINE = 1
         const val ROOT = 0
         const val MAX_DEPTH = 16
