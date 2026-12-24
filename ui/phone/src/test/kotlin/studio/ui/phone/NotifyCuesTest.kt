@@ -1,5 +1,6 @@
 package studio.ui.phone
 
+import studio.ui.kit.tokens.Sounds
 import studio.ui.phone.notify.CueKey
 import studio.ui.phone.notify.NoticeHaptic
 import studio.ui.phone.notify.NoticeKind
@@ -8,10 +9,13 @@ import studio.ui.phone.notify.NotifyCue
 import studio.ui.phone.notify.NotifyCues
 import studio.ui.phone.notify.Ringer
 import studio.ui.phone.notify.Situation
+import studio.ui.phone.notify.pattern
+import studio.ui.phone.notify.token
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
@@ -23,13 +27,25 @@ class NotifyCuesTest {
         for (kind in NoticeKind.entries) {
             for (situation in Situation.entries) {
                 val regular = cues.resolve(kind, situation, Ringer.NORMAL)
-                assertNotNull(regular.sound)
+                assertTrue(assertNotNull(regular.sound).token in Sounds.all)
+                regular.haptic?.pattern?.let { pattern ->
+                    assertTrue(pattern.primitives.isNotEmpty())
+                    assertEquals(pattern.fallbackTimingsMs.size, pattern.fallbackAmplitudes.size)
+                }
                 assertEquals(regular.copy(sound = null), cues.resolve(kind, situation, Ringer.VIBRATE))
                 assertEquals(NotifyCue(null, null), cues.resolve(kind, situation, Ringer.SILENT))
                 cells++
             }
         }
         assertEquals(27, cells)
+    }
+
+    @Test
+    fun theLockPatternOutlastsTheSingleSoftPulse() {
+        val first = NoticeHaptic.SOFT.pattern
+        val locked = NoticeHaptic.LONG_SOFT.pattern
+        assertTrue(locked.fallbackTimingsMs.sum() > first.fallbackTimingsMs.sum())
+        assertTrue(locked.primitives.size > first.primitives.size)
     }
 
     @Test
