@@ -58,6 +58,13 @@ internal class InstalledRoutes(
             val open = destination(pendingSend) ?: return home
             return home.copy(stack = persistentListOf(PhoneRoute.Home, open))
         }
+        return restoreSaved(view, home)
+    }
+
+    private fun restoreSaved(
+        view: ViewState,
+        home: PhoneUiState<AppRoute>,
+    ): PhoneUiState<AppRoute> {
         val direct = view.route.startsWith(DIRECT)
         if (!direct && !view.route.startsWith(APP)) return home
         val id = AppId(view.route.substringAfter('/'))

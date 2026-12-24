@@ -61,8 +61,16 @@ internal class InstalledRoutesTest {
         val line = Op.Say(NoticePlayback.sender, Body.Text("Notice"))
         NoticePlayback(listOf(Op.Enter(context), line, line)).use { playback ->
             val state = SessionState(playback.view, playback.state, SessionStatus.PLAYING)
-            val first = playback.view.items(context).first().seq
-            val last = playback.view.items(context).last().seq
+            val first =
+                playback.view
+                    .items(context)
+                    .first()
+                    .seq
+            val last =
+                playback.view
+                    .items(context)
+                    .last()
+                    .seq
             val second = state.copy(readThrough = persistentMapOf(context.id to first))
             val read = state.copy(readThrough = persistentMapOf(context.id to last))
             assertEquals(first.toLong(), installed.destination(context, state)?.route?.at)
