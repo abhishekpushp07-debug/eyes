@@ -81,7 +81,7 @@ internal fun liveConversation(
         mediaTheme(words = host.lex) {
             Box(watch) {
                 val body = Modifier.fillMaxSize().conversationBodyTap(frame, controls, thread)
-                mountedArea(host, frame, actions, size, scrollToBottom) {
+                mountedArea(host, frame, actions, scrollToBottom) {
                     Box(body) { timeline() }
                 }
                 liveFlight(bounds)
@@ -95,7 +95,6 @@ private fun mountedArea(
     host: AppPluginHost,
     frame: State<SessionState>,
     sender: LiveSending,
-    size: IntSize,
     scroll: () -> Unit,
     timeline: @Composable () -> Unit,
 ) {
@@ -107,25 +106,17 @@ private fun mountedArea(
         }
     val state = frame.value
     val projected =
-        remember(sender, state.view, state.director.mode, state.director.focus, size, state.director.locked) {
+        remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
             sender.project(state, request)
         }
     val current = if (sender.busy) request else projected.request
-    val held = sender.chosen
-    val duration = flightDuration(host, state)
-    LaunchedEffect(held) {
-        if (held != null) {
-            delay((HOLD_MS - (SystemClock.uptimeMillis() - held.chosenAtMs)).coerceAtLeast(NO_DURATION))
-            sender.flyReply(held, duration)
-            scroll()
-        }
-    }
+    holdChosenLine(sender, flightDuration(host, state), scroll)
     bottomArea(current, Studio.reduceMotion, timeline = timeline) { kind ->
         val style = studioComposerStyle()
         val token = sender.drawn()
         when (kind) {
             BottomKind.COMPOSER -> {
-                liveComposer(host, sender, frame, token, duration, scroll)
+                liveComposer(host, sender, state, token, scroll)
             }
 
             BottomKind.OPTIONS -> {
@@ -148,6 +139,20 @@ private fun mountedArea(
 }
 
 @Composable
+private fun holdChosenLine(
+    sender: LiveSending,
+    duration: Long,
+    scroll: () -> Unit,
+) {
+    val held = sender.chosen ?: return
+    LaunchedEffect(held) {
+        delay((HOLD_MS - (SystemClock.uptimeMillis() - held.chosenAtMs)).coerceAtLeast(NO_DURATION))
+        sender.flyReply(held, duration)
+        scroll()
+    }
+}
+
+@Composable
 private fun pendingStrip(
     host: AppPluginHost,
     state: SessionState,
@@ -166,9 +171,8 @@ private fun pendingStrip(
 private fun liveComposer(
     host: AppPluginHost,
     sender: LiveSending,
-    frame: State<SessionState>,
+    owner: SessionState,
     token: InputToken,
-    duration: Long,
     scroll: () -> Unit,
 ) {
     val selector = rememberDirectorComposer(sender.playback, sender.thread, host.lex)
@@ -177,9 +181,18 @@ private fun liveComposer(
     val press = Studio.motion.press.fromScale
     val cue = rememberSendCue(host)
     val visible = remember(selector, sender) { derivedStateOf { sender.field(selector.field.value) } }
-    val owner = frame.value
+    val duration = flightDuration(host, owner)
     val actions =
-        remember(sender, token, cue, duration, reduced, scroll) {
+        remember(
+            sender,
+            token,
+            cue,
+            duration,
+            reduced,
+            scroll,
+            owner.director.ready,
+            owner.director.composing != null,
+        ) {
             ComposerActions(
                 { sender.send(token, owner, duration, cue, scroll) },
                 reduced,
