@@ -16,6 +16,7 @@ internal fun PickerLayer(
     owner: EvidencePicker?,
     open: Boolean,
     dismiss: () -> Unit,
+    quote: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     BoxWithConstraints {
@@ -23,9 +24,10 @@ internal fun PickerLayer(
         val height = maxHeight
         val label = Studio.lexicon.text(LexKeys.EVIDENCE_PICKER_TITLE)
         val sheet =
-            remember(owner, label, height) {
+            remember(owner, label, height, quote) {
                 owner?.let { picker ->
                     BottomSheet(label) {
+                        quote()
                         key(picker) { picker.Body(height) { active.value === picker } }
                     }
                 }
