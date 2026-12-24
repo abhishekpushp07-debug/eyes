@@ -8,12 +8,20 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -25,6 +33,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.rememberControlAction
+import studio.engine.world.Item
 import studio.ui.kit.tokens.MotionTokens
 
 private const val DELETE_MS = 150
@@ -43,17 +52,44 @@ internal data class QuotedLine(
 internal fun deletionFade(
     deleted: Boolean,
     modifier: Modifier = Modifier,
+    outgoing: Boolean = false,
     content: @Composable (Boolean) -> Unit,
 ) {
     AnimatedContent(
         targetState = deleted,
+        contentAlignment = if (outgoing) Alignment.TopEnd else Alignment.TopStart,
         modifier = modifier,
         transitionSpec = {
             (fadeIn(MotionTokens.timed(DELETE_MS)) togetherWith fadeOut(MotionTokens.timed(DELETE_MS))) using
-                SizeTransform(clip = true) { _, _ -> snap(delayMillis = DELETE_MS) }
+                SizeTransform(clip = false) { _, _ -> snap(delayMillis = DELETE_MS) }
         },
         label = "chat.deletion",
     ) { removed -> content(removed) }
+}
+
+/** Only a visible replacement animates. A restored deletion never recovers earlier content. */
+@Composable
+internal fun visibleReplacement(
+    item: Item,
+    outgoing: Boolean,
+    draw: @Composable (Item) -> Unit,
+) {
+    var previous by remember(item.seq) { mutableStateOf(item as? Item.Bubble) }
+    val before = previous
+    if (before == null || item !is Item.Deleted) {
+        draw(item)
+        return
+    }
+    var replaced by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { replaced = true }
+    deletionFade(replaced, outgoing = outgoing) { removed ->
+        if (removed) {
+            draw(item)
+        } else {
+            DisposableEffect(Unit) { onDispose { previous = null } }
+            Box(Modifier.clearAndSetSemantics {}) { draw(before) }
+        }
+    }
 }
 
 @Composable

@@ -26,6 +26,7 @@ import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.thread.unreadDivider
 import studio.engine.world.Item
+import studio.kernel.ContactId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -203,8 +204,8 @@ private class Display(
         val next = items.getOrNull(index.inc())
         val outgoing = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == graphics.cast.player
         val from = (item as? Item.Bubble)?.from
-        val first = from == null || (previous as? Item.Bubble)?.from != from
-        val last = from == null || (next as? Item.Bubble)?.from != from
+        val first = differentSender(from, previous)
+        val last = differentSender(from, next)
         val gap = if (last) Studio.dimens.space8 + Studio.dimens.space2 else Studio.dimens.space2
         Column(
             Modifier.fillMaxWidth().padding(bottom = gap),
@@ -220,10 +221,12 @@ private class Display(
             if (divider != null && item.seq.toLong() == divider.first) {
                 unreadDivider(divider, words::divider, Studio.type.label.copy(color = Studio.colors.accent))
             }
-            if (item is Item.Bubble) {
-                gestures.bubble(item, outgoing) { enter(item, first, last, batch) }
-            } else {
-                eventRow(item, host, events, thread.id)
+            visibleReplacement(item, outgoing) { shown ->
+                if (shown is Item.Bubble) {
+                    gestures.bubble(shown, outgoing) { enter(shown, first, last, batch) }
+                } else {
+                    eventRow(shown, host, events, thread.id)
+                }
             }
         }
     }
@@ -272,6 +275,11 @@ private class Display(
 }
 
 private fun List<Item>.forSeq(seq: Long): Item? = getOrNull(binarySearchBy(seq) { it.seq.toLong() })
+
+private fun differentSender(
+    from: ContactId?,
+    neighbour: Item?,
+): Boolean = from == null || (neighbour as? Item.Bubble)?.from != from
 
 private fun kind(item: Item?): RowKind =
     when (item) {
