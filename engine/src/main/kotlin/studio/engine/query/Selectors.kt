@@ -52,13 +52,22 @@ public class Selectors(
                 view.pack?.takeIf { active }?.let { view.raw.infoAt(it, thread, view.revealed) }
             }.distinctUntilChanged(::sameGroupInfo)
 
-    public fun timeline(ctx: Ctx): Flow<Timeline> =
-        states.map { it.timeline(ctx) }.distinctUntilChanged { old, next ->
-            // Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
-            old.items.size == next.items.size && old.items.lastOrNull() === next.items.lastOrNull() &&
-                old.typing == next.typing && old.composing == next.composing &&
-                old.ready == next.ready && old.draft == next.draft
-        }
+    public fun timeline(ctx: Ctx): Flow<Timeline> = states.map { it.timeline(ctx) }.distinctUntilChanged(::sameTimeline)
+
+    /** A partial narration and its eventual complete row are published in the same frame. */
+    public class Conversation internal constructor(
+        public val timeline: Timeline,
+        public val releasing: PersistentList<String>?,
+    )
+
+    public fun conversation(thread: ThreadId): Flow<Conversation> {
+        val context = OpContext.InThread(thread)
+        return states
+            .map { state -> Conversation(state.timeline(context), state.releasingBeats(context)) }
+            .distinctUntilChanged { old, next ->
+                old.releasing === next.releasing && sameTimeline(old.timeline, next.timeline)
+            }
+    }
 
     /** Localized text and the skin's glyph name for an already revealed attachment. */
     @ConsistentCopyVisibility
@@ -70,6 +79,21 @@ public class Selectors(
     }
 
     private fun <T> select(project: (SessionState) -> T): Flow<T> = states.map { project(it) }.distinctUntilChanged()
+}
+
+// Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
+private fun sameTimeline(
+    old: Timeline,
+    next: Timeline,
+): Boolean =
+    old.items.size == next.items.size && old.items.lastOrNull() === next.items.lastOrNull() &&
+        old.typing == next.typing && old.composing == next.composing &&
+        old.ready == next.ready && old.draft == next.draft
+
+private fun SessionState.releasingBeats(ctx: OpContext.InThread): PersistentList<String>? {
+    val prefix = director.threadBeats ?: return null
+    if (ctx.id != prefix.thread || director.focus != ctx) return null
+    return prefix.released.takeUnless { director.locked || director.gate != null }
 }
 
 private fun sameGroupInfo(

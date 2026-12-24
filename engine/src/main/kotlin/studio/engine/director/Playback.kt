@@ -113,6 +113,7 @@ internal class Playback(
             current = current.copy(typing = dots.active, receipts = receipts.states)
         }
         enqueueSceneBeats(ctx, item)
+        enqueueThreadBeats(ctx, item)
         queue.add {
             check(item.seq == current.revealed.inc())
             typingMs = ZERO_MS
@@ -124,6 +125,7 @@ internal class Playback(
                     typing = dots.active,
                     receipts = receipts.states,
                     scene = current.scene?.completeBeats(),
+                    threadBeats = null,
                 )
             previous = item
             watching = null
