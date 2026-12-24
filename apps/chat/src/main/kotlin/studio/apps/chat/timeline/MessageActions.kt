@@ -125,13 +125,17 @@ internal suspend fun AppPluginHost.saveMessage(
     val before = state.value
     if (saved(target)) return
     intent(Intent.Play(Input.SavePin(target.thread, target.seq.toInt())))
-    val result = state.first {
-        it !== before && (it.lastRejection != null || !playback.owns(it) || saved(target))
-    }
+    val result =
+        state.first {
+            it !== before && (it.lastRejection != null || !playback.owns(it) || saved(target))
+        }
     if (result.lastRejection == null && result.saveHealth == SaveHealth.OK && chatPlayback() === playback) {
         cues.request(ChatEvent.PIN)
     }
 }
 
 private suspend fun AppPluginHost.saved(target: MessageTarget): Boolean =
-    session.pins.first().saved.any { it.thread == target.thread && it.seq.toLong() == target.seq }
+    session.pins
+        .first()
+        .saved
+        .any { it.thread == target.thread && it.seq.toLong() == target.seq }
