@@ -33,7 +33,7 @@ internal fun Playback.enqueueInput(step: Step) {
         }
 
         Block.Faulted, Block.Ended -> {
-            Unit
+            return
         }
     }
 }
