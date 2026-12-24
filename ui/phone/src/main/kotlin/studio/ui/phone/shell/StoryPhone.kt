@@ -180,6 +180,7 @@ private fun installedPages(
                             mount.host.services as? ImageServices,
                         )
                     }
+                    if (!state.locked && state.overlay?.pinned == true) surfaces.promptBar()
                     Box(Modifier.weight(FULL)) {
                         shellLayers(mount.controller::state, slots, surfaces::back)
                         if (!state.locked && state.modal == null) {
