@@ -18,6 +18,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.Pace
 import studio.engine.session.Intent
@@ -32,6 +35,7 @@ import studio.ui.hub.SettingsScreen
 import studio.ui.hub.TitleScreen
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
@@ -159,6 +163,13 @@ private fun LaunchMessage(
     if (failed == null) {
         if (catalogReady) {
             route.message?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
+        }
+        return
+    }
+    if (route.message == BootResult.Failure.AlreadyOpen.message) {
+        Column(Modifier.padding(Studio.dimens.space16).semantics { liveRegion = LiveRegionMode.Polite }) {
+            Text(BootResult.Failure.AlreadyOpen.message)
+            PrimaryButton("Try again", { host.open(failed) }, Modifier.fillMaxWidth())
         }
         return
     }
