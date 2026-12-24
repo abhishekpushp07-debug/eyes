@@ -119,8 +119,7 @@ private class Display(
                 graphics.warm(frame.items)
                 Timeline(Stream(messages, dots, earlier), { it?.seq?.toLong() ?: TYPING }, ::kind)
             }
-        if (visit.route.at == null) openAtUnread(divider?.first, rows, state)
-        jumpTarget(visit.route.at, rows, state, selection.jump, Studio.reduceMotion)
+        visit.position(rows, selection.jump, Studio.reduceMotion)
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
         val day = clock?.date

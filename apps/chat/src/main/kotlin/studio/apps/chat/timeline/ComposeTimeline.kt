@@ -10,10 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.flow.drop
 import studio.ui.kit.components.Pill
 import studio.ui.kit.components.StudioLazyColumn
 
 private const val BOTTOM = 0
+private const val INITIAL_POSITION = 1
 
 /** The host keys this state by conversation. Restoration is always by row key and offset. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -30,18 +32,24 @@ internal fun <R> rememberTimelineState(
 @Composable
 internal fun saveTimelineAnchor(
     state: LazyListState,
-    save: (TimelineAnchor?) -> Unit,
+    save: (TimelineAnchor?, Int) -> Unit,
 ) {
     val callback = rememberUpdatedState(save)
     LaunchedEffect(state) {
-        snapshotFlow {
-            val offset = state.firstVisibleItemScrollOffset
-            val index = state.firstVisibleItemIndex
-            val first = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-            val key = first?.key as? Long
-            if (key == null || (index == BOTTOM && offset == BOTTOM)) null else TimelineAnchor(key, offset)
-        }.collect { callback.value(it) }
+        snapshotFlow { state.isScrollInProgress }.drop(INITIAL_POSITION).collect { moving ->
+            if (!moving) state.reportAnchor(callback.value)
+        }
     }
+}
+
+private fun LazyListState.reportAnchor(save: (TimelineAnchor?, Int) -> Unit) {
+    val index = firstVisibleItemIndex
+    val offset = firstVisibleItemScrollOffset
+    val row = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+    val key = row.key as? Long ?: return
+    if (key !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return
+    val anchor = if (index == BOTTOM && offset == BOTTOM) null else TimelineAnchor(key, offset)
+    save(anchor, row.size)
 }
 
 private class AppendState(
