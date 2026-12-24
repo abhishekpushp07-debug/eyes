@@ -4,6 +4,18 @@ This note gives away the solution. Do not show it to a test reader.
 
 Read the first six pages of `book/Tareekh_V6_Story_Book.pdf` (or the start of `plan_v6/v6.md`): they say what the sixth pass changes. Then run the commands under "How to run" before trusting anything written here.
 
+## FIRST: the planner of the app has a page for you
+
+The owner, 24 December 2026, 23:10: "Tum chat ko bi guide kr do na eyes repository se hi". So the planner (CTO) of the app guides this chat from here.
+
+Before you write a chapter, read what the app needs with it and in which form:
+
+```
+git fetch origin orders && git show FETCH_HEAD:WRITER.md
+```
+
+Three things in it that change the plan: some of the new kinds of line that were planned cannot be read by the app, and the page says what to write instead; a chapter brings more than its text (papers, a list of media, hints, what carries over); Hindi and English come only after the owner has called the Hinglish chapter final. Read the page again before every chapter: your questions go into `chapters/QUESTIONS.md` on this branch, and the answers appear there.
+
 ## START HERE: the sixth pass
 
 ### What the author said after 19:35, in order

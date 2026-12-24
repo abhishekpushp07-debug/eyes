@@ -18,6 +18,8 @@ Everything on this branch gives away the solution of the season.
 
 ## What comes next
 
+**Before any chapter:** read the page of the app's planner, `git fetch origin orders && git show FETCH_HEAD:WRITER.md`. It says what every chapter has to bring with it and in which form.
+
 The owner, 24 December 2026, 22:46 IST: "ab books likhi jayengi chapter wise."
 
 From now on the books are written chapter by chapter. He means the books of the story (23:00 the same night).
