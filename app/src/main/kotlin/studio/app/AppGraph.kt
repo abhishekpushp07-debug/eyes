@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -29,6 +30,7 @@ import studio.platform.AndroidFileSpace
 import studio.platform.AssetPackSource
 import studio.platform.CrashGuard
 import studio.platform.DeviceInfo
+import studio.platform.PlatformNotifications
 import studio.platform.SettingsStore
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
@@ -46,6 +48,13 @@ internal interface GraphPorts {
     fun files(id: TitleId): FileSpace
 
     suspend fun settings(): SettingsStore
+
+    suspend fun bindReminders(
+        title: TitleId,
+        session: TitleSession,
+    ) {
+        PlatformNotifications().bind(title, session, clock, "Reminder")
+    }
 
     fun log(
         level: Level,
@@ -109,7 +118,10 @@ internal class AppGraph(
                 dispatcher = dispatchers.default[ContinuationInterceptor] as? CoroutineDispatcher,
                 autoSend = loadSettings().state.value.autoSend,
                 debug = ports.debug,
-            ).open(title)
+            ).open(title).also { opened ->
+                val session = opened.getOrNull()
+                if (session != null) scope.launch { ports.bindReminders(title, session) }
+            }
         }
 }
 
