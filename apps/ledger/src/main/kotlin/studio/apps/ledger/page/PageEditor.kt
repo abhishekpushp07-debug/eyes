@@ -14,21 +14,29 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.OptionView
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.session.ViewState
 import studio.engine.vm.Input
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 
 /** Each plugin owns one playback. Only the currently open page can restore its draft. */
-internal class NoteDraft {
-    private var page: String? = null
-    private var values: List<String?> = emptyList()
+internal class NoteDraft(
+    initial: String? = null,
+    restored: List<String?> = emptyList(),
+    private val persist: (List<String?>) -> Unit = {},
+) {
+    private var page: String? = initial
+    private var values: List<String?> = restored
 
     fun restore(id: String): List<String?> = if (page == id) values else emptyList()
 
@@ -38,6 +46,21 @@ internal class NoteDraft {
     ) {
         page = id
         values = words.toList()
+        if (values.isNotEmpty()) persist(values)
+    }
+}
+
+private val LedgerPage.key: String get() = "$episode:$number"
+
+internal fun LedgerPage.noteDraft(
+    session: TitleSession,
+    state: SessionState,
+): NoteDraft {
+    val playback = state.playback
+    val restored = state.viewState.draft?.takeIf { it.page == number }?.words.orEmpty()
+    return NoteDraft(key, restored) { words ->
+        val draft = ViewState.Draft(number, words.toPersistentList())
+        session.intent(Intent.EditPage(playback, draft))
     }
 }
 
@@ -52,10 +75,10 @@ internal fun NoteDraft.editPage(
     sign: Sign,
 ) {
     val draft = this
-    val id = "${page.episode}:${page.number}"
+    val id = page.key
     val dispatch by rememberUpdatedState(sign)
-    key(id) {
-        var saved by rememberSaveable { mutableStateOf(ArrayList(draft.restore(id))) }
+    key(id, draft) {
+        var saved by remember { mutableStateOf(draft.restore(id)) }
         var pending by remember { mutableStateOf(false) }
         var attempt by remember { mutableStateOf(FIRST) }
         val entry =
@@ -73,7 +96,7 @@ internal fun NoteDraft.editPage(
                 }
             }
         val change: (List<String?>) -> Unit = { values ->
-            saved = ArrayList(values)
+            saved = values
             draft.save(id, values)
         }
         if (entry != null) editor(page, ink, entry, if (pending) null else change, label)
@@ -126,10 +149,8 @@ private fun editor(
         )
     pageColumn(ink) {
         renderDayPage(page, words, ink, actions.takeIf { changed != null })
-        if (changed != null) {
-            renderWordBank(entry.bank, ink, bank)
-            renderSignControl(entry.commit, label, ink.handwriting)
-        }
+        renderWordBank(entry.bank, ink, bank.takeIf { changed != null })
+        if (changed != null) renderSignControl(entry.commit, label, ink.prose)
     }
 }
 
@@ -164,7 +185,7 @@ internal fun readPage(
 }
 
 @Composable
-private fun pageColumn(
+internal fun pageColumn(
     ink: PageInk,
     content: @Composable () -> Unit,
 ) {

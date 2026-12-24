@@ -9,21 +9,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontStyle
 import kotlinx.coroutines.launch
 import studio.apps.ledger.book.notebookHome
 import studio.apps.ledger.page.LedgerPage
-import studio.apps.ledger.page.NoteDraft
 import studio.apps.ledger.page.PageChoice
 import studio.apps.ledger.page.PageInk
+import studio.apps.ledger.page.closeDay
 import studio.apps.ledger.page.display
 import studio.apps.ledger.page.editPage
+import studio.apps.ledger.page.noteDraft
+import studio.apps.ledger.page.notebookInk
+import studio.apps.ledger.page.onPage
 import studio.apps.ledger.page.readPage
 import studio.engine.query.NotebookPage
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
-import studio.engine.vm.Input
 import studio.kernel.AppId
 import studio.script.model.LexKeys
 import studio.script.model.pack.TitlePack
@@ -43,7 +44,6 @@ public class LedgerPlugin private constructor(
     private val id: AppId,
 ) : AppPlugin {
     private val reader = NotebookReader(owner, title.manifest)
-    private val draft = NoteDraft()
     override val kind: String = KIND
     override val defaultIcon: ImageVector get() = Icons.File
     override val labelKey: String = "app.ledger"
@@ -74,20 +74,26 @@ public class LedgerPlugin private constructor(
         if (route.app != id || route.thread != null) return
         val page = remember(state, route, host) { visible(state, route, host) }
         val scope = rememberCoroutineScope()
-        val colors = Studio.colors
-        val prose = Studio.type.narration.copy(color = colors.onPaper, fontStyle = FontStyle.Italic)
-        val ink = PageInk(colors.paper, colors.outline, colors.accent, prose, prose)
+        val ink = notebookInk(Studio.colors, Studio.type)
+        var signing by remember(state.playback) { mutableStateOf<Int?>(null) }
         if (page == null) {
-            archive(state, host, ink)
+            archive(state, host, ink, signing) { signing = null }
             return
         }
         val token = host.title.manifest.vocab.unknownToken
         val label = host.lex.text(LexKeys.LEDGER_COMMIT)
+        val draft = remember(owner, state.playback, page.number) { page.noteDraft(owner, state) }
         draft.editPage(page, ink, token, label) { input, result ->
             if (!owns(host) || reader.page(state)?.number != input.page) {
                 result(false)
             } else {
-                owner.playFrom(state, input) { accepted, _ -> scope.launch { result(accepted) } }
+                signing = page.number
+                owner.playFrom(state, input) { accepted, _ ->
+                    scope.launch {
+                        if (!accepted) signing = null
+                        result(accepted)
+                    }
+                }
             }
         }
     }
@@ -97,9 +103,15 @@ public class LedgerPlugin private constructor(
         state: SessionState,
         host: AppPluginHost,
         ink: PageInk,
+        signing: Int?,
+        finish: () -> Unit,
     ) {
         val pages = remember(state) { reader.signed(state) }
         val signed = pages.firstOrNull()
+        if (signed != null && signed.number == signing) {
+            closeDay(signed.display(), signed.written.orEmpty(), ink, title.manifest.vocab.unknownToken, finish)
+            return
+        }
         val question = remember(state, host) { inline(state, host) }
         val synced = reader.synced(state)
         if (signed != null && question != null) {
@@ -117,11 +129,8 @@ public class LedgerPlugin private constructor(
         host: AppPluginHost,
     ): PageChoice<studio.engine.query.OptionView>? {
         val choice = reader.inline(state) ?: return null
-        val tried = choice.options.filterTo(mutableSetOf()) { it.tried }
-        return PageChoice(choice.prompt, choice.options, tried, null) { option ->
-            if (owns(host)) {
-                owner.playFrom(state, Input.Choose(choice.index, option.index)) { _, _ -> }
-            }
+        return choice.onPage { input ->
+            if (owns(host)) owner.playFrom(state, input) { _, _ -> }
         }
     }
 

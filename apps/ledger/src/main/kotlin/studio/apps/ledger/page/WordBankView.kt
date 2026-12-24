@@ -31,14 +31,21 @@ import androidx.compose.ui.zIndex
 internal class BankActions(
     val targets: Map<Int, Rect>,
     val tap: (String) -> Unit,
-    val drop: (String, Int) -> Unit,
-)
+    private val drop: (String, Int) -> Unit,
+) {
+    fun release(
+        word: String,
+        position: Offset,
+    ) {
+        targets.entries.firstOrNull { it.value.contains(position) }?.let { drop(word, it.key) }
+    }
+}
 
 @Composable
 internal fun renderWordBank(
     bank: WordBank,
     ink: PageInk,
-    actions: BankActions,
+    actions: BankActions?,
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
@@ -54,7 +61,7 @@ internal fun renderWordBank(
 private fun renderBankChip(
     word: String,
     ink: PageInk,
-    actions: BankActions,
+    actions: BankActions?,
 ) {
     val current by rememberUpdatedState(actions)
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -72,12 +79,12 @@ private fun renderBankChip(
                 onDragEnd = {
                     val end = start + shift
                     shift = Offset.Zero
-                    current.targets.entries
-                        .firstOrNull { it.value.contains(end) }
-                        ?.let { current.drop(word, it.key) }
+                    current?.release(word, end)
                 },
             )
         }
+    val input =
+        if (actions == null) Modifier else drag.clickable(role = Role.Button) { current?.tap(word) }
     val chip =
         Modifier
             .onGloballyPositioned { origin = it.positionInRoot() }
@@ -87,8 +94,7 @@ private fun renderBankChip(
                 translationY = shift.y
             }.background(ink.selection.copy(alpha = CHIP_ALPHA), RoundedCornerShape(CORNER.dp))
             .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
-            .then(drag)
-            .clickable(role = Role.Button) { current.tap(word) }
+            .then(input)
             .padding(horizontal = PAD.dp)
     Box(chip, contentAlignment = Alignment.Center) {
         BasicText(word, style = ink.handwriting)

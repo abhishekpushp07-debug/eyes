@@ -165,7 +165,7 @@ private fun renderGap(
         }
     val alignment = if (beforePunctuation) Alignment.CenterEnd else Alignment.Center
     Box(style.then(input), contentAlignment = alignment) {
-        BasicText(word.orEmpty(), style = ink.handwriting)
+        handwrittenWord(word, actions != null, ink)
     }
 }
 
