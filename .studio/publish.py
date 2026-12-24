@@ -10,6 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "abhishekpushp07-debug/eyes"
+REPO_ID = 1508930662
 URL = f"https://github.com/{REPO}.git"
 MAIN = "refs/heads/main"
 DENIED_FILE = re.compile(
@@ -65,7 +66,7 @@ def audit(head):
         require(proc.wait() == 0, "Git object read failed.")
     print(f"Checked {count} blobs and commits at {head}.")
 
-def eyes_destination():
+def eyes_destination(visibility):
     result = sp.run(
         ["gh", "api", "--hostname", "github.com", "repos/" + REPO],
         stdout=sp.PIPE, stderr=sp.PIPE, cwd=ROOT,
@@ -75,13 +76,15 @@ def eyes_destination():
             raise SystemExit("The Eyes repository is unavailable. Check access before publishing.")
         raise SystemExit("GitHub visibility could not be verified. No upload attempted.")
     data = json.loads(result.stdout)
-    require(data["full_name"] == REPO and data["visibility"] == "public" and data["private"] is False
-            and data["permissions"]["push"] and not data["archived"], "Expected the writable public Eyes repository.")
+    require(data["id"] == REPO_ID and data["full_name"] == REPO
+            and data["permissions"]["push"] and not data["archived"], "Expected the writable Eyes repository.")
+    require(visibility in ("public", "private") and data["visibility"] == visibility
+            and data["private"] is (visibility == "private"), f"Expected Eyes to be {visibility}.")
     require(git("remote", "get-url", "--push", "origin").decode().strip() == URL, "Unexpected origin push URL.")
     require(git("ls-remote", "--get-url", URL).decode().strip() == URL, "Unexpected Git URL rewrite.")
 
-def publish(head):
-    eyes_destination()
+def publish(head, *, visibility="public"):
+    eyes_destination(visibility)
     current = git("ls-remote", "--refs", URL, MAIN).split()
     if current and current[0].decode() == head:
         print("Eyes main already matches", head)
@@ -91,24 +94,27 @@ def publish(head):
         require(sp.run(["git","merge-base","--is-ancestor","FETCH_HEAD",head],cwd=ROOT).returncode == 0,
                 "Remote history differs. Integrate it before publishing.")
     require(head == git("rev-parse","HEAD").decode().strip(), "HEAD moved during verification.")
-    eyes_destination()
+    eyes_destination(visibility)
     git("push", "--no-force", "--no-follow-tags", URL, head + ":" + MAIN)
-    eyes_destination()
+    eyes_destination(visibility)
     require(git("ls-remote", "--refs", URL, MAIN).split()[:1] == [head.encode()], "Remote SHA mismatch.")
     print("Verified Eyes main", head)
 
 def main(args):
-    require(args in [[], ["--audit"], ["--after-phase"]], "Options are --audit or --after-phase.")
+    require(args in [[], ["--audit"], ["--after-phase"], ["--expect-private"],
+                     ["--after-phase", "--expect-private"]],
+            "Use --audit, or [--after-phase] [--expect-private].")
+    after_phase = "--after-phase" in args
     if git("symbolic-ref","--quiet","--short","HEAD").strip() != b"main":
-        if args == ["--after-phase"]:
+        if after_phase:
             return
         raise SystemExit("Switch to the reviewed Eyes main first.")
     head = git("rev-parse","HEAD").decode().strip()
-    if args == ["--after-phase"] and not phases(head) - phases(head + "^1"):
+    if after_phase and not phases(head) - phases(head + "^1"):
         return
     audit(head)
     if args != ["--audit"]:
-        publish(head)
+        publish(head, visibility="private" if "--expect-private" in args else "public")
 
 if __name__ == "__main__":
     main(sys.argv[1:])

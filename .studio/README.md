@@ -1,6 +1,6 @@
 # Eyes project snapshot
 
-This is a public development snapshot. It includes story sources, design documents, test inputs and unfinished work. Older handoff records describe the original restricted staging environment and its publication policy. The current remote for reviewed work is `abhishekpushp07-debug/eyes`.
+This development snapshot was previously published publicly. Check the current repository visibility on GitHub before publishing changes. It includes story sources, design documents, test inputs and unfinished work. Older handoff records describe the original restricted staging environment and its publication policy. The current remote for reviewed work is `abhishekpushp07-debug/eyes`.
 
 ## Restore on another computer
 
@@ -23,6 +23,11 @@ The checkout uses ordinary Git files. No Git LFS installation is needed. The ori
 
 ## Phase publishing
 
-Publish reviewed phases to `main` on `abhishekpushp07-debug/eyes`. Verify the required gate and ledger, check the staged history for sensitive information and keep all files in ordinary Git. Run `python3 .studio/publish.py` on a clean main branch with GitHub CLI authentication. The helper checks the exact repository, visibility, current head and fast-forward eligibility, then verifies the remote SHA.
+Publish reviewed phases to `main` on `abhishekpushp07-debug/eyes`. Verify the gate and ledger and review the outgoing history for sensitive files. Use a clean checkout and authenticate the GitHub CLI.
+
+- For a private Eyes repository, run `python3 .studio/publish.py --expect-private`.
+- For a public Eyes repository, run `python3 .studio/publish.py`.
+
+Both modes verify the same GitHub repository ID, exact URL, expected visibility and push access. The helper checks fast-forward eligibility and verifies the remote commit after pushing. It never changes repository visibility.
 
 The originating workspace has a local post-commit hook for a newly completed phase gate. Git does not copy local hooks on clone. If a push fails, preserve the local commit and reconcile any remote changes before retrying.
