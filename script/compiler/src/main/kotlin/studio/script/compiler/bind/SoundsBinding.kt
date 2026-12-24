@@ -56,6 +56,37 @@ internal object SoundsBinding {
         )
     private val aliases = setOf("none", "sting.removed", "fx.glitch", "fx.shake")
 
+    /** Stage keys name policies and registered sounds. Only title overrides own files here. */
+    fun titleFiles(
+        title: Path,
+        stages: List<BindingBlock>,
+        problems: MutableList<Problem>,
+    ): Set<String> {
+        val result = read(title, stages.mapNotNull { it["cue"] })
+        problems.addAll(result.problemsOrEmpty())
+        val sounds = result.getOrNull() ?: return emptySet()
+        for (id in stages.mapNotNull { it["ambient"] }.distinct()) {
+            if (id != "none" && id !in sounds.beds) {
+                problems +=
+                    Problem(ProblemCode.BIND_CUE_UNKNOWN, Severity.ERROR, "Unknown bed $id", SourceRef(NAME, ONE))
+            }
+        }
+        val overrides = sounds.overrides ?: return emptySet()
+        return buildSet {
+            for (key in (overrides["cue"] as? JsonObject)?.keys.orEmpty()) {
+                add(
+                    "assets/${sounds.cues.getValue(key).file}",
+                )
+            }
+            for (key in (overrides["bed"] as? JsonObject)?.keys.orEmpty()) {
+                add(
+                    "assets/${sounds.beds.getValue(key).file}",
+                )
+            }
+            sounds.tension?.let { add("assets/${it.file}") }
+        }
+    }
+
     fun read(
         title: Path,
         used: Iterable<String> = emptyList(),

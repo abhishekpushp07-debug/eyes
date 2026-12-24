@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.kernel.ProblemCode
 import studio.script.compiler.bind.SoundsBinding
+import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.pack.PackExpectation
@@ -29,6 +30,36 @@ internal class SoundsBindingTest {
             assertEquals(ProblemCode.BIND_CUE_UNKNOWN, typo.problemsOrEmpty().single().code)
         }
     }
+
+    @Test
+    fun stageKeysResolveToTheirOwnersAndOnlyLocalMediaEnterTheManifest() =
+        temporary { root ->
+            val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+            for (name in listOf("title.toml", "cast.toml")) Files.copy(mini.resolve(name), root.resolve(name))
+            val bindings = Files.createDirectories(root.resolve("seasons/s1")).resolve("e1.bind.toml")
+            val stage = "[[stage]]\ncue='sting.removed'\nambient='room-tone'\n[[stage]]\ncue='ui.pin'\nambient='none'\n"
+
+            fun collect() = AssetManifest.collect(assertNotNull(ManifestReader.read(root).getOrNull()))
+            val before = collect().missing
+            Files.writeString(bindings, stage)
+            assertEquals(before, collect().missing)
+            val cue = Fixtures.repoRoot().resolve("media/src/main/assets/cues/ui.pin.ogg")
+            val file = Files.createDirectories(root.resolve("assets/audio/cue")).resolve("local.ogg")
+            Files.copy(cue, file)
+            Files.writeString(root.resolve("sounds.toml"), "[cue.'ui.pin']\nfile='audio/cue/local.ogg'\n")
+            assertEquals(emptyList(), collect().problems.filter { it.code == ProblemCode.ASSET_UNUSED })
+            Files.delete(file)
+            assertEquals(
+                true,
+                collect().problems.any {
+                    it.code == ProblemCode.ASSET_MISSING &&
+                        "local.ogg" in it.message
+                },
+            )
+            Files.writeString(root.resolve("sounds.toml"), "")
+            Files.writeString(bindings, stage.replace("room-tone", "not-a-bed"))
+            assertEquals(true, collect().problems.any { it.code == ProblemCode.BIND_CUE_UNKNOWN })
+        }
 
     @Test
     fun oversizedBedIsRejectedBeforeDecoding() =
