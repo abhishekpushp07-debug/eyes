@@ -15,6 +15,7 @@ internal class FaultMatrixTest {
         val calls = mutableListOf<String>()
         val accounting = Accounting()
         var breakDetach = false
+        var duringRelease: () -> Unit = {}
         private val viewer =
             accounting.run {
                 cacheRig("desk", Resources(textures = RIG_TEXTURES)) {}
@@ -30,6 +31,7 @@ internal class FaultMatrixTest {
             calls += "release"
             viewer.close()
             accounting.trimLow()
+            duringRelease()
         }
 
         override fun disableEngine() {
@@ -89,6 +91,19 @@ internal class FaultMatrixTest {
             val expected = "detach release ${disabled}failed $reason stills log $reason"
             assertEquals(expected, sink.calls.joinToString(" "))
             assertEquals(Resources(), sink.accounting.live)
+        }
+    }
+
+    @Test
+    fun failedTeardownDisablesOnceAndKeepsTheOriginalTerminalReason() {
+        for (cause in listOf(null, SceneFault.MODEL, SceneFault.NATIVE_LOAD)) {
+            val sink = Sink()
+            val faults = Faults(OPEN, sink)
+            sink.duringRelease = faults::teardownFailed
+            if (cause == null) faults.teardownFailed() else faults.fail(cause)
+            val reason = cause ?: SceneFault.ENGINE
+            assertEquals(reason, faults.failure)
+            assertEquals("detach release disable failed $reason stills log $reason", sink.calls.joinToString(" "))
         }
     }
 
