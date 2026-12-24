@@ -3,13 +3,17 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import studio.engine.director.DirectorMode
 import studio.engine.query.Selectors.PinFacts
 import studio.engine.query.Selectors.ProofChoice
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.vm.choiceDirection
 import studio.engine.vm.evidenceId
 import studio.engine.vm.matchesSource
+import studio.engine.vm.offerOptions
 import studio.engine.world.Attempt
 import studio.engine.world.Item
 import studio.kernel.ContactId
@@ -18,6 +22,7 @@ import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.ProofRules
 import studio.script.model.ThreadKind
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 
@@ -138,24 +143,43 @@ internal fun SessionState.comparisonSource(): AnchorView? {
     return AnchorView(context.id, line.seq)
 }
 
-/** A title may expose named proof options. Preserve acquisition order, never answer order or result. */
-internal fun SessionState.visibleProofOptions(index: Int): PersistentList<PinId> {
-    val world = view.raw
-    if (!world.proof.showOptions || world.proof.hint == ProofRules.Hint.None ||
-        !readyToAnswer()
+/** Even an explicit question override cannot expose options the title disabled. */
+private fun SessionState.openProof(index: Int): EpisodePack? {
+    val rules = view.raw.proof
+    if (!rules.showOptions || rules.hint == ProofRules.Hint.None || !readyToAnswer()) return null
+    val pending = view.raw.pending
+    if (pending.interaction != index && index !in pending.optional) return null
+    val pack = view.pack ?: return null
+    if (pack.interactions.getOrNull(index)?.present != Presentation.PROOF) return null
+    return pack.takeIf { revealedAnchor(pending.attempt(index)) != null }
+}
+
+internal fun SessionState.proofDelay(index: Int): Long? {
+    val fields = openProof(index)?.choiceDirection(index) ?: return null
+    val value = (fields["optionDelayMs"] as? JsonPrimitive)?.intOrNull ?: return null
+    return value.toLong().takeIf { it > 0L }
+}
+
+/** Preserve acquisition order, never answer order or result. */
+internal fun SessionState.visibleProofOptions(
+    index: Int,
+    elapsedMs: Long,
+): PersistentList<PinId> {
+    val pack = openProof(index) ?: return persistentListOf()
+    val attempt = view.raw.pending.attempt(index)
+    val fields = pack.choiceDirection(index)
+    if (fields != null && LIST_RULES.any(fields::containsKey) &&
+        !pack.offerOptions(index, attempt.pins.size, elapsedMs)
     ) {
         return persistentListOf()
     }
-    val pending = world.pending
-    if (pending.interaction != index && index !in pending.optional) return persistentListOf()
-    val prompt = view.pack?.interactions?.getOrNull(index) ?: return persistentListOf()
-    if (prompt.present != Presentation.PROOF) return persistentListOf()
-    val attempt = pending.attempt(index)
-    if (revealedAnchor(attempt) == null) return persistentListOf()
     val named =
-        prompt.options
+        pack.interactions[index]
+            .options
             .filterIndexed { offset, _ -> offset !in attempt.tried }
             .flatMap { it.pins }
             .toSet()
     return visiblePins().held.filter { it in named && it !in attempt.pins }.toPersistentList()
 }
+
+private val LIST_RULES = setOf("optionPolicy", "optionDelayMs", "missLimit")

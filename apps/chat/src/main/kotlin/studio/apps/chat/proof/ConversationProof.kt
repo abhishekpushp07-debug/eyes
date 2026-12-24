@@ -20,20 +20,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.coroutines.delay
 import studio.apps.chat.rememberControlAction
 import studio.engine.query.Pins
 import studio.engine.query.Selectors.ProofChoice
+import studio.engine.query.proofOptionDelayMs
 import studio.engine.query.proofOptions
 import studio.engine.session.HistoryItem
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ProofRules
+import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
@@ -44,13 +51,19 @@ public class ConversationProof internal constructor(
     private val controller: ProofAttachment,
     shown: Set<String>,
     internal val mode: ProofMode = ProofMode.Subtle,
-    public val options: PersistentList<String> = persistentListOf(),
+    options: PersistentList<String> = persistentListOf(),
     private val now: () -> Long,
 ) {
     public val shown: Set<String> = shown.toPersistentSet()
     private var stage by mutableStateOf(controller.stage)
+    public var options: PersistentList<String> by mutableStateOf(options)
+        private set
     public var listing: Boolean by mutableStateOf(false)
         private set
+
+    internal fun unlock(allowed: PersistentList<PinId>) {
+        options = allowed.map { it.value }.toPersistentList()
+    }
 
     internal fun showOptions() {
         if (stage == ProofStage.Idle && options.isNotEmpty()) listing = true
@@ -181,7 +194,18 @@ public fun rememberConversationProof(
             val options = state.proofOptions(controller.index).map { it.value }.toPersistentList()
             ConversationProof(controller, owner.shown(controller.index), mode, options, SystemClock::uptimeMillis)
         }
-    LaunchedEffect(proof, state.director.focus) { proof.focusChanged() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val frame = state
+    LaunchedEffect(proof, frame.director.focus, lifecycle) {
+        proof.focusChanged()
+        if (frame.director.focus != OpContext.InThread(proof.thread)) return@LaunchedEffect
+        val duration = frame.proofOptionDelayMs(controller.index) ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(duration)
+            val current = session.state.value
+            if (current.view === frame.view) proof.unlock(current.proofOptions(controller.index, duration))
+        }
+    }
     if (proof.attachment != null) {
         SendAttachment(proof, SystemClock::uptimeMillis) {
             proof.refresh()

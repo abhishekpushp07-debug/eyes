@@ -5,10 +5,14 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.query.Selectors
+import studio.engine.query.proofOptionDelayMs
 import studio.engine.query.proofOptions
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -37,6 +41,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
@@ -172,6 +177,50 @@ internal class PinFactsTest {
         assertTrue(available(enabled, tried).proofOptions(INDEX).isEmpty())
     }
 
+    @Test
+    fun questionLocksCanOnlyNarrowTheTitlesProofList() {
+        val active = ProofRules(showOptions = true)
+        val locked = buildJsonObject { put("optionPolicy", "never") }
+        val always = buildJsonObject { put("optionPolicy", "always") }
+        val delayed = buildJsonObject { put("optionDelayMs", WAIT_MS) }
+        val attempts = buildJsonObject { put("missLimit", FIRST) }
+        assertTrue(directed(active, locked).proofOptions(INDEX, WAIT_MS).isEmpty())
+        assertTrue(directed(ProofRules(), always).proofOptions(INDEX).isEmpty())
+        assertNull(directed(ProofRules(), delayed).proofOptionDelayMs(INDEX))
+        assertEquals(listOf(pin), directed(active, always).proofOptions(INDEX))
+        val waiting = directed(active, delayed)
+        assertEquals(WAIT_MS, waiting.proofOptionDelayMs(INDEX))
+        assertTrue(waiting.proofOptions(INDEX, WAIT_MS.dec()).isEmpty())
+        assertEquals(listOf(pin), waiting.proofOptions(INDEX, WAIT_MS))
+        assertTrue(directed(active, attempts).proofOptions(INDEX).isEmpty())
+        assertEquals(listOf(pin), directed(active, attempts, tried = true).proofOptions(INDEX))
+    }
+
+    private fun directed(
+        rules: ProofRules,
+        fields: JsonObject,
+        tried: Boolean = false,
+    ): SessionState {
+        val base = frame(SECOND)
+        val ask = OptionDef("Show", pins = listOf(pin))
+        val prompt = InteractionDef(Presentation.PROOF, null, Resolution.COMMIT, "?", null, listOf(ask))
+        val pack =
+            EpisodePack(
+                fixture.second.header,
+                listOf(Op.Ask(INDEX)),
+                listOf(prompt),
+                pins = fixture.second.pins,
+                direction = mapOf("choice.$INDEX" to fields),
+            )
+        val sent = if (tried) persistentListOf(PinId("earlier")) else persistentListOf()
+        val idle = base.director.copy(locked = false, mode = DirectorMode.IDLE)
+        val attempt =
+            Attempt(pins = sent, anchor = ProofAnchor(thread, FIRST, sender), presentation = Presentation.PROOF)
+        val pending = Pending(interaction = INDEX, attempts = persistentMapOf(INDEX to attempt))
+        val world = base.view.raw.copy(pending = pending, proof = rules)
+        return base.copy(director = idle, view = RevealedWorld(world, SECOND, pack))
+    }
+
     private fun frame(through: Int): SessionState {
         val (title, pack) = fixture
         val base = World.start(title, pack)
@@ -196,6 +245,7 @@ internal class PinFactsTest {
         const val THIRD = 3
         const val FOURTH = 4
         const val MIDNIGHT = 0L
+        const val WAIT_MS = 1_000L
         const val INDEX = 0
         const val FIRST = 1
         const val SECOND = 2

@@ -151,7 +151,13 @@ private fun EpisodePack.overlayComparison(index: Int): Boolean =
     choiceDirection(index)?.get("form") == kotlinx.serialization.json.JsonPrimitive("overlay")
 
 /** Shows only currently usable pins, in acquisition order, when the title allows this hint. */
-public fun SessionState.proofOptions(index: Int): PersistentList<PinId> = visibleProofOptions(index)
+public fun SessionState.proofOptions(
+    index: Int,
+    elapsedMs: Long = 0L,
+): PersistentList<PinId> = visibleProofOptions(index, elapsedMs)
+
+/** Countdown for one revealed, title-enabled proof. Hidden questions supply no scheduling metadata. */
+public fun SessionState.proofOptionDelayMs(index: Int): Long? = proofDelay(index)
 
 /** Published counts only. Local misses are merged by the active playback. */
 public fun SessionState.recordedToolMisses(): PersistentMap<Int, Int> = visibleToolMisses()
