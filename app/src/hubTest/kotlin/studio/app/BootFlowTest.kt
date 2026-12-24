@@ -146,6 +146,7 @@ internal class BootFlowTest {
         awaitFrame { activity.shows("Play") }
         activity.tap("Play")
         awaitFrame { activity.host?.state?.value is RootState.Booting && activity.shows(name) }
+        assertEquals(MINI_ID, activity.host?.detail?.value)
         app.allowEpisode.complete(Unit)
         awaitFrame { activity.shows("Locked") && activity.shows(name) }
         assertFalse(activity.shows(other))
@@ -174,7 +175,11 @@ internal class BootFlowTest {
                 .installed(MINI_ID)
                 .catalog.name
         activity.onBackPressedDispatcher.onBackPressed()
-        awaitFrame { activity.nodes().any { it.hasText("Continue") && it.hasText(name) } }
+        awaitFrame {
+            val ready = activity.nodes().any { it.hasText("Continue") && it.hasText(name) }
+            if (activity.shows("Your library")) assertTrue(ready, "The first visible shelf must include Continue")
+            ready
+        }
         assertIs<RootState.Hub>(activity.host?.state?.value)
     }
 }

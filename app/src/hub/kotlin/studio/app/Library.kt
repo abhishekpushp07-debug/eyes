@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,20 +52,15 @@ internal fun Library(
         HubSkeleton()
         return
     }
-    val controller =
-        remember(host, loaded) {
-            HubController(host.scope, host.hubSource(loaded)) { id ->
-                host.detail.value = null
-                host.open(id)
-            }
-        }
+    val controller = remember(host, loaded) { HubController(host.scope, host.hubSource(loaded), host::open) }
+    DisposableEffect(host, controller) {
+        host.prepareLibrary = controller::returnToLibrary
+        onDispose { host.prepareLibrary = null }
+    }
     val state by controller.state.collectAsState()
     val route by host.state.collectAsState()
-    var away by remember(host) { mutableStateOf(false) }
     LaunchedEffect(route) {
-        val hub = route as? RootState.Hub
-        if (hub != null && (away || hub.failedTitle != null)) controller.returned()
-        away = route !is RootState.Hub
+        if ((route as? RootState.Hub)?.failedTitle != null) controller.returned()
     }
     LaunchedEffect(state !is HubState.Loading) {
         if (state !is HubState.Loading) {

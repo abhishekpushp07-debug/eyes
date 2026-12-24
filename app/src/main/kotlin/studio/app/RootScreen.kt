@@ -57,8 +57,10 @@ internal fun RootScreen(
                     if (phone) {
                         // The library stays composed for predictive back. Keep empty phone space inert.
                         Spacer(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} })
-                        PhoneMotion {
-                            TitleLayer(host, route, preferences, finish)
+                        StudioTheme(textScale = preferences.textScale, reduceMotion = preferences.reduceMotion) {
+                            PhoneMotion {
+                                TitleLayer(host, route, preferences, finish)
+                            }
                         }
                     }
                 }
