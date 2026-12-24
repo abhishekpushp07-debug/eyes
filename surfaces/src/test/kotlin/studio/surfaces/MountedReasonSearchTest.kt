@@ -23,4 +23,12 @@ internal class MountedReasonSearchTest {
             MountedReason(run, run::play).voice()
         }
     }
+
+    @Test
+    fun unrelatedResultShowsOneTemporaryMissAndKeepsTheQuestionOpen() {
+        ToolSession(::beforeComparison).use { run ->
+            run.toSearch()
+            MountedReason(run, run::play).unrelated()
+        }
+    }
 }
