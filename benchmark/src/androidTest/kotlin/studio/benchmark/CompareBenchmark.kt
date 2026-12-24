@@ -65,6 +65,8 @@ class CompareBenchmark {
         const val HOLDS = 2
         const val HOLD_MS = 600L
         const val TIMEOUT_MS = 10_000L
-        const val EXPANSION = 0.75f
+
+        // UiAutomator starts at 40% of the final pointer span for a 2.5× pinch.
+        const val EXPANSION = 0.60f
     }
 }
