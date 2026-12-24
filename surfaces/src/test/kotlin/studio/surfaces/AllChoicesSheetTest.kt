@@ -57,6 +57,7 @@ internal class AllChoicesSheetTest {
         }
         assertEquals(SEEDED_ATTEMPTS, seeded.size)
         assertEquals(expected, seen)
+        System.out.appendLine("Choices first=${direct.size} seeded=${seeded.size} unique=${seen.size}")
     }
 
     private fun journey(random: Random?): List<Pair<Int, Int>> {
