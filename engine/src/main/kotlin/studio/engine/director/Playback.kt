@@ -46,6 +46,7 @@ internal class Playback(
     var lastContext: Ctx? = null
     val composer = ComposerTrack()
     val receipts = ReceiptTrack(title.cast, pacing, initial.receipts)
+    val presence = PresenceTrack(title.cast, pacing)
     val dots = TypingTrack(title.cast, pacing)
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null
@@ -119,10 +120,12 @@ internal class Playback(
             typingMs = ZERO_MS
             dots.reveal(ctx, item)
             receipts.reveal(ctx, item, current.pace)
+            presence.reveal(ctx, item, current.pace)
             current =
                 current.copy(
                     revealed = item.seq,
                     typing = dots.active,
+                    presence = presence.states,
                     receipts = receipts.states,
                     scene = current.scene?.completeBeats(),
                     threadBeats = null,
@@ -161,7 +164,13 @@ internal class Playback(
             waitMs = (waitMs - duration).coerceAtLeast(ZERO_MS)
         }
         receipts.elapse(duration)
-        current = current.copy(receipts = receipts.states, silence = current.silence?.copy(remainingMs = waitMs))
+        presence.elapse(duration)
+        current =
+            current.copy(
+                receipts = receipts.states,
+                presence = presence.states,
+                silence = current.silence?.copy(remainingMs = waitMs),
+            )
     }
 
     private fun drain() {
@@ -180,7 +189,7 @@ internal class Playback(
         if (!awaitingGate()) drain()
         skipping = false
         val delay = nextWait()
-        val duration = minOf(delay, receipts.nextDelayMs ?: Long.MAX_VALUE)
+        val duration = minOf(delay, receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs)
         if (duration == Long.MAX_VALUE) return
         started = clock.monotonicMs()
         timer =

@@ -78,7 +78,14 @@ public data class DirectorState(
     val recap: Recap? = null,
     @IntroducedAt("1.1")
     val threadBeats: ThreadBeats? = null,
+    @IntroducedAt("1.2")
+    val presence: PersistentMap<ThreadId, PeerStatus> = persistentMapOf(),
 ) {
+    public data class PeerStatus(
+        public val online: Boolean,
+        public val lastSeen: String?,
+    )
+
     /** A transient prefix only. The final beat publishes the complete narration as one revealed item. */
     public class ThreadBeats internal constructor(
         public val thread: ThreadId,

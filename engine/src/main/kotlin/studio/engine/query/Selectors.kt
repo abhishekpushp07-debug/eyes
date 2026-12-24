@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.engine.director.DirectorState
 import studio.engine.director.LockState
 import studio.engine.director.Notice
 import studio.engine.session.SessionState
@@ -51,6 +52,14 @@ public class Selectors(
                 val active = state.status == SessionStatus.PLAYING || state.status == SessionStatus.EPISODE_ENDED
                 view.pack?.takeIf { active }?.let { view.raw.infoAt(it, thread, view.revealed) }
             }.distinctUntilChanged(::sameGroupInfo)
+
+    /** Publish a header's status in the same frame as the line that changed it. */
+    public fun header(thread: ThreadId): Flow<Pair<Timeline, DirectorState.PeerStatus?>> {
+        val context = OpContext.InThread(thread)
+        return states
+            .map { state -> state.timeline(context) to state.director.presence[thread] }
+            .distinctUntilChanged { old, next -> old.second == next.second && sameTimeline(old.first, next.first) }
+    }
 
     public fun timeline(ctx: Ctx): Flow<Timeline> = states.map { it.timeline(ctx) }.distinctUntilChanged(::sameTimeline)
 
