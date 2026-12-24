@@ -785,6 +785,7 @@ public abstract interface class studio/engine/query/Selectors$PhoneSearch : java
 	public abstract fun acceptsMessages (Lstudio/engine/session/SessionState;)Z
 	public abstract fun confirm--cPr8lY (Lstudio/engine/session/SessionState;Ljava/lang/String;ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Z
 	public abstract fun countBetween-G53MQK0 (JJ)I
+	public fun days (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun prepareHistory (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun query-k9yGMJM (Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;)Lkotlinx/collections/immutable/PersistentList;
 	public static synthetic fun query-k9yGMJM$default (Lstudio/engine/query/Selectors$PhoneSearch;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;ILjava/lang/Object;)Lkotlinx/collections/immutable/PersistentList;
@@ -795,6 +796,7 @@ public final class studio/engine/query/Selectors$PhoneSearch$Companion {
 }
 
 public final class studio/engine/query/Selectors$PhoneSearch$DefaultImpls {
+	public static fun days (Lstudio/engine/query/Selectors$PhoneSearch;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun query-k9yGMJM$default (Lstudio/engine/query/Selectors$PhoneSearch;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;ILjava/lang/Object;)Lkotlinx/collections/immutable/PersistentList;
 }
 
