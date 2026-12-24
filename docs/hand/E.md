@@ -18,10 +18,10 @@ The [Phase 23 report](../book1/phase-23-report.md#results-by-pocket) retains all
 - P24.04 · waiting · surface_tests=2 · check 4 · watch 1
 - P24.05 · waiting · loop_tests=3, idle_frames=0 · check 4 · watch —
 - P24.06 · waiting · inspector_tests=6 · check 4 · watch —
-- P24.07 · waiting · binding_tests=6, reference_tests=1, fixture_hotspots=2, stills=2 · check 4 · watch —
+- P24.07 · waiting · binding_tests=6, reference_tests=1, fixture_hotspots=2, stills=2, binding_after_source_check=7, compiler_parity=14 · check 4 · watch —
 - P24.08 · waiting · generations=2, identical=1, fixture_bytes=1744, triangles=12, vertices=24, hotspots=2 · check 4 · watch 1
 - P24.09 · waiting · loader_tests=10, cancellation_stages=4 · check 4 · watch —
-- P24.10 · waiting · texture_tests=4, es3_bytes=699076, bc3_bytes=436960, malformed_rejected=6 · check 4 · watch —
+- P24.10 · waiting · texture_tests=4, es3_bytes=699076, bc3_bytes=436960, malformed_rejected=6, source_override_tests=1, source_variants=14 · check 4 · watch —
 - P24.11 · waiting · light_tests=2 · check 4 · watch 1
 - P24.12 · waiting · rigs=3, raw_bytes=388108, sources=3, licenses=3 · check 4 · watch 1
 - P24.13 · waiting · orbit_tests=5 · check 1 · watch 2
@@ -29,7 +29,7 @@ The [Phase 23 report](../book1/phase-23-report.md#results-by-pocket) retains all
 - P24.15 · waiting · hotspot_tests=4 · check 1 · watch 2
 - P24.16 · waiting · quality_tests=2 · check 1 · watch —
 - P24.17 · waiting · viewer_tests=5, viewer_state_tests=4, binding_tests=2, scope_tests=2, shot_tests=5, captures=3, robot_routes=5, saved_hash_differences=0, stale_input_cases=6, stale_submissions=0 · check 1 · watch 2
-- P24.18 · waiting · stills_tests=2, swipe_tests=3, session_tests=7, saved_setting_tests=3, setting_captures=4 · check 1 · watch 2
+- P24.18 · waiting · stills_tests=2, swipe_tests=3, session_tests=7, saved_setting_tests=3, setting_captures=4, resize_tests=1, resize_targets=21, resize_hits=21, blank_frames=0, scale_mutation_caught=1 · check 1 · watch 2
 - P24.19 · waiting · accounting_tests=6, cycles=50 · check 1 · watch —
 - P24.20 · waiting · fault_tests=4, injected_faults=10 · check 1 · watch —
 - P24.21 · waiting · native_checks=6, packaged=8, minimum_alignment=16384, arm64_delta=3181883, arm32_delta=2877676, arm64_room=3318117 · check 1 · watch —

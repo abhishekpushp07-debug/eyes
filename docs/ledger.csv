@@ -555,7 +555,7 @@ P23.03,waiting,:/^P23.03:,2026-12-24,binding_tests=3; defaults=13; title_overrid
 P23.04,waiting,:/^P23.04:,2026-12-24,reproduced=13; decoded=13; bytes=56490; longest_ms=295,"mono Vorbis, byte-identical regeneration Waiting for P23.03."
 P23.05,waiting,:/^P23.05:,2026-12-24,loop_tests=2; beds=2,virtual loop power and switches Waiting for P23.01.
 P23.06,waiting,:/^P23.06:,2026-12-24,state_tests=2,"direction, hysteresis and transitions Waiting for P23.01."
-P23.07,waiting,:/^P23.07:,2026-12-24,focus_tests=5; transport_tests=6; voice_bus_tests=5; headphone_tests=3; clip_lifecycle_tests=3,"focus, interruption and clip playback Waiting for P23.05, P23.06."
+P23.07,waiting,:/^P23.07:,2026-12-24,focus_tests=5; transport_tests=6; voice_bus_tests=5; headphone_tests=3; clip_lifecycle_tests=3; title_focus_tests=3; recovery_probes=7; resume_ms=300; stale_restarts=0,"focus, interruption and clip playback Waiting for P23.05, P23.06."
 P23.08,waiting,:/^P23.08:,2026-12-24,settings_tests=1; captures=4; store_tests=2; chat_host_tests=3; transcript_states=6; unwanted_plays=0,"volume, vibration, persistence and live voice text Waiting for P23.01, P13.12."
 P23.09,waiting,:/^P23.09:,2026-12-24,haptic_tests=5; capability_sets=4; permission_modes=2,"primitive, amplitude, waveform, system touch and silent fallbacks Waiting for P12.07."
 P23.10,waiting,:/^P23.10:,2026-12-24,heartbeat_tests=1,"virtual pulse and interruption Waiting for P23.06, P23.09."
@@ -580,10 +580,10 @@ P24.03,waiting,:/^P24.03:,2026-12-24,holder_tests=9; probe_descriptions=5,"rejec
 P24.04,waiting,:/^P24.04:,2026-12-24,surface_tests=2,swap chain destruction and resize Waiting for P24.03.
 P24.05,waiting,:/^P24.05:,2026-12-24,loop_tests=3; idle_frames=0,frame requests stop when still Waiting for P24.04.
 P24.06,waiting,:/^P24.06:,2026-12-24,inspector_tests=6,invalid and truncated models rejected Waiting for P24.01.
-P24.07,waiting,:/^P24.07:,2026-12-24,binding_tests=6; reference_tests=1; fixture_hotspots=2; stills=2,packaged textures require KTX2 Waiting for P24.06.
+P24.07,waiting,:/^P24.07:,2026-12-24,binding_tests=6; reference_tests=1; fixture_hotspots=2; stills=2; binding_after_source_check=7; compiler_parity=14,packaged textures require KTX2 Waiting for P24.06.
 P24.08,waiting,:/^P24.08:,2026-12-24,generations=2; identical=1; fixture_bytes=1744; triangles=12; vertices=24; hotspots=2,deterministic geometry and two matching projections Waiting for P24.07.
 P24.09,waiting,:/^P24.09:,2026-12-24,loader_tests=10; cancellation_stages=4,"failed asset destruction invalidates the engine Waiting for P24.03, P24.06."
-P24.10,waiting,:/^P24.10:,2026-12-24,texture_tests=4; es3_bytes=699076; bc3_bytes=436960; malformed_rejected=6,"sRGB ETC2, driver-dependent linear maps and guarded small RGBA8 Native gltfio chooses the shipping format, with its exact bytes checked before allocation. Waiting for P24.09."
+P24.10,waiting,:/^P24.10:,2026-12-24,texture_tests=4; es3_bytes=699076; bc3_bytes=436960; malformed_rejected=6; source_override_tests=1; source_variants=14,"sRGB ETC2, driver-dependent linear maps and guarded small RGBA8 Native gltfio chooses the shipping format, with its exact bytes checked before allocation. Waiting for P24.09."
 P24.11,waiting,:/^P24.11:,2026-12-24,light_tests=2,rig lookup and behavior Waiting for P24.09.
 P24.12,waiting,:/^P24.12:,2026-12-24,rigs=3; raw_bytes=388108; sources=3; licenses=3,separate custom rig also exercised Waiting for P24.11.
 P24.13,waiting,:/^P24.13:,2026-12-24,orbit_tests=5,"friction, clamp and reset Waiting for P24.02."
@@ -591,7 +591,7 @@ P24.14,waiting,:/^P24.14:,2026-12-24,gesture_tests=5,"includes edge gestures Wai
 P24.15,waiting,:/^P24.15:,2026-12-24,hotspot_tests=4,"center, edge and overlap resolution Waiting for P24.13, P24.09."
 P24.16,waiting,:/^P24.16:,2026-12-24,quality_tests=2,"tier and allowance transitions Waiting for P24.05, P23.20."
 P24.17,waiting,:/^P24.17:,2026-12-24,viewer_tests=5; viewer_state_tests=4; binding_tests=2; scope_tests=2; shot_tests=5; captures=3; robot_routes=5; saved_hash_differences=0; stale_input_cases=6; stale_submissions=0,"Media resolution, question ownership and held-grant checks. Robot uses a temporary D adapter. Waiting for P24.02, P24.14, P20.07."
-P24.18,waiting,:/^P24.18:,2026-12-24,stills_tests=2; swipe_tests=3; session_tests=7; saved_setting_tests=3; setting_captures=4,"Same answer regions in photos, optional 3D and old preferences Waiting for P24.17, P19.07."
+P24.18,waiting,:/^P24.18:,2026-12-24,stills_tests=2; swipe_tests=3; session_tests=7; saved_setting_tests=3; setting_captures=4; resize_tests=1; resize_targets=21; resize_hits=21; blank_frames=0; scale_mutation_caught=1,"Same answer regions in photos, optional 3D and old preferences Waiting for P24.17, P19.07."
 P24.19,waiting,:/^P24.19:,2026-12-24,accounting_tests=6; cycles=50,"release to baseline Waiting for P24.09, P24.10, P24.03."
 P24.20,waiting,:/^P24.20:,2026-12-24,fault_tests=4; injected_faults=10,"one terminal reason and a recoverable still Waiting for P24.03, P24.09, P24.18."
 P24.21,waiting,:/^P24.21:,2026-12-24,native_checks=6; packaged=8; minimum_alignment=16384; arm64_delta=3181883; arm32_delta=2877676; arm64_room=3318117,"paired release trial, see docs/size.md Waiting for P24.03, P01.24, P13.22."
