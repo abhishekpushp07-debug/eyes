@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -39,12 +38,10 @@ import studio.apps.chat.live.rememberDirectorTyping
 import studio.apps.chat.thread.HEADER_AVATAR_DP
 import studio.apps.chat.thread.sessionHeader
 import studio.apps.chat.timeline.messengerTimeline
-import studio.engine.session.Intent
 import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
-import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.Icon
@@ -103,11 +100,6 @@ private fun ChatPlugin.messengerThread(
     style: RowStyle,
     covered: Boolean,
 ) {
-    val context = OpContext.InThread(route.threadId)
-    DisposableEffect(host, context) {
-        host.intent(Intent.Focus(context))
-        onDispose { host.intent(Intent.Focus(null)) }
-    }
     val playback = host.chatPlayback()
     val kind =
         remember(host, route.threadId) {

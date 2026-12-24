@@ -97,6 +97,33 @@ internal class InstalledChatPluginTest {
             }
         }
 
+    @Test
+    fun departingChatDoesNotClearTheShellsFilesFocus() =
+        playing().use { time ->
+            val session = time.director
+            time.advance(0L)
+            val files = OpContext.InApp(AppId("files"))
+            SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
+                host.intent(Intent.Unlock(session.state.value.director.notices.single()))
+                time.advanceUntilIdle()
+                routes.push(AppRoute(chat.host, chat.id))
+                withConversation(content = {
+                    val page = routes.current.value
+                    if (page.app == chat.host) StudioTheme(reduceMotion = true) { plugin.Screen(page, host) }
+                }) { view ->
+                    assertTrue(view.labels().any { it.contains("Earlier") })
+                    // The shell can report the next route before its outgoing layer detaches.
+                    host.intent(Intent.Focus(files))
+                    time.advanceUntilIdle()
+                    assertEquals(files, session.state.value.director.focus)
+                    routes.push(AppRoute(files.id))
+                    view.settleChat()
+                    time.advanceUntilIdle()
+                    assertEquals(files, session.state.value.director.focus)
+                }
+            }
+        }
+
     private fun inspectContact(view: ComposeView) {
         val header =
             view.chatNodes().first {
