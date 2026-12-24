@@ -2,6 +2,7 @@ package studio.apps.evidence
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.evidence.board.BoardState
+import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.drop.EvidenceDockTab
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -33,13 +35,13 @@ internal class BoardInteractionTest {
         val items = sampleInventory(2)
         var inventory by mutableStateOf(BoardState(items.take(1)))
         val composed = mutableListOf<String>()
+        // Match the installed board. Only the inventory changes when a grant arrives.
+        val render: @Composable (HeldPin) -> Unit = { pin ->
+            SideEffect { composed += pin.key }
+            EvidenceTile(pin)
+        }
         withShell({
-            StudioTheme {
-                BoardContent(inventory) { pin ->
-                    SideEffect { composed += pin.key }
-                    EvidenceTile(pin)
-                }
-            }
+            StudioTheme { BoardContent(inventory, tile = render) }
         }) { view ->
             assertEquals(listOf(items.first().key), composed)
             inventory = BoardState(items)

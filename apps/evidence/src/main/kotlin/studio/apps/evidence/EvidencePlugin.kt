@@ -111,9 +111,13 @@ private fun EvidenceScreen(
     val saved = remember(names) { PlayerPins(BOOKMARK_LIMIT, names) }
     val current = selected?.let { board[it] }?.let(saved::display)
     if (current == null) {
-        BoardContent(board) { pin ->
-            Column(Modifier.clickable(role = Role.Button) { selected = pin.key }) { tile(saved.display(pin)) }
-        }
+        val render: @Composable (HeldPin) -> Unit =
+            remember(saved, tile) {
+                { pin ->
+                    Column(Modifier.clickable(role = Role.Button) { selected = pin.key }) { tile(saved.display(pin)) }
+                }
+            }
+        BoardContent(board, tile = render)
     } else {
         val actions =
             DetailActions(
