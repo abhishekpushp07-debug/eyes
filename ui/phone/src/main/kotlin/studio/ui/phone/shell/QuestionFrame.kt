@@ -41,8 +41,11 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 
 internal val LocalQuestion = compositionLocalOf { false }
-private val reserved = 48.dp
-private val expandedLimit = 240.dp
+private const val BAR_DP = 48
+private const val MAX_HEIGHT_DP = 240
+private const val NO_INSET = 0
+private val reserved = BAR_DP.dp
+private val expandedLimit = MAX_HEIGHT_DP.dp
 private const val DOWN = 90f
 private const val UP = -90f
 private const val FILL = 1f
@@ -79,7 +82,7 @@ internal fun questionFrame(
 ) {
     CompositionLocalProvider(LocalQuestion provides (bar != null)) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.padding(top = if (bar == null) 0.dp else reserved)) { content() }
+            Box(Modifier.padding(top = if (bar == null) NO_INSET.dp else reserved)) { content() }
             if (bar != null) {
                 androidx.compose.foundation.layout.Column {
                     val expanded = promptButton(bar, initiallyExpanded)

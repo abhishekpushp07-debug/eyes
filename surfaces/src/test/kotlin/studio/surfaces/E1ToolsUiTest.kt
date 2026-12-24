@@ -93,17 +93,7 @@ internal fun ToolSession.toSearch() {
     var clock = false
     var compared = false
     repeat(LIMIT) {
-        val open = state.interaction
-        val offer = state.view.offers.keys.firstOrNull()
-        if (offer != null) {
-            play(Input.PinIt(offer))
-            return@repeat
-        }
-        if (open?.present == Presentation.ACTION) {
-            play(Input.Act(open.actTargets.filterIsInstance<Target.Thread>().single()))
-            check(state.view.offers.isNotEmpty())
-            return@repeat
-        }
+        if (takeOffer()) return@repeat
         when (val waiting = step.block) {
             Block.NeedsSend -> play(Input.Send)
             is Block.NeedsPage -> fill(waiting.page)
@@ -141,6 +131,19 @@ internal fun ToolSession.toSearch() {
     error("Input limit exceeded")
 }
 
+private fun ToolSession.takeOffer(): Boolean {
+    val offer = state.view.offers.keys.firstOrNull()
+    if (offer != null) {
+        play(Input.PinIt(offer))
+        return true
+    }
+    val open = state.interaction ?: return false
+    if (open.present != Presentation.ACTION) return false
+    play(Input.Act(open.actTargets.filterIsInstance<Target.Thread>().single()))
+    check(state.view.offers.isNotEmpty())
+    return true
+}
+
 private fun ToolSession.openFiles(page: FilesPage) {
     val entries = checkNotNull(page.directory).files
     check(entries.size == THREE && entries.all { page.open(it.id) === it })
@@ -165,7 +168,7 @@ private fun ToolSession.readClock() {
 private fun ToolSession.compareFallback() {
     val frame = state
     val prompt = checkNotNull(frame.interaction)
-    check(prompt.index == index && showOptions(hasBoundTargets = false, misses = ZERO, elapsedMs = 0L))
+    check(prompt.index == index && showOptions(hasBoundTargets = false, misses = ZERO, elapsedMs = NO_ELAPSED))
     val rows = prompt.options.map { DecisionRow(it.index, it.label, enabled = !it.tried) }
     val sheet = DecisionSheet(DecisionPrompt.parse(prompt.prompt, emptySet()), rows)
     val first = sheet.rows.first().id
@@ -219,7 +222,7 @@ private fun ToolSession.find(
     SearchResults(session, navigation).use { results ->
         val fragment = Fold.normalize(target.fragment)
         val word = fragment.split(' ').maxBy(String::length)
-        results.change(word, SearchScope(), 0L)
+        results.change(word, SearchScope(), NO_ELAPSED)
         check(runBlocking { results.refresh(DEBOUNCE) { search.lookup(it, state) } })
         val row =
             results.rows.single {
@@ -242,5 +245,6 @@ private fun ToolSession.answer(
     check(completed)
 }
 
+private const val NO_ELAPSED = 0L
 private const val LIMIT = 100
 private const val DEBOUNCE = 80L

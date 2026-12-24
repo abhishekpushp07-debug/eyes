@@ -55,7 +55,7 @@ internal class ToolSession(
     init {
         var opened: TitleSession? = null
         time.scope.launch { opened = time.director.open(title.manifest.id).getOrNull() }
-        time.advance(0L)
+        time.advance(INITIAL_TICK)
         session = checkNotNull(opened)
         session.intent(Intent.SetPace(Pace.INSTANT))
         session.intent(Intent.Unlock())
@@ -106,6 +106,7 @@ internal class ToolSession(
     }
 
     private companion object {
+        const val INITIAL_TICK = 0L
         const val LIMIT = 256
     }
 }
