@@ -112,6 +112,8 @@ public enum class ProblemCode {
     BIND_SEED_INVALID,
     BIND_INFO_PIN_MISMATCH,
     BIND_FILE_TARGET_MISSING,
+    BIND_CUE_UNKNOWN,
+    ASSET_AUDIO_TOO_LARGE,
 }
 
 public enum class Severity {

@@ -49,6 +49,14 @@ public object Binder {
     ): SeasonTree {
         val result = read(source, tree)
         val files = result.getOrNull() ?: return tree.copy(problems = tree.problems + result.problemsOrEmpty())
+        val audio =
+            SoundsBinding.read(
+                source.titleDir,
+                files.values.flatMap { file ->
+                    file.blocks("stage").mapNotNull { it["cue"] }
+                },
+            )
+        if (audio is Outcome.Err) return tree.copy(problems = tree.problems + audio.problems)
         val directory = source.fileDeclarations()
         if (directory is Outcome.Err) return tree.copy(problems = tree.problems + directory.problems)
         return apply(tree, files, directory.getOrNull())
