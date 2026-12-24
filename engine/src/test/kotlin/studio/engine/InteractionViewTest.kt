@@ -154,6 +154,17 @@ internal class InteractionViewTest {
         assertTrue(view.options.isEmpty())
         val miss = validStep(tool, start, Input.Submit(INDEX, Target.Text("other"))).world
         assertEquals(ONE, assertNotNull(miss.interactionView(tool, INDEX)).options.size)
+        val target =
+            Target.Message(
+                sample.first.cast.threads
+                    .first()
+                    .id,
+                "needle",
+            )
+        val messages = program(listOf(OptionDef("Hidden", targets = listOf(target))))
+        val before = CheckedVm.run(messages, World.start(sample.first, messages)).world
+        val after = validStep(messages, before, Input.Submit(INDEX, Target.Text("other"))).world
+        assertTrue(assertNotNull(after.interactionView(messages, INDEX)).options.isEmpty())
         val mixed = program(listOf(bound, OptionDef("Other")))
         val open = CheckedVm.run(mixed, World.start(sample.first, mixed)).world
         val fallback = assertNotNull(open.interactionView(mixed, INDEX))

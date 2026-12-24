@@ -145,12 +145,16 @@ private fun EpisodePack.visibleOptions(
 ): PersistentList<OptionView> {
     val def = interactions[index]
     if (def.present == Present.PROOF) return persistentListOf()
-    if (def.fullyBound() && (def.tool == "search" || !offerOptions(index, attempt.misses))) return persistentListOf()
+    if (def.fullyBound() && (!offerOptions(index, attempt.misses) || def.messageSearch())) return persistentListOf()
     return def.options
         .mapIndexed { position, option ->
             OptionView(position, option.label, position in attempt.tried)
         }.toPersistentList()
 }
+
+/** Only message search needs a revealed row lookup before exposing a fallback label. */
+private fun InteractionDef.messageSearch(): Boolean =
+    tool == "search" && options.any { option -> option.targets.any { it is Target.Message } }
 
 /** An unbound option needs a list fallback even when other options have working targets. */
 private fun InteractionDef.fullyBound(): Boolean =
