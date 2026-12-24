@@ -1,6 +1,6 @@
 # Phase 11 · Carried season campaign
 
-The simulation passed. The phase remains blocked by the hosted cross-platform check, the API boundary and the earlier timing failure. See [P11.25](../blockers/P11.25.md).
+The restored inputs reproduce the committed 400-season result on Linux with both Java 17 and 21. The first hosted run remains pending. The 4,000-season figures below describe the previous campaign until the integrated gate is recorded.
 
 Session B restored the private Episode 5 rule from the provided script for this measurement. The six episodes reached all 254 options across 90 questions and both sides of all 89 branch sites. The three ending frequencies differ from the earlier draft distribution. Both the seed and the policy mixture matter for this comparison.
 
@@ -62,3 +62,9 @@ Exhaustive mini coverage reached 100% across all four measures (90/90 ops, 14/14
 The 400-season determinism test matched the committed digest.
 
 `74bc44c2b64802cf43d826ed6d88e81886d2e93cebba91933534c70ab9dcb197`
+
+## Approved measurements
+
+- P11.16 sampled 947 of 18,466 mini blocks and 1,888 of 37,043 first-episode blocks. All 1,000 paired seeds matched at the end. The accepted mean is 2.835 reloads per pair under the five percent rule.
+- P11.21 runs on Linux with Java 17 and 21. The first successful manual run on GitHub remains pending.
+- P11.24 counts hand-written public top-level types against 90. The current count is 88. Both inventories match all 227 JVM entries. The Android check freezes the 12 VM and world names used in seven source sets.

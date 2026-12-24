@@ -1,25 +1,40 @@
-# Phase 10 · Save and recovery review
+# Phase 10 · Saves and recovery
 
-This is staged implementation evidence for Session A. The shared branch already contains the pack source and cache. P09.25 remains open. Episode 1 at NORMAL finished in 665,161 ms, below the 840,000 ms lower bound. Its longest wait was composition. The fresh-clone gate with this draft reached 235 engine tests with 234 passing and the timing test failing. The pause interrupted the remaining tasks. The thresholds are unchanged.
+The two-episode JVM playthrough reopened at 200 seeded instants. Every visible item, read position and world hash matched. A second pass failed every tenth write and still matched 200 times. Both runs ended with the same world hashes as uninterrupted play.
 
-| Check | Observed result |
+## Measurements on the integrated checkout
+
+| Check | Result |
 | --- | --- |
-| Interrupted store operations | 420 interruptions across 30 saves, 0 recoveries outside the latest or previous complete save |
-| Codec integrity | All 638 single-byte flips and all 638 strict prefixes rejected |
-| Episode 1 best route | 36 inputs, 739 bytes against a 65,536 byte limit |
-| Size stress vector | 300 inputs, 819 bytes. Repeats the input vector because the episode ends after 36. |
-| Late Episode 1 load | Median 17,345 microseconds over 11 samples against a 40,000 microsecond budget |
-| Episode 1 history | Median 5,577 microseconds over 11 fresh histories after warmup, below 10,000 |
-| Mini compaction | 664 to 619 bytes at the first episode boundary |
-| Burst and flush | 50 accepted inputs in 1 second, 3 writes, 50 inputs present after flush. Reveal interval at least 2 seconds. |
-| Failed writes | Five failures followed by a successful retry. Delays 1, 5, 30, 60 and 60 seconds. |
-| Two-title isolation | 0 crossed paths and 0 changed bytes in the other slot. A closing session retains the writer lease while its IO drains. |
-| Uninterrupted comparison | 200/200 matching reopens with 246 writes. With every tenth write failing, 200/200 matching reopens and 267 write attempts. Both final hashes match the uninterrupted run. |
-| Save inspection | 12 fields, corrupted file exits 1 |
-| Android | Debug build succeeded. Backup-related lint warnings 0. Mini assets verified against all 3 indexed digests. |
+| CrashConsistencyTest | 420 interruptions across 30 saves. All recovered the current or preceding complete revision. |
+| SaveCodecTest | 638 single-byte flips and 638 truncations detected. |
+| Episode 1 best route | 36 accepted inputs, 739 bytes. |
+| Extended journal | 300 accepted inputs, 919 bytes against a 65,536-byte limit. Before the final input the test alternates saving and dropping a bookmark. Both journals reproduce the original world hashes. |
+| LoaderTest | Late Episode 1 load median 11,301 µs over 11 opens. The limit is 40,000 µs. |
+| HistoryTest | Median 7,101 µs over 11 fresh histories after warmup. The limit is 10,000 µs. Two threads share one replay. |
+| CompactionTest | The first mini episode shrank from 664 to 619 bytes and retained 71 seconds of foreground play. |
+| AutosaveTest and InputDurabilityTest | 50 inputs in 1 second, 3 writes, 50 inputs retained. Reveal-only writes were at least 2 seconds apart. Flush has a 500 ms cap. |
+| SaveHealthTest | The first 5 writes failed. Retries waited 1, 5, 30, 60 and 60 seconds. The next successful save included all 3 inputs. |
+| TitleIsolationTest and SessionLeaseTest | 2 titles, 0 crossed paths, 0 changed bytes in the other slot. A closing session keeps its writer lease until IO drains. |
+| SaveLoadLoopTest | 200/200 reopens on 246 write attempts. With injected failures, 200/200 on 267 attempts. |
+| SaveDumpTest | 12 fields, first rejected input identified, corrupt files exit 1. |
+| PackCacheTest | Concurrent requests share a decode. At 90% the next episode stays cold. At 91% it loads once. A failed transition and a memory warning preserve the active episode. |
+| Android storage and settings | 8 JVM checks passed. The instrumented file test APK built. App lint reported 0 backup warnings. |
 
-The last acknowledged journal prefix is durable. An abrupt kill can lose inputs displayed while a write is pending. The coalesced writer can acknowledge them after a successful flush. A separate synchronous journal would require a review of the three-write budget.
+The first concurrent run measured 93,309 µs for loading and 11,449 µs for history while Android tasks were active. With the virtual play suite running, loading fell below budget and history took 11,152 µs. The history row reflects a separate run with the same budget.
 
-## Physical phone checks
+With healthy storage the session publishes each input only once that journal prefix is durable. During a disk failure the session allows play in memory. Closing the app before storage recovers can lose those unsaved inputs. A warning becomes eligible after 30 seconds. A recovered backup of a finished episode repairs the primary without reopening the episode or repeating the notice. All 3 integrated recovery tests passed.
 
-No phone was available. P10.06 still needs the file contract on Android. P10.18 needs backup, clearing a disposable installation and restoring it. P10.25 needs 20 force-stop and resume rounds on the device, with 0 device rounds recorded so far. The shell simulation is only preparation. The device script checks the dedicated test application ID and mini digests before installation.
+## Integration changes
+
+The host now uses the installed episode index and the shared engine cache for prefetch and memory warnings. Reading previous chats never changes the recovery marker. Sources without an index share one active read per session. [ADR-0020](../decisions/ADR-0020-session-pack-cache.md) records this decision. Unit-test lint and resource merging now both depend on the generated Android test assets.
+
+## Physical checks still pending
+
+ADB reported zero connected devices. The shell script passed syntax validation. No physical round has run.
+
+- P10.06 requires AndroidFileSpaceTest on a phone. It runs the same private-storage checks as the passing Robolectric test.
+- P10.18 requires a backup with `adb shell bmgr backupnow`, clearing the disposable test installation's data and restoring its save and settings.
+- P10.25 requires `tools/device/kill-test.sh` on an unlocked test phone. All 20 force-stop and restart rounds must match the prior world hash and reveal sequence. Confirm visually that the same chat returns at the same position.
+
+Phase 25 measures the 80 ms load target on the floor device. The phase gate is recorded in the P10.25 ledger entry.
