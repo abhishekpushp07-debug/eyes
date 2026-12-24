@@ -36,6 +36,7 @@ internal fun notebookHome(
     state: SessionState,
     ink: PageInk,
     pages: List<SignedPage>,
+    synced: String?,
 ) {
     val lex = Studio.lexicon
     val colors = Studio.colors
@@ -61,7 +62,7 @@ internal fun notebookHome(
         if (showCards) {
             CardShelf(title, state, Modifier.fillMaxSize().padding(PAD.dp))
         } else {
-            earlierPages(pages, ink)
+            earlierPages(pages, ink, synced)
         }
     }
 }
@@ -70,9 +71,13 @@ internal fun notebookHome(
 private fun earlierPages(
     pages: List<SignedPage>,
     ink: PageInk,
+    synced: String?,
 ) {
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-    var reading by remember(pages) { mutableStateOf<SignedPage?>(null) }
+    val latest = pages.firstOrNull()
+    var reading by remember(synced, latest?.episode, latest?.number) {
+        mutableStateOf(latest?.takeIf { synced != null })
+    }
     val open = reading
     when {
         open != null -> {
@@ -81,7 +86,8 @@ private fun earlierPages(
                 Modifier.fillMaxWidth().heightIn(min = TOUCH.dp).clickable(role = Role.Button) { reading = null }.padding(PAD.dp),
                 body,
             )
-            readPage(open.display(), open.written.orEmpty(), ink, null, null)
+            val note = synced?.takeIf { latest != null && open.episode == latest.episode && open.number == latest.number }
+            readPage(open.display(), open.written.orEmpty(), ink, note, null)
         }
         pages.isEmpty() -> BasicText(Studio.lexicon.text(LexKeys.NOTEBOOK_EMPTY), Modifier.padding(PAD.dp), body)
         else -> {
