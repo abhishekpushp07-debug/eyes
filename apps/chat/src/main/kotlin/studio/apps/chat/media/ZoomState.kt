@@ -58,13 +58,22 @@ internal class ZoomGeometry(
             return
         }
         val next = (scale * zoom).coerceIn(FIT, MAX_ZOOM)
-        val relative = centroid - center
-        val proposed = relative + (offset - relative) * (next / scale) + pan
+        val proposed = anchoredOffset(centroid, next) + pan
         if (!proposed.finite) return
         dismissal = ZERO
         scale = next
         offset = clamp(proposed)
         stretch = if (zoom == FIT && next > FIT) rubberBand(proposed - offset) else ImagePoint.Origin
+    }
+
+    private fun anchoredOffset(
+        centroid: ImagePoint,
+        next: Float,
+    ): ImagePoint {
+        // Pinch from the displayed image. Plain pans must not feed rubber-band stretch back into the drag.
+        if (next == scale) return offset
+        val relative = centroid - center
+        return relative + (translation - relative) * (next / scale)
     }
 
     fun doubleTap(point: ImagePoint) {
