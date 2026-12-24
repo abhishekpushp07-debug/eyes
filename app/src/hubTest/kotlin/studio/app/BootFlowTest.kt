@@ -79,7 +79,8 @@ internal class BootFlowTest {
             assertTrue(shelf === activity.host?.library)
             app.damaged = false
             activity.tap("Try again")
-            awaitFrame { activity.shows("Locked") }
+            awaitFrame { activity.hasPhone() }
+            assertEquals(MINI_ID, assertIs<RootState.InTitle>(activity.host?.state?.value).titleId)
             assertFalse(activity.shows("Try again"))
             leave(activity)
         }
