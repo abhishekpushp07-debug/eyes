@@ -7,6 +7,7 @@ import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -15,15 +16,19 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import studio.apps.chat.ChatMedia
+import studio.apps.chat.live.ChatCues
+import studio.apps.chat.live.rememberChatCues
+import studio.apps.chat.gesture.MessageTarget
+import studio.apps.chat.timeline.saveMessage
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.live.Receipts
 import studio.apps.chat.live.rememberDirectorReceipts
 import studio.apps.chat.timeline.PixelSize
 import studio.engine.query.mediaPreview
-import studio.engine.session.Intent
-import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -175,6 +180,8 @@ internal fun openedPicture(
     val assets = photos.pages(target.thread, target.item)
     val asset = assets.getOrNull(target.page) ?: return
     val item = target.item as? Item.Bubble ?: return
+    val scope = rememberCoroutineScope()
+    val cues = rememberChatCues(host)
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     Dialog(close, properties) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -195,7 +202,9 @@ internal fun openedPicture(
                         ?.format()
                         .orEmpty()
                 val details = ViewerDetails(sender, time, asset.aspect, page.origin, asset.picture)
-                val actions = ViewerActions(close, { pin(host, photos, target) })
+                val actions = ViewerActions(close, {
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, target, cues) }
+                })
                 photoViewer(zoom, details, actions) {
                     photos.fullImage(target, window, Modifier.fillMaxSize())
                 }
@@ -211,19 +220,15 @@ private fun Item.Bubble.albumKind() =
         else -> AlbumKind.PHOTO
     }
 
-private fun pin(
-    host: AppPluginHost,
+internal suspend fun AppPluginHost.savePhoto(
     photos: SessionPhotos,
     target: PhotoPage,
+    cues: ChatCues,
 ) {
-    val state =
-        host
-            .chatPlayback()
-            ?.session
-            ?.state
-            ?.value ?: return
+    val active = chatPlayback() ?: return
+    val state = active.session.state.value
     if (!state.allowsMedia() || photos.pages(target.thread, target.item).getOrNull(target.page) == null) return
-    host.intent(Intent.Play(Input.SavePin(target.thread, target.item.seq)))
+    saveMessage(MessageTarget(target.thread, target.item.seq.toLong()), cues)
 }
 
 @Composable
@@ -252,7 +257,10 @@ private fun mountedForward(row: Attachment) {
 private fun mountedLocation(row: Attachment) {
     val body = row.body as? Body.Media ?: return unavailable(row)
     val label = body.caption.ifBlank { row.host.lex.text(LexKeys.CHAT_LOCATION) }
-    locationCardView(label, LocationCard.tile(label, null)) {}
+    val photos = row.media.photos
+    val asset = photos.pages(row.thread, row.item).firstOrNull()?.takeUnless { it.placeholder }
+    val tile = remember(label, asset) { LocationCard.tile(label, asset?.id) }
+    locationCardView(label, tile) { photos.thumbnail(row.page, row.size) }
 }
 
 @Composable

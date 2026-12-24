@@ -269,6 +269,6 @@ internal class SessionPhotos(
 
     private companion object {
         const val START = 0
-        val STILL = setOf("photo", "screenshot", "scan")
+        val STILL = setOf("photo", "screenshot", "scan", "location.pin")
     }
 }

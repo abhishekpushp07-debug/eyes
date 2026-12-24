@@ -5,7 +5,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
+import studio.apps.chat.live.ChatCues
+import studio.apps.chat.media.PhotoPage
+import studio.apps.chat.media.savePhoto
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.composer.LocalQuote
@@ -125,6 +129,33 @@ class InstalledChatTest {
                 assertTrue(graph.cues.isEmpty())
             }
             graph.host.close()
+        }
+    }
+
+    @Test
+    fun viewerSavesOnlyTheShownPageAndConfirmsOnlyOnePin() {
+        val photo = MediaSessionFixture()
+        photo.playing().use { time ->
+            photo.unlock(time)
+            val graph = InstalledChat(time.director, photo.title, photo.pack)
+            val photos = checkNotNull(graph.services.media(graph.host)).photos
+            val frame = time.director.state.value
+            val item = frame.view.items(photo.context).single()
+            val cues = ChatCues(photo.title.manifest.phone, emptyMap(), { _, id -> graph.host.cue(id) }) { _, _ -> }
+            fun save(page: Int) {
+                val target = PhotoPage(photo.thread, item, page)
+                val task = time.scope.launch { graph.host.savePhoto(photos, target, cues) }
+                time.advanceUntilIdle()
+                assertTrue(task.isCompleted)
+            }
+            save(1)
+            assertTrue(graph.cues.isEmpty())
+            save(0)
+            save(0)
+            graph.host.close()
+            save(0)
+            assertEquals(listOf("ui.pin"), graph.cues)
+            assertNull(time.director.state.value.lastRejection)
         }
     }
 
