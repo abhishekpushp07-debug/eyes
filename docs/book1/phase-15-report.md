@@ -14,12 +14,28 @@ The test keeps names, message text, journal contents and the hash out of its rep
 | Accepted inputs | Two sends and two first choices, with the same journal and world hash as replay |
 | Save and reopen | The in-memory file store preserves the revealed prefix, read marks and world hash across a fresh session |
 
-The corrected opening run passed all six checkpoints, with six notice taps, two visits to Home and
+The opening run passed all six checkpoints, with six notice taps, two visits to Home and
 32 read marks. The bot waits for storage to acknowledge each accepted input before selecting another
 control. The expected media preview comes from the title lexicon.
 
 A separate untimed opening showed an Unlock action without a clock or date. Tapping it opened
 Home. The timed opening still displays the authored minute.
+
+## Title settings and retained records
+
+- **P15.10** The mounted phone showed a reminder at 21:00. One run dismissed the banner.
+  A second run showed the same reminder on the lock, opened the shade and dismissed the row
+  there. Both runs left the lock state unchanged and kept the quoted label and story time in
+  the conversation. A separate chat check rendered the timestamped pill through `EventRow`.
+- **P15.14** To preserve a message preview on the lock, set `lockKeeps = true` in the
+  `[[stage]]` block whose `at` anchor selects that message. The check supplied a synthetic
+  deletion marker for a revealed message. The lock kept the prior preview only with the flag.
+  The banner and shade showed the title’s deleted-message phrase in both cases. The deleted
+  chat row carries no original text. No practice message was deleted.
+- **P15.16** A temporary copy of the mini title declared two widgets. After the title pack
+  round trip, the mounted lock counted down from two minutes at 23:59 to one at 00:00.
+  A choice hid the countdown and revealed the previously hidden line. An undeclared widget
+  index stayed hidden. Without a story minute, a line can appear but a countdown cannot.
 
 ## Isolation and timing
 
@@ -32,14 +48,15 @@ Home. The timed opening still displays the authored minute.
 - The ordinary banner stays for four seconds with a 1.2-second minimum before replacement.
   A batch shows up to three lines, staggered by 350 ms. The ending ignores input during the
   2,500 ms hold measured from the first visible frame. Time spent paused does not consume the hold.
-- The Compose performance review covered 18 composable files under `lock` and `notify`.
+- The Compose performance review covered `lock` and `notify`. After the duplicate reminder
+  and call renderers were removed, 16 files still contained composables.
   Lock rows provide a content type alongside their occurrence key. The lock, opening,
   recap and burst publish immutable row lists. A test mutates the caller’s list after a press
   and checks that the visible target still opens the original conversation.
 
 ## References
 
-All 68 recorded references matched the integrated phone tests, and a second reviewer checked the images.
+All 68 references matched the phone rendering tests. A second reviewer checked the images.
 Both themes cover 32 lock layouts, 22 full-screen arrivals and endings, six sets of card variants and
 eight motion strips. The strips cover sleep, wake, banner entry and exit, and the ending. The small phone
 at 1.3× font scale fits the five-row stack. The review caught a banner crossing the status bar and low
@@ -53,11 +70,17 @@ notification now reserves the measured height of the wrapped Continue label. The
 stays hidden from screen readers and touch until the hold ends. Four affected references
 were reviewed again.
 
+The reminder and call checks now render the same cards and pill glyphs used on the phone.
+Eight references changed across both themes. The second review checked the clock glyph,
+red missed-call phone, quoted reminder, missed counts and call duration.
+
 The reference scenes use neutral sample messages. The opening test compares the actual script in memory.
 The [arrival cue table](../notification-cues.md) covers nine kinds in three situations.
 The verified phone profile can replace either channel of a single arrival before ringer policy applies. Vibrate mode suppresses sound and silent mode suppresses both channels.
 The [haptic sheet](../haptics.md) lists the seven shared patterns and three arrival patterns.
-Three platform checks cover the inert system notifier and the absence of notification permission.
+The app starts one inert notification observer per opened reader. The observer stops when the
+reader closes. A rejected second open leaves the observer count at one. Four platform checks
+cover scheduling, cancellation and the absence of a notification permission.
 
 On a 360 × 640 dp launcher at 1.3× text scale, a two-line banner left a sliver of label text visible.
 The vertical padding on interactive alerts now grows with text size. Labels occupy pixels 108 through
@@ -92,8 +115,9 @@ The owner’s device verdicts remain pending. Phase gate and pocket status are r
 
 ## Pocket checks
 
-The table groups the 117 phone checks by their main assertion. A shared test appears once.
-Three platform checks and four engine interleaving checks run separately. The file names omit
+The table combines the joined and focused runs. It groups 123 phone checks by their main
+assertion and counts each shared test once.
+One chat check, one app graph check, four platform checks and four engine checks run separately. The file names omit
 `.kt` and the common package prefix. Phone code lives under `studio.ui.phone.lock` and
 `studio.ui.phone.notify`, phone tests under `studio.ui.phone`. For example, the test name
 `Badges` denotes `BadgesTest.kt`. The 68 PNG files in `ui/phone/src/test/snapshots/notice-*`
@@ -101,7 +125,7 @@ are counted separately from the methods that verify them.
 
 | Pocket | Implementation and fixtures | Tests | Result |
 | --- | --- | --- | --- |
-| P15.01 | NotificationCenter, DirectorNotices, PlaybackNotices | NotificationCenter, DirectorNotices, RevealedNotice | 14 passed. Six notices group into three contexts. |
+| P15.01 | NotificationCenter, DirectorNotices, PlaybackNotices | NotificationCenter, DirectorNotices, RevealedNotice | 15 passed. Six notices group into three contexts. A free-mode choice preserves the previous message card. |
 | P15.02 | LockScreen, LockSurface, DirectorLock, NoticeCard, NoticeTheme, NoticeViews | LockScreen, LockShots, DirectorLock | 8 passed. 32 layouts cover two times, themes and phone sizes. |
 | P15.03 | ColdOpen, ColdOpenSurface, OpeningNotices | ColdOpen | 3 passed. The mounted opening in P15.18 waits one minute without advancing. |
 | P15.04 | BannerHost, BannerOverlay, NoticeCard, NoticeWindow, SessionNoticeSurfaces | BannerHost, BannerShots, NoticeWindow, SessionNoticeSurfaces | 12 passed. Swiping removes only the banner. Large-font banners clear or cover the launcher labels. |
@@ -110,14 +134,14 @@ are counted separately from the methods that verify them.
 | P15.07 | EpisodeEnding, EndingSurface, SessionEnding, shell/StoryPhone | EpisodeEnding, EpisodeEndingShots, SessionEnding | 8 passed. Hold of 2,500 ms, then Continue. |
 | P15.08 | SleepWake, ScreenMotion | SleepWake, SleepWakeShots | 3 passed. Sleep takes 350 ms and full wake takes 800 ms. |
 | P15.09 | NotifyCues, ArrivalCues, NoticeCuePlayer, NotificationHaptics, notification-cues.md | NotifyCues, ArrivalCues | 7 passed. Nine event kinds across three situations, with per-channel title overrides. |
-| P15.10 | ReminderRow, ReminderSurface | ReminderRow, ReminderShots | 3 passed. Banner, lock row and pill. |
-| P15.11 | CallRows, CallSurface, DirectorNotices | CallRows, CallRowsShots | 4 passed. Conversation labels match the four lock presentations, including grouped calls and duration. |
-| P15.12 | AppNotices, AppNoticeSurface, engine/Attention, NoticePlayback | AppNotices, AppNoticesShots | 3 passed. Two external apps and passive dismissal. |
+| P15.10 | ReminderRow, NoticeTheme, DirectorNotices, chat/EventRow | ReminderRow, ReminderShots, chat/ReminderPill | 3 phone and 1 chat check passed. Mounted dismissal is counted in P15.15. |
+| P15.11 | CallRows, NoticeTheme, DirectorNotices | CallRows, CallRowsShots | 4 passed. Conversation labels match the four lock presentations, including grouped calls and duration. |
+| P15.12 | AppNotices, AppNoticeSurface, NoticeTheme, shell/StoryPhone, engine/Attention | AppNotices, AppNoticesShots | 3 passed. The title requested its icon at 36 dp. Missing artwork used a letter. Taps only dismissed. |
 | P15.13 | BannerBurst, BurstSurface, PlaybackNotices, engine/Interleave | BannerBurst, engine/Interleave | 3 phone and 4 engine checks passed. Four arrivals, three visible at once. |
-| P15.14 | Previews | Previews, AnonymousNotice, HiddenContactNotice | 7 passed. Group, media, hidden contact and two-line previews. |
-| P15.15 | SessionNotices, SessionShade | NoticeConsistency, ConsistencyNoticeWindow, SessionNotices, SessionShade | 8 passed. No disagreement across 50 deliveries and 12 read changes. |
-| P15.16 | LockWidgets, WidgetSlot | LockWidgets, MountedWidgets | 3 passed. One countdown tick and visibility changes. |
-| P15.17 | platform/SystemNotifier | platform/SystemNotifier | 3 platform checks passed. No notification permission. |
+| P15.14 | Previews, DirectorNotices, NotificationCenter, PlaybackNotices, SeenNotices | Previews, AnonymousNotice, HiddenContactNotice | 10 passed. Group, media, masked destinations for waiting input, two-line previews and lock-only retention. Wrong sender, wrong sequence and unrevealed rows are excluded. |
+| P15.15 | SessionNotices, SessionShade | NoticeConsistency, ConsistencyNoticeWindow, SessionNotices, SessionShade | 9 passed. Both reminder dismissals kept the record. All 50 deliveries and 12 read changes agreed. |
+| P15.16 | LockWidgets, WidgetSlot, LockSurface, SessionNotices, SessionNoticeSurfaces | LockWidgets, MountedWidgets | 4 passed. The mini title exercised midnight, visibility and an undeclared index. |
+| P15.17 | platform/SystemNotifier, platform/PlatformNotifications, app/AppGraph | platform/SystemNotifier, platform/NotificationBinding, app/AppGraph | Four platform checks and one graph check passed. No notification permission. |
 | P15.18 | OpeningNotices, OpeningPlan, OpeningRoutes, OpeningSlot, OpeningComparison, sim/Bot, RunTrace, SessionTypes, ui/phone/build.gradle.kts | E1OpeningUi, OpeningTrace | 3 passed. Six checkpoints, two choices, two sends and a matching replay. |
 | P15.19 | NotifyA11y | NotifyA11y, NotifySemantics | 4 passed. Labels, actions and announcement suppression. |
 | P15.20 | LockSurface, SessionNoticeSurfaces | NotifyIsolation | 1 passed. No additional row compositions or list measurements. |
