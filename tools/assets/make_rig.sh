@@ -13,12 +13,13 @@ prefilter() {
     cmgen --quiet --format=ktx --size=64 --deploy="$tmp/$id" "$source"
     local file="$tmp/$id/${id}_ibl.ktx"
     [[ -s $file && $(wc -c <"$file") -le 350000 ]]
-    cp "$file" "$out/$id.ktx"
-    wc -c "$out/$id.ktx"
+    mv "$file" "$tmp/$id.ktx"
 }
 
 if [[ $# == 2 ]]; then
     prefilter "$1" "$2"
+    cp "$tmp/$1.ktx" "$out/"
+    wc -c "$out/$1.ktx"
 elif [[ $# == 0 ]]; then
     python3 - "$tmp" <<'PY'
 import math
@@ -46,8 +47,10 @@ for name, (colour, lights) in rigs.items():
                 stream.write(bytes(rgb + [exponent + 128]))
 PY
     for name in desk office night; do prefilter "$name" "$tmp/$name.hdr"; done
-    size=$(wc -c < <(cat "$out"/{desk,office,night}.ktx))
+    size=$(cat "$tmp"/{desk,office,night}.ktx | wc -c)
     [[ $size -le 1000000 ]]
+    cp "$tmp"/{desk,office,night}.ktx "$out/"
+    wc -c "$out"/{desk,office,night}.ktx
 else
     echo "usage: $0 [name licensed-panorama.hdr]" >&2
     exit 2
