@@ -21,7 +21,7 @@ dependencies {
 val botSource = layout.buildDirectory.dir("generated/test/sessionBot")
 val prepareSessionBot by tasks.registering(Sync::class) {
     from(rootProject.file("sim/src/main/kotlin")) {
-        include("studio/sim/Bot.kt", "studio/sim/RunTrace.kt", "studio/sim/SessionBot.kt")
+        include("studio/sim/SessionTypes.kt", "studio/sim/SessionBot.kt")
     }
     into(botSource)
 }
