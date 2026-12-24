@@ -1,19 +1,15 @@
 package studio.apps.chat
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.live.ActionKind
-import studio.apps.chat.live.BoundAction
 import studio.apps.chat.live.actionLine
-import studio.apps.chat.live.playerAction
-import studio.apps.chat.timeline.PillStyle
+import studio.apps.chat.live.boundAction
 import studio.kernel.Lexicon
+import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -28,30 +24,25 @@ class ActionLinesShotsTest {
     fun onlyAnExplicitForwardBindingBecomesACountCard() {
         val words = Lexicon(mapOf("chat.action.forwarded" to "{count} forwarded"))
         val plain = "Forwarded"
-        assertNull(actionLine(plain, null, false, words))
-        assertEquals(false, actionLine(plain, null, true, words)?.compact)
-        val actions =
-            listOf(
-                BoundAction(ActionKind.OPENED, "→"),
-                BoundAction(ActionKind.CALLED, "☎"),
-                BoundAction(ActionKind.VISITED, "●"),
-                BoundAction(ActionKind.FORWARDED, null, 2),
-            ).map { checkNotNull(actionLine(plain, it, true, words)) }
+        assertNull(actionLine(plain, null, 2, words).glyph)
+        assertEquals(false, actionLine(plain, "unknown", 2, words).compact)
+        assertEquals(false, actionLine(plain, "FORWARDED", 0, words).compact)
+        val labels = listOf("Opened the document", "Called the studio", "Visited the gallery", plain)
+        val kinds = listOf(ActionKind.OPENED, ActionKind.CALLED, ActionKind.VISITED, ActionKind.FORWARDED)
+        val actions = kinds.mapIndexed { index, kind -> actionLine(labels[index], kind.name, 2, words) }
+        assertEquals(kinds, actions.map { it.glyph })
         assertTrue(actions.last().compact)
         assertEquals("2 forwarded", actions.last().text)
-        val glyphs = mutableListOf<String>()
-        val style = PillStyle(Color.LightGray, TextStyle.Default)
         val passageFrame: @Composable () -> Unit = {
             Column {
-                for (line in actions) {
-                    playerAction(line, style) {
-                        glyphs.add(it)
-                        BasicText(it)
-                    }
-                }
+                kinds.forEachIndexed { index, kind -> boundAction(labels[index], kind.name, 2, words) }
             }
         }
-        withConversation(content = passageFrame) { assertEquals(listOf("→", "☎", "●"), glyphs) }
+        withConversation(content = { StudioTheme { passageFrame() } }) { view ->
+            val text = view.chatTexts()
+            assertTrue(text.containsAll(labels.dropLast(1)))
+            assertTrue("2 forwarded" in text)
+        }
         cardShot("live-actionlines", content = passageFrame)
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
+import studio.apps.chat.live.boundAction
 import studio.apps.chat.media.RIDE_SHARE
 import studio.apps.chat.media.attachmentBody
 import studio.apps.chat.media.liveRide
@@ -49,7 +50,7 @@ internal fun eventRow(
         }
 
         is Item.PlayerAction -> {
-            storyAction(item.label, label)
+            boundAction(item.label, null, null, host.lex)
         }
 
         is Item.CardEarned -> {
