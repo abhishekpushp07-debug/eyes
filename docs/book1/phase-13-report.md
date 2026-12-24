@@ -1,124 +1,93 @@
 # Phase 13 · Studio hub and startup
 
-**Full build gate** — Failed. The focused checks below cover separate builds. The full checkout and the fixes that followed are described in the integration section.
+## Current checkout
 
-This report separates the hub test run, the restored-save integration and the signed release trial. A passing individual task does not establish that its surrounding build passed.
+The reviewed app opens the library with both installed titles. The mini flow enters the locked phone, returns to Continue, and reconstructs a separate reader after restoring the saved title ID.
 
-## JVM results
+All 32 app checks passed on the merged branch. Combined with the focused hub, plugin and platform checks, 50 distinct checks passed across 29 suites. All 32 screenshots matched the reviewed references. The expanding cover was the one new recording. The integrated phase gate passed in 3m 15s after naming three expected read counts in the controller test. The 325 ledger entries verified. The earlier integration failures and retests remain in this report’s history at `17197c6f`.
 
-The focused host run passed 39 of 39 checks in 26 suites. Failures or errors 0. Skipped 0.
-
-| Test suite | Passed | Run | Failures or errors | Skipped |
-| --- | --- | --- | --- | --- |
-| ManifestTest | 1 | 1 | 0 | 0 |
-| AppGraphTest | 1 | 1 | 0 | 0 |
-| StartupTest | 1 | 1 | 0 | 0 |
-| PluginsTest | 2 | 2 | 0 | 0 |
-| PluginWiringTest | 1 | 1 | 0 | 0 |
-| RootStateTest | 1 | 1 | 0 | 0 |
-| HubControllerTest | 3 | 3 | 0 | 0 |
-| TitleBootTest | 3 | 3 | 0 | 0 |
-| UnavailableLibraryTest | 1 | 1 | 0 | 0 |
-| SessionHolderTest | 2 | 2 | 0 | 0 |
-| SettingsSessionTest | 1 | 1 | 0 | 0 |
-| DebugRobotTest | 1 | 1 | 0 | 0 |
-| CrashGuardTest | 3 | 3 | 0 | 0 |
-| RecoveryTest | 1 | 1 | 0 | 0 |
-| WindowPolicyTest | 1 | 1 | 0 | 0 |
-| SystemHooksTest | 2 | 2 | 0 | 0 |
-| LinksTest | 2 | 2 | 0 | 0 |
-| SoloRootTest | 1 | 1 | 0 | 0 |
-| RootHostRestoreTest | 1 | 1 | 0 | 0 |
-| BootFlowTest | 2 | 2 | 0 | 0 |
-| HubShotsTest | 2 | 2 | 0 | 0 |
-| TitleShotsTest | 2 | 2 | 0 | 0 |
-| SettingsShotsTest | 1 | 1 | 0 | 0 |
-| ProblemsShotsTest | 1 | 1 | 0 | 0 |
-| HubFlowShotsTest | 1 | 1 | 0 | 0 |
-| HubMotionShotsTest | 1 | 1 | 0 | 0 |
-
-The test graph recorded zero main-dispatcher FileSpace calls during the first HubSkeleton frame.
-
-Both Robolectric walks passed, including activity restoration with a new reader.
-
-## Save integration
-
-The separate save integration passed 24/24 tests across 10 suites. Its activity and boot checks repeat some of the hub coverage and are counted separately.
-
-| Restored-save suite | Passed |
+| Check | Result |
 | --- | --- |
-| AppGraphTest | 1 |
-| BootFlowTest | 2 |
-| ManifestTest | 1 |
-| SessionHolderTest | 3 |
-| StartupTest | 1 |
-| TitleBootTest | 3 |
-| AutosaveTest | 2 |
-| InputDurabilityTest | 5 |
-| TitleSessionTest | 5 |
-| SaveFuzzTest | 1 |
+| First composition | Zero main-dispatcher file calls |
+| Application manifest | One exported activity, zero permissions, providers, receivers or services |
+| Catalog | Two titles available on a fresh installation |
+| BootFlowTest | Four walks passed, including backup acknowledgement and retry after a story fault |
+| WindowPolicyTest | Same activity, route and session at 412 × 915, 840 × 900 and 412 × 915 dp |
+| Auto-send | Setting reached the running director within one 16 ms frame |
+| Android lint | Zero errors, zero icon findings, 5 other warnings, 2 hints |
+| Debug APK | 11,270,842 bytes |
+| Solo mini debug APK | 11,050,280 bytes, one title, 16,184 class definitions, zero hub classes |
+| App and hub images | Five app and 27 hub images, 640,489 bytes in total |
 
-The midpoint run under load failed the JVM boot budget of under 120 ms. The median was 137.727910 ms across 9 reads. The save was at operation 146 of 253 after 26 accepted inputs.
+### Evidence by pocket
 
-The separate retest passed the JVM boot budget of under 120 ms. The median was 86.624928 ms across 9 reads. The save was at operation 146 of 253 after 26 accepted inputs.
+Bold filenames identify this Phase 13 pass. The other files already implemented the feature at `17197c6f`. The Phase 10 cache and save changes are recorded separately. Shared tests appear beside each relevant pocket and count once in the totals.
 
-## Visual verification
-
-| Module | Stored images | Bytes | Verified unchanged |
-| --- | --- | --- | --- |
-| app | 5 | 62419 | 5 |
-| ui/hub | 27 | 583137 | 27 |
-
-## Build checks from the focused runs
-
-| Gradle task | Outcome |
-| --- | --- |
-| `:checkModuleGraph` | Passed |
-| `:checkGenericity` | Passed |
-| `:composeReportCheck` | Passed |
-| `:app:compileBenchmarkKotlin` | Passed |
-| `:app:assembleDebug` | Passed |
-| `:app:lintDebug` | Passed |
-| `:app:verifyShots` | Passed |
-| `:ui:hub:verifyShots` | Passed |
-
-Debug Android lint reported 0 errors, 6 warnings and 2 hints. Icon-specific detectors reported 0 issues.
-
-Two resource warnings concern the redundant API 26 qualifier and the intentionally unused placeholder marker that the release identity check reads.
-
-The generated app graph has 22 direct dependencies. Hub module present — yes.
-
-## Packaging and size
-
-Two manifest warnings came from the earlier debug host. The provider entry removes inherited providers, and the packaged release manifest contains none. The release trial includes the selective backup agent, legacy backup rules and Android 12+ cloud and device-transfer rules.
-
-| Release or solo check | Evidence |
-| --- | --- |
-| Placeholder icon rejected | Verified |
-| Signed release and package scan | Verified |
-| Unrequested fixture rejected | Verified |
-| Solo debug APK without hub code | Verified |
-
-The solo debug APK measured 10,852,091 bytes. Its only title was mini. APK Analyzer identified 15,883 defined classes and zero hub classes. SoloRootTest passed.
-
-The title-free signed APK measured 1,282,083 bytes. Its release bundle measured 3,308,087 bytes. APK Analyzer found 2,947 class definitions, including zero debug or gallery classes. The signing certificate matched the temporary test key.
-
-The isolated release used a temporary application identity and test icon. It predates the hub safe-inset padding and input shielding fixes. These sizes and signatures apply only to that trial.
-
-The signed rejection case measured 1,289,046 bytes. It added only three release-mode fixture packs. All original entries were byte-identical. The release content task rejected the unrequested fixture.
-
-Bundletool estimated the following downloads for API 35 at 420 dpi with the en-US locale.
-
-| ABI | Download bytes | Base bytes without titles |
+| Pocket | Implementation and checks | Acceptance evidence |
 | --- | --- | --- |
-| arm64-v8a | 1,175,106 | 1,175,106 |
-| armeabi-v7a | 1,174,855 | 1,174,855 |
+| P13.01 | `AndroidManifest.xml`, `StudioActivity.kt`, `BundledCatalogTest.kt` | 2/2 checks, 1 exported launcher, 0 permissions. Phone installation pending. |
+| P13.02 | `AppGraph.kt`, `AppGraphTest.kt` | 1/1 passed, 0 reads during construction, 1 catalog instance. |
+| P13.03 | `DeferredStartup.kt`, `StrictModeSetup.kt`, `StartupTest.kt` | 1/1 passed, 0 first-frame file calls. Phone launches 0/10. |
+| P13.04 | `AppPlugin.kt`, `SurfacePlugin.kt`, `Plugins.kt` | 2/2 passed. Rejected 1 duplicate, used 1 fallback and omitted 1 unknown app. |
+| P13.05 | `PluginWiring.kt`, `PluginWiringTest.kt` | 1/1 passed across 3 sources, 6 apps, 2 surfaces and 5 pending kinds. No omissions. |
+| P13.06 | `RootState.kt`, **`RootHost.kt`**, `RootHostRestoreTest.kt` | 3/3 passed across 3 states and 4 events, including process restoration. |
+| P13.07 | `HubScreen.kt`, `HubShotsTest.kt` | 2/2 passed, 10/10 images matched across 2 themes and 0, 2 or 6 titles. |
+| P13.08 | `TitleScreen.kt`, `HubBridge.kt`, `TitleShotsTest.kt` | 3/3 passed, 5/5 images matched for 3 progress views and 2 confirmations. |
+| P13.09 | **`HubController.kt`**, **`HubControllerTest.kt`** | 4/4 passed. Two taps opened one title. A queued return waited for a concurrent write and its own fresh read. |
+| P13.10 | **`TitleBoot.kt`**, **`TitleBootTest.kt`**, `SavedBootBudgetTest.kt` | 7/7 passed on the merged code. Median 98.635823 ms over 9 reads, limit 120 ms. |
+| P13.11 | `SessionHolder.kt`, `SessionHolderTest.kt`, `RootHostRestoreTest.kt` | 5/5 passed, 1 live reader and a 500 ms stop budget. |
+| P13.12 | `SettingsScreen.kt`, `HubBridge.kt`, `SettingsSessionTest.kt` | 2/2 passed, 4/4 images matched. Auto-send updated within 1 frame of 16 ms. |
+| P13.13 | `DebugMenu.kt`, `DebugIntents.kt`, `Robot.kt`, `DebugRobotTest.kt` | 1/1 passed, 0 debug or gallery classes among 2,977 release definitions. Phone autoplay runs 0. |
+| P13.14 | `Problems.kt`, **`RootScreen.kt`**, **`TitleUpdate.kt`**, **`SessionRecoveryTest.kt`** | 6/6 images matched, 3/3 engine checks and 2/2 new recovery walks passed. Additional files below. |
+| P13.15 | `CrashGuard.kt`, `Recovery.kt`, `CrashGuardTest.kt` | 4/4 passed. Two quick crashes enabled safe mode, with 0 story text leaks. |
+| P13.16 | `WindowPolicy.kt`, **`ActivityFrames.kt`**, `WindowPolicyTest.kt` | 1/1 passed, 2 resizes and 0 activity, session or route replacements. |
+| P13.17 | `SystemHooks.kt`, `ScreenWake.kt`, `SystemHooksTest.kt` | 2/2 passed. Repeated idle updates preserved the 120,000 ms cutoff. |
+| P13.18 | `Links.kt`, `LinksTest.kt` | 2/2 passed, 17 malformed links rejected. |
+| P13.19 | `ic_launcher.xml` for API 26 and 33, `strings.xml`, `CheckIdentityTask.kt` | 0 icon findings, 5 other warnings. The release guard rejected the placeholder. |
+| P13.20 | `app/build.gradle.kts`, `SoloRoot.kt`, `SoloRootTest.kt` | 1/1 passed, 1 title, 16,184 class definitions and 0 hub classes. |
+| P13.21 | `app/proguard-rules.pro`, `CheckReleaseContentsTask.kt` | A signed test APK of 1,298,563 bytes passed. One build containing 3 unrequested fixture packs was rejected. |
+| P13.22 | `SizeReportTask.kt`, `SizeReportTaskTest.kt`, **`docs/size-budget.md`** | 3/3 passed. Base download of 1,187,519 bytes on arm64 and 1,187,253 on v7a. |
+| P13.23 | **`BootFlowTest.kt`**, `HubFlowShotsTest.kt` | 4/4 walks passed, 5/5 images matched across 2 titles. |
+| P13.24 | **`HubMotion.kt`**, **`RootScreen.kt`**, **`Library.kt`**, `HubMotionShotsTest.kt` | 2/2 strips, 6 samples. Expanded reference updated and reviewed. Both launch modes and the return movement passed the live-frame review. |
+| P13.25 | `tools/device/cold-start.sh`, **`docs/book1/phase-13-report.md`** | 32/32 app checks, 18/18 other focused checks, 32/32 images and 20 offline script checks passed. Phone samples 0/20. |
 
-The arm64 base download budget is 15 MB, including 6.5 MB for the 3D stack.
+P13.14 also changed **`Library.kt`** and **`SessionProblems.kt`** in both the hub and solo source sets. Backup handling changed in **`AtomicStore.kt`**, **`Loader.kt`** and **`UpdatePolicy.kt`**. Retry handling changed in **`Intent.kt`**, **`SessionActor.kt`**, **`SessionPublication.kt`**, **`SessionState.kt`**, **`RevealLoop.kt`** and **`SendPlayback.kt`**. The lead regenerated **`engine/api/engine.api`**. **`ADR-0021-session-recovery.md`** records the contract.
+
+### Boot and recovery
+
+The first median JVM boot was 91.235111 ms. The broad run recorded 151.665284 ms during parallel build work. This timing was the sole failure among 32 app checks. A serial retest measured 41.686024 ms. The integrated app after the motion fixes measured **98.635823 ms** across nine reads after three warm-ups. The limit is 120 ms. The saved title was at operation 146 of 253 after 26 inputs. Each read checked the restored world hash and accepted input count.
+
+In the first pass, Robolectric ran real APK reads on the virtual main looper. StrictMode detected a disk write while Android prepared its file directory. The test graph now sends those reads to an IO worker. The production policy and test deadlines remain unchanged. Android lint and unit test asset merging now both depend on the test pack generator.
+
+An independent run on the combined changes passed all 14 tests across BootFlowTest, TitleBootTest, WindowPolicyTest and SessionRecoveryTest. These overlap the focused checks above.
+
+The focused engine run passed 28 checks in 11 suites. The recovery checks cover a missing or damaged save, an already completed episode and a failed automatic send. Both restored backups remain readable after closing and reopening. A failed action leaves the last accepted world and journal untouched. The player may retry or leave. The design is recorded in [ADR 0021](../decisions/ADR-0021-session-recovery.md).
+
+### Compose review
+
+The Phase 13 review used the Jetpack Compose performance checklist across the hub, solo and title host. The compiler report counted 12 skippable hub composables out of 12, with zero unstable parameters. The library grid supplies keys and content types for each item. It reads shared state above the cards. The cover caches drawing geometry and reads moving values while drawing. The single cover anchor stores a plain coordinates reference and reads the bounds on tap, avoiding a layout feedback loop. The recovery host observes just the notice and fault for presentation. No legacy composed modifier was found.
+
+The checklist covers state, measurement, lazy layout, animation, effects, graphics and custom modifiers. Phone startup and frame times remain unmeasured. Check cover movement and scroll smoothness on a benchmark device before changing the anchor.
+
+### Joined player check
+
+The checker launched the real debug activity against the two bundled titles in a private test copy. All seven walks passed, including three extra probes for a physical-style hold, cancellation and tap, and round trips with normal and persisted reduced motion. The watcher reviewed the 32 reference images and all 138 final frames, including 106 that matched the preceding review byte for byte. Phone haptics remain unmeasured.
+
+Frame capture on the test host exposed a 128 ms delay in a scrolling grid, an abrupt switch to another screen during launch and a stale shelf before Continue. The corrected press was already visible at the first sample. The selected page stays behind the moving cover. At 192 ms the initial was fading. At 224 ms it had gone before the phone text appeared. No old text returned. The reduced transition settled by 128 ms. The first returning shelf showed Continue in both runs. Only the normal progress bar animated.
+
+Three deliberate regressions in private copies were detected. The old grid press left its first frame unchanged. Clearing the selected page before boot lost the title ID. Routing Retry to Leave prevented the return to the unsent message.
+
+### Packaging
+
+On the ordinary branch, `:app:bundleRelease` stopped at “replace the placeholder icon”. The private packaging check used the code at `7ed961e0`, a test name, application ID and vector icon, and a disposable key. The shipping identity, artwork and signing settings remain unchanged. No builds or key material were published.
+
+The release content check accepted the signed APK of 1,298,563 bytes. The signed bundle measured 3,348,048 bytes. APK Analyzer read the R8 mapping. The single 2,271,548-byte DEX contained 2,977 class definitions and zero debug or gallery classes. The negative trial added three unrequested release-mode mini packs to a separate 1,305,526-byte signed APK. The task rejected it for an unrequested fixture. Both APK signatures and the bundle signature verified. The rejected APK measured 6,963 bytes more. All original ZIP entries retained the same contents.
+
+Bundletool measured title-free downloads for API 35, 420 dpi, en-US. Base and total were 1,187,519 bytes on arm64 and 1,187,253 on v7a. Both tables listed the ten largest files. The arm64 budget is 15 MB with 6.5 MB reserved within it for 3D. Earlier trial results remain in Git history. The solo debug robot reached the locked phone directly with one title, then exited on Back.
 
 ## Device measurements
 
-The cold-start script passed Bash syntax validation and 17 simulated ADB cases. The cases checked launch counts, median calculations, cache handling and rejection of stale timing data. They produced no phone measurements.
+The host script passed Bash syntax validation and 20 offline assertions. These cover launch counts, medians, cache handling and stale or wrong-process log records. They supply no device timings.
 
 | Measurement | Floor target, ms | Reference target, ms | Median of 10, ms |
 | --- | --- | --- | --- |
@@ -128,32 +97,3 @@ The cold-start script passed Bash syntax validation and 17 simulated ADB cases. 
 Run `tools/device/cold-start.sh` on a benchmark phone. The mini timer includes cold process startup through the title-ready log. Treat the title-open targets as references for this broader timing.
 
 Pending device checks include installing and opening the debug hub, checking ten launches for StrictMode violations and confirming debug autoplay reaches the end.
-
-## Integration evidence
-
-The fresh checkout used commit `05ff779e70b58df68c2ad93552d58a60bf052e3a` from the private integration tree. Finished. The Gradle failure list for this check is `:ktlintCheck`, `:detekt`, `:checkSecrets`, `:app:testDebugUnitTest`, `:engine:test`, `:script:compiler:test`, `:sim:test`, `:ledgerCheck`.
-
-The first full checkout predates the activity, timing-fixture, catalog, formatting and style corrections. The app suite on that checkout failed 5 of 24 tests. Two navigation walks and a resize timed out, the midpoint fixture failed before measurement and the debug robot did not finish the episode. The checked-in marker used by the crash redaction test was mistaken for a credential. The test now names its marker explicitly and retains the original redaction assertion.
-
-The engine suite passed 240 of 242 tests. Replay throughput was 3,360.31 inputs per second against a 20,000 target under load. Normal pacing took 665,161 ms against an allowed 840,000 to 1,320,000 ms. The longest delay also needs an authored silence or hold. The project still needs the approved private route baselines. No gate limits were relaxed.
-
-The save implementation, real session holder and private fixture checks were combined with the Android host. The updated catalog stores four bytes per episode in an optional indexed file. Missing metadata falls back to an undated row. Only reached dates are displayed. The two-title fixture comparison preserved all ten title and episode packs byte for byte. The additional data and its index cost 117 bytes for two episodes and 134 bytes for six. The catalog, save, reset and boot integration run passed 13 tests in 8 suites, with 0 failures, errors or skips. These checks overlap the suite counts above.
-
-After switching the screenshot helper to the activity dispatcher, the three affected interactive-control tests passed. All seven rendered frames matched the stored images. The complete set of 120 kit baseline digests was unchanged.
-
-### Full checkout and focused follow-ups
-
-The first integrated gate ran 713 JUnit tests in 312 suites. It recorded 703 passes, 10 failures, 0 errors and 0 skipped tests. Gradle reported 759 actionable tasks, including 571 executed and 188 restored from cache. The test total excludes later reruns.
-
-- The compiler suite passed 174 of 175 tests. Episode 1 had a 32.98152 ms median against a 15 ms limit. Pack size was 19,526 bytes against a 61,440-byte cap.
-- The simulator passed 71 of 73 tests. Two cases could not read the private route baselines. The historical 6 mini and 18 reference files are outside this checkout. Locally generated candidates cannot establish an earlier approved result.
-- The separate mini simulation completed 400 runs across 2 episodes with 0 faults, 0 soft locks, 0 invariant failures and 0 rule failures.
-- The ledger check reported unsuccessful evidence for P06.22, P07.17 and P11.10. The original ledger statuses record earlier results and the phase remains blocked.
-
-A fresh-install test initially found 0 of 2 titles because packaged Android assets need not contain directory entries. The build now lists only selected, complete titles in a 13-byte catalog for these fixtures. The two focused Android tests passed and both titles appeared. Staging a release without any selected title produced 0 title files and 0 bytes.
-
-The test clock now advances with the scheduler used by the session writer. A separate focused run on the revised graph passed 10 of 10 tests in seven suites. It included the two library walks, resize, debug robot, reached dates, startup, graph construction and all three session-holder cases. A separate nine-read midpoint check passed after correcting the test route. The 12-second and 30-second UI watchdogs and the 120 ms midpoint limit are unchanged.
-
-The one-worker performance rerun on the original gate checkout passed both replay tests. Replay processed 2,100 inputs in 200 journals at 22,806.98 inputs per second, above the 20,000 target. The pack budget test failed again at 32.767298 ms for episode 1 against the 15 ms limit.
-
-After the fixes, the secret scan, genericity check, 22-module graph check and detekt check of 732 Kotlin files passed. The formatting check reported two breaks needed in one chained test assertion. The corrected assertion passed a separate file check and the subsequent project-wide ktlintCheck passed.
