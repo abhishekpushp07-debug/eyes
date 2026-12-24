@@ -138,6 +138,7 @@ private class Display(
             val watch = follow.watch()
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
             conversationTimeline(rows, state, placement, !covered && follow.followBottom, draw)
+            if (frame.canShowEarlier(covered)) earlierMessage(host, thread.id)
             if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
             floatingDateChip(state, frame.items::dateFor, Modifier.align(Alignment.TopCenter)) {
                 Pill(dateLabel(it, day))

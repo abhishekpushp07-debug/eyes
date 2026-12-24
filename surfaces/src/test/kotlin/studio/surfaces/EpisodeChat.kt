@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import studio.apps.chat.ChatPlugins
 import studio.apps.chat.ChatServices
+import studio.engine.query.earlierMessageGrant
 import studio.engine.query.selectors
 import studio.engine.session.Intent
 import studio.engine.world.Item
@@ -68,6 +69,10 @@ internal class EpisodeChat(
             phone.state.view
                 .items(OpContext.InThread(thread))
                 .filterIsInstance<Item.Bubble>()
+        if (rows.isEmpty()) {
+            saveEarlier(thread, pin)
+            return
+        }
         val offer = rows.single { phone.session.selectors.matchingOffer(thread, it.seq) == pin }
         val message = (offer.body as Body.Text).text
         withChat(thread, at = offer.seq.toLong()) {
@@ -79,6 +84,23 @@ internal class EpisodeChat(
             check(action())
             val evidence = host.lex.text(LexKeys.EVIDENCE_TITLE)
             activateLabel(host.lex.text(LexKeys.LIVE_MENU_SAVE, "evidence" to evidence))
+        }
+    }
+
+    private fun saveEarlier(
+        thread: ThreadId,
+        pin: PinId,
+    ) {
+        withChat(thread) {
+            check(phone.state.earlierMessageGrant(thread) == pin)
+            val label = host.lex.text(LexKeys.CHAT_EARLIER_MESSAGE)
+            val source = nodes().single { it.label == label || it.description == label }
+            val open = checkNotNull(source.config.getOrNull(SemanticsActions.OnLongClick)?.action)
+            check(open())
+            advance(FRAME)
+            phone.time.advanceUntilIdle()
+            check(phone.state.earlierMessageGrant(thread) == pin)
+            activateLabel(host.lex.text(LexKeys.EVIDENCE_SAVE))
         }
     }
 
