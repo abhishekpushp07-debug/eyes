@@ -44,7 +44,8 @@ internal class SearchIndex<C : Any> private constructor(
         text: String,
     ): SearchIndex<C> {
         val tokens = Fold.tokens(text)
-        if (tokens.isEmpty()) return this
+        // A captionless item still belongs to a chronological stream.
+        if (tokens.isEmpty() && entry.at == null) return this
         val words = Array(tokens.size) { index -> root.find(tokens[index])?.key ?: tokens[index] }
         val item = IndexedField(entry, words, newest)
         var tree = root

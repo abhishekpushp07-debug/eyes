@@ -10,6 +10,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.FileContent
@@ -64,6 +65,17 @@ internal class SessionSearch(
         if (files() !== scope || session.state.value !== state) return clear()
         snapshot = Snapshot(updated, scope, WeakReference(state.view))
         return true
+    }
+
+    fun ready(): Boolean = current() != null || refresh()
+
+    fun countBetween(
+        from: StoryInstant,
+        to: StoryInstant,
+    ): Int {
+        val before = current() ?: return 0
+        val count = before.search.countBetween(from, to)
+        return if (current() === before) count else 0
     }
 
     fun query(request: Query<Ctx>): List<Hit<Ctx>> {

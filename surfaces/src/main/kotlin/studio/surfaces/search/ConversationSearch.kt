@@ -24,11 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.delay
+import studio.engine.search.PhoneSearch
 import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.ThreadId
@@ -60,7 +63,16 @@ internal class SearchActions(
     val time: FilterChip,
     val conversation: FilterChip,
     val category: FilterChip,
-)
+) {
+    fun indexed(page: SearchResults, index: PhoneSearch) =
+        SearchActions(
+            lookup = { request -> index.lookup(request, page.session.state.value) },
+            avatar = avatar,
+            time = time,
+            conversation = conversation,
+            category = category,
+        )
+}
 
 @Composable
 internal fun ConversationSearch(
@@ -83,7 +95,7 @@ internal fun ConversationSearch(
         delay(SearchState.DEBOUNCE_MS)
         page.refresh(SearchState.DEBOUNCE_MS, latest)
     }
-    Column {
+    Column(Modifier.semantics { testTagsAsResourceId = true }) {
         SearchInput(input, words, page::minimize)
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             for (chip in listOf(actions.time, actions.conversation, actions.category)) {
@@ -119,6 +131,7 @@ private fun SearchInput(
                 Modifier
                     .weight(FILL)
                     .minimumTouchTarget()
+                    .testTag("search.field")
                     .focusRequester(focus)
                     .semantics { contentDescription = words.field },
             decorator = { field ->
@@ -148,11 +161,16 @@ private fun Results(
     actions: SearchActions,
 ) {
     val rows = page.rows
-    StudioLazyColumn(rows.size, key = { rows[it].address.key }, contentType = { MATCH }) { index ->
+    StudioLazyColumn(
+        rows.size,
+        key = { rows[it].address.key },
+        contentType = { MATCH },
+        modifier = Modifier.testTag("search.results"),
+    ) { index ->
         val row = rows[index]
         val item = row.current(frame)
         if (item != null) {
-            Pressable({ page.open(row) }, Modifier.fillMaxWidth()) {
+            Pressable({ page.open(row) }, Modifier.fillMaxWidth().testTag("search.result.${index.inc()}")) {
                 ResultLine(row, item, actions)
             }
         }

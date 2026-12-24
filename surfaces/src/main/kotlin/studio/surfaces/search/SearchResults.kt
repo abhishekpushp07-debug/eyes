@@ -3,12 +3,15 @@ package studio.surfaces.search
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import studio.engine.director.DirectorMode
 import studio.engine.query.ThreadRow
 import studio.engine.query.selectors
+import studio.engine.search.PhoneSearch
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -153,6 +156,19 @@ internal class SearchResults(
     }
 }
 
+/** Use the engine index off the UI thread. Only a live, revealed row may supply the display category. */
+internal suspend fun PhoneSearch.lookup(
+    request: SearchRequest<SearchScope>,
+    state: SessionState,
+): List<SearchAddress> = withContext(Dispatchers.Default) {
+    val scope = request.filters
+    query(request.text, scope.from, scope.to, scope.thread).mapNotNull { match ->
+        val rows = state.view.items(OpContext.InThread(match.thread))
+        val item = rows.getOrNull(rows.binarySearchBy(match.seq) { it.seq }) as? Item.Bubble ?: return@mapNotNull null
+        SearchAddress(match.thread, match.seq.toLong(), match.offsets, item.body.searchKind())
+    }
+}
+
 private fun SessionState.attach(
     address: SearchAddress,
     thread: ThreadRow?,
@@ -161,7 +177,8 @@ private fun SessionState.attach(
     if (thread == null || thread.kind == ThreadKind.ARCHIVE) return null
     val source = bubble(address) ?: return null
     if (address.kind != source.body.searchKind()) return null
-    if (!scope.permits(address.thread, source) || source.body.displayText().isBlank()) return null
+    if (!scope.permits(address.thread, source)) return null
+    if (scope.from == null && scope.to == null && source.body.displayText().isBlank()) return null
     return FoundRow(address, thread.title, source)
 }
 

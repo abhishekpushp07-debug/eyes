@@ -3,6 +3,7 @@ package studio.surfaces.search
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import studio.engine.director.Pace
+import studio.engine.search.PhoneSearch
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -174,11 +175,37 @@ internal class ConversationSearchTest {
         )
     }
 
-    private fun playing(): VirtualDirector<TitleSession, SessionState> {
+    @Test
+    fun theLiveIndexReturnsOnlyVisibleFieldsAndCountsUntitledMediaByTime() {
+        val title = title()
+        playing(title).use { run ->
+            val session = run.director
+            PhoneSearch(session, title).use { index ->
+                val page = SearchResults(session, nav)
+                page.change(TERM, SearchScope(), START)
+                runBlocking { check(page.refresh(DUE) { index.lookup(it, session.state.value) }) }
+                check(page.rows.map { it.address.kind }.toSet() == setOf(SearchKind.MESSAGE, SearchKind.DOCUMENT))
+                check(page.rows.all { it.address.positions == setOf(FIRST) })
+                page.change("", SearchScope(from = at, to = at), START)
+                runBlocking { check(page.refresh(DUE) { index.lookup(it, session.state.value) }) }
+                check(page.rows.size == index.countBetween(at, at) && page.rows.size == THIRD.inc())
+                check(page.rows[SECOND].address.kind == SearchKind.MEDIA)
+                session.intent(Intent.StartEpisode(ONE))
+                focus(run)
+                check(index.query(TERM).isEmpty())
+                check(page.rows.isEmpty())
+            }
+        }
+    }
+
+    private fun title(): TitlePack {
         val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
         val cast = Cast(listOf(player, sender), listOf(chat))
-        val title = TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
-        val header = PackHeader(manifest.id, SeasonId("s"), ONE, "", date, "")
+        return TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+    }
+
+    private fun playing(title: TitlePack = title()): VirtualDirector<TitleSession, SessionState> {
+        val header = PackHeader(title.manifest.id, SeasonId("s"), ONE, "", date, "")
         val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "A", null, listOf(OptionDef("B")))
         val ops =
             listOf(
