@@ -1,7 +1,6 @@
 package studio.apps.chat.media
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +25,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import studio.script.model.LexKeys
 import studio.script.model.ir.PictureMetadata
+import studio.ui.kit.Studio
+import studio.ui.kit.tokens.minimumTouchTarget
 
 internal data class ViewerDetails(
     val sender: String,
@@ -46,7 +47,6 @@ private const val CHOICES_HEIGHT = 180
 private const val OPEN = 1f
 private const val CLOSED = 0f
 private const val HALF = 0.5f
-private const val TRANSITION_MS = 210
 private const val BAR_ALPHA = 0.65f
 
 @Composable
@@ -57,7 +57,9 @@ internal fun photoViewer(
     showInfo: Boolean = false,
     image: @Composable () -> Unit,
 ) = key(state) {
-    val opening = remember { Animatable(if (details.origin == null) OPEN else CLOSED) }
+    val transition = Studio.motion.sendFly
+    val origin = details.origin.takeUnless { transition.fade }
+    val opening = remember { Animatable(if (origin == null) OPEN else CLOSED) }
     val closing = remember { mutableStateOf(false) }
     val info = remember { mutableStateOf(showInfo) }
     val dismiss = remember { { closing.value = true } }
@@ -66,9 +68,9 @@ internal fun photoViewer(
         remember(actions, details.picture, density) {
             ViewerComparison(state, details.picture, actions, density)
         }
-    LaunchedEffect(closing.value) {
+    LaunchedEffect(closing.value, transition) {
         val destination = if (closing.value) CLOSED else OPEN
-        opening.animateTo(destination, tween(TRANSITION_MS))
+        opening.animateTo(destination, transition.spec)
         if (destination == CLOSED) actions.close()
     }
     Box(Modifier.fillMaxSize()) {
@@ -83,7 +85,7 @@ internal fun photoViewer(
                 .fillMaxSize()
                 .photoDescription(details.picture?.alt, details.sender, details.time)
                 .photoGestures(state, dismiss, comparison.tap)
-                .graphicsLayer { viewerTransform(state, details.origin, opening.value) },
+                .graphicsLayer { viewerTransform(state, origin, opening.value) },
             contentAlignment = Alignment.Center,
         ) { image() }
         viewerToolbar(details, dismiss, actions.save) { info.value = !info.value }
@@ -177,7 +179,12 @@ private fun viewerAction(
     label: String,
     action: () -> Unit,
 ) {
-    mediaText(label, Modifier.mediaAction(action = action).padding(MediaTokens.inset), MediaTokens.detail, Color.White)
+    mediaText(
+        label,
+        Modifier.minimumTouchTarget().mediaAction(action = action).padding(MediaTokens.inset),
+        MediaTokens.detail,
+        Color.White,
+    )
 }
 
 /** Read overlay visibility in this restartable scope, never in the lazy conversation or its row. */
