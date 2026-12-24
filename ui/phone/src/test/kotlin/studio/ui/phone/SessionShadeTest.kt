@@ -15,16 +15,21 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.session.Intent
 import studio.engine.world.Ctx
+import studio.engine.world.Item
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.lock.LockStyle
+import studio.ui.phone.notify.BannerMotion
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.ShadePresentation
+import studio.ui.phone.notify.reminderLabel
+import studio.ui.phone.notify.sessionAlerts
 import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.shell.StatusProfile
@@ -85,6 +90,67 @@ internal class SessionShadeTest {
                     assertTrue("Empty" in view.shellText())
                 }
             }
+        }
+    }
+
+    @Test
+    fun remindersDismissFromTheBannerAndFromTheShadeAboveALockedPhone() {
+        checkReminder(locked = false)
+        checkReminder(locked = true)
+    }
+
+    private fun checkReminder(locked: Boolean) {
+        val alarm = Op.Sys(SysEvent("reminder", mapOf("label" to "Break")), StoryInstant(1260L))
+        val pause = if (locked) listOf(Op.Lock("Paused", false)) else emptyList()
+        NoticePlayback(script + alarm + pause, follow = true).use { fixture ->
+            fixture.session().use { time ->
+                val session = time.director
+                val notices = SessionNotices(session, program.title, time.clock, time.scope)
+                time.advance(program.title.manifest.pacing.bubbleGapMs)
+                notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
+                val limit = time.nowMs + 10_000L
+                while (time.nowMs < limit && !notices.showing(locked)) time.advance(10L)
+                withShell({ reminderPhone(notices, locked) }) { view ->
+                    val row =
+                        notices.state.value.shade
+                            .single()
+                            .single()
+                    assertEquals("“Break”", row.sender)
+                    assertEquals("21:00", row.preview)
+                    assertEquals(listOf("21:00"), view.shellNodes().mapNotNull { it.noticeDescription() })
+                    if (locked) view.expand()
+                    val visible = view.shellNodes().single { it.noticeDescription() == "21:00" }
+                    assertTrue(visible.config[SemanticsActions.OnClick].action?.invoke() == true)
+                    time.advance(0L)
+                    view.settleShell()
+                    assertTrue(
+                        notices.state.value.shade
+                            .isEmpty(),
+                    )
+                    assertEquals(locked, session.state.value.director.locked)
+                    val record =
+                        session.state.value.view
+                            .items(chat)
+                            .filterIsInstance<Item.Pill>()
+                            .single()
+                    assertEquals("“Break” · 21:00", record.reminderLabel(chat.id))
+                }
+            }
+        }
+    }
+
+    private fun SessionNotices.showing(locked: Boolean): Boolean =
+        if (locked) state.value.lock != null else state.value.center.banner != null
+
+    @Composable
+    private fun reminderPhone(
+        notices: SessionNotices,
+        locked: Boolean,
+    ) {
+        if (locked) {
+            lockedShade(notices) { error("A reminder cannot open a chat") }
+        } else {
+            sessionAlerts(notices, card, BannerMotion(0, true), "New") { error("A reminder cannot open a chat") }
         }
     }
 

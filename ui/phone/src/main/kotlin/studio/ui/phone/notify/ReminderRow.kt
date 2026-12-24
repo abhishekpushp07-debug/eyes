@@ -1,6 +1,7 @@
 package studio.ui.phone.notify
 
 import androidx.compose.runtime.Immutable
+import studio.engine.world.Item
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 
@@ -19,4 +20,14 @@ internal data class ReminderRow(
     fun pill(thread: ThreadId): String? = if (thread == openThread) "$quoted · $clock" else null
 
     fun tap(): ReminderRow = copy(dismissed = true)
+}
+
+/** Format the record that stays in the owning thread after its notification is dismissed. */
+public fun Item.Pill.reminderLabel(thread: ThreadId): String? = reminderRow(thread)?.pill(thread)
+
+internal fun Item.Pill.reminderRow(thread: ThreadId?): ReminderRow? {
+    if (event.kind != "reminder") return null
+    val label = event.fields["label"] ?: return null
+    val time = at?.clock ?: return null
+    return ReminderRow(seq.toLong(), label, time, thread)
 }

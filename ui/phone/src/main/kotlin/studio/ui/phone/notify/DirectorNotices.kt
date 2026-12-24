@@ -201,10 +201,7 @@ internal class DirectorNotices(
 }
 
 private fun Item.Pill.reminder(context: Ctx): Arrival<NoticeTarget>? {
-    if (event.kind != "reminder") return null
-    val label = event.fields["label"] ?: return null
-    val minute = at?.clock ?: return null
-    val row = ReminderRow(seq.toLong(), label, minute, (context as? OpContext.InThread)?.id)
+    val row = reminderRow((context as? OpContext.InThread)?.id) ?: return null
     return Arrival(order(seq), NoticeTarget.Reminder(row), row.quoted, row.clock)
 }
 
