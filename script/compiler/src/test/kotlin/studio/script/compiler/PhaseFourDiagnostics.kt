@@ -45,6 +45,8 @@ private fun parsingCases() =
             ),
         ProblemCode.PARSE_OPTION to
             DiagnosticFixture(::rawCase, "The option has an invalid tag. Use ok, x or a valid pin tag."),
+        ProblemCode.PARSE_CHOICE_EMPTY to
+            DiagnosticFixture(::rawCase, "The question has no answers. Add at least one option directly below it."),
         ProblemCode.PARSE_OPTION_ORPHAN to
             DiagnosticFixture(
                 ::rawCase,

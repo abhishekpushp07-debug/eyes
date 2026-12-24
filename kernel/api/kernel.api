@@ -440,6 +440,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field PARSE_BRANCH_NESTED Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_STRAY Lstudio/kernel/ProblemCode;
 	public static final field PARSE_BRANCH_UNCLOSED Lstudio/kernel/ProblemCode;
+	public static final field PARSE_CHOICE_EMPTY Lstudio/kernel/ProblemCode;
 	public static final field PARSE_FLAG_EXPR Lstudio/kernel/ProblemCode;
 	public static final field PARSE_FLAG_LOOKALIKE Lstudio/kernel/ProblemCode;
 	public static final field PARSE_HEADER Lstudio/kernel/ProblemCode;
@@ -478,6 +479,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field SEMANTIC_CARD_DUPLICATE Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CARD_GAP Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CAST_ME Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CHOICE_NO_RIGHT Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CLOCK_BACK Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CONTACT_NAME Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_CONTACT_UNKNOWN Lstudio/kernel/ProblemCode;

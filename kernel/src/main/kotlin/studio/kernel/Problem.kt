@@ -108,6 +108,8 @@ public enum class ProblemCode {
     ENGINE_BACKWARD_JUMP,
     ENGINE_INVARIANT,
     ASSET_MISSING,
+    PARSE_CHOICE_EMPTY,
+    SEMANTIC_CHOICE_NO_RIGHT,
 }
 
 public enum class Severity {

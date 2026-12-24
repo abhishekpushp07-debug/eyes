@@ -5,6 +5,7 @@ import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
+import studio.kernel.SourceRef
 import studio.script.compiler.lower.IrVerifier
 import studio.script.compiler.lower.Lowering
 import studio.script.compiler.read.ManifestReader
@@ -12,6 +13,7 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -24,6 +26,7 @@ import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal fun storySource(name: String = "tareekh"): TitleSource =
@@ -47,6 +50,23 @@ internal class IrVerifierTest {
     private val end = Op.Lock("End", true)
     private val source by lazy { storySource() }
     private val example by lazy { storyPacks(source, storyTree(source)).first() }
+
+    @Test
+    fun onlyRetryRequiresACorrectAnswer() {
+        val miss = OptionDef("Earlier", result = ChoiceResult.WRONG)
+        val right = OptionDef("Later")
+        val ref = SourceRef("question.story", QUESTION_LINE)
+
+        fun issue(
+            mode: Resolution,
+            options: List<OptionDef>,
+        ) = IrVerifier.retryProblem(InteractionDef(Presentation.TOOL, "clock", mode, "Choose", null, options), ref)
+
+        assertEquals(ProblemCode.SEMANTIC_CHOICE_NO_RIGHT, issue(Resolution.RETRY, listOf(miss))?.code)
+        assertNull(issue(Resolution.RETRY, listOf(miss, right)))
+        assertNull(issue(Resolution.COMMIT, listOf(miss)))
+        assertNull(issue(Resolution.OPTIONAL, listOf(miss)))
+    }
 
     @Test
     fun compilerAndLoaderAcceptEveryShippedEpisode() {
@@ -155,6 +175,7 @@ internal class IrVerifierTest {
     }
 
     private companion object {
+        const val QUESTION_LINE = 2
         const val FIRST = 0
         const val BAD_INDEX = 19
         const val SECOND_BRANCH = 3

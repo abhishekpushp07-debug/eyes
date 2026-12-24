@@ -212,14 +212,17 @@ private class LoweringRun(
                 null -> null
             }
         val binding = overrides.choices[item.ref]
-        return InteractionDef(
-            binding?.present ?: presentation(present),
-            binding?.block?.get("tool") ?: (present as? Present.Tool)?.kind,
-            binding?.resolve ?: Resolution.valueOf(resolution.name),
-            item.prompt,
-            target,
-            options,
-        )
+        val interaction =
+            InteractionDef(
+                binding?.present ?: presentation(present),
+                binding?.block?.get("tool") ?: (present as? Present.Tool)?.kind,
+                binding?.resolve ?: Resolution.valueOf(resolution.name),
+                item.prompt,
+                target,
+                options,
+            )
+        IrVerifier.retryProblem(interaction, item.ref)?.let(problems::add)
+        return interaction
     }
 
     private fun presentation(present: Present): Presentation =

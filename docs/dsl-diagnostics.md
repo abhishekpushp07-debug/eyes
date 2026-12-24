@@ -5,6 +5,7 @@
 | `PARSE_BRANCH_NESTED` | A branch opens inside another branch. Close the first branch before opening the next. |
 | `PARSE_BRANCH_STRAY` | The branch ending has no opening. Remove it or supply the corresponding branch. |
 | `PARSE_BRANCH_UNCLOSED` | The branch reaches the end of the episode. Add a matching % END. |
+| `PARSE_CHOICE_EMPTY` | The question has no answers. Add at least one option directly below it. |
 | `PARSE_FLAG_EXPR` | Incomplete flag expression. Name a flag after every sign. |
 | `PARSE_FLAG_LOOKALIKE` | Braced text resembles a flag. Use an uppercase flag or write the text without braces. |
 | `PARSE_HEADER` | The episode header is incomplete or invalid. Supply its number, title, date and logline. |
@@ -36,6 +37,7 @@
 | `SEMANTIC_CARD_DUPLICATE` | A card number repeats in its series. Give each card a unique number. |
 | `SEMANTIC_CARD_GAP` | A card number is out of sequence. Count from one without gaps. |
 | `SEMANTIC_CAST_ME` | The player is missing or repeated. Mark exactly one contact as ME. |
+| `SEMANTIC_CHOICE_NO_RIGHT` | The question repeats until correct. Give it at least one right answer. |
 | `SEMANTIC_CLOCK_BACK` | Time moves backwards. Check the order and day of both messages. |
 | `SEMANTIC_CONTACT_NAME` | Blank contact name. Give the speaker a visible name. |
 | `SEMANTIC_CONTACT_UNKNOWN` | A thread names an absent member. Add the contact or correct the member ID. |
