@@ -2,4 +2,6 @@
 
 I can open the supplied nano-coding, nano-code2video and lean-context skills. I can read the pocket specifications in docs/book1 and the repository skills. No separate specs skill is available in this session.
 
-Edition 6, P20.07 and Session E. Please provide the viewer entry and held PinId to model lookup for the current playback. The mounted detail will offer entry only for a held pin with a model, discard revoked entries and return here on Back. I will leave the action absent when either contract is unavailable.
+Edition 6. The joined FirstRightInput helper accepts an open pin offer and an optional choice before progressing. Both E1 replays now end together at action 36. The random replay sampler also has to respect the optional input on the added proof route. I preserved the original seeds and tests.
+
+P20.07. I found E’s held-object lookup and viewer entry. The detail must hide its model action unless a unique held grant resolves. I am checking the connection against the E entry point separately so D can still build before the Phase 25 merge. The app-level owner of the renderer must supply the live scene at that merge.
