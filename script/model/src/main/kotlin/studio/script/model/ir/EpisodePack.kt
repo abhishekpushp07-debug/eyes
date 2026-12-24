@@ -12,7 +12,6 @@ package studio.script.model.ir
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -130,6 +129,8 @@ public data class EpisodePack private constructor(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = FrozenListSerializer::class)
     val infoPages: List<InfoPage> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val formatMinor: Int = ORIGINAL_MINOR,
 ) {
     public constructor(
         header: PackHeader,
@@ -153,6 +154,7 @@ public data class EpisodePack private constructor(
         assets.frozenList(),
         direction.frozenMap(),
         infoPages.frozenList(),
+        interactions.requiredMinor(),
     )
 
     public fun withInfoPages(pages: Collection<InfoPage>): EpisodePack =
@@ -176,8 +178,21 @@ public data class EpisodePack private constructor(
     public companion object {
         public fun decode(bytes: ByteArray): Outcome<EpisodePack> =
             try {
-                Outcome.Ok(Json.decodeFromString(serializer(), bytes.decodeToString(throwOnInvalidSequence = true)))
-            } catch (failure: SerializationException) {
+                val pack = Json.decodeFromString(serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
+                if (pack.formatMinor != pack.interactions.requiredMinor()) {
+                    val code =
+                        if (pack.formatMinor >
+                            ARGUMENT_MINOR
+                        ) {
+                            ProblemCode.PACK_FORMAT_TOO_NEW
+                        } else {
+                            ProblemCode.PACK_INVARIANT
+                        }
+                    Outcome.Err(listOf(Problem(code, Severity.ERROR, "Invalid argument format")))
+                } else {
+                    Outcome.Ok(pack)
+                }
+            } catch (failure: IllegalArgumentException) {
                 val message = failure.message.orEmpty()
                 val code =
                     if ("does not contain element with name" in

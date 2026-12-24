@@ -12,6 +12,7 @@ import studio.engine.director.Cue
 import studio.engine.director.Gate
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.files.RevealedFiles
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.WorldHash
@@ -21,6 +22,7 @@ import studio.engine.world.World
 import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileDirectory
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -52,6 +54,13 @@ public class TitleSession(
     @get:JvmSynthetic internal val journal: Journal get() = actor.journal
 
     @get:JvmSynthetic internal val mediaOrigins: SessionMediaIndex get() = actor.mediaOrigins
+
+    @JvmSynthetic
+    internal fun fileProjection(frame: SessionState): RevealedFiles? =
+        actor.files.visible(frame)?.takeIf { state.value === frame }
+
+    /** A directory belongs to one current reveal boundary and expires with that frame. */
+    public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
 
     public fun playFrom(
         expected: SessionState,

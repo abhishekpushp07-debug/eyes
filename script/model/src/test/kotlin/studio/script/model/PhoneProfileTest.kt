@@ -13,6 +13,18 @@ import kotlin.test.assertTrue
 
 internal class PhoneProfileTest {
     @Test
+    fun gestureHintsCanBeDisabledWithoutChangingExistingPhoneRecords() {
+        val format = Json { encodeDefaults = true }
+        val codec = PhoneProfile.serializer()
+        val original = format.decodeFromString(codec, "{}")
+        assertTrue(original.gestureCoach)
+        assertTrue("gestureCoach" !in format.encodeToString(codec, original))
+        val disabled = format.decodeFromString(codec, """{"gestureCoach":false}""")
+        assertEquals(PhoneProfile(gestureCoach = false), disabled)
+        assertEquals(disabled, format.decodeFromString(codec, format.encodeToString(codec, disabled)))
+    }
+
+    @Test
     fun decodesTokenOverridesAndDockInOrder() {
         val json = """{"tokens":{"accent":"#012345","radius":"8"},"dock":["files","chat","messages"]}"""
         val profile = Json.decodeFromString(PhoneProfile.serializer(), json)

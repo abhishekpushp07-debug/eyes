@@ -1,0 +1,20 @@
+[[choice]]
+at = "CROSS"
+present = "tool"
+tool = "cross"
+missLimit = 3
+[[choice.claim]]
+id = "gate"
+from = 'message(nell,00:05,"The gate is shut.")'
+[[choice.claim]]
+id = "recorder"
+from = 'text("the hatch is rattling")'
+[[choice.claim]]
+id = "machine"
+from = 'text("A machine is feeding pages into the slot.")'
+[[choice.option]]
+at = "Eight clicks"
+targets = ["against(recorder, pin(P04))", "against(machine, sequence(pin(P03), pin(P04)))"]
+[[choice.option]]
+at = "A bell"
+targets = ["against(gate, pin(P02))", "against(machine, sequence(pin(P04), pin(P03), *))"]

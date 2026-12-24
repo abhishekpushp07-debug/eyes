@@ -1,0 +1,117 @@
+package studio.apps.chat.composer
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.delay
+import studio.apps.chat.proof.ConversationProof
+import studio.apps.chat.proof.ProofPresentation
+import studio.apps.chat.proof.ProofQuote
+import studio.apps.chat.proof.rememberConversationProof
+import studio.apps.chat.timeline.QuotedLine
+import studio.engine.query.Pins
+import studio.engine.query.mediaPreview
+import studio.engine.session.SessionState
+import studio.engine.world.Item
+import studio.script.model.LexKeys
+import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
+import studio.ui.kit.Studio
+import studio.ui.phone.plugin.AppPluginHost
+
+// One collection per mounted chat. Read its value only at the proof and revealed pin rows.
+internal val LocalInventory = staticCompositionLocalOf<State<Pins?>?> { null }
+internal val LocalArchivedConversation = staticCompositionLocalOf { false }
+internal val LocalConversationProof = staticCompositionLocalOf<ConversationProof?> { null }
+
+@Composable
+internal fun rememberLiveProof(
+    host: AppPluginHost,
+    sender: LiveSending,
+    request: BottomRequest,
+    scroll: () -> Unit,
+): LiveProof? {
+    val presentation = sender.service.proof ?: return null
+    if (request.readOnly) return null
+    if (request.resolve() != BottomKind.PROOF) return null
+    val inventory = LocalInventory.current?.value ?: return null
+    val proof =
+        rememberConversationProof(sender.playback.session, inventory) { posted -> if (posted) scroll() } ?: return null
+    if (!sender.visible() || proof.thread != sender.thread) return null
+    return remember(presentation, proof, inventory) { LiveProof(presentation, proof, inventory) }
+}
+
+/** Keep the picker measured while the live proof owns the conversation. The session owns the resulting reply. */
+internal class LiveProof(
+    private val display: ProofPresentation,
+    private val proof: ConversationProof,
+    private val inventory: Pins,
+) {
+    @Composable
+    fun Conversation(
+        host: AppPluginHost,
+        sender: LiveSending,
+        state: SessionState,
+        request: BottomRequest,
+        timeline: @Composable () -> Unit,
+    ) {
+        val quote = quoted(host, state)
+        var unrelated by remember(this) { mutableStateOf(false) }
+        val picking = proof.picking()
+        LaunchedEffect(unrelated, picking) {
+            if (unrelated && !picking) delay(EXPLANATION_MS)
+            unrelated = false
+        }
+        val quoted: @Composable () -> Unit = { if (quote != null) ProofQuote(quote, {}) }
+        display.Picker(proof, inventory, { unrelated = true }, quoted) {
+            val rows: @Composable () -> Unit = {
+                CompositionLocalProvider(LocalConversationProof provides proof, content = timeline)
+            }
+            bottomArea(request, Studio.reduceMotion, timeline = rows) {
+                val pin = proof.attachment
+                when {
+                    quote != null && pin != null -> ProofQuote(quote, {}) { display.Pin(pin, inventory) }
+                    unrelated -> storyStrip(host.lex.text(LexKeys.PROOF_NO_CHALLENGE), studioComposerStyle().text)
+                    !picking && sender.service.nudgesEnabled -> idleStrip(host)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun quoted(
+        host: AppPluginHost,
+        state: SessionState,
+    ): QuotedLine? {
+        val seq = proof.quote ?: return null
+        val rows = state.view.items(OpContext.InThread(proof.thread))
+        val item = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
+        val sender =
+            host.title.cast.contacts
+                .firstOrNull { it.id == item.from }
+                ?.name ?: return null
+        val label = (item.body as? Body.Text)?.text ?: state.view.mediaPreview(proof.thread, item, host.lex)?.text
+        return QuotedLine(seq.toLong(), sender, label.orEmpty(), Studio.colors.accent)
+    }
+
+    @Composable
+    private fun idleStrip(host: AppPluginHost) {
+        var elapsed by remember(this) { mutableStateOf(false) }
+        LaunchedEffect(this) {
+            delay(HINT_DELAY_MS)
+            elapsed = true
+        }
+        if (elapsed) storyStrip(host.lex.text(LexKeys.PROOF_STRIP), studioComposerStyle().text)
+    }
+
+    private companion object {
+        const val HINT_DELAY_MS = 25_000L
+        const val EXPLANATION_MS = 2_000L
+    }
+}

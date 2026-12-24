@@ -67,7 +67,12 @@ private class Inventory(
         episode.media.filterValues {
             it.media.any { tag -> tag is Media.Photo || tag is Media.Scan || tag is Media.Screenshot }
         }
-    private val presentations = Metric(choices.map { it.ref }) { bound.choices[it]?.present != null }
+    private val presentations =
+        Metric(choices.map { it.ref }) { ref ->
+            val choice = bound.choices[ref]
+            val tool = choice?.let { it.block["tool"] ?: vocab.toolFor(it.item.prompt) }
+            choice?.present != null && (tool != "compare" || choice.block["form"] != null)
+        }
     private val targets = Metric(options) { it in bound.targets }
     private val sources = Metric(pins) { bound.pins[it]?.source != null }
     private val assets = Metric(pictures.keys.toList() + pins) { it in bound.art || bound.pins[it]?.card != null }

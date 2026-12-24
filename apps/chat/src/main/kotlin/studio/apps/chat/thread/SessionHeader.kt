@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import studio.apps.chat.ChatHost
 import studio.apps.chat.ChatPlugin
@@ -19,6 +20,7 @@ import studio.apps.chat.anonymousContacts
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.TypingSpeaker
+import studio.apps.chat.proof.PatiencePips
 import studio.apps.chat.sessionAvatarStyle
 import studio.apps.chat.withSkin
 import studio.kernel.ContactId
@@ -28,6 +30,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 
 private typealias HeaderHost = ChatHost
 
@@ -61,7 +64,8 @@ internal fun ChatPlugin.sessionHeader(
                 }
             val frame = if (kind.indicator() && LocalChatSkin.current.typing) typing.visibleFrame(anonymous) else null
             val value = rememberUpdatedState(frame?.header(visible) ?: visible)
-            threadHeader(value, frame?.style(base) ?: base, words.header, actions)
+            val pips = if (definition.kind == ThreadKind.ARCHIVE) null else host.proofPips(thread)
+            threadHeader(value, frame?.style(base) ?: base, words.header, actions, pips)
         }
     }
 }
@@ -120,3 +124,12 @@ private fun HeaderHost.headerActions(thread: ThreadId): HeaderActions =
         lex.text(LexKeys.CHAT_CALL_DISABLED),
         lex.text(LexKeys.CHAT_VIDEO_DISABLED),
     )
+
+@Composable
+private fun HeaderHost.proofPips(thread: ThreadId): PatiencePips? {
+    val prompt by session.interaction.collectAsStateWithLifecycle(initialValue = null)
+    val active = prompt ?: return null
+    if (active.present != Presentation.PROOF || active.anchor?.thread != thread) return null
+    val remaining = active.patienceLeft ?: return null
+    return PatiencePips.project(title.manifest.proof.patience, remaining, hidden = false, open = true)
+}

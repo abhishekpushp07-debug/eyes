@@ -6,61 +6,14 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.Velocity
 import kotlin.math.abs
 
 private const val NORMAL = 1f
 private const val ONE_FINGER = 1
-
-internal data class ViewerLayer(
-    val scale: Float,
-    val offset: ImagePoint,
-    val opacity: Float,
-)
-
-internal class ZoomState(
-    val contentSize: IntSize,
-    val viewport: IntSize,
-) {
-    val geometry = ZoomGeometry(contentSize.asPoint(), viewport.asPoint())
-    var layer by mutableStateOf(snapshot())
-        private set
-
-    fun onGesture(
-        centroid: Offset,
-        pan: Offset,
-        zoom: Float,
-    ) {
-        geometry.onGesture(centroid.asPoint(), pan.asPoint(), zoom)
-        layer = snapshot()
-    }
-
-    fun doubleTap(point: Offset) {
-        geometry.doubleTap(point.asPoint())
-        layer = snapshot()
-    }
-
-    fun settle(velocity: Velocity): SettleTarget = geometry.settle(ImagePoint(velocity.x, velocity.y))
-
-    fun finish(target: SettleTarget) {
-        geometry.finish(target)
-        layer = snapshot()
-    }
-
-    private fun snapshot() = ViewerLayer(geometry.scale, geometry.translation, geometry.backdropAlpha)
-
-    private fun Offset.asPoint() = ImagePoint(x, y)
-
-    private fun IntSize.asPoint() = ImagePoint(width.toFloat(), height.toFloat())
-}
 
 internal fun Modifier.photoGestures(
     state: ZoomState,

@@ -84,6 +84,7 @@ internal fun messengerTimeline(
         host.title.cast.contacts
             .singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
+    revealSelectedMessage(route.at, current, state)
     val playback = host.chatPlayback()
     val divider = remember(playback, thread) { playback?.divider(thread) }
     val cues = rememberChatCues(host)

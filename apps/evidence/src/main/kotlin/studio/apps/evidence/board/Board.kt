@@ -34,7 +34,7 @@ internal fun pinGrid(
         verticalArrangement = Arrangement.spacedBy(TILE_GAP.dp),
         horizontalArrangement = Arrangement.spacedBy(TILE_GAP.dp),
     ) {
-        items(items = pins, key = { it.key }) { PinCell(it, card) }
+        items(items = pins, key = { it.key }, contentType = { "pin" }) { PinCell(it, card) }
     }
 }
 

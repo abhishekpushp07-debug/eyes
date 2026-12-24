@@ -8,6 +8,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.engine.director.ItemsPrefix
@@ -32,6 +34,10 @@ public data class ViewState(
     val route: String = "home",
     @Serializable(with = SavedList::class)
     val searches: PersistentList<String> = persistentListOf(),
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @Serializable(with = SavedList::class)
+    val coached: PersistentList<String> = persistentListOf(),
 ) {
     public fun markRead(
         thread: ThreadId,

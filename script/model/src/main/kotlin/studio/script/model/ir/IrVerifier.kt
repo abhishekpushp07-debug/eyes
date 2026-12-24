@@ -54,6 +54,7 @@ public object IrVerifier {
         all { target ->
             when (target) {
                 is Target.Pin -> target.id in pins
+                is Target.Against -> listOf(target.target).knownPins(pins)
                 is Target.Sequence -> target.items.knownPins(pins)
                 else -> true
             }

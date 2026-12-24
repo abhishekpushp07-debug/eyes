@@ -50,6 +50,8 @@ public data class PhoneProfile private constructor(
     @Serializable(with = FrozenListSerializer::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val indicators: List<StatusIndicator> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val gestureCoach: Boolean = true,
 ) {
     public constructor(
         owner: String = "",
@@ -65,6 +67,8 @@ public data class PhoneProfile private constructor(
         hapticSet: AssetId? = null,
         @IntroducedAt("1.1")
         indicators: Collection<StatusIndicator> = emptyList(),
+        @IntroducedAt("1.2")
+        gestureCoach: Boolean = true,
     ) : this(
         owner,
         wallpaper,
@@ -78,6 +82,7 @@ public data class PhoneProfile private constructor(
         soundSet,
         hapticSet,
         indicators.frozenList(),
+        gestureCoach,
     )
 
     public fun validate(

@@ -79,6 +79,7 @@ internal fun World.allowsInfo(
 ): Boolean =
     when (target) {
         is InfoTarget -> infoAt(pack, target.thread, seq)?.target(target.row) == target
+        is Target.Against -> allowsInfo(pack, target.target)
         is Target.Sequence -> target.items.all { allowsInfo(pack, it) }
         else -> true
     }

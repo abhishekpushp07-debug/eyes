@@ -1,0 +1,117 @@
+package studio.engine.search
+
+import studio.engine.director.DirectorMode
+import studio.engine.director.RevealedWorld
+import studio.engine.files.RevealedFiles
+import studio.engine.query.InteractionView
+import studio.engine.query.incomingMessages
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.world.Ctx
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
+import java.lang.ref.WeakReference
+
+/**
+ * One owner per playing session and playback. The host pairs the same title with the director and
+ * the file projection. A restart requires a fresh owner, even if all the ids remain identical.
+ */
+internal class SessionSearch(
+    private val session: TitleSession,
+    title: TitlePack,
+    private val files: () -> RevealedFiles?,
+) {
+    private val playback = session.state.value.playback
+    private val archives =
+        title.files
+            ?.files
+            .orEmpty()
+            .filter { it.source is FileContent.OldChat }
+            .associateBy { it.id }
+    private val ordinary =
+        title.cast.threads
+            .filterNot { it.kind == ThreadKind.ARCHIVE }
+            .mapTo(mutableSetOf()) { it.id }
+            .minus(archives.values.map { (it.source as FileContent.OldChat).id })
+    private var snapshot: Snapshot? = null
+
+    private class Snapshot(
+        val search: RevealedSearch,
+        val files: RevealedFiles,
+        val view: WeakReference<RevealedWorld>,
+    )
+
+    /** Non-thread surfaces and any extra text need explicit renderer acknowledgement. */
+    fun refresh(
+        otherContexts: Set<Ctx> = emptySet(),
+        displayed: List<DisplayedText> = emptyList(),
+    ): Boolean {
+        val scope = files() ?: return clear()
+        val state = session.state.value
+        if (!state.open()) return clear()
+        val eligible = ordinary + scope.visibleArchives()
+        val contexts = otherContexts.filterNotTo(linkedSetOf()) { it is OpContext.InThread }
+        for (thread in state.view.incomingMessages().keys) {
+            if (thread in eligible) contexts.add(OpContext.InThread(thread))
+        }
+        val base = snapshot?.search ?: RevealedSearch.empty()
+        val updated = base.update(state.view, contexts, displayed)
+        if (files() !== scope || session.state.value !== state) return clear()
+        snapshot = Snapshot(updated, scope, WeakReference(state.view))
+        return true
+    }
+
+    fun ready(): Boolean = current() != null || refresh()
+
+    fun countBetween(
+        from: StoryInstant,
+        to: StoryInstant,
+    ): Int {
+        val before = current() ?: return 0
+        val count = before.search.countBetween(from, to)
+        return if (current() === before) count else 0
+    }
+
+    fun query(request: Query<Ctx>): List<Hit<Ctx>> {
+        val before = current() ?: return emptyList()
+        val results = before.search.query(request)
+        return if (current() === before) results else emptyList()
+    }
+
+    fun messageAnswer(
+        location: Location<Ctx>,
+        acceptsMessages: (InteractionView) -> Boolean,
+    ): Input.Submit? {
+        val before = current() ?: return null
+        val view = before.view.get() ?: return null
+        val input = before.search.messageAnswer(view, location, acceptsMessages)
+        return input?.takeIf { current() === before }
+    }
+
+    private fun current(): Snapshot? {
+        val scope = files()
+        val state = session.state.value
+        return snapshot?.takeIf { state.open() && it.files === scope && it.view.get() === state.view }
+    }
+
+    private fun SessionState.open(): Boolean =
+        playback == this@SessionSearch.playback && status == SessionStatus.PLAYING &&
+            !director.locked && director.gate == null && director.mode != DirectorMode.PAUSED
+
+    private fun RevealedFiles.visibleArchives(): Set<ThreadId> =
+        visible.files.mapNotNullTo(mutableSetOf()) { file ->
+            val registered = archives[file.id]
+            if (registered === file) (file.source as FileContent.OldChat).id else null
+        }
+
+    private fun clear(): Boolean {
+        snapshot = null
+        return false
+    }
+}

@@ -166,6 +166,28 @@ public object LexKeys {
     public const val PROOF_EXHAUSTED_DEFAULT: String = "proof.exhausted.default"
     public const val TOOL_MISS_DEFAULT: String = "tool.miss.default"
     public const val HINT_DEFAULT: String = "hint.default"
+    public const val COMPARE_CONFIRM: String = "compare.confirm"
+    public const val COMPARE_CHOOSE: String = "compare.choose"
+    public const val COMPARE_DETAILS: String = "compare.details"
+    public const val COMPARE_SWAP: String = "compare.swap"
+    public const val COMPARE_TEMPLATE: String = "compare.template"
+    public const val GUIDE_DIVIDER: String = "guide.divider"
+    public const val GUIDE_CHIP: String = "guide.chip"
+    public const val GUIDE_RING: String = "guide.ring"
+    public const val GUIDE_SEARCH: String = "guide.search"
+    public const val COMPARE_HOLD: String = "compare.hold"
+    public const val COMPARE_DIVIDER: String = "compare.divider"
+    public const val COMPARE_EARLIER: String = "compare.earlier"
+    public const val COMPARE_LATER: String = "compare.later"
+    public const val COMPARE_DESCRIBE_EARLIER: String = "compare.describeEarlier"
+    public const val COMPARE_DESCRIBE_LATER: String = "compare.describeLater"
+    public const val COMPARE_ELSEWHERE: String = "compare.elsewhere"
+    public const val COMPARE_PLACES: String = "compare.places"
+    public const val ORDER_EARLIER: String = "order.earlier"
+    public const val ORDER_LATER: String = "order.later"
+    public const val NOTEBOOK_PAGES: String = "notebook.pages"
+    public const val NOTEBOOK_CARDS: String = "notebook.cards"
+    public const val NOTEBOOK_EMPTY: String = "notebook.empty"
     public const val LEDGER_COMMIT: String = "ledger.commit"
 }
 
@@ -344,6 +366,28 @@ public object Lexicons {
             LexKeys.PROOF_EXHAUSTED_DEFAULT to "No more replies.",
             LexKeys.TOOL_MISS_DEFAULT to "No matches found.",
             LexKeys.HINT_DEFAULT to "Read the last messages again.",
+            LexKeys.COMPARE_CONFIRM to "Answer with this spot?",
+            LexKeys.COMPARE_CHOOSE to "Choose an item",
+            LexKeys.COMPARE_DETAILS to "Details",
+            LexKeys.COMPARE_SWAP to "Swap",
+            LexKeys.COMPARE_TEMPLATE to "Template",
+            LexKeys.GUIDE_DIVIDER to "Drag the divider to compare.",
+            LexKeys.GUIDE_CHIP to "Attach evidence to a slot.",
+            LexKeys.GUIDE_RING to "Tap a mark on the clock.",
+            LexKeys.GUIDE_SEARCH to "Type a word to search.",
+            LexKeys.COMPARE_HOLD to "Hold for earlier",
+            LexKeys.COMPARE_DIVIDER to "Picture divider",
+            LexKeys.COMPARE_EARLIER to "Earlier",
+            LexKeys.COMPARE_LATER to "Later",
+            LexKeys.COMPARE_DESCRIBE_EARLIER to "Describe earlier",
+            LexKeys.COMPARE_DESCRIBE_LATER to "Describe later",
+            LexKeys.COMPARE_ELSEWHERE to "Somewhere else",
+            LexKeys.COMPARE_PLACES to "Places you can choose",
+            LexKeys.ORDER_EARLIER to "Move earlier",
+            LexKeys.ORDER_LATER to "Move later",
+            LexKeys.NOTEBOOK_PAGES to "Pages",
+            LexKeys.NOTEBOOK_CARDS to "Cards",
+            LexKeys.NOTEBOOK_EMPTY to "No signed pages yet.",
             LexKeys.LEDGER_COMMIT to "Commit",
         )
 

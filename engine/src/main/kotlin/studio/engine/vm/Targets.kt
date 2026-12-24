@@ -9,6 +9,7 @@ internal fun Target.matches(submitted: Target): Boolean =
         is Target.Message -> submitted is Target.Message && contains(submitted)
         is Target.Text -> submitted is Target.Text && Fold.tokens(submitted.folded).containsAll(Fold.tokens(folded))
         is Target.Time -> submitted is Target.Time && overlaps(submitted)
+        is Target.Against -> submitted is Target.Against && claim == submitted.claim && target.matches(submitted.target)
         is Target.Sequence -> submitted is Target.Sequence && inOrder(submitted)
         else -> this == submitted
     }
@@ -17,7 +18,9 @@ private fun Target.Message.contains(selected: Target.Message): Boolean =
     thread == selected.thread && Fold.normalize(fragment) in Fold.normalize(selected.fragment)
 
 private fun Target.Sequence.inOrder(selected: Target.Sequence): Boolean =
-    items.size == selected.items.size && items.indices.all { items[it].matches(selected.items[it]) }
+    !selected.openTail &&
+        (items.size == selected.items.size || (openTail && items.size < selected.items.size)) &&
+        items.indices.all { items[it].matches(selected.items[it]) }
 
 /** View the declared start as minute zero. An overnight selection may touch both copies of the range. */
 private fun Target.Time.overlaps(selected: Target.Time): Boolean {

@@ -1,6 +1,8 @@
 package studio.apps.chat
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -79,8 +81,35 @@ internal fun ChatPlugin.messengerScreen(
                     messengerTimeline(host, route, sheet != null)
                 }
             } else {
-                messengerList(local, scroll, style)
+                searchableList(host, local, scroll, style)
             }
+        }
+    }
+}
+
+@Composable
+private fun ChatPlugin.searchableList(
+    host: AppPluginHost,
+    local: ChatHost,
+    scroll: LazyListState,
+    style: SessionListStyle,
+) {
+    val service = host.services as? ChatServices
+    var requested by remember(host, local) { mutableStateOf<SearchScope?>(null) }
+    val allowed = service?.canSearch(host, null) == true
+    val entry =
+        remember(host, local, allowed) {
+            SearchEntry(allowed, { scope ->
+                if (service?.canSearch(host, (scope as? SearchScope.Thread)?.thread) == true) requested = scope
+            }, ChatStrings(host.lex).searchHint)
+        }
+    Box(Modifier.fillMaxSize()) {
+        messengerList(local, scroll, style, entry)
+        val scope = requested
+        val thread = (scope as? SearchScope.Thread)?.thread
+        if (scope != null && service?.canSearch(host, thread) == true) {
+            BackHandler { requested = null }
+            service.search?.invoke(thread) { requested = null }
         }
     }
 }
@@ -90,9 +119,9 @@ private fun ChatPlugin.messengerList(
     host: ChatHost,
     scroll: LazyListState,
     style: SessionListStyle,
+    search: SearchEntry,
 ) {
     val strings = remember(host) { ChatStrings(host.lex) }
-    val search = remember(strings) { SearchEntry(false, null, strings.searchHint) }
     val haptic = LocalHapticPlayer.current
     val tick = Studio.haptics.tick
     val fallback = LocalHapticFeedback.current

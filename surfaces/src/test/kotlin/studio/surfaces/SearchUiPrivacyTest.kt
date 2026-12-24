@@ -1,12 +1,61 @@
 package studio.surfaces
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.engine.query.selectors
+import studio.engine.search.PhoneSearch
+import studio.engine.session.SessionState
+import studio.engine.world.Item
+import studio.kernel.Fold
+import studio.kernel.ThreadId
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.surfaces.search.SearchResults
+import studio.surfaces.search.SearchScope
 import studio.surfaces.search.SearchState
+import studio.surfaces.search.SearchSurface
+import studio.surfaces.search.displayText
+import studio.surfaces.search.lookup
 
 class SearchUiPrivacyTest {
+    @Test
+    fun twentyDistinctRevealCutsRejectFutureBranchAndUngrantedPinQueries() {
+        ToolSession(::beforeComparison).use { run ->
+            val navigation = SearchSurface<ThreadId> { _, _ -> error("Unexpected jump") }
+            val cuts = mutableSetOf<Int>()
+            val typed = mutableListOf<String>()
+            SearchResults(run.session, navigation).use { page ->
+                PhoneSearch(run.session, run.title).use { index ->
+                    val probes = HiddenProbes(run)
+                    val observer =
+                        run.time.observe(run.session.state) { frame ->
+                            if (cuts.size < POINTS && page.visible(frame) && cuts.add(frame.view.revealed)) {
+                                // Keep virtual time at this frame while the real worker dispatcher completes.
+                                runBlocking {
+                                    for (text in probes.at(frame)) {
+                                        val now = typed.size * STEP_MS
+                                        typed.add(text)
+                                        page.change(text, SearchScope(), now)
+                                        check(page.refresh(now + WAIT_MS) { index.lookup(it, frame) })
+                                        check(page.rows.isEmpty() && page.emptyResponse)
+                                        check(page.recent == typed.asReversed().distinct().take(RECENT))
+                                    }
+                                }
+                            }
+                        }
+                    run.toSearch()
+                    observer.cancel()
+                    assertEquals(POINTS, cuts.size)
+                    assertEquals(POINTS * PROBES, typed.size)
+                }
+            }
+        }
+    }
+
     @Test
     fun recentQueriesComeOnlyFromCompletedInputAndStaleBranchesAreDiscarded() {
         val state = SearchState<Unit, String>(POINTS)
@@ -50,7 +99,43 @@ class SearchUiPrivacyTest {
 
     private companion object {
         const val POINTS = 20
+        const val PROBES = 3
+        const val RECENT = 10
         const val STEP_MS = 100L
         const val WAIT_MS = 80L
+    }
+}
+
+/** The oracle can inspect the pack. The lookup itself still resolves every result from the published frame. */
+private class HiddenProbes(
+    private val run: ToolSession,
+) {
+    private val later = run.pack.ops.filterIsInstance<Op.Say>().asReversed().flatMap { Fold.tokens(it.body.displayText()) }
+    private val skipped =
+        run.pack.interactions
+            .flatMap { it.options.drop(FIRST_CHOICE) }
+            .flatMap { option ->
+                val messages = option.outcome.filterIsInstance<Op.Say>().map { it.body.displayText() }
+                messages + listOfNotNull(option.say)
+            }.flatMap(Fold::tokens)
+            .filterNot { it in later }
+            .sortedByDescending { it.length }
+
+    suspend fun at(frame: SessionState): List<String> {
+        val visible =
+            run.title.cast.threads
+                .flatMap { frame.view.items(OpContext.InThread(it.id)) }
+                .filterIsInstance<Item.Bubble>()
+                .flatMap { Fold.tokens(it.body.displayText()) }
+        val pins = run.session.selectors.pins.first().held
+        fun absent(word: String) = word.isNotBlank() && visible.none { it.startsWith(word) }
+        val future = later.first(::absent)
+        val alternate = skipped.first(::absent)
+        val ungranted = run.pack.pins.first { it.id !in pins && Fold.tokens(it.title).any(::absent) }
+        return listOf(future, alternate, ungranted.title)
+    }
+
+    private companion object {
+        const val FIRST_CHOICE = 1
     }
 }

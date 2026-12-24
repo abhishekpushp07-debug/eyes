@@ -110,7 +110,19 @@ private fun mountedArea(
         }
     val current = if (sender.busy) request else projected.request
     holdChosenLine(sender, flightDuration(host, state), scroll)
-    bottomArea(current, Studio.reduceMotion, timeline = { quoteTimeline(host, sender, frame, timeline) }) { kind ->
+    val proof = rememberLiveProof(host, sender, current, scroll)
+    if (proof != null) {
+        proof.Conversation(host, sender, state, current, timeline)
+        return
+    }
+    val rows: @Composable () -> Unit = {
+        if (current.readOnly) {
+            CompositionLocalProvider(LocalArchivedConversation provides true, content = timeline)
+        } else {
+            quoteTimeline(host, sender, frame, timeline)
+        }
+    }
+    bottomArea(current, Studio.reduceMotion, timeline = rows) { kind ->
         idleHints(sender, state, kind)
         val style = studioComposerStyle()
         val token = sender.drawn()

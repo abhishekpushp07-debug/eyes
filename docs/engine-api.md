@@ -4,13 +4,25 @@ Android code sends intents to `TitleSession` and observes `SessionState`, select
 
 The simulator and writer tools still use the VM directly for coverage, diagnostics and replay. Those entry points remain in this provisional inventory while the version 1 boundary is under review. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) describes the proposed version 1 boundary. Version zero remains active.
 
-The save and phone interfaces expose 235 JVM types, including serialization helpers. Rebuild JVM consumers with the engine and script model because save fields change constructor and data-class copy signatures.
+The save and phone interfaces expose 249 JVM types, including serialization helpers. Rebuild JVM consumers with the engine and script model because save fields change constructor and data-class copy signatures.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
 | Public type | Purpose |
 | --- | --- |
 | `studio.engine.query.AnchorView` | Identifies the thread and delivered sequence of an evidence request. |
+| `studio.engine.query.ArgumentView` | Provides display metadata for the current comparison or interview, without its answer. |
+| `studio.engine.query.ArgumentViewKt` | Rejects requests that no longer describe the active question. |
+| `studio.engine.query.ArgumentFile` | Describes a file available for the current argument. |
+| `studio.engine.query.ArgumentFilesKt` | Restricts file choices to the reveal boundary of the current playback. |
+| `studio.engine.query.NotebookPage` | Carries a pending or signed notebook page for presentation. |
+| `studio.engine.query.NotebookReader` | Queries page progress, signatures and the active inline question. |
+| `studio.engine.search.FileSearch` | Finds matching file identifiers within a revealed directory. |
+| `studio.engine.search.MessageMatch` | Identifies one displayed message that matched the query. |
+| `studio.engine.search.PhoneSearch` | Searches only delivered rows and checks their continued visibility before navigation. |
+| `studio.engine.query.ComparisonFeedback` | Counts local misses for the current comparison without changing the story. |
+| `studio.engine.query.DecisionInfo` | Gives the weight, remaining hint count and most recently revealed hint. |
+| `studio.engine.query.DecisionInfoKt` | Projects only authored information available for the current visible question. |
 | `studio.engine.query.InteractionView` | Describes an open question without revealing grades. |
 | `studio.engine.query.InteractionViewKt` | Builds a presentation model from the current world and pack. |
 | `studio.engine.query.OptionView` | Shows a permitted label and prior selection state. |
@@ -147,6 +159,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent` | Represents a request made to a title session. |
 | `studio.engine.session.Intent$ClearGate` | Clears an outstanding real-time gate for debugging. |
 | `studio.engine.session.Intent$Close` | Ends the current session and cancels playback. |
+| `studio.engine.session.Intent$CoachSeen` | Records the visible tool demonstration once in the title's view state. |
 | `studio.engine.session.Intent$Focus` | Reports the visible conversation or home screen. |
 | `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
 | `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |

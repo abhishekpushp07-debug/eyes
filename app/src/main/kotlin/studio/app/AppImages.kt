@@ -8,8 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineDispatcher
 import studio.engine.session.PackSource
@@ -20,6 +23,7 @@ import studio.media.image.PackedImage
 import studio.media.image.Pixels
 import studio.media.image.Sizing
 import studio.script.model.ir.AssetRef
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
@@ -34,6 +38,30 @@ internal class AppImages(
     private val store = PackImageStore(context, packs::openAsset, worker, floorTier)
 
     fun forTitle(title: TitlePack): PhotoServices = BoundImages(store, title)
+
+    /** Both comparison layers use the same viewport, verified title hash and bounded image cache. */
+    @Composable
+    fun comparison(
+        title: TitlePack,
+        episode: EpisodePack,
+        name: String,
+    ): ImageBitmap? {
+        val source =
+            remember(title, episode, name) {
+                if (episode.header.title != title.manifest.id) {
+                    null
+                } else {
+                    episode.header.assetRefs
+                        .firstOrNull { it.id == name }
+                        ?.let { title.resolve(it) }
+                }
+            } ?: return null
+        val size = Sizing.thumbnail(LocalWindowInfo.current.containerSize.pixels()) ?: return null
+        return key(store, source, size) {
+            val bitmap by produceState<Bitmap?>(null) { value = store.load(source, size.width, size.height) }
+            bitmap?.asImageBitmap()
+        }
+    }
 
     override fun close() = store.close()
 }
@@ -56,7 +84,7 @@ private class BoundImages(
         asset: AssetRef,
         sizePx: IntSize,
     ) {
-        val image = resolve(asset) ?: return
+        val image = title.resolve(asset) ?: return
         store.prefetchViewer(image, sizePx.width, sizePx.height)
     }
 
@@ -67,7 +95,7 @@ private class BoundImages(
         modifier: Modifier,
         contentDescription: String?,
     ) {
-        val image = resolve(asset)
+        val image = title.resolve(asset)
         key(store, image, sizePx) {
             val loaded by produceState<Bitmap?>(null) {
                 if (image != null) value = store.load(image, sizePx.width, sizePx.height)
@@ -81,20 +109,20 @@ private class BoundImages(
         asset: AssetRef,
         sizePx: IntSize,
     ) {
-        val image = resolve(asset) ?: return
+        val image = title.resolve(asset) ?: return
         store.prefetch(image, sizePx.width, sizePx.height)
     }
+}
 
-    private fun resolve(asset: AssetRef): PackedImage? {
-        if (asset.kind != "image" || asset.placeholder) return null
-        val hash = asset.hash ?: return null
-        if (title.assets[asset.id] != hash) return null
-        val id = AssetId.of(asset.id).getOrNull() ?: return null
-        return try {
-            PackedImage(title.manifest.id, id, ContentHash(hash))
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+internal fun TitlePack.resolve(asset: AssetRef): PackedImage? {
+    if (asset.kind != "image" || asset.placeholder) return null
+    val hash = asset.hash ?: return null
+    if (assets[asset.id] != hash) return null
+    val id = AssetId.of(asset.id).getOrNull() ?: return null
+    return try {
+        PackedImage(manifest.id, id, ContentHash(hash))
+    } catch (_: IllegalArgumentException) {
+        null
     }
 }
 

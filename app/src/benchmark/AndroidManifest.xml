@@ -3,5 +3,13 @@
         <activity
             android:name="studio.app.PickerBenchmarkActivity"
             android:exported="true" />
+        <activity
+            android:name="studio.app.CompareActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="studio.app.COMPARE_BENCHMARK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

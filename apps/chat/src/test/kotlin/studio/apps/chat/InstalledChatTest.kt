@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -14,6 +15,7 @@ import studio.apps.chat.media.liveAttachment
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.AppId
+import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.StudioTheme
@@ -34,12 +36,13 @@ internal class InstalledChat(
     session: TitleSession,
     title: TitlePack,
     pack: EpisodePack,
+    search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
 ) : PhotoServices,
     PhoneNavigator<AppRoute, SurfaceRequest> {
     val voices = SessionVoiceTest.RecordingVoice()
     override val images: PhotoSlot = SessionPhotosTest.RecordingImages()
     val cues = mutableListOf<String>()
-    val services = ChatServices(session, pack, this, voices).apply { transcripts = true }
+    val services = ChatServices(session, pack, this, voices, search = search).apply { transcripts = true }
     val host = SessionPhoneHost(session, title, this, services) { cues.add(it) }
 
     override fun open(
@@ -61,6 +64,24 @@ internal class InstalledChat(
 @Config(sdk = [Config.NEWEST_SDK])
 class InstalledChatTest {
     private val episode = MediaSessionFixture(voice = true)
+
+    @Test
+    fun freeSearchRequiresAVisibleConversationAndAnAttachedUnlockedPlayback() {
+        episode.playing().use { time ->
+            time.advance(0L)
+            val session = time.director
+            val graph = InstalledChat(session, episode.title, episode.pack) { _, _ -> }
+            assertFalse(graph.services.canSearch(graph.host, null))
+            episode.unlock(time)
+            val before = session.state.value.committedInputs
+            assertTrue(graph.services.canSearch(graph.host, null))
+            assertTrue(graph.services.canSearch(graph.host, episode.thread))
+            assertFalse(graph.services.canSearch(graph.host, ThreadId("unavailable")))
+            graph.host.close()
+            assertFalse(graph.services.canSearch(graph.host, episode.thread))
+            assertEquals(before, session.state.value.committedInputs)
+        }
+    }
 
     @Test
     fun sameFrameBurstIssuesOneCueAndOneSendAgainstTheMountedVersion() {

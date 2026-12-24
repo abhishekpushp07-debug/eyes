@@ -1,6 +1,7 @@
 package studio.engine.session
 
 import studio.engine.director.DirectorSnapshot
+import studio.engine.files.FileTimeline
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
 import studio.engine.vm.Journal
@@ -32,16 +33,17 @@ internal fun restoreCurrent(
 ): Restored {
     val current = checkNotNull(file.current)
     if (current.update(pack) != Update.RESTART) {
-        val replay = Replayer.replay(pack, start, current.journal)
+        var files = FileTimeline(title)
+        val replay = Replayer.replay(pack, start, current.journal) { files = files.record(it) }
         if (replay is ReplayResult.Finished && replay.step.world.status != Status.FAULTED) {
             val point = current.director.wording(title, replay.step)
-            return Restored(pack, file, current.carry, current.seed, replay.step, point)
+            return Restored(pack, file, current.carry, current.seed, replay.step, point, files = files)
         }
     }
 
     val point = DirectorSnapshot(gate = current.director.gate)
     val fresh = current.copy(journal = Journal(), director = point, opIndex = INITIAL)
-    val reset = file.copy(current = fresh, view = ViewState())
+    val reset = file.copy(current = fresh, view = ViewState(coached = file.view.coached))
     return Restored(
         pack,
         reset,

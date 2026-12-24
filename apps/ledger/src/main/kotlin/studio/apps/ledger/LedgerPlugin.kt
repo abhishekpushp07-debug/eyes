@@ -1,0 +1,137 @@
+package studio.apps.ledger
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontStyle
+import kotlinx.coroutines.launch
+import studio.apps.ledger.book.notebookHome
+import studio.apps.ledger.page.LedgerPage
+import studio.apps.ledger.page.NoteDraft
+import studio.apps.ledger.page.PageChoice
+import studio.apps.ledger.page.PageInk
+import studio.apps.ledger.page.display
+import studio.apps.ledger.page.editPage
+import studio.apps.ledger.page.readPage
+import studio.engine.query.NotebookReader
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.kernel.AppId
+import studio.script.model.LexKeys
+import studio.script.model.pack.TitlePack
+import studio.ui.kit.Studio
+import studio.ui.kit.icons.Icons
+import studio.ui.phone.plugin.AppPlugin
+import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.plugin.SurfaceRequest
+
+/** The launcher uses the title's app definition. These defaults apply only to missing artwork or labels. */
+public class LedgerPlugin private constructor(
+    private val owner: TitleSession,
+    private val title: TitlePack,
+    private val mounted: SessionPhoneHost<AppRoute, SurfaceRequest, *>?,
+    private val id: AppId,
+) : AppPlugin {
+    private val reader = NotebookReader(owner, title.manifest)
+    private val draft = NoteDraft()
+    override val kind: String = KIND
+    override val defaultIcon: ImageVector get() = Icons.File
+    override val labelKey: String = "app.ledger"
+
+    override fun badge(state: SessionState): Int =
+        if (mounted?.attachedTo(owner) != false && reader.badged(state)) PENDING else NONE
+
+    private fun owns(host: AppPluginHost): Boolean =
+        host.title === title && (mounted == null || host === mounted) &&
+            (host as? SessionPhoneHost<*, *, *>)?.attachedTo(owner) == true
+
+    internal fun visible(
+        state: SessionState,
+        route: AppRoute,
+        host: AppPluginHost,
+    ): LedgerPage? {
+        if (!owns(host) || route.app != id || route.thread != null) return null
+        return reader.page(state)?.display()
+    }
+
+    @Composable
+    override fun Screen(
+        route: AppRoute,
+        host: AppPluginHost,
+    ) {
+        val state by owner.state.collectAsState()
+        if (state !== owner.state.value || !owns(host)) return
+        if (route.app != id || route.thread != null) return
+        val page = remember(state, route, host) { visible(state, route, host) }
+        val scope = rememberCoroutineScope()
+        val colors = Studio.colors
+        val prose = Studio.type.narration.copy(color = colors.onPaper, fontStyle = FontStyle.Italic)
+        val ink = PageInk(colors.paper, colors.outline, colors.accent, prose, prose)
+        if (page == null) {
+            val pages = remember(state) { reader.signed(state) }
+            val signed = pages.firstOrNull()
+            val question = remember(state, host) { inline(state, host) }
+            val synced = reader.synced(state)
+            if (signed != null && question != null) {
+                readPage(signed.display(), signed.written.orEmpty(), ink, synced, question)
+            } else {
+                notebookHome(title, state, ink, pages, synced)
+            }
+            return
+        }
+        val token = host.title.manifest.vocab.unknownToken
+        val label = host.lex.text(LexKeys.LEDGER_COMMIT)
+        editPage(page, ink, draft, token, label) { input, result ->
+            if (!owns(host) || reader.page(state)?.number != input.page) {
+                result(false)
+            } else {
+                owner.playFrom(state, input) { accepted, _ -> scope.launch { result(accepted) } }
+            }
+        }
+    }
+
+    private fun inline(
+        state: SessionState,
+        host: AppPluginHost,
+    ): PageChoice<studio.engine.query.OptionView>? {
+        val choice = reader.inline(state) ?: return null
+        val tried = choice.options.filterTo(mutableSetOf()) { it.tried }
+        return PageChoice(choice.prompt, choice.options, tried, null) { option ->
+            if (owns(host)) {
+                owner.playFrom(state, Input.Choose(choice.index, option.index)) { _, _ -> }
+            }
+        }
+    }
+
+    public companion object {
+        private const val KIND = "ledger"
+        private const val PENDING = 1
+        private const val NONE = 0
+
+        /** Build the launcher registry before the navigator mounts its host. Validate that host on every action. */
+        public fun forTitle(
+            owner: TitleSession,
+            title: TitlePack,
+        ): LedgerPlugin? {
+            val app = title.manifest.apps.singleOrNull { it.kind == KIND } ?: return null
+            return LedgerPlugin(owner, title, null, app.id)
+        }
+
+        public fun attach(
+            owner: TitleSession,
+            host: SessionPhoneHost<AppRoute, SurfaceRequest, *>,
+        ): LedgerPlugin? {
+            if (!host.attachedTo(owner)) return null
+            val app =
+                host.title.manifest.apps
+                    .singleOrNull { it.kind == KIND } ?: return null
+            return LedgerPlugin(owner, host.title, host, app.id)
+        }
+    }
+}

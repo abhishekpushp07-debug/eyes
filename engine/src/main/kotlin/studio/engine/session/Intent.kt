@@ -24,6 +24,13 @@ public sealed interface Intent {
         val playback: Long,
     ) : Intent
 
+    /** Mark just one demonstrated tool, keeping newer navigation and read marks intact. */
+    public data class CoachSeen(
+        val playback: Long,
+        val interaction: Int,
+        val kind: String,
+    ) : Intent
+
     /** Update only navigation. A dwell mark or scroll change may already be ahead in the mailbox. */
     public data class Route(
         val route: String,

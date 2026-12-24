@@ -74,7 +74,9 @@ internal fun <R, Request, Services> sessionShell(
                     }
                 if (mount != null) {
                     bindNavigation(owner, mount.controller, mount.navigation, mount.thread, opening)
-                    shellLayers(mount.controller::state, slots(mount), mount.controller::back)
+                    questionFrame(owner) {
+                        shellLayers(mount.controller::state, slots(mount), mount.controller::back)
+                    }
                 }
             }
         }

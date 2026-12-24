@@ -13,6 +13,7 @@ import studio.engine.director.Gate
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.files.SessionFileIndex
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
@@ -61,6 +62,7 @@ internal class SessionActor(
     var episode = pack
         private set
     val mediaOrigins = SessionMediaIndex()
+    val files = SessionFileIndex(title)
     val mailbox = sessionMailbox()
     val output =
         SessionPublication(
@@ -87,6 +89,7 @@ internal class SessionActor(
                 } finally {
                     mailbox.cancel()
                     mediaOrigins.clear()
+                    files.clear()
                     active?.close()
                     saving?.close()
                 }
@@ -140,6 +143,7 @@ internal class SessionActor(
         opening = world
         val step = boot?.step ?: Vm.run(episode, world)
         mediaOrigins.begin(output.current.playback.inc(), step)
+        files.begin(output.current.playback.inc(), step, boot?.files)
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
         loop.onStep(step)
@@ -153,7 +157,8 @@ internal class SessionActor(
             is Intent.Play -> play(intent.input)
             is Intent.StartEpisode -> restart(intent.n)
             is Intent.Slot -> slot(intent)
-            is Intent.View -> update(intent.state)
+            is Intent.View -> update(intent.state.copy(coached = output.current.viewState.coached))
+            is Intent.CoachSeen -> update(output.current.withCoachSeen(intent))
             is Intent.Read -> update(output.current.withReadMark(intent, loop.state.value).viewState)
             is Intent.Route -> update(output.current.withRoute(intent))
             Intent.AcknowledgeNotice -> output.offer(output.current.copy(notice = null))
@@ -259,6 +264,7 @@ internal class SessionActor(
         }
         val step = checkNotNull(result.getOrNull())
         mediaOrigins.append(step)
+        files.append(step)
         journal = journal.append(input, before, step)
         world = step.world
         if (world !== before) {

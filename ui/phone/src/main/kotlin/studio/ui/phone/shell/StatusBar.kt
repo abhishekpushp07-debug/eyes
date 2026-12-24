@@ -97,6 +97,7 @@ internal fun statusBar(
             maxLines = SINGLE_LINE,
             overflow = TextOverflow.Ellipsis,
         )
+        questionIndicator()
         indicators()
         connectionGlyphs(style.color.takeOrElse { Color.Black })
         BasicText(battery, style = style, maxLines = SINGLE_LINE)
