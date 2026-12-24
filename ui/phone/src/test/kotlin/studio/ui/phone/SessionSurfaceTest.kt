@@ -206,6 +206,13 @@ internal class SessionSurfaceTest {
     }
 
     @Test
+    fun listDelayFollowsTheQuestionAcrossFocusChangesAndExpiresOnRestart() {
+        active(delayedQuestion(fixture.episode, chat.id)).use { time ->
+            checkDelayBoundary(time, RevealedChoice(time.director))
+        }
+    }
+
+    @Test
     fun onlyTheMountedSheetMayConfirmARevealedSearchResult() {
         val target = Target.Message(chat.id, "Incoming")
         val answer = OptionDef("Shown", targets = listOf(target))
