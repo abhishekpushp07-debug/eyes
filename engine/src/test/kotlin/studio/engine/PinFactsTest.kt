@@ -2,14 +2,18 @@ package studio.engine
 
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.MutableStateFlow
+import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.query.Selectors
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.ViewState
+import studio.engine.session.allows
+import studio.engine.vm.Input
 import studio.engine.world.Attempt
 import studio.engine.world.Inventory
 import studio.engine.world.Item
@@ -25,6 +29,8 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -75,6 +81,36 @@ internal class PinFactsTest {
         assertFalse(selectors.canSavePin())
     }
 
+    @Test
+    fun otherPromptsAndAttemptsNeverBecomeRecipients() {
+        val base = frame(SECOND)
+        val proof = Attempt(anchor = ProofAnchor(thread, FIRST, sender), presentation = Presentation.PROOF)
+        val attempts =
+            persistentMapOf(
+                INDEX to proof,
+                FIRST to proof,
+                SECOND to proof.copy(presentation = Presentation.DIALOG),
+                THIRD to proof.copy(pins = persistentListOf(pin)),
+                FOURTH to proof.copy(anchor = ProofAnchor(thread, SECOND, sender)),
+            )
+        val pending = Pending(INDEX, optional = persistentSetOf(FIRST, SECOND, THIRD, FOURTH), attempts = attempts)
+        val visible = RevealedWorld(base.view.raw.copy(pending = pending), SECOND, fixture.second)
+        val idle = base.director.copy(locked = false, mode = DirectorMode.IDLE)
+        val state = MutableStateFlow(base.copy(view = visible, director = idle))
+        val selectors = Selectors(state)
+        assertTrue(selectors.proofChoices("unknown").isEmpty())
+        assertEquals(listOf(INDEX, FIRST), selectors.proofChoices(pin.value).map { it.index })
+        val submit = Input.Present(FIRST, pin)
+        assertFalse(state.value.allows(state.value, idle, submit))
+        val chat = idle.copy(focus = OpContext.InThread(thread))
+        val active = state.value.copy(director = chat)
+        assertTrue(active.allows(active, chat, submit))
+        assertFalse(active.allows(active, chat, Input.Present(SECOND, pin)))
+        assertFalse(active.allows(active, chat, Input.Present(THIRD, pin)))
+        state.value = active.copy(director = idle.copy(locked = true))
+        assertTrue(selectors.proofChoices(pin.value).isEmpty())
+    }
+
     private fun frame(through: Int): SessionState {
         val (title, pack) = fixture
         val base = World.start(title, pack)
@@ -96,6 +132,8 @@ internal class PinFactsTest {
     }
 
     private companion object {
+        const val THIRD = 3
+        const val FOURTH = 4
         const val MIDNIGHT = 0L
         const val INDEX = 0
         const val FIRST = 1
