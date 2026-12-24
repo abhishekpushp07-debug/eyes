@@ -46,7 +46,7 @@ private class ExchangeWalk(
     private val title = plan.title
     private val frame get() = session.state.value
     private val graph = InstalledChat(session, title, plan.pack)
-    private val plugins = Plugins(ChatPlugins.forTitle(title) + ExchangeFiles, listOf(ExchangeSheet))
+    private val plugins = Plugins(ChatPlugins.forTitle(title) + exchangeApps, listOf(ExchangeSheet))
     private val phone = PhoneInstallation(session, title, plugins, time.clock) { graph.services }
     private val expected = mutableListOf<UiCheckpoint>()
     private val observed = mutableListOf<UiCheckpoint>()

@@ -26,11 +26,21 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 
-/** Match the shell's installed file route while the file app is in the next book section. */
-internal object ExchangeFiles : AppPlugin {
-    override val kind = "files"
-    override val labelKey = "app.files"
-    override val defaultIcon: ImageVector get() = Icons.Folder
+/** Mirror the four installed placeholders. App notices can interrupt a conversation. */
+internal val exchangeApps =
+    listOf(
+        ExchangeApp("files") { Icons.Folder },
+        ExchangeApp("ledger") { Icons.File },
+        ExchangeApp("evidence") { Icons.Pin },
+        ExchangeApp("recorder") { Icons.Mic },
+    )
+
+internal class ExchangeApp(
+    override val kind: String,
+    private val icon: () -> ImageVector,
+) : AppPlugin {
+    override val labelKey = "app.$kind"
+    override val defaultIcon: ImageVector get() = icon()
 
     @Composable
     @Suppress("ktlint:standard:function-naming")

@@ -110,8 +110,10 @@ internal class ExchangePlan {
                 }
             totals[thread.host] = totals.getValue(thread.host) + unread
         }
-        val file = title.manifest.apps.single { it.kind == ExchangeFiles.kind }
-        totals[file.id] = state.director.notices.count { it.context == OpContext.InApp(file.id) }
+        val others = exchangeApps.map { it.kind }
+        for (app in title.manifest.apps.filter { it.kind in others }) {
+            totals[app.id] = state.director.notices.count { it.context == OpContext.InApp(app.id) }
+        }
         return totals
     }
 }
