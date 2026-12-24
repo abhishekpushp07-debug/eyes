@@ -29,13 +29,14 @@ internal class VisitViewportTest {
     private val open = ConversationFocus(owner, false, 0f)
     private val observed = mutableListOf<Pair<Set<Long>, Long>>()
     private var time = 0L
-    private val viewport = VisitViewport(owner) { rows ->
-        try {
-            rows.collect { observed.add(it to time) }
-        } finally {
-            observed.add(emptySet<Long>() to time)
+    private val viewport =
+        VisitViewport(owner) { rows ->
+            try {
+                rows.collect { observed.add(it to time) }
+            } finally {
+                observed.add(emptySet<Long>() to time)
+            }
         }
-    }
 
     @Test
     fun closingAnEarlierVisitInvalidatesEvenDelayedReportsForTheSameThread() {

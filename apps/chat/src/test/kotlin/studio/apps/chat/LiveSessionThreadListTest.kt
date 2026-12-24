@@ -101,13 +101,14 @@ internal class LiveSessionThreadListTest {
             val session = time.director
             val playback = session.state.value.playback
             val reader = time.scope.launch { session.trackReadExposure(next, playback, time.clock, display) }
-            val visit = VisitViewport(next) { rows ->
-                try {
-                    rows.collect { display.value = it }
-                } finally {
-                    display.value = emptySet()
+            val visit =
+                VisitViewport(next) { rows ->
+                    try {
+                        rows.collect { display.value = it }
+                    } finally {
+                        display.value = emptySet()
+                    }
                 }
-            }
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
                 host.intent(Intent.Unlock())
                 withConversation(content = {

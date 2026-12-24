@@ -27,13 +27,14 @@ class VisitPauseTest {
         val rows = mutableStateOf(setOf(2L))
         val output = mutableListOf<Pair<Set<Long>, Long>>()
         var now = 0L
-        val viewport = VisitViewport(owner) { shown ->
-            try {
-                shown.collect { output.add(it to now) }
-            } finally {
-                output.add(emptySet<Long>() to now)
+        val viewport =
+            VisitViewport(owner) { shown ->
+                try {
+                    shown.collect { output.add(it to now) }
+                } finally {
+                    output.add(emptySet<Long>() to now)
+                }
             }
-        }
         withConversation(content = {
             observeVisitViewport(viewport, focus) { rows.value.intersect(revealed) }
         }) { view ->

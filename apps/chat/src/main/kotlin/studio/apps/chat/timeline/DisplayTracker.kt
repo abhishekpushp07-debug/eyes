@@ -25,6 +25,7 @@ import studio.ui.phone.notify.trackReadExposure
 
 private const val ZERO = 0L
 private const val BOTTOM = 0
+private const val AT_BOTTOM = 0f
 
 /** Each visit captures its original unread boundary and commits only successfully displayed arrivals. */
 @Stable
@@ -103,7 +104,7 @@ private fun observeViewport(
                 }
             }
         }
-    observeVisitViewport(viewport, ConversationFocus(thread, covered, 0f)) {
+    observeVisitViewport(viewport, ConversationFocus(thread, covered, AT_BOTTOM)) {
         state.layoutInfo.visibleItemsInfo.mapNotNullTo(mutableSetOf()) { row ->
             (row.key as? Long)?.takeIf { it > ZERO }
         }
