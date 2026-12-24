@@ -25,7 +25,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 
@@ -51,17 +57,24 @@ internal fun renderWordBank(
     actions: BankActions?,
     modifier: Modifier = Modifier,
 ) {
+    val list =
+        if (actions == null) {
+            modifier.clearAndSetSemantics {}
+        } else {
+            modifier.semantics { collectionInfo = CollectionInfo(bank.chips.size, SINGLE) }
+        }
     FlowRow(
-        modifier = modifier,
+        modifier = list,
         horizontalArrangement = Arrangement.spacedBy(SPACING.dp),
         verticalArrangement = Arrangement.spacedBy(SPACING.dp),
     ) {
-        for (word in bank.chips) renderBankChip(word, ink, actions)
+        bank.chips.forEachIndexed { index, word -> renderBankChip(index, word, ink, actions) }
     }
 }
 
 @Composable
 private fun renderBankChip(
+    index: Int,
     word: String,
     ink: PageInk,
     actions: BankActions?,
@@ -98,12 +111,15 @@ private fun renderBankChip(
             }.background(ink.selection.copy(alpha = CHIP_ALPHA), RoundedCornerShape(CORNER.dp))
             .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
             .then(input)
+            .semantics { collectionItemInfo = CollectionItemInfo(index, SINGLE, FIRST, SINGLE) }
             .padding(horizontal = PAD.dp)
     Box(chip, contentAlignment = Alignment.Center) {
         BasicText(word, style = ink.handwriting)
     }
 }
 
+private const val FIRST = 0
+private const val SINGLE = 1
 private const val NORMAL = 0f
 private const val RAISED = 1f
 private const val TOUCH = 48
