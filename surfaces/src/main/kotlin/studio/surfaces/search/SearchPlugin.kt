@@ -180,16 +180,7 @@ private fun SearchMemory.searchPanel(
         }
     }
     val window = time?.takeIf { it.day in days }
-    val answer =
-        host?.let {
-            SearchAnswer(
-                { frame ->
-                    feedback?.record(frame)
-                    misses++
-                },
-                { accepted -> if (accepted) host.dismiss() },
-            )
-        }
+    val answer = host?.let { answer(it) { misses++ } }
     val words = Studio.lexicon
     val headings = remember(threads) { threads.associateBy { it.id } }
     val actions =
@@ -213,6 +204,17 @@ private fun SearchMemory.searchPanel(
         )
     panel(page, actions, controls, window, misses > FIRST)
 }
+
+private fun SearchMemory.answer(
+    host: SurfaceHost<Target>,
+    missed: () -> Unit,
+) = SearchAnswer(
+    { frame ->
+        feedback?.record(frame)
+        missed()
+    },
+    { accepted -> if (accepted) host.dismiss() },
+)
 
 @Composable
 private fun SearchMemory.panel(
