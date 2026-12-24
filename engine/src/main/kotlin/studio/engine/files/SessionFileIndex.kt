@@ -4,7 +4,12 @@ import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Emit
+import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.world.Item
+import studio.script.model.ir.Body
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
 /** A checkpoint per unlock, never a retained step or an extra copy of the message history. */
@@ -47,6 +52,26 @@ internal class FileTimeline private constructor(
 internal class SessionFileIndex(
     private val title: TitlePack,
 ) {
+    private val browser =
+        title.manifest.apps
+            .singleOrNull { it.kind == "files" }
+            ?.let { OpContext.InApp(it.id) }
+
+    fun reading(state: SessionState): Boolean = browser != null && state.director.focus == browser
+
+    /** A hidden archive can share an already seeded thread. Require both a visible file and the exact seed row. */
+    fun canSaveArchive(
+        state: SessionState,
+        input: Input.SavePin,
+    ): Boolean {
+        if (!reading(state) || input.seq >= FIRST_LIVE) return false
+        val directory = visible(state)?.visible ?: return false
+        if (directory.files.none { (it.source as? FileContent.OldChat)?.id == input.thread }) return false
+        val rows = state.view.items(OpContext.InThread(input.thread))
+        val entry = rows.getOrNull(rows.binarySearchBy(input.seq) { it.seq }) as? Item.Bubble ?: return false
+        return entry.at != null && entry.body is Body.Text
+    }
+
     @Volatile
     private var current: Snapshot? = null
 
@@ -75,6 +100,10 @@ internal class SessionFileIndex(
 
     fun clear() {
         current = null
+    }
+
+    private companion object {
+        const val FIRST_LIVE = 0
     }
 
     private class Snapshot(

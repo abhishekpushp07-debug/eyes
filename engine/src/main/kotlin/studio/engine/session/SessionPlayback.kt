@@ -42,7 +42,7 @@ internal fun SessionActor.playFrom(
     mailbox.queueControl(completed) {
         val screen = loop.state.value
         when {
-            !output.current.allows(expected, screen, input) -> {
+            !output.current.allows(expected, screen, input, files) -> {
                 completed(false, null)
             }
 

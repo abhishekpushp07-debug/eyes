@@ -98,6 +98,7 @@ public class TitleSession(
         saved: Boolean,
     ): Boolean =
         actor.mailbox.barrier(actor.reader) {
+            if (saved && !actor.files.reading(frame)) return@barrier false
             val files = revealedFiles(frame) ?: return@barrier false
             val next = frame.editLine(files, line, saved) ?: return@barrier false
             actor.update(next)

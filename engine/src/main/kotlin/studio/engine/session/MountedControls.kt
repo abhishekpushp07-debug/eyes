@@ -2,6 +2,7 @@ package studio.engine.session
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.files.SessionFileIndex
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
 import studio.engine.query.withDraft
@@ -60,19 +61,24 @@ internal fun SessionState.allows(
     expected: SessionState,
     screen: DirectorState,
     input: Input,
+    files: SessionFileIndex? = null,
 ): Boolean {
     if (!matches(expected, screen)) return false
     if (input == Input.Send) {
-        return screen.focus != null && expected.director.sendContextMatches() && screen.sendContextMatches()
+        return screen.canFinish(expected.director)
     }
     if (screen.mode != DirectorMode.IDLE) return false
     return when (input) {
         is Input.PinIt -> input.pin in view.offers
+        is Input.SavePin -> files?.canSaveArchive(this, input) == true
         is Input.Act -> interaction?.acceptsAction(input) == true
         is Input.Fill -> acceptsPage(screen, input)
         else -> allowsDecision(input)
     }
 }
+
+private fun DirectorState.canFinish(expected: DirectorState): Boolean =
+    focus != null && expected.sendContextMatches() && sendContextMatches()
 
 private fun InteractionView.acceptsAction(input: Input.Act): Boolean =
     present == Presentation.ACTION && input.target !is Target.Pick && input.target in actTargets
