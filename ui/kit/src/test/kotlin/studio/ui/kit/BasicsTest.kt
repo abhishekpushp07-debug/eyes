@@ -1,13 +1,27 @@
 package studio.ui.kit
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -21,11 +35,54 @@ import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.Haptics
 import java.time.Duration
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class BasicsTest {
+    @Test
+    fun gridPressDrawsOnTheFirstFrameAndYieldsToScrolling() {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val view = ComposeView(owner.get())
+            owner.get().setContentView(view)
+            val grid = LazyGridState()
+            var activations = ZERO
+            var compositions = ZERO
+            var placements = ZERO
+            view.setContent {
+                CompositionLocalProvider(LocalHapticPlayer provides { activations++ }) {
+                    LazyVerticalGrid(GridCells.Fixed(ONE), state = grid, overscrollEffect = null) {
+                        item(key = "cover", contentType = "cover") {
+                            Pressable({ activations++ }, Modifier.height(COVER.dp), description = "Open title") {
+                                SideEffect { compositions++ }
+                                Box(Modifier.fillMaxSize().onPlaced { placements++ }.background(Color.White))
+                            }
+                        }
+                    }
+                }
+            }
+            view.layoutSquare()
+            val rest = view.centerPixel()
+            val placed = placements
+            val start = SystemClock.uptimeMillis()
+            view.touch(start, MotionEvent.ACTION_DOWN)
+            frame()
+            assertNotEquals(rest, view.centerPixel())
+            assertEquals(ONE, compositions)
+            assertEquals(placed, placements)
+            view.touch(start, MotionEvent.ACTION_MOVE, DRAG)
+            frame()
+            view.touch(start, MotionEvent.ACTION_MOVE, END)
+            frame()
+            assertTrue(grid.firstVisibleItemScrollOffset > ZERO)
+            assertEquals(rest, view.centerPixel())
+            view.touch(start, MotionEvent.ACTION_UP, END)
+            frame()
+            assertEquals(ZERO, activations)
+        }
+    }
+
     @Test
     fun touchFeedbackNeverRecomposesTheLabelAndClicksOnlyOnRelease() {
         verifyPress(true)
@@ -50,10 +107,7 @@ internal class BasicsTest {
                 }
             }
             val main = shadowOf(Looper.getMainLooper())
-            main.idle()
-            val bound = MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY)
-            view.measure(bound, bound)
-            view.layout(ZERO, ZERO, SIDE, SIDE)
+            view.layoutSquare()
             val start = SystemClock.uptimeMillis()
             view.touch(start, MotionEvent.ACTION_DOWN)
             main.idleFor(Duration.ofMillis(HOLD))
@@ -68,11 +122,30 @@ internal class BasicsTest {
         }
     }
 
+    private fun ComposeView.layoutSquare() {
+        shadowOf(Looper.getMainLooper()).idle()
+        val bound = MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY)
+        measure(bound, bound)
+        layout(ZERO, ZERO, SIDE, SIDE)
+    }
+
+    private fun frame() {
+        Snapshot.sendApplyNotifications()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+    }
+
+    private fun ComposeView.centerPixel(): Int {
+        val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        draw(Canvas(image))
+        return image.getPixel(CENTER.toInt(), CENTER.toInt())
+    }
+
     private fun ComposeView.touch(
         start: Long,
         action: Int,
+        y: Float = CENTER,
     ) {
-        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, CENTER, CENTER, ZERO)
+        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, CENTER, y, ZERO)
         try {
             dispatchTouchEvent(event)
         } finally {
@@ -85,6 +158,10 @@ internal class BasicsTest {
         const val ONE = 1
         const val SIDE = 240
         const val CENTER = 120f
+        const val COVER = 480
+        const val DRAG = 60f
+        const val END = 20f
+        const val FRAME_MS = 16L
         const val HOLD = 160L
     }
 }
