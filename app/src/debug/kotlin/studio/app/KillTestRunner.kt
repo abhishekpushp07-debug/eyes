@@ -10,24 +10,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import studio.app.debug.RobotPolicy
+import studio.app.debug.WorldProbe
 import studio.engine.director.DirectorMode
-import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.Loader
+import studio.engine.session.SaveHealth
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
-import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
 import studio.engine.world.EpisodeKey
+import studio.engine.world.World
 import studio.kernel.AppDispatchers
 import studio.kernel.SeasonId
 import studio.kernel.TitleId
 import studio.kernel.WallClock
 import studio.platform.AndroidFileSpace
 import studio.platform.AssetPackSource
-import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.EpisodePack
 import java.io.File
 
 /** Debug APK only. The shell exercises a private mini slot outside the player's save and backup directories. */
@@ -42,8 +44,7 @@ internal class KillTestRunner(
 
     fun start() {
         val round = intent.getIntExtra("round", INVALID)
-        val inputs = intent.getIntExtra("inputs", INVALID)
-        if (round !in START..ROUNDS || inputs !in FIRST..MAX_INPUTS || !token.matches(RUN_ID)) {
+        if (round < START || !token.matches(RUN_ID)) {
             activity.finish()
             return
         }
@@ -55,89 +56,28 @@ internal class KillTestRunner(
                     activity.runOnUiThread { activity.finish() }
                     return@launch
                 }
-                withTimeout(TIMEOUT_MS) { runRound(round, inputs) }
+                withTimeout(TIMEOUT_MS) { runRound(round) }
             } catch (failure: Exception) {
                 Log.e(TAG, "$token FAIL $round ${failure.javaClass.simpleName}")
             }
         }
     }
 
-    private suspend fun runRound(
-        round: Int,
-        inputs: Int,
-    ) {
+    private suspend fun runRound(round: Int) {
         val disk = TestContext(activity.applicationContext)
         val store = AtomicStore(AndroidFileSpace(disk, fixture))
         val dispatchers = AppDispatchers(worker, worker, worker)
         val source = AssetPackSource(activity.applicationContext, dispatchers, release = false)
         val loader = Loader(scope, source, { store }, DeviceClock, worker, dispatcher = worker, debug = true)
-        if (round > START) {
-            check(store.exists())
-            val restored = checkNotNull(loader.open(fixture).getOrNull())
-            log("AFTER", round, restored)
-            restored.intent(Intent.Close)
-            restored.state.first { it.status == SessionStatus.CLOSED }
-        }
-        if (round == ROUNDS) {
-            activity.runOnUiThread { activity.finish() }
-            return
-        }
-        store.clear()
-        val episode = EpisodeKey(fixture, SeasonId("s1"), FIRST)
-        val pack = checkNotNull(source.episode(episode).getOrNull())
+        val fresh = intent.getBooleanExtra("fresh", false)
+        if (fresh) store.clear() else check(store.exists())
+        val title = checkNotNull(source.title(fixture).getOrNull())
+        val pack = checkNotNull(source.episode(EpisodeKey(fixture, SeasonId("s1"), FIRST)).getOrNull())
+        val robot = WorldProbe(pack, Vm.run(pack, World.start(title, pack)))
         val session = checkNotNull(loader.open(fixture).getOrNull())
-        play(session, pack, inputs)
-        log("BEFORE", round.inc(), session)
-    }
-
-    private suspend fun play(
-        session: TitleSession,
-        pack: EpisodePack,
-        inputs: Int,
-    ) {
-        session.intent(Intent.SetPace(Pace.INSTANT))
-        check(session.flush())
-        var submitted = START
-        while (submitted < inputs) {
-            val state = session.state.value
-            check(state.status == SessionStatus.PLAYING)
-            val action = next(state, pack)
-            session.intent(action)
-            check(session.flush())
-            check(session.state.value.lastRejection == null)
-            if (action is Intent.Play) submitted++
+        robot.playUntilKilled(session, fresh) { event, count, hash, seq ->
+            Log.i(TAG, "$token $event $round $count $hash $seq ${DeviceClock.monotonicMs()}")
         }
-        session.intent(Intent.Pause)
-        check(session.flush())
-        session.state.first { it.committedInputs == inputs }
-    }
-
-    private fun next(
-        state: SessionState,
-        pack: EpisodePack,
-    ): Intent {
-        val screen = state.director
-        val notice = screen.notices.lastOrNull()
-        if (screen.locked) return Intent.Unlock(notice)
-        if (screen.mode == DirectorMode.WAITING_FOCUS) return Intent.Focus(checkNotNull(notice).context)
-        check(screen.mode == DirectorMode.IDLE)
-        state.view.offers.keys
-            .firstOrNull()
-            ?.let { return Intent.Play(Input.PinIt(it)) }
-        if (screen.ready != null) return Intent.Play(Input.Send)
-        val index = checkNotNull(state.interaction).index
-        val choice = pack.interactions[index].options.indexOfFirst { it.result == ChoiceResult.RIGHT }
-        return Intent.Play(Input.Choose(index, choice))
-    }
-
-    private fun log(
-        event: String,
-        round: Int,
-        session: TitleSession,
-    ) {
-        val hash = checkNotNull(session.debugHash())
-        val seq = session.state.value.director.revealed
-        Log.i(TAG, "$token $event $round $hash $seq")
     }
 
     private class TestContext(
@@ -157,9 +97,62 @@ internal class KillTestRunner(
         const val INVALID = -1
         const val START = 0
         const val FIRST = 1
-        const val MAX_INPUTS = 5
-        const val ROUNDS = 20
         const val TIMEOUT_MS = 20_000L
         val RUN_ID = Regex("[0-9-]+")
     }
 }
+
+/** Replay the deterministic prefix independently. The actor and observer share one serial dispatcher. */
+internal suspend fun WorldProbe.playUntilKilled(
+    session: TitleSession,
+    fresh: Boolean,
+    log: (String, Int, String, Int) -> Unit,
+) {
+    var frame = session.state.value
+    var submitted = frame.committedInputs
+    repeat(submitted) { advanceRobot() }
+    var event = if (fresh) "BEFORE" else "AFTER"
+    while (frame.status == SessionStatus.PLAYING) {
+        check(frame.lastRejection == null && frame.saveHealth == SaveHealth.OK)
+        val count = frame.committedInputs
+        val hash = checkNotNull(session.debugHash())
+        val seq = frame.director.revealed
+        log(event, count, hash, seq)
+        event = "BEFORE"
+        if (count == submitted) {
+            check(WorldHash.of(step.world) == hash)
+            val action = frame.action(step.world.seq)
+            if (action != null) {
+                session.intent(action)
+            } else if (frame.director.mode == DirectorMode.IDLE && seq == step.world.seq) {
+                val play = advanceRobot()
+                submitted++
+                // A kill can fall between installing the new file and publishing its acknowledgement.
+                log("NEXT", submitted, WorldHash.of(step.world), seq)
+                session.intent(play)
+            }
+        }
+        frame = session.state.first { it !== frame }
+    }
+    check(frame.status == SessionStatus.EPISODE_ENDED)
+    log("ENDED", frame.committedInputs, checkNotNull(session.debugHash()), frame.director.revealed)
+}
+
+private fun WorldProbe.advanceRobot(): Intent.Play {
+    val input = checkNotNull(next(RobotPolicy.RIGHT, SEED))
+    check(accept(input))
+    return Intent.Play(input)
+}
+
+private fun SessionState.action(seq: Int): Intent? {
+    val notice = director.notices.lastOrNull()
+    return when {
+        director.gate != null -> Intent.ClearGate
+        director.locked && (notice != null || director.mode == DirectorMode.IDLE) -> Intent.Unlock(notice)
+        director.mode == DirectorMode.WAITING_FOCUS -> Intent.Focus(checkNotNull(notice).context)
+        director.mode == DirectorMode.IDLE && director.revealed < seq -> error("Incomplete reveal")
+        else -> null
+    }
+}
+
+private const val SEED = 0L
