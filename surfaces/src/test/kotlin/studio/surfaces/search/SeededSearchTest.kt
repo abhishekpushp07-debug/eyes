@@ -126,6 +126,30 @@ internal class SeededSearchTest {
         }
     }
 
+    @Test
+    fun archiveSearchOpensTheGrantedFileByItsExactAddressAndCannotReuseTheGrant() {
+        val title = title(FileVisibility.Always)
+        playing(title).use { run ->
+            val session = run.director
+            val jumps = mutableListOf<Pair<ThreadId, Long>>()
+            val page = SearchResults(session, SearchSurface { thread, seq -> jumps.add(thread to seq) })
+            PhoneSearch(session, title).use { index ->
+                page.change(TERM, SearchScope(thread = archive), START)
+                runBlocking {
+                    assertTrue(page.refresh(SearchState.DEBOUNCE_MS) { index.lookup(it, session.state.value) })
+                }
+                val hit = page.rows.single()
+                assertEquals("Paper", hit.conversation)
+                assertTrue(page.open(hit))
+                page.restore()
+                session.intent(Intent.SetPace(Pace.NORMAL))
+                run.advanceUntilIdle()
+                assertFalse(page.open(hit))
+                assertEquals(listOf(archive to HIDDEN), jumps)
+            }
+        }
+    }
+
     private fun playing(title: TitlePack): VirtualDirector<TitleSession, SessionState> {
         val header = PackHeader(manifest.id, SeasonId("s"), FIRST, "", date, "")
         val options = listOf(OptionDef("Done"))

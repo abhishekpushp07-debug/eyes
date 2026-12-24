@@ -9,7 +9,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import studio.engine.director.DirectorMode
-import studio.engine.query.ThreadRow
 import studio.engine.query.selectors
 import studio.engine.search.MessageMatch
 import studio.engine.search.PhoneSearch
@@ -25,7 +24,6 @@ import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
-import studio.surfaces.forSearch
 import java.lang.ref.WeakReference
 import java.util.Collections
 
@@ -75,10 +73,15 @@ internal class FoundRow(
     val address: SearchAddress,
     val conversation: String,
     item: Item.Bubble,
+    archive: SessionState? = null,
 ) {
     private val original = WeakReference(item)
+    private val granted = archive?.let { WeakReference(it) }
 
-    fun current(state: SessionState): Item.Bubble? = state.bubble(address)?.takeIf { it === original.get() }
+    fun current(state: SessionState): Item.Bubble? {
+        if (granted != null && granted.get() !== state) return null
+        return state.bubble(address)?.takeIf { it === original.get() }
+    }
 }
 
 /** UI-thread owner. Close on save replacement, even if the actor is being reused. */
@@ -130,10 +133,8 @@ internal class SearchResults(
         val request = queries.takeDue(nowMs) ?: return false
         val matches = lookup(request)
         currentCoroutineContext().ensureActive()
-        val threads =
-            session.selectors.threadRows
-                .first()
-                .associate { it.id to it.forSearch(anonymous) }
+        val conversations = session.selectors.threadRows.first()
+        val threads = session.searchChats(frame, conversations, anonymous).associateBy { it.id }
         val projected =
             matches
                 .mapNotNull {
@@ -215,14 +216,16 @@ internal suspend fun PhoneSearch.lookup(
 
 private fun SessionState.attach(
     address: SearchAddress,
-    thread: ThreadRow?,
+    thread: SearchChat?,
     scope: SearchScope,
 ): FoundRow? {
-    if (thread?.kind == ThreadKind.ARCHIVE || (thread == null && address.earlier == null)) return null
+    if (thread == null && address.earlier == null) return null
     val source = bubble(address) ?: return null
     if (!address.matches(scope, source)) return null
     val heading = thread?.title ?: source.at?.date?.format() ?: return null
-    return FoundRow(address, heading, source)
+    val archive = thread?.kind == ThreadKind.ARCHIVE
+    if (archive && !source.archived()) return null
+    return FoundRow(address, heading, source, if (archive) this else null)
 }
 
 private fun SearchAddress.matches(
