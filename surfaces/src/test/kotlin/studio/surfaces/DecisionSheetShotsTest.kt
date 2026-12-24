@@ -26,6 +26,7 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.plugin.SurfaceStyle
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 
@@ -97,8 +98,8 @@ internal fun renderDecisionShot(
             hints = NO_HINTS,
             actTargets = persistentSetOf(),
         )
-    val plugin = cardSurface(setOf("Search"), fullScreen = { scene }, hint = { error("No automatic hint") })
-    val request = SurfaceRequest(plugin.kind, view)
+    val plugin = cardSurface(setOf("Search"), hint = { error("No automatic hint") })
+    val request = SurfaceRequest(plugin.kind, view, if (scene) SurfaceStyle.Full else SurfaceStyle.Sheet)
     val render: @Composable () -> Unit = { plugin.Surface(request, NoSelection) }
     Shot.capture(name, config.copy(dark = dark)) {
         StudioTheme(dark = dark, reduceMotion = true) {
@@ -107,7 +108,7 @@ internal fun renderDecisionShot(
                     render()
                 } else {
                     OverlayHost(
-                        BottomSheet(Studio.lexicon.text(LexKeys.DECISION_TITLE), render),
+                        BottomSheet(Studio.lexicon.text(LexKeys.DECISION_TITLE), required = true, content = render),
                         {},
                         content = background,
                     )

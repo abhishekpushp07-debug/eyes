@@ -33,8 +33,10 @@ import studio.ui.phone.shell.PluginRoutes
 import studio.ui.phone.shell.ShellController
 import studio.ui.phone.shell.SurfaceRequest
 import studio.ui.phone.shell.ToolChoices
+import studio.ui.phone.shell.forScene
 import studio.ui.phone.shell.mount
 import studio.ui.phone.shell.sessionSurface
+import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -141,6 +143,21 @@ internal class SessionSurfaceTest {
             old.present()
             assertNull(controller.state.modal)
             mount.host.close()
+        }
+    }
+
+    @Test
+    fun sceneCardsFillTheScreenWithoutChangingOrdinarySheetsOrSystemDialogs() {
+        active().use { time ->
+            val prompt = assertNotNull(time.director.state.value.interaction)
+            val sheet = PluginRequest("card", prompt.copy(present = Presentation.CARD))
+            val dialog = PluginRequest("dialog", prompt)
+            assertSame(sheet, sheet.forScene(false))
+            val full = sheet.forScene(true)
+            assertEquals(SurfaceStyle.Full, full.style)
+            assertSame(sheet.interaction, full.interaction)
+            assertSame(full, full.forScene(true))
+            assertSame(dialog, dialog.forScene(true))
         }
     }
 

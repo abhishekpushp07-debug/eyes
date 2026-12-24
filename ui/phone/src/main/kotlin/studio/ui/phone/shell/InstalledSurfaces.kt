@@ -22,10 +22,13 @@ import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
+import studio.script.model.LexKeys
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
+import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.Icon
+import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppRoute
@@ -53,7 +56,8 @@ internal class InstalledSurfaces(
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null
 
-    fun present(request: PluginRequest) {
+    fun present(input: PluginRequest) {
+        val request = input.forScene(session.state.value.director.scene != null)
         val prompt = request.interaction
         val key = prompt.index.toString()
         val old = mount.controller.state.overlay
@@ -138,6 +142,12 @@ internal class InstalledSurfaces(
             }
             return
         }
+        if (request.kind == "card" && request.interaction.present != Presentation.DIALOG) {
+            val heading = Studio.lexicon.text(LexKeys.DECISION_TITLE)
+            val sheet = BottomSheet(heading, required = overlay.required) { controls(request, receiver) }
+            OverlayHost(sheet, receiver::dismiss) {}
+            return
+        }
         val colors = Studio.colors
         Box(
             Modifier
@@ -152,14 +162,22 @@ internal class InstalledSurfaces(
                 dialog(request.interaction, receiver)
             } else {
                 Column(Modifier.background(colors.surface1, Studio.shapes.card).padding(Studio.dimens.space24)) {
-                    if (request.canPin()) {
-                        val label = mount.host.title.lexicon["phone.minimize"] ?: "Minimize"
-                        QuietButton(label, { receiver.pin(true) })
-                    }
-                    plugins.surface(request.kind).Surface(request, receiver)
+                    controls(request, receiver)
                 }
             }
         }
+    }
+
+    @Composable
+    private fun controls(
+        request: PluginRequest,
+        receiver: SurfaceLayer<Target, InteractionView>,
+    ) {
+        if (request.canPin()) {
+            val label = mount.host.title.lexicon["phone.minimize"] ?: "Minimize"
+            QuietButton(label, { receiver.pin(true) })
+        }
+        plugins.surface(request.kind).Surface(request, receiver)
     }
 
     @Composable
@@ -182,6 +200,10 @@ internal class InstalledSurfaces(
         }, receiver::choose)
     }
 }
+
+/** Choose from the published director frame. Shell navigation may receive the scene one frame later. */
+internal fun PluginRequest.forScene(active: Boolean): PluginRequest =
+    if (active && kind == "card" && style != SurfaceStyle.Full) copy(style = SurfaceStyle.Full) else this
 
 private fun PluginRequest.canPin(): Boolean =
     style == SurfaceStyle.Sheet &&

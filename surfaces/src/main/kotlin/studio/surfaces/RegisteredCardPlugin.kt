@@ -57,7 +57,7 @@ public fun cardSurface(
                 Studio.lexicon.text(LexKeys.DECISION_CONFIRM),
             )
         },
-        style = { if (fullScreen(it)) SurfaceStyle.Full else SurfaceStyle.Sheet },
+        style = { if (fullScreen(it)) SurfaceStyle.Full else it.style },
         input = { request ->
             val deliberate = heavy(request)
             val accessible = deliberate && screenReaderActive()
