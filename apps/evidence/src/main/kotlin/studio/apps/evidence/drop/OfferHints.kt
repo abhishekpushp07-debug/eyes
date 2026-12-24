@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.delay
+import studio.engine.query.earlierMessageGrant
 import studio.engine.query.infoGrant
 import studio.engine.query.selectors
 import studio.engine.session.TitleSession
@@ -46,7 +47,8 @@ internal class OfferHints(
         seq: Int?,
     ): PinId? =
         if (seq == null) {
-            owner.state.value.infoGrant(InfoTarget(thread, "created"))
+            val frame = owner.state.value
+            frame.infoGrant(InfoTarget(thread, "created")) ?: frame.earlierMessageGrant(thread)
         } else {
             selectors.matchingOffer(thread, seq)
         }

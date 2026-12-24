@@ -640,6 +640,7 @@ public final class studio/engine/query/InteractionViewKt {
 	public static final fun clockInputs (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/InteractionView$ClockInputs;
 	public static final fun decisionInfo (Lstudio/engine/session/SessionState;Lstudio/engine/query/InteractionView;)Lstudio/engine/query/InteractionView$DecisionInfo;
 	public static final fun delayedOptions (Lstudio/engine/session/SessionState;J)Lkotlinx/collections/immutable/PersistentList;
+	public static final fun earlierMessageGrant-qchNYvw (Lstudio/engine/session/SessionState;Ljava/lang/String;)Ljava/lang/String;
 	public static final fun fileAnswers (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/InteractionView$FileAnswers;
 	public static final fun infoGrant (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/InfoTarget;)Ljava/lang/String;
 	public static final fun interactionView (Lstudio/engine/world/World;Lstudio/script/model/ir/EpisodePack;I)Lstudio/engine/query/InteractionView;

@@ -156,6 +156,7 @@ public object Lexicons {
             LexKeys.CHAT_JOIN to "{left}, {right}",
             LexKeys.CHAT_TITLE to "Chats",
             LexKeys.CHAT_EARLIER to "{count} earlier messages",
+            LexKeys.CHAT_EARLIER_MESSAGE to "Earlier message",
             LexKeys.CHAT_MESSAGES to "Messages",
             LexKeys.EVIDENCE_SAVE to "Save as evidence",
             LexKeys.EVIDENCE_USE to "Use as answer",

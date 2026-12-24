@@ -11,6 +11,7 @@ internal class EvidenceStringsTest {
 
     @Test
     fun actionsRemainNeutralAndDistinct() {
+        assertEquals("Earlier message", words.text(LexKeys.CHAT_EARLIER_MESSAGE))
         assertEquals("Save as evidence", words.text(LexKeys.EVIDENCE_SAVE))
         assertEquals("Use as answer", words.text(LexKeys.EVIDENCE_USE))
         assertEquals("Show source", words.text(LexKeys.EVIDENCE_SOURCE))

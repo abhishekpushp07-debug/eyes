@@ -113,6 +113,7 @@ public object LexKeys {
     public const val CHAT_JOIN: String = "chat.names.join"
     public const val CHAT_TITLE: String = "chat.title"
     public const val CHAT_EARLIER: String = "chat.earlier"
+    public const val CHAT_EARLIER_MESSAGE: String = "chat.earlier.message"
     public const val CHAT_MESSAGES: String = "chat.messages"
     public const val NOTICE_PHOTO: String = "notice.photo"
     public const val NOTICE_VOICE: String = "notice.voice"

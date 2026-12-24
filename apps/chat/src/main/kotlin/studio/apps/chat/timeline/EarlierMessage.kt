@@ -1,0 +1,121 @@
+package studio.apps.chat.timeline
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import studio.apps.chat.chatPlayback
+import studio.apps.chat.rememberControlAction
+import studio.engine.query.earlierMessageGrant
+import studio.engine.vm.Input
+import studio.kernel.Lexicon
+import studio.kernel.ThreadId
+import studio.script.model.LexKeys
+import studio.ui.kit.Studio
+import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.PrimaryButton
+import studio.ui.kit.components.Text
+import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.evidenceSource
+import studio.engine.query.Timeline as Frame
+
+private const val TOUCH_TARGET = 48
+
+internal fun Frame.canShowEarlier(covered: Boolean): Boolean = !covered && items.isEmpty() && typing == null
+
+/** A manual offer in a preexisting empty chat has no authored body, sender, timestamp or row index. */
+@Composable
+internal fun earlierMessage(
+    host: AppPluginHost,
+    thread: ThreadId,
+) {
+    val playback = host.chatPlayback() ?: return
+    val owner = playback.session
+    val observed = owner.state.collectAsStateWithLifecycle().value
+    if (!playback.owns(observed)) return
+    val grant = observed.earlierMessageGrant(thread) ?: return
+    var empty by remember(owner, observed, thread) { mutableStateOf(false) }
+    LaunchedEffect(owner, observed, thread) {
+        empty = owner.history(thread).isEmpty() && owner.state.value === observed
+    }
+    if (!empty) return
+    key(owner, observed, thread) {
+        earlierMenu(thread, host.lex) {
+            if (owner.state.value === observed && host.chatPlayback() === playback) {
+                owner.playFrom(observed, Input.PinIt(grant)) { _, _ -> }
+            }
+        }
+    }
+}
+
+@Composable
+private fun earlierMenu(
+    thread: ThreadId,
+    lex: Lexicon,
+    commit: () -> Unit,
+) {
+    var selected by remember { mutableStateOf(false) }
+    val title = lex.text(LexKeys.CHAT_EARLIER_MESSAGE)
+    val save = lex.text(LexKeys.EVIDENCE_SAVE)
+    val menu =
+        if (selected) {
+            BottomSheet(title) {
+                val confirm =
+                    rememberControlAction {
+                        if (!selected) return@rememberControlAction false
+                        selected = false
+                        commit()
+                        true
+                    }
+                PrimaryButton(save, { if (!confirm()) return@PrimaryButton })
+            }
+        } else {
+            null
+        }
+    OverlayHost(menu, { selected = false }) {
+        earlierSource(thread, title, save) { selected = true }
+    }
+}
+
+@Composable
+private fun earlierSource(
+    thread: ThreadId,
+    title: String,
+    save: String,
+    open: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().padding(Studio.dimens.space12), contentAlignment = Alignment.TopCenter) {
+        val action =
+            Modifier
+                .clip(Studio.shapes.card)
+                .background(Studio.colors.pill)
+                .evidenceSource(thread)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = save,
+                    onClick = open,
+                    onLongClickLabel = save,
+                    onLongClick = open,
+                ).defaultMinSize(minHeight = TOUCH_TARGET.dp)
+                .padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space8)
+        Box(action, contentAlignment = Alignment.Center) {
+            Text(title, style = Studio.type.body, color = Studio.colors.onSurfaceHigh)
+        }
+    }
+}
