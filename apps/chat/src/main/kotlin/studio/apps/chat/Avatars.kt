@@ -1,82 +1,38 @@
 package studio.apps.chat
 
-import android.util.LruCache
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
-import studio.apps.chat.list.ThreadLabel
-import studio.kernel.AssetId
-import studio.kernel.Graphemes
-import studio.script.model.ThreadKind
+import androidx.compose.ui.unit.IntSize
+import studio.ui.phone.plugin.ImageSlot
+import studio.ui.phone.plugin.PhoneImage
+import kotlin.math.roundToInt
 
-private const val FIRST = 1
+private const val AVATAR_SCALE = 2
+private const val LIMIT_PX = 4096
+private const val EMPTY = 0
 
-private data class AvatarRequest(
-    val asset: AssetId,
-    val pixels: Int,
-)
-
-/** Each title creates its own cache. The backing image slot handles decoding off the UI thread. */
-@Stable
-internal class Avatars(
-    maxPixels: Int,
-    private val load: suspend (AssetId, Int) -> ImageBitmap?,
-) {
-    private val cache =
-        object : LruCache<AvatarRequest, ImageBitmap>(maxPixels.coerceAtLeast(FIRST)) {
-            override fun sizeOf(
-                key: AvatarRequest,
-                value: ImageBitmap,
-            ): Int = value.width * value.height
-        }
-
-    suspend fun get(
-        label: ThreadLabel,
-        pixels: Int,
-    ): ImageBitmap? {
-        val asset = label.avatar ?: return null
-        if (label.kind == ThreadKind.UNKNOWN_NUMBER || pixels < FIRST) return null
-        val request = AvatarRequest(asset, pixels)
-        return cache.get(request) ?: load(asset, pixels)?.also { cache.put(request, it) }
-    }
-}
-
+/** Keep a stable initial under the title slot until its cached image is ready. */
 @Composable
 internal fun chatAvatar(
-    label: ThreadLabel,
-    size: Dp,
-    images: Avatars,
-    initial: @Composable (String) -> Unit,
+    images: ImageSlot,
+    asset: PhoneImage,
+    fallback: @Composable () -> Unit,
 ) {
-    val pixels = with(LocalDensity.current) { size.roundToPx() }
-    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        key(images, label.id, label.avatar, label.kind, pixels) {
-            val bitmap by produceState<ImageBitmap?>(initialValue = null) { value = images.get(label, pixels) }
-            val current = bitmap
-            if (current == null) {
-                val text =
-                    if (label.kind ==
-                        ThreadKind.UNKNOWN_NUMBER
-                    ) {
-                        ""
-                    } else {
-                        Graphemes.take(label.title.trim(), FIRST)
-                    }
-                initial(text)
-            } else {
-                Image(current, contentDescription = null, Modifier.size(size), contentScale = ContentScale.Crop)
-            }
+    var bounds by remember { mutableStateOf(IntSize.Zero) }
+    Box(Modifier.fillMaxSize().onSizeChanged { bounds = it }) {
+        fallback()
+        val side = with(LocalDensity.current) { minOf(bounds.width, bounds.height).toDp().value.roundToInt() }
+        if (side > EMPTY) {
+            val pixels = side.coerceAtMost(LIMIT_PX / AVATAR_SCALE) * AVATAR_SCALE
+            images.Image(asset, IntSize(pixels, pixels), Modifier.matchParentSize(), null)
         }
     }
 }
