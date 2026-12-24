@@ -8,6 +8,7 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.live.GroupMember
 import studio.apps.chat.live.groupAppearance
 import studio.apps.chat.timeline.Spans
+import studio.apps.chat.timeline.mentions
 import studio.apps.chat.timeline.styleBody
 import studio.engine.director.Pace
 import studio.engine.session.Intent
@@ -26,6 +27,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.testkit.VirtualDirector
+import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.testkit.ShotConfig
 import kotlin.coroutines.ContinuationInterceptor
@@ -96,19 +98,52 @@ class GroupBehaviourShotsTest {
     }
 
     @Test
+    fun theInstalledListMarksAnEarlierUnreadMentionUntilThatMessageIsRead() {
+        playing().use { time ->
+            val session = time.director
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            time.advance(0L)
+            val notice =
+                session.state.value.director.notices
+                    .last()
+            session.intent(Intent.Unlock(notice))
+            session.intent(Intent.Focus(context))
+            time.advanceUntilIdle()
+            val frame = session.state.value
+            val first = frame.view.items(context).first().seq
+            val graph = InstalledChat(session, title, pack)
+            val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
+            withConversation(content = {
+                StudioTheme(reduceMotion = true) { plugin.Screen(AppRoute(app), graph.host) }
+            }) { view ->
+                view.settleChat(24)
+                fun label() = view.chatNodes().mapNotNull { it.chatLabel() }.single { "Studio" in it }
+                assertTrue("@Player" in label())
+                assertTrue("map" in label())
+                session.intent(Intent.Read(thread.id, first, frame.playback))
+                time.advanceUntilIdle()
+                view.settleChat(24)
+                assertFalse("@Player" in label())
+                assertTrue("map" in label())
+            }
+            graph.host.close()
+        }
+    }
+
+    @Test
     fun messageRunsRetainTheirMentionAndContactAfterRemoval() {
         val roster = List(12) { GroupMember(ContactId("member-$it"), "Member$it", Color.Blue, null) }.toMutableList()
         val player = roster.first().id
         val body = "@Member0"
         val spans = Spans(roster.associate { it.name to it.id }, player, true, "unavailable").collect(body)
-        val passage = roster.take(4).map { groupAppearance(it, player, true, true, spans) }
+        val passage = roster.take(4).map { groupAppearance(it, player, true, true) }
         val removed = roster.removeAt(2)
         assertNull(passage.first().name)
         assertFalse(passage.first().avatar)
         assertEquals(removed, passage[2].member)
         assertEquals(removed.name, passage[2].name)
-        assertTrue(passage[2].mentionBadge)
-        val middle = groupAppearance(roster.last(), player, false, false, emptyList())
+        assertTrue(spans.mentions(player))
+        val middle = groupAppearance(roster.last(), player, false, false)
         assertNull(middle.name)
         assertFalse(middle.avatar)
         val styled = styleBody(body, spans, Color.Blue)

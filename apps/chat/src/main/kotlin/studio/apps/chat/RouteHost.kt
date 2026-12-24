@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import studio.apps.chat.list.GroupMentions
 import studio.engine.query.Selectors
 import studio.engine.session.Intent
 import studio.kernel.AppId
@@ -19,6 +20,7 @@ internal class RouteHost(
     private val sheet: (ChatRoute?) -> Unit,
 ) : PhoneHost<Selectors, TitlePack, Intent, ChatRoute, SurfaceRequest, Any?>,
     PhoneNavigator<ChatRoute, SurfaceRequest> {
+    val mentions by lazy(LazyThreadSafetyMode.NONE) { GroupMentions(source) }
     override val title get() = source.title
     override val lex get() = source.lex
     override val session get() = source.session

@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import studio.apps.chat.timeline.MessageSpan
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.Hash
@@ -32,7 +31,6 @@ internal data class GroupAppearance(
     val outgoing: Boolean,
     val name: String?,
     val avatar: Boolean,
-    val mentionBadge: Boolean,
 )
 
 internal fun groupAppearance(
@@ -40,16 +38,13 @@ internal fun groupAppearance(
     player: ContactId,
     first: Boolean,
     last: Boolean,
-    spans: List<MessageSpan>,
 ): GroupAppearance {
     val outgoing = member.id == player
-    val mention = spans.any { it is MessageSpan.Mention && it.member == player && it.bold }
     return GroupAppearance(
         member,
         outgoing,
         member.name.takeIf { first && !outgoing },
         last && !outgoing,
-        mention,
     )
 }
 

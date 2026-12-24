@@ -58,7 +58,10 @@ internal data class ThreadLabel(
     val kind: ThreadKind,
     val title: String,
     val avatar: AssetId? = null,
-)
+    val mention: String? = null,
+) {
+    fun describe(base: String): String = mention?.let { "$base, @$it" } ?: base
+}
 
 @Immutable
 internal data class ThreadRowData(
@@ -130,7 +133,7 @@ internal fun threadRow(
             // Expose the row's callbacks instead of retaining the clickable node after detachment.
             .clearAndSetSemantics {
                 val preview = if (signal?.value == true) style.typing else row.preview
-                contentDescription = style.describe(row, preview)
+                contentDescription = row.label.describe(style.describe(row, preview))
                 role = Role.Button
                 onClick { actions.perform(id, actions.open) }
                 actions.menu?.let { callback -> onLongClick { actions.perform(id, callback) } }
@@ -196,8 +199,14 @@ private fun stamp(
                     .defaultMinSize(BADGE.dp, BADGE.dp)
                     .background(palette.accent, CircleShape)
                     .padding(horizontal = BADGE_PAD.dp)
-            Box(badge, contentAlignment = Alignment.Center) {
-                singleLine(data.unread.toString(), palette.meta.copy(color = palette.onAccent))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(DETAIL_GAP.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (data.label.mention != null) singleLine("@", palette.meta.copy(color = palette.accent))
+                Box(badge, contentAlignment = Alignment.Center) {
+                    singleLine(data.unread.toString(), palette.meta.copy(color = palette.onAccent))
+                }
             }
         }
     }
