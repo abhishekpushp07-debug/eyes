@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import studio.apps.chat.proof.ConversationProof
 import studio.apps.chat.proof.ProofPresentation
+import studio.apps.evidence.picker.PickerInventory
 import studio.apps.evidence.picker.ProofPicker
 import studio.apps.evidence.picker.ProofPin
 import studio.apps.evidence.picker.revealedProofPins
@@ -31,7 +32,7 @@ internal class InstalledProof(
         val explain = rememberUpdatedState(unrelated)
         val picker =
             remember(proof, rows) {
-                ProofPicker(rows, proof.shown, emptyList(), proof::picking, media.images) { key ->
+                ProofPicker(PickerInventory(rows, emptyList(), media.images), proof.shown, proof::picking) { key ->
                     proof.choose(key, explain.value)
                 }
             }
