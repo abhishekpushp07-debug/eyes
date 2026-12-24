@@ -34,11 +34,12 @@ internal class MountedNarrationTest {
         episode.playing(pack).use { time ->
             val session = time.director
             val title = episode.title
+            time.advance(NOW)
             val graph = InstalledChat(session, title, pack)
+            assertTrue(graph.host.attachedTo(session))
             val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
             val route = AppRoute(thread.host, thread.id)
             val continueLabel = graph.host.lex.text(LexKeys.SCENE_ADVANCE)
-            time.advance(NOW)
             session.intent(Intent.Unlock())
             session.intent(Intent.Focus(episode.context))
             time.advance(title.manifest.pacing.bubbleGapMs)
