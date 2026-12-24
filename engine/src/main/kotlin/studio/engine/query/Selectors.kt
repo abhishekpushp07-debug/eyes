@@ -13,6 +13,7 @@ import studio.engine.search.BoundFileSearch
 import studio.engine.search.BoundPhoneSearch
 import studio.engine.search.allowedSearchOptions
 import studio.engine.search.submitSearchOption
+import studio.engine.session.HistoryItem
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -126,9 +127,13 @@ public class Selectors(
         public val thread: ThreadId,
         public val seq: Int,
         public val offsets: PersistentList<Int>,
+        public val earlier: HistoryItem? = null,
     )
 
     public interface PhoneSearch : AutoCloseable {
+        /** Read only validated, completed episodes on first search. Never replay while mounting the field. */
+        public suspend fun prepareHistory()
+
         public fun query(
             text: String,
             from: StoryInstant? = null,

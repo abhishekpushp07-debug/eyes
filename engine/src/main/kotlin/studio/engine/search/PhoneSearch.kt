@@ -27,6 +27,15 @@ internal class BoundPhoneSearch(
 ) : PhoneSearch {
     private var index: SessionSearch? = SessionSearch(session, title) { session.fileProjection(session.state.value) }
 
+    override suspend fun prepareHistory() {
+        val search = synchronized(this) { index?.takeUnless { it.hasEarlier() } } ?: return
+        val frame = session.state.value
+        val earlier = search.readEarlier(frame) ?: return
+        synchronized(this) {
+            if (index === search && session.state.value === frame) search.includeEarlier(earlier)
+        }
+    }
+
     @Synchronized
     override fun query(
         text: String,
@@ -43,7 +52,9 @@ internal class BoundPhoneSearch(
         for (hit in search.query(query)) {
             val location = hit.entry.location
             val context = location.context as? OpContext.InThread ?: continue
-            matches.add(MessageMatch(context.id, location.seq.toInt(), hit.offsets.toPersistentList()))
+            val previous = search.previous(location)
+            if (location.field == SearchField.HISTORY && previous == null) continue
+            matches.add(MessageMatch(context.id, location.seq.toInt(), hit.offsets.toPersistentList(), previous))
         }
         return if (session.state.value === frame) matches.build() else persistentListOf()
     }
