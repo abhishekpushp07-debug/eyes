@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -15,6 +16,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import studio.apps.chat.ChatImageErrors
 import studio.apps.chat.ChatLoopAssets
+import studio.apps.chat.media.LocalPhotoViewer
 import studio.engine.session.PackSource
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
@@ -41,6 +43,8 @@ internal class AppImages(
     private val store = PackImageStore(context, packs::openAsset, worker, floorTier)
 
     fun forTitle(title: TitlePack): PhotoServices = BoundImages(store, title, packs, worker)
+
+    fun trim() = store.trim()
 
     override fun close() = store.close()
 }
@@ -91,8 +95,15 @@ private class BoundImages(
         modifier: Modifier,
         contentDescription: String?,
     ) {
-        val image = resolve(asset.ref)
+        val image = if (asset.ref.placeholder) null else resolve(asset.ref)
+        val viewer = LocalPhotoViewer.current
         key(this, asset, sizePx) {
+            if (image != null) {
+                DisposableEffect(image, viewer) {
+                    val handle = store.track(image, sizePx.width, sizePx.height, viewer)
+                    onDispose(handle::close)
+                }
+            }
             val loaded by produceState<Bitmap?>(null) {
                 if (asset.ref.placeholder) return@produceState
                 val frame = image?.let { store.load(it, sizePx.width, sizePx.height) }

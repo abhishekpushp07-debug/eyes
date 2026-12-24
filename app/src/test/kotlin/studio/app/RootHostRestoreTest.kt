@@ -30,6 +30,23 @@ import kotlin.test.assertNull
 @Config(sdk = [Config.NEWEST_SDK], application = StudioApp::class)
 internal class RootHostRestoreTest {
     @Test
+    fun trimReachesOnlyTheCurrentPhoneAndStopsAfterDisposal() =
+        runTest {
+            val fixture = TestGraph(TestDispatchers(testScheduler).dispatchers, TestPacks())
+            val root = RootHost(fixture.graph, backgroundScope, MINI_ID.value)
+            val calls = mutableListOf<String>()
+            root.onTrim()
+            val first = root.watchImageTrim { calls.add("first") }
+            root.onTrim()
+            val current = root.watchImageTrim { calls.add("current") }
+            first.close()
+            root.onTrim()
+            current.close()
+            root.onTrim()
+            assertEquals(listOf("first", "current"), calls)
+        }
+
+    @Test
     @OptIn(ExperimentalCoroutinesApi::class)
     fun replacementWaitsForTheOutgoingWriter() =
         runTest {

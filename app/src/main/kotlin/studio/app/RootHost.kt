@@ -42,6 +42,7 @@ internal class RootHost(
     private val loaded = MutableStateFlow<StartupData?>(null)
     private val display = MutableStateFlow<TitlePack?>(null)
     private var exiting = false
+    private var trimImages: (() -> Unit)? = null
     private var systemReducedMotion = false
     val state: StateFlow<RootState> = current.asStateFlow()
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
@@ -166,10 +167,20 @@ internal class RootHost(
         scope.launch { holder.stop() }
     }
 
-    fun onTrim() = graph.cache.trim()
+    /** A late disposal from the previous title must not detach the current image store. */
+    fun watchImageTrim(trim: () -> Unit): AutoCloseable {
+        trimImages = trim
+        return AutoCloseable { if (trimImages === trim) trimImages = null }
+    }
+
+    fun onTrim() {
+        graph.cache.trim()
+        trimImages?.invoke()
+    }
 
     fun destroy(finishing: Boolean = false) {
         exiting = true
+        trimImages = null
         val closing = graph.closingHost
         graph.closingHost =
             scope.launch {
