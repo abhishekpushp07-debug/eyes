@@ -53,7 +53,6 @@ private const val WEIGHT = 1f
 internal enum class Receipt { SENT, DELIVERED, READ }
 
 @Immutable
-@Immutable
 internal data class ThreadLabel(
     val id: ThreadId,
     val kind: ThreadKind,
