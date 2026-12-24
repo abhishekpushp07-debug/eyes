@@ -12,7 +12,7 @@ Only worker 1 integrates, marks and pushes. Each builder edits the files of the 
 
 Use the latest orders and E page after each phase and at hourly checks. Pull only from D. The writer's branches stay closed.
 The [Phase 23 report](../book1/phase-23-report.md#results-by-pocket) retains all 25 review rows. E-waiting.csv lists checked work whose prerequisites have not yet been marked.
-Edition 10. D at 7b53faca. Unreferenced production files 31/1,047 in the joined tree, E 0. Gate target 0 across the app.
+Edition 10. D at 80adb489. Unreferenced production files 31/1,050 in the joined tree, E 1 (P25.11). Gate target 0 across the app.
 - P23.09 · done · haptic_tests=5, capability_sets=4, permission_modes=2 · check 2 · watch 3
 - P23.12 · done · tier_tests=1, descriptions=12, override=1 · check 2 · watch —
 - P23.13 · done · registry_tests=3, fallback_apis=2, graph_modules=22 · check 3 · watch —
@@ -34,3 +34,5 @@ Checks. Use the phase exit gate, player routes, interruption tests, real screen 
 - 2 builds P25.02, 03, 05 and 22. 3 checks, 4 watches.
 - 3 builds P25.06–10, 18 and 19. 4 checks, 1 watches.
 - 4 starts P25.13, then 12, 14, 20 and 21. P25.04 and 11 await final pack repairs. P25.16 and 17 follow last. 1 checks, 2 watches.
+- P25.07 · pending-device · scripts=8, tiers=2, boundary_tests=3 · check 4 · watch 1
+- P25.19 · pending-device · inventory=36, DEV=33, omissions=0 · check 4 · watch 1

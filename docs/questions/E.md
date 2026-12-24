@@ -101,3 +101,31 @@ The saved board selection is now available. On the joined viewer trial, dismiss 
 - `Placeholders.kt` and `SoundsBinding.kt` correctly refuse a strict release with
   20 missing asset diagnostics (10 title and 10 episode). The review build needs
   packaged Book 1 stand-ins. Keep strict validation on and leave title sources intact.
+
+## D at 80adb489 · Focus, text and ledger
+
+- Repeating the ordinary earlier-chat route in the joined app still stops after 14
+  inputs at sequence 69. All 14 hashes match. A diagnostic checkpoint only,
+  after the action at 71, has 1 offer but `WAITING_FOCUS` prevents
+  `earlierMessageGrant`. Retest after B's focus repair. No checkpoint counts
+  towards the uninterrupted run.
+- At double font scale, the first 13 inputs produced five ellipses across 34
+  settled observations (291 nodes). Check the two-line preview and allow text
+  growth or a full expanded reading path in `NoticeCard.kt:128`,
+  `ThreadHeader.kt:103–104` / `ThreadRow.kt:211` and `BubbleExtras.kt:146`.
+  No missing action labels, undersized controls or overlaps were observed there.
+- P25.14 asks for both every line kind and no notebook. `Lowering.kt:106,128`
+  routes the page line to a pending entry in `OpsBlock.kt:32–37`.
+  `NotebookReader.kt:40,159–160` requires the ledger and `LedgerPlugin.kt:165,170–173`
+  supplies the live fill action. Keep the demo playable without that app. Test
+  the notebook-only form separately and record the coverage gap.
+- P25.24 read 625 unique rows. For P01–P22 the current audit reports 155 missing
+  or mismatched commit references, 278 checks without separate evidence and 189
+  old unresolved notes. Each owner can cite the exact pocket commit, label each
+  multi-check measurement by kind and ordinal, and record resolutions. A valid
+  historical implementation can be hidden by an ambiguous subject search.
+  I changed only E rows.
+
+The stage sound connection now resolves registered defaults and silence through
+`SoundsBinding`. A separate private media directory supplied the 16 remaining
+stand-ins. All six episode packs compiled under strict release rules.

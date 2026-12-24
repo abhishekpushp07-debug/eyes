@@ -1,39 +1,39 @@
-# Book 1 ledger audit · Incomplete
+# Book 1 ledger audit · in progress
 
-## Measured at the imported revision
+On the join with D at `80adb489`, the E review updated 56 rows. The catalogue
+and ledger contain 625 unique IDs. Of these, 367 are done, 16 pending-device
+and 242 awaiting acceptance. These are ledger states, not a green gate.
 
-Running `python3 tools/ledger_audit.py` against the ledger and history of
-`4f7c6ea28a4c3b00af54d232fdcc408c6bb37daf` before the D commits returned
-exit status 1. That revision contains 175 of the 625 required rows. The
-index defines these obligations for the rows present. They count required
-checks, including outstanding checks.
-
-| Kind | Obligations |
+| Check kind | Required |
 | --- | ---: |
-| BUILD | 57 |
-| DOC | 26 |
-| JVM | 148 |
-| SHOT | 1 |
-| SIM | 4 |
+| BUILD | 113 |
+| DEV | 33 |
+| DOC | 72 |
+| JVM | 490 |
+| SHOT | 112 |
+| SIM | 11 |
 
-The 569 findings comprise 450 absent rows, 114 checks whose individual
-evidence could not be assigned from aggregate results, one missing device
-entry and four open blocker files. A missing association calls for review
-of the recorded results. It does not establish a test failure.
+At this checkpoint `python3 tools/ledger_audit.py` exited 1 with 905 diagnostics.
+A row can have several. The 38 outstanding entries across P23 and P24 were
+all waiting. Across P01–P22 there were 181 waits, 155 commit-reference findings,
+278 missing individual results and 189 unresolved notes. P25 had 23 waits,
+16 missing individual results and 25 inherited draft notes still to reconcile.
+The next run must include the remaining changes.
 
-## Deviation review
+The audit tests passed 19/19. Replacing the measured field of P23.09 in memory
+with `ok` added exactly one error, and restoring it recovered the original set.
+Removing the owner-note requirement in isolation also caused a test failure.
 
-No explicit deviation marker was found in those 175 notes. The self-jump
-classification in [P07.12](../blockers/P07.12.md) still requires review.
-This audit recognizes notes marked `Deviation:`, `Alternative:` or
-`Different approach:`. Review the unmarked notes before final sign-off.
+For multiple checks use `JVM#1=tests=3; SHOT#1=captures=4` with a separate
+ordinal for each kind. Include a reachable pocket commit, a phone name when
+measured and a line in `pending-device.md` for a physical check still waiting.
+The two owner-authorized workflow waits still require local evidence.
 
-Each multi-check row can link its measurements using `KIND#n=value` in
-order within each kind, separated by vertical bars. Keep a device name
-separate from the measurement. Include every pending ID in the device
-register. A blocker file may record a reachable commit with `Resolved:`
-or an explicit owner decision with `Owner acknowledgement:`.
+## Differences from the work orders
 
-The fifteen isolated unit tests include a synthetic set of 625 unique rows,
-a missing measurement and duplicate check labels. The integrated ledger
-must be audited again on a fresh checkout with the private index restored.
+The reader found zero explicit deviation labels at this checkpoint. Several
+older rows describe changes in free text. Reconcile these with the phase
+reports before acceptance. The E review separates the screen preview from
+the complete journey so preview images cannot stand in for a missing ending.
+The internal review uses isolated media inputs and preserves the strict
+compiler contract. No production voice performance is claimed.
