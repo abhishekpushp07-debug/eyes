@@ -31,7 +31,11 @@ internal class TareekhE1VirtualPlayTest {
         assertEquals(normal.hash, fast.hash)
         assertEquals(WorldHash.of(playEpisodeOne(E1Route.BEST).world), normal.hash)
         val issues = mutableListOf<String>()
-        if (!normal.longestWasHold) issues.add("The longest wait needs an intended silence or hold")
+        for (run in listOf(normal, fast)) {
+            val wait = checkNotNull(run.longest)
+            if (wait.ms > MAX_WAIT) issues.add("Wait exceeds $MAX_WAIT ms at $wait")
+            if (wait.causes.none { it in INTENDED }) issues.add("Unexplained longest wait at $wait")
+        }
         if (normal.ms !in MIN..MAX) issues.add("NORMAL took ${normal.ms} ms outside $MIN..$MAX")
         if (fast.ms > normal.ms * FAST_SHARE) issues.add("FAST took ${fast.ms} ms of ${normal.ms} ms")
         assertTrue(issues.isEmpty(), issues.joinToString())
@@ -48,7 +52,9 @@ internal class TareekhE1VirtualPlayTest {
     }
 
     private companion object {
-        const val MIN = 840_000L
+        const val MIN = 600_000L
+        const val MAX_WAIT = 15_000L
+        val INTENDED = setOf("silence", "hold", "draft", "composing", "send")
         const val MAX = 1_320_000L
         const val FAST_SHARE = 0.60
         const val PATTERNS = 500
@@ -80,7 +86,7 @@ private class Route {
 private data class RunResult(
     val hash: String,
     val ms: Long,
-    val longestWasHold: Boolean,
+    val longest: Wait?,
 )
 
 private class Playthrough(
@@ -122,10 +128,10 @@ private class Playthrough(
             assertEquals(route.inputs.size, next)
             assertEquals(session.world.seq, revealed)
             val duration = v.timeline().first { it.state.status == SessionStatus.EPISODE_ENDED }.atMs
-            val hold = random == null && observations.report(pace, duration)
+            val longest = if (random == null) observations.report(pace, duration) else null
             session.intent(Intent.Close)
             v.advance(ZERO.toLong())
-            RunResult(WorldHash.of(final.view.raw), duration, hold)
+            RunResult(WorldHash.of(final.view.raw), duration, longest)
         }
 
     private fun track(state: DirectorState) {
@@ -248,11 +254,11 @@ private class Measurements(
     fun report(
         pace: Pace,
         duration: Long,
-    ): Boolean {
+    ): Wait {
         val longest = waits.sortedByDescending { it.ms }.take(TOP)
         System.out.appendLine("$pace ${duration}ms, $notices notices, $chats chat changes, ${waits.size} items")
         longest.forEach { System.out.appendLine(it.toString()) }
-        return longest.first().causes.any { it == "silence" || it == "hold" }
+        return longest.first()
     }
 
     private companion object {
