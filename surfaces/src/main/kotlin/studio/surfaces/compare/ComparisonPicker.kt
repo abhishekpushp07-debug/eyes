@@ -45,27 +45,30 @@ internal class ComparisonSelection(
     kinds: Set<String>,
 ) {
     val left = candidates.singleOrNull { it.matches(reference) }
-    val picker = ComparePick(candidates.filterNot { it === left }, kinds) {
-        if (it.target is Target.File && "file" in kinds) "file" else it.kind
-    }
+    val picker =
+        ComparePick(candidates.filterNot { it === left }, kinds) {
+            if (it.target is Target.File && "file" in kinds) "file" else it.kind
+        }
 }
 
 internal fun ArgumentView.selection(files: List<ArgumentFile>): ComparisonSelection {
     val kinds = (fields["kinds"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }.toSet()
-    val candidates = evidence.mapNotNull { (target, title) ->
-        if (target is Target.Pin) ComparisonItem(target, "pin", title, "") else null
-    } + files.map { it.item() }
+    val candidates =
+        evidence.mapNotNull { (target, title) ->
+            if (target is Target.Pin) ComparisonItem(target, "pin", title, "") else null
+        } + files.map { it.item() }
     return ComparisonSelection(candidates, fields.label("reference"), kinds)
 }
 
 private fun ArgumentFile.item(): ComparisonItem {
     val source = file.source
-    val kind = when (source) {
-        is FileContent.Document -> "document"
-        is FileContent.Log -> "log"
-        is FileContent.Image -> "image"
-        is FileContent.OldChat -> "old-chat"
-    }
+    val kind =
+        when (source) {
+            is FileContent.Document -> "document"
+            is FileContent.Log -> "log"
+            is FileContent.Image -> "image"
+            is FileContent.OldChat -> "old-chat"
+        }
     val contents = passages.joinToString("\n") { it.second }
     return ComparisonItem(Target.File(file.id), kind, file.details.name, contents, this)
 }
@@ -88,9 +91,10 @@ internal fun comparisonPicker(
             if (chosen == null) {
                 preview(left, picture)
             } else {
-                val fields = remember(left, chosen, template) {
-                    pairedDetails(left.details(template), chosen.details(template))
-                }
+                val fields =
+                    remember(left, chosen, template) {
+                        pairedDetails(left.details(template), chosen.details(template))
+                    }
                 docPair(fields, lex.text(LexKeys.COMPARE_DETAILS), lex.text(LexKeys.COMPARE_SWAP)) { right ->
                     preview(if (right) chosen else left, picture)
                 }
@@ -99,8 +103,7 @@ internal fun comparisonPicker(
     }
 }
 
-private fun ComparisonItem.details(label: String): Map<String, String> =
-    template?.let { mapOf(label to it) }.orEmpty()
+private fun ComparisonItem.details(label: String): Map<String, String> = template?.let { mapOf(label to it) }.orEmpty()
 
 @Composable
 private fun preview(

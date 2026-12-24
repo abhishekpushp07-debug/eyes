@@ -59,7 +59,10 @@ internal class ComparisonFrame(
         }
     }
 
-    private fun earlier(lex: Lexicon): String = first?.label("taken").orEmpty().ifBlank { lex.text(LexKeys.COMPARE_EARLIER) }
+    private fun earlier(lex: Lexicon): String =
+        first?.label("taken").orEmpty().ifBlank {
+            lex.text(LexKeys.COMPARE_EARLIER)
+        }
 
     private fun later(lex: Lexicon): String = last?.label("taken").orEmpty().ifBlank { lex.text(LexKeys.COMPARE_LATER) }
 
@@ -89,12 +92,13 @@ internal class ComparisonFrame(
                 narration = options.later
                 true
             },
-        ) + options.choices.map { action ->
-            CustomAccessibilityAction(action.label) {
-                action.activate()
-                true
+        ) +
+            options.choices.map { action ->
+                CustomAccessibilityAction(action.label) {
+                    action.activate()
+                    true
+                }
             }
-        }
     }
 
     private companion object {

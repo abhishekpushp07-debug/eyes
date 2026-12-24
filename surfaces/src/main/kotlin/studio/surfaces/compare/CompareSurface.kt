@@ -46,6 +46,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import studio.ui.kit.Studio
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -54,6 +55,7 @@ private const val MAXIMUM = 1f
 private const val STEP = 0.05f
 private const val HALF = 0.5f
 private const val LINE_DP = 2
+private const val HALO_DP = 2
 private const val DISTANCE_DP = 24
 private const val DIAMETER_DP = 48
 private const val HANDLE_DP = 10
@@ -105,6 +107,7 @@ internal fun CompareImages.compareSurface(
     wipe: Wipe = remember(earlier, later) { Wipe() },
 ) {
     val images = this
+    val halo = Studio.colors.surface0
     Column {
         Canvas(
             frame
@@ -115,7 +118,7 @@ internal fun CompareImages.compareSurface(
                     detectTapGestures { at -> onTap(ImagePoint(at.x / size.width, at.y / size.height)) }
                 }.divider(wipe, labels.divider),
         ) {
-            drawComparison(images, wipe, style.color)
+            drawComparison(images, wipe, style.color, halo)
         }
         holdEarlier(wipe, labels, style)
     }
@@ -129,7 +132,8 @@ private fun Modifier.divider(
         contentDescription = label
         progressBarRangeInfo = ProgressBarRangeInfo(wipe.fraction, MINIMUM..MAXIMUM)
         setProgress { wipe.set(it) }
-    }.onKeyEvent { event -> wipe.onKey(event) }.focusable()
+    }.onKeyEvent { event -> wipe.onKey(event) }
+        .focusable()
         .pointerInput(wipe) {
             awaitEachGesture {
                 val touch = awaitFirstDown()
@@ -160,6 +164,7 @@ private fun DrawScope.drawComparison(
     images: CompareImages,
     wipe: Wipe,
     accent: Color,
+    halo: Color,
 ) {
     val pose = images.transform.value
     val origin = pose.screen(ImagePoint(MINIMUM, MINIMUM))
@@ -172,11 +177,14 @@ private fun DrawScope.drawComparison(
         if (!wipe.held) {
             clipRect(left = divider) { drawImage(images.later, dstOffset = offset, dstSize = bounds) }
             drawLine(accent, Offset(divider, MINIMUM), Offset(divider, size.height), thickness)
-            drawCircle(accent, HANDLE_DP.dp.toPx(), Offset(divider, size.height * HANDLE_Y))
+            val handle = Offset(divider, size.height * HANDLE_Y)
+            drawCircle(halo, (HANDLE_DP + HALO_DP).dp.toPx(), handle)
+            drawCircle(accent, HANDLE_DP.dp.toPx(), handle)
         }
         images.ring.value?.let {
             val at = pose.screen(it)
             val point = Offset(at.x * size.width, at.y * size.height)
+            drawCircle(halo, HANDLE_DP.dp.toPx(), point, style = Stroke(thickness + HALO_DP.dp.toPx()))
             drawCircle(accent, HANDLE_DP.dp.toPx(), point, style = Stroke(thickness))
         }
     }
@@ -188,6 +196,7 @@ private fun holdEarlier(
     labels: CompareLabels,
     style: TextStyle,
 ) {
+    var keyHeld by remember(wipe) { mutableStateOf(false) }
     BasicText(
         text = labels.holdEarlier,
         style = style,
@@ -204,10 +213,15 @@ private fun holdEarlier(
                     }
                 }.onKeyEvent { key ->
                     if (key.key != Key.Spacebar && key.key != Key.Enter) return@onKeyEvent false
-                    wipe.held = key.type == KeyEventType.KeyDown
+                    keyHeld = key.type == KeyEventType.KeyDown
+                    wipe.held = keyHeld
                     true
-                }.onFocusChanged { if (!it.isFocused) wipe.held = false }
-                .focusable()
+                }.onFocusChanged {
+                    if (!it.isFocused && keyHeld) {
+                        keyHeld = false
+                        wipe.held = false
+                    }
+                }.focusable()
                 .pointerInput(wipe) {
                     detectTapGestures(
                         onPress = {
