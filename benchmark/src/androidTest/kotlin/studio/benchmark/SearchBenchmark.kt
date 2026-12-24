@@ -65,10 +65,10 @@ class SearchBenchmark {
         val list = checkNotNull(device.findObject(By.res(RESULTS)))
         check(list.isScrollable)
         list.scroll(Direction.DOWN, DISTANCE)
-        list.scroll(Direction.UP, DISTANCE)
+        if (!device.hasObject(By.res(FIFTH))) list.scroll(Direction.UP, DISTANCE)
         val row = checkNotNull(device.wait(Until.findObject(By.res(FIFTH)), TIMEOUT))
         row.click()
-        check(device.wait(Until.gone(By.res(RESULTS)), TIMEOUT))
+        check(device.wait(Until.hasObject(By.res("search.opened")), TIMEOUT))
     }
 
     private companion object {

@@ -10,7 +10,7 @@ report=${2:-}
 if [[ -z "$report" ]]; then
     : "${ANDROID_SERIAL:?Select one physical device}"
     : "${SEARCH_PACKAGE:?Set the benchmark target package}"
-    : "${SEARCH_ACTION:?Set the synthetic search activity action}"
+    SEARCH_ACTION=${SEARCH_ACTION:-studio.benchmark.SEARCH}
     [[ "$(adb get-state)" == device ]] || exit 2
     if [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]; then
         echo "A physical device is required" >&2
