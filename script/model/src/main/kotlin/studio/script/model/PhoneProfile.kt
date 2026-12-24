@@ -11,6 +11,16 @@ import studio.kernel.ProblemCode
 import studio.kernel.ValidationScope
 import studio.kernel.validate
 
+/** Colour roles that a title can override, independent of the UI implementation. */
+public val phoneColorRoles: Set<String> =
+    buildSet {
+        addAll(listOf("surface0", "surface1", "surface2", "surface3"))
+        addAll(listOf("onSurfaceHigh", "onSurfaceMedium", "onSurfaceLow", "outline"))
+        addAll(listOf("accent", "onAccent", "danger", "pill", "link"))
+        addAll(listOf("bubbleIn", "bubbleOut", "onBubbleIn", "onBubbleOut"))
+        addAll(listOf("proofRight", "proofPartial", "proofWrong", "pin", "paper", "onPaper", "scrim"))
+    }
+
 /** Token values retain their colour or decimal spelling until the design system resolves them. */
 @Serializable
 @ConsistentCopyVisibility
