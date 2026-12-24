@@ -2,9 +2,12 @@ package studio.media.audio
 
 import android.content.Context
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.coroutineScope
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
 import studio.kernel.Outcome
@@ -21,14 +24,46 @@ public data class ClipPlayback(
 
 /** A title-scoped player. The graph calls these methods on the application's main looper. */
 @androidx.annotation.OptIn(UnstableApi::class)
-public class PackAudio(
-    context: Context,
+public class PackAudio private constructor(
     lifecycle: Lifecycle,
     private val title: TitleId,
-    clips: Map<AssetId, ContentHash>,
-    openAsset: (TitleId, AssetId, ContentHash) -> Outcome<InputStream>,
+    private val sound: TitleSound?,
+    private val owner: ClipLifecycle,
 ) : AutoCloseable {
-    private val owner = ClipLifecycle.create(context, lifecycle, ClipAssets(title, clips, openAsset))
+    public constructor(
+        context: Context,
+        lifecycle: Lifecycle,
+        title: TitleId,
+        clips: Map<AssetId, ContentHash>,
+        openAsset: (TitleId, AssetId, ContentHash) -> Outcome<InputStream>,
+    ) : this(lifecycle, title, null, ClipLifecycle.create(context, lifecycle, ClipAssets(title, clips, openAsset)))
+
+    public constructor(
+        mixer: TitleSound,
+        lifecycle: Lifecycle,
+        title: TitleId,
+        clips: Map<AssetId, ContentHash>,
+        openAsset: (TitleId, AssetId, ContentHash) -> Outcome<InputStream>,
+    ) : this(
+        lifecycle,
+        title,
+        mixer,
+        ClipLifecycle.create(mixer.app, lifecycle, ClipAssets(title, clips, openAsset), ownFocus = false),
+    )
+
+    private val listener =
+        sound?.let { mixer ->
+            mixer.voice.attach(owner, owner::volume)
+            lifecycle.coroutineScope.launch {
+                try {
+                    owner.state.map { it.phase }.distinctUntilChanged().collect {
+                        if (mixer.voice.owns(owner)) mixer.speaking(it == ClipPhase.PLAYING)
+                    }
+                } finally {
+                    mixer.detach(owner)
+                }
+            }
+        }
     private val current get() = owner.state.value
     public val playback: Flow<ClipPlayback> =
         owner.state.map {
@@ -44,20 +79,20 @@ public class PackAudio(
     ) {
         val speed = ClipSpeed.entries.firstOrNull { it.rate == rate } ?: return
         if (restart && current.clip?.asset == clip) {
-            owner.pause()
+            pause()
             owner.seek(START)
         }
         if (current.clip?.asset == clip && (current.phase == ClipPhase.PLAYING || current.phase == ClipPhase.LOADING)) {
-            owner.pause()
+            pause()
         } else {
+            if (sound?.prepareVoice(owner) == false) return
             owner.play(PackKey(title, clip))
             if (current.clip?.asset == clip) owner.speed(speed)
         }
     }
 
-    internal fun volume(gain: Float) = owner.volume(gain)
-
     public fun pause() {
+        sound?.voice?.takeIf { it.owns(owner) }?.cancel()
         owner.pause()
     }
 
@@ -77,6 +112,8 @@ public class PackAudio(
     }
 
     override fun close() {
+        listener?.cancel()
+        sound?.detach(owner)
         owner.close()
     }
 

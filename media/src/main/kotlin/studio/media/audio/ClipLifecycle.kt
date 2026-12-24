@@ -49,9 +49,10 @@ internal class ClipLifecycle(
             context: Context,
             lifecycle: Lifecycle,
             assets: ClipAssets,
+            ownFocus: Boolean = true,
         ): ClipLifecycle {
             val app = context.applicationContext
-            val player = ClipPlayer { ExoClipTransport(app, assets) }
+            val player = ClipPlayer { ExoClipTransport(app, assets, ownFocus) }
             return ClipLifecycle(lifecycle, player, assets::contains)
         }
     }

@@ -62,9 +62,9 @@ internal class Feedback(
     private val sounds: studio.media.audio.SoundSet,
 ) : CueTarget,
     AutoCloseable {
-    val audio = TitleSound(context, sounds)
     val touch = DeviceHaptics(context, Haptics.heartbeat.pattern())
     val wake = Channel<Unit>(Channel.CONFLATED)
+    val audio = TitleSound(context, sounds) { wake.trySend(Unit) }
     val router =
         CueRouter<Pair<Long, Int>>(
             { id, focused ->

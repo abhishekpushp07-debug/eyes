@@ -17,6 +17,7 @@ import studio.media.image.PackKey
 internal class ExoClipTransport(
     context: Context,
     assets: ClipAssets,
+    ownFocus: Boolean = true,
 ) : ClipTransport {
     private val audio =
         AudioAttributes
@@ -28,7 +29,7 @@ internal class ExoClipTransport(
     private val player =
         ExoPlayer
             .Builder(context.applicationContext)
-            .setAudioAttributes(audio, true)
+            .setAudioAttributes(audio, ownFocus)
             .setHandleAudioBecomingNoisy(true)
             .build()
     private var events: Player.Listener? = null

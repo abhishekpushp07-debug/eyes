@@ -11,8 +11,9 @@ import studio.platform.Settings
 public class TitleSound(
     context: Context,
     private val sounds: SoundSet = SoundSet(),
+    private val wake: () -> Unit = {},
 ) : AutoCloseable {
-    private val app = context.applicationContext
+    internal val app: Context = context.applicationContext
     private val system = app.getSystemService(AudioManager::class.java)
     private val policy = FocusPolicy()
     private val cues = AndroidCues(app.assets) { issue, _ -> android.util.Log.d("Studio", issue.name) }
@@ -20,8 +21,7 @@ public class TitleSound(
     private val beds = MediaBeds(app, layers)
     private val atmosphere = MediaBeds(app, layers)
     private val busy get() = beds.live || atmosphere.live
-    private var clip: PackAudio? = null
-    private var clipGain = UNITY
+    internal val voice = VoiceBus(policy, SystemClock::elapsedRealtime, ::requestFocus)
     private var wind = false
     private val outputs = Outputs()
     private val mixer = AudioMixer(SystemClock::elapsedRealtime) { outputs }
@@ -46,7 +46,8 @@ public class TitleSound(
                         }
                     if (event == FocusChange.PERMANENT_LOSS) focusHeld = false
                     policy.focus(event)
-                    applyPolicy()
+                    applyPolicy(event == FocusChange.TRANSIENT_LOSS)
+                    if (event == FocusChange.GAIN) voice.regain()
                 }
             }.build()
 
@@ -55,6 +56,7 @@ public class TitleSound(
     public fun update(settings: Settings) {
         val wasOn = enabled
         enabled = settings.soundEnabled
+        if (!enabled) voice.pause(false)
         mixer.setMasterGain(if (enabled) UNITY else SILENT)
         mixer.setBusGain(Bus.UI, settings.interfaceVolume)
         mixer.setBusGain(Bus.AMBIENT, settings.ambienceVolume)
@@ -83,18 +85,22 @@ public class TitleSound(
         applyPolicy()
     }
 
-    public fun connect(voice: PackAudio?) {
-        clip = voice
-        voice?.volume(clipGain)
-        if (voice == null) speaking(false)
+    internal fun prepareVoice(owner: AudioSlot): Boolean =
+        foreground && enabled && !released && mixer.prepareClip() && voice.prepare(owner)
+
+    internal fun detach(owner: AudioSlot) {
+        if (!voice.owns(owner)) return
+        voice.disconnect()
+        if (!released) applyPolicy()
     }
 
     public fun speaking(active: Boolean) {
         policy.speaking(active)
-        applyPolicy()
+        if (policy.plan(Bus.AMBIENT).transport == Transport.PLAY) applyPolicy()
     }
 
-    private fun applyPolicy() {
+    private fun applyPolicy(transient: Boolean = false) {
+        wake()
         val plan = policy.plan(Bus.AMBIENT)
         val now = SystemClock.elapsedRealtime()
         when (plan.transport) {
@@ -109,7 +115,7 @@ public class TitleSound(
                 beds.setVolume(SILENT)
                 atmosphere.setVolume(SILENT)
                 mixer.pauseAll()
-                clip?.pause()
+                voice.pause(transient)
                 if (plan.transport == Transport.STOP) releaseBeds()
             }
         }
@@ -169,7 +175,8 @@ public class TitleSound(
         beds.tick(now)
         atmosphere.tick(now)
         if (!enabled && now >= rampUntil) releaseBeds()
-        if (!busy) abandon()
+        voice.tick()
+        if (!busy && !voice.inUse) abandon()
         return busy || now < rampUntil
     }
 
@@ -184,7 +191,7 @@ public class TitleSound(
         abandon()
         mixer.release()
         releaseBeds()
-        clip = null
+        voice.disconnect()
         cues.close()
     }
 
@@ -226,8 +233,7 @@ public class TitleSound(
                 }
 
                 Bus.CLIP -> {
-                    clipGain = gain
-                    clip?.volume(gain)
+                    voice.volume(gain)
                 }
             }
         }

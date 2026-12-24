@@ -64,6 +64,8 @@ internal class AudioMixer(
         }
     }
 
+    fun prepareClip(): Boolean = active() != null
+
     private fun active(): AudioEngine? {
         if (paused || released) return null
         if (output == null) output = create()
