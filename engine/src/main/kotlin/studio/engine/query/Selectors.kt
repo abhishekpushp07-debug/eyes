@@ -123,10 +123,17 @@ public class Selectors(
         public val releasing: PersistentList<String>?,
     )
 
+    /** The initial render and later emissions use the same revealed prefix and active narration. */
+    public fun currentConversation(thread: ThreadId): Conversation =
+        states.value.visibleConversation(OpContext.InThread(thread))
+
+    private fun SessionState.visibleConversation(context: OpContext.InThread): Conversation =
+        Conversation(timeline(context), releasingBeats(context))
+
     public fun conversation(thread: ThreadId): Flow<Conversation> {
         val context = OpContext.InThread(thread)
         return states
-            .map { state -> Conversation(state.timeline(context), state.releasingBeats(context)) }
+            .map { it.visibleConversation(context) }
             .distinctUntilChanged { old, next ->
                 old.releasing === next.releasing && sameTimeline(old.timeline, next.timeline)
             }

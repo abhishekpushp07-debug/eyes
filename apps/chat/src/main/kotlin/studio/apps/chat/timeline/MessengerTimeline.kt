@@ -52,8 +52,8 @@ internal fun messengerTimeline(
 ) {
     val thread = route.threadId
     val data = remember(host, thread) { host.session.conversation(thread) }
-    val timeline by data.collectAsStateWithLifecycle(initialValue = null)
-    val current = timeline ?: return
+    val initial = remember(data) { host.session.currentConversation(thread) }
+    val current by data.collectAsStateWithLifecycle(initialValue = initial)
     val contact = current.timeline.typing?.contact
     val slot = remember(contact, current.releasing) { TimelineSlot(contact, current.releasing) }
     val cast = host.title.cast
@@ -61,12 +61,7 @@ internal fun messengerTimeline(
     val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
     val playback = host.chatPlayback()
-    val swap =
-        if (shared != null && playback != null) {
-            rememberTypingSwap(playback, thread, shared, Studio.reduceMotion)
-        } else {
-            null
-        }
+    val swap = shared?.let { presence -> playback?.let { rememberTypingSwap(it, thread, presence, Studio.reduceMotion) } }
     val visit = remember(playback, route, swap, state) { ConversationVisit(route, playback, swap, state) }
     val cues = rememberChatCues(host)
     val selected = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
@@ -82,12 +77,8 @@ internal fun messengerTimeline(
                     visit.publish(messages, player.id, obscured) { batch ->
                         display.body(slot, messages, gestures, batch, obscured)
                     }
-                    if (current.timeline.canShowEarlier(
-                            obscured || current.releasing != null,
-                        )
-                    ) {
-                        earlierMessage(host, thread)
-                    }
+                    val clear = current.timeline.canShowEarlier(obscured || current.releasing != null)
+                    if (clear) earlierMessage(host, thread)
                 }
             }
         }
@@ -279,10 +270,7 @@ private class Display(
     }
 }
 
-private fun List<Item>.dateFor(seq: Long): StoryDate? {
-    val row = getOrNull(binarySearchBy(seq) { it.seq.toLong() })
-    return row?.at?.date
-}
+private fun List<Item>.dateFor(seq: Long): StoryDate? = getOrNull(binarySearchBy(seq) { it.seq.toLong() })?.at?.date
 
 private fun differentSender(
     from: ContactId?,
