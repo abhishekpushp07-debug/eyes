@@ -13,6 +13,7 @@ import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.NoticePlayback.Companion.sms
+import studio.ui.phone.notify.BannerWindow
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.SessionNotices
 import kotlin.coroutines.ContinuationInterceptor
@@ -77,6 +78,29 @@ internal class SessionNoticesTest {
             time.advanceUntilIdle()
             assertEquals(0, notices.state.value.center.badges.apps[app])
             assertEquals(0, unread.last())
+        }
+
+    @Test
+    fun dismissalSurvivesAWindowRefreshBeforeProjection() =
+        session().use { time ->
+            val notices = SessionNotices(time.director, fixture.title, time.clock, time.scope)
+            time.advance(gap)
+            notices.tap(notices.state.value.playback, NoticeTarget.Open(chat)) {}
+            val limit = time.nowMs + 10_000L
+            while (notices.state.value.center.banner == null && time.nowMs < limit) time.advance(10L)
+            val before = notices.state.value
+            val banner = assertNotNull(before.center.banner)
+
+            notices.dismissBanner(before.playback, banner.seq)
+            notices.window(before.playback, BannerWindow(), scrollingHistory = true)
+            time.advance(0L)
+
+            val after = notices.state.value
+            assertNull(after.center.banner)
+            assertEquals(before.shade, after.shade)
+            assertEquals(before.center.badges, after.center.badges)
+            assertEquals(banner, after.leading.pill)
+            assertEquals(chat, time.director.state.value.director.focus)
         }
 
     @Test
