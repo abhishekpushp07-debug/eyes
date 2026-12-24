@@ -2,7 +2,10 @@ package studio.engine.director
 
 import studio.engine.vm.Emit
 
-internal fun Playback.publishItem(event: Emit.ItemAdded) {
+internal fun Playback.publishItem(
+    event: Emit.ItemAdded,
+    reply: ProofReply?,
+) {
     val context = event.context
     val batch = title.banners(context, event.item)
     if (batch.isNotEmpty()) current = current.copy(notices = current.notices.addingAll(batch))
@@ -16,5 +19,7 @@ internal fun Playback.publishItem(event: Emit.ItemAdded) {
                 ambient = signals.ambient ?: current.ambient,
             )
     }
-    cueBus.publish(signals.cue, current.mode == DirectorMode.PAUSED)
+    val focused = current.focus == context && !current.locked
+    val response = if (focused && stage?.containsKey("cue") != true) reply?.cue(context) else null
+    cueBus.publish(response ?: signals.cue, current.mode == DirectorMode.PAUSED)
 }

@@ -211,14 +211,18 @@ internal class Playback(
         }
     }
 
-    fun enqueueItem(event: Emit.ItemAdded) {
+    fun enqueueItem(
+        event: Emit.ItemAdded,
+        reply: ProofReply?,
+    ) {
         val (ctx, item) = event
         enqueueSceneExit(ctx, item)
         queue.add { attend(event) }
         event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
         queue.add {
             current = current.copy(mode = DirectorMode.REVEALING)
-            waitMs = pacing.gapBefore(item, previous, current.pace)
+            val ordinary = pacing.gapBefore(item, previous, current.pace)
+            waitMs = reply?.delay(ordinary, current.pace, pacing) ?: ordinary
         }
         enqueueDraft(ctx, item)
         queue.add {
@@ -243,7 +247,7 @@ internal class Playback(
             previous = item
             watching = null
             target = null
-            publishItem(event)
+            publishItem(event, reply)
             skipping = false
         }
     }

@@ -9,6 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import studio.apps.chat.proof.ConversationProof
 import studio.apps.chat.proof.ProofPresentation
@@ -39,6 +42,14 @@ internal fun rememberLiveProof(
 ): LiveProof? {
     val presentation = sender.service.proof ?: return null
     if (request.readOnly) return null
+    // The first reply can arrive after the proof strip and the picker have left composition.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(sender, lifecycle, host) {
+        val context = OpContext.InThread(sender.thread)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            sender.playback.session.cues.collect { it.proofFeedback(context, sender.visible(), host::cue) }
+        }
+    }
     if (request.resolve() != BottomKind.PROOF) return null
     val inventory = LocalInventory.current?.value ?: return null
     val proof =
