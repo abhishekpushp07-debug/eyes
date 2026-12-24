@@ -192,11 +192,16 @@ private fun installedPages(
                         )
                     }
                     if (!state.locked && state.overlay?.pinned == true) surfaces.promptBar()
-                    Box(Modifier.weight(FULL)) {
-                        shellLayers(mount.controller::state, slots, surfaces::back)
+                    val alerts: @Composable () -> Unit = {
                         if (!state.locked && state.modal == null) {
                             sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
                         }
+                    }
+                    // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
+                    if (state.scene != null) alerts()
+                    Box(Modifier.weight(FULL)) {
+                        shellLayers(mount.controller::state, slots, surfaces::back)
+                        if (state.scene == null) alerts()
                     }
                     if (!state.locked && state.scene == null) {
                         homePill(title.lexicon["phone.home"] ?: "Home", colors.onSurfaceHigh, mount.host.nav::home)

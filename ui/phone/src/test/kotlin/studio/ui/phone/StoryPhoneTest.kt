@@ -3,19 +3,20 @@ package studio.ui.phone
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
-import kotlinx.coroutines.CoroutineDispatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
-import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
-import studio.testkit.VirtualDirector
+import studio.ui.kit.StudioTheme
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
@@ -30,7 +31,6 @@ import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
-import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -44,19 +44,21 @@ internal class StoryPhoneTest {
     private val program = NoticeProgram(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Incoming"))), true)
     private val released = mutableListOf<Int>()
 
-    private fun simulation(source: NoticeProgram) =
-        VirtualDirector(
-            { scope, clock ->
-                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, source.title, source.episode, clock, dispatcher = dispatcher)
-            },
-            { it.state },
-        )
-
     @Test
     fun sceneNoticeOpensTheRequestedThreadBeforeItsDialog() {
-        val source = NoticeProgram(listOf(Op.Narrate(listOf("Later")), Op.Enter(chat), Op.Ask(QUESTION)), true)
-        simulation(source).use { time ->
+        checkScene(reduced = false)
+        val original = RuntimeEnvironment.getFontScale()
+        try {
+            RuntimeEnvironment.setFontScale(LARGE_TYPE)
+            checkScene(reduced = true)
+        } finally {
+            RuntimeEnvironment.setFontScale(original)
+        }
+    }
+
+    private fun checkScene(reduced: Boolean) {
+        val source = NoticeProgram(listOf(Op.Narrate(listOf(BEAT)), Op.Enter(chat), Op.Ask(QUESTION)), true)
+        source.session().use { time ->
             val owner = time.director
             time.advanceUntilIdle()
             val waiting = owner.state.value.director
@@ -64,10 +66,17 @@ internal class StoryPhoneTest {
             assertEquals(DirectorMode.WAITING_FOCUS, waiting.mode)
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
             val installed = PhoneInstallation(owner, source.title, plugins, time.clock) { Handle() }
-            withShell({ StoryPhone(installed, { null }, {}, {}) }) { view ->
+            withShell({ StudioTheme(reduceMotion = reduced) { StoryPhone(installed, { null }, {}, {}) } }) { view ->
+                if (reduced) view.resizeShell(SMALL_WIDTH, SMALL_HEIGHT)
                 view.settleShell(SETTLE)
                 assertFalse("Wait" in view.shellText())
                 val notice = view.shellNodes().single { it.noticeDescription()?.contains("Jo") == true }
+                val beat =
+                    view.shellNodes().single { node ->
+                        node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == BEAT } == true
+                    }
+                assertTrue(beat.boundsInRoot.top >= notice.boundsInRoot.bottom)
+                assertFalse(beat.boundsInRoot.isEmpty)
                 assertTrue(notice.config[SemanticsActions.OnClick].action?.invoke() == true)
                 time.advance(NOW)
                 view.settleShell(SETTLE)
@@ -84,7 +93,7 @@ internal class StoryPhoneTest {
 
     @Test
     fun lockHidesRestoredThreadUntilUnlockAndReleasesItsServicesOnce() {
-        simulation(program).use { time ->
+        program.session().use { time ->
             val owner = time.director
             owner.intent(Intent.View(ViewState(route = "app/" + app.value, openThread = chat.id)))
             time.advance(program.title.manifest.pacing.bubbleGapMs)
@@ -144,6 +153,10 @@ internal class StoryPhoneTest {
 
     private companion object {
         const val NOW = 0L
+        const val BEAT = "Later"
+        const val LARGE_TYPE = 1.3f
+        const val SMALL_WIDTH = 360
+        const val SMALL_HEIGHT = 640
         const val QUESTION = 0
         const val SETTLE = 48
         const val HANDLE = 1
