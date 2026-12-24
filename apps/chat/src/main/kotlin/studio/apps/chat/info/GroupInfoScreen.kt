@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.first
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
 
-private const val AVATAR = 88
+internal const val INFO_AVATAR_DP = 88
 private const val INSET = 20
 private const val GAP = 12
 private const val TOUCH = 48
@@ -105,7 +105,7 @@ internal fun infoHead(
     style: RowStyle,
 ) {
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(GAP.dp), Alignment.CenterHorizontally) {
-        Box(Modifier.size(AVATAR.dp).clip(style.shape)) { style.avatar(label) }
+        Box(Modifier.size(INFO_AVATAR_DP.dp).clip(style.shape)) { style.avatar(label) }
         sectionHeading(label.title, style)
     }
 }

@@ -19,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import studio.apps.chat.info.INFO_AVATAR_DP
 import studio.apps.chat.info.messengerInfo
+import studio.apps.chat.list.AVATAR_DP
 import studio.apps.chat.list.RowMenu
 import studio.apps.chat.list.SearchEntry
 import studio.apps.chat.list.SearchScope
@@ -28,6 +30,7 @@ import studio.apps.chat.list.pullToSearch
 import studio.apps.chat.list.rowMenu
 import studio.apps.chat.list.searchControl
 import studio.apps.chat.list.sessionThreadList
+import studio.apps.chat.thread.HEADER_AVATAR_DP
 import studio.apps.chat.thread.sessionHeader
 import studio.apps.chat.timeline.messengerTimeline
 import studio.engine.session.Intent
@@ -51,14 +54,16 @@ internal fun ChatPlugin.messengerScreen(
     host: AppPluginHost,
     route: ChatRoute,
 ) {
-    val style = rememberChatStyle(host.title.cast, host.lex)
+    val side = if (route is ChatRoute.Thread) HEADER_AVATAR_DP else AVATAR_DP
+    val style = rememberChatStyle(host.title.cast, host.lex, side)
     val scroll = rememberLazyListState()
     var sheet by remember(route) { mutableStateOf<ChatRoute?>(null) }
     val local = remember(host, route) { RouteHost(host, appId) { sheet = it } }
     val overlay =
         sheet?.let { target ->
             BottomSheet(host.lex.text(LexKeys.CHAT_INFO)) {
-                messengerInfo(host, local, target, style.row)
+                val info = rememberChatStyle(host.title.cast, host.lex, INFO_AVATAR_DP)
+                messengerInfo(host, local, target, info.row)
             }
         }
     OverlayHost(overlay, onDismiss = { sheet = null }) {
