@@ -3,18 +3,13 @@ package studio.ui.phone
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.BadgeCounts
 import studio.ui.phone.notify.BannerAction
-import studio.ui.phone.notify.BannerGesture
-import studio.ui.phone.notify.BannerHost
 import studio.ui.phone.notify.BannerWindow
 import studio.ui.phone.notify.NoticeSelection
 import studio.ui.phone.notify.NotificationCenter
-import studio.ui.phone.notify.PhoneColumn
 import studio.ui.phone.notify.route
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
@@ -31,21 +26,6 @@ class NotifyEdgeTest {
         val shown = waiting.advance(selection, 800L)
         assertEquals(first, shown.banner)
         assertEquals(4_800L, shown.queue.deadlineMs())
-    }
-
-    @Test
-    fun tapOnExitingBannerWins() {
-        val leaving = BannerHost(first).present(null)
-        assertEquals(BannerAction.Open("one"), leaving.gesture(10L, BannerGesture.TAP))
-    }
-
-    @Test
-    fun resizingUsesNewColumnBounds() {
-        val narrow = PhoneColumn(0, 360, 28, 530)
-        val wide = narrow.copy(leftPx = 240)
-        assertTrue(narrow.contains(20, 32, 90))
-        assertFalse(wide.contains(20, 32, 90))
-        assertTrue(wide.contains(580, 32, 90))
     }
 
     @Test

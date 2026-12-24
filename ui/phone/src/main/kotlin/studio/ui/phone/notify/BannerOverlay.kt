@@ -5,7 +5,9 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -52,9 +54,11 @@ internal fun <C : Any> bannerOverlay(
     val incoming = current.value
     var retained by remember { mutableStateOf<Arrival<C>?>(null) }
     val progress = remember { Animatable(HIDDEN) }
+    // Keep the actual row through the exit animation, then retire its retained actions.
+    if (incoming != null) SideEffect { retained = incoming }
+    DisposableEffect(Unit) { onDispose { retained = null } }
     LaunchedEffect(incoming?.seq, motion.reduceMotion) {
         if (incoming != null) {
-            retained = incoming
             progress.snapTo(HIDDEN)
             progress.animateTo(ENTERED, motion.spec)
         } else if (retained != null) {
@@ -65,7 +69,13 @@ internal fun <C : Any> bannerOverlay(
     val row = incoming ?: retained ?: return
     val layer = modifier.bannerPlacement(motion) { progress.value }
     val swipes = dismissGesture(row.seq) { onAction(BannerAction.DismissOverlay(row.seq)) }
-    noticeCard(NoticeGroup(row, SINGLE), style, layer.then(swipes), announce = true) {
+    noticeCard(
+        NoticeGroup(row, SINGLE),
+        style,
+        layer.then(swipes),
+        announce = true,
+        isCurrent = { retained?.seq == row.seq },
+    ) {
         onAction(BannerAction.Open(it.context))
     }
 }
