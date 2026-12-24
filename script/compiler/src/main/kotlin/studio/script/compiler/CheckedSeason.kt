@@ -28,15 +28,21 @@ public fun checkSeason(
         studio.script.compiler.bind.Binder
             .bind(source, SeasonAssembler.assemble(source, season, strict))
     val problems = tree.problems.toMutableList()
-    val episodes =
-        tree.episodes.filter { it.ast != null }.mapNotNull { episode ->
-            val result = Lowering.lower(source, tree, episode)
-            problems.addAll(result.problemsOrEmpty())
-            val lowered = result.getOrNull() ?: return@mapNotNull null
-            problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
-            lowered
-        }
+    val episodes = verifyEpisodes(source, tree, problems)
     val report = CheckReport.run(source, tree, authorRules)
     problems.addAll(report.problems)
     return CheckedSeason(tree, episodes, report, problems.distinct())
 }
+
+internal fun verifyEpisodes(
+    source: TitleSource,
+    tree: SeasonTree,
+    problems: MutableList<Problem>,
+): List<LoweredEpisode> =
+    tree.episodes.filter { it.ast != null }.mapNotNull { episode ->
+        val result = Lowering.lower(source, tree, episode)
+        problems.addAll(result.problemsOrEmpty())
+        val lowered = result.getOrNull() ?: return@mapNotNull null
+        problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
+        lowered
+    }

@@ -8,6 +8,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TextInspection
 import studio.script.compiler.read.TextRules
 import java.nio.file.Files
 import java.nio.file.Path
@@ -46,6 +47,21 @@ public object EmojiAudit {
                 Outcome.Ok(rows, problems + warnings)
             }
         }
+
+    /** Run the same byte and emoji checks on one draft without writing a report. */
+    public fun inspectScript(
+        file: String,
+        bytes: ByteArray,
+        visit: (SourceRef, String) -> Unit,
+    ): List<Problem> {
+        val uses = linkedMapOf<String, EmojiUse>()
+        val inspection =
+            TextInspection(file) { ref, line ->
+                visit(ref, line)
+                collect(line, ref, uses)
+            }
+        return inspection.inspect(bytes) + uses.values.filter { it.version > SUPPORTED }.map(::warning)
+    }
 
     private fun collect(
         line: String,

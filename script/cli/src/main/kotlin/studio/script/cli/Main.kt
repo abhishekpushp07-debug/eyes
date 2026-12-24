@@ -41,11 +41,13 @@ private fun runCompiler(
             "Usage: studioc <check|compile|stats|art-brief|voice-brief|writing-brief|explain|doctor> <title|code>",
         )
         output.appendLine("Usage: studioc diff <old-title-dir> <new-title-dir>")
+        output.appendLine("Usage: studioc story check --loose <folder> [--report <file>]")
         output.appendLine("Usage: studioc save <file> [--against <compiled-title-dir>]")
         output.appendLine("Usage: studioc sim <title> [--runs N] [--seed S] [--episode E]")
         output.appendLine("Usage: studioc step <title> <episode> [--journal file]")
         return USAGE
     }
+    if (request.command == "loose") return runLoose(request, root, output)
     return Commands(root.toAbsolutePath().normalize(), output).run(request)
 }
 

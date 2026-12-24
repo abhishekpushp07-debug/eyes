@@ -14,16 +14,28 @@ application {
     applicationName = "studioc"
 }
 
+// Loose chapter checks must never take diagnostic text from the caller's working directory.
+tasks.processResources {
+    from(rootProject.file("docs/dsl-diagnostics.md"))
+}
+
+tasks.processTestResources {
+    from(rootProject.file("script/compiler/src/test/fixtures/loose-example.txt"))
+}
+
 tasks.named<JavaExec>("run") {
     workingDir(rootProject.projectDir)
 }
 
+val catalogIds = rootProject.layout.projectDirectory.file("script/model/src/test/fixtures/catalog-ids.txt")
+
 tasks.withType<Test>().configureEach {
     dependsOn(":compileTitles")
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
+    inputs.file(catalogIds)
     inputs.files(
         rootProject.fileTree("titles") {
-            include("_fixtures/mini/**", "_template/**")
+            include("_fixtures/mini/**", "_template/**", "*/seasons/*/*.txt")
             exclude("**/builders/**")
         },
     )
@@ -33,7 +45,7 @@ tasks.withType<Test>().configureEach {
 val testPackRoot = layout.buildDirectory.dir("generated/testPackAssets/titles")
 val fixtureFolders =
     providers
-        .fileContents(rootProject.layout.projectDirectory.file("script/model/src/test/fixtures/catalog-ids.txt"))
+        .fileContents(catalogIds)
         .asText
         .get()
         .lineSequence()

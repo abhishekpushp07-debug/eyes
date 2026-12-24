@@ -1,0 +1,156 @@
+package studio.script.cli
+
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.kernel.ProblemCode
+import studio.script.compiler.Compiler
+import studio.script.compiler.checkSeason
+import studio.script.compiler.emit.AssetManifest
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.report.EmojiAudit
+import studio.testkit.Fixtures
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+private val primary = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
+private val practice = Fixtures.repoRoot().resolve("titles").resolve(primary)
+private const val EPISODES = 6
+private const val FIRST = 1
+private const val TWO = 2
+private const val THREE = 3
+private const val NOTES = 11
+private const val MESSAGES = 14
+private const val LINES = 42
+
+internal fun writePracticeChapters(folder: Path) {
+    for (n in FIRST..EPISODES) {
+        val id = "e0$n"
+        val file = Files.createDirectories(folder.resolve(id)).resolve("$id.txt")
+        Files.copy(practice.resolve("seasons/s1/e$n.txt"), file)
+    }
+}
+
+class LooseCheckTest {
+    @get:Rule val temporary = TemporaryFolder()
+
+    private val example = checkNotNull(javaClass.getResource("/loose-example.txt")).readText()
+
+    @Test
+    fun sixEpisodesMatchTheRealTitleCheckExceptForCastDiagnostics() {
+        val folder = temporary.newFolder().toPath()
+        writePracticeChapters(folder)
+        val source = checkNotNull(ManifestReader.read(practice).getOrNull())
+        val castOnly =
+            setOf(
+                ProblemCode.SEMANTIC_SPEAKER_UNDECLARED,
+                ProblemCode.SEMANTIC_SPEAKER_NOT_IN_THREAD,
+                ProblemCode.SEMANTIC_THREAD_UNDECLARED,
+            )
+        val scripts = source.manifest.seasons.flatMap { checkSeason(source, it).problems }
+        val packaging = AssetManifest.collect(source).problems
+        // Account separately for every package-only diagnostic from the real title's asset bindings.
+        assertEquals((scripts + packaging).toSet(), Compiler.compile(source).problems.toSet())
+        val audit = EmojiAudit.write(practice, temporary.newFolder().toPath())
+        val expected = (scripts + audit.problemsOrEmpty()).filterNot { it.code in castOnly }.map { it.code.name }
+        val chapters = checkLoose(folder)
+        assertEquals((FIRST..EPISODES).toList(), chapters.map { it.number })
+        assertEquals(expected.sorted(), chapters.flatMap { it.problems }.map { it.code }.sorted())
+    }
+
+    @Test
+    fun writerExampleKeepsThePhoneClocksSeparateAndSharesFlags() {
+        val chapter = check(example)
+        assertEquals(emptyList(), chapter.problems)
+        val counts = LooseCounts(LINES, MESSAGES, FIRST, TWO, FIRST, FIRST, THREE, FIRST, FIRST, FIRST, NOTES)
+        assertEquals(counts, chapter.counts)
+    }
+
+    @Test
+    fun oneMistakeAtATimeReportsTheExactCodeAndChapterLine() {
+        expect("09:06 ME:", "09:04 ME:", "SEMANTIC_CLOCK_BACK")
+        expect("# AWAY END", "", "LOOSE_AWAY_UNCLOSED", "# AWAY:")
+        val received = example.lines().single { it.startsWith("09:15 ") && !it.contains(" ME:") }
+        expect(received, received.replace("09:15", "09:16"), "LOOSE_SAME_MISMATCH")
+        expect(received, "$received!", "LOOSE_SAME_MISMATCH")
+        val transcript = example.lines().single { it.startsWith("09:02 ") && it.endsWith('"') }
+        expect(transcript, "", "SEMANTIC_VOICE_NO_TRANSCRIPT", "[voice note,")
+        val button = example.lines().single { it.startsWith("- [ok]") }.substringBefore(" =>")
+        expect(button, "- [ok]", "PARSE_OPTION_LABEL_EMPTY")
+    }
+
+    @Test
+    fun aFilmDoesNotNeedACaptionAndNotesDoNotTriggerEmojiWarnings() {
+        val film = example.lines().single { "[video, 0.20]" in it }
+        val withoutCaption = film.substringBefore("[video, 0.20]") + "[video, 0.20]"
+        val chapter = check(example.replace(film, withoutCaption).replace("# MEDIA: P0101", "# MEDIA: 🫡"))
+        assertEquals(emptyList(), chapter.problems)
+        assertEquals(FIRST, chapter.counts.films)
+        expect("09:06 ME:", "09:06 ME: 🫡", "SEMANTIC_EMOJI_VERSION")
+    }
+
+    @Test
+    fun proofOptionCountPointsAtTheQuestionAndKeepsTheOriginalFileLine() {
+        val input =
+            """
+            = EP 1 | Demo | 1 Jan 2030 | A short example
+            # PHONE: A
+            @ B
+            09:00 B: Here.
+            + P01 | Clue | Caption
+            ? Pick a clue
+            - [pin P01] This
+            ! Done
+            """.trimIndent()
+        val line = input.lines().indexOfFirst { it.startsWith("? ") }.inc()
+        assertEquals(listOf(LooseProblem("STORY_RULE_FAILED", line)), check(input).problems)
+    }
+
+    @Test
+    fun onlyKnownAnnotationsAndTheAgreedFilmFormatAreExempt() {
+        val annotated = example.replace("# MEDIA: P0101", "# TICKS: 🫡\tclock\n# MEDIA: P0101")
+        val chapter = check(annotated)
+        assertTrue(chapter.problems.isEmpty())
+        assertEquals(NOTES.inc(), chapter.counts.notes)
+        expect("[video, 0.20]", "[video, 0.20] [video, bad]", "SEMANTIC_MEDIA_TAG_UNKNOWN")
+        expect("# AWAY: 09:00 to 09:20", "", "LOOSE_AWAY_UNEXPECTED", "# AWAY END")
+        expect("# SAME: M0101\n09:15 ME:", "# SAME: \n09:15 ME:", "LOOSE_SAME_MISSING", "# SAME:")
+    }
+
+    @Test
+    fun checksOnlyNumberedChapterScriptsAndNeverFollowsLinks() {
+        val root = temporary.newFolder().toPath()
+        val chapter = Files.createDirectories(root.resolve("e01"))
+        val script = Files.writeString(chapter.resolve("e01.txt"), example)
+        Files.writeString(chapter.resolve("e01.en.txt"), "extra")
+        Files.writeString(root.resolve("MACHINE.md"), "previous report")
+        assertTrue(checkLoose(root).single().problems.isEmpty())
+        val next = Files.createDirectories(root.resolve("e02"))
+        Files.createSymbolicLink(next.resolve("e02.txt"), script)
+        assertFailsWith<IllegalArgumentException> { checkLoose(root) }
+    }
+
+    private fun expect(
+        before: String,
+        after: String,
+        code: String,
+        position: String = before,
+    ) {
+        assertTrue(before in example)
+        val line = example.lines().indexOfFirst { position in it }.inc()
+        val changed = example.replace(before, after)
+        assertEquals(listOf(LooseProblem(code, line)), check(changed).problems)
+    }
+
+    private fun check(input: String): LooseChapter {
+        val folder = temporary.newFolder().toPath()
+        val file = Files.createDirectories(folder.resolve("e01")).resolve("e01.txt")
+        Files.writeString(file, input)
+        val chapter = checkLoose(folder).single()
+        assertEquals(input, Files.readString(file))
+        return chapter
+    }
+}
