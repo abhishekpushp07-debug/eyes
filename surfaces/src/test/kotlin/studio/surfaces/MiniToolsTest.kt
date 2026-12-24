@@ -139,9 +139,8 @@ internal class MiniToolsTest {
         repeat(LIMIT) {
             val pending = step.world.pending
             val open = (step.block as? Block.NeedsChoice)?.interaction
-            if (goal == null && step.block == Block.Ended ||
-                goal != null && (goal == open || goal in pending.optional)
-            ) {
+            val reached = if (goal == null) step.block == Block.Ended else goal == open || goal in pending.optional
+            if (reached) {
                 return step
             }
             val input = next(pack, step, pending.optional.firstOrNull() ?: open)
