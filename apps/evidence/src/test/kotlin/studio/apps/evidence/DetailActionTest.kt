@@ -7,7 +7,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.evidence.detail.EvidenceActions
+import studio.apps.evidence.detail.EvidenceAnswers
 import studio.apps.evidence.detail.PinDestination
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
@@ -23,7 +23,7 @@ internal class DetailActionTest {
         val events = mutableListOf<String>()
         val destination = PinDestination("thread", "proof", true, "Station")
         var open by mutableStateOf(listOf(destination))
-        val links = EvidenceActions({ open }, events::add, { target, pin -> events += "$target $pin" })
+        val links = EvidenceAnswers({ open }, events::add, { target, pin -> events += "$target $pin" })
         withShell({ StudioTheme { links.Answers("pin") } }) { view ->
             fun buttons() = view.shellNodes().filter { it.config.contains(SemanticsActions.OnClick) }
             assertEquals(1, buttons().size)
