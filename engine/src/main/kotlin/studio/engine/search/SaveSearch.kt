@@ -148,7 +148,7 @@ internal class ShownTranscripts {
         val exact = displayed.shownAs(text) ?: return false
         if (owner.state.value !== frame) return false
         playback = frame.playback
-        shown = current.put(item.seq, exact)
+        shown = current.putting(item.seq, exact)
         return true
     }
 
