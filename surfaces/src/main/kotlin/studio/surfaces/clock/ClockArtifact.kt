@@ -23,6 +23,7 @@ import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
 import studio.script.model.pack.TitlePack
@@ -132,12 +133,11 @@ private fun EpisodePack.log(
 ): List<ClockStatement>? {
     val record = record(content.origin, "log", content.id) ?: return null
     val rows = record["rows"] as? JsonArray ?: return null
-    return rows.map { row ->
+    return rows.mapIndexed { index, row ->
         val entry = row as? JsonObject ?: return null
         val time = StoryClock.parse(entry["time"].text() ?: return null).getOrNull() ?: return null
         val text = entry["text"].text() ?: return null
-        // Log rows have no typed row target yet. Do not send a document line for one.
-        ClockStatement(text, null, StoryInstant(file.details.date, time))
+        ClockStatement(text, LogRowTarget(file.id, index.inc()), StoryInstant(file.details.date, time))
     }
 }
 
