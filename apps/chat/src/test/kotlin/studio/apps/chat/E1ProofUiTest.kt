@@ -45,7 +45,8 @@ internal class E1ProofUiTest {
         val near = options.first { it.result != ChoiceResult.RIGHT }.pins.first { it in held }
         val accepted = opening + Input.Present(first, right)
         run("accepted", accepted)
-        run("declined", opening + Input.Present(first, near))
+        val declined = opening + Input.Present(first, near)
+        run("declined", declined)
         val (thread, bubble) =
             question.world.threads.entries.firstNotNullOf { (id, rows) ->
                 rows.items
@@ -58,7 +59,9 @@ internal class E1ProofUiTest {
             apply(question, save)
                 .world.inventory.playerPins
                 .single()
-        run("unlisted", opening + save + Input.Present(first, saved))
+        val unlisted = opening + save + Input.Present(first, saved)
+        run("unlisted", unlisted)
+        packs.checkReplyTiming(accepted, declined, unlisted)
         val continued = advance(start, accepted)
         val (ask, show) = branches(continued)
         val later = advance(continued, ask)
@@ -109,7 +112,6 @@ internal class E1ProofUiTest {
             owner.retire()
             val hash = assertNotNull(session.debugHash())
             assertEquals(WorldHash.of(expected.world), hash)
-            println("Proof $case inputs=${inputs.size} hash=$hash")
         }
         return lastThread
     }
