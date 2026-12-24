@@ -112,6 +112,7 @@ internal class E1ProofUiTest {
             owner.retire()
             val hash = assertNotNull(session.debugHash())
             assertEquals(WorldHash.of(expected.world), hash)
+            System.out.appendLine("Proof $case inputs=${inputs.size} worldHash=$hash")
         }
         return lastThread
     }
