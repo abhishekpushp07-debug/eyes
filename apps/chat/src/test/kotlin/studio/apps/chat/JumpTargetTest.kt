@@ -61,10 +61,18 @@ internal class JumpTargetTest {
         }) { view ->
             list.requestScrollToItem(20)
             view.layoutChat()
-            val before = list.layoutInfo.visibleItemsInfo.first().key
+            val before =
+                list.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key
             rows.value = feed(81)
             view.layoutChat()
-            assertEquals(before, list.layoutInfo.visibleItemsInfo.first().key)
+            assertEquals(
+                before,
+                list.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
             assertEquals(0f, motion.tint(81L))
         }
     }

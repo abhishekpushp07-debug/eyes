@@ -4,30 +4,70 @@ import android.os.SystemClock
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import studio.apps.chat.ChatRoute
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.thread.UnreadDivider
 import studio.engine.director.DirectorMode
 import studio.engine.query.incomingMessages
+import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ir.OpContext
+import studio.ui.kit.Studio
 import studio.ui.phone.notify.trackReadExposure
 
 private const val ZERO = 0L
 private const val BOTTOM = 0
 
-internal fun ChatPlayback.visibleHere(thread: ThreadId): Boolean {
+/** Each visit captures its original unread boundary and commits only successfully displayed arrivals. */
+@Stable
+internal class ConversationVisit(
+    val route: ChatRoute.Thread,
+    val playback: ChatPlayback?,
+    val swap: TypingSwap?,
+) {
+    val divider = playback?.divider(route.threadId)
+    private val arrivals = ArrivalWindow()
+
+    @Composable
+    fun publish(
+        messages: RevealedRows,
+        state: LazyListState,
+        player: ContactId,
+        covered: Boolean,
+        content: @Composable (ArrivalBatch) -> Unit,
+    ) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        if (playback != null && !covered) observeViewport(playback, state, route.threadId)
+        val reduced = Studio.reduceMotion
+        val batch =
+            remember(this, messages) {
+                val visible =
+                    !covered && !reduced && playback?.visibleHere(route.threadId) == true &&
+                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                arrivals.prepare(messages.items, player, visible, DisplayClock.monotonicMs())
+            }
+        SideEffect(batch.commit)
+        content(batch)
+    }
+}
+
+private fun ChatPlayback.visibleHere(thread: ThreadId): Boolean {
     val current = session.state.value
     val signal = current.director
     return owns(current) && !signal.locked && signal.gate == null && signal.ending == null &&
-        signal.focus == OpContext.InThread(thread) && signal.mode != DirectorMode.PAUSED && signal.mode != DirectorMode.ENDED
+        signal.focus == OpContext.InThread(thread) && signal.mode != DirectorMode.PAUSED &&
+        signal.mode != DirectorMode.ENDED
 }
 
-internal fun ChatPlayback.divider(thread: ThreadId): UnreadDivider? {
+private fun ChatPlayback.divider(thread: ThreadId): UnreadDivider? {
     val state = session.state.value
     if (!owns(state)) return null
     val through = state.readThrough[thread] ?: BOTTOM
@@ -45,7 +85,7 @@ internal object DisplayClock : WallClock {
 }
 
 @Composable
-internal fun observeViewport(
+private fun observeViewport(
     playback: ChatPlayback,
     state: LazyListState,
     thread: ThreadId,

@@ -26,23 +26,24 @@ import studio.apps.chat.info.INFO_AVATAR_DP
 import studio.apps.chat.info.messengerInfo
 import studio.apps.chat.list.AVATAR_DP
 import studio.apps.chat.list.RowMenu
+import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.SearchEntry
 import studio.apps.chat.list.SearchScope
 import studio.apps.chat.list.SessionListStyle
 import studio.apps.chat.list.pullToSearch
 import studio.apps.chat.list.rowMenu
-import studio.apps.chat.live.TypingSpeaker
-import studio.apps.chat.live.rememberDirectorTyping
-import studio.script.model.ContactKind
-import studio.script.model.ThreadKind
 import studio.apps.chat.list.searchControl
 import studio.apps.chat.list.sessionThreadList
+import studio.apps.chat.live.TypingSpeaker
+import studio.apps.chat.live.rememberDirectorTyping
 import studio.apps.chat.thread.HEADER_AVATAR_DP
 import studio.apps.chat.thread.sessionHeader
 import studio.apps.chat.timeline.messengerTimeline
 import studio.engine.session.Intent
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
 import studio.script.model.LexKeys
+import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
@@ -85,31 +86,45 @@ internal fun ChatPlugin.messengerScreen(
         Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
             if (route is ChatRoute.Thread) {
                 key(route.threadId) {
-                    val context = OpContext.InThread(route.threadId)
-                    DisposableEffect(host, context) {
-                        host.intent(Intent.Focus(context))
-                        onDispose { host.intent(Intent.Focus(null)) }
-                    }
-                    val playback = host.chatPlayback()
-                    val kind = remember(host, route.threadId) {
-                        host.title.cast.threads.firstOrNull { it.id == route.threadId }?.kind
-                    }
-                    val shared =
-                        playback?.takeIf { kind == ThreadKind.CHAT || kind == ThreadKind.GROUP }?.let {
-                            rememberDirectorTyping(it, route.threadId, kind == ThreadKind.GROUP, host.lex) { id ->
-                                host.title.cast.contacts
-                                    .firstOrNull { person -> person.id == id && person.kind == ContactKind.PERSON }
-                                    ?.let { person -> TypingSpeaker(id, person.name, person.typing) }
-                            }
-                        }
-                    sessionHeader(local, route.threadId, style.row, shared)
-                    messengerTimeline(host, route, sheet != null, shared)
+                    messengerThread(host, local, route, style.row, sheet != null)
                 }
             } else {
                 messengerList(local, scroll, style)
             }
         }
     }
+}
+
+@Composable
+private fun ChatPlugin.messengerThread(
+    host: AppPluginHost,
+    local: ChatHost,
+    route: ChatRoute.Thread,
+    style: RowStyle,
+    covered: Boolean,
+) {
+    val context = OpContext.InThread(route.threadId)
+    DisposableEffect(host, context) {
+        host.intent(Intent.Focus(context))
+        onDispose { host.intent(Intent.Focus(null)) }
+    }
+    val playback = host.chatPlayback()
+    val kind =
+        remember(host, route.threadId) {
+            host.title.cast.threads
+                .firstOrNull { it.id == route.threadId }
+                ?.kind
+        }
+    val shared =
+        playback?.takeIf { kind == ThreadKind.CHAT || kind == ThreadKind.GROUP }?.let {
+            rememberDirectorTyping(it, route.threadId, kind == ThreadKind.GROUP, host.lex) { id ->
+                host.title.cast.contacts
+                    .firstOrNull { person -> person.id == id && person.kind == ContactKind.PERSON }
+                    ?.let { person -> TypingSpeaker(id, person.name, person.typing) }
+            }
+        }
+    sessionHeader(local, route.threadId, style, shared)
+    messengerTimeline(host, route, covered, shared)
 }
 
 @Composable

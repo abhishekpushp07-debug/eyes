@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatStrings
@@ -27,12 +24,12 @@ import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.media.liveAttachment
-import studio.apps.chat.thread.UnreadDivider
 import studio.apps.chat.thread.unreadDivider
 import studio.engine.world.Item
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
@@ -72,10 +69,8 @@ internal fun messengerTimeline(
         } else {
             null
         }
-    val divider = remember(playback, thread) { playback?.divider(thread) }
+    val visit = remember(playback, route, swap) { ConversationVisit(route, playback, swap) }
     val cues = rememberChatCues(host)
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val arrivals = remember(host, playback, thread) { ArrivalWindow() }
     val selection = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
     liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Studio.dimens.space12)) {
@@ -83,26 +78,14 @@ internal fun messengerTimeline(
             val graphics = rememberMessageGraphics(host, definition, width, player.id, selection)
             val gestures = rememberQuoteGestures(cues)
             val display =
-                remember(
-                    host,
-                    graphics,
-                    selection,
-                    width,
-                    divider,
-                    swap,
-                ) { Display(host, graphics, width, selection, divider, swap) }
+                remember(host, graphics, width, selection, visit) {
+                    Display(host, graphics, width, selection, visit)
+                }
             val messages = remember(current.items) { RevealedRows(current) }
             messageActions(host, selection, graphics, messages) { modal ->
-                if (playback != null && !covered && !modal) observeViewport(playback, state, thread)
-                val reduced = Studio.reduceMotion
-                val batch =
-                    remember(arrivals, messages) {
-                        val visible = !covered && !modal && !reduced && playback?.visibleHere(thread) == true &&
-                            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-                        arrivals.prepare(messages.items, player.id, visible, DisplayClock.monotonicMs())
-                    }
-                SideEffect(batch.commit)
-                display.body(current, messages, state, gestures, route.at, batch)
+                visit.publish(messages, state, player.id, covered || modal) { batch ->
+                    display.body(current, messages, state, gestures, batch)
+                }
             }
         }
     }
@@ -114,9 +97,10 @@ private class Display(
     val graphics: MessageGraphics,
     val width: Int,
     val selection: ConversationSelection,
-    val divider: UnreadDivider?,
-    val swap: TypingSwap?,
+    val visit: ConversationVisit,
 ) {
+    val swap = visit.swap
+    val divider = visit.divider
     val thread = graphics.cast.thread
     val words = ChatStrings(host.lex)
     val events = PillRegistry.standard(host.lex)
@@ -128,43 +112,25 @@ private class Display(
         messages: RevealedRows,
         state: LazyListState,
         gestures: QuoteGestures,
-        at: Long?,
         batch: ArrivalBatch,
     ) {
-        val speaker =
-            frame.typing?.contact?.let { id ->
-                host.title.cast.contacts
-                    .singleOrNull { it.id == id }
-            }
-        val dots =
-            if (swap == null) {
-                LocalChatSkin.current.typing && speaker?.kind == ContactKind.PERSON &&
-                    speaker.typing.indicator && thread.kind in listOf(ThreadKind.CHAT, ThreadKind.GROUP)
-            } else {
-                swap.showsSlot
-            }
+        val speaker = if (swap == null && LocalChatSkin.current.typing) speaker(frame) else null
+        val dots = swap?.showsSlot ?: (speaker != null)
         val rows =
             remember(graphics, messages, dots) {
                 graphics.warm(frame.items)
                 Timeline(Stream(messages, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
             }
-        jumpTarget(at, rows, state, selection.jump, Studio.reduceMotion)
+        jumpTarget(visit.route.at, rows, state, selection.jump, Studio.reduceMotion)
         val follow = rememberFollowLatest(state, rows, graphics.cast.player)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
         val day = clock?.date
         Box(Modifier.fillMaxSize()) {
-            val placement = with(selection.jump) { follow.watch().listFade() }
+            val watch = follow.watch()
+            val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
             conversationTimeline(rows, state, placement, follow.followBottom) { item ->
                 if (item == null) {
-                    val playback = host.chatPlayback()
-                    val label = speaker?.name?.takeIf { thread.kind == ThreadKind.GROUP }
-                    val pill = PillStyle(Studio.colors.bubbleIn, Studio.type.label.copy(color = Studio.colors.accent))
-                    val style = TypingStyle(pill, Studio.colors.accent, words.typing)
-                    if (playback != null && swap != null) {
-                        typingSlot(playback, swap, style)
-                    } else {
-                        typingRow(label, style, still = Studio.reduceMotion)
-                    }
+                    typing(speaker?.name)
                 } else {
                     val index = frame.items.binarySearchBy(item.seq) { it.seq }
                     if (index >= BOTTOM) row(messages, index, day, gestures, batch)
@@ -179,6 +145,26 @@ private class Display(
             }, Modifier.align(Alignment.TopCenter)) {
                 Pill(dateLabel(it, day))
             }
+        }
+    }
+
+    private fun speaker(frame: Frame): Contact? {
+        if (thread.kind != ThreadKind.CHAT && thread.kind != ThreadKind.GROUP) return null
+        val id = frame.typing?.contact ?: return null
+        return host.title.cast.contacts.firstOrNull {
+            it.id == id && it.kind == ContactKind.PERSON && it.typing.indicator
+        }
+    }
+
+    @Composable
+    private fun typing(name: String?) {
+        val playback = visit.playback
+        val pill = PillStyle(Studio.colors.bubbleIn, Studio.type.label.copy(color = Studio.colors.accent))
+        val style = TypingStyle(pill, Studio.colors.accent, words.typing)
+        if (playback != null && swap != null) {
+            typingSlot(playback, swap, style)
+        } else {
+            typingRow(name.takeIf { thread.kind == ThreadKind.GROUP }, style, still = Studio.reduceMotion)
         }
     }
 
@@ -232,21 +218,29 @@ private class Display(
                 unreadDivider(divider, words::divider, Studio.type.label.copy(color = Studio.colors.accent))
             }
             if (item is Item.Bubble) {
-                gestures.bubble(item, outgoing) {
-                    val key = item.seq.toLong()
-                    val replacesDots = remember(swap, key) { swap?.exit?.row == key }
-                    if (swap != null && replacesDots) {
-                        val label = Studio.type.label.copy(color = Studio.colors.accent)
-                        val pill = PillStyle(Studio.colors.bubbleIn, label)
-                        val style = TypingStyle(pill, Studio.colors.accent, words.typing)
-                        typingArrival(swap, key, style) { bubble(item, first, last, it) }
-                    } else {
-                        arrivalLayer(batch, key, DisplayClock::monotonicMs) { bubble(item, first, last, it) }
-                    }
-                }
+                gestures.bubble(item, outgoing) { enter(item, first, last, batch) }
             } else {
                 eventRow(item, host, events, thread.id)
             }
+        }
+    }
+
+    @Composable
+    private fun enter(
+        item: Item.Bubble,
+        first: Boolean,
+        last: Boolean,
+        batch: ArrivalBatch,
+    ) {
+        val key = item.seq.toLong()
+        val replacesDots = remember(swap, key) { swap?.exit?.row == key }
+        if (swap != null && replacesDots) {
+            val label = Studio.type.label.copy(color = Studio.colors.accent)
+            val pill = PillStyle(Studio.colors.bubbleIn, label)
+            val style = TypingStyle(pill, Studio.colors.accent, words.typing)
+            typingArrival(swap, key, style) { bubble(item, first, last, it) }
+        } else {
+            arrivalLayer(batch, key, DisplayClock::monotonicMs) { bubble(item, first, last, it) }
         }
     }
 

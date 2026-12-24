@@ -23,13 +23,16 @@ internal class ArrivalWindow {
     private var last: Int? = null
     private var queue = ArrivalQueue()
 
+    private fun continues(rows: List<Item>): Boolean =
+        count == START || (count > START && rows.getOrNull(count.dec())?.seq == last)
+
     fun prepare(
         rows: List<Item>,
         player: ContactId,
         visible: Boolean,
         now: Long,
     ): ArrivalBatch {
-        val append = count == START || (count > START && rows.getOrNull(count.dec())?.seq == last)
+        val append = continues(rows)
         val next = if (append && visible) queue.fork() else ArrivalQueue()
         val incoming = mutableMapOf<Long, Arrival.Enter>()
         if (append && visible) {
