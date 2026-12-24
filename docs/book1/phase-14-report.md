@@ -106,7 +106,8 @@ live in the phone unit-test tree, with the integrated captures in `InstalledShel
 ## Screens and exit checks
 
 The integrated gallery has 75 references. The two installations now use the
-real launcher with title icons, contrasting labels, live badge slots and a dock.
+real launcher with manifest apps, fallback icons, live badges and a dock.
+Neither title supplies custom icons or a colour override in these captures.
 The independent review covered all 11 opening frames and 11 closing frames.
 The large-text alert clears or covers the entire launcher label. No partial line
 remains visible at the lower edge.
@@ -132,7 +133,8 @@ capture therefore matches the complete scene. No extra beat was added.
 The title’s sound and haptic set assets can override individual shell events. Each set
 accepts a small UTF-8 properties table keyed by the lower-case event name. Missing keys
 preserve the defaults and empty values select silence. The shell requests audio tokens.
-The app currently delivers haptics and still needs the production sound player.
+The app uses Android tap feedback when enabled. The full pattern player is available
+in the debug audition. The production sound player is still pending.
 
 P14.22 asks for 16 images but names six destinations in three configurations. The suite
 covers all 18 combinations. P14.24 adds a separate six captures for home, shade and scene
