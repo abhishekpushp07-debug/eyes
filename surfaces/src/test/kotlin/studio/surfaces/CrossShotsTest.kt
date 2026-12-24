@@ -33,14 +33,14 @@ internal fun boardSample(mode: BoardMode) {
         when (mode) {
             BoardMode.CLAIMS -> {
                 mapOf(
-                    gate to "The gate is shut.",
-                    ClaimId("recorder") to "The hatch is rattling.",
-                    ClaimId("machine") to "A machine is feeding pages into the slot.",
+                    gate to ArgumentSample.CLOSED,
+                    ClaimId("recorder") to ArgumentSample.HATCH,
+                    ClaimId("machine") to ArgumentSample.MACHINE,
                 )
             }
 
             BoardMode.SINGLE -> {
-                mapOf(gate to "The gate is shut.")
+                mapOf(gate to ArgumentSample.CLOSED)
             }
 
             BoardMode.ORDER -> {
@@ -49,7 +49,7 @@ internal fun boardSample(mode: BoardMode) {
         }
     val receipt = Target.Pin(PinId("P01"))
     val clock = Target.Pin(PinId("P02"))
-    val evidence = listOf(receipt to "Warm receipt", clock to "Gate clock")
+    val evidence = listOf(receipt to ArgumentSample.WARM, clock to ArgumentSample.CLOCK)
     val state =
         remember(mode) {
             val length = if (mode == BoardMode.ORDER) ORDERED else SINGLE
@@ -59,7 +59,7 @@ internal fun boardSample(mode: BoardMode) {
                 if (mode == BoardMode.ORDER) order.set(SECOND, clock)
             }
         }
-    argumentBoard("Which sound came through both calls?", claims, state, evidence) {}
+    argumentBoard(ArgumentSample.CALLS, claims, state, evidence) {}
 }
 
 private const val FIRST = 0
