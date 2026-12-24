@@ -1,11 +1,13 @@
 package studio.ui.phone.shell
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -14,6 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,6 +98,46 @@ internal fun statusBar(
             overflow = TextOverflow.Ellipsis,
         )
         indicators()
+        connectionGlyphs(style.color.takeOrElse { Color.Black })
         BasicText(battery, style = style, maxLines = SINGLE_LINE)
+    }
+}
+
+private const val RADIO_WIDTH = 32
+private const val RADIO_HEIGHT = 14
+private const val BARS = 4
+private const val STEP = 3f
+private const val STROKE = 2f
+private const val WIFI_X = 23f
+private const val BOTTOM = 13f
+private const val ARC_START = 225f
+private const val ARC_SWEEP = 90f
+private const val RINGS = 3
+
+@Composable
+private fun connectionGlyphs(ink: Color) {
+    Canvas(Modifier.size(RADIO_WIDTH.dp, RADIO_HEIGHT.dp)) {
+        val scale = size.height / RADIO_HEIGHT
+        val width = STROKE * scale
+        val baseline = BOTTOM * scale
+        repeat(BARS) { bar ->
+            val height = bar.inc() * STEP * scale
+            drawRect(ink, Offset(bar * STEP * scale, baseline - height), Size(width, height))
+        }
+        val center = Offset(WIFI_X * scale, baseline)
+        repeat(RINGS) { ring ->
+            val radius = (ring.inc() * STEP + STROKE) * scale
+            val diameter = radius + radius
+            drawArc(
+                ink,
+                ARC_START,
+                ARC_SWEEP,
+                false,
+                center - Offset(radius, radius),
+                Size(diameter, diameter),
+                style = Stroke(width),
+            )
+        }
+        drawCircle(ink, scale, center)
     }
 }

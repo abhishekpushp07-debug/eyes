@@ -210,9 +210,12 @@ private fun installedStatus(
     images: ImageServices?,
 ) {
     val session = installation.owner
-    val initial = remember { session.state.value.storyClock ?: StoryInstant(EPOCH) }
-    val minutes = remember { session.state.map { it.storyClock ?: initial }.distinctUntilChanged() }
-    val now = minutes.collectAsState(initial)
+    val initial =
+        remember(session) {
+            val frame = session.state.value
+            frame.storyClock ?: frame.view.nextTimed ?: StoryInstant(EPOCH)
+        }
+    val now = storyMinutes(session, initial)
     val phone = installation.title.manifest.phone
     val profile = remember { StatusProfile(phone.carrier, phone.battery, initial) }
     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
