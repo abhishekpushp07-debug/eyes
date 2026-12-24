@@ -1,5 +1,6 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import kotlin.math.roundToInt
 
@@ -26,6 +27,7 @@ internal data class LayoutWindow(
     val styleRevision: Long,
 )
 
+@Immutable
 internal data class BubbleInput(
     val key: Long,
     val body: String,
