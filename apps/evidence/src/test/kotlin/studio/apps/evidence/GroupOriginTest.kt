@@ -109,7 +109,12 @@ internal class GroupOriginTest {
             val session = run.director
             run.advance(START)
             session.intent(Intent.SetPace(Pace.INSTANT))
-            session.intent(Intent.Unlock(session.state.value.director.notices.singleOrNull()))
+            session.intent(
+                Intent.Unlock(
+                    session.state.value.director.notices
+                        .singleOrNull(),
+                ),
+            )
             session.intent(Intent.Focus(chat))
             run.advanceUntilIdle()
             if (player) {
