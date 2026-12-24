@@ -18,11 +18,13 @@ import studio.apps.ledger.page.renderDayPage
 internal class NotebookShotsTest {
     @Test
     fun newestPagesAndOneSignedPage() {
-        ledgerShot("notebook-archive") { page, ink ->
+        for (config in ledgerProfiles) {
+            ledgerShot("notebook-archive", config) { page, ink ->
             val entries = dates.mapIndexed { id, date -> NotebookPage(id, date, page.runs, answers) }
             renderNotebook(Notebook(entries), ink, {}) {
                 renderDayPage(page, List(page.blanks) { null }, ink, null, Modifier.padding(bottom = SPACE.dp))
             }
+        }
         }
         ledgerShot("notebook-read") { page, ink ->
             val saved = studio.apps.ledger.page.LedgerPage(page.episode, page.number, dates.last(), page.runs, page.bank)

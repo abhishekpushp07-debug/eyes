@@ -16,6 +16,7 @@ import studio.apps.ledger.page.LedgerPage
 import studio.apps.ledger.page.PageInk
 import studio.apps.ledger.page.PageRun
 import studio.apps.ledger.page.pageText
+import studio.apps.ledger.page.readPage
 import studio.apps.ledger.page.renderDayPage
 import studio.engine.world.EpisodeKey
 import studio.kernel.SeasonId
@@ -33,6 +34,17 @@ internal class DayPageShotsTest {
         pageShot("empty", NONE)
         pageShot("half", answers.size / HALF)
         pageShot("full", answers.size)
+    }
+
+    @Test
+    fun pageStatesAcrossBothThemesAndLargePrint() {
+        for (config in ledgerProfiles) {
+            if (config != ledgerProfiles.last()) {
+                ledgerShot("day-empty", config) { page, ink -> renderDayPage(page, List(page.blanks) { null }, ink, null) }
+                ledgerShot("day-full", config) { page, ink -> renderDayPage(page, answers, ink, null) }
+            }
+            ledgerShot("day-signed", config) { page, ink -> readPage(page, answers, ink, "Saved to the archive", null) }
+        }
     }
 
     private fun pageShot(name: String, filled: Int) {
@@ -55,13 +67,16 @@ internal val ledgerSample =
         chips,
     )
 
+internal val ledgerProfiles =
+    listOf(ShotConfig.PhoneTall, ShotConfig.PhoneTall.copy(dark = true), ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT))
+
 internal fun ledgerShot(
     name: String,
+    config: ShotConfig = ledgerProfiles.last(),
     content: @Composable (LedgerPage, PageInk) -> Unit,
 ) {
-    val small = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT)
-    Shot.capture(name, small) {
-        StudioTheme(dark = small.dark, reduceMotion = true) {
+    Shot.capture(name, config) {
+        StudioTheme(dark = config.dark, reduceMotion = true) {
             val palette = Studio.colors
             val prose = Studio.type.narration.copy(color = palette.onPaper, fontStyle = FontStyle.Italic)
             val ink = PageInk(palette.paper, palette.outline, palette.accent, prose, prose)

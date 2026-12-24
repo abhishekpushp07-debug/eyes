@@ -24,13 +24,14 @@ import studio.ui.testkit.ShotConfig
 internal class CardShotsTest {
     @Test
     fun singleAwardAndSeries() {
+        capture("card-row", false, dark = false)
         capture("card-row", false)
         capture("card-shelf", true)
     }
 
-    private fun capture(name: String, shelf: Boolean) {
-        Shot.capture(name, ShotConfig.PhoneTall.copy(dark = true)) {
-            StudioTheme(dark = true, reduceMotion = true) {
+    private fun capture(name: String, shelf: Boolean, dark: Boolean = true) {
+        Shot.capture(name, ShotConfig.PhoneTall.copy(dark = dark)) {
+            StudioTheme(dark = dark, reduceMotion = true) {
                 val colors = Studio.colors
                 val style =
                     CardStyles<String>(
