@@ -6,7 +6,13 @@ and test reports local.
 
 ## Regenerate
 
-Run the Episode 1 capture test after verifying the reference images. It writes
+After verifying the references, run the Episode 1 capture test.
+
+```sh
+./gradlew :app:testDebugUnitTest --tests 'studio.app.A11yAuditTest.episodeOnePicturesAndLabels'
+```
+
+It writes
 six frames for lock, conversation, proof, tool, day and ending into
 `app/build/reports/episode-one` and writes `complete.txt` last. Then run
 `./gradlew :ui:testkit:contactSheet`. Open `docs/book1/screens/index.html`
