@@ -1,6 +1,5 @@
 package studio.ui.phone.shell
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +18,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import kotlinx.collections.immutable.toPersistentList
+import studio.ui.kit.effects.glass
 
 internal class ShadeContent<N>(
     val date: String,
@@ -30,6 +30,7 @@ internal class ShadeContent<N>(
     val groups = groups.map { it.toPersistentList() }.toPersistentList()
 }
 
+private const val SHADE_GLASS = 2
 private const val COVERED = 1f
 private const val HIDDEN = 0f
 
@@ -55,7 +56,7 @@ internal fun <N> shadePanel(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationY = (COVERED - fraction().coerceIn(HIDDEN, COVERED)) * size.height }
-                .background(content.background),
+                .glass(SHADE_GLASS, content.background),
         ) {
             item { BasicText(content.date, style = content.style) }
             if (content.groups.isEmpty()) item { BasicText(content.empty, style = content.style) }

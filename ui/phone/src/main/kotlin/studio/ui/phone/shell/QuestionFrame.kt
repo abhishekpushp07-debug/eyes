@@ -1,6 +1,5 @@
 package studio.ui.phone.shell
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,11 +36,13 @@ import studio.script.model.ir.Presentation
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Text
+import studio.ui.kit.effects.glass
 import studio.ui.kit.icons.Icons
 
 internal val LocalQuestion = compositionLocalOf { false }
 private const val BAR_DP = 48
 private const val MAX_HEIGHT_DP = 240
+private const val PROMPT_GLASS = 1
 private const val NO_INSET = 0
 private val reserved = BAR_DP.dp
 private val expandedLimit = MAX_HEIGHT_DP.dp
@@ -120,7 +121,7 @@ private fun promptButton(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = reserved, max = if (expanded) expandedLimit else reserved)
-                .background(Studio.colors.surface2)
+                .glass(PROMPT_GLASS, Studio.colors.surface2)
                 .clearAndSetSemantics {
                     role = Role.Button
                     contentDescription = bar.spokenPrompt

@@ -31,8 +31,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import studio.ui.kit.effects.glass
 import studio.ui.phone.shell.LocalShadePull
 
+private const val LOCK_GLASS = 1
 private const val CARD_RADIUS = 20
 private const val CARD_INSET = 14
 private const val GAP = 12
@@ -65,10 +67,37 @@ internal fun <C : Any> noticeCard(
     announce: Boolean = false,
     onTap: ((Arrival<C>) -> Unit)?,
 ) {
+    val card = modifier.cardFrame().background(style.palette.surface)
+    noticeContent(group, style, card, announce, onTap)
+}
+
+@Composable
+internal fun <C : Any> lockCard(
+    group: NoticeGroup<C>,
+    style: NoticeStyle<C>,
+    modifier: Modifier,
+    onTap: (Arrival<C>) -> Unit,
+) {
+    val card = modifier.cardFrame().glass(LOCK_GLASS, style.palette.surface)
+    noticeContent(group, style, card, false, onTap)
+}
+
+private fun Modifier.cardFrame(): Modifier =
+    fillMaxWidth()
+        .defaultMinSize(minHeight = MIN_HEIGHT.dp)
+        .clip(RoundedCornerShape(CARD_RADIUS.dp))
+
+@Composable
+private fun <C : Any> noticeContent(
+    group: NoticeGroup<C>,
+    style: NoticeStyle<C>,
+    modifier: Modifier,
+    announce: Boolean,
+    onTap: ((Arrival<C>) -> Unit)?,
+) {
     val row = group.newest
     val palette = style.palette
     val description = style.description(row)
-    val shape = RoundedCornerShape(CARD_RADIUS.dp)
     // Hiding semantics does not revoke an action already held by an accessibility service.
     val shade = LocalShadePull.current
     val action =
@@ -79,10 +108,6 @@ internal fun <C : Any> noticeCard(
         }
     val card =
         modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = MIN_HEIGHT.dp)
-            .clip(shape)
-            .background(palette.surface)
             .clearAndSetSemantics {
                 contentDescription = description
                 if (announce) liveRegion = LiveRegionMode.Polite

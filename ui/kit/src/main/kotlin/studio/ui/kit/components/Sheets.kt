@@ -49,6 +49,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import studio.ui.kit.Studio
+import studio.ui.kit.effects.OverlaySurface
 
 internal fun shouldDismiss(
     fraction: Float,
@@ -254,9 +255,7 @@ private fun BoxScope.OverlayLayer(
                 }
             }.focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup()
-    Surface(tier = PANEL_TIER, modifier = surface, shape = if (sheet) Studio.shapes.sheet else Studio.shapes.card) {
-        OverlayContent(overlay, focus)
-    }
+    OverlaySurface(surface, sheet, visible, PANEL_TIER) { OverlayContent(overlay, focus) }
     if (visible) LaunchedEffect(title) { focus.requestFocus() }
 }
 

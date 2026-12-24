@@ -25,6 +25,7 @@ import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
+import studio.ui.kit.effects.GlassWallpaper
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.PhoneFrame
 import studio.ui.phone.cards.LocalCardReveals
@@ -96,10 +97,26 @@ public fun StoryPhone(
         val rewards = remember(installation) { installation.cardReveals { signal(it) } }
         LaunchedEffect(rewards) { rewards?.observe() }
         CompositionLocalProvider(LocalCardReveals provides rewards, LocalArgumentLinks provides surfaces.arguments) {
-            PhoneFrame(wallpaper = backdrop) {
+            FramedPhone(mount, image, palette, backdrop) {
                 installedPages(surfaces, slots, notices, theme, overrides)
             }
         }
+    }
+}
+
+@Composable
+private fun FramedPhone(
+    mount: InstalledMount,
+    image: () -> ImageBitmap?,
+    palette: WallpaperPalette,
+    backdrop: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val locked by remember(mount) { derivedStateOf { mount.controller.state.locked } }
+    val picture = if (locked) LocalLockWallpaperImage.current ?: image else image
+    PhoneFrame(wallpaper = backdrop) {
+        // Use the correct still, never the lock sensor transform or the scrolling page.
+        GlassWallpaper(picture, { still -> wallpaper({ still }, palette, WallpaperLayer.Home) }, content)
     }
 }
 
