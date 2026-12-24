@@ -1,7 +1,8 @@
 package studio.apps.chat.media
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
@@ -12,6 +13,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import studio.engine.world.Item
@@ -42,14 +44,23 @@ internal fun albumControls(
         val details = host.pictureDetails(OpenedPage(page), item, asset)
         var info by remember { mutableStateOf(false) }
         val active = { !pager.isScrollInProgress && pager.settledPage == index }
-        Column(Modifier.fillMaxWidth().background(Color.Black)) {
+        Box(Modifier.fillMaxSize()) {
             viewerToolbar(details, actions.close, { if (active()) actions.save(page) }) {
                 if (active()) {
                     info = !info
                     if (info) host.readPicture(thread, item, index)
                 }
             }
-            if (info) mediaText(details.info, Modifier.padding(MediaTokens.inset), color = Color.White)
+            if (info) {
+                val inset = MediaTokens.inset
+                val panel =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .background(Color.Black)
+                        .padding(inset, inset, inset, inset + MediaTokens.gap + inset)
+                mediaText(details.info, panel, color = Color.White)
+            }
         }
     }
 }
