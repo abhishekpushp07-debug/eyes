@@ -5,9 +5,9 @@ import studio.engine.world.Ctx
 import studio.script.model.ir.OpContext
 
 internal fun Playback.changeFocus(ctx: Ctx?) {
-    if (current.scene != null && ctx != null && ctx != OpContext.InScene) return
-    interrupt()
     val resumed = ctx != null && target == ctx && current.mode == DirectorMode.WAITING_FOCUS
+    if (!resumed && current.scene != null && ctx != null && ctx != OpContext.InScene) return
+    interrupt()
     if (resumed) nudgeIn = null
     current =
         current.copy(
