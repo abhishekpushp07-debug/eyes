@@ -36,6 +36,13 @@ class E1ChatFlowTest {
         System.out.appendLine("Exchange actions=${counts.actions} virtualMs=${counts.elapsedMs}")
     }
 
+    @Test
+    fun fortySavedInputsThroughTheMountedPhone() {
+        val counts = installedExchange(extended = true)
+        assertEquals(10, counts.checkpoints)
+        System.out.appendLine("Prefix actions=${counts.actions} virtualMs=${counts.elapsedMs}")
+    }
+
     private fun samplePoint(): UiCheckpoint {
         val rows = List(3) { VisibleMessage(RowKind.BUBBLE, ContactId("sender")) }
         return UiCheckpoint(ThreadId("fixture"), rows, BottomKind.COMPOSER, StoryClock(10), emptyMap())
