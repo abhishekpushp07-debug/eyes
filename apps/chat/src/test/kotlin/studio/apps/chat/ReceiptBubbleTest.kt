@@ -78,15 +78,14 @@ class ReceiptBubbleTest {
             val updated = sent.putting(1, SignalReceipt.READ)
             val delivered = view.advance(initial.copy(receipts = updated.putting(3, SignalReceipt.DELIVERED)))
             val read = view.advance(initial.copy(receipts = updated.putting(3, SignalReceipt.READ)))
-            val first = glyphChanges(before, delivered)
-            val second = glyphChanges(delivered, read)
+            assertEquals(38, glyphChanges(before, delivered))
+            assertEquals(76, glyphChanges(delivered, read))
             assertEquals(Receipt.READ, owner.status(1))
             assertEquals(Receipt.READ, owner.preview.value)
             assertNull(owner.info(3)?.read)
             assertEquals(count, compositions)
             assertEquals(measured, glyphMeasures)
             assertTrue(counters.measurements.isEmpty())
-            println("receipt_pixels=$first,$second outside=0 row_recompositions=0 row_remeasures=0")
         }
     }
 
@@ -203,7 +202,7 @@ class ReceiptBubbleTest {
             assertTrue(replacement.value.hasReceipt)
             assertTrue(empty.sameAs(after.glyph(0)))
             assertTrue(after.glyph(18).sameAs(after.glyph(36)))
-            println("superseded_fades=1 retired_fades=1 stale_glyphs=0")
+            assertTrue(read.isCancelled)
         }
     }
 
@@ -213,6 +212,7 @@ class ReceiptBubbleTest {
     fun mixedPrefetchAndGenericWarmupReuseTheReservedStampWithoutRemeasuring() {
         val rows = listOf(sample(2), sample(3))
         val outgoing = rows.last()
+        var extraMisses = -1
         withConversation(content = {
             val cache = rememberRowLayouts(360, 0, RowCacheBudget(4, 16), style = { TextStyle(fontSize = 16.sp) })
             cache.prefetch(rows) { it.key == outgoing.key }
@@ -229,7 +229,8 @@ class ReceiptBubbleTest {
             assertNull(cache.cached(outgoing, ticks = true))
             assertSame(last.body, checkNotNull(cache.cached(outgoing)).body)
             assertEquals(misses, cache.textMisses)
-        }) { println("mixed_prefetch_rows=2 warmup_misses=0") }
+            extraMisses = cache.textMisses - misses
+        }) { assertEquals(0, extraMisses) }
     }
 
     @Composable
