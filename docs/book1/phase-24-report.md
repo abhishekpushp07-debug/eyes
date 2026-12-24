@@ -140,7 +140,11 @@ Four choice tests and four preflight tests passed. Removing either identifier va
 
 ### Missing lights and one-line regression checks
 
+Studio generated three gradient skies with one or two rectangular light panels apiece. Filament cmgen 1.82.0 filtered the panoramas into the desk, office and night maps. The [asset register](../../render/scene3d/src/main/assets/rigs/README.md) records the sources and redistribution terms.
+
 A missing night light originally passed the generator on both an empty destination and one holding old lights. The generator now stages the complete set and checks the total before publishing. Both missing-light cases and the 522,576-byte oversized example failed. The three regenerated files matched the originals byte for byte at 129,356, 129,376 and 129,376 bytes. The total is 388,108 bytes. The two named-output checks also matched.
+
+Replacing a single built-in used to allow a combined 1,000,001 bytes. The script now adds the replacement to its two peers before writing. Twelve controlled cases passed. A separate twelve-case review accepted 999,999 and 1,000,000 bytes, rejected 1,000,001 total or 350,001 for one map and preserved the originals on all six rejections. Removing the combined check reproduced the failure. Real regeneration in an isolated folder matched all three original maps, totalling 388,108 bytes.
 
 The independent reviewer verified failures for incorrect rotation, a retired engine lease, surface destruction order, hidden drawing, a wrong fixture node, a lost model publish and fixed lighting yaw. All seven corresponding clean checks passed.
 

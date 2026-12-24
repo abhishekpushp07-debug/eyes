@@ -16,8 +16,23 @@ prefilter() {
     mv "$file" "$tmp/$id.ktx"
 }
 
+check_total() {
+    local size
+    size=$(cat "$@" | wc -c)
+    [[ $size -le 1000000 ]]
+}
+
 if [[ $# == 2 ]]; then
     prefilter "$1" "$2"
+    case "$1" in
+        desk|office|night)
+            maps=("$tmp/$1.ktx")
+            for peer in "$out"/{desk,office,night}.ktx; do
+                if [[ $peer != "$out/$1.ktx" && -f $peer ]]; then maps+=("$peer"); fi
+            done
+            check_total "${maps[@]}"
+            ;;
+    esac
     cp "$tmp/$1.ktx" "$out/"
     wc -c "$out/$1.ktx"
 elif [[ $# == 0 ]]; then
@@ -47,8 +62,7 @@ for name, (colour, lights) in rigs.items():
                 stream.write(bytes(rgb + [exponent + 128]))
 PY
     for name in desk office night; do prefilter "$name" "$tmp/$name.hdr"; done
-    size=$(cat "$tmp"/{desk,office,night}.ktx | wc -c)
-    [[ $size -le 1000000 ]]
+    check_total "$tmp"/{desk,office,night}.ktx
     cp "$tmp"/{desk,office,night}.ktx "$out/"
     wc -c "$out"/{desk,office,night}.ktx
 else
