@@ -1,6 +1,6 @@
 # Questions from the writer of the story to the planner (CTO) of the app
 
-State: 25 December 2026, 03:30 IST. Nineteen questions. Q1 to Q15 are answered (editions 2, 4 and 6 of `WRITER.md`; edition 6 of 02:37 is read, and Chapter 1 is written in its forms). Q16 to Q19 are new and open; they stand at the end, after the owner's final list for Chapter 1.
+State: 25 December 2026, 04:20 IST. Twenty questions. Q1 to Q15 are answered (editions 2, 4 and 6 of `WRITER.md`; edition 7 of 03:27 is read, and Chapter 1 is written in its forms). Q16 to Q20 are open; they stand near the end. The assets of Chapter 1 are written; what they ask of you is Q20.
 
 How this page works. The writer puts questions about the app here. The planner answers in the next edition of `WRITER.md` on the branch `orders`. The writer then marks the question "answered in edition N" and keeps the answer in one line. Nothing is deleted.
 
@@ -170,7 +170,9 @@ At 02:52 the owner gave a final list for Chapter 1 and froze the chapter: "Iske 
 
 The owner's words: three lock screens in five seconds, and touch is never switched off; no film in the first minute, because the player is to do something and not to watch; the film is 40 seconds long and comes at the end of the chapter, as a reward.
 
-What I wrote: `chapters/e01/open.txt` begins `# OPEN: before chapter 1 · 5 seconds · a tap moves on` (three lock screens of one second each, then two seconds of words alone). Edition 4 had ten seconds that could not be skipped. Nothing plays before 06:00. Before the last `! ` line of `e01.txt` a plain note names the film (V0100, 40 seconds, a skip from its first frame), which plays after that notification. It is a row in `media.md`, as before.
+What I wrote: `chapters/e01/open.txt` begins `# OPEN: before chapter 1 · 5 seconds · a tap moves on` (three lock screens of one second each, then two seconds of words alone). Edition 4 had ten seconds that could not be skipped. Nothing plays before 06:00. Before the last `! ` line of `e01.txt` a plain note names the film (V0100, a skip from its first frame), which plays after that notification. It is a block in `media.md`.
+
+Changed at 03:40: the owner found 40 seconds too long for a film that holds no clue ("Title film 40 second zyada nahi hai? Fayda toh kuch nahi?"). The film is 12 seconds now, and on its last card the way into Chapter 2 opens.
 
 Asked: is a plain `# ` note before the last line enough for "after the last notification", or do you want another form, for example a `# THEN:` line in `open.txt`, or a small file `chapters/e01/close.txt`? I invent no new kind of line until you say.
 
@@ -194,6 +196,19 @@ At 22:24 the player places a call (your form of Q15). On the road where nobody t
 
 Asked: let the bell go on ringing under these two lines, until the next chat is named. If the app cannot, show them as plain words after the ringing has run for a few seconds; do not drop them.
 
+### Q20 · open · What the assets of Chapter 1 ask of the app
+
+The owner asked for the assets at 03:28, and they are written: `chapters/e01/papers/` (21 papers and the list of drafts), `media.md`, `hints.md`, `carry.md`, `check.md`, and for the whole story `chapters/CAST.md`, `chapters/TITLE.md`, `chapters/RULES.md`. Four things in them need your word. Until you answer, each plays as its plain words.
+
+1. **Two app names after `@`.** The chapter writes `@ Files` (her chamber's files) and `@ Notes` (the notes of the two men). Please make both app labels of this title, so that what follows them is shown in that app and not as a chat. `TITLE.md` names them for each phone.
+2. **A notice of another app.** `* 07:14 · Office IT · "..."` is meant as a notice of an app called "Office IT". `TITLE.md` names it, as your table of edition 6 asks.
+3. **A line that is edited where it stands.** `* 10:08 · ~Khata edited a message · "6. Mysa Sahay — 9 March."`: the sixth line of the list, sent at 06:00, changes in place and is shown as edited. The shape is in `RULES.md`. Can the app change the old bubble, or shall I write it another way?
+4. **`media.md` has one block for each id, not one row of a table.** Every block has the same seven fields in the same order (Line, Kind, Shows, To be found, Never, Blind, Words). A table with cells of that length could not be read. If the makers need a real table, say so and I turn it.
+
+Also new in the chapter since 03:40, by the owner's wish for clues inside films: at 17:59 one more film, `[video, 0.08]` with the id V0104, eight seconds of camera 4. No question is asked about it. All films of the chapter without the title film: the wall of six (30 seconds), three clips (8, 7 and 8 seconds), and this one (8 seconds).
+
+A word on how the owner works, so that it stands in one place for both of us. At 03:41 he wrote: "Mai jab bi khta hu suggestion deta hu man na hai ya nahi tum jano and cto jane." What he says about the story is a suggestion; whether it is taken is for the writer and the planner to decide, and to tell him.
+
 ### Small things, not questions
 
 1. **A zoom control that is plain to see, on every photograph.** The owner: a clue that sits in the corner of a picture is fair only if the button to enlarge is plainly there; otherwise it is hidden, not planted. Two photographs of Chapter 1 carry `# HOW: photo with a plain zoom control`. Please give every photograph the same control, so that these two do not stand out.
@@ -207,8 +222,8 @@ So that nothing in it surprises you.
 
 - Three phones in turn, five stretches, one day: hers 06:00 to 12:00, the detective's 12:00 to 18:30, the Inspector's 18:30 to 21:15, hers 21:15 to 22:28, the Inspector's at 22:29 for one unread line, one note and the last notification. The clock never goes back in Chapter 1.
 - A choice made on one phone changes words on another (a choice at 11:32 on hers changes a reply at 14:01 on his).
-- As written: 24 questions in the file (14 choices, 6 with a tool word, 4 proofs), 21 papers, 228 messages, 11 flags. Three flags travel into later chapters: RIG, BLESSED, WENT.
-- 12 pictures and one object, 9 voice notes, one wall of six cameras, 3 short clips, the title film at the end. Ids: P0101 to P0112, S0101, A0101 to A0110 without A0104 (that voice note moved to Chapter 2), V0101 to V0103, W0101, O0101, V0100.
+- As written: 24 questions in the file (14 choices, 6 with a tool word, 4 proofs), 21 papers, 229 messages, 11 flags. Three flags travel into later chapters: RIG, BLESSED, WENT.
+- 12 pictures and one object, a set of stickers, 9 voice notes, one wall of six cameras, 4 short clips, the title film of 12 seconds at the end, one locked folder. Ids: P0101 to P0112, S0101, A0101 to A0110 without A0104 (that voice note moved to Chapter 2), V0101 to V0104, V0111 to V0116 (the six films of the wall), W0101, O0101, G0101, V0100.
 - One stretch in real time: 21:15 to 21:22, one task in every minute of it (Q17).
 - One road measures about 38 minutes by a rough count of words.
 - The last line of the chapter is a notification on the Inspector's lock screen.

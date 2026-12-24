@@ -359,7 +359,7 @@ for it in items:
         tool = it["prompt"].split(" · ")[0] in ("GHADI", "COMPARE", "TALAASH", "JIRAH") or any(o["kind"] == "pin" for o in opts)
         secs += 5 + W(it["prompt"]) / READ + sum(W(o["label"]) for o in opts) / READ + W(pick["outcome"]) / READ + (28 if tool else 4)
         flags |= set(pick["flags"])
-secs += 5 + 40 + 5 * 6  # the five seconds of open.txt, the title film, five changes of phone
+secs += 5 + 12 + 5 * 6  # the five seconds of open.txt, the title film, five changes of phone
 msgs = sum(1 for it in items if it["t"] == "msg")
 qs = [it for it in items if it["t"] == "choice"]
 print(f"lines {len(raw)} · items {len(items)} · messages {msgs} · questions {len(qs)} · pins {len(pins)} · flags {sorted(set_at)}")

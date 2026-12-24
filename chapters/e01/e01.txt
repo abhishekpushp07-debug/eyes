@@ -1,7 +1,7 @@
 = EP 1 | Tareekh | 22 Feb 2028 | Subah chhe baje ek list aati hai: chhe naam, chhe tareekh. Pehli tareekh aaj hai. Chhathi line aapki hai.
 
 # Chapter 1, Hinglish. Three phones in turn: Mysa 06:00 to 12:00, Abhishek 12:00 to 18:30, Vikrant 18:30 to 21:15, Mysa 21:15 to 22:28, Vikrant at 22:29.
-# The five seconds of 9 March stand in open.txt. No film plays before 06:00. The title film (40 seconds, a row in media.md) plays after the last notification, as the reward of the chapter.
+# The five seconds of 9 March stand in open.txt. No film plays before 06:00. The title film (12 seconds, a row in media.md) plays after the last notification.
 # The owner's final list of 25 December is applied: five people to remember (Mysa, Daksh, Ira, Abhishek, the Inspector); Sister Lata's voice note and Ratan's threat wait for Chapter 2.
 # Everything after "# " is for the builders and is never shown.
 
@@ -208,7 +208,7 @@
 @ RB (fees)
 10:20 Ratan: Beta. Past members dekho. Mera beta.
 # HINT 1: Yash ne kabhi isi phone par kuch likha tha?
-# HINT 2: Chats mein neeche tak jao: "Yash Bhatia".
+# HINT 2: Purani chats kabhi mitti nahi. List mein neeche tak jao.
 ? TALAASH · Mysa ke phone mein Yash ki koi baat bachi hai?
 - [ok] "Yash Bhatia" ki chat khole. => Aakhri message usi ka hai. Do neele tick. Uske neeche kuch nahi.
 - [x] Mare hue ko rehne de. => Chat wahin padi rahegi. August 2026 se padi hai.
@@ -224,7 +224,7 @@
 - [ok] Seedha dikha de. => Mysa uske bete ka message bhej deti hai. · Ratan: "Usne tumhe likha tha. Aur tumne jawab nahi diya." · "'Papa ko mat batana.' Theek hai. Tumne nahi bataya."
 % IF ASKED | she asked before she showed
 # HINT 1: Usne kaha ki beta kuch nahi chhupata tha. Mysa ke paas bete ki apni line hai.
-# HINT 2: Yash ka aakhri message lagao.
+# HINT 2: Us line mein ek baat hai jo bete ne papa se chhupane ko kahi thi.
 ? Ratan ke "Yash mujhse kuch nahi chhupata tha" par ek cheez lagao.
 - [pin P05] Yash ka aakhri message => Ek lamba minute kuch nahi aata. · Ratan: "'Papa ko mat batana, hansenge.'" · "Usne bataya tha, beta. 7 ki raat, khaane par. Main hansa tha. Maine kaha launch par dhyan do."
 - [pin P03 ~] Group info => Ratan: "Yeh main dekh chuka hoon. Maine apne bete ki baat ki hai."
@@ -343,7 +343,7 @@
 14:21 Bunty: [video, 0.30] chhe camera, ek ghadi
 + P09 | Chhe camera | Cam 1: gate 2. Cam 2: driveway. Cam 3: lawn, stage ke saamne. Cam 4: vendors' tent, mez. Cam 5: stage, left wing. Cam 6: hotel lobby, lift. Koi camera suite 214 ke andar nahi dekhta, aur koi tent ke peeche nahi.
 # HINT 1: Crate gate 2 se andar aati hai. Uske baad kaun sa camera use pakadta hai?
-# HINT 2: Cam 1, phir Cam 2, phir Cam 4. Jahan woh rukti hai, wahi uski jagah hai.
+# HINT 2: Driveway ke baad woh lawn par nahi aati. Us camera ko dekho jiske neeche ek mez hai.
 ? TALAASH · "DR ONLY" likhi crate 13.52 par gate 2 se andar aati hai. Woh kahan ja kar rukti hai?
 - [ok] Vendors' tent ki mez par, Cam 4 ke neeche. => Ek ladka use mez par rakhta hai. Barah bottle. Ek mahila constable paas khadi hai, aur crate ko dekhti rehti hai.
 - [x] Stage ke peeche, left wing mein. => Cam 5 mein wing khaali hai. Crate wahan kabhi nahi pahunchi.
@@ -387,6 +387,9 @@
 
 @ GROUP · Juhu Sangeet · Film crew
 17:55 Bunty: sir caterer ka ladka peda ki tray le kar tent mein gaya. cam 4 pe hai
+# The player sees it himself: eight seconds of camera 4. The boy with the tray stands at the table; then marigold fills the lens. No question is asked about it.
+# MEDIA: V0104
+17:59 Bunty: [video, 0.08] cam 4
 17:59 Bunty: abe yeh kya. cam 4 pe sirf genda dikh raha hai 🌼🌼
 17:59 Bunty: florist ne tent ke gate par phoolon ka parda taang diya. camera ke theek aage
 
@@ -501,7 +504,7 @@
 19:44 ME: 19.44. Console aapka hai. Aaj kisne khola?
 19:46 Datta: console sealed rehta hai saheb 🙏
 # HINT 1: Usne kaha "sealed". Aapke paas isi stage ki do photo hain.
-# HINT 2: Dono stage wali photo ek saath lagao.
+# HINT 2: Ek photo akeli kuch nahi kehti. Do saath mein kehti hain ki beech mein kuch khula tha.
 ? Datta ke "sealed rehta hai" par ek cheez lagao.
 - [pin P10/P16] Stage, 16.05 aur 19.31 => Datta: "ek screw dheela tha saheb. chhe baje maine kas diya. bas 🙏" · Uske message mein koi ghabrahat nahi.
 - [pin P15 ~] Crate, 19.30 => Datta: "paani mera kaam nahi saheb 🙏"
@@ -781,5 +784,5 @@
 
 @ Notes
 + P21 | Report · 22 February, 22.29 | "22.12. Cooper. Daksh Raizada, mrit ghoshit. Stage tak pahuncha nahi; wings mein gira, do sipahiyon ke saamne. Peda ki tray aur lawn wali bottle seal." Neeche wahi chauthi line, kati hui: "~~20.40. Sahay. Phone kaan par. Chehra badal gaya.~~"
-# After the last notification: the title film, V0100, 40 seconds, with a skip from its first frame. It is the reward of the chapter (the owner's list). It ends on the title in three scripts.
+# After the last notification: the title film, V0100, 12 seconds, with a skip from its first frame. The owner on 25 December: 40 seconds were too long for a film that holds no clue. It ends on the title in three scripts, and the way into Chapter 2 opens on its last frame.
 ! 22:29 · Unknown number · 1 forwarded message · "Mera kya hoga."
