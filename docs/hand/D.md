@@ -1,6 +1,6 @@
 # Session D
 
-ORDERS edition 10 and D edition 3. Practice story only. Leave story/ and check/ closed. Keep builders, credentials and LFS out.
+ORDERS 12, D 4. Resting after C dc82fafb with 11 of 75 marked, 64 waiting and no assigned file on the unmounted list. Resume after Phase 19 and verify the joined changes before marking.
 D checkpoint 80adb489 includes C ce4f6013 and P14.13, P14.22 and P14.24. All 39 overlap tests passed. The 114 originals and 475 earlier rows match.
 At 8b044ecc the planner found zero unmounted files for Phases 20–22 among 999 main files, 52 elsewhere.
 P21.09, P21.11, P21.12 and P21.19 cleared review again after the live search repair. Eleven of 75 rows are done.
