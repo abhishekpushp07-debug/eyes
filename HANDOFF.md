@@ -18,7 +18,7 @@ One engine for story games that look like a phone. One game is one app; the next
 |---|---|
 | `ORDERS.md`, `orders/B.md` to `orders/E.md` | the four ChatGPT sessions, a page for each; they read them after every phase and at the hourly check |
 | `docs/book1/` | the work orders of Phases 1 to 25, one file per phase |
-| `.agents/skills/` | three skills for ChatGPT: `studio-lean` (ours), `nano-coding` (NVIDIA), `jetpack-compose-performance` (Google) |
+| `.agents/skills/` | four skills for ChatGPT: `studio-team` (the owner's team of four: lead, builder, checker, watcher), `studio-lean` (ours), `nano-coding` (NVIDIA), `jetpack-compose-performance` (Google) |
 | `WRITER.md` | the Claude chat that writes the story: what every chapter has to bring with it, and in which form |
 | `CLAUDE-CHECK.md`, `machine.sh` | Claude Code machines that check the finished phases |
 | `state.py` | you: marks and code, phase by phase, on every branch |

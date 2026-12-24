@@ -1,8 +1,8 @@
 # ORDERS
 
-Edition 4, 24 December 2026, 22:55 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
+Edition 5, 24 December 2026, 23:30 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
 
-New since edition 2: what comes after Phase 25, answers to B and E at the end, and a closed branch (first rule for all). The pages of the sessions have not changed; go on with what you are doing.
+New in edition 5: the team of four, as the owner asked for it (see "How every session works" and the new skill `studio-team`). Bring it into your branch once: `git fetch origin orders && git checkout FETCH_HEAD -- .agents && git add .agents && git commit -m "chore: team skill"`. Who builds what has not changed; go on with what you are doing. The pages of the sessions have not changed; go on with what you are doing.
 
 **Read it** with `git fetch origin orders && git show FETCH_HEAD:ORDERS.md`: now, after every finished phase, and at the hourly check. At the hourly check look at `git ls-remote origin orders` first: if the number is the same as last time, there is nothing new to read.
 
@@ -22,8 +22,9 @@ New since edition 2: what comes after Phase 25, answers to B and E at the end, a
 - **Persistent mode.** Take the part on your page as your goal and keep going until it is finished. Do not stop to ask, to report or to wait. If you were stopped, go on at the next hourly check.
 - **Hourly check.** Set one for your session, if you have none: look for new orders, merge the branches that you stand on, set the marks that have become possible, start again whatever has stopped.
 - **Model.** GPT-6.3 Astra Ultra for yourself and for all your workers.
-- **Four workers a session, sixteen in all:** you are the lead, and three more. The table on your page says who takes what. Each worker has a working copy of its own and stays inside its own part, so that nobody waits for anybody. Only the lead merges, marks and pushes.
-- **Nobody marks their own work.** A pocket is marked done only after another worker than the one who built it has read the code and run its checks. When a worker's own part is finished, it checks a part of the others.
+- **A team of four in every session, sixteen in all,** as the owner asked: a LEAD, and for every pocket a BUILDER, a CHECKER and a WATCHER. The table on your page says who builds what; the next worker in the ring 1, 2, 3, 4, 1 checks it, and the one after that watches: looks at its pictures and movements and listens to its sounds as a player would. Nobody checks or watches their own work. Each worker has a working copy of its own and edits only the files of its own pockets. Only the lead merges, marks and pushes. Everything else stands in `.agents/skills/studio-team/SKILL.md`: read it now, and begin every order to a worker with its name.
+- **No waiting.** Before a phase the lead writes the goal, the acceptance checks and the split into `docs/hand/<your letter>.md` and begins at once; nobody waits for a "go". A phase is done when every check has passed and its checker has used it from end to end like a player.
+- **The owner may send a screenshot, a screen recording or a voice note** into your chat when he tries the app on his phone. The watcher reads it first; the skill says how to go on.
 - **Tests on purpose, not at random.** While you work: the checks of your pocket. The whole gate once at the end of each phase. Do not write code again that already passes.
 
 ## Excellent and cheap
@@ -36,7 +37,7 @@ The owner wants the quality of the greatest phone games at about half the usual 
    sed -i '/^docs\/  *architecture/a .agents/skills/  how to work here, read once by every agent: studio-lean, nano-coding' AGENTS.md
    git add .agents docs/book1 AGENTS.md && git commit -m "chore: skills and work orders"
    ```
-2. You and every worker read `.agents/skills/studio-lean/SKILL.md` and `.agents/skills/nano-coding/SKILL.md` before going on. Every order you give to a new worker begins with these two names. The work order of a pocket wins over every skill.
+2. You and every worker read `.agents/skills/studio-team/SKILL.md`, `.agents/skills/studio-lean/SKILL.md` and `.agents/skills/nano-coding/SKILL.md` before going on. Every order you give to a new worker begins with these three names. The work order of a pocket wins over every skill.
 3. `.agents/skills/jetpack-compose-performance` is Google's own skill for screens that never stutter. One worker uses it, once in each phase that has screens (12 to 24), while checking that phase and before the gate; not everybody, and not all the time.
 4. Session E reports that the owner's own skills are installed in its session: `nano-coding`, `nano-code2video` and `lean-context`. Good; if you have them too, use them. Where they say something else than the files here, the files here count. A film or an animation that is made by code follows `nano-code2video`.
 
