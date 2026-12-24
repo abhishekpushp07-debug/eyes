@@ -154,6 +154,7 @@ internal class DirectorNotices(
         val retained = mutableMapOf<Long, String>()
         val notices =
             state.notices.mapNotNull {
+                if (it.coveredByArrival(state)) return@mapNotNull null
                 val item = prefix.item(it)
                 val deleted = item as? Item.Deleted
                 val media = prefix.media(it, item, words)
@@ -221,6 +222,10 @@ internal class DirectorNotices(
         return Arrival(id, NoticeTarget.Open(notice.context), label, text, media?.glyph)
     }
 }
+
+/** Input can follow a message in free mode. Its route already exists on the message card. */
+private fun Notice.coveredByArrival(state: DirectorState): Boolean =
+    seq == null && state.notices.any { it.context == context && it.seq != null && it.kind != SourceKind.REMINDER }
 
 private fun Item.Pill.reminder(context: Ctx): Arrival<NoticeTarget>? {
     val row = reminderRow((context as? OpContext.InThread)?.id) ?: return null

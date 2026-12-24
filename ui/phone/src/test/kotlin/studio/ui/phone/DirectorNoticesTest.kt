@@ -196,6 +196,23 @@ internal class DirectorNoticesTest {
     }
 
     @Test
+    fun aChoiceKeepsThePendingMessageAndUsesItsOnlyTapTarget() {
+        NoticePlayback(listOf(Op.Enter(chat), same, Op.Ask(0))).use { playback ->
+            assertEquals(DirectorMode.WAITING_FOCUS, playback.state.mode)
+            assertEquals(2, playback.state.notices.size)
+            val waiting = playback.select()
+            val cue = waiting.notices.single()
+            assertEquals("Hi there", cue.preview)
+            assertEquals(1, start.advance(waiting, 0L).lockStack.single().count)
+            cue.context.tap(playback.director::focus) { error("A choice opens its thread") }
+            playback.advance()
+            assertEquals(chat, playback.state.focus)
+            assertTrue(playback.select().notices.isEmpty())
+            assertEquals(1, playback.view.items(chat).size)
+        }
+    }
+
+    @Test
     fun composerAttentionCanRouteWithoutDisclosingAReplyOrRaisingUnreadCounts() {
         val outgoing = Op.Say(NoticePlayback.player, Body.Text("Not sent"), StoryInstant(362L))
         NoticePlayback(listOf(Op.Enter(chat), outgoing), follow = true).use { playback ->
