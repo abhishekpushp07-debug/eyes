@@ -1,7 +1,6 @@
 package studio.ui.phone.cards
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import studio.ui.kit.Studio
+import studio.ui.kit.tokens.MotionTokens
 
 internal data class CardStyles<Series>(
     val heading: (Series, Int) -> String,
@@ -47,9 +48,10 @@ internal fun <Series> renderCardRow(
     animateReveal: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val tilt = remember(card.series, card.number) { Animatable(if (animateReveal) EDGE_ON else FLAT) }
-    LaunchedEffect(tilt, animateReveal) {
-        if (animateReveal) tilt.animateTo(FLAT, tween(FLIP_MS)) else tilt.snapTo(FLAT)
+    val flip = animateReveal && !Studio.motion.reduced
+    val tilt = remember(card.series, card.number) { Animatable(if (flip) EDGE_ON else FLAT) }
+    LaunchedEffect(tilt, flip) {
+        if (flip) tilt.animateTo(FLAT, MotionTokens.timed(FLIP_MS)) else tilt.snapTo(FLAT)
     }
     Column(
         modifier

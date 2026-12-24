@@ -2,7 +2,6 @@ package studio.surfaces.coach
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
@@ -14,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import studio.ui.kit.tokens.MotionTokens
 
 /** Draw-only overlay with no pointer input. The player's first real gesture always reaches the tool. */
 @Composable
@@ -38,7 +38,7 @@ private fun demonstrateGesture(
 ) {
     val elapsed = remember(hint) { Animatable(START) }
     LaunchedEffect(hint) {
-        elapsed.animateTo(END.toFloat(), tween(END, easing = LinearEasing))
+        elapsed.animateTo(END.toFloat(), MotionTokens.timed(END, easing = LinearEasing))
     }
     Canvas(modifier.fillMaxSize()) {
         val time = elapsed.value.toLong()
