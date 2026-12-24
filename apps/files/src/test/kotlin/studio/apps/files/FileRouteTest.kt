@@ -82,9 +82,20 @@ internal class FileRouteTest {
                 """.trimMargin()
             val table = LogTable.read(Json.parseToJsonElement(data).jsonObject)
             assertEquals(listOf("Gate", "Desk"), table.columns.toList())
-            assertEquals(listOf("East", "Blue"), table.rows.last().columns.toList())
+            assertEquals(
+                listOf("East", "Blue"),
+                table.rows
+                    .last()
+                    .columns
+                    .toList(),
+            )
             val search = FileQueries(EmptyCoroutineContext) { file -> if (file === log) table.lines else emptyList() }
-            val hit = search.forDirectory(directory)("east blue").values.flatten().single()
+            val hit =
+                search
+                    .forDirectory(directory)("east blue")
+                    .values
+                    .flatten()
+                    .single()
             assertEquals(log.id, hit.file.id)
             assertEquals(rows.size, hit.line)
             val broken = data.replace(",\"Blue\"", "")

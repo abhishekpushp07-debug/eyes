@@ -82,10 +82,11 @@ internal class LogTable private constructor(
         private fun JsonObject.labels(key: String): ImmutableList<String>? {
             val value = get(key) ?: return persistentListOf()
             if (value !is JsonArray) return null
-            return value.map { cell ->
-                if (cell !is JsonPrimitive || !cell.isString || cell.content.isBlank()) return null
-                cell.content
-            }.toPersistentList()
+            return value
+                .map { cell ->
+                    if (cell !is JsonPrimitive || !cell.isString || cell.content.isBlank()) return null
+                    cell.content
+                }.toPersistentList()
         }
     }
 }
