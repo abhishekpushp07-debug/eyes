@@ -1,0 +1,126 @@
+package studio.apps.chat
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import studio.apps.chat.info.messengerInfo
+import studio.apps.chat.list.RowMenu
+import studio.apps.chat.list.SearchEntry
+import studio.apps.chat.list.SearchScope
+import studio.apps.chat.list.SessionListStyle
+import studio.apps.chat.list.pullToSearch
+import studio.apps.chat.list.rowMenu
+import studio.apps.chat.list.searchControl
+import studio.apps.chat.list.sessionThreadList
+import studio.apps.chat.thread.sessionHeader
+import studio.apps.chat.timeline.messengerTimeline
+import studio.engine.session.Intent
+import studio.kernel.ThreadId
+import studio.script.model.LexKeys
+import studio.script.model.ir.OpContext
+import studio.ui.kit.Studio
+import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
+import studio.ui.phone.plugin.AppPluginHost
+
+private const val TITLE_WEIGHT = 1f
+private const val SINGLE = 1
+
+@Composable
+internal fun ChatPlugin.messengerScreen(
+    host: AppPluginHost,
+    route: ChatRoute,
+) {
+    val style = rememberChatStyle(host.title.cast, host.lex)
+    val scroll = rememberLazyListState()
+    var sheet by remember(route) { mutableStateOf<ChatRoute?>(null) }
+    val local = remember(host, route) { RouteHost(host, appId) { sheet = it } }
+    val overlay =
+        sheet?.let { target ->
+            BottomSheet(host.lex.text(LexKeys.CHAT_INFO)) {
+                messengerInfo(host, local, target, style.row)
+            }
+        }
+    OverlayHost(overlay, onDismiss = { sheet = null }) {
+        Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+            if (route is ChatRoute.Thread) {
+                key(route.threadId) {
+                    val context = OpContext.InThread(route.threadId)
+                    DisposableEffect(host, context) {
+                        host.intent(Intent.Focus(context))
+                        onDispose { host.intent(Intent.Focus(null)) }
+                    }
+                    sessionHeader(local, route.threadId, style.row)
+                    messengerTimeline(host, route, sheet != null)
+                }
+            } else {
+                messengerList(local, scroll, style)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChatPlugin.messengerList(
+    host: ChatHost,
+    scroll: LazyListState,
+    style: SessionListStyle,
+) {
+    val strings = remember(host) { ChatStrings(host.lex) }
+    val search = remember(strings) { SearchEntry(false, null, strings.searchHint) }
+    val haptic = LocalHapticPlayer.current
+    val tick = Studio.haptics.tick
+    val fallback = LocalHapticFeedback.current
+    var menu by remember(host) { mutableStateOf<RowMenu?>(null) }
+    val hold: (ThreadId) -> Unit =
+        remember(host, search, haptic, fallback) {
+            { id ->
+                val actions = RowMenu(id, search, host.nav::push)
+                actions.show { haptic?.invoke(tick) ?: fallback.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+                menu = actions
+            }
+        }
+    Column(Modifier.fillMaxSize().pullToSearch(search)) {
+        val title = if (kind == ChatKind.CHAT) LexKeys.CHAT_TITLE else LexKeys.CHAT_MESSAGES
+        messengerListHeader(host.lex.text(title), host.lex.text(LexKeys.CHAT_SEARCH), search)
+        sessionThreadList(host, scroll, style, hold)
+        menu?.let { rowMenu(it, strings::option, style.row, Studio.colors.surface3) { menu = null } }
+    }
+}
+
+@Composable
+internal fun messengerListHeader(
+    title: String,
+    searchLabel: String,
+    search: SearchEntry,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(TITLE_WEIGHT), style = Studio.type.title, maxLines = SINGLE)
+        searchControl(search, SearchScope.All, searchLabel) {
+            Icon(Icons.Search, null, tint = if (search.enabled) Studio.colors.accent else Studio.colors.onSurfaceLow)
+        }
+    }
+}
