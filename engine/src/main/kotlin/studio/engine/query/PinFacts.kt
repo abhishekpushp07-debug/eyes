@@ -160,7 +160,7 @@ private fun SessionState.openProof(index: Int): EpisodePack? {
 internal fun SessionState.proofDelay(index: Int): Long? {
     val fields = openProof(index)?.choiceDirection(index) ?: return null
     val value = (fields["optionDelayMs"] as? JsonPrimitive)?.intOrNull ?: return null
-    return value.toLong().takeIf { it > 0L }
+    return value.takeIf { it >= FIRST_DELAY_MS }?.toLong()
 }
 
 /** Preserve acquisition order, never answer order or result. */
@@ -185,4 +185,5 @@ internal fun SessionState.visibleProofOptions(
     return visiblePins().held.filter { it in named && it !in attempt.pins }.toPersistentList()
 }
 
+private const val FIRST_DELAY_MS = 1
 private val LIST_RULES = setOf("optionPolicy", "optionDelayMs", "missLimit")
