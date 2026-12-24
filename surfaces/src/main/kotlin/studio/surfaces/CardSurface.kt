@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import androidx.compose.runtime.Stable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.InteractionView
@@ -9,6 +10,7 @@ import studio.surfaces.card.DecisionRow
 import studio.ui.phone.plugin.SurfaceHost
 
 /** Only visible labels leave the query. The shell translates positions into script indices. */
+@Stable
 internal class MountedCard private constructor(
     val prompt: DecisionPrompt,
     val rows: ImmutableList<DecisionRow<Int>>,
