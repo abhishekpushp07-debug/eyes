@@ -5,6 +5,7 @@ import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -134,6 +135,7 @@ internal class FileArgumentUiTest {
 
     private fun ComposeView.clickLabel(label: String) {
         repeat(FRAMES) {
+            Snapshot.sendApplyNotifications()
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
             measure(
                 MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
