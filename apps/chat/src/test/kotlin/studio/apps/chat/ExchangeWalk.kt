@@ -3,13 +3,9 @@
 
 package studio.apps.chat
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import studio.apps.chat.composer.BottomKind
 import studio.apps.chat.timeline.RowKind
@@ -22,12 +18,10 @@ import studio.engine.world.Item
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.Plugins
-import studio.ui.phone.plugin.SurfaceHost
-import studio.ui.phone.plugin.SurfacePlugin
-import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
 
@@ -43,24 +37,6 @@ internal fun installedExchange(): FlowCounts {
     }
 }
 
-/** The only placeholder in the route. Choices come from the current revealed interaction. */
-private object Choices : SurfacePlugin {
-    override val kind = "card"
-
-    @Composable
-    @Suppress("ktlint:standard:function-naming")
-    override fun Surface(
-        request: SurfaceRequest,
-        host: SurfaceHost<Target>,
-    ) {
-        Column {
-            request.interaction.options.forEach { option ->
-                BasicText(option.label, Modifier.clickable(enabled = !option.tried) { host.choose(option.index) })
-            }
-        }
-    }
-}
-
 private class ExchangeWalk(
     private val plan: ExchangePlan,
     private val slot: ExchangeSlot,
@@ -70,11 +46,12 @@ private class ExchangeWalk(
     private val title = plan.title
     private val frame get() = session.state.value
     private val graph = InstalledChat(session, title, plan.pack)
-    private val plugins = Plugins(ChatPlugins.forTitle(title), listOf(Choices))
+    private val plugins = Plugins(ChatPlugins.forTitle(title) + ExchangeFiles, listOf(ExchangeSheet))
     private val phone = PhoneInstallation(session, title, plugins, time.clock) { graph.services }
     private val expected = mutableListOf<UiCheckpoint>()
     private val observed = mutableListOf<UiCheckpoint>()
     private val accepted = linkedSetOf<Int>()
+    private var waitingForFocus = 0
 
     fun walk(): FlowCounts {
         var result: FlowCounts? = null
@@ -87,8 +64,8 @@ private class ExchangeWalk(
                 val display = current.director
                 check(current.lastRejection == null) { "Rejected action at ${current.committedInputs}" }
                 when {
-                    display.mode == DirectorMode.WAITING_FOCUS -> follow(view, driver)
                     checkpoint(current) -> verify(view, current)
+                    display.mode == DirectorMode.WAITING_FOCUS -> follow(view, driver)
                     display.mode == DirectorMode.IDLE -> press(view, driver, current)
                     else -> time.advance(50L)
                 }
@@ -112,6 +89,8 @@ private class ExchangeWalk(
         view: ComposeView,
         driver: SemanticDriver,
     ) {
+        waitingForFocus++
+        check(waitingForFocus <= 20) { "No notice route at ${frame.view.revealed}" }
         time.advance(500L)
         view.layoutChat()
         val pending = frame.director.notices.lastOrNull() ?: return
@@ -123,6 +102,8 @@ private class ExchangeWalk(
         driver.tap(label)
         time.advance(0L)
         view.layoutChat()
+        time.advance(0L)
+        if (frame.director.mode != DirectorMode.WAITING_FOCUS) waitingForFocus = 0
     }
 
     private fun ComposeView.noticeLabel(notice: Notice): String? {
@@ -131,10 +112,17 @@ private class ExchangeWalk(
                 .firstOrNull { it.id == notice.sender }
                 ?.name
         val from = title.lexicon["notice.from"] ?: "New message from {sender}"
-        val pill = sender?.let { from.replace("{sender}", it) }
+        val threadId = (notice.context as? OpContext.InThread)?.id
+        val thread = title.cast.threads.firstOrNull { it.id == threadId }
+        val names = listOfNotNull(sender, thread?.title, notice.preview.takeIf { it.isNotBlank() })
+        val pills = names.map { from.replace("{sender}", it) }
         return chatNodes().firstNotNullOfOrNull { node ->
             val action = node.config.getOrNull(SemanticsActions.OnClick)
-            node.chatLabel()?.takeIf { action != null && (it.contains(notice.preview) || it == pill) }
+            node.chatLabel()?.takeIf { label ->
+                val summary = notice.preview.isNotBlank() && label.contains(notice.preview)
+                val arrival = names.any { label.startsWith("$it, ") }
+                action != null && (summary || arrival || label in pills || label == thread?.title)
+            }
         }
     }
 
@@ -145,14 +133,29 @@ private class ExchangeWalk(
     ) {
         val count = current.committedInputs
         val input = plan.inputs.getOrNull(count) ?: error("Reached first proof after ${observed.size} checkpoints")
-        val label =
-            when (input) {
-                Input.Send -> plan.words.text(LexKeys.LIVE_SEND)
-                is Input.Choose -> checkNotNull(current.interaction).options.single { it.index == input.option }.label
-                else -> error("Unexpected input at ${current.committedInputs}")
-            }
         view.layoutChat()
-        driver.tap(label)
+        when (input) {
+            Input.Send -> {
+                driver.tap(plan.words.text(LexKeys.LIVE_SEND))
+            }
+
+            is Input.Choose -> {
+                val options = checkNotNull(current.interaction).options
+                driver.tap(options.single { it.index == input.option }.label)
+            }
+
+            is Input.Submit -> {
+                driver.tap(checkNotNull(current.interaction).prompt)
+                view.layoutChat()
+                val target = input.target as Target.Time
+                target.from.format().filter(Char::isDigit).forEach { driver.tap(it.toString()) }
+                driver.tap(ExchangeSheet.CONFIRM)
+            }
+
+            else -> {
+                error("Unexpected input at $count")
+            }
+        }
         time.advance(0L)
         check(frame.committedInputs == count + 1) { "Expected a single commit at $count" }
         accepted.add(count + 1)
@@ -165,7 +168,7 @@ private class ExchangeWalk(
     ) {
         view.layoutChat()
         val goal = plan.checkpoint(state)
-        val labels = view.chatNodes().filter { it.boundsInRoot.height > 0 }.mapNotNull { it.chatLabel() }
+        val labels = view.visibleLabels()
         val focus = state.director.focus as OpContext.InThread
         val typing = ChatStrings(plan.words).typing in labels
         val messages = state.view.items(focus).takeLast(if (typing) 2 else 3)
@@ -173,9 +176,7 @@ private class ExchangeWalk(
             messages
                 .map { item ->
                     check(item is Item.Bubble)
-                    val body = (item.body as Body.Text).text
-                    check(labels.any { it.contains(body) }) { "Missing message at ${state.view.revealed}" }
-                    VisibleMessage(RowKind.BUBBLE, item.from)
+                    item.visibleMessage(labels)
                 }.toMutableList()
         if (typing) tail.add(VisibleMessage(RowKind.TYPING, state.director.typing[focus]?.contact))
         val clock = checkNotNull(state.storyClock).clock
@@ -184,14 +185,43 @@ private class ExchangeWalk(
             plugins.launcher(title.manifest.apps).associate { app ->
                 app.id to checkNotNull(plugins.app(app.kind)).badge(state)
             }
-        val bottom =
-            when {
-                plan.words.text(LexKeys.LIVE_SEND) in labels -> BottomKind.COMPOSER
-                plan.words.text(LexKeys.LIVE_FINISH) in labels -> BottomKind.COMPOSER
-                state.interaction?.options?.any { it.label in labels } == true -> BottomKind.OPTIONS
-                else -> error("No visible input at ${state.view.revealed}")
-            }
+        val bottom = visibleControl(state, labels)
         expected.add(goal)
         observed.add(UiCheckpoint(focus.id, tail, bottom, clock, badges))
+    }
+
+    private fun visibleControl(
+        state: SessionState,
+        labels: List<String>,
+    ): BottomKind {
+        val prompt = state.interaction
+        return when {
+            prompt?.options?.any { it.label in labels } == true -> BottomKind.OPTIONS
+            prompt?.present == Presentation.PROOF && prompt.prompt in labels -> BottomKind.PROOF
+            plan.words.text(LexKeys.LIVE_SEND) in labels -> BottomKind.COMPOSER
+            plan.words.text(LexKeys.LIVE_FINISH) in labels -> BottomKind.COMPOSER
+            else -> error("No visible input at ${state.view.revealed}")
+        }
+    }
+
+    private fun ComposeView.visibleLabels(): List<String> =
+        chatNodes()
+            .filter { it.boundsInRoot.height > 0 }
+            .flatMap { node ->
+                val descriptions = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+                descriptions + texts
+            }
+
+    private fun Item.Bubble.visibleMessage(labels: List<String>): VisibleMessage {
+        val value =
+            when (val message = body) {
+                is Body.Text -> message.text
+                is Body.Forward -> message.what
+                is Body.Media -> message.caption.ifBlank { "PLACEHOLDER" }
+                is Body.Doc -> message.name
+            }
+        check(labels.any { it.contains(value) }) { "Missing visible message at $seq" }
+        return VisibleMessage(if (body is Body.Text) RowKind.BUBBLE else RowKind.MEDIA, from)
     }
 }

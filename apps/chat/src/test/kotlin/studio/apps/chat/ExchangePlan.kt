@@ -17,9 +17,11 @@ import studio.engine.world.World
 import studio.kernel.AppId
 import studio.script.model.Lexicons
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
@@ -50,7 +52,12 @@ internal class ExchangePlan {
                     if (decision.present == Presentation.PROOF) break
                     val option = decision.options.indexOfFirst { it.result == ChoiceResult.RIGHT }
                     check(option >= 0)
-                    Input.Choose(block.interaction, option)
+                    if (decision.present == Presentation.TOOL) {
+                        val target = decision.options[option].targets.single() as Target.Time
+                        Input.Submit(block.interaction, Target.Time(target.from, target.from))
+                    } else {
+                        Input.Choose(block.interaction, option)
+                    }
                 }
             step = checkNotNull(Vm.apply(pack, step.world, next).getOrNull())
             inputs.add(next)
@@ -67,7 +74,7 @@ internal class ExchangePlan {
         val bottom =
             when {
                 pending?.present == Presentation.REPLY -> BottomKind.OPTIONS
-                pending?.present == Presentation.PROOF && pending.anchor?.thread == focus.id -> BottomKind.PROOF
+                pending?.present == Presentation.PROOF && (pending.anchor?.thread ?: focus.id) == focus.id -> BottomKind.PROOF
                 else -> BottomKind.COMPOSER
             }
         val typing = screen.typing[focus]?.contact
@@ -77,7 +84,9 @@ internal class ExchangePlan {
                 .items(focus)
                 .takeLast(if (sender != null) 2 else 3)
                 .map {
-                    VisibleMessage(RowKind.BUBBLE, (it as Item.Bubble).from)
+                    check(it is Item.Bubble)
+                    val kind = if (it.body is Body.Text) RowKind.BUBBLE else RowKind.MEDIA
+                    VisibleMessage(kind, it.from)
                 }.toMutableList()
         if (sender != null) tail.add(VisibleMessage(RowKind.TYPING, sender.id))
         return UiCheckpoint(focus.id, tail, bottom, checkNotNull(expected.storyClock).clock, badges(expected, state))
@@ -94,9 +103,15 @@ internal class ExchangePlan {
             if (thread.kind == ThreadKind.ARCHIVE || thread.host !in totals) continue
             val seen = state.readThrough[thread.id] ?: Int.MIN_VALUE
             val messages = expected.items(OpContext.InThread(thread.id))
-            val unread = messages.count { it.seq >= 0 && it.seq > seen && it is Item.Bubble && it.from != player }
+            val unread =
+                messages.count {
+                    val incoming = it is Item.Bubble && it.from != player || it is Item.Deleted && it.from != player
+                    it.seq >= 0 && it.seq > seen && incoming
+                }
             totals[thread.host] = totals.getValue(thread.host) + unread
         }
+        val file = title.manifest.apps.single { it.kind == ExchangeFiles.kind }
+        totals[file.id] = state.director.notices.count { it.context == OpContext.InApp(file.id) }
         return totals
     }
 }
