@@ -2,6 +2,7 @@ package studio.ui.phone
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
@@ -17,7 +18,7 @@ import kotlin.test.assertEquals
 // Forty measured draw updates use two distinct key positions.
 @Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK])
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 internal class GhostKeyboardShotsTest {
     @Test
     fun fortyKeystrokesDrawWithoutInvalidatingTheParent() {
@@ -26,7 +27,7 @@ internal class GhostKeyboardShotsTest {
         var compositions = 0
         withShell({
             SideEffect { compositions++ }
-            ghostKeyboard(keys) { pressed.value }
+            Box { ghostKeyboard(keys) { pressed.value } }
         }) { view ->
             val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             val target = Canvas(frame)
