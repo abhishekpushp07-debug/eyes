@@ -13,13 +13,17 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import studio.engine.query.ArgumentView
@@ -53,7 +57,7 @@ public class CrossPlugin(
             fallback.Surface(request, host)
             return
         }
-        val claims = remember(view) { view.claims() }
+        val claims = remember(view) { view.claims().toPersistentMap() }
         val board =
             remember(state.playback, request.interaction.index, claims) {
                 CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
@@ -61,14 +65,15 @@ public class CrossPlugin(
         val separator = Studio.lexicon.text(LexKeys.MEDIA_SEPARATOR)
         val evidence =
             remember(view, state, separator) {
-                view.evidence +
+                val files =
                     session.argumentFiles(state).flatMap { source ->
                         val name = source.file.details.name
                         val card = Target.File(source.file.id) to name
                         listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
                     }
+                (view.evidence + files).toPersistentList()
             }
-        val current = remember(state.view, board) { board.apply { retry() } }
+        val current = remember(state.view, board) { BoardEditor(board.apply { retry() }) }
         argumentBoard(request.interaction.prompt, claims, current, evidence) {
             if (session.state.value === state) host.submit(it)
         }
@@ -88,29 +93,29 @@ private fun ArgumentView.claims(): Map<ClaimId, String> =
 @Composable
 internal fun argumentBoard(
     prompt: String,
-    claims: Map<ClaimId, String>,
-    board: CrossState<ClaimId, Target>,
-    evidence: List<Pair<Target, String>>,
+    claims: PersistentMap<ClaimId, String>,
+    editor: BoardEditor,
+    evidence: PersistentList<Pair<Target, String>>,
     submit: (Target) -> Unit,
 ) {
     val lex = Studio.lexicon
-    val editor = remember(board) { BoardEditor(board) }
+    val board = editor.current
     val names = remember(evidence) { evidence.toMap() }
     val labels =
         SlotLabels(lex.text(LexKeys.ORDER_EARLIER), lex.text(LexKeys.ORDER_LATER), lex.text(LexKeys.EVIDENCE_REMOVE))
     val slots =
-        remember(editor, names, lex, editor.revision) {
+        remember(editor, names, lex, board) {
             editor.slotLabels(names, lex)
         }
     val cards =
         BoardClaims(
-            board.claims,
+            editor.claims,
             board.selected,
             { index, id -> lex.numbered(index, claims.getValue(id)) },
             editor::choose,
         )
     val confirm = lex.text(LexKeys.DECISION_CONFIRM)
-    val summary = listOfNotNull(board.selected?.let(claims::get)) + board.order.filled.mapNotNull(names::get)
+    val summary = listOfNotNull(board.selected?.let(claims::get)) + board.filled.mapNotNull(names::get)
     val button =
         BoardCommit(confirm, board.canCommit, summary.joinToString(lex.text(LexKeys.MEDIA_SEPARATOR))) {
             editor.commit(submit)
@@ -133,39 +138,51 @@ private fun Lexicon.numbered(
     label: String,
 ): String = text(LexKeys.ARGUMENT_NUMBERED, "index" to index.toString(), "text" to label)
 
-private class BoardEditor(
+internal class BoardSnapshot(
+    val selected: ClaimId?,
+    val canCommit: Boolean,
+    val filled: PersistentList<Target>,
+)
+
+/** All mutations publish a new snapshot so a retained slot never shows its previous label. */
+@Stable
+internal class BoardEditor(
     private val board: CrossState<ClaimId, Target>,
 ) {
     private val gather = EvidenceGather(board.order)
     var request by mutableStateOf<EvidenceRequest?>(null)
         private set
-    var revision by mutableIntStateOf(START)
+    val claims = board.claims.toPersistentList()
+    var current by mutableStateOf(snapshot())
         private set
+
+    private fun snapshot(): BoardSnapshot =
+        BoardSnapshot(board.selected, board.canCommit, board.order.filled.toPersistentList())
 
     val actions =
         SlotActions(
             { index -> if (gather.find(index)) request = gather.waiting },
-            { from, to -> board.order.move(from, to).also { revision++ } },
-            { index -> board.order.remove(index).also { revision++ } },
+            { from, to -> board.order.move(from, to).also { current = snapshot() } },
+            { index -> board.order.remove(index).also { current = snapshot() } },
         )
 
     fun slotLabels(
         names: Map<Target, String>,
         lex: Lexicon,
-    ): List<SlotLabel> =
+    ): PersistentList<SlotLabel> =
         List(board.order.capacity) { index ->
             val item = board.order.at(index)
             val text = names[item] ?: lex.text(LexKeys.EVIDENCE_ATTACH)
             SlotLabel(board.order.identity(index).toString(), lex.numbered(index.inc(), text), item != null)
-        }
+        }.toPersistentList()
 
     fun choose(id: ClaimId) {
-        if (board.choose(id)) revision++
+        if (board.choose(id)) current = snapshot()
     }
 
     fun commit(submit: (Target) -> Unit) {
         board.commit({ Target.Sequence(it) }, Target::Against, submit)
-        revision++
+        current = snapshot()
     }
 
     fun cancel() {
@@ -178,7 +195,7 @@ private class BoardEditor(
         item: Target,
     ) {
         if (gather.attach(pending, item)) {
-            revision++
+            current = snapshot()
             request = null
         }
     }
@@ -197,8 +214,9 @@ private fun chooseEvidence(
         option.clickable(role = Role.Button, onClick = editor::cancel),
         body,
     )
+    val rows = remember(evidence) { evidence.identified() }
     LazyColumn {
-        items(evidence) { (item, label) ->
+        items(rows, key = { it.key }) { (_, item, label) ->
             BasicText(
                 label,
                 option.clickable(role = Role.Button) { editor.attach(pending, item) },
@@ -210,4 +228,3 @@ private fun chooseEvidence(
 
 private const val INSET = 16
 private const val HEIGHT = 48
-private const val START = 0
