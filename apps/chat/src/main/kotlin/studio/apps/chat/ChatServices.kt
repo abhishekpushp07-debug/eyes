@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ public class ChatServices(
     photos: PhotoServices,
     private val voices: AudioServices,
     internal val autoSend: Boolean = false,
+    internal val pagePreview: (@Composable (template: String, firstLines: String) -> Unit)? = null,
 ) : PhotoServices,
     AudioServices by voices {
     public var transcripts: Boolean by mutableStateOf(false)
