@@ -68,7 +68,8 @@ Two reviewers inspected both placements. The ending, lock and shade retain their
 
 The opt-in debug build with `-Pstudio.hapticAudition=true` merged its manifest under the separate
 `.audition` package. `ManifestTest` found only the launcher and exactly one requested permission,
-`android.permission.VIBRATE`. The test also checks the ordinary hub build separately. The ten
+`android.permission.VIBRATE`. The ordinary hub declared no requested
+permissions. All 38 app checks passed in that build, including the separate manifest check. The ten
 patterns still require a device for their ratings.
 
 ## Device review

@@ -34,7 +34,10 @@ restored the same world digest and read positions.
 
 Thirty same-minute updates held the clock at one composition. The next minute raised it
 to two. Forty key changes left the parent at one composition. A badge change touched one
-badge. Three simulated keyboard insets kept the field visible. The in-app gesture
+badge. The mounted search field followed the IME at 64, 170 and 300 px. Each inset left the
+ghost keyboard at zero height. The first Back hid the IME and restored the ghost keys on the
+same route. The second Back returned to Home. The integrated application slot passes the same
+insets to every plugin, and only a visibility change recomposes the keyboard container. The in-app gesture
 check triggered Home once over three drags. The pill uses the bottom navigation inset.
 Swipe-to-reply leaves both system edges free. The exclusion allocator limits eligible
 proof gestures to 200 dp per edge. No proof gesture is mounted in this build.
@@ -94,7 +97,7 @@ live in the phone unit-test tree, with the integrated captures in `InstalledShel
 | 14.15 | shell/StoryPhone.kt, shell/Shade.kt |
 | 14.16 | shell/Indicators.kt, script/model/PhoneProfile.kt, engine/session/TitleSession.kt |
 | 14.17 | shell/GhostKeyboard.kt |
-| 14.18 | shell/ImeSupport.kt |
+| 14.18 | shell/ImeSupport.kt, shell/InstalledDesktop.kt, shell/GhostKeyboard.kt |
 | 14.19 | shell/ShellCues.kt, app/AppShellCues.kt, app/PlayPhone.kt |
 | 14.20 | shell/InstalledRoutes.kt, app/RootScreen.kt, app/AppGraph.kt |
 | 14.21 | shell/ShellLayers.kt, ShellPerfTest.kt |
