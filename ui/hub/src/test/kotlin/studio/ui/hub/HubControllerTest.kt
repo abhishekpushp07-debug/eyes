@@ -40,7 +40,7 @@ internal class HubControllerTest {
             val id = source.item.id
             hub.open(id)
             val gate = CompletableDeferred<Unit>()
-            var reads = 0
+            var reads = NO_READS
             source.beforeRead = {
                 reads++
                 gate.await()
@@ -48,13 +48,13 @@ internal class HubControllerTest {
             hub.reset(id)
             val returning = launch { hub.returnToLibrary() }
             testScheduler.runCurrent()
-            assertEquals(1, reads)
+            assertEquals(RESET_READS, reads)
             assertFalse(returning.isCompleted)
             hub.open(id)
             assertEquals(listOf(id), opens)
             gate.complete(Unit)
             returning.join()
-            assertEquals(2, reads)
+            assertEquals(RESET_AND_RETURN_READS, reads)
             assertNull(assertIs<HubState.Ready>(hub.state.value).resume)
             hub.open(id)
             assertEquals(listOf(id, id), opens)
@@ -121,3 +121,6 @@ internal class HubControllerTest {
 }
 
 private const val EMPTY = 0.0
+private const val NO_READS = 0
+private const val RESET_READS = 1
+private const val RESET_AND_RETURN_READS = 2
