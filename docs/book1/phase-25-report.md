@@ -149,3 +149,22 @@ refuses stale debug results when only a release source exists.
   failed one test. No log was collected from the owner.
 - P25.01. Five reader tests passed. A control that accepted an ordinary
   simulation result in place of the final-pack campaign failed the new test.
+
+## Campaign, timing and measurement controls · a5a54528
+
+- P25.04. Three miniature seasons finished. An impossible deadline reported
+  three violations. Omitting the check reported zero and failed the test.
+  The release task plan puts campaign evidence before the reader. No final
+  campaign ran. See [the remaining measurements](campaign-final.md).
+- P25.07. Four benchmark checks passed. Collection now distinguishes a
+  missing phone from a failed or interrupted run. A return delta of
+  10.000384 MB fails the 10 MB limit.
+- P25.15. Twelve review-tool checks passed. The two new checks cover
+  projected generic receivers and conditional bodies split over multiple
+  lines across three production paths. The inventory is still provisional.
+- P25.18. Simulated campaign failures prevented both ordinary and internal
+  review exports. The release selection is kept separate from the full debug
+  catalog. No signing or real release acceptance is claimed.
+- P25.21. The baseline profile test passed. An isolated change to its expected
+  fingerprint failed. No owner observations, pacing edits or time changes
+  were recorded.
