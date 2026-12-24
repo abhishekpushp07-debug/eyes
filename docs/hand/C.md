@@ -1,6 +1,6 @@
 # Session C · Book 1
-Orders edition 6. Merge only B into studio/c-14-19. Joined B through aeb214f8. All P08–13 marks received.
-Next check revised launcher, transitions, gesture exclusions and dependent images. Full gate at phase exit only.
+Orders edition 7. Merge only B into studio/c-14-19. Joined B through aeb214f8. All P08–13 marks received.
+Next check the integrated launcher references and the forty-input walk. Full gate at phase exit only.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
 Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. Only the owner receives the post-P19 APK.
 ## Plan

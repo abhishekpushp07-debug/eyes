@@ -37,6 +37,14 @@ check triggered Home once over three drags. The pill uses the bottom navigation 
 Swipe-to-reply leaves both system edges free. The exclusion allocator limits eligible
 proof gestures to 200 dp per edge. No proof gesture is mounted in this build.
 
+Six focused launcher and transition checks passed on the joined sources. Back in
+the fourth opening frame used to lose all velocity for two frames. The same spring
+now keeps positive velocity through the turn, reverses and rests exactly at zero.
+A counter at each page saw Home and app counts of 1/0, 1/1, 0/1, 1/1 and 1/0,
+then 0/0 on disposal. The covered launcher releases its badge collectors. A moving
+window shields the page behind it from taps. Custom artwork replaces the default
+glyph, leaving transparency clear.
+
 The Compose performance review followed the state reads for app travel, back previews
 and the shade. The desktop uses measured launch positions. Layer motion avoids rebuilding
 each child. The clock and shade use the same story minute, with a separate derived date.
