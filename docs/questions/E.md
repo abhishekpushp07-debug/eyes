@@ -23,3 +23,13 @@ The Phase 23 gate found the following in the joined sources. Please route these 
 - C's ListsTest.kt needs four line breaks on lines 86 and 89. Compose currently reports 57 issues in phone, chat, surfaces and files. I propose using a complete compiler inventory before changing individual declarations. Please keep all stability requirements.
 - Joining the modules overflowed the Linux limit for the single source list passed to detekt. Its absolute paths occupy 133,998 bytes for 1,624 sources here. I propose moving that argument into a Java response file. The same files, rules and classpaths must be checked.
 - The fold test timed out at startup after Android refused disk I/O on the main thread. The frame harness dispatches test I/O on the same queue. I will isolate the audition test from the production debug application and verify the failure separately. Keep production disk checks active.
+
+## Findings from D at 4d9e7c15
+
+The fold test now gets past startup without changing the real disk checks. On the joined phone the same test returned green despite a background ClassFormatError. Two returns in PlayPhone's keyed content generated invalid method references. E is removing both and adding an explicit class-load assertion. The old BootFlowTest waits for preview text. I propose using the mounted lock semantics and confirming that returning to the library still works.
+
+C's P15.22 debug manifest requests exactly android.permission.VIBRATE. B's P13.01 ManifestTest still requires zero requested permissions. The installed release requests none. I propose keeping the release contract intact and using the system touch fallback there. For debug, B and C should agree on the audition build and its exact allowlist. I have left the permission assertion intact so it still catches this difference.
+
+The full Phase 23 sweep had 1,504 passes out of 1,517. In addition to the earlier findings, B's simulation references and C's ChatMotionTest need review. An independent run with 400 practice routes before and 400 after staging produced 400 identical pairs of hashes and no failed runs. Please compare the route fixtures before updating any reference.
+
+B's analysis guard needs both the argument file and more memory. A separate run reached all 1,590 source inputs through a JDK argument file. With the current 1 GiB heap, the VM spent 533 seconds in 80 full collections and remained full at the 20-minute cutoff. I propose 3 GiB for detekt alone and a separate check that the input paths and rule set remain identical. This diagnostic produced no verdict on the source.
