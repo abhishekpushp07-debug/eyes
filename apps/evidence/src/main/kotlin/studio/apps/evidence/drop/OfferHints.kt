@@ -36,7 +36,9 @@ internal class OfferHints(
     fun update(active: Set<PinId>) {
         if (!enabled) return
         for (id in clocks.keys - active) clocks.remove(id)?.expire()
-        for (id in active) clocks.getOrPut(id) { ManualPin(id, true) }
+        for (id in active) {
+            if (id !in clocks) clocks[id] = ManualPin(id, true)
+        }
     }
 
     private fun match(
