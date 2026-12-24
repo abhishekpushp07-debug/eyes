@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,6 +28,7 @@ import studio.apps.evidence.objectviewer.LocalObjectAllowance
 import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
+import studio.platform.Settings
 import studio.render.fx.LocalFxAllowance
 import studio.script.model.Lexicons
 import studio.ui.kit.LocalStudioLexicon
@@ -97,16 +97,15 @@ private fun TitleLayer(
     }
     val selection = host.title.collectAsState()
     val pack by selection
-    val settings by host.graph.settings.state
-        .collectAsState()
+    val settings = host.loadedSettings()
     val profile = pack?.manifest?.phone
     val lexicon = remember(pack) { pack?.let { Lexicons.layered(it.lexicon).value } ?: Lexicons.defaults }
     val wallpaper = produceState<LockWallpaper?>(null, host, pack?.manifest?.id) { value = loadWallpaper(host, pack) }
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(
             LocalStudioLexicon provides lexicon,
-            LocalVoiceMuted provides (!settings.soundEnabled || settings.voiceVolume == MUTED_VOLUME),
-            LocalObjects3dEnabled provides settings.objects3d,
+            LocalVoiceMuted provides (settings?.soundEnabled != true || settings.voiceVolume == MUTED_VOLUME),
+            LocalObjects3dEnabled provides (settings?.objects3d == true),
             LocalObjectAllowance provides LocalFxAllowance.current,
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
@@ -119,6 +118,15 @@ private fun TitleLayer(
             }
         }
     }
+}
+
+// Solo and restored titles can show their opening frame before settings have loaded.
+@Composable
+private fun RootHost.loadedSettings(): Settings? {
+    val loaded by startup.collectAsState()
+    if (loaded == null) return null
+    val settings by graph.settings.state.collectAsState()
+    return settings
 }
 
 private const val MUTED_VOLUME = 0f

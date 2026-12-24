@@ -32,9 +32,11 @@ internal class WindowPolicyTest {
             val activity = controller.get()
             val host = requireNotNull(activity.host)
             pumpUntil { host.startup.value != null }
-            host.open(TitleId("mini"))
+            val selected = soloTitle ?: TitleId("mini")
+            if (soloTitle == null) host.open(selected)
             pumpUntil { host.state.value is RootState.InTitle }
             val route = assertIs<RootState.InTitle>(host.state.value)
+            assertEquals(selected, route.titleId)
             for ((width, height) in listOf(FOLD_WIDTH to FOLD_HEIGHT, PHONE_WIDTH to PHONE_HEIGHT)) {
                 val config = Configuration(activity.resources.configuration)
                 config.screenWidthDp = width

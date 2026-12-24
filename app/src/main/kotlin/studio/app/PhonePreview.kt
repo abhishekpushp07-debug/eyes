@@ -95,6 +95,8 @@ private fun PreviewCard(
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().background(Studio.colors.scrim))
+        val progress = opening && progressDue()
+        if (opening && !progress && name.isEmpty()) return@Box
         val shape = Studio.shapes.card
         val panel =
             if (opening) {
@@ -112,7 +114,7 @@ private fun PreviewCard(
         ) {
             if (name.isNotEmpty()) Text(name, style = Studio.type.title)
             if (opening) {
-                BootProgress()
+                if (progress) BootProgress()
             } else {
                 Text("Locked", style = Studio.type.meta)
                 if (soloTitle == null) QuietButton("Settings", settings)
@@ -131,18 +133,21 @@ private fun Backdrop(image: ImageBitmap?) {
 }
 
 @Composable
-private fun BootProgress() {
+private fun progressDue(): Boolean {
     val show by produceState(false) {
         delay(PROGRESS_DELAY_MS)
         value = true
     }
-    if (show) {
-        Text(
-            "Opening…",
-            Modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
-            Studio.type.meta,
-        )
-    }
+    return show
+}
+
+@Composable
+private fun BootProgress() {
+    Text(
+        "Opening…",
+        Modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+        Studio.type.meta,
+    )
 }
 
 internal suspend fun loadWallpaper(

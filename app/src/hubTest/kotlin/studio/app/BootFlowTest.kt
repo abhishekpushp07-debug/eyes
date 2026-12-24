@@ -29,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -103,6 +104,31 @@ internal class BootFlowTest {
             assertEquals(SessionStatus.PLAYING, session.state.value.status)
             activity.onBackPressedDispatcher.onBackPressed()
             awaitFrame { session.state.value.director.ready == null && activity.hasPhone() }
+            leave(activity)
+        }
+    }
+
+    @Test
+    fun coldRestoreShowsProgressWhileThePreviousReaderCloses() {
+        val closing = CompletableDeferred<Unit>()
+        val app = RuntimeEnvironment.getApplication() as FlowApp
+        app.graph.closingHost = closing
+        val saved = Bundle().apply { putString("studio.title", MINI_ID.value) }
+        Robolectric.buildActivity(StudioActivity::class.java).setup(saved).use { owner ->
+            val activity = owner.get()
+            val host = requireNotNull(activity.host)
+            try {
+                frames.step()
+                assertFalse(activity.shows("Opening…"))
+                awaitFrame { activity.shows("Opening…") }
+                assertEquals(RootState.Booting(MINI_ID), host.state.value)
+                assertNull(host.startup.value)
+            } finally {
+                closing.complete(Unit)
+                app.allowEpisode.complete(Unit)
+            }
+            awaitFrame { activity.hasPhone() }
+            assertEquals(MINI_ID, assertIs<RootState.InTitle>(host.state.value).titleId)
             leave(activity)
         }
     }
