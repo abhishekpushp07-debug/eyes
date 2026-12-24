@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
@@ -30,12 +31,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.ui.phone.shell.GhostKeys
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneRoute
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.ShellController
 import studio.ui.phone.shell.ShellSlots
 import studio.ui.phone.shell.configureSearchInput
+import studio.ui.phone.shell.ghostKeyboard
 import studio.ui.phone.shell.homePill
 import studio.ui.phone.shell.searchInsets
 import studio.ui.phone.shell.shellLayers
@@ -52,6 +55,7 @@ internal class ShellInputTest {
     private val controller = ShellController(PhoneUiState<String>(locked = false), {}, {}, {})
     private val inset = mutableIntStateOf(0)
     private var hidden = 0
+    private var ghostHeight = 0
     private var bottom = 0f
     private var height = 0f
     private val keyboard =
@@ -73,6 +77,9 @@ internal class ShellInputTest {
                 ) {
                     Spacer(Modifier.height(1200.dp))
                     if (!visible) BasicText("Decorative keys")
+                    Box(Modifier.onSizeChanged { ghostHeight = it.height }) {
+                        ghostKeyboard(GhostKeys("Space", Color.Gray, Color.Red, Color.Black, false)) { null }
+                    }
                     AndroidView(
                         factory = { EditText(it).apply { configureSearchInput(this) } },
                         modifier =
@@ -97,6 +104,7 @@ internal class ShellInputTest {
                 inset.intValue = step
                 view.settleShell()
                 assertTrue("Decorative keys" !in view.shellText())
+                assertEquals(0, ghostHeight)
                 assertEquals(56f, height)
                 assertEquals(view.height.toFloat() - step, bottom)
             }
@@ -106,6 +114,7 @@ internal class ShellInputTest {
             assertEquals(1, hidden)
             assertSame(start, controller.state)
             assertTrue("Decorative keys" in view.shellText())
+            assertTrue(ghostHeight > 0)
             back.onBackPressed()
             view.settleShell()
             assertEquals<PhoneRoute<String>>(PhoneRoute.Home, controller.state.current)

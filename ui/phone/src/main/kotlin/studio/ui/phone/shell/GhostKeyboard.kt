@@ -78,6 +78,7 @@ public fun ghostKeyboard(
     keys: GhostKeys,
     lit: () -> Char?,
 ) {
+    if (LocalSearchKeyboard.current) return
     val measure = rememberTextMeasurer()
     Canvas(
         Modifier.fillMaxWidth().height(PANEL_DP.dp).drawWithCache {
