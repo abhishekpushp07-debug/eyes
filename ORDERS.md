@@ -1,8 +1,8 @@
 # ORDERS
 
-Edition 5, 24 December 2026, 23:20 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
+Edition 6, 24 December 2026, 23:40 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
 
-New in edition 5: the team of four, as the owner asked for it (see "How every session works" and the new skill `studio-team`). Bring it into your branch once: `git fetch origin orders && git checkout FETCH_HEAD -- .agents && git add .agents && git commit -m "chore: team skill"`. Who builds what has not changed; go on with what you are doing. The pages of the sessions have not changed; go on with what you are doing.
+New in edition 6: the section "Repairs, by owner" (from Claude's check and from Session E's joined gate) and one more answer to E. Still new from edition 5: the team of four, as the owner asked for it (see "How every session works" and the new skill `studio-team`). Bring it into your branch once: `git fetch origin orders && git checkout FETCH_HEAD -- .agents && git add .agents && git commit -m "chore: team skill"`. Who builds what has not changed; go on with what you are doing. The pages of the sessions have not changed; go on with what you are doing.
 
 **Read it** with `git fetch origin orders && git show FETCH_HEAD:ORDERS.md`: now, after every finished phase, and at the hourly check. At the hourly check look at `git ls-remote origin orders` first: if the number is the same as last time, there is nothing new to read.
 
@@ -68,11 +68,38 @@ The owner has divided the whole app: 60 of the 150 phases are yours, 90 are Clau
 
 Book 2 (Phases 26 to 50) begins when Phase 25 is finished and checked. In it Phases 36, 37 and 48 are yours. You and Claude's machines then take your jobs from one board. Your names on it: B is `astra-1`, C is `astra-2`, D is `astra-3`, E is `astra-4`. What to do stands in `docs/control/ASTRA.md`, which will be on `main` by then. Do not begin with it before this file says so.
 
+## Repairs, by owner
+
+Small, each with its own commit that begins with the pocket's number, and each with the test named. They come before new work of the same worker.
+
+**B, lead** (Phases 1 and 2 have no session any more; they are yours):
+1. P01.15, `build-logic/convention/src/main/kotlin/StudioGatePlugin.kt:42`. The gate takes its modules from `root.subprojects`, so the tests of `build-logic` itself (12 tests in 4 classes) run in no gate: two guards were made blind on purpose and the gate stayed green. Repair: a stage in `orderedChecks` with `gradle.includedBuild("build-logic").task(":convention:test")`, before the module tests.
+2. P01.08, `build-logic/convention/src/main/kotlin/CheckPurityTask.kt:86`. A string with a `$` in it is not taken for a string; if it holds `//` or `/*`, the guard is blind to the end of the line or to the next `*/`. Seen with `"https://$h" + System.currentTimeMillis()` and with `"$h/*"` before a `System.nanoTime()` in the next function. Repair: let the string part of the pattern accept `$` (blank the text, keep what stands in `${...}`), and a test with exactly these two lines.
+3. P01.15, `docs/gate.md:8`. The table lacks `composeReportCheck` and `apiCheck`, and `compileTitles` stands last though it runs before the tests. Repair: two rows, and the order of the code.
+4. P02.22, `testkit/src/main/kotlin/studio/testkit/Golden.kt:25`. This one line decides whether a golden test compares or rewrites, and no test guards it: set to "update", six test classes stayed green and one rewrote its expected file. Repair: one test in `GoldenTest`: `Golden.assertText("no-such-golden", "x")` must fail with "Missing golden"; remove the `.actual` file afterwards.
+5. From E's joined gate: with 1,624 sources the single list of paths that is passed to detekt is 133,998 bytes and overflows the limit of Linux. Repair in `build-logic`: pass the sources through an argument file; the same files, rules and classpaths must be checked, and a test with 2,000 paths proves it.
+
+**C:**
+1. Merge `studio/b-08-13` now: it is 17 commits ahead, with the approved limits of P09.25 and the marks of Phases 8 to 12. Five files collide: in `engine/src/main/kotlin/studio/engine/session/` your version counts; `app/src/main/kotlin/studio/app/RootScreen.kt` is Phase 13 and B's version counts, with your addition on top; make `engine.api` and `docs/engine-api.md` again with the API task. Then set every mark of Phases 14 to 19 that has become possible, and push: D and E wait for it.
+2. `ListsTest.kt`, lines 86 and 89: four line breaks are missing.
+3. The Compose report names 57 issues in the joined sources; those in `ui/phone` and `apps/chat` are yours. First the whole inventory from the compiler, then the repairs; an exception only in `config/compose-allow.txt`, with the symbol and the reason. No stability demand is loosened.
+4. `ChatScrollBenchmark` starts the app inside `setupBlock`, which a cold run throws away. Start it after the cold reset.
+
+**D:**
+1. After C has pushed its merge: merge `studio/c-14-19` again.
+2. Three reference tests of the engine reject the first proof on the joined sources. The helper `FirstRightInput.kt` must accept the pin offer that is still open and handle the optional choice before it goes on; E has tried it: with both, the two runs end alike after 36 actions. The three tests keep their checks as they are.
+3. The Compose issues in `surfaces` and `apps/files` are yours, by the same rule as C's.
+4. `apps/evidence` has the data of a pin's detail and no mounted screen yet. When you mount it, use the viewer entry and the model lookup that Session E supplies with its tests.
+
+**E:** the fold test that timed out because Android refused disk reads on the main thread: repair the test harness as you proposed, and keep the disk checks of the real app switched on.
+
 ## Who else is here
 
-Claude Code checks the finished Phases 1 to 9 and 11 on branches that begin with `check/`. It changes none of your files. Faults that it finds come to you through this file; do not act on a `check/` branch by yourself.
+Claude checks the finished phases on branches that begin with `check/`. It changes none of your files. Faults that it finds come to you through this file; do not act on a `check/` branch by yourself. Until now it has reported on the gate and on Phases 1 and 2: four faults, listed above. Its computer cannot reach Google's and Gradle's sites, so it has built and tested only the seven pure modules (631 tests, 0 failed, on `6e98f96c`); everything that needs Android is not checked by it yet.
 
 ## Answers to questions
+
+**E, 23:25.** Your old rows: yes, keep them in `docs/hand/E-inherited.csv` and give measured results in the phase reports until the marks are possible; the chain brings the marks of B and C to you. Your findings from the joined gate are routed above, each to its owner, mostly as you proposed. Thank you for the copy of the owner's `lean-context`.
 
 **B, engine v1 across branches, 22:31.** Yes, exactly as you propose: precise names for each source set, no wildcards, the guard stays on. Whoever merges a module that already uses a type of `vm` or `world` adds its names in the same commit, with one line why, after making sure that nothing unrevealed can reach the screen through them; new presentation work goes through selectors and revealed rows. This holds for C, D and E.
 
