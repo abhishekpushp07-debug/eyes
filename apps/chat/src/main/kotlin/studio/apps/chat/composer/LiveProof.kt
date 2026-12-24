@@ -55,14 +55,31 @@ internal fun rememberLiveProof(
                 .collect { it.proofFeedback(context, sender.visible(), host::cue) }
         }
     }
-    if (request.resolve() != BottomKind.PROOF) return null
+    val frame = sender.playback.session.state.value
+    sender.notifyReady(presentation, frame)
+    val selection = remember(presentation, sender.thread, frame.view) { presentation.requestedProof(sender.thread) }
+    if (request.resolve() != BottomKind.PROOF && selection == null) return null
     val inventory = LocalInventory.current?.value ?: return null
     val proof =
-        rememberConversationProof(rememberUpdatedState(sender.playback.session), inventory) { posted ->
+        rememberConversationProof(
+            rememberUpdatedState(sender.playback.session),
+            inventory,
+            rememberUpdatedState(selection),
+        ) { posted ->
             if (posted) scroll()
         } ?: return null
     if (!sender.visible() || proof.thread != sender.thread) return null
     return remember(presentation, proof, inventory) { LiveProof(presentation, proof, inventory) }
+}
+
+@Composable
+private fun LiveSending.notifyReady(
+    presentation: ProofPresentation,
+    frame: SessionState,
+) {
+    LaunchedEffect(presentation, thread, frame.director.focus) {
+        if (visible()) presentation.onConversationReady(thread)
+    }
 }
 
 /** Keep the picker measured while the live proof owns the conversation. The session owns the resulting reply. */

@@ -12,6 +12,7 @@ import studio.apps.evidence.picker.ProofPicker
 import studio.apps.evidence.picker.revealedProofPins
 import studio.engine.query.Pins
 import studio.engine.query.Selectors
+import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.ui.kit.Studio
@@ -26,6 +27,12 @@ internal class InstalledProof(
     private val recent: EvidenceRecents,
     private val details: ProofLinks? = null,
 ) : ProofPresentation {
+    override fun requestedProof(thread: ThreadId) = details?.requestedProof(thread)
+
+    override fun onConversationReady(thread: ThreadId) {
+        details?.onConversationReady(thread)
+    }
+
     @Composable
     override fun Picker(
         proof: ConversationProof,

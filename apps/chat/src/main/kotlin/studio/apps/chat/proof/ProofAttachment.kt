@@ -7,6 +7,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
 import studio.engine.query.AnchorView
 import studio.engine.query.Pins
+import studio.engine.query.Selectors.ProofChoice
 import studio.engine.session.HistoryItem
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -64,19 +65,24 @@ internal class ProofAttachment private constructor(
 
         fun shown(index: Int): Set<String> = sent[index].orEmpty().toSet()
 
-        fun open(): ProofAttachment? {
+        fun open(choice: ProofChoice? = null): ProofAttachment? {
+            val state = openFrame() ?: return null
+            val question = state.interaction?.takeIf { it.present == Presentation.PROOF }
+            val target = choice?.line ?: question?.anchor ?: return null
+            val index = choice?.index ?: question?.index ?: return null
+            val existing = current
+            if (existing != null && existing.source === state.view && existing.index == index) {
+                return existing.takeUnless { it.retired }
+            }
+            return bind(state.view, target, index)
+        }
+
+        private fun openFrame(): SessionState? {
             if (closed || !settled()) return null
             val state = session.state.value
             if (!state.readyForProof()) return null
             if (playback == null) playback = state.playback
-            if (state.playback != playback) return null
-            val question = state.interaction?.takeIf { it.present == Presentation.PROOF } ?: return null
-            val target = question.anchor ?: return null
-            val existing = current
-            if (existing != null && existing.source === state.view) {
-                return existing.takeUnless { it.retired }
-            }
-            return bind(state.view, target, question.index)
+            return state.takeIf { it.playback == playback }
         }
 
         private fun bind(

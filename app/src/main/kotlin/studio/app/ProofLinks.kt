@@ -1,8 +1,8 @@
 package studio.app
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,12 +11,17 @@ import studio.apps.chat.proof.ConversationProof
 import studio.apps.evidence.detail.EvidenceAnswers
 import studio.apps.evidence.detail.PinDestination
 import studio.engine.director.DirectorMode
+import studio.engine.query.AnchorView
+import studio.engine.query.Selectors.ProofChoice
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.kernel.PinId
 import studio.kernel.ThreadId
-import studio.script.model.ir.Presentation
+import studio.script.model.ir.OpContext
+import studio.surfaces.compare.acceptsComparisonPin
+import studio.surfaces.compare.submitComparisonPin
 
 /** The installation owns the request between the board leaving and its conversation mounting. */
 @Stable
@@ -27,6 +32,9 @@ internal class ProofLinks(
     private class Request(
         val frame: SessionState,
         val key: String,
+        val line: AnchorView,
+        val destination: PinDestination,
+        val proof: ProofChoice? = null,
     )
 
     private val playback = owner.state.value.playback
@@ -38,26 +46,35 @@ internal class ProofLinks(
         EvidenceAnswers(
             destinations = { key ->
                 val frame by owner.state.collectAsState()
-                listOfNotNull(destination(frame, key))
+                destinations(frame, key)
             },
             route = { selected = it },
             attach = ::attach,
         )
 
-    fun shownTo(key: String): List<String> = selectors.pinFacts(key)?.shownTo.orEmpty()
-
-    fun savedAt(key: String): String? = selectors.pinFacts(key)?.savedAt
-
-    internal fun destination(
+    internal fun destinations(
         frame: SessionState,
         key: String,
-    ): PinDestination? {
-        if (!available(frame)) return null
-        val question = frame.interaction?.takeIf { it.present == Presentation.PROOF } ?: return null
-        val line = question.anchor ?: return null
-        val facts = selectors.pinFacts(key)?.takeUnless { it.alreadyShown } ?: return null
-        val token = "$playback/${frame.committedInputs}/${question.index}"
-        return PinDestination(line.thread.value, token, true, facts.recipient)
+    ): List<PinDestination> = requests(frame, key).map { it.destination }
+
+    private fun requests(
+        frame: SessionState,
+        key: String,
+    ): List<Request> {
+        if (!available(frame)) return emptyList()
+        val token = "$playback/${frame.committedInputs}/"
+        return buildList {
+            for (proof in selectors.proofChoices(key)) {
+                val destination = PinDestination(proof.line.thread.value, token + proof.index, true, proof.recipient)
+                add(Request(frame, key, proof.line, destination, proof))
+            }
+            val source = selectors.comparisonSource() ?: return@buildList
+            val id = PinId.of(key).getOrNull() ?: return@buildList
+            val index = frame.interaction?.index ?: return@buildList
+            if (owner.acceptsComparisonPin(frame, id)) {
+                add(Request(frame, key, source, PinDestination(source.thread.value, token + index, true)))
+            }
+        }
     }
 
     private fun available(frame: SessionState): Boolean =
@@ -70,22 +87,38 @@ internal class ProofLinks(
     ) {
         val conversation = selected ?: return
         selected = null
+        val request =
+            requests(owner.state.value, key).singleOrNull {
+                it.destination.interaction == token && it.destination.conversation == conversation
+            } ?: return
+        if (open(request.line.thread, request.line.seq)) queued = request
+    }
+
+    private fun current(thread: ThreadId): Request? {
+        val pending = queued ?: return null
         val frame = owner.state.value
-        val current = destination(frame, key) ?: return
-        val line = frame.interaction?.anchor ?: return
-        if (conversation != current.conversation || token != current.interaction) return
-        if (open(line.thread, line.seq)) queued = Request(frame, key)
+        if (!available(frame) || pending.frame.view !== frame.view || pending.line.thread != thread) return null
+        return pending
+    }
+
+    fun requestedProof(thread: ThreadId): ProofChoice? = current(thread)?.proof
+
+    fun onConversationReady(thread: ThreadId) {
+        val request = current(thread) ?: return
+        val frame = owner.state.value
+        if (request.proof != null || frame.director.focus != OpContext.InThread(thread)) return
+        queued = null
+        val id = PinId.of(request.key).getOrNull() ?: return
+        owner.submitComparisonPin(frame, id)
     }
 
     @Composable
     fun Receive(proof: ConversationProof) {
         val request = queued ?: return
         LaunchedEffect(request, proof) {
-            if (queued === request) {
+            if (request.proof != null && current(proof.thread) === request) {
                 queued = null
-                val frame = owner.state.value
-                val matched = frame.view === request.frame.view && proof.thread == frame.interaction?.anchor?.thread
-                if (matched && destination(frame, request.key) != null) proof.useFromDetail(request.key)
+                if (proof.useFromDetail(request.key)) return@LaunchedEffect
             }
         }
     }

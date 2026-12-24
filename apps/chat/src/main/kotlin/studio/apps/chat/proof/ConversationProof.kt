@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.toPersistentSet
 import studio.apps.chat.rememberControlAction
 import studio.engine.query.Pins
+import studio.engine.query.Selectors.ProofChoice
 import studio.engine.session.HistoryItem
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
@@ -125,6 +126,7 @@ public class ConversationProof internal constructor(
 public fun rememberConversationProof(
     active: State<TitleSession>,
     pins: Pins,
+    requested: State<ProofChoice?>? = null,
     sent: (Boolean) -> Unit = {},
 ): ConversationProof? {
     val session = active.value
@@ -133,7 +135,8 @@ public fun rememberConversationProof(
     val owner = remember(session, state.playback) { ProofAttachment.Owner(session) { current.value } }
     DisposableEffect(owner) { onDispose { owner.retire() } }
     val receipts by owner.receipts.collectAsState()
-    val controller = remember(owner, state, receipts) { owner.open() } ?: return null
+    val choice = requested?.value
+    val controller = remember(owner, state, receipts, choice) { owner.open(choice) } ?: return null
     val proof =
         remember(controller) {
             ConversationProof(controller, owner.shown(controller.index), SystemClock::uptimeMillis)
