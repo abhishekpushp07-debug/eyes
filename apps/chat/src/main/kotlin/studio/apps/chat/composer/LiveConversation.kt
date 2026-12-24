@@ -184,7 +184,7 @@ private fun pendingStrip(
     val interaction = state.interaction ?: return
     val kind = interaction.tool ?: interaction.present.name.lowercase()
     storyStrip(interaction.prompt, studioComposerStyle().text) {
-        if (sender.visible() && sender.playback.session.state.value.view === state.view) {
+        if (sender.canOpen(state)) {
             host.nav.showSurface(SurfaceRequest(kind, interaction))
         }
     }
@@ -224,6 +224,7 @@ private fun liveComposer(
             )
         }
     Column {
+        if (!sender.busy && owner.showsDeferredProof(sender.thread)) pendingStrip(host, owner, sender)
         composer(visible, host.lex, style, actions)
         if (visible.value is ComposerState.Ghost) {
             val keys = GhostKeys(SPACE, style.input, style.accent, style.text.color, reduced)

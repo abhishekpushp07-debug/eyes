@@ -30,7 +30,7 @@ internal fun AppPluginHost.readPicture(
     selectedPage: Int?,
 ) {
     val state = chatPlayback()?.session?.state?.value ?: return
-    if (!state.allowsMedia() || state.director.mode != DirectorMode.IDLE) return
+    if (!state.allowsMedia() || state.director.mode == DirectorMode.ENDED) return
     if (state.director.focus != OpContext.InThread(thread)) return
     val offered = state.interaction?.actTargets ?: return
     val photos = (services as? ChatServices)?.media(this)?.photos ?: return
