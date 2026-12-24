@@ -58,7 +58,8 @@ internal fun fileListing(
     val directory = catalog.directory
     val input = remember(directory) { TextFieldState(initialQuery) }
     val query = input.text.toString()
-    var obsolete by remember(directory) { mutableStateOf(false) }
+    // A new frame can replace a stale action while reusing the same directory and search text.
+    var obsolete by remember(directory, open) { mutableStateOf(false) }
     if (obsolete) return
     val lookup = remember(directory, queries) { queries.forDirectory(directory) }
     var groups by remember(lookup, query) { mutableStateOf<FileGroups?>(null) }

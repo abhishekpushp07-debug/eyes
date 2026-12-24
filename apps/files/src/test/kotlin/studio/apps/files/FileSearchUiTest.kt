@@ -21,6 +21,7 @@ import org.robolectric.annotation.Config
 import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
+import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.kernel.AppId
 import studio.kernel.AssetId
@@ -93,6 +94,30 @@ internal class FileSearchUiTest {
     private val pages = JsonArray(listOf(JsonPrimitive("First\nSecond"), JsonPrimitive(HIT)))
     private val direction = mapOf("doc.notes" to JsonObject(mapOf("pages" to pages)))
     private val pack = EpisodePack(header, listOf(Op.Ask(ZERO), Op.Lock("", true)), listOf(ask), direction = direction)
+
+    @Test
+    fun aRejectedTapCannotBlankTheNextFrameWithTheSameDirectory() {
+        title.playing(pack).use { run ->
+            val session = run.director
+            session.intent(Intent.Focus(OpContext.InApp(app.id)))
+            run.advanceUntilIdle()
+            val plugin = filesApp(session, title, pack, EmptyCoroutineContext)
+            val host = title.filesHost(session)
+            frames.mount { view ->
+                view.setContent { StudioTheme(dark = false) { plugin.Screen(route, host) } }
+                val before = session.state.value
+                val shown = checkNotNull(session.revealedFiles(before))
+                val tap = view.nodes().named(file.details.name).config[SemanticsActions.OnClick]
+                session.intent(Intent.SetPace(Pace.NORMAL))
+                run.advanceUntilIdle()
+                val current = session.state.value
+                assertTrue(current !== before && session.revealedFiles(current) === shown)
+                assertTrue(tap.action?.invoke() == true)
+                view.findHit()
+            }
+            host.close()
+        }
+    }
 
     @Test
     fun searchOpensHighlightedSecondPageAndLongPressSavesExactlyOneLine() {
