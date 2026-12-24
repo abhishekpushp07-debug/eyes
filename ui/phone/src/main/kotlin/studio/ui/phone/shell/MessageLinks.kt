@@ -81,12 +81,7 @@ internal fun TitleSession.messageRoute(
     if (state.value !== frame || !frame.canNavigate()) return null
     val row = frame.bubble(thread, seq) ?: return null
     val definition = title.cast.threads.singleOrNull { it.id == thread } ?: return null
-    val archived =
-        definition.kind == ThreadKind.ARCHIVE ||
-            title.files
-                ?.files
-                .orEmpty()
-                .any { (it.source as? FileContent.OldChat)?.id == thread }
+    val archived = definition.kind == ThreadKind.ARCHIVE || title.ownsSeed(thread, seq)
     val context =
         if (archived) {
             if (!row.isArchiveLine() || !uniqueArchive(frame, thread, seq)) return null
@@ -97,6 +92,12 @@ internal fun TitleSession.messageRoute(
         }
     return routes.destination(context)?.route?.copy(at = seq.toLong())
 }
+
+private fun TitlePack.ownsSeed(
+    thread: ThreadId,
+    seq: Int,
+): Boolean =
+    seq < FIRST_LIVE_SEQUENCE && files?.files.orEmpty().any { (it.source as? FileContent.OldChat)?.id == thread }
 
 private fun SessionState.canNavigate(): Boolean =
     status == SessionStatus.PLAYING && !director.locked && director.gate == null

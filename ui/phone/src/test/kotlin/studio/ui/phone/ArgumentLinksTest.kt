@@ -215,6 +215,33 @@ internal class ArgumentLinksTest {
         }
     }
 
+    @Test
+    fun aLiveReplyInAChatWithARestrictedArchiveStillOpensTheConversation() {
+        val base = archive(granted = false)
+        val directory = checkNotNull(base.files)
+        val old = directory.files.single().copy(source = FileContent.OldChat(chat.id))
+        val title = base.copy(files = FileDirectory(directory.folders, listOf(old)))
+        val hosts = title.cast.threads.associate { it.id to it.host }
+        val installed =
+            InstalledRoutes(
+                title.manifest.apps
+                    .map { it.id }
+                    .toSet(),
+                hosts,
+            )
+        active(title).use { time ->
+            val owner = time.director
+            val frame = owner.state.value
+            val row =
+                frame.view
+                    .items(chat)
+                    .filterIsInstance<Item.Bubble>()
+                    .single()
+            val direct = AppRoute(hosts.getValue(chat.id), chat.id, row.seq.toLong())
+            check(owner.messageRoute(frame, title, installed, chat.id, row.seq) == direct)
+        }
+    }
+
     private fun archive(granted: Boolean): TitlePack {
         val base = program.title
         val threads =
