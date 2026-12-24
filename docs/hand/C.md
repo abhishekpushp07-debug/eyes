@@ -1,8 +1,8 @@
 # Session C · Book 1
-Edition 10. Joined merge/b-into-c 91176b5f after B published JOIN FOR C READY. Session, director and B’s engine tests remain intact.
-Phase 14 has 24 reviewed rows. 46 of 46 checks after the B join passed. Verify the pinned sheet and run the integrated gate.
-At fbe7e98f, mounted.py found 0 unmounted files in P14, 12 remaining for P15–19. Compose total/skippable/unstable · chat 175/136/0, phone 69/60/0, app 21/21/0.
-P19.14 typed sheet and P19.18 media quotes await verified live callers. Keep filename fallback for unbound pages.
+Edition 13. Joined 91176b5f with B’s original tests. GitHub runs each phase gate on gate/c.
+Phase 14 has 24 reviewed rows. The B join passed 46 checks. The pinned sheet kept its draft through both return paths.
+At 4fdb5390, 0 unmounted in P14, 12 of 761 remaining in P15–19. Compose total/skippable/unstable · chat 176/137/0, phone 69/60/0, app 21/21/0.
+P14.04 · 12 checks, 2 return paths, 1 saved message · 2 checked
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
 Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. E now delivers the first app.
 ## Plan
