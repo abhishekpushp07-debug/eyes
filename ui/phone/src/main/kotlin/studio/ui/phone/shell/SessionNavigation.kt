@@ -39,6 +39,14 @@ internal class SessionNavigation<R>(
         request(PhoneAction.OpenApp(target.app, target.route))
     }
 
+    fun followChoice(context: Ctx) {
+        val target = route(context) ?: return
+        val current = owner.state.value
+        if (current.playback != playback || current.status != SessionStatus.PLAYING) return
+        if (current.director.locked || current.director.scene != null || controller.state.current == target) return
+        request(PhoneAction.OpenApp(target.app, target.route))
+    }
+
     fun home() = request(PhoneAction.Home)
 
     fun focus(context: Ctx?) {

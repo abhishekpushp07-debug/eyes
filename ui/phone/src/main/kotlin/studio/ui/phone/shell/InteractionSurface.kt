@@ -51,6 +51,7 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
         ui,
     ) { result, complete ->
         val current = owner.state.value
+        val finish = outcomeReceipt(current, result, ui, complete)
         if (current.view !== original.view || !attached(owner, ui)) {
             complete(false)
         } else if (request.returnsToQuestion(result)) {
@@ -58,9 +59,25 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
             complete(true)
         } else if (result is SurfaceResult.Choose && extra != null) {
             val choice = extra.getOrNull(result.index)
-            choices.submitExtra(current, choice) { accepted -> ui.launch { complete(accepted) } }
+            choices.submitExtra(current, choice, finish)
         } else {
-            owner.submitInput(current, prompt.input(result)) { accepted -> ui.launch { complete(accepted) } }
+            owner.submitInput(current, prompt.input(result), finish)
+        }
+    }
+}
+
+/** A rejected press stays on the sheet. A late receipt must never navigate beneath its successor. */
+private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeReceipt(
+    frame: SessionState,
+    result: SurfaceResult<Target>,
+    ui: CoroutineScope,
+    complete: (Boolean) -> Unit,
+): (Boolean) -> Unit {
+    val target = if (result is SurfaceResult.Choose || result is SurfaceResult.Submit) frame.decisionContext else null
+    return { accepted ->
+        ui.launch {
+            complete(accepted)
+            if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)
         }
     }
 }

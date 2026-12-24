@@ -25,9 +25,11 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.testkit.VirtualDirector
+import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.plugin.SurfaceStyle
+import studio.ui.phone.shell.PhoneRoute
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.PluginRoutes
 import studio.ui.phone.shell.ShellController
@@ -142,6 +144,37 @@ internal class SessionSurfaceTest {
             assertNull(mount.sessionSurface(actor, request, page))
             old.present()
             assertNull(controller.state.modal)
+            mount.host.close()
+        }
+    }
+
+    @Test
+    fun aWanderedCardReturnsToTheThreadBeforeItsConsequenceIsRevealed() {
+        val consequence = Op.Say(sender, Body.Text("At the door"))
+        val answer = OptionDef("Show", outcome = listOf(consequence))
+        val card = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Where?", null, listOf(answer))
+        val ops = incoming + Op.Ask(FIRST) + Op.Ask(FIRST.inc()) + Op.Lock("Final", true)
+        val episode = EpisodePack(fixture.episode.header, ops, listOf(card, fixture.episode.interactions.single()))
+        val expected = PhoneRoute.App(app, "direct")
+        val mounted = PluginRoutes<String, Unit>({ context -> expected.takeIf { context == chat } }, { _, _ -> chat.id }, {})
+        active(episode).use { time ->
+            val actor = time.director
+            val frame = actor.state.value
+            assertNull(frame.director.focus)
+            assertEquals(chat, frame.decisionContext)
+            val prompt = assertNotNull(frame.interaction)
+            val request = SurfaceRequest("card", prompt, SurfaceStyle.Sheet, required = true, canPin = false)
+            val mount = controller.mount(actor, fixture.title, mounted, Unit, {})
+            val sheet = assertNotNull(mount.sessionSurface(actor, request, time.scope))
+            sheet.present()
+            sheet.choose(FIRST)
+            time.advanceUntilIdle()
+            assertEquals(expected, controller.state.current)
+            assertNull(controller.state.overlay)
+            val next = actor.state.value
+            assertEquals(chat, next.director.focus)
+            assertEquals(FIRST.inc(), next.interaction?.index)
+            assertEquals(consequence.body, (next.view.items(chat).last() as Item.Bubble).body)
             mount.host.close()
         }
     }

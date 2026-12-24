@@ -23,6 +23,7 @@ import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.EmptyCoroutineContext
@@ -185,15 +186,6 @@ internal class SessionActor(
         return ok
     }
 
-    private suspend fun handleDirectorOrRecovery(intent: Intent) {
-        if (intent == Intent.AcknowledgeNotice) return output.offer(output.current.copy(notice = null))
-        if (intent == Intent.RetryStep) return output.retryStep()
-        loop.navigate(intent)
-        loop.sync()
-        publish()
-        if (intent == Intent.Pause) saving?.flush()
-    }
-
     private suspend fun slot(intent: Intent.Slot) {
         if (intent == Intent.RestartEpisode) {
             if (!output.current.permitsRestart()) return output.reject("Open the title page first")
@@ -259,7 +251,10 @@ internal class SessionActor(
         return true
     }
 
-    suspend fun apply(input: Input) {
+    suspend fun apply(
+        input: Input,
+        outcome: OpContext? = null,
+    ) {
         if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
         val before = world
         val step = output.accepted(Vm.apply(episode, before, input), input, loop) ?: return
@@ -268,6 +263,8 @@ internal class SessionActor(
         journal = journal.append(input, before, step)
         world = step.world
         if (world !== before) {
+            // Enqueue focus before the first reveal, and only after the VM accepts the choice.
+            if (outcome != null && outcome != OpContext.InScene) loop.focus(outcome)
             loop.onStep(step)
             loop.sync()
         }

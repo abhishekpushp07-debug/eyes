@@ -13,6 +13,7 @@ import studio.kernel.Problem
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 
 public enum class SessionStatus { BOOTING, PLAYING, EPISODE_ENDED, FAULTED, CLOSED }
 
@@ -35,6 +36,17 @@ public data class SessionState(
 ) {
     public val episode: EpisodeKey get() = view.raw.episode
     public val interaction: InteractionView? get() = view.interaction
+    /** A hidden or still-revealing prompt must not disclose where the next beat occurs. */
+    public val decisionContext: OpContext?
+        get() =
+            if (status == SessionStatus.PLAYING && director.mode == DirectorMode.IDLE &&
+                !director.locked && director.gate == null && interaction != null
+            ) {
+                view.raw.context
+            } else {
+                null
+            }
+
     public val storyClock: StoryInstant? get() = view.storyClock
 }
 
