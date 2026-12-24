@@ -54,7 +54,7 @@ class SearchBenchmark {
         for (letter in WORD) {
             val next = SystemClock.uptimeMillis() + INTERVAL
             check(device.pressKeyCode(KeyEvent.KEYCODE_A + (letter - 'a')))
-            SystemClock.sleep((next - SystemClock.uptimeMillis()).coerceAtLeast(0L))
+            SystemClock.sleep((next - SystemClock.uptimeMillis()).coerceAtLeast(NO_DELAY))
         }
         check(device.wait(Until.hasObject(By.res(FIELD).text(WORD)), TIMEOUT))
         check(device.wait(Until.hasObject(By.res(RESULTS)), TIMEOUT))
@@ -78,6 +78,7 @@ class SearchBenchmark {
         const val FIELD = "search.field"
         const val RESULTS = "search.results"
         const val FIFTH = "search.result.5"
+        const val NO_DELAY = 0L
         const val INTERVAL = 120L
         const val TIMEOUT = 10_000L
         const val DISTANCE = 0.4f

@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import studio.engine.query.ThreadRow
@@ -23,6 +24,7 @@ import studio.engine.query.selectors
 import studio.engine.search.PhoneSearch
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
+import studio.kernel.Lexicon
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -39,30 +41,34 @@ import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import kotlin.coroutines.CoroutineContext
 
 /** The shell owns navigation. The search surface hands it only an address in the current revealed view. */
 public fun searchSurface(
     session: TitleSession,
     title: TitlePack,
+    background: CoroutineContext,
     jump: (ThreadId, Int) -> Unit,
-): SurfacePlugin = SearchPlugin(session, title, jump)
+): SurfacePlugin = SearchPlugin(session, title, background, jump)
 
 /** The chat entry is read-only. It never mounts a host for a tool submission. */
 @Composable
 public fun phoneSearch(
     session: TitleSession,
     title: TitlePack,
+    background: CoroutineContext,
     jump: (ThreadId, Int) -> Unit,
     thread: ThreadId? = null,
 ) {
     val frame by session.state.collectAsState()
-    val memory = remember(session, frame.playback, thread) { SearchMemory(frame.playback, null, thread) }
+    val memory = remember(session, frame.playback, thread, background) { SearchMemory(frame.playback, null, background, thread) }
     memory.show(session, title, jump, null)
 }
 
 private class SearchPlugin(
     private val session: TitleSession,
     private val title: TitlePack,
+    private val background: CoroutineContext,
     private val jump: (ThreadId, Int) -> Unit,
 ) : SurfacePlugin {
     override val kind = "search"
@@ -78,7 +84,7 @@ private class SearchPlugin(
         val memory =
             remember(session, frame.playback, request.interaction.index) {
                 saved?.takeIf { it.playback == frame.playback && it.interaction == request.interaction.index }
-                    ?: SearchMemory(frame.playback, request.interaction.index).also { saved = it }
+                    ?: SearchMemory(frame.playback, request.interaction.index, background).also { saved = it }
             }
         memory.show(session, title, jump, host)
     }
@@ -124,6 +130,7 @@ private fun SearchMemory.show(
 private class SearchMemory(
     val playback: Long,
     val interaction: Int?,
+    val background: CoroutineContext,
     initialThread: ThreadId? = null,
 ) {
     val input = TextFieldState()
@@ -147,48 +154,65 @@ private fun SearchMemory.searchPanel(
             misses = FIRST
         }
     }
-    val conversation = threads.firstOrNull { it.id == thread }
     val window = time?.takeIf { it.day in days }
+    val answer = host?.let { SearchAnswer({ misses++ }, { if (it) host.dismiss() }) }
+    val words = Studio.lexicon
     val actions =
         SearchActions(
             index,
+            background,
             avatar = { Icon(Icons.Phone, null, tint = Studio.colors.onSurfaceMedium) },
-            time = FilterChip("Time", window != null) {
-                time = if (window == null) days.lastOrNull()?.let { TimeSearch(it) } else null
-            },
-            conversation = FilterChip(conversation?.title ?: "Conversation", conversation != null) {
-                thread = threads.getOrNull(threads.indexOfFirst { it.id == thread }.inc())?.id
-            },
-            category = FilterChip(kind?.name?.lowercase()?.replaceFirstChar { it.titlecase() } ?: "Kind", kind != null) {
-                kind = SearchKind.entries.getOrNull(kind?.ordinal?.inc() ?: FIRST)
-            },
-            missed = { misses++ },
-            completed = { accepted -> if (accepted) host?.dismiss() },
-            canAnswer = host != null,
-        )
-    val scope =
-        SearchScope(
-            thread,
-            kind,
-            window?.let { StoryInstant(it.day, StoryClock(it.start)) },
-            window?.let { StoryInstant(it.day, StoryClock(it.end)) },
+            chips = filters(threads, days, window, words),
+            answer = answer,
         )
     val layer = if (page.minimized) Modifier else Modifier.fillMaxSize().background(Studio.colors.surface0)
     Column(layer.padding(Studio.dimens.space12)) {
         if (!page.minimized && window != null) {
             TimeStrip(
                 window,
-                TimeControls(days, index::countBetween, { time = it }, { if (it == Handle.START) "From" else "To" }, words.count),
+                TimeControls(
+                    days,
+                    index::countBetween,
+                    { time = it },
+                    { words.text(if (it == Handle.START) LexKeys.SEARCH_FROM else LexKeys.SEARCH_TO) },
+                    { words.text(LexKeys.SEARCH_COUNT, "count" to it.toString()) },
+                ),
             )
         }
         if (!page.minimized && misses > FIRST) {
             Text(Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT), style = Studio.type.label)
         }
-        ConversationSearch(page, scope, actions, words, retainedInput = input)
+        ConversationSearch(page, scope(window), actions, input)
     }
 }
 
-private val words =
-    SearchWords("Search", "Minimize", "Resume search", "No matches", { "$it results" }, "Use as answer", "Confirm")
+private fun SearchMemory.scope(window: TimeSearch<StoryDate>?) =
+    SearchScope(
+        thread,
+        kind,
+        window?.let { StoryInstant(it.day, StoryClock(it.start)) },
+        window?.let { StoryInstant(it.day, StoryClock(it.end)) },
+    )
+
+private fun SearchMemory.filters(
+    threads: List<ThreadRow>,
+    days: Set<StoryDate>,
+    window: TimeSearch<StoryDate>?,
+    words: Lexicon,
+): ImmutableList<FilterChip> {
+    val conversation = threads.firstOrNull { it.id == thread }
+    return persistentListOf(
+        FilterChip(words.text(LexKeys.SEARCH_TIME), window != null) {
+            time = if (window == null) days.lastOrNull()?.let { TimeSearch(it) } else null
+        },
+        FilterChip(conversation?.title ?: words.text(LexKeys.SEARCH_CONVERSATION), conversation != null) {
+            thread = threads.getOrNull(threads.indexOfFirst { it.id == thread }.inc())?.id
+        },
+        FilterChip(words.text(kind?.label ?: LexKeys.SEARCH_KIND), kind != null) {
+            kind = SearchKind.entries.getOrNull(kind?.ordinal?.inc() ?: FIRST)
+        },
+    )
+}
+
 private const val FIRST = 0
 private const val MISS_MS = 2_000L

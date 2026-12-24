@@ -3,11 +3,9 @@ package studio.surfaces.search
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import studio.engine.director.DirectorMode
 import studio.engine.query.ThreadRow
 import studio.engine.query.selectors
@@ -18,13 +16,20 @@ import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import java.lang.ref.WeakReference
 import java.util.Collections
 
-internal enum class SearchKind { MESSAGE, MEDIA, DOCUMENT }
+internal enum class SearchKind(
+    val label: String,
+) {
+    MESSAGE(LexKeys.SEARCH_MESSAGE),
+    MEDIA(LexKeys.SEARCH_MEDIA),
+    DOCUMENT(LexKeys.CHAT_DOCUMENT),
+}
 
 internal data class SearchScope(
     val thread: ThreadId? = null,
@@ -157,12 +162,12 @@ internal class SearchResults(
 }
 
 /** Use the engine index off the UI thread. Only a live, revealed row may supply the display category. */
-internal suspend fun PhoneSearch.lookup(
+internal fun PhoneSearch.lookup(
     request: SearchRequest<SearchScope>,
     state: SessionState,
-): List<SearchAddress> = withContext(Dispatchers.Default) {
+): List<SearchAddress> {
     val scope = request.filters
-    query(request.text, scope.from, scope.to, scope.thread).mapNotNull { match ->
+    return query(request.text, scope.from, scope.to, scope.thread).mapNotNull { match ->
         val rows = state.view.items(OpContext.InThread(match.thread))
         val item = rows.getOrNull(rows.binarySearchBy(match.seq) { it.seq }) as? Item.Bubble ?: return@mapNotNull null
         SearchAddress(match.thread, match.seq.toLong(), match.offsets, item.body.searchKind())

@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -46,7 +48,6 @@ import studio.surfaces.search.SearchActions
 import studio.surfaces.search.SearchResults
 import studio.surfaces.search.SearchScope
 import studio.surfaces.search.SearchSurface
-import studio.surfaces.search.SearchWords
 import studio.surfaces.search.TimeControls
 import studio.surfaces.search.TimeSearch
 import studio.surfaces.search.TimeStrip
@@ -58,6 +59,7 @@ import studio.ui.kit.components.Text
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 
 @RunWith(RobolectricTestRunner::class)
@@ -73,7 +75,10 @@ internal class SearchShotsTest {
     }
 }
 
-private val sampleDay = StoryDate(2024, 4, 1)
+private const val YEAR = 2024
+private const val MONTH = 4
+private const val BEGIN = 0L
+private val sampleDay = StoryDate(YEAR, MONTH, ONE)
 private const val START = 1_080
 private const val FINISH = 1_095
 private const val DEBOUNCE = 80L
@@ -110,20 +115,19 @@ internal fun searchFrame(
             }
         PhoneSearch(session, title).use { index ->
             for (text in listOf("courier", "key", query).filter(String::isNotBlank)) {
-                page.change(text, scope, 0L)
+                page.change(text, scope, BEGIN)
                 runBlocking { check(page.refresh(DEBOUNCE) { index.lookup(it, session.state.value) }) }
             }
             if (range || query.isNotEmpty()) check(page.rows.isEmpty() == (query == "snow"))
-            drawSearch(name, config, page, index, scope, query)
+            page.drawSearch(name, config, index, scope, query)
         }
         page.close()
     }
 }
 
-private fun drawSearch(
+private fun SearchResults.drawSearch(
     name: String,
     config: ShotConfig,
-    page: SearchResults,
     index: PhoneSearch,
     scope: SearchScope,
     query: String,
@@ -132,14 +136,15 @@ private fun drawSearch(
     val actions =
         SearchActions(
             index,
+            EmptyCoroutineContext,
             { thread -> Text(thread.value.take(ONE).uppercase()) },
-            FilterChip(if (range) "18:00–18:15" else "Any time", range) {},
-            FilterChip("All chats", false) {},
-            FilterChip("All types", false) {},
-            {},
-            {},
+            persistentListOf(
+                FilterChip(if (range) "18:00–18:15" else "Any time", range) {},
+                FilterChip("All chats", false) {},
+                FilterChip("All types", false) {},
+            ),
         )
-    val words = SearchWords("Search messages", "Hide", "Back", "No matches", { "$it matches" }, "Use", "Confirm")
+    val input = TextFieldState(query)
     val controls =
         TimeControls(
             setOf(sampleDay),
@@ -152,7 +157,7 @@ private fun drawSearch(
         StudioTheme(dark = config.dark) {
             Column(Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space12)) {
                 if (range) TimeStrip(TimeSearch(sampleDay, START, FINISH), controls)
-                ConversationSearch(page, scope, actions, words, query)
+                ConversationSearch(this@drawSearch, scope, actions, input)
             }
         }
     }

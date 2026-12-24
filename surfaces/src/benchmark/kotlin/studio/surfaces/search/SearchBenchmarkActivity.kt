@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.lifecycleScope
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import studio.engine.director.Pace
 import studio.engine.search.PhoneSearch
@@ -38,6 +40,7 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -149,17 +152,21 @@ private fun SearchRun(
                 Modifier.semantics { testTagsAsResourceId = true }.testTag("search.opened"),
             )
         } else {
-            val filters = SearchActions(
-                index,
-                { Text("D") },
-                FilterChip("Any time", false) {},
-                FilterChip("Any chat", false) {},
-                FilterChip("Messages", true) {},
-                {},
-                {},
-            )
-            val words = SearchWords("Search", "Hide", "Back", "No matches", { "$it results" }, "Use", "Confirm")
-            ConversationSearch(page, SearchScope(), filters, words)
+            val words = Studio.lexicon
+            val filters =
+                SearchActions(
+                    index,
+                    Dispatchers.Default,
+                    { Text(context.id.value.take(FIRST_LETTER).uppercase()) },
+                    persistentListOf(
+                        FilterChip(words.text(LexKeys.SEARCH_TIME), false) {},
+                        FilterChip(words.text(LexKeys.SEARCH_CONVERSATION), false) {},
+                        FilterChip(words.text(LexKeys.SEARCH_KIND), false) {},
+                    ),
+                )
+            ConversationSearch(page, SearchScope(), filters, remember(page) { TextFieldState() })
         }
     }
 }
+
+private const val FIRST_LETTER = 1
