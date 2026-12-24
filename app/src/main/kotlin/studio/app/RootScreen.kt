@@ -38,12 +38,14 @@ internal fun RootScreen(
     val phone = route !is RootState.Hub && !settings
     val haptics: ((HapticSpec) -> Unit)? = if (preferences.haptics) null else { _ -> }
     CompositionLocalProvider(LocalHapticPlayer provides haptics) {
-        Box(Modifier.fillMaxSize()) {
-            Box(if (phone) Modifier.clearAndSetSemantics { } else Modifier) {
-                if (soloTitle == null || !phone) Library(host, report)
-            }
-            if (phone) {
-                TitleLayer(host, route is RootState.Booting, preferences, finish)
+        VariantTools(host) {
+            Box(Modifier.fillMaxSize()) {
+                Box(if (phone) Modifier.clearAndSetSemantics { } else Modifier) {
+                    if (soloTitle == null || !phone) Library(host, report)
+                }
+                if (phone) {
+                    TitleLayer(host, route is RootState.Booting, preferences, finish)
+                }
             }
         }
     }
