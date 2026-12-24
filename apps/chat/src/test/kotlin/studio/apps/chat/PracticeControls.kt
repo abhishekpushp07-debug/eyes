@@ -9,6 +9,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
@@ -95,6 +96,13 @@ internal class PracticeControls(
                 driver.tap(PracticePanel.visitLabel(title))
             }
 
+            is Target.Time -> {
+                open()
+                val digits = target.from.format().filter(Char::isDigit)
+                digits.forEach { driver.tap(it.toString()) }
+                driver.tap(ExchangeSheet.CONFIRM)
+            }
+
             is Target.Hotspot -> {
                 open()
                 driver.tap(visibleRegions(state.view, plan.title, plan.pack).single { it.first == target }.second)
@@ -161,8 +169,14 @@ internal class PracticeControls(
         return flushUi()
     }
 
-    private fun open() {
-        driver.tap(checkNotNull(state.interaction).prompt)
-        view.layoutChat()
+    fun open() {
+        val question = checkNotNull(state.interaction)
+        if (question.present == Presentation.TOOL) {
+            plan.openTool(driver, state)
+        } else {
+            driver.tap(question.prompt)
+        }
+        val active = settle()
+        check(active.interaction == question && active.committedInputs == state.committedInputs)
     }
 }

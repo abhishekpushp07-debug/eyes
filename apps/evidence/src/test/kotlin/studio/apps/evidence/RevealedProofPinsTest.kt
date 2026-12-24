@@ -15,6 +15,7 @@ import kotlin.test.assertTrue
 internal class RevealedProofPinsTest {
     private companion object {
         const val SEQUENCE = 1
+        const val EPISODE = 2
         const val CHOICE = 0
     }
 
@@ -22,7 +23,7 @@ internal class RevealedProofPinsTest {
     fun lookupOnlyHeldStoryPinsAndRetainTheEngineBookmarkHandle() {
         val held = PinId("visible")
         val hidden = PinId("future")
-        val save = PlayerPin(ThreadId("thread"), SEQUENCE)
+        val save = PlayerPin(ThreadId("thread"), SEQUENCE, EPISODE)
         val pins = Pins(persistentSetOf(held), persistentSetOf(hidden), persistentSetOf(save))
         val visited = mutableListOf<PinId>()
         val rows =

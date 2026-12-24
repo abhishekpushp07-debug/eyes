@@ -1,8 +1,11 @@
 package studio.script.compiler
 
+import studio.kernel.ContactId
 import studio.script.compiler.lower.Lowering
+import studio.script.compiler.lower.Outcomes
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.resolve.SeasonAssembler
+import studio.script.compiler.sem.Segment
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.testkit.Fixtures
@@ -13,6 +16,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class OutcomesTest {
+    @Test
+    fun unattributedQuotesRemainNarrationEvenWithAPlayerLine() {
+        val parts = listOf(Segment("say.cont", "One"), Segment("say.led", "Two", lead = "A minute later"))
+        val result = Outcomes().lower(parts, ContactId("me"), "My line")
+        val quotes = result.filterIsInstance<Op.Narrate>().flatMap { it.beats }
+        assertEquals(listOf("\"One\"", "A minute later: \"Two\""), quotes)
+    }
+
     @Test
     @Suppress("MagicNumber")
     fun putsTheQuotedPlayerBubbleFirstAndKeepsEveryOutcomeExecutable() {

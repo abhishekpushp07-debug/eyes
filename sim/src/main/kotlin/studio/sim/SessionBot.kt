@@ -18,6 +18,12 @@ internal data class SessionFrame<C : Any, I : Any>(
             (notices.isNotEmpty() && (locked || focused != notices.last()))
     val canPlay: Boolean get() = !locked && (ready != null || moves.isNotEmpty())
 
+    fun select(
+        policy: Policy<I>,
+        history: List<I>,
+        rng: Rng,
+    ): I = if (moves.isEmpty()) requireNotNull(ready) else policy.choose(moves, history, rng).input
+
     fun progressSince(last: Int): Boolean = revealed > last || canPlay || followNotice
 }
 
@@ -26,6 +32,7 @@ internal data class SessionAttention<C : Any>(
     val notices: List<C>,
     val focused: C? = null,
     val canUnlock: Boolean = false,
+    val chats: List<C> = emptyList(),
 )
 
 internal data class SessionRun(
@@ -70,7 +77,7 @@ internal class SessionBot<C : Any, I : Any>(
                 elapsed += follow(frame, draw)
                 actions++
             } else if (frame.canPlay) {
-                val input = frame.ready ?: policy.choose(frame.moves, inputs, draw).input
+                val input = frame.select(policy, inputs, draw)
                 play(input)
                 inputs.add(input)
                 actions++
@@ -89,7 +96,8 @@ internal class SessionBot<C : Any, I : Any>(
     ): Long {
         val wander = !frame.locked && draw.nextInt(WANDER_RATE).first == ZERO
         if (wander) {
-            focus(frame.notices.dropLast(ONE).lastOrNull())
+            val other = frame.attention.chats.filter { it != frame.focused && it != frame.notices.lastOrNull() }
+            focus(if (other.isEmpty()) null else other[draw.fork("chat").nextInt(other.size).first])
             advance(WANDER_MS)
         }
         advance(FOLLOW_MS)
@@ -111,6 +119,5 @@ internal class SessionBot<C : Any, I : Any>(
     }
 }
 
-private const val ONE = 1
 private const val ZERO = 0
 private const val ZERO_LONG = 0L

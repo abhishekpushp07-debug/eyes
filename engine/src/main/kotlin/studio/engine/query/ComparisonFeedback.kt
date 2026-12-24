@@ -17,6 +17,7 @@ public typealias ComparisonFeedback = InteractionView.ComparisonFeedback
 
 internal class BoundComparisonFeedback(
     private val owner: TitleSession,
+    private val placeholdersOnly: Boolean = false,
 ) : ComparisonFeedback {
     private val playback = owner.state.value.playback
     private val misses = mutableMapOf<Int, Int>()
@@ -46,6 +47,7 @@ internal class BoundComparisonFeedback(
             frame.view.raw.pending
                 .attempt(index)
                 .tried
+        if (placeholdersOnly) return pack.declaredRows(index, tried)
         return pack.comparisonOptions(index, misses[index] ?: NONE, tried, durations[index] ?: NO_ELAPSED_MS)
     }
 
@@ -72,8 +74,9 @@ internal class BoundComparisonFeedback(
         if (frame.playback != playback || owner.state.value !== frame) return null
         val prompt = frame.interaction ?: return null
         if (prompt.tool != "compare") return null
-        val fields = frame.argumentView(prompt)?.fields ?: return null
-        return prompt.index.takeIf { (fields["form"] as? JsonPrimitive)?.content == "overlay" }
+        val view = frame.argumentView(prompt) ?: return null
+        if (placeholdersOnly && (!view.development || !view.placeholders || frame.decisionContext == null)) return null
+        return prompt.index.takeIf { (view.fields["form"] as? JsonPrimitive)?.content == "overlay" }
     }
 
     private companion object {
@@ -89,6 +92,13 @@ internal fun EpisodePack.comparisonOptions(
     elapsedMs: Long = 0L,
 ): PersistentList<OptionView> {
     if (!offerOptions(index, misses, elapsedMs)) return persistentListOf()
+    return declaredRows(index, tried)
+}
+
+private fun EpisodePack.declaredRows(
+    index: Int,
+    tried: Set<Int>,
+): PersistentList<OptionView> {
     val prompt = interactions.getOrNull(index) ?: return persistentListOf()
     return prompt.options
         .mapIndexed { i, option ->

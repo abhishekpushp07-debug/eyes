@@ -23,10 +23,27 @@ import androidx.compose.ui.unit.sp
 public data class GhostKeys(
     val label: String,
     val cap: Color,
-    val highlight: Color,
+    val pressed: Highlight,
     val ink: Color,
     val reduceMotion: Boolean,
-)
+) {
+    @Immutable
+    public data class Highlight(
+        val fill: Color,
+        val ink: Color,
+    )
+
+    public constructor(
+        label: String,
+        cap: Color,
+        highlight: Color,
+        ink: Color,
+        reduceMotion: Boolean,
+    ) : this(label, cap, Highlight(highlight, ink), ink, reduceMotion)
+
+    public val highlight: Color get() = pressed.fill
+    public val highlightInk: Color get() = pressed.ink
+}
 
 private const val PANEL_DP = 188
 private const val TEXT_SP = 15
@@ -78,6 +95,7 @@ public fun ghostKeyboard(
     keys: GhostKeys,
     lit: () -> Char?,
 ) {
+    if (LocalSearchKeyboard.current) return
     val measure = rememberTextMeasurer()
     Canvas(
         Modifier.fillMaxWidth().height(PANEL_DP.dp).drawWithCache {
@@ -87,9 +105,11 @@ public fun ghostKeyboard(
                 val active = if (keys.reduceMotion) null else lit()?.uppercaseChar()
                 for (index in caps.indices) {
                     val cap = caps[index]
-                    val fill = if (cap.key == active) keys.highlight else keys.cap
+                    val pressed = cap.key == active
+                    val fill = if (pressed) keys.highlight else keys.cap
+                    val ink = if (pressed) keys.highlightInk else keys.ink
                     drawRoundRect(fill, cap.origin, cap.size, radius)
-                    drawText(cap.text, topLeft = cap.textOrigin)
+                    drawText(cap.text, color = ink, topLeft = cap.textOrigin)
                 }
             }
         },

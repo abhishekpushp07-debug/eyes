@@ -59,7 +59,7 @@ internal class SaveCodecTest {
             driver.world.threads.entries
                 .first { (_, state) -> state.items.any { it is Item.Bubble } }
         val seq = chat.items.first { it is Item.Bubble }.seq
-        val pin = PlayerPin(thread, seq)
+        val pin = PlayerPin(thread, seq, EPISODE)
         repeat(STRESS - prefix.size) {
             val saved = pin in driver.world.inventory.playerPins
             driver.apply(if (saved) Input.DropPin(thread, seq) else Input.SavePin(thread, seq))

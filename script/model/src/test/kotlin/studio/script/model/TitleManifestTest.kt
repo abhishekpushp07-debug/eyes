@@ -9,6 +9,8 @@ import studio.kernel.TitleId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 internal class TitleManifestTest {
     private val episode = EpisodeRef(EpisodeId("e1"), FIRST, "e1.txt")
@@ -25,6 +27,22 @@ internal class TitleManifestTest {
         assertEquals(decoded, decoded.validate().getOrNull())
         assertFrozen(decoded.seasons)
         assertFrozen(decoded.seasons.single().episodes)
+    }
+
+    @Test
+    fun defaultPatienceDisplayAddsNoBytesAndAnOptOutSurvivesReload() {
+        val format = Json { encodeDefaults = true }
+        val codec = TitleManifest.serializer()
+        val original = format.encodeToString(codec, manifest(listOf(season)))
+        assertFalse("showPatience" in original)
+        val previous = format.decodeFromString(codec, original)
+        assertTrue(previous.showPatience)
+        assertEquals(original, format.encodeToString(codec, previous))
+        val explicit = original.dropLast(FIRST) + ""","showPatience":false}"""
+        val quiet = format.decodeFromString(codec, explicit)
+        assertFalse(quiet.showPatience)
+        assertEquals(previous.proof, quiet.proof)
+        assertEquals(explicit, format.encodeToString(codec, quiet))
     }
 
     @Test

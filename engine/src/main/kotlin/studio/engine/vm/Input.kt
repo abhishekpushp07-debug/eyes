@@ -57,9 +57,10 @@ public sealed interface Input {
         val target: Target,
         val seq: Int? = null,
         val saved: Boolean = false,
+        val episode: Int? = null,
     ) : Input {
         public constructor(interaction: Int, pin: PlayerPin) :
-            this(interaction, Target.Message(pin.thread, ""), pin.seq, saved = true)
+            this(interaction, Target.Message(pin.thread, ""), pin.seq, saved = true, episode = pin.episode)
         public constructor(interaction: Int, target: Int) : this(interaction, Target.Pick(target))
         public constructor(
             interaction: Int,

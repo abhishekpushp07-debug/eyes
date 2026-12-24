@@ -43,3 +43,4 @@ and append one line with the reason below. The check never rewrites the baseline
 
 - Initial Book 1 review. Preserve the joined player, title formats, save migrations and plugin interfaces while work on the release continues.
 - A successful or rejected proof now selects the existing right or wrong feedback. No new sound bank entry is needed.
+- D 30624c96 brings conversation reveal and date selectors, saved proof origins and migration to save format 2. Repeated anchors and lock retention join the bindings. The manifest gains optional patience and the phone gains four labels.

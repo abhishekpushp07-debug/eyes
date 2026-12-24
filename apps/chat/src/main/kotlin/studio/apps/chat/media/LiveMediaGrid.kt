@@ -1,14 +1,19 @@
 package studio.apps.chat.media
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.window.Dialog
@@ -19,10 +24,14 @@ import studio.engine.query.mediaPreview
 import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.AppPluginHost
+
+private val LocalShowInChat = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 private typealias GridPages = Map<GridItem, PhotoPage>
 
@@ -33,6 +42,7 @@ private const val MIN_SIDE = 1
 internal fun liveMediaGrid(
     host: AppPluginHost,
     thread: ThreadId,
+    jump: (Long) -> Unit,
 ) {
     val playback = host.chatPlayback() ?: return
     val media = remember(host, playback) { (host.services as? ChatServices)?.media(host) } ?: return
@@ -51,7 +61,7 @@ internal fun liveMediaGrid(
                     rows.getOrNull(index) === expected[key.seq]?.item
             }
         }
-    mediaTheme(words = host.lex) { galleryContents(host, media, grid, pages) }
+    mediaTheme(words = host.lex) { galleryContents(host, media, grid, pages, jump) }
 }
 
 @Composable
@@ -60,6 +70,7 @@ private fun galleryContents(
     media: ChatMedia,
     grid: MediaGrid,
     pages: GridPages,
+    jump: (Long) -> Unit,
 ) {
     var selected by remember(grid) { mutableStateOf<GridItem?>(null) }
     BoxWithConstraints {
@@ -73,11 +84,55 @@ private fun galleryContents(
     val item = selected ?: return
     val target = pages[item] ?: return
     val close = { selected = null }
-    when (item.kind.tab) {
-        MediaTab.IMAGES -> openedPicture(host, media.photos, OpenedPage(target), close)
-        MediaTab.VOICE -> Dialog(close) { media.voice.bubble(target.thread, target.item, media.transcripts) }
-        MediaTab.DOCUMENTS -> Dialog(close) { mediaText(item.label, Modifier.fillMaxWidth()) }
+    val show = {
+        if (selected === item) {
+            grid.showInChat(item) { sequence ->
+                close()
+                jump(sequence)
+            }
+        }
     }
+    CompositionLocalProvider(LocalShowInChat provides show) {
+        when (item.kind.tab) {
+            MediaTab.IMAGES -> {
+                openedPicture(host, media.photos, OpenedPage(target), close)
+            }
+
+            MediaTab.VOICE -> {
+                Dialog(close) {
+                    galleryPanel { media.voice.bubble(target.thread, target.item, media.transcripts) }
+                }
+            }
+
+            MediaTab.DOCUMENTS -> {
+                Dialog(close) {
+                    galleryPanel { mediaText(item.label, Modifier.fillMaxWidth().padding(MediaTokens.inset)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun galleryPanel(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(LocalMediaPalette.current.surface)) {
+        showInChatControl()
+        content()
+    }
+}
+
+@Composable
+internal fun showInChatControl() {
+    val show = LocalShowInChat.current ?: return
+    val palette = LocalMediaPalette.current
+    val action =
+        Modifier
+            .fillMaxWidth()
+            .background(palette.surface)
+            .minimumTouchTarget()
+            .mediaAction(action = show)
+            .padding(MediaTokens.inset)
+    mediaText(LocalMediaWords.current.text(LexKeys.MEDIA_SHOW_IN_CHAT), action, MediaTokens.detail, palette.accent)
 }
 
 private fun gallery(
@@ -107,7 +162,7 @@ private fun AssetRef.caption(fallback: String): String = picture?.alt ?: fallbac
 
 private fun Body.documentName(fallback: String): String = (this as? Body.Doc)?.name ?: fallback
 
-private fun Body.gridKind(): GridKind? =
+internal fun Body.gridKind(): GridKind? =
     when (this) {
         is Body.Doc -> {
             GridKind.DOCUMENT

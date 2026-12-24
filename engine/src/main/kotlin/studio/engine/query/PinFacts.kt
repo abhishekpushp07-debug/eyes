@@ -41,7 +41,7 @@ internal fun SessionState.pinFacts(
     val world = view.raw
     val grant = world.inventory.pins[id]
     val past =
-        grant?.usedIn?.map { it.interaction }
+        grant?.usedIn?.filter { it.episode == episode.episode }?.map { it.interaction }
             ?: world.pending.attempts.keys
                 .toList()
     val recipients = past.distinct().mapNotNull { index -> recipient(index, id) }
@@ -203,9 +203,9 @@ internal fun SessionState.clueScope(): String? {
         "$committedInputs:${ask?.index}:${ask?.tool}"
 }
 
-/** Resolve a manual source only after entering the named, otherwise empty, preexisting direct chat. */
+/** Resolve a manual source only after entering the named, preexisting direct chat without message history. */
 internal fun SessionState.matchingEarlierGrant(thread: ThreadId): PinId? {
-    if (view.offers.isEmpty() || !emptyConversation(thread)) return null
+    if (view.offers.isEmpty() || !withoutMessages(thread)) return null
     val entry = view.offers.entries.singleOrNull { sourceThread(it.value.source) == thread } ?: return null
     val pc = view.raw.cursor.pc
     val until = entry.value.until
@@ -232,12 +232,19 @@ private fun SessionState.openedThroughAction(
             .orEmpty()
 }
 
-private fun SessionState.emptyConversation(id: ThreadId): Boolean {
-    val focus = OpContext.InThread(id)
+private fun Item.actionMarker(): Boolean = this is Item.PlayerAction || this is Item.Narration
+
+private fun SessionState.inspecting(focus: OpContext.InThread): Boolean {
     if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return false
-    if (director.revealed != view.revealed || director.mode != DirectorMode.IDLE) return false
-    if (director.focus != focus) return false
-    if (view.items(focus).isNotEmpty()) return false
+    if (director.revealed != view.revealed || director.focus != focus) return false
+    return director.mode == DirectorMode.IDLE || director.mode == DirectorMode.WAITING_FOCUS
+}
+
+private fun SessionState.withoutMessages(id: ThreadId): Boolean {
+    val focus = OpContext.InThread(id)
+    if (!inspecting(focus)) return false
+    // An optional action can post its own marker and narration before the waiting send resumes.
+    if (view.items(focus).any { !it.actionMarker() }) return false
     val thread =
         view.raw.cast.threads
             .singleOrNull { it.id == id } ?: return false

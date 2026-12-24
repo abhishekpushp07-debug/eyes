@@ -3,7 +3,10 @@ package studio.surfaces
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
+import studio.engine.vm.Input
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.Target
 import studio.surfaces.search.SearchFeedback
 
 internal class MissPolicyTest {
@@ -40,19 +43,57 @@ internal class MissPolicyTest {
         }
     }
 
+    @Test
+    fun aCrossOverridePublishesRowsAndChargesOnlyTheRejectedPin() {
+        ToolSession { early(crossFeedbackFixture(it)) }.use { phone ->
+            val bar = SearchFeedback(phone.session).choices
+            val before = phone.state
+            val index = phone.index
+            val granted = phone.pack.pins
+            val wrong = Target.Pin(granted.first().id)
+            val correct = Target.Pin(granted.last().id)
+            check(
+                correct in
+                    phone.choice.options
+                        .single()
+                        .targets && wrong != correct,
+            )
+            check(checkNotNull(before.interaction).options.isEmpty())
+            check(bar.statistics(before).isEmpty() && bar.costs(before).isEmpty())
+            val attempt = Input.Submit(index, wrong)
+            phone.play(attempt) {
+                phone.session.playFrom(before, attempt) { accepted, _ -> check(accepted) }
+            }
+            val current = phone.state
+            val row = checkNotNull(current.interaction).options.single()
+            check(
+                !row.tried && row.label ==
+                    phone.choice.options
+                        .single()
+                        .label,
+            )
+            check(bar.statistics(current) == mapOf(index to FIRST))
+            check(bar.costs(current) == mapOf(index to RATE.toLong()))
+            check(bar.statistics(before).isEmpty() && bar.costs(before).isEmpty())
+            phone.play(Input.Choose(index, row.index))
+            check(phone.state.view.ended)
+        }
+    }
+
     private fun early(pack: EpisodePack): EpisodePack {
-        val fields = pack.direction.getValue(KEY) - setOf("optionPolicy", "optionDelayMs")
+        val key = "choice.${pack.ops.indexOfFirst { it is Op.Ask }}"
+        val fields = pack.direction.getValue(key) - setOf("optionPolicy", "optionDelayMs")
         val rule = mapOf("missLimit" to JsonPrimitive(FIRST), "missCost" to JsonPrimitive(RATE))
         return EpisodePack(
             pack.header,
             pack.ops,
             pack.interactions,
-            direction = pack.direction + (KEY to JsonObject(fields + rule)),
+            pins = pack.pins,
+            direction = pack.direction + (key to JsonObject(fields + rule)),
         ).withHashes()
     }
 
     private companion object {
-        const val KEY = "choice.0"
         const val NONE = 0
         const val FIRST = 1
         const val RATE = 2

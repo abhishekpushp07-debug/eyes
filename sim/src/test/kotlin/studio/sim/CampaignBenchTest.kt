@@ -28,7 +28,7 @@ internal class CampaignBenchTest {
                     peak = maxOf(peak, heap.heapMemoryUsage.used)
                     assertTrue(Invariants.check(data.episodes[episode.dec()], trace.world).isEmpty())
                 },
-            ) { episode, previous, policy, rng ->
+            ) { _, episode, previous, policy, rng ->
                 val index = episode.dec()
                 val start = TimeSource.Monotonic.markNow()
                 val pack = data.episodes[index]

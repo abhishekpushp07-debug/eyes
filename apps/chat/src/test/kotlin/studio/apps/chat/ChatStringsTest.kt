@@ -3,6 +3,7 @@ package studio.apps.chat
 import studio.apps.chat.list.RowOption
 import studio.apps.chat.thread.MembershipKind
 import studio.apps.chat.thread.MembershipLine
+import studio.kernel.StoryDate
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
 import kotlin.test.Test
@@ -29,6 +30,10 @@ class ChatStringsTest {
             assertNotEquals("<$key>", value)
         }
         val words = ChatStrings(Lexicons.defaults)
+        val start = StoryDate(2028, 1, 1)
+        assertEquals("Today", words.dateLabel(start, start))
+        assertEquals("Yesterday", words.dateLabel(StoryDate(2027, 12, 31), start))
+        assertEquals(start.format(), words.dateLabel(start, null))
         assertEquals("1 new message", words.divider(1))
         assertEquals("7 new messages", words.divider(7))
         assertEquals("Search in this chat", words.option(RowOption.SEARCH))

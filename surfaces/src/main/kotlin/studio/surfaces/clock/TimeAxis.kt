@@ -17,6 +17,34 @@ internal data class AxisCluster<R>(
     val rows: List<R>,
 )
 
+/** Freeze once per artifact. A stable sort keeps the displayed row order at coincident minutes. */
+internal class AxisEvents<R>(
+    rows: List<R>,
+    minute: (R) -> Long,
+) {
+    private val ordered = rows.map { it to minute(it) }.sortedBy { it.second }
+    val first: Long get() = ordered.first().second
+    val last: Long get() = ordered.last().second
+    val size: Int get() = ordered.size
+
+    operator fun get(index: Int): Pair<R, Long> = ordered[index]
+
+    fun lowerBound(minute: Double): Int {
+        var start = FIRST
+        var end = size
+        while (start < end) {
+            val middle = (start + end) ushr HALF_SHIFT
+            if (ordered[middle].second < minute) start = middle.inc() else end = middle
+        }
+        return start
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val HALF_SHIFT = 1
+    }
+}
+
 /** Coordinates are relative to a local origin so pinch and pan never depend on wall time. */
 internal data class TimeAxis(
     val firstMinute: Double,
@@ -52,12 +80,13 @@ internal data class TimeAxis(
 
     fun position(minute: Long): Double = (minute - firstMinute) * widthDp / span
 
-    fun <R> clusters(events: Map<R, Long>): List<AxisCluster<R>> {
+    fun <R> clusters(events: AxisEvents<R>): List<AxisCluster<R>> {
         val clusters = mutableListOf<AxisCluster<R>>()
         var group = mutableListOf<R>()
-        for ((row, minute) in events.entries.sortedBy { it.value }) {
+        for (index in events.lowerBound(firstMinute) until events.size) {
+            val (row, minute) = events[index]
             val x = position(minute)
-            if (x < ORIGIN || x > widthDp) continue
+            if (x > widthDp) break
             val previous = clusters.lastOrNull()
             if (previous == null || x - previous.x >= MERGE_DP) {
                 group = mutableListOf()
@@ -74,7 +103,8 @@ internal data class TimeAxis(
     ): AxisCluster<R>? = clusters.minByOrNull { abs(x - it.x) }?.takeIf { abs(x - it.x) <= TARGET_RADIUS_DP }
 
     fun duration(
-        interval: LongRange,
+        start: Long,
+        end: Long,
         minuteLabel: String,
-    ): String = "${interval.last - interval.first} $minuteLabel"
+    ): String = "${abs(end - start)} $minuteLabel"
 }

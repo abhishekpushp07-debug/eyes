@@ -15,23 +15,19 @@ import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
-import studio.engine.query.ThreadRow
+import kotlinx.coroutines.withContext
 import studio.engine.query.selectors
 import studio.engine.search.PhoneSearch
 import studio.engine.session.TitleSession
-import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
-import studio.script.model.ThreadKind
-import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.surfaces.anonymousThreads
-import studio.surfaces.forSearch
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
@@ -131,20 +127,16 @@ private fun SearchMemory.show(
     }
     if (!page.visible(frame)) return
     val rows by remember(session) { session.selectors.threadRows }.collectAsState(persistentListOf())
-    val threads =
-        remember(rows, anonymous) {
-            rows.filterNot { it.kind == ThreadKind.ARCHIVE }.map { it.forSearch(anonymous) }
-        }
-    val days =
-        remember(frame.view, threads) {
-            buildSet<StoryDate> {
-                for (thread in threads) {
-                    for (item in frame.view.items(OpContext.InThread(thread.id))) {
-                        if (item is Item.Bubble) item.at?.let { add(it.date) }
-                    }
-                }
-            }
-        }
+    val threads = remember(rows, frame, anonymous) { session.searchChats(frame, rows, anonymous) }
+    var days by remember(index, frame) { mutableStateOf(emptySet<StoryDate>()) }
+    LaunchedEffect(index, frame, pickingTime) {
+        if (!pickingTime) return@LaunchedEffect
+        val available = withContext(background) { index.days().toSet() }
+        if (session.state.value !== frame) return@LaunchedEffect
+        days = available
+        time = time?.takeIf { it.day in available } ?: available.lastOrNull()?.let { TimeSearch(it) }
+        if (time == null) pickingTime = false
+    }
     searchPanel(page, index, threads, days, host)
 }
 
@@ -160,13 +152,14 @@ private class SearchMemory(
     var thread by mutableStateOf(initialThread)
     var kind by mutableStateOf<SearchKind?>(null)
     var time by mutableStateOf<TimeSearch<StoryDate>?>(null)
+    var pickingTime by mutableStateOf(false)
 }
 
 @Composable
 private fun SearchMemory.searchPanel(
     page: SearchResults,
     index: PhoneSearch,
-    threads: List<ThreadRow>,
+    threads: ImmutableList<SearchChat>,
     days: Set<StoryDate>,
     host: SurfaceHost<Target>?,
 ) {
@@ -191,7 +184,7 @@ private fun SearchMemory.searchPanel(
                 val row = headings[thread]
                 searchAvatar(thread, row?.title, row?.kind)
             },
-            chips = filters(threads, days, window, words),
+            chips = filters(threads, words),
             answer = answer,
         )
     val controls =
@@ -244,15 +237,14 @@ private fun SearchMemory.scope(window: TimeSearch<StoryDate>?) =
     )
 
 private fun SearchMemory.filters(
-    threads: List<ThreadRow>,
-    days: Set<StoryDate>,
-    window: TimeSearch<StoryDate>?,
+    threads: ImmutableList<SearchChat>,
     words: Lexicon,
 ): ImmutableList<FilterChip> {
     val conversation = threads.firstOrNull { it.id == thread }
     return persistentListOf(
-        FilterChip(words.text(LexKeys.SEARCH_TIME), window != null) {
-            time = if (window == null) days.lastOrNull()?.let { TimeSearch(it) } else null
+        FilterChip(words.text(LexKeys.SEARCH_TIME), pickingTime) {
+            pickingTime = !pickingTime
+            if (!pickingTime) time = null
         },
         FilterChip(conversation?.title ?: words.text(LexKeys.SEARCH_CONVERSATION), conversation != null) {
             thread = threads.getOrNull(threads.indexOfFirst { it.id == thread }.inc())?.id

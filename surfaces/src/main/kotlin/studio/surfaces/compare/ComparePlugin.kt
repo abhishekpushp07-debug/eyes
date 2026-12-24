@@ -42,6 +42,7 @@ import studio.script.model.ir.Target
 import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
 import studio.surfaces.tool.ToolFeedback
+import studio.surfaces.withVisibleRows
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
@@ -97,11 +98,12 @@ public class ComparePlugin private constructor(
             return
         }
         val flags = LocalContext.current.applicationInfo.flags
-        val mode = presentation(view.placeholders, view.development, flags and ApplicationInfo.FLAG_DEBUGGABLE != ZERO)
+        val debug = flags and ApplicationInfo.FLAG_DEBUGGABLE != ZERO
+        val mode = presentation(view.placeholders, view.development, debug)
         val first = picture(view, "earlier", mode)
         val last = picture(view, "later", mode)
         if (first == null || last == null) {
-            fallback.Surface(request, host)
+            missingImage(request, host, debug, state)
             return
         }
         val fresh = remember(key, first, last) { ComparisonFrame(view, first, last) }
@@ -109,6 +111,23 @@ public class ComparePlugin private constructor(
         comparison(state, feedback, frame) {
             if (session.state.value === state) host.submit(it)
         }
+    }
+
+    @Composable
+    private fun missingImage(
+        request: SurfaceRequest,
+        host: SurfaceHost<Target>,
+        debug: Boolean,
+        frame: SessionState,
+    ) {
+        val rows = remember(session, debug) { ComparisonFeedback.unavailableArt(session, debug) }
+        if (rows == null || request.interaction.options.isNotEmpty() || rows.options(frame).isEmpty()) {
+            fallback.Surface(request, host)
+            return
+        }
+        val card = remember(rows, fallback) { fallback.withVisibleRows(session, rows::options) }
+        val answers = remember(rows, host, frame) { rows.forMissingArt(frame, host) }
+        card.Surface(request, answers)
     }
 
     @Composable
@@ -130,7 +149,8 @@ public class ComparePlugin private constructor(
 
             ComparePlaceholder.REVIEW -> {
                 remember(art, name, view.fields) {
-                    reviewImage(name, art, name == view.fields.label("tapOn"))
+                    val tapped = name == view.fields.label("tapOn")
+                    reviewImage(name, mode.reviewOutlines(tapped) { art.places() })
                 }
             }
         }

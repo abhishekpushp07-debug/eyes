@@ -64,7 +64,10 @@ private inline fun List<Item>.recentActivities(preview: (Item) -> ThreadPreview?
         for (index in this@recentActivities.indices.reversed()) {
             val item = this@recentActivities[index]
             val text = preview(item)
-            if (isEmpty() || text != null) add(RevealedActivity(item.seq.toLong(), item.at, text, false))
+            if (isEmpty() || text != null) {
+                val dated = item is Item.Bubble && item.meta.dated
+                add(RevealedActivity(item.seq.toLong(), item.at, text, false, dated))
+            }
             if (text != null) break
         }
     }

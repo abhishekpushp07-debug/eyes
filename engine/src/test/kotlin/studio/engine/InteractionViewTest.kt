@@ -20,6 +20,7 @@ import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
@@ -69,6 +70,38 @@ internal class InteractionViewTest {
         assertFalse(later.dismissible)
         val resolved = validStep(pack, aside, Input.Present(index, PinId("P02"))).world
         assertNull(resolved.interactionView(pack, index))
+    }
+
+    @Test
+    fun lastFromContactSkipsThePlayersLaterLine() {
+        val start = World.start(sample.first, pack)
+        val chat = start.cast.threads.first { start.player in it.members && it.members.size > ONE }
+        val sender = chat.members.first { it != start.player }
+        val line = Op.Say(sender, Body.Text("A line"))
+        val proof =
+            InteractionDef(
+                Presentation.PROOF,
+                null,
+                Resolution.PATIENCE,
+                "Show a pin",
+                Anchor.LastFromContact(chat.id),
+                listOf(OptionDef("Show", pins = listOf(pack.pins.first().id))),
+            )
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(chat.id)),
+                line,
+                line,
+                line,
+                Op.Say(start.player, Body.Text("Reply")),
+                Op.Ask(INDEX),
+                Op.Lock("End", true),
+            )
+        val episode = EpisodePack(pack.header, ops, listOf(proof), pins = pack.pins)
+        val waiting = CheckedVm.run(episode, start)
+        val asked = validStep(episode, waiting.world, Input.Send)
+        val view = assertNotNull(asked.world.interactionView(episode, INDEX))
+        assertEquals(AnchorView(chat.id, THIRD), view.anchor)
     }
 
     @Test
@@ -135,6 +168,7 @@ internal class InteractionViewTest {
     private companion object {
         const val INDEX = 0
         const val ONE = 1
+        const val THIRD = 3
         const val INSPECTOR_FRAGMENT = "0fad770cd8b9a09d770cba49db89b9944bef1cd323dcf1d8cb4173a9e1f5aa92"
     }
 }

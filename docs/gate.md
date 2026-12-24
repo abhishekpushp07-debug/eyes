@@ -1,6 +1,7 @@
 # Studio gate
 
 Run `./gradlew gate` for the whole tree. Gradle prints the stages and modules in the verification plan.
+For a gate on GitHub's machine, push your head to `gate/<your letter>`.
 A failure makes the gate exit with an error. The summary gives the task path and first failing test or diagnostic.
 
 | Step | What it protects |
@@ -16,6 +17,7 @@ A failure makes the gate exit with an error. The summary gives the task path and
 | `apiCheck` | Check the public API of the kernel, script model and engine against their baselines. |
 | `checkBuildLogic` | Run `:build-logic:convention:test` in the included build, including tests of the guards themselves. |
 | `test` | JVM and Android local tests run across the selected modules. |
+| `clockTest` | After module tests, run wall-clock budgets serially with one test worker and coverage disabled. |
 | `verifyShots` | Compose renders still match their recorded screenshots. |
 | `koverVerify` | Covered lines meet each pure module’s fixed threshold. |
 | `ledgerCheck` | Each completed pocket has its required passing test results and prerequisites. |

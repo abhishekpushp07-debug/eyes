@@ -16,12 +16,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.gesture.MessageTarget
+import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.script.model.LexKeys
 
 private const val INSET = 16
 private const val SPACE = 6
+
+/** A date-only archive label carries no trustworthy time of day, even if encoded as midnight. */
+internal val Item.Bubble.messageTime: StoryInstant? get() = at?.takeUnless { meta.dated }
 
 internal data class FileInfo(
     val taken: StoryInstant?,
@@ -35,17 +39,23 @@ internal data class MessageInfo(
     val times: ReceiptTimes?,
     val outgoing: Boolean,
     val typed: StoryInstant? = null,
-    val file: FileInfo? = null,
+    val details: Details = Details(),
 ) {
+    data class Details(
+        val file: FileInfo? = null,
+        val dateOnly: String? = null,
+    )
+
     fun lines(words: Lexicon): List<String> =
         buildList {
+            details.dateOnly?.let { add(it) }
             typed?.let { add(words.time(LexKeys.LIVE_INFO_TYPED, it)) }
             times?.let { add(words.time(LexKeys.LIVE_INFO_SENT, it.sent)) }
             if (outgoing && times != null) {
                 times.delivered?.let { add(words.time(LexKeys.LIVE_INFO_DELIVERED, it)) }
                 times.read?.let { add(words.time(LexKeys.LIVE_INFO_READ, it)) }
             }
-            file?.let { addAll(it.lines(words, times?.sent)) }
+            details.file?.let { addAll(it.lines(words, times?.sent)) }
         }
 }
 
@@ -73,7 +83,7 @@ internal fun messageInfo(
     readFile: (MessageTarget) -> Unit,
 ) {
     val lines = remember(info, words) { info.lines(words) }
-    if (info.file != null) LaunchedEffect(target) { readFile(target) }
+    if (info.details.file != null) LaunchedEffect(target) { readFile(target) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(INSET.dp)) {
         if (info.sender.isNotBlank()) BasicText(info.sender, Modifier.semantics { heading() }, style = style)
         for (line in lines) BasicText(line, Modifier.padding(top = SPACE.dp), style = style)

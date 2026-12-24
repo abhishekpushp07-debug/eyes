@@ -79,9 +79,9 @@ internal fun clockAxis(
 private class AxisViewport(
     points: List<ClockDot>,
 ) {
-    val events = points.associateWith { it.at.epochMinute }
-    private val from = events.values.min().toDouble() - BORDER
-    private val to = events.values.max().toDouble() + BORDER
+    val events = AxisEvents(points) { it.at.epochMinute }
+    private val from = events.first.toDouble() - BORDER
+    private val to = events.last.toDouble() + BORDER
     private var window by mutableStateOf<TimeAxis?>(null)
     var origin by mutableStateOf<ClockDot?>(null)
     var end by mutableStateOf<ClockDot?>(null)
@@ -258,7 +258,7 @@ private fun DrawScope.band(
     drawCircle(color, MARKER.dp.toPx(), Offset(b, y))
     val height = MARKER.dp.toPx() * HALF
     drawRect(color.copy(alpha = TINT), Offset(minOf(a, b), y - height / HALF), Size(abs(b - a), height))
-    val duration = abs(first.at - last.at).toString() + " " + label.second.minutes
+    val duration = axis.duration(first.at.epochMinute, last.at.epochMinute, label.second.minutes)
     val measured = label.first.measure(duration, label.second.title)
     drawText(measured, topLeft = Offset((size.width - measured.size.width) / HALF, DURATION.dp.toPx()))
 }

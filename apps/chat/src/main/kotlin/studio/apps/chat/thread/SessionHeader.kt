@@ -78,11 +78,14 @@ private fun HeaderHost.headerData(
     typing: TypingPresence?,
 ): State<HeaderState?> {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val data = remember(this, thread) { mutableStateOf<HeaderState?>(null) }
+    val cursor = remember(this, thread) { HeaderProjection(thread, title.cast) }
+    val data =
+        remember(cursor) {
+            mutableStateOf(cursor.project(session.currentConversation(thread.id).timeline.items))
+        }
     val enabled = LocalChatSkin.current.typing && thread.kind.indicator()
     LaunchedEffect(this, lifecycle, thread, typing, enabled) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            val cursor = HeaderProjection(thread, title.cast)
             val context = OpContext.InThread(thread.id)
             var source: ContactId? = null
             try {
@@ -133,5 +136,6 @@ private fun HeaderHost.proofPips(definition: ThreadDef): PatiencePips? {
     val active = prompt ?: return null
     if (active.present != Presentation.PROOF || active.anchor?.thread != thread) return null
     val remaining = active.patienceLeft ?: return null
-    return PatiencePips.project(title.manifest.proof.patience, remaining, hidden = false, open = true)
+    val manifest = title.manifest
+    return PatiencePips.project(manifest.proof.patience, remaining, hidden = !manifest.showPatience, open = true)
 }

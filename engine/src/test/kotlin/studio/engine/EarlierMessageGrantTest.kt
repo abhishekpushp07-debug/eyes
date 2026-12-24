@@ -38,12 +38,18 @@ internal class EarlierMessageGrantTest {
             .single()
 
     @Test
-    fun theEmptyConversationRevealsOnlyItsOwnCurrentOffer() {
+    fun anActionAndItsNarrationAreNotEarlierMessageHistory() {
         assertNull(frame(before).earlierMessageGrant(thread))
         val visible = frame(opened)
+        val rows = visible.view.items(OpContext.InThread(thread))
+        assertEquals(listOf(Item.PlayerAction::class, Item.Narration::class), rows.map { it::class })
         assertEquals(pin, visible.earlierMessageGrant(thread))
         assertNull(visible.earlierMessageGrant(ThreadId("other")))
         val screen = visible.director
+        val waiting = visible.copy(director = screen.copy(mode = DirectorMode.WAITING_FOCUS))
+        assertEquals(pin, waiting.earlierMessageGrant(thread))
+        val typing = visible.copy(director = screen.copy(mode = DirectorMode.REVEALING))
+        assertNull(typing.earlierMessageGrant(thread))
         assertNull(visible.copy(director = screen.copy(focus = null)).earlierMessageGrant(thread))
         assertNull(visible.copy(director = screen.copy(locked = true)).earlierMessageGrant(thread))
         assertNull(visible.copy(director = screen.copy(mode = DirectorMode.PAUSED)).earlierMessageGrant(thread))

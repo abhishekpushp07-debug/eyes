@@ -7,12 +7,31 @@ import studio.kernel.ContactId
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.Overrides
+import studio.script.compiler.resolve.Context
+import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.Body
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+
+internal fun Overrides.routes(season: SeasonTree): Map<SourceRef, Context> =
+    buildMap {
+        for ((ref, binding) in choices) {
+            val route = binding.route ?: continue
+            val thread =
+                season.resolved.threads.threads.keys
+                    .find { route == "thread($it)" }
+            val context =
+                when {
+                    route == "scene" -> Context.InScene
+                    thread != null -> Context.InThread(thread)
+                    else -> Context.InApp(season.apps.single { route == "app($it)" })
+                }
+            put(ref, context)
+        }
+    }
 
 internal fun PackTimeline.direct(
     data: Overrides,
@@ -37,14 +56,23 @@ internal fun PackTimeline.direct(
                 if (choice != null) extra["choice.$pc"] = choice.fields()
                 updated[op.interaction] = window(op, pc, choice?.until, refs, player)
             }
-            val assets = data.art[ref]?.assets.orEmpty()
-            if (op is Op.Say && assets.isNotEmpty()) op.attach(assets) else op
+            if (op is Op.Say) op.bindMessage(data, ref) else op
         }
     return copy(ops = result, interactions = updated, direction = extra)
 }
 
+private fun Op.Say.bindMessage(
+    data: Overrides,
+    ref: SourceRef,
+): Op.Say {
+    val assets = data.art[ref]?.assets.orEmpty()
+    val bound = if (assets.isEmpty()) this else attach(assets)
+    if (data.stage[ref]?.block?.get("lockKeeps") != "true") return bound
+    return bound.copy(meta = bound.meta.copy(lockKeeps = true))
+}
+
 private fun InteractionBinding.fields(): JsonObject {
-    val values = block.data - setOf("at", "option", "until", "thread")
+    val values = block.data - setOf("at", "option", "until", "thread", "nth")
     val option = onTimeout ?: return JsonObject(values)
     return JsonObject(values + ("onTimeout" to JsonPrimitive(option)))
 }

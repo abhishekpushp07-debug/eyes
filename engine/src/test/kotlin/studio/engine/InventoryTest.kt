@@ -24,12 +24,13 @@ internal class InventoryTest {
         assertSame(held, held.grant(first, SECOND, "other"))
         assertSame(held, held.remove(first))
         assertTrue(first in held)
-        val used = held.use(first, FIRST, ChoiceResult.WRONG).use(first, SECOND, ChoiceResult.RIGHT)
+        val used = held.use(first, FIRST, ChoiceResult.WRONG, FIRST).use(first, SECOND, ChoiceResult.RIGHT, SECOND)
         val pin = used.pins.getValue(first)
         assertEquals(listOf(first, second), used.pins.keys.toList())
         assertEquals("photo", pin.source)
         assertEquals(FIRST, pin.grantedSeq)
-        assertEquals(listOf(PinUse(FIRST, ChoiceResult.WRONG), PinUse(SECOND, ChoiceResult.RIGHT)), pin.usedIn.toList())
+        val expected = listOf(PinUse(FIRST, ChoiceResult.WRONG, FIRST), PinUse(SECOND, ChoiceResult.RIGHT, SECOND))
+        assertEquals(expected, pin.usedIn.toList())
         assertTrue(
             held.pins
                 .getValue(first)
@@ -41,12 +42,13 @@ internal class InventoryTest {
     @Test fun bookmarksAreIndependentOfStoryPins() {
         val thread = ThreadId("chat")
         val story = Inventory().grant(PinId("P01"), FIRST)
-        val saved = story.save(thread, FIRST)
-        assertEquals(PlayerPin(thread, FIRST), saved.playerPins.single())
-        assertSame(saved, saved.save(thread, FIRST))
-        assertSame(saved, saved.drop(thread, SECOND))
-        assertEquals(story, saved.drop(thread, FIRST))
-        assertSame(saved, saved.use(PinId("P02"), FIRST, ChoiceResult.WRONG))
+        val pin = PlayerPin(thread, FIRST, FIRST)
+        val saved = story.save(pin)
+        assertEquals(pin, saved.playerPins.single())
+        assertSame(saved, saved.save(pin))
+        assertSame(saved, saved.drop(pin.copy(episode = SECOND)))
+        assertEquals(story, saved.drop(pin))
+        assertSame(saved, saved.use(PinId("P02"), FIRST, ChoiceResult.WRONG, FIRST))
     }
 
     private companion object {

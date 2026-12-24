@@ -1,6 +1,7 @@
 package studio.apps.chat.media
 
 import androidx.compose.runtime.Immutable
+import studio.apps.chat.live.messageTime
 import studio.engine.director.RevealedWorld
 import studio.engine.query.mediaOrigin
 import studio.engine.session.TitleSession
@@ -110,7 +111,7 @@ private fun EpisodePack.artwork(
     if (header.assetRefs.count { it.op == origin.operation && it.kind == "image" } != media.count) return null
     val sender = cast.mediaSender(thread, bubble.from) ?: return null
     val time =
-        bubble.at
+        bubble.messageTime
             ?.clock
             ?.format()
             .orEmpty()

@@ -8,7 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import kotlinx.collections.immutable.PersistentList
+import studio.engine.query.OptionView
 import studio.engine.query.decisionInfo
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.LexKeys
@@ -26,12 +29,18 @@ public fun sessionCard(
     owner: TitleSession,
     keywords: Set<String>,
     choices: ToolChoices? = null,
-): SurfacePlugin = SessionCard(owner, keywords.toSet(), choices)
+): SurfacePlugin = SessionCard(owner, keywords.toSet(), choices?.let { it::options })
+
+/** Keep the phone's keywords, heavy-choice handling and hint controls when an image cannot be shown. */
+internal fun SurfacePlugin.withVisibleRows(
+    owner: TitleSession,
+    rows: (SessionState) -> PersistentList<OptionView>,
+): SurfacePlugin = SessionCard(owner, (this as? SessionCard)?.keywords.orEmpty(), rows)
 
 private class SessionCard(
     private val owner: TitleSession,
-    private val keywords: Set<String>,
-    private val choices: ToolChoices?,
+    val keywords: Set<String>,
+    private val options: ((SessionState) -> PersistentList<OptionView>)?,
 ) : SurfacePlugin {
     override val kind: String = "card"
 
@@ -43,7 +52,7 @@ private class SessionCard(
         val frame = owner.state.collectAsState().value
         val prompt = request.interaction
         val origin = frame.outcomeOrigin(prompt) ?: return
-        val extra = choices?.takeIf { prompt.options.isEmpty() }?.options(frame)
+        val extra = if (prompt.options.isEmpty()) options?.invoke(frame) else null
         val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
         val sheet =

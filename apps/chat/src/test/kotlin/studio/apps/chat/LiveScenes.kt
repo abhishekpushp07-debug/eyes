@@ -89,7 +89,8 @@ internal class LiveScenes(
     private val navigation = HeaderActions("Back", {}, {}, "Call unavailable", "Video unavailable")
     private val actions = ComposerActions({}, true)
     private val draft = DraftGhost("Checking the board", 100, 300) { it }.sample(900)
-    private val keyboard = GhostKeys("Space", bar.input, bar.accent, bar.text.color, false)
+    private val keyboard =
+        GhostKeys("Space", bar.input, GhostKeys.Highlight(bar.accent, bar.onAccent), bar.text.color, false)
     private val unknown = UnknownLabels("Not in your contacts", "Block", "Add")
     private val choices = listOf("Yes, that works.", "Could we try a little later?", "Let me check.")
     private val replies = listOf("Can we meet tomorrow?", "Yes, I have time.", "How about ten in the morning?")

@@ -51,8 +51,9 @@ internal abstract class ProofSessionFixture {
         PackHeader(id, SeasonId("s1"), EPISODE, "test", StoryDate(YEAR, MONTH, DAY), "", release = true)
     private val title = title()
 
-    private fun title(): TitlePack {
-        val manifest = TitleManifest(id, "test", VERSION, EngineApi.CURRENT, seasons = emptyList())
+    protected fun title(showPatience: Boolean = true): TitlePack {
+        val manifest =
+            TitleManifest(id, "test", VERSION, EngineApi.CURRENT, seasons = emptyList(), showPatience = showPatience)
         val members = listOf(player, other)
         val thread = ThreadDef(context.id, "test", ThreadKind.CHAT, "test", AppId("chat"), members, true)
         val cast = Cast(listOf(Contact(player, "Me", kind = ContactKind.ME), Contact(other, "Other")), listOf(thread))

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,7 +27,6 @@ import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.thread.unreadDivider
 import studio.engine.world.Item
 import studio.kernel.ContactId
-import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.Contact
@@ -34,16 +34,14 @@ import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
-import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.evidenceSource
-import studio.engine.query.Timeline as Frame
 
-private const val PREVIOUS_MINUTE = -1L
 private const val BOTTOM = 0
 private const val TYPING = Long.MIN_VALUE + 1
+private const val RELEASING = Long.MIN_VALUE
 
 @Composable
 internal fun messengerTimeline(
@@ -53,26 +51,26 @@ internal fun messengerTimeline(
     shared: TypingPresence? = null,
 ) {
     val thread = route.threadId
-    val data = remember(host, thread) { host.session.timeline(OpContext.InThread(thread)) }
-    val timeline by data.collectAsStateWithLifecycle(initialValue = null)
-    val current = timeline ?: return
+    val data = remember(host, thread) { host.session.conversation(thread) }
+    val initial = remember(data) { host.session.currentConversation(thread) }
+    val current by data.collectAsStateWithLifecycle(initialValue = initial)
+    val contact = current.timeline.typing?.contact
+    val slot = remember(contact, current.releasing) { TimelineSlot(contact, current.releasing) }
     val cast = host.title.cast
     val definition = cast.threads.firstOrNull { it.id == thread } ?: return
     val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
     val playback = host.chatPlayback()
     val swap =
-        if (shared != null && playback != null) {
-            rememberTypingSwap(playback, thread, shared, Studio.reduceMotion)
-        } else {
-            null
+        shared?.let { presence ->
+            playback?.let { rememberTypingSwap(it, thread, presence, Studio.reduceMotion) }
         }
     val visit = remember(playback, route, swap, state) { ConversationVisit(route, playback, swap, state) }
     val cues = rememberChatCues(host)
     val selected = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
     conversationViewport { width, content ->
         val painter = rememberMessageGraphics(host, definition, width, player.id, selected)
-        val messages = remember(current.items) { RevealedRows(current) }
+        val messages = remember(current.timeline.items) { RevealedRows(current.timeline) }
         val display = remember(host, painter, width, selected, visit) { Display(host, painter, width, selected, visit) }
         messageActions(host, selected, painter, messages) { modal ->
             liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
@@ -80,8 +78,10 @@ internal fun messengerTimeline(
                 val obscured = covered || modal || LocalViewerCoverage.current?.open == true
                 Box(content) {
                     visit.publish(messages, player.id, obscured) { batch ->
-                        display.body(current, messages, gestures, batch, obscured)
+                        display.body(slot, messages, gestures, batch, obscured)
                     }
+                    val clear = current.timeline.canShowEarlier(obscured || current.releasing != null)
+                    if (clear) earlierMessage(host, thread)
                 }
             }
         }
@@ -102,10 +102,11 @@ private class Display(
     val words = ChatStrings(host.lex)
     val events = PillRegistry.standard(host.lex)
     val menu = host.lex.text(LexKeys.LIVE_MENU_INFO)
+    private val earlier = words.earlier(host.title.seeds, thread.id)
 
     @Composable
     fun body(
-        frame: Frame,
+        frame: TimelineSlot,
         messages: RevealedRows,
         gestures: QuoteGestures,
         batch: ArrivalBatch,
@@ -114,20 +115,20 @@ private class Display(
         val state = visit.state
         val speaker = speaker(frame, LocalChatSkin.current.typing)
         val dots = swap?.showsSlot ?: (speaker != null)
-        val rows =
-            remember(graphics, messages, dots) {
-                graphics.warm(frame.items)
-                Timeline(Stream(messages, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
-            }
-        jumpTarget(visit.route.at, rows, state, selection.jump, Studio.reduceMotion)
+        val pending = rememberUpdatedState(frame.releasing)
+        val narrating = frame.releasing != null
+        val rows = remember(graphics, messages, dots, narrating) { stream(messages, dots, narrating) }
+        visit.position(rows, selection.jump, Studio.reduceMotion)
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)
-        val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
+        val initial = remember(host) { host.session.currentClock }
+        val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = initial)
         val day = clock?.date
         val draw: @Composable (Item?) -> Unit =
             remember(this, messages, day, gestures, batch, speaker) {
                 { item ->
                     if (item == null) {
-                        typing(speaker?.name)
+                        val prefix = pending.value
+                        if (prefix == null) typing(speaker?.name) else activeNarration(host, prefix)
                     } else {
                         val index = messages.items.binarySearchBy(item.seq) { it.seq }
                         if (index >= BOTTOM) row(messages, index, day, gestures, batch)
@@ -138,21 +139,32 @@ private class Display(
             val watch = follow.watch()
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
             conversationTimeline(rows, state, placement, !covered && follow.followBottom, draw)
-            if (frame.canShowEarlier(covered)) earlierMessage(host, thread.id)
             if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
-            floatingDateChip(state, frame.items::dateFor, Modifier.align(Alignment.TopCenter)) {
-                Pill(dateLabel(it, day))
+            floatingDateChip(state, messages.items::dateFor, Modifier.align(Alignment.TopCenter)) {
+                Pill(words.dateLabel(it, day))
             }
         }
     }
 
+    private fun stream(
+        messages: RevealedRows,
+        dots: Boolean,
+        narrating: Boolean,
+    ): Timeline<Item?> {
+        graphics.warm(messages.items)
+        val stream = Stream(messages, dots || narrating, earlier)
+        val slot = if (narrating) RELEASING else TYPING
+        val type = if (narrating) RowKind.NARRATION else RowKind.TYPING
+        return Timeline(stream, { it?.seq?.toLong() ?: slot }, { kind(it, type) })
+    }
+
     private fun speaker(
-        frame: Frame,
+        frame: TimelineSlot,
         enabled: Boolean,
     ): Contact? {
         if (swap != null || !enabled) return null
         if (thread.kind != ThreadKind.CHAT && thread.kind != ThreadKind.GROUP) return null
-        val id = frame.typing?.contact ?: return null
+        val id = frame.contact ?: return null
         return host.title.cast.contacts.firstOrNull {
             it.id == id && it.kind == ContactKind.PERSON && it.typing.indicator
         }
@@ -169,24 +181,6 @@ private class Display(
             typingRow(name.takeIf { thread.kind == ThreadKind.GROUP }, style, still = Studio.reduceMotion)
         }
     }
-
-    private fun dateLabel(
-        date: StoryDate,
-        today: StoryDate?,
-    ): String =
-        when {
-            date == today -> {
-                host.lex.text(LexKeys.CHAT_TODAY)
-            }
-
-            today != null && date == (StoryInstant(today, StoryClock(BOTTOM)) + PREVIOUS_MINUTE).date -> {
-                host.lex.text(LexKeys.CHAT_YESTERDAY)
-            }
-
-            else -> {
-                date.format()
-            }
-        }
 
     @Composable
     private fun row(
@@ -210,10 +204,11 @@ private class Display(
             Modifier.fillMaxWidth().padding(bottom = gap),
             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
         ) {
-            val date = item.at?.date
-            if (date != null && previous?.at?.date != date) {
+            graphics.unknownStrip(host, index)
+            val date = items.dayBreak(index)
+            if (date != null) {
                 Pill(
-                    dateLabel(date, day),
+                    words.dateLabel(date, day),
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8),
                 )
             }
@@ -222,9 +217,11 @@ private class Display(
             }
             visibleReplacement(item, outgoing) { shown ->
                 if (shown is Item.Bubble) {
-                    gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                    graphics.groupRow(shown, first, last) {
+                        gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                    }
                 } else {
-                    eventRow(shown.replacedByCall(next, thread.id), host, events, thread.id)
+                    eventRow(shown, host, events, thread.id, next)
                 }
             }
         }
@@ -277,19 +274,19 @@ private class Display(
     }
 }
 
-private fun List<Item>.dateFor(seq: Long): StoryDate? {
-    val row = getOrNull(binarySearchBy(seq) { it.seq.toLong() })
-    return row?.at?.date
-}
+private fun List<Item>.dateFor(seq: Long): StoryDate? = getOrNull(binarySearchBy(seq) { it.seq.toLong() })?.at?.date
 
 private fun differentSender(
     from: ContactId?,
     neighbour: Item?,
 ): Boolean = from == null || (neighbour as? Item.Bubble)?.from != from
 
-private fun kind(item: Item?): RowKind =
+private fun kind(
+    item: Item?,
+    slot: RowKind,
+): RowKind =
     when (item) {
-        null -> RowKind.TYPING
+        null -> slot
         is Item.Bubble -> if (item.body is Body.Text) RowKind.BUBBLE else RowKind.MEDIA
         is Item.Narration -> RowKind.NARRATION
         is Item.PlayerAction -> RowKind.ACTION

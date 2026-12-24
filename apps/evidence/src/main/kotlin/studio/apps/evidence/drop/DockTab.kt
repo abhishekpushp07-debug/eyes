@@ -19,9 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -35,6 +38,7 @@ internal fun BoxScope.DockTab(
     state: DockBehaviour?,
     open: () -> Unit,
     modifier: Modifier = Modifier,
+    announcement: String? = null,
 ) {
     if (state == null) return
     val anchor = if (state.side == DockSide.Left) Alignment.CenterStart else Alignment.CenterEnd
@@ -45,7 +49,13 @@ internal fun BoxScope.DockTab(
             .align(anchor)
             .minimumTouchTarget()
             .clickable(role = Role.Button, onClick = open)
-            .clearAndSetSemantics { contentDescription = spoken },
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                if (announcement != null) {
+                    liveRegion = LiveRegionMode.Polite
+                    stateDescription = announcement
+                }
+            },
         contentAlignment = anchor,
     ) {
         val shape = Studio.shapes.card

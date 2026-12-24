@@ -1,7 +1,12 @@
 package studio.engine
 
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import studio.engine.world.Carry
+import studio.engine.world.PlayerPin
 import studio.engine.world.SeasonState
 import studio.engine.world.Stats
 import studio.engine.world.Status
@@ -12,6 +17,7 @@ import studio.engine.world.pins
 import studio.engine.world.playerPins
 import studio.engine.world.save
 import studio.engine.world.wrongAttempts
+import studio.script.model.TitleManifest
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.pack.TitlePack
@@ -62,6 +68,22 @@ internal class CarryTest {
         assertTrue((gate.inc() until branch.to).all { it in visited })
     }
 
+    @Test
+    fun episodeTwoKeepsOnePointOfPatienceWhenTheTitleDisablesReset() {
+        val (title, first) = sample()
+        val codec = TitleManifest.serializer()
+        val manifest = Json.encodeToJsonElement(codec, title.manifest).jsonObject
+        val proof = manifest["proof"]?.jsonObject.orEmpty() + ("resetEachEpisode" to JsonPrimitive(false))
+        val changed = JsonObject(manifest + ("proof" to JsonObject(proof)))
+        val continuous = title.copy(manifest = Json.decodeFromJsonElement(codec, changed))
+        val start = World.start(continuous, first)
+        val contact = start.patience.keys.first { it != start.player }
+        assertTrue(start.patience.getValue(contact) > FIRST)
+        val ended = start.copy(patience = start.patience.putting(contact, FIRST)).finish()
+        val next = World.start(continuous, sample(episode = SECOND).second, ended.carry)
+        assertEquals(FIRST, next.patience[contact])
+    }
+
     @Test fun bookmarksAndTotalsPersistButAttemptsAndPatienceRestart() {
         val (title, pack) = sample()
         val start = World.start(title, pack, Carry(counters = Stats(inputs = FIRST)))
@@ -73,7 +95,7 @@ internal class CarryTest {
         val used =
             start.copy(
                 patience = persistentMapOf(contact to ZERO),
-                inventory = start.inventory.save(thread, FIRST),
+                inventory = start.inventory.save(PlayerPin(thread, FIRST, FIRST)),
                 stats =
                     Stats(
                         inputs = SECOND,

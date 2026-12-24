@@ -17,6 +17,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | Block | Key | Type | Default | Example value |
 | --- | --- | --- | --- | --- |
 | `choice` | `at` | string | required | `Choose a route` |
+| `choice` | `nth` | positive integer | absent | `2` selects the second of identical prompts in script order after filtering by thread |
 | `choice` | `present` | enum | inferred | `action` |
 | `choice` | `resolve` | enum | inferred | `optional` |
 | `choice` | `route` | target reference | current context | `thread(contact)` |
@@ -110,7 +111,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `log.rows` | `text` | string | required | `Opened` |
 | `log.rows` | `cells` | string array | one value per extra column | `["North", "A13"]` |
 | `info` | `thread` | thread ID | required | `contact` |
-| `info` | `created` | string | absent | `Created in May` |
+| `info` | `created` | string | absent | `14 March 2020` |
 | `info` | `pinned` | string array | empty | `[Read the notice]` |
 | `info` | `members` | table array | empty | `[{name="Guest", removed="06:05"}]` |
 | `info` | `pin` | pin ID | absent | `P01` |
@@ -162,6 +163,8 @@ present = "tool"
 tool = "search"
 optionDelayMs = 12000
 ```
+
+Set `showPatience = false` at the top of `title.toml`, before any table header, to hide the patience dots in chat. By default the dots appear after the first lost chance. Hiding them keeps the same budget, replies and haptics.
 
 For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof options are off by default. Enable them with `showOptions = true` and a hint level other than `none`. Only named candidates already held by the player may appear.
 

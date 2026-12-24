@@ -57,8 +57,8 @@ public class PickerSources(
         buildMap {
             for ((key, origin) in grants) {
                 if (origin == null) continue
-                val pin = PlayerPin(origin.thread, origin.seq)
-                if (pin in inventory.saved) put(pin.handle(), key)
+                val pin = inventory.saved.singleOrNull { it.thread == origin.thread && it.seq == origin.seq }
+                if (pin != null) put(pin.handle(), key)
             }
         }
     private val origins = grants + (saved.keys - aliases.keys).associateWith { selectors.pinOrigin(PinId(it)) }

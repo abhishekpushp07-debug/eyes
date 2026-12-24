@@ -21,6 +21,7 @@ tasks.processResources {
 
 tasks.processTestResources {
     from(rootProject.file("script/compiler/src/test/fixtures/loose-example.txt"))
+    from(rootProject.file("script/compiler/src/test/fixtures/loose-call.txt"))
 }
 
 tasks.named<JavaExec>("run") {

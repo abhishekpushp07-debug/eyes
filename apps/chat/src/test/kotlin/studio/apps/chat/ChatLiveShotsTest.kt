@@ -110,7 +110,14 @@ class ChatLiveShotsTest {
             val frame = draft.sample(time)
             controlShot("draft-$time", ShotConfig.PhoneTall) {
                 val style = studioComposerStyle()
-                val keys = GhostKeys("Space", style.input, style.accent, style.text.color, true)
+                val keys =
+                    GhostKeys(
+                        "Space",
+                        style.input,
+                        GhostKeys.Highlight(style.accent, style.onAccent),
+                        style.text.color,
+                        true,
+                    )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (frame.phase == DraftPhase.EMPTY) Pill(clear)
                     composer(rememberUpdatedState(frame.composer), sampleWords, style, ComposerActions({}, true))

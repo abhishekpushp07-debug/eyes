@@ -3,7 +3,7 @@ plugins {
 }
 
 val solo = providers.gradleProperty("studio.solo").orNull
-val library = if (solo == null) "hub" else "solo"
+val library = if (solo == null) "main/hub" else "solo"
 val reviewMedia = providers.gradleProperty("studio.internalReviewMedia").isPresent
 val publicId = providers.gradleProperty("studio.applicationId")
 val identityRoot = if (reviewMedia) "src/internalReview/res" else "src/main/res"
@@ -15,7 +15,10 @@ android {
     namespace = "studio.app"
     if (reviewMedia) {
         require(publicId.get().endsWith(".review")) { "Internal review media requires a separate .review identity" }
-        sourceSets.getByName("release").res.directories.add(identityRoot)
+        sourceSets
+            .getByName("release")
+            .res.directories
+            .add(identityRoot)
         buildTypes.getByName("release").manifestPlaceholders["studioAppName"] = "Studio Review"
     }
     buildFeatures.buildConfig = true
@@ -111,19 +114,20 @@ androidComponents {
         val supplied = providers.gradleProperty("studio.nativeBundle").orNull?.let(rootProject::file)
         val baseline = providers.gradleProperty("studio.baselineBundle").orNull?.let(rootProject::file)
         val nativeOutput = rootProject.layout.buildDirectory.file("reports/native.txt")
-        val native = tasks.register<studio.build.NativeReportTask>("nativeReport") {
-            group = "reporting"
-            description = "Check the signed ARM bundle and measure download growth against the pre-3D release."
-            if (supplied != null) {
-                bundle.set(supplied)
-            } else {
-                dependsOn("bundleRelease")
-                bundle.set(releaseBundle)
+        val native =
+            tasks.register<studio.build.NativeReportTask>("nativeReport") {
+                group = "reporting"
+                description = "Check the signed ARM bundle and measure download growth against the pre-3D release."
+                if (supplied != null) {
+                    bundle.set(supplied)
+                } else {
+                    dependsOn("bundleRelease")
+                    bundle.set(releaseBundle)
+                }
+                if (baseline != null) previous.set(baseline)
+                aapt2.set(executable)
+                report.set(nativeOutput)
             }
-            if (baseline != null) previous.set(baseline)
-            aapt2.set(executable)
-            report.set(nativeOutput)
-        }
         val releaseTitles = rootProject.tasks.named<StudioTitleAssets>("stageReleaseTitleAssets")
         val budgetOutput = rootProject.layout.buildDirectory.file("reports/size-budget.json")
         tasks.register<studio.build.SizeBudgetTask>("sizeBudget") {
@@ -154,11 +158,12 @@ androidComponents {
         val packages = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)
         val destination = rootProject.layout.buildDirectory.file("reports/release-audit.json")
         val sources = rootProject.layout.projectDirectory
-        val logs = rootProject.fileTree(sources) {
-            include("**/src/main/kotlin/**/*.kt", "**/src/release/kotlin/**/*.kt")
-            include("app/src/hub/kotlin/**/*.kt", "app/src/solo/kotlin/**/*.kt")
-            exclude("**/build/**", "titles/**", "docs/**", "tools/**", "build-logic/**")
-        }
+        val logs =
+            rootProject.fileTree(sources) {
+                include("**/src/main/kotlin/**/*.kt", "**/src/release/kotlin/**/*.kt")
+                include("app/src/main/hub/kotlin/**/*.kt", "app/src/solo/kotlin/**/*.kt")
+                exclude("**/build/**", "titles/**", "docs/**", "tools/**", "build-logic/**")
+            }
         tasks.register<Test>("releaseAudit") {
             group = "verification"
             description = "Inspect the packaged release, merged manifest and shrinker reports."

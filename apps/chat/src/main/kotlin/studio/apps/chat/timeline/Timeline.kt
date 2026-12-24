@@ -2,8 +2,10 @@ package studio.apps.chat.timeline
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.world.Item
+import studio.kernel.ContactId
 import studio.engine.query.Timeline as Frame
 
 /** A selector frame exposes a fixed prefix over persistent engine items, never the unrevealed history. */
@@ -14,11 +16,19 @@ internal class RevealedRows(
     val items = frame.items
 }
 
+/** Only the two immutable values that can occupy the transient row. */
+@Immutable
+internal data class TimelineSlot(
+    val contact: ContactId?,
+    val releasing: PersistentList<String>?,
+)
+
 /** One virtual typing slot, with no copies of the revealed engine prefix. */
 @Immutable
 internal class Stream(
     rows: RevealedRows,
     typing: Boolean,
+    val earlier: String? = null,
 ) : AbstractList<Item?>() {
     private val source = rows.items
     override val size = if (typing) source.size.inc() else source.size
@@ -59,6 +69,7 @@ internal class Timeline<R>(
     private val kindOf: (R) -> RowKind,
 ) {
     private val rows: List<R> = if (rows is Stream) rows else rows.toPersistentList()
+    val earlier = (rows as? Stream)?.earlier
     val size: Int get() = rows.size
 
     operator fun get(index: Int): R = rows[rows.lastIndex - index]

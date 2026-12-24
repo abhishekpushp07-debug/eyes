@@ -73,7 +73,8 @@ internal class SessionActor(
         )
     val state: StateFlow<SessionState> = output.state
     val cues: Flow<Cue> = output.cues
-    private var active: ActiveEpisode? = null
+    var active: ActiveEpisode? = null
+        private set
     val loop: RevealLoop get() = checkNotNull(active).loop
 
     init {
@@ -104,9 +105,7 @@ internal class SessionActor(
         }
     }
 
-    fun intent(intent: Intent) {
-        mailbox.trySend { handle(intent) }
-    }
+    fun intent(intent: Intent) = mailbox.trySend { handle(intent) }
 
     suspend fun flush(): Boolean = mailbox.barrier(reader) { saveAndFlush() }
 
@@ -287,8 +286,9 @@ internal class SessionActor(
         if (restart) output.beginRun(replacement)
         output.offer(next, journal.inputs.size)
         save(replacement || storage?.boot?.notice == SessionNotice.RESTORED_FROM_BACKUP)
-        val ended = next.status == SessionStatus.EPISODE_ENDED && previous.status != next.status
+        val ended = next.justEnded(previous)
         if (replacement || ended) saving?.flush()
+        for (bookmark in checkNotNull(active).takeBookmarks(world.seq)) apply(bookmark)
     }
 
     private fun save(replacement: Boolean = false) {

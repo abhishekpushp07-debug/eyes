@@ -23,7 +23,7 @@ public class PlatformNotifications internal constructor(
         val binding = GateReminder(title, notifier, neutralReminder)
         try {
             session.state.takeWhile { it.status != SessionStatus.CLOSED }.collect {
-                binding.update(it.director, clock.epochMs())
+                if (it.director.gate == null) binding.close() else binding.update(it.director, clock.epochMs())
             }
         } finally {
             binding.close()

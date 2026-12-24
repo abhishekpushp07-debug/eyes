@@ -45,12 +45,14 @@ internal class RootHost(
     private val loaded = MutableStateFlow<StartupData?>(null)
     private val display = MutableStateFlow<TitlePack?>(null)
     private var exiting = false
+    private var trimImages: (() -> Unit)? = null
     private var systemReducedMotion: Boolean? = null
     val state: StateFlow<RootState> = current.asStateFlow()
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
     val title: StateFlow<TitlePack?> = display.asStateFlow()
     val detail = MutableStateFlow<TitleId?>(null)
-    var prepareLibrary: (suspend () -> Unit)? = null
+    var library: LibraryOwner? = null
+        private set
     val settingsVisible = MutableStateFlow(false)
     val preferences = MutableStateFlow(PhonePreferences())
 
@@ -93,6 +95,7 @@ internal class RootHost(
             scope.launch {
                 graph.settings.state.collect { preferences.value = it.phone().restricted() }
             }
+            if (!exiting) library = createLibrary(data)
             if (!exiting && current.value === selection && previous == null) {
                 routeStartup(link, data, restore)
             }
@@ -150,7 +153,7 @@ internal class RootHost(
 
     fun open(id: TitleId) = open(id, false)
 
-    fun play(id: TitleId) = open(id, true)
+    fun play(id: TitleId) = open(id, (current.value as? RootState.Hub)?.failedTitle != id)
 
     private fun open(
         id: TitleId,
@@ -174,6 +177,7 @@ internal class RootHost(
                     graph.recovery.enter(null)
                     display.value = null
                     detail.value = null
+                    library?.returned()
                     current.value = current.value.next(RootEvent.Failed(id, result.message))
                 }
 
@@ -199,7 +203,7 @@ internal class RootHost(
         scope.launch {
             holder.close()
             withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
-            prepareLibrary?.invoke()
+            library?.returnToLibrary()
             detail.value = null
             current.value = current.value.next(RootEvent.Exit)
             display.value = null
@@ -220,10 +224,20 @@ internal class RootHost(
         scope.launch { holder.stop() }
     }
 
-    fun onTrim() = graph.cache.trim()
+    /** A late disposal from the previous title must not detach the current image store. */
+    fun watchImageTrim(trim: () -> Unit): AutoCloseable {
+        trimImages = trim
+        return AutoCloseable { if (trimImages === trim) trimImages = null }
+    }
+
+    fun onTrim() {
+        graph.cache.trim()
+        trimImages?.invoke()
+    }
 
     fun destroy(finishing: Boolean = false) {
         exiting = true
+        trimImages = null
         val closing = graph.closingHost
         graph.closingHost =
             scope.launch {

@@ -54,6 +54,8 @@ internal class ListMotionShotsTest {
                         .first()
                         .key,
                 )
+                val names = view.chatNodes().mapNotNull { it.chatLabel()?.substringBefore(',') }
+                assertEquals(listOf("Contact 3", "Contact 0", "Contact 1", "Contact 2"), names)
                 order.value = order.value + cells.last()
                 view.settleChat(16)
                 assertTrue(view.chatNodes().any { it.chatLabel()?.startsWith("Contact 4") == true })

@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.kernel.ContactId
+import studio.kernel.ThreadId
 
 public interface Director {
     public val state: StateFlow<DirectorState>
@@ -52,6 +53,7 @@ public data class Recap(
     val lastNotices: PersistentList<Notice>,
 )
 
+@OptIn(ExperimentalVersionOverloading::class)
 @Suppress("LongParameterList")
 public data class DirectorState(
     val mode: DirectorMode = DirectorMode.IDLE,
@@ -74,4 +76,12 @@ public data class DirectorState(
     val nudge: Nudge? = null,
     val gate: Gate? = null,
     val recap: Recap? = null,
-)
+    @IntroducedAt("1.1")
+    val threadBeats: ThreadBeats? = null,
+) {
+    /** A transient prefix only. The final beat publishes the complete narration as one revealed item. */
+    public class ThreadBeats internal constructor(
+        public val thread: ThreadId,
+        public val released: PersistentList<String>,
+    )
+}

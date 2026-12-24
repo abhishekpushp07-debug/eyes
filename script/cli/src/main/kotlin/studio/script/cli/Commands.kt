@@ -1,6 +1,7 @@
 package studio.script.cli
 
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.Compiler
@@ -212,7 +213,9 @@ internal class Commands(
         val file = ref?.file?.takeUnless { privatePath(it) } ?: "title"
         val location = ref?.let { "$file:${it.line}: " } ?: "$file: "
         val code = problem.code.name
-        val message = guidance[code] ?: code.lowercase().replace('_', ' ')
+        val detail = problem.message.substringBefore('\n').replace('\r', ' ')
+        // A missing direct chat and a heading inherited from a branch need different advice.
+        val message = if (problem.code == ProblemCode.SEMANTIC_CONTEXT_LEAK) detail else guidance[code] ?: detail
         return "$location${problem.severity.name.lowercase()} $code $message"
     }
 

@@ -115,7 +115,7 @@ internal class ReplayCodes(
 
             PROOF -> Input.Present(next(), pins[next()])
 
-            BOOKMARK -> Input.Present(next(), PlayerPin(threads[next()], next()))
+            BOOKMARK -> Input.Present(next(), PlayerPin(threads[next()], next(), pack.header.episode))
 
             PIN -> Input.PinIt(pins[next()])
 

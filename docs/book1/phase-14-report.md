@@ -34,7 +34,10 @@ restored the same world digest and read positions.
 
 Thirty same-minute updates held the clock at one composition. The next minute raised it
 to two. Forty key changes left the parent at one composition. A badge change touched one
-badge. Three simulated keyboard insets kept the field visible. The in-app gesture
+badge. The mounted Robolectric search field followed the IME at 64, 170 and 300 px. Each inset left the
+ghost keyboard at zero height. The first Back hid the IME and restored the ghost keys on the
+same route. The second Back returned to Home. The integrated application slot passes the same
+insets to every plugin, and only a visibility change recomposes the keyboard container. The in-app gesture
 check triggered Home once over three drags. The pill uses the bottom navigation inset.
 Swipe-to-reply leaves both system edges free. The exclusion allocator limits eligible
 proof gestures to 200 dp per edge. No proof gesture is mounted in this build.
@@ -94,7 +97,7 @@ live in the phone unit-test tree, with the integrated captures in `InstalledShel
 | 14.15 | shell/StoryPhone.kt, shell/Shade.kt |
 | 14.16 | shell/Indicators.kt, script/model/PhoneProfile.kt, engine/session/TitleSession.kt |
 | 14.17 | shell/GhostKeyboard.kt |
-| 14.18 | shell/ImeSupport.kt |
+| 14.18 | shell/ImeSupport.kt, shell/InstalledDesktop.kt, shell/GhostKeyboard.kt |
 | 14.19 | shell/ShellCues.kt, app/AppShellCues.kt, app/PlayPhone.kt |
 | 14.20 | shell/InstalledRoutes.kt, app/RootScreen.kt, app/AppGraph.kt |
 | 14.21 | shell/ShellLayers.kt, ShellPerfTest.kt |
@@ -148,12 +151,45 @@ Check the [ledger](../ledger.csv) for prerequisite and phase-gate status.
 - P14.01 · 2/2 JVM · 2 checked
 - P14.02 · 5/5 JVM · 2 checked, 3 watched
 - P14.03 · 5/5 JVM · 2 checked, 3 watched
+- P14.04 · 8/8 JVM · 2 checked, 3 watched
 
 ## Reading time on the shared build machine
 
 The inherited P06.22 test first measured 62.787 ms for Episode 1. In isolation the same test took
 34.309 ms. Sampling showed 73 of 165 reader samples in canonical encoding and 63 in decoding.
-For this machine the compiler test worker runs with `-XX:ActiveProcessorCount=2 -XX:+UseSerialGC
--Xbatch -XX:CompileThresholdScaling=0.1` so the JVM optimizes recurring work earlier. The six
-isolated medians were 14.011, 3.894, 4.761, 4.309, 5.655 and 2.962 ms. We kept the 15 ms limit,
-25 warmups, 25 timed reads, coverage, episode contents and integrity checks unchanged.
+The earlier integrated rerun measured 27.860 ms. An isolated experiment with
+`-XX:ActiveProcessorCount=2 -XX:+UseSerialGC -Xbatch -XX:CompileThresholdScaling=0.1`
+measured 14.011, 3.894, 4.761, 4.309, 5.655 and 2.962 ms across Episodes 1–6.
+Those experimental flags are absent from the build. The limit remains 15 ms.
+
+The full run on `ce4f6013` reported 9.664, 4.868, 4.553, 5.861, 8.075 and 3.084 ms.
+That run still failed the replay budget at 15,401.992 inputs per second, large-text
+row order and a chat stability check. B's `d13e9688` now warms the reader and separates
+the clocks from the other cases. The old timing result grants no credit for those checks.
+
+## Installed behavior and failure controls
+
+The launcher uses the same prompt and actions as the permission flow. The single dialog
+renderer replaces the unused adapter. The search field fixture runs behind the live
+inset handling, while search itself belongs to Phase 21. The keyboard draws white on
+deep teal for the active letter, increasing measured contrast from 2.56 to 6.73.
+All 40 cleared frames check the active and inactive key, with one parent composition.
+At a scene exit a tapped notice opens the requested conversation before the dialog.
+
+Worker 2 verified 23 code faults and two document faults in isolated copies. All 25 were
+detected. On `0e882818`, the eight restored runtime checks passed without skips, including
+15 navigation checkpoints, three scene runs and both lock and dialog paths. The keyboard
+checked 82 fills across an idle frame and 40 key changes. Worker 3 reviewed the images. The following examples
+cover the four repeated checks and the keyboard change.
+
+| Pocket | Deliberate fault | Check that noticed it |
+| --- | --- | --- |
+| P14.14 | Select action zero instead of the chosen one | SystemPromptsShotsTest |
+| P14.17 | Suppress the lit key | GhostKeyboardShotsTest |
+| P14.18 | Remove keyboard padding | ShellInputTest |
+| P14.22 | Expose covered home semantics | ShellShotsTest |
+| P14.24 | Widen the hit area to the outer window | ShellLargeScreenShotsTest |
+
+A separate 412 dp handoff capture shows two pixels of scene lettering underneath
+a short waiting banner. The order of the tap and the dialog passed. P15.04 will
+reserve space above the scene while this alert is shown and check the large-font case.

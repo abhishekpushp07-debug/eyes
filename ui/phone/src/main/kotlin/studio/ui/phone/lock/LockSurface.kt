@@ -67,7 +67,7 @@ internal class LockStyle<C : Any>(
 internal fun <C : Any> lockSurface(
     screen: LockScreen<C>,
     style: LockStyle<C>,
-    widgets: @Composable () -> Unit = {},
+    widgets: @Composable () -> Unit = { LocalWidgetRows.current?.let { widgetSlot(it, style.heading.date) } },
     decorate: (Long) -> Modifier = { Modifier },
     onUnlock: (Unlock<C>) -> Unit,
 ) {

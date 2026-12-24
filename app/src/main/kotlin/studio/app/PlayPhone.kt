@@ -140,6 +140,10 @@ private fun rememberImages(host: RootHost): AppImages {
             AppImages(context, graph.packs, io, graph.recovery.rendering.lowQuality)
         }
     DisposableEffect(images) { onDispose(images::close) }
+    DisposableEffect(host, images) {
+        val mounted = host.watchImageTrim(images::trim)
+        onDispose(mounted::close)
+    }
     return images
 }
 

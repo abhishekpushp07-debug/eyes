@@ -65,8 +65,11 @@ public class SimStudio(
     ): StepFrame? {
         val inputs = input(title) ?: return null
         val pack = inputs.episodes.getOrNull(episode.dec()) ?: return null
-        val start = inputs.start(episode) ?: return null
-        val decoded = journal.map { parse(it) ?: return null }.toPersistentList()
+        val header = journal.firstOrNull()?.takeIf { it.startsWith("{\"episode\":") }
+        val earlier = header?.let { runCatching { readEarlier(it, episode) }.getOrNull() ?: return null }
+        val start = inputs.start(episode, earlier) ?: return null
+        val lines = if (header == null) journal else journal.drop(FIRST)
+        val decoded = lines.map { parse(it) ?: return null }.toPersistentList()
         val replay = Replayer.replay(pack, start, Journal(decoded))
         if (replay !is ReplayResult.Finished) return null
         val step = replay.step
@@ -131,14 +134,24 @@ public class SimStudio(
     }
 }
 
-internal fun CompiledInputs.start(episode: Int): World? {
+internal fun CompiledInputs.start(
+    episode: Int,
+    earlier: List<List<Input>>? = null,
+): World? {
     val current = episodes.getOrNull(episode.dec()) ?: return null
     var carry = Carry()
-    for (prior in episodes.take(episode.dec())) {
+    for ((index, prior) in episodes.take(episode.dec()).withIndex()) {
         if (prior.header.season != current.header.season) continue
         val before = World.start(title, prior, carry)
-        val run = Bot.play(prior, before, FirstRight(), Rng(DEFAULT_SEED))
-        carry = run.world.result?.carry ?: return null
+        val after =
+            if (earlier == null) {
+                Bot.play(prior, before, FirstRight(), Rng(DEFAULT_SEED)).world
+            } else {
+                val journal = Journal(earlier[index].toPersistentList())
+                val replay = Replayer.replay(prior, before, journal) as? ReplayResult.Finished ?: return null
+                replay.step.world
+            }
+        carry = after.result?.carry ?: return null
     }
     return World.start(title, current, carry)
 }

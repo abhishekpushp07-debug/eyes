@@ -21,6 +21,7 @@ import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.kernel.AssetId
+import studio.kernel.CardId
 import studio.kernel.ContactId
 import studio.kernel.EngineApi
 import studio.kernel.SeasonId
@@ -29,6 +30,7 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
+import studio.script.model.CardSeriesDef
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
@@ -46,6 +48,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.surfaces.answer.answerBar
@@ -57,6 +60,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.questionFrame
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
@@ -68,7 +72,16 @@ internal class InspectorComparison {
     private val peer = Contact(ContactId("inspector"), "Inspector")
     private val thread =
         ThreadDef(ThreadId("desk"), peer.name, ThreadKind.CHAT, peer.name, AppId("chat"), listOf(peer.id, player.id))
-    private val manifest = TitleManifest(TitleId("sample"), "Desk", FIRST, EngineApi.CURRENT, seasons = emptyList())
+    private val series = CardSeriesDef(CardId("notes"), "Field notes", "(?<n>[0-9]+) (?<text>.+)", COUNT)
+    private val manifest =
+        TitleManifest(
+            TitleId("sample"),
+            "Desk",
+            FIRST,
+            EngineApi.CURRENT,
+            seasons = emptyList(),
+            cardSeries = listOf(series),
+        )
     private val cast = Cast(listOf(player, peer), listOf(thread))
     private val title =
         TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
@@ -95,12 +108,60 @@ internal class InspectorComparison {
     private val pack = EpisodePack(header, ops, listOf(prompt), direction = direction)
     private val chat = ChatPlugins.forTitle(title).single { it.kind == "chat" }
 
+    fun checkFirstFrame() {
+        withInspector(pack) { _, route, host ->
+            spokenScreen({ chat.Screen(route, host) }) {
+                val text = initialNodes().flatMap { listOf(it.label, it.description) }
+                check(text.any { peer.name in it }) { "The thread heading is missing on entry" }
+                check(text.any { ArgumentSample.INSPECT in it }) { "The revealed line is missing on entry" }
+                check(host.lex.text(LexKeys.CHAT_TODAY) in text) { "The day label is missing on entry" }
+            }
+        }
+    }
+
     fun capture(
         config: ShotConfig,
         ring: ImagePoint?,
     ) {
         val name = if (ring == null) "compare-question" else "compare-ring"
-        playing().use { time ->
+        withInspector(pack) { session, route, host ->
+            val visible = checkNotNull(session.state.value.interaction)
+            val view = checkNotNull(session.state.value.argumentView(visible))
+            val photos = ComparisonFrame(view, gate(false), gate(true))
+            if (ring != null) photos.tap(ring)
+            Shot.capture(name, config) {
+                StudioTheme(dark = config.dark, reduceMotion = true) {
+                    questionFrame(visible.prompt, TOOL) {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(FILL)) { chat.Screen(route, host) }
+                            comparisonPanel(photos)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun captureAward(config: ShotConfig) {
+        val fields = mapOf("series" to series.id.value, "n" to COUNT.toString(), "text" to "Check the clock.")
+        val event = Op.Sys(SysEvent("card", fields), arrival.at)
+        val rows = listOf(ops.first(), arrival, event, Op.Ask(START), ops.last())
+        val episode = EpisodePack(header, rows, listOf(prompt))
+        withInspector(episode) { session, route, host ->
+            check(session.state.value.interaction != null)
+            Shot.capture("card-conversation", config) {
+                StudioTheme(dark = config.dark, reduceMotion = true) {
+                    chat.Screen(route, host)
+                }
+            }
+        }
+    }
+
+    private fun withInspector(
+        episode: EpisodePack,
+        show: (TitleSession, AppRoute, SessionPhoneHost<AppRoute, SurfaceRequest, Unit>) -> Unit,
+    ) {
+        playing(episode).use { time ->
             val session = time.director
             session.intent(Intent.SetPace(Pace.INSTANT))
             time.advance(INITIAL)
@@ -109,22 +170,9 @@ internal class InspectorComparison {
                     .single()
             session.intent(Intent.Unlock(notice))
             time.advanceUntilIdle()
-            val visible = checkNotNull(session.state.value.interaction)
-            val view = checkNotNull(session.state.value.argumentView(visible))
-            val photos = ComparisonFrame(view, gate(false), gate(true))
-            if (ring != null) photos.tap(ring)
             val route = AppRoute(thread.host, thread.id)
             SessionPhoneHost(session, title, NoSheet, Unit) {}.use { host ->
-                Shot.capture(name, config) {
-                    StudioTheme(dark = config.dark, reduceMotion = true) {
-                        questionFrame(visible.prompt, TOOL) {
-                            Column(Modifier.fillMaxSize()) {
-                                Box(Modifier.weight(FILL)) { chat.Screen(route, host) }
-                                comparisonPanel(photos)
-                            }
-                        }
-                    }
-                }
+                show(session, route, host)
             }
         }
     }
@@ -137,11 +185,11 @@ internal class InspectorComparison {
         put("taken", taken)
     }
 
-    private fun playing() =
+    private fun playing(episode: EpisodePack) =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+                TitleSession(scope, title, episode, clock, dispatcher = dispatcher)
             },
             { it.state },
         )
@@ -149,6 +197,7 @@ internal class InspectorComparison {
     private companion object {
         const val YEAR = 2028
         const val FIRST = 1
+        const val COUNT = 2
         const val MINUTE = 1438
         const val TOOL = "compare"
         const val EARLIER = "gate-before"

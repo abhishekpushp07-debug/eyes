@@ -3,6 +3,7 @@ package studio.apps.chat.composer
 import studio.engine.query.InteractionView
 import studio.engine.vm.Input
 import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 
 /** Scope the open view to the director's routed thread and its completed reveal prefix. */
@@ -55,16 +56,20 @@ internal fun BottomRequest.projectTray(
 }
 
 private fun InteractionView.route(scope: InteractionScope): PendingArea? {
-    val kind =
-        when (present) {
-            Presentation.REPLY -> PendingKind.REPLY
-            Presentation.PROOF -> PendingKind.PROOF
-            Presentation.TOOL -> PendingKind.TOOL
-            Presentation.CARD -> PendingKind.CARD
-            Presentation.DIALOG, Presentation.ACTION -> return null
-        }
+    val kind = present.pendingKind() ?: return null
+    // A reply belongs to the script question even when another chat is now focused.
+    if (kind == PendingKind.REPLY && (context as? OpContext.InThread)?.id != scope.routedThread) return null
     val proof = anchor?.takeIf { kind == PendingKind.PROOF }
     if (proof != null && proof.seq > scope.revealedThrough) return null
     val owner = proof?.thread ?: scope.routedThread ?: return null
     return PendingArea(owner, kind, revealed = true)
 }
+
+private fun Presentation.pendingKind(): PendingKind? =
+    when (this) {
+        Presentation.REPLY -> PendingKind.REPLY
+        Presentation.PROOF -> PendingKind.PROOF
+        Presentation.TOOL -> PendingKind.TOOL
+        Presentation.CARD -> PendingKind.CARD
+        Presentation.DIALOG, Presentation.ACTION -> null
+    }

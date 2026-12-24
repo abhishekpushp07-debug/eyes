@@ -56,7 +56,7 @@ internal class PlaybackNotices(
         val timeout = center.queue.deadlineMs()?.takeUnless { center.queue.active == window.accessibilityFocus }
         nextDeadline = listOfNotNull(nextDeadline, timeout, bursts.deadlineMs).minOrNull()
         if (active) {
-            val shown = if (state.locked) center.lockStack.map { it.newest } else listOfNotNull(center.banner)
+            val shown = if (state.locked) standardRows(notices) else listOfNotNull(center.banner)
             seen = seen.showed(shown)
         }
         lead = lead.follow(state, notices, center.banner, input.scrolling)
@@ -72,6 +72,13 @@ internal class PlaybackNotices(
         )
     }
 
+    /** The recap can be shown while unlocked. Do not carry any lock-only text into it. */
+    private fun standardRows(notices: NoticeSelection<NoticeTarget>): List<Arrival<NoticeTarget>> =
+        center.lockStack.map { group ->
+            val row = group.newest
+            if (row.seq in notices.presentation.lockPreviews) notices.notices.first { it.seq == row.seq } else row
+        }
+
     private fun resume(
         snapshot: SessionState,
         input: NoticeControls,
@@ -85,7 +92,7 @@ internal class PlaybackNotices(
         pausedAt?.let { paused ->
             pausedAt = null
             resumedAt = now
-            recap = snapshot.storyClock?.let { seen.recap(state, source, now - paused, it) }
+            recap = snapshot.storyClock?.let { seen.recap(state, source, now - paused, it, prefix) }
         }
         if (input.resume >= resumedAt || state.ending != null) recap = null
     }

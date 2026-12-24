@@ -18,8 +18,8 @@ internal class ReleaseAuditTest {
 
     @Test
     fun bothReleaseHostsAndSecondaryDexAreChecked() {
-        val hosts = listOf("hub", "solo")
-        for (host in hosts + "debug") {
+        val hosts = listOf("main/hub", "solo")
+        for (host in hosts + listOf("debug", "hubTest")) {
             val source = directory.root.resolve("app/src/$host/kotlin/Probe.kt")
             requireNotNull(source.parentFile).mkdirs()
             source.writeText("android.util.Log.w(tag, privateMessage)")
@@ -178,7 +178,7 @@ internal class ReleaseAuditTest {
                 "Lstudio/app/CompareActivity;",
             )
         val ignored = setOf("build", "build-logic", ".git", ".gradle", "docs", "titles", "tools")
-        val production = Regex("/src/(main|release|hub|solo)/kotlin/")
+        val production = Regex("/src/(main|release|main/hub|solo)/kotlin/")
         val development =
             Regex(
                 """\.(debug|gallery)\.|StudioDebugApp|playtest|PlaceholderBrief|BriefRenderer|""" +

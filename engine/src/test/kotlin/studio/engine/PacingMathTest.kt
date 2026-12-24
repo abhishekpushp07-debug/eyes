@@ -12,6 +12,7 @@ import studio.script.model.ContactKind
 import studio.script.model.PacingProfile
 import studio.script.model.TypingProfile
 import studio.script.model.ir.Body
+import studio.script.model.ir.SayMeta
 import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,6 +59,14 @@ internal class PacingMathTest {
         assertEquals(profile.bubbleGapMs, pacing.gapBefore(short.copy(at = null, from = other), short))
         assertEquals(BURST, pacing.gapBefore(short, short))
         assertEquals(ZERO, pacing.gapBefore(short, short, Pace.INSTANT))
+    }
+
+    @Test
+    fun datesDoNotAddAWaitBeforeOrAfterAnOldMessage() {
+        val dated = short.copy(meta = SayMeta(dated = true))
+        val live = short.copy(at = StoryInstant(TWO_HOURS))
+        assertEquals(BURST, pacing.gapBefore(live, dated))
+        assertEquals(BURST, pacing.gapBefore(live.copy(meta = dated.meta), short))
     }
 
     @Test

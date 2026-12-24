@@ -60,6 +60,10 @@ class DelayedMessageShotsTest {
             val message = Item.Bubble(5, row.at, player, Body.Text("Sample"))
             assertEquals("◷ 23:59", cast.input(message, true, row.typedAt()).meta)
             assertEquals("00:01", cast.input(message, true).meta)
+            val midnight = message.copy(at = StoryInstant(1440))
+            assertEquals("00:00", cast.input(midnight, true).meta)
+            val dayOnly = midnight.copy(meta = midnight.meta.copy(dated = true))
+            assertEquals("", cast.input(dayOnly, true).meta)
             val label = checkNotNull(row.delayLabel(graph.host.lex))
             assertTrue("23:59" in label && "00:01" in label && "2" in label)
             withConversation(content = {

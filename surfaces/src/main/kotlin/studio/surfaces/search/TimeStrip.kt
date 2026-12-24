@@ -1,6 +1,8 @@
 package studio.surfaces.search
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -15,13 +17,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -39,16 +51,23 @@ import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.kit.tokens.minimumTouchTarget
 import kotlin.math.roundToInt
 
 internal class TimeControls(
     days: Set<StoryDate>,
-    val count: (StoryInstant, StoryInstant) -> Int,
+    private val countBetween: (StoryInstant, StoryInstant) -> Int,
     val update: (TimeSearch<StoryDate>) -> Unit,
     val label: (Handle) -> String,
     val countLabel: (Int) -> String,
 ) {
     val days = days.toPersistentSet()
+
+    fun count(window: TimeSearch<StoryDate>): Int {
+        val start = StoryInstant(window.day, StoryClock(window.start))
+        val end = StoryInstant(window.day, StoryClock(window.end))
+        return countBetween(start, end)
+    }
 }
 
 @Composable
@@ -58,8 +77,7 @@ internal fun TimeStrip(
 ) {
     if (window.day !in controls.days) return
     val words = Studio.lexicon
-    val start = StoryInstant(window.day, StoryClock(window.start))
-    val end = StoryInstant(window.day, StoryClock(window.end))
+    var editing by remember(window.day) { mutableStateOf<Handle?>(null) }
     Column(Modifier.fillMaxWidth().padding(Studio.dimens.space12)) {
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             for (day in controls.days) {
@@ -70,22 +88,41 @@ internal fun TimeStrip(
                 )
             }
         }
-        Text(controls.countLabel(controls.count(start, end)), style = Studio.type.label)
-        RangeTrack(window, controls)
-        for (handle in Handle.entries) {
-            val value = window.minute(handle)
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                Text(
-                    words.text(
-                        LexKeys.SEARCH_HANDLE,
-                        "label" to controls.label(handle),
-                        "time" to StoryClock(value).format(),
-                    ),
-                    style = Studio.type.label,
-                )
-                for (step in STEPS) {
-                    QuietButton(words.adjustment(step), { controls.update(window.moved(handle, value + step)) })
+        Text(controls.countLabel(controls.count(window)), style = Studio.type.label)
+        val active = editing
+        if (active == null) {
+            RangeTrack(window, controls)
+            TimePickers(window, controls) { editing = it }
+        } else {
+            val label = controls.label(active)
+            MinutePicker(label, window, active, { editing = null }) { time ->
+                if (editing == active) {
+                    editing = null
+                    controls.update(window.moved(active, time))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimePickers(
+    window: TimeSearch<StoryDate>,
+    controls: TimeControls,
+    edit: (Handle) -> Unit,
+) {
+    val words = Studio.lexicon
+    for (handle in Handle.entries) {
+        val value = window.minute(handle)
+        val label = controls.label(handle)
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            val open = Modifier.clickable(role = Role.Button) { edit(handle) }
+            Box(open.minimumTouchTarget()) {
+                val text = words.text(LexKeys.SEARCH_HANDLE, "label" to label, "time" to StoryClock(value).format())
+                Text(text, style = Studio.type.label)
+            }
+            for (step in STEPS) {
+                QuietButton(words.adjustment(step), { controls.update(window.moved(handle, value + step)) })
             }
         }
     }
@@ -111,6 +148,7 @@ private fun RangeTrack(
                 Modifier
                     .offset(span * (value.toFloat() / LAST_MINUTE), lane)
                     .size(TOUCH.dp)
+                    .keyboardMinute { change -> latest(current.moved(handle, current.minute(handle) + change)) }
                     .pointerInput(handle, width) {
                         var position = FIRST_MINUTE.toFloat()
                         detectHorizontalDragGestures(
@@ -129,6 +167,18 @@ private fun RangeTrack(
         }
     }
 }
+
+private fun Modifier.keyboardMinute(adjust: (Int) -> Unit): Modifier =
+    onKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+        val step = if (event.isShiftPressed) TEN_MINUTES else ONE_MINUTE
+        when (event.key) {
+            Key.DirectionLeft -> adjust(-step)
+            Key.DirectionRight -> adjust(step)
+            else -> return@onKeyEvent false
+        }
+        true
+    }.focusable()
 
 @Composable
 private fun trackLine(
@@ -159,11 +209,15 @@ private fun Modifier.adjustableMinute(
 ): Modifier =
     semantics {
         val minute = window.minute(handle)
-        val lower = if (handle == Handle.START) FIRST_MINUTE else window.start
-        val upper = if (handle == Handle.START) window.end else LAST_MINUTE
+        val limits = window.limits(handle)
         contentDescription = controls.label(handle)
         stateDescription = StoryClock(minute).format()
-        progressBarRangeInfo = ProgressBarRangeInfo(minute.toFloat(), lower.toFloat()..upper.toFloat())
+        progressBarRangeInfo =
+            ProgressBarRangeInfo(
+                minute.toFloat(),
+                limits.first.toFloat()..limits.last.toFloat(),
+                (limits.last - limits.first).dec().coerceAtLeast(FIRST_MINUTE),
+            )
         setProgress { value ->
             if (!value.isFinite()) return@setProgress false
             val next = window.moved(handle, value.roundToInt())
@@ -179,8 +233,6 @@ private fun Modifier.adjustableMinute(
                 }
             }
     }
-
-private fun TimeSearch<StoryDate>.minute(handle: Handle) = if (handle == Handle.START) start else end
 
 private fun Lexicon.adjustment(step: Int) =
     text(LexKeys.CLOCK_ADJUST, "delta" to if (step > FIRST_MINUTE) "+$step" else step.toString())

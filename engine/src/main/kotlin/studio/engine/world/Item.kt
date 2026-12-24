@@ -11,6 +11,10 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.SayMeta
 import studio.script.model.ir.SysEvent
 
+/** A date labels an old message. Only a time of day can advance the story. */
+internal val Item.storyTime: StoryInstant?
+    get() = if (this is Item.Bubble && meta.dated) null else at
+
 public sealed interface Item {
     public val seq: Int
     public val at: StoryInstant?
@@ -68,9 +72,15 @@ public sealed interface Item {
         val text: String,
     ) : Item
 
+    /** Only the previously delivered lock preview may survive deletion when the binding opts in. */
+    @OptIn(ExperimentalVersionOverloading::class)
     public data class Deleted(
         override val seq: Int,
         override val at: StoryInstant?,
         val from: ContactId,
-    ) : Item
+        @IntroducedAt("1.1")
+        val lockKeeps: Boolean = false,
+    ) : Item {
+        public constructor(original: Bubble) : this(original.seq, original.at, original.from, original.meta.lockKeeps)
+    }
 }

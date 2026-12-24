@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.media.LocalPhotoViewer
 import studio.apps.chat.media.MediaLines
 import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.SessionArtwork
@@ -23,7 +24,6 @@ import studio.apps.chat.media.sessionPhotos
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
-import studio.kernel.AppId
 import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
@@ -32,7 +32,6 @@ import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
-import studio.ui.phone.shell.PhoneNavigator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,6 +48,22 @@ class SessionPhotosTest {
     private val slot = RecordingImages()
 
     @Test
+    fun aThumbnailAndTheSameFullImageDeclareSeparateLifetimes() {
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val photos = photos(time)
+            val item = PhotoPage(episode.thread, first(time), 0)
+            withConversation(content = {
+                photos.thumbnail(item, window)
+                photos.fullImage(item, window, Modifier)
+            }) { view ->
+                view.layoutChat()
+                assertEquals(setOf(false, true), slot.lifetimes.toSet())
+            }
+        }
+    }
+
+    @Test
     fun onlyThisAttachedPlaybackCanBindThePictureSlot() {
         episode.playing().use { time ->
             episode.unlock(time)
@@ -56,7 +71,7 @@ class SessionPhotosTest {
                 object : PhotoServices {
                     override val images: PhotoSlot = slot
                 }
-            val host = SessionPhoneHost(time.director, episode.title, NoNavigation, services) {}
+            val host = SessionPhoneHost(time.director, episode.title, NoPhotoNavigation, services) {}
             assertNotNull(host.sessionPhotos(time.director, episode.pack))
             episode.playing().use { other ->
                 episode.unlock(other)
@@ -75,7 +90,7 @@ class SessionPhotosTest {
                 object : PhotoServices {
                     override val images: PhotoSlot = slot
                 }
-            val host = SessionPhoneHost(time.director, episode.title, NoNavigation, services) {}
+            val host = SessionPhoneHost(time.director, episode.title, NoPhotoNavigation, services) {}
             val photos = assertNotNull(host.sessionPhotos(time.director, episode.pack))
             slot.suspendViewer = true
             time.scope.launch { photos.observe(episode.thread, window) { window } }
@@ -232,6 +247,7 @@ class SessionPhotosTest {
         ChatImageErrors {
         override var onImageUnavailable: ((AssetRef) -> Unit)? = null
         val viewers = mutableListOf<String>()
+        val lifetimes = mutableListOf<Boolean>()
         val prefetched = mutableListOf<Pair<String, IntSize>>()
         var suspendViewer = false
         var cancelled = 0
@@ -272,24 +288,11 @@ class SessionPhotosTest {
             modifier: Modifier,
             contentDescription: String?,
         ) {
-            assertTrue(!contentDescription.isNullOrBlank())
+            val viewer = LocalPhotoViewer.current
+            lifetimes.add(viewer)
+            if (!viewer) assertTrue(!contentDescription.isNullOrBlank())
             val label = if (speakLabel) checkNotNull(contentDescription) else asset.ref.id
             Box(modifier.semantics { this.contentDescription = label })
         }
     }
-}
-
-private object NoNavigation : PhoneNavigator<Unit, Unit> {
-    override fun open(
-        app: AppId,
-        route: Unit,
-    ): Unit = error("Unexpected open")
-
-    override fun push(route: Unit): Unit = error("Unexpected push")
-
-    override fun back(): Unit = error("Unexpected back")
-
-    override fun home(): Unit = error("Unexpected home")
-
-    override fun showSurface(request: Unit): Unit = error("Unexpected surface")
 }

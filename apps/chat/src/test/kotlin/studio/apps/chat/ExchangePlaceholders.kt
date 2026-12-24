@@ -101,3 +101,15 @@ internal object ExchangeSheet : SurfacePlugin {
         BasicText(CONFIRM, confirm)
     }
 }
+
+internal fun ExchangePlan.openTool(
+    driver: SemanticDriver,
+    current: SessionState,
+) {
+    val kind = checkNotNull(current.interaction).tool.orEmpty()
+    val label =
+        title.manifest.vocab.tools.entries
+            .firstOrNull { it.value == kind }
+            ?.key ?: kind
+    driver.tap(label)
+}

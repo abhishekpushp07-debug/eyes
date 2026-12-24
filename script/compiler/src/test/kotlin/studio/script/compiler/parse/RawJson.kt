@@ -7,9 +7,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** Compiler diagnostics only. Callers supply the wire label used by a legacy reference parser. */
-public object RawJson {
-    public fun dump(
+/** Parser parity tests only. Callers supply the wire label used by a legacy reference parser. */
+internal object RawJson {
+    fun dump(
         rawEpisode: RawEpisode,
         ledgerKind: String = "ledger",
     ): String =

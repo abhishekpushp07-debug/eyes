@@ -2,6 +2,7 @@ package studio.ui.phone.notify
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.world.Ctx
 import studio.ui.phone.lock.ColdOpen
+import studio.ui.phone.lock.LocalWidgetRows
 import studio.ui.phone.lock.LockScreen
 import studio.ui.phone.lock.LockStyle
 import studio.ui.phone.lock.Recap
@@ -53,7 +55,7 @@ internal fun sessionLock(
     open: (Ctx) -> Unit,
     home: () -> Unit,
 ) {
-    key(notices) {
+    withLockWidgets(notices) {
         val frame = notices.state.collectAsState()
         val panel =
             remember {
@@ -191,6 +193,23 @@ internal fun sessionRecap(
     } else {
         val playback = remember(recap) { notices.state.value.playback }
         BackHandler {}
-        recapSurface(recap, theme.lock, theme.earlier) { notices.leaveRecap(playback) }
+        withLockWidgets(notices) {
+            recapSurface(recap, theme.lock, theme.earlier) { notices.leaveRecap(playback) }
+        }
+    }
+}
+
+@Composable
+private fun withLockWidgets(
+    notices: SessionNotices,
+    content: @Composable () -> Unit,
+) {
+    key(notices) {
+        val rows = notices.widgets
+        if (rows == null) {
+            content()
+        } else {
+            CompositionLocalProvider(LocalWidgetRows provides rows.collectAsState(emptyList()), content = content)
+        }
     }
 }

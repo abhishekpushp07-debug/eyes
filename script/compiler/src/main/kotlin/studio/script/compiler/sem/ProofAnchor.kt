@@ -32,17 +32,27 @@ public object ProofAnchor {
         episode: EpisodeAst,
         contexts: Map<SourceRef, Context>,
         beats: Beats,
-    ): Outcome<Map<SourceRef, Anchor>> = resolve(episode, contexts, beats, null, null)
+    ): Outcome<Map<SourceRef, Anchor>> =
+        resolve(episode, contexts, beats, ChoiceContext.resolve(episode, contexts), null)
+
+    internal class Seeds(
+        val history: SeedHistory,
+        val player: ContactId,
+    )
 
     internal fun resolve(
         episode: EpisodeAst,
         contexts: Map<SourceRef, Context>,
         beats: Beats,
-        seeds: SeedHistory?,
-        player: ContactId?,
+        choices: Map<SourceRef, Context>,
+        seeds: Seeds?,
     ): Outcome<Map<SourceRef, Anchor>> {
-        val choices = ChoiceContext.resolve(episode, contexts)
-        val previous = seeds?.entries.orEmpty().map { Candidate(it.thread, it.text, it.sender == player) }
+        val previous =
+            if (seeds == null) {
+                emptyList()
+            } else {
+                seeds.history.entries.map { Candidate(it.thread, it.text, it.sender == seeds.player) }
+            }
         val history = AnchorHistory(beats, previous)
         for (item in episode.items) {
             when {

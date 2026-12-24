@@ -60,11 +60,18 @@ public data class PhoneProfile private constructor(
     @Serializable(with = FrozenListSerializer::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val indicators: List<StatusIndicator> = emptyList(),
+    @Serializable(with = FrozenListSerializer::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val widgets: List<LockWidgetDef> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val gestureCoach: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val evidenceDockLeft: Boolean = false,
 ) {
+    init {
+        require(widgets.size <= MAX_LOCK_WIDGETS)
+    }
+
     public constructor(
         owner: String = "",
         wallpaper: AssetId? = null,
@@ -80,8 +87,10 @@ public data class PhoneProfile private constructor(
         @IntroducedAt("1.1")
         indicators: Collection<StatusIndicator> = emptyList(),
         @IntroducedAt("1.2")
-        gestureCoach: Boolean = true,
+        widgets: Collection<LockWidgetDef> = emptyList(),
         @IntroducedAt("1.3")
+        gestureCoach: Boolean = true,
+        @IntroducedAt("1.4")
         evidenceDockLeft: Boolean = false,
     ) : this(
         owner,
@@ -96,6 +105,7 @@ public data class PhoneProfile private constructor(
         soundSet,
         hapticSet,
         indicators.frozenList(),
+        widgets.frozenList(),
         gestureCoach,
         evidenceDockLeft,
     )
@@ -142,3 +152,5 @@ private fun ValidationScope.checkPlacement(
 
 private const val FULL_CHARGE = 100
 private const val EMPTY_CHARGE = 0
+
+private const val MAX_LOCK_WIDGETS = 2

@@ -10,17 +10,23 @@ import kotlin.time.TimeSource
 internal data class FailedRun<I : Any>(
     val run: Int,
     val seed: Long,
-    val episode: Int,
     val stop: Stop,
-    val journal: List<I>,
-)
+    val journals: List<List<I>>,
+    val diagnosis: Diagnosis?,
+) {
+    val episode: Int get() = journals.size
+    val journal: List<I> get() = journals.last()
+}
 
 internal data class CampaignReport<I : Any>(
     val stops: List<Map<Stop, Int>>,
     val visits: List<Map<OptionKey, Int>>,
     val ops: List<BitSet>,
     val failures: List<FailedRun<I>>,
-)
+    val sampledSteps: Int,
+) {
+    val lost: Int get() = failures.sumOf { it.diagnosis?.lost ?: ZERO }
+}
 
 internal class CampaignResult<I : Any>(
     val report: CampaignReport<I>,
@@ -49,7 +55,7 @@ internal fun interface PolicyMix<I : Any> {
 internal class Campaign<W : Any, I : Any>(
     private val episodes: Int,
     private val observe: (Int, Int, RunTrace<W, I>) -> Unit = { _, _, _ -> },
-    private val play: (episode: Int, previous: W?, policy: Policy<I>, rng: Rng) -> RunTrace<W, I>,
+    private val play: (run: Int, episode: Int, previous: W?, policy: Policy<I>, rng: Rng) -> RunTrace<W, I>,
 ) {
     init {
         require(episodes > ZERO)
@@ -72,7 +78,7 @@ internal class Campaign<W : Any, I : Any>(
                 val snapshot = stats.visits.map { it.toMap() }
                 val jobs =
                     (first until stop).map { run ->
-                        Callable { season(Rng(seed).fork(run.toString()), snapshot, policyMix) }
+                        Callable { season(run, Rng(seed).fork(run.toString()), snapshot, policyMix) }
                     }
                 // invokeAll preserves submission order. Counts change only between fixed batches.
                 pool.invokeAll(jobs).forEachIndexed { offset, future ->
@@ -86,11 +92,12 @@ internal class Campaign<W : Any, I : Any>(
             pool.shutdownNow()
         }
         stats.failures.firstOrNull()?.let(saveFirst)
-        val report = CampaignReport(stats.stops, stats.visits, stats.ops, stats.failures)
+        val report = CampaignReport(stats.stops, stats.visits, stats.ops, stats.failures, stats.sampledSteps)
         return CampaignResult(report, start.elapsedNow())
     }
 
     private fun season(
+        run: Int,
         rng: Rng,
         visits: List<Map<OptionKey, Int>>,
         mix: PolicyMix<I>,
@@ -100,7 +107,7 @@ internal class Campaign<W : Any, I : Any>(
         return buildList {
             for (episode in ONE..episodes) {
                 val policy = mix.choose(draw, visits[episode - ONE])
-                val trace = play(episode, previous, policy, rng.fork(episode.toString()))
+                val trace = play(run, episode, previous, policy, rng.fork(episode.toString()))
                 add(trace)
                 if (trace.stop != Stop.ENDED) break
                 previous = trace.world
@@ -115,6 +122,7 @@ internal class Campaign<W : Any, I : Any>(
         val visits = List(episodes) { mutableMapOf<OptionKey, Int>() }
         val ops = List(episodes) { BitSet() }
         val failures = mutableListOf<FailedRun<I>>()
+        var sampledSteps = ZERO
 
         fun <W : Any> add(
             run: Int,
@@ -123,10 +131,11 @@ internal class Campaign<W : Any, I : Any>(
         ) {
             traces.forEachIndexed { index, trace ->
                 stops[index].merge(trace.stop, ONE, Int::plus)
+                sampledSteps += trace.evidence?.checked ?: ZERO
                 trace.picks.forEach { (key, count) -> visits[index].merge(key, count, Int::plus) }
                 ops[index].or(trace.ops)
                 if (trace.stop != Stop.ENDED) {
-                    failures.add(FailedRun(run, seed, index + ONE, trace.stop, trace.journal))
+                    failures.add(FailedRun(run, seed, trace.stop, traces.map { it.journal }, trace.evidence?.diagnosis))
                 }
             }
         }

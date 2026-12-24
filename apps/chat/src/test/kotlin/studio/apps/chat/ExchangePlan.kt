@@ -54,8 +54,8 @@ internal class ExchangePlan {
                     val option = decision.options.indexOfFirst { it.result == ChoiceResult.RIGHT }
                     check(option >= 0)
                     if (decision.present == Presentation.TOOL) {
-                        val target = decision.options[option].targets.single() as Target.Time
-                        Input.Submit(block.interaction, Target.Time(target.from, target.from))
+                        check(decision.tool == "clock")
+                        clockAnswer(block.interaction, option, decision.options[option].targets.single())
                     } else {
                         Input.Choose(block.interaction, option)
                     }
@@ -66,6 +66,18 @@ internal class ExchangePlan {
         check(step.world.seq == samples.max())
         hash = WorldHash.of(step.world)
     }
+
+    /** Deduction clocks show the player options. A time window still uses the mounted keypad. */
+    private fun clockAnswer(
+        index: Int,
+        option: Int,
+        target: Target,
+    ): Input =
+        when (target) {
+            is Target.Pick -> Input.Choose(index, option)
+            is Target.Time -> Input.Submit(index, Target.Time(target.from, target.from))
+            else -> error("Unexpected clock target")
+        }
 
     fun checkpoint(state: SessionState): UiCheckpoint {
         val screen = state.director

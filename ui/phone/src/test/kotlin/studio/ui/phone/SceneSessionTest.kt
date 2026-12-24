@@ -6,6 +6,7 @@ import studio.engine.session.TitleSession
 import studio.kernel.PlaceId
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.scene.advanceScene
@@ -33,13 +34,16 @@ internal class SceneSessionTest {
         NoticePlayback(actions, follow = true).use { fixture ->
             fixture.session().use { time ->
                 val session = time.director
-                time.advance(START)
-                val opening = session.state.value
-                val active = app.withDirector(opening)
+                val gap =
+                    NoticeProgram(actions, follow = true)
+                        .title.manifest.pacing.bubbleGapMs
+                time.advance(gap.dec())
+                val before = session.state.value
+                assertNull(app.withDirector(before).scene)
+                assertNull(before.director.sceneUi(before.view) { it.value })
+                time.advance(TICK)
+                val active = app.withDirector(session.state.value)
                 assertEquals(place, active.scene)
-                assertNull(opening.director.sceneUi(opening.view) { it.value })
-                session.advanceScene(opening)
-                time.advance(START)
                 revealBeats(time)
                 val finished = session.state.value
                 assertEquals(
@@ -77,6 +81,23 @@ internal class SceneSessionTest {
     }
 
     @Test
+    fun aSceneWithoutAHeaderStartsAtItsFirstRowAndCannotBorrowTheLastVisit() {
+        val actions =
+            listOf(
+                Op.Scene(place, listOf("Earlier")),
+                Op.Enter(chat),
+                Op.Say(NoticePlayback.sender, Body.Text("Back")),
+                Op.Enter(OpContext.InScene),
+                Op.Narrate(beats),
+            )
+        NoticePlayback(actions).use { fixture ->
+            val scene = checkNotNull(fixture.state.sceneUi(fixture.view) { it.value })
+            assertEquals(PlaceId("scene"), scene.place)
+            assertEquals(beats, scene.beats.toList())
+        }
+    }
+
+    @Test
     fun repeatedPlaceStartsANewVisit() {
         val last = listOf("Return")
         NoticePlayback(listOf(Op.Scene(place, beats), Op.Scene(place, last))).use { fixture ->
@@ -90,5 +111,6 @@ internal class SceneSessionTest {
 
     private companion object {
         const val START = 0L
+        const val TICK = 1L
     }
 }

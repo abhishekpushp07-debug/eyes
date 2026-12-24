@@ -1,5 +1,6 @@
 package studio.apps.evidence
 
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -10,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
@@ -18,6 +20,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.apps.evidence.drop.PlaybackDock
 import studio.apps.evidence.drop.PlaybackEvidenceDock
@@ -95,10 +98,14 @@ internal class MountedDockTest {
     fun anOffscreenSourceStillAdvancesTheCountWithoutTravel() = checkDock(false)
 
     @Test
+    fun anOffscreenGrantIsSpokenOnceEvenWithoutAFlight() = checkDock(visible = false, reader = true)
+
+    @Test
     fun aDirectedGrantTravelsWithoutASecondConfirmation() = checkDock(visible = true, directed = true)
 
     private fun checkDock(
         visible: Boolean,
+        reader: Boolean = false,
         directed: Boolean = false,
     ) {
         val title = fixture()
@@ -125,15 +132,22 @@ internal class MountedDockTest {
             SessionPhoneHost(owner, title, EvidenceNavigation, photos) {}.use { host ->
                 val display = Display(owner, title.manifest, directed)
                 withShell({ display.Content(host, message.seq.takeIf { visible }) }) { view ->
+                    if (reader) view.enableReader()
                     owner.intent(Intent.Play(Input.Choose(ZERO, ZERO)))
                     run.advanceUntilIdle()
                     assertNotNull(owner.state.value.pinArrival(pin.id))
                     view.settleShell()
                     val count = host.lex.text(LexKeys.EVIDENCE_PICKER_COUNT, "count" to FIRST.toString())
-                    display.verify(view, visible, count)
+                    val notice = if (reader) host.lex.text(LexKeys.EVIDENCE_SAVED, "title" to pin.title) else null
+                    display.verify(view, visible, count, notice)
                 }
             }
         }
+    }
+
+    private fun ComposeView.enableReader() {
+        val service = checkNotNull(context.getSystemService(AccessibilityManager::class.java))
+        shadowOf(service).setEnabled(true)
     }
 
     private inner class Display(
@@ -175,13 +189,16 @@ internal class MountedDockTest {
             view: ComposeView,
             visible: Boolean,
             spoken: String,
+            notice: String?,
         ) {
             val count =
                 view.shellNodes().single {
                     spoken in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
                 }
             assertTrue(count.boundsInRoot.center.x < view.width / HALF)
-            assertEquals(if (visible) setOf(pin.id) else emptySet(), titles)
+            assertEquals(if (visible || notice != null) setOf(pin.id) else emptySet(), titles)
+            assertEquals(notice, count.config.getOrNull(SemanticsProperties.StateDescription))
+            if (notice != null) assertEquals(LiveRegionMode.Polite, count.config[SemanticsProperties.LiveRegion])
             viewer = true
             view.settleShell()
             assertTrue(dock.anchors.viewing)
@@ -191,6 +208,7 @@ internal class MountedDockTest {
             viewer = false
             shown = true
             view.settleShell()
+            assertTrue(view.shellNodes().none { it.config.contains(SemanticsProperties.LiveRegion) })
             assertEquals(if (directed) emptyList() else listOf(Haptics.confirm), touches)
         }
     }

@@ -11,7 +11,20 @@ internal fun Execution.answer(
     val selected = pack.interactions[index].options[option]
     effects(selected)
     if (!retry) close(index, CloseReason.CHOSEN, option)
-    playerLine(selected)
+    playOutcome(index, option, retry)
+}
+
+internal fun Execution.playOutcome(
+    index: Int,
+    option: Int,
+    retry: Boolean,
+) {
+    val destination = world.pending.attempt(index).context
+    if (destination != world.context) {
+        resumeContext = world.context
+        world = world.copy(context = destination)
+    }
+    playerLine(pack.interactions[index].options[option])
     val cursor = world.cursor.outcome(pack, index, option)
     world = world.copy(cursor = if (retry) cursor.copy(pc = world.cursor.pc) else cursor)
 }

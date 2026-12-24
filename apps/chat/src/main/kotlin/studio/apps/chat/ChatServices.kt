@@ -9,6 +9,7 @@ import studio.apps.chat.info.GroupFilter
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.live.MountedIdle
 import studio.apps.chat.media.AssetFailures
+import studio.apps.chat.media.InstalledBodies
 import studio.apps.chat.media.SessionLoops
 import studio.apps.chat.media.SessionPhotos
 import studio.apps.chat.media.SessionVoice
@@ -51,6 +52,7 @@ public class ChatServices(
     public var transcripts: Boolean by mutableStateOf(false)
     public var nudgesEnabled: Boolean by mutableStateOf(true)
     internal val idle = MountedIdle()
+    internal val bodies = InstalledBodies
     private val active = ChatPlayback(owner, owner.state.value.playback)
     private val failures = AssetFailures()
     private val pictures =
@@ -108,6 +110,7 @@ internal class ChatMedia(
     val voice: SessionVoice,
     private val service: ChatServices,
 ) {
+    val bodies get() = service.bodies
     val loops: SessionLoops? get() = service.loops
     val transcripts: Boolean get() = service.transcripts
 }

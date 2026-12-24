@@ -33,14 +33,16 @@ internal class SavedNamesTest {
     @Test
     fun anotherSaveOfTheSameMessageNeverInheritsAnOldName() {
         val owner = EvidenceRecents()
-        val original = PlayerPin(ThreadId("chat"), FIRST)
+        val original = PlayerPin(ThreadId("chat"), FIRST, FIRST)
         val live = Pins(persistentSetOf(), persistentSetOf(), persistentSetOf(original))
         owner.inventory(mapOf(original.handle() to original))
         owner.names.value = mapOf(original.handle() to SAVED_LABEL)
         assertEquals(SAVED_LABEL, owner.namesFor(live)[original.handle()])
         assertTrue(EvidenceRecents().namesFor(live).isEmpty())
         assertTrue(owner.namesFor(live.copy(saved = persistentSetOf())).isEmpty())
-        val replacement = PlayerPin(original.thread, original.seq)
+        val later = original.copy(episode = FIRST.inc())
+        assertTrue(owner.namesFor(live.copy(saved = persistentSetOf(later))).isEmpty())
+        val replacement = original.copy()
         assertTrue(owner.namesFor(live.copy(saved = persistentSetOf(replacement))).isEmpty())
         owner.inventory(mapOf(replacement.handle() to replacement))
         assertTrue(owner.names.value.isEmpty())

@@ -12,11 +12,17 @@ import studio.ui.testkit.ShotConfig
 @Config(sdk = [Config.NEWEST_SDK])
 internal class ToolsTwoShotsTest {
     @Test
+    fun firstLayoutIncludesTheRevealedConversation() {
+        InspectorComparison().checkFirstFrame()
+    }
+
+    @Test
     fun questionAndConfirmedSpot() {
         val phone = InspectorComparison()
         for (profile in profiles) {
             phone.capture(profile, null)
             phone.capture(profile, ImagePoint(X, Y))
+            phone.captureAward(profile)
         }
     }
 

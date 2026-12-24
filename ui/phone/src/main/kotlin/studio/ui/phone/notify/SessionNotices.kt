@@ -25,6 +25,7 @@ import studio.script.model.pack.TitlePack
 import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.LockScreen
 import studio.ui.phone.lock.Recap
+import studio.ui.phone.lock.widgetLines
 
 // One publication keeps lock, shade and banner rows from different playback generations apart.
 @Suppress("LongParameterList")
@@ -58,6 +59,7 @@ internal class SessionNotices(
     private val controls = MutableStateFlow(NoticeControls(session.state.value.playback))
     private val frames = MutableStateFlow(NoticeFrame(session.state.value.playback))
     val state: StateFlow<NoticeFrame> = frames.asStateFlow()
+    val widgets = session.widgetLines(title, state)
     val projections = NoticeProjections(state.map { it.center })
     private val arrivals = ArrivalCues(title)
     private val cues =

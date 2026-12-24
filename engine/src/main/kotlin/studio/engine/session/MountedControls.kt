@@ -25,6 +25,7 @@ internal fun SessionState.viewAfter(
         is Intent.CoachSeen -> withCoachSeen(intent)
         is Intent.Read -> withReadMark(intent, screen).viewState
         is Intent.Route -> withRoute(intent)
+        is Intent.Scroll -> withScroll(intent, screen)
         else -> null
     }
 
@@ -44,6 +45,26 @@ internal fun SessionState.withRoute(intent: Intent.Route): ViewState =
     } else {
         viewState
     }
+
+/** Merge just this thread's position into the latest route, read marks and search history. */
+internal fun SessionState.withScroll(
+    intent: Intent.Scroll,
+    screen: DirectorState,
+): ViewState {
+    val thread = OpContext.InThread(intent.thread)
+    if (intent.playback != playback || status != SessionStatus.PLAYING || !screen.interactive()) return viewState
+    if (!visiting(thread, screen)) return viewState
+    val saved = viewState.scroll
+    val row = intent.anchor ?: return viewState.copy(scroll = saved.removing(thread.id))
+    if (row.offset !in START until intent.rowHeight || row.seq > screen.revealed) return viewState
+    if (view.items(thread).binarySearchBy(row.seq) { it.seq } < START) return viewState
+    return viewState.copy(scroll = saved.putting(thread.id, row))
+}
+
+private fun SessionState.visiting(
+    thread: OpContext.InThread,
+    screen: DirectorState,
+): Boolean = screen.focus == thread && director.focus == thread && viewState.openThread == thread.id
 
 /** Read marks are UI state. Never journal them as story actions, or infer them from navigation. */
 internal fun SessionState.withReadMark(
@@ -69,7 +90,7 @@ internal fun SessionState.allows(
     if (input == Input.Send) {
         return screen.canFinish(expected.director)
     }
-    if (screen.mode != DirectorMode.IDLE) return false
+    if (!screen.acceptsDecision(input, view.raw.seq)) return false
     return when (input) {
         is Input.PinIt -> input.pin in view.offers
         is Input.SavePin -> files?.canSaveArchive(this, input) == true
@@ -108,12 +129,18 @@ private fun SessionState.matches(
     return true
 }
 
+/** During a focus wait, the visible page can still hold an outstanding question. */
+private fun DirectorState.acceptsDecision(
+    input: Input,
+    seq: Int,
+): Boolean = (mode == DirectorMode.IDLE || mode == DirectorMode.WAITING_FOCUS) && accepts(input, seq)
+
 /** A full-screen sheet temporarily clears thread focus. Replies still belong to their original thread. */
 private fun SessionState.allowsDecision(input: Input): Boolean {
     val prompt = interaction ?: return false
     return when (input) {
         is Input.Choose -> {
-            prompt.offers(input, director.focus == view.raw.context)
+            prompt.offers(input, director.focus == prompt.context)
         }
 
         is Input.Present -> {

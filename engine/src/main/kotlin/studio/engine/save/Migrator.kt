@@ -11,6 +11,7 @@ import studio.kernel.SaveFormat
 /** Each migration consumes the preceding shape. No migration receives a file handle. */
 internal object Migrator {
     private const val FIRST = 0
+    private const val UNSCOPED_PINS = 1
     private const val FORMAT = "formatVersion"
 
     fun read(
@@ -37,6 +38,7 @@ internal object Migrator {
             val step =
                 when (from) {
                     FIRST -> ::renameTitle
+                    UNSCOPED_PINS -> ::scopePins
                     else -> error("Missing migration for format $from")
                 }
             current = JsonObject(step(current) + (FORMAT to JsonPrimitive(from.inc())))

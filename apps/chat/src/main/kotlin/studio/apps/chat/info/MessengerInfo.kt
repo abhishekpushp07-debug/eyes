@@ -1,10 +1,17 @@
 package studio.apps.chat.info
 
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.map
 import studio.apps.chat.ChatHost
 import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
@@ -12,7 +19,9 @@ import studio.apps.chat.ChatServices
 import studio.apps.chat.anonymousContacts
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
+import studio.apps.chat.media.gridKind
 import studio.apps.chat.media.liveMediaGrid
+import studio.apps.chat.media.mediaAction
 import studio.apps.chat.sessionAvatarStyle
 import studio.apps.chat.thread.HeaderProjection
 import studio.apps.chat.threadOrNull
@@ -23,14 +32,16 @@ import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
-import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.ui.kit.Studio
+import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
 
 private const val GRID = 0L
+private const val REMAINING = 1f
 
 /** Resolve the live identity again when a sheet opens. An old menu cannot restore a hidden membership. */
 @Composable
@@ -51,12 +62,22 @@ internal fun ChatPlugin.messengerInfo(
     val rowStyle = remember(style, local) { sessionAvatarStyle(local, style) }
     when {
         route is ChatRoute.Media -> {
-            liveMediaGrid(host, id)
+            liveMediaGrid(host, id) { seq -> local.nav.push(ChatRoute.Thread(id, seq)) }
         }
 
         definition.kind == ThreadKind.GROUP -> {
-            groupSaves(host, id) {
-                groupDetails(local, header.label, header.members, rowStyle)
+            Column {
+                Box(Modifier.weight(REMAINING, fill = false)) {
+                    groupSaves(host, id) { groupDetails(local, header.label, header.members, rowStyle) }
+                }
+                val open =
+                    Modifier
+                        .fillMaxWidth()
+                        .minimumTouchTarget()
+                        .mediaAction {
+                            local.nav.push(ChatRoute.Media(id, GRID))
+                        }.padding(Studio.dimens.space12)
+                BasicText(local.sharedCount(items), open, style = rowStyle.palette.title)
             }
         }
 
@@ -68,7 +89,7 @@ internal fun ChatPlugin.messengerInfo(
 }
 
 @Composable
-private fun groupDetails(
+private fun ChatPlugin.groupDetails(
     host: ChatHost,
     group: ThreadLabel,
     members: List<String>,
@@ -77,36 +98,29 @@ private fun groupDetails(
     val lex = host.lex
     val cast = host.title.cast
     val projection = remember(cast, lex) { cast.groupProjection(lex) } ?: return
-    val query = remember(host, group.id) { host.session.groupInfo(group.id) }
-    val visible by query.collectAsStateWithLifecycle(initialValue = null)
-    val interaction by host.session.interaction.collectAsStateWithLifecycle(initialValue = null)
-    val details = visible?.let { projection.render(group, it, emptySet()) }
-    if (details == null) {
-        val roster = InfoSection(lex.text(LexKeys.CHAT_MEMBERS), members.map { InfoLine(it) })
-        val basic = GroupInfo(group, "", null, listOf(roster))
-        groupInfoScreen(basic, style, rememberScrollState(), InfoActions({}))
-    } else {
-        val choice = interaction
-        val thread = Target.Thread(group.id)
-        val read = {
-            if (choice?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
+    val profile =
+        remember(group, members, lex) {
+            val roster = InfoSection(lex.text(LexKeys.CHAT_MEMBERS), members.map { InfoLine(it) })
+            GroupProfile(group, emptySet(), GroupInfo(group, "", null, listOf(roster)))
         }
-        val source = checkNotNull(visible)
-        val actions =
+    val interaction by host.session.interaction.collectAsStateWithLifecycle(initialValue = null)
+    val filter = (host.services as? ChatServices)?.groupFilter
+    CompositionLocalProvider(LocalGroupFilter provides filter) {
+        sessionGroupInfo(host.session, profile, projection, style) { source ->
+            val choice = interaction
+            val thread = Target.Thread(group.id)
+            val read = {
+                if (choice?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
+            }
             if (choice == null || !host.session.canAnswerInfo(choice, source)) {
                 InfoActions(read)
             } else {
                 val answer =
                     InfoAnswerable(source, choice.index) {
-                        visible.takeIf { interaction === choice && host.session.canAnswerInfo(choice, source) }
+                        source.takeIf { interaction === choice && host.session.canAnswerInfo(choice, source) }
                     }
                 answer.actions(read) { host.intent(Intent.Play(it)) }
             }
-        val filter = (host.services as? ChatServices)?.groupFilter
-        if (filter == null) {
-            groupInfoScreen(details, style, rememberScrollState(), actions)
-        } else {
-            filter.searchablePage(details, style, actions)
         }
     }
 }
@@ -124,11 +138,17 @@ private fun contactDetails(
         return ContactInfo.Unknown(maskedNumber(thread.title), lex.text(LexKeys.CHAT_UNKNOWN))
     }
     val peer = cast.contacts.singleOrNull { it.kind == ContactKind.PERSON && it.id in thread.members }
-    val visible by host.session.threadRows.collectAsStateWithLifecycle(initialValue = null)
-    val ids = visible.orEmpty().mapTo(hashSetOf()) { it.id }
-    val groups = cast.threads.filter { it.kind == ThreadKind.GROUP && it.id in ids && peer?.id in it.members }
-    val count = items.count { it is Item.Bubble && it.body !is Body.Text }
-    val common = InfoSection(lex.text(LexKeys.CHAT_COMMON), groups.map { InfoLine(it.title) })
-    val media = lex.text(LexKeys.CHAT_SHARED, "count" to count.toString())
+    val query =
+        remember(host, peer) {
+            cast.commonGroups(peer?.id) { id -> host.session.timeline(OpContext.InThread(id)).map { it.items } }
+        }
+    val groups by query.collectAsStateWithLifecycle(initialValue = emptyList())
+    val common = InfoSection(lex.text(LexKeys.CHAT_COMMON), groups)
+    val media = host.sharedCount(items)
     return ContactInfo.Known(label, maskedNumber(thread.title), null, media, common)
+}
+
+private fun ChatHost.sharedCount(items: List<Item>): String {
+    val count = items.count { it is Item.Bubble && it.body.gridKind() != null }
+    return lex.text(LexKeys.CHAT_SHARED, "count" to count.toString())
 }

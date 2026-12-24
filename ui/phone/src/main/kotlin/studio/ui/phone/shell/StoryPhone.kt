@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -23,13 +22,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
 import studio.kernel.WallClock
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
-import studio.ui.kit.effects.GlassWallpaper
 import studio.ui.kit.icons.Icons
-import studio.ui.kit.layout.PhoneFrame
-import studio.ui.phone.cards.LocalCardReveals
-import studio.ui.phone.cards.cardReveals
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
@@ -46,7 +43,6 @@ import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
-import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.scene.SceneBackdrop
 import studio.ui.phone.scene.SceneText
 import studio.ui.phone.scene.sceneLayer
@@ -94,29 +90,9 @@ public fun StoryPhone(
                 overlay = { surfaces.draw(it) },
                 desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
             )
-        val rewards = remember(installation) { installation.cardReveals { signal(it) } }
-        LaunchedEffect(rewards) { rewards?.observe() }
-        CompositionLocalProvider(LocalCardReveals provides rewards, LocalArgumentLinks provides surfaces.arguments) {
-            FramedPhone(mount, image, palette, backdrop) {
-                installedPages(surfaces, slots, notices, theme, overrides)
-            }
+        installedFrame(surfaces, image, palette, { signal(it) }) {
+            installedPages(surfaces, slots, notices, theme, overrides)
         }
-    }
-}
-
-@Composable
-private fun FramedPhone(
-    mount: InstalledMount,
-    image: () -> ImageBitmap?,
-    palette: WallpaperPalette,
-    backdrop: @Composable () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    val locked by remember(mount) { derivedStateOf { mount.controller.state.locked } }
-    val picture = if (locked) LocalLockWallpaperImage.current ?: image else image
-    PhoneFrame(wallpaper = backdrop) {
-        // Use the correct still, never the lock sensor transform or the scrolling page.
-        GlassWallpaper(picture, { still -> wallpaper({ still }, palette, WallpaperLayer.Home) }, content)
     }
 }
 
@@ -265,7 +241,7 @@ private fun installedScene(installation: PhoneInstallation) {
         SceneText(
             Studio.type.header.copy(color = ink),
             Studio.type.body.copy(color = ink),
-            title.lexicon["scene.advance"] ?: "Continue",
+            title.lexicon[LexKeys.SCENE_ADVANCE] ?: Lexicons.defaults.text(LexKeys.SCENE_ADVANCE),
         )
     installation.session.sceneLayer(
         { title.places[it.value] ?: it.value },

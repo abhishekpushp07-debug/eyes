@@ -89,7 +89,11 @@ internal class SelectorsTest {
     @Test
     fun bookmarksRequireARevealedItemInTheirOwnThread() {
         val items = listOf(message(ONE), message(TWO)).toPersistentList()
-        val saved = base.inventory.save(other.id, ONE).save(chat.id, TWO)
+        val saved =
+            base.inventory
+                .save(PlayerPin(other.id, ONE, ONE))
+                .save(PlayerPin(chat.id, ONE, TWO))
+                .save(PlayerPin(chat.id, TWO, ONE))
         val world = base.copy(threads = persistentMapOf(chat.id to ThreadState(items)), seq = TWO, inventory = saved)
         virtual(world).use { v ->
             val pins = mutableListOf<Pins>()
@@ -97,7 +101,7 @@ internal class SelectorsTest {
             v.director.value = state(world, ONE)
             assertTrue(pins.single().saved.isEmpty())
             v.director.value = state(world, TWO)
-            assertEquals(setOf(PlayerPin(chat.id, TWO)), pins.last().saved)
+            assertEquals(setOf(PlayerPin(chat.id, TWO, ONE)), pins.last().saved)
         }
     }
 
@@ -105,14 +109,14 @@ internal class SelectorsTest {
     fun instantRevealsAndRestartKeepUnresolvedCarryBookmarksOutOfTheCurrentEpisode() {
         val bubble = Op.Say(ContactId("nell"), Body.Text("OK"))
         val ops = listOf(Op.Enter(chat), bubble, bubble, Op.Say(base.player, Body.Text("OK")), Op.Lock("End", true))
-        val pack = EpisodePack(sample.second.header, ops)
+        val pack = EpisodePack(sample.second.header, ops, pins = sample.second.pins)
         val carry =
             Carry(
                 inventory =
                     base.inventory
-                        .save(other.id, ONE)
-                        .save(chat.id, THREE)
-                        .grant(pin, THREE),
+                        .save(PlayerPin(other.id, ONE, ONE))
+                        .save(PlayerPin(chat.id, THREE, ONE))
+                        .grant(pin, TWO),
             )
         virtual(pack, carry).use { v ->
             val session = v.director
@@ -125,13 +129,35 @@ internal class SelectorsTest {
             session.intent(Intent.Play(Input.SavePin(chat.id, TWO)))
             v.advance(ZERO.toLong())
             assertEquals(TWO, session.state.value.view.revealed)
-            assertEquals(setOf(PlayerPin(chat.id, TWO)), pins.last().saved)
+            assertEquals(setOf(PlayerPin(chat.id, TWO, ONE)), pins.last().saved)
             session.intent(Intent.StartEpisode(pack.header.episode))
             v.advance(ZERO.toLong())
             assertEquals(ZERO, session.state.value.view.revealed)
             assertEquals(carry.inventory, session.world.inventory)
             assertTrue(pins.all { it.held == setOf(pin) })
             assertEquals(listOf(ZERO, ONE, ZERO), pins.map { it.saved.size })
+        }
+    }
+
+    @Test
+    fun aNewSceneDropCannotHideAnEarlierPinWithTheSameSequence() {
+        val current =
+            sample.second.pins
+                .first { it.id != pin }
+                .id
+        val scene = listOf(Item.PinDrop(ONE, null, current)).toPersistentList()
+        val world =
+            base.copy(
+                seq = ONE,
+                timelines = persistentMapOf(OpContext.InScene to scene),
+                inventory = base.inventory.grant(pin, ONE).grant(current, ONE),
+            )
+        virtual(world).use { v ->
+            val pins = mutableListOf<Pins>()
+            v.observe(Selectors(v.director).pins) { pins.add(it) }
+            assertEquals(setOf(pin), pins.single().held)
+            v.director.value = state(world, ONE)
+            assertEquals(setOf(pin, current), pins.last().held)
         }
     }
 

@@ -156,7 +156,7 @@ class SeedsTest {
         assertEquals(1, world.resolveAnchor(anchor)?.seq)
         assertEquals(1, world.resolveAnchor(Anchor.LastFromContact(thread))?.seq)
         val next = World.start(title, sample(episode = 2).second, assertNotNull(world.result).carry)
-        assertEquals(setOf(PlayerPin(thread, -2)), next.inventory.playerPins)
+        assertEquals(setOf(PlayerPin(thread, -2, pack.header.episode)), next.inventory.playerPins)
         assertEquals(start.threads, next.threads)
         assertEquals(-2, next.resolveAnchor(anchor)?.seq)
     }

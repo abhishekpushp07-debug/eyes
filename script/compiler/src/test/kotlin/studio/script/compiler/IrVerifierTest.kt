@@ -19,6 +19,7 @@ import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PageDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
@@ -96,6 +97,33 @@ internal class IrVerifierTest {
         assertInvariant("enter-first", EpisodePack(example.header, listOf(end)))
         assertInvariant("option-pin", withOption(OptionDef("Missing", pins = listOf(PinId("P40")))))
         assertInvariant("outcome-op", withOption(OptionDef("Invalid", outcome = listOf(Op.Jump(FIRST)))))
+    }
+
+    @Test
+    fun rejectsBackwardJumpsNestedBranchesAndPrematureEndings() {
+        broken("jump-target", Op.Jump(FIRST))
+        val flag = assertNotNull(FlagExpr.parse("A").getOrNull())
+        val nested = listOf(enter, Op.JumpUnless(flag, AFTER_BODY), Op.JumpUnless(flag, AFTER_BODY), enter, end)
+        assertInvariant("jump-target", EpisodePack(example.header, nested))
+        broken("ending-lock", end)
+    }
+
+    @Test
+    fun everyInteractionAndPageMustBeUsedExactlyOnce() {
+        val ask = Op.Ask(FIRST)
+        val questions = withOption(OptionDef("Choose")).interactions
+        val twice = EpisodePack(example.header, listOf(enter, ask, ask, end), questions)
+        assertInvariant("interaction-reference", twice)
+        val show = Op.Page(FIRST)
+        val page = PageDef(emptyList(), emptyList())
+        val repeated = EpisodePack(example.header, listOf(enter, show, show, end), pages = listOf(page))
+        assertInvariant("page-reference", repeated)
+    }
+
+    @Test
+    fun checksSpeakersInsideOutcomes() {
+        val unknown = Op.Say(ContactId("absent"), Body.Text("Hello"))
+        assertInvariant("say-sender", withOption(OptionDef("Choose", outcome = listOf(unknown))))
     }
 
     @Test

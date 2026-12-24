@@ -14,7 +14,7 @@ internal fun Execution.ask(op: Op.Ask) {
     val pending =
         world.pending.update(
             index,
-            world.pending.attempt(index).copy(anchor = anchor, presentation = def.present),
+            world.pending.attempt(index).copy(context = world.context, anchor = anchor, presentation = def.present),
         )
     if (def.resolve == Resolution.OPTIONAL) {
         world = world.copy(pending = pending.copy(optional = pending.optional.adding(index)))

@@ -106,14 +106,16 @@ public data class PinOffer(
 internal data class PinUse(
     val interaction: Int,
     @get:JvmSynthetic internal val result: ChoiceResult,
+    val episode: Int,
 ) {
-    override fun toString(): String = "PinUse(interaction=$interaction)"
+    override fun toString(): String = "PinUse(interaction=$interaction, episode=$episode)"
 }
 
 @Serializable
 public data class PlayerPin(
     val thread: ThreadId,
     val seq: Int,
+    val episode: Int,
 )
 
 @Serializable

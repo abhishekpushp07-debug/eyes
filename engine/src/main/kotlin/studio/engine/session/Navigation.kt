@@ -22,6 +22,25 @@ internal class ActiveEpisode(
     val loop: RevealLoop,
     val sends: Channel<Unit>,
 ) {
+    private val bookmarks = linkedSetOf<Input.SavePin>()
+
+    // Journals replay the most recent step. Never replace a partially revealed step with a bookmark.
+    fun defer(
+        input: Input,
+        seq: Int,
+    ): Boolean {
+        val screen = loop.state.value
+        if (input !is Input.SavePin || input.seq > screen.revealed || screen.revealed >= seq) return false
+        if (screen.locked || screen.gate != null || screen.mode == DirectorMode.PAUSED) return false
+        bookmarks.add(input)
+        return true
+    }
+
+    fun takeBookmarks(seq: Int): List<Input.SavePin> {
+        if (bookmarks.isEmpty() || !loop.state.value.acceptsBookmark(seq)) return emptyList()
+        return bookmarks.toList().also { bookmarks.clear() }
+    }
+
     fun observe(post: (Cue?) -> Unit) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { loop.state.collect { post(null) } }
         scope.launch(start = CoroutineStart.UNDISPATCHED) { loop.cues.collect { post(it) } }
@@ -34,11 +53,22 @@ internal class ActiveEpisode(
     }
 }
 
+internal fun DirectorState.canTapSend(seq: Int): Boolean =
+    (composing != null && mode == DirectorMode.REVEALING) || accepts(Input.Send, seq)
+
 internal fun DirectorState.accepts(
     input: Input,
     seq: Int,
 ): Boolean =
-    !locked && gate == null && mode == DirectorMode.IDLE && revealed == seq && (input != Input.Send || ready != null)
+    acceptsBookmark(seq) &&
+        when (input) {
+            Input.Send -> mode == DirectorMode.IDLE && ready != null
+            is Input.Fill, is Input.Timeout -> mode == DirectorMode.IDLE
+            else -> true
+        }
+
+private fun DirectorState.acceptsBookmark(seq: Int): Boolean =
+    !locked && gate == null && revealed == seq && mode != DirectorMode.PAUSED && mode != DirectorMode.ENDED
 
 internal fun RevealLoop.navigate(intent: Intent) {
     when (intent) {

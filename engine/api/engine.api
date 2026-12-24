@@ -136,6 +136,8 @@ public final class studio/engine/director/DirectorState {
 	public fun <init> ()V
 	public fun <init> (Lstudio/engine/director/DirectorMode;ILstudio/script/model/ir/OpContext;Lstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Silence;ZLkotlinx/collections/immutable/PersistentList;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;Lstudio/engine/director/EpisodeEnding;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Lstudio/engine/director/Nudge;Lstudio/engine/director/Gate;Lstudio/engine/director/Recap;)V
 	public synthetic fun <init> (Lstudio/engine/director/DirectorMode;ILstudio/script/model/ir/OpContext;Lstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Silence;ZLkotlinx/collections/immutable/PersistentList;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;Lstudio/engine/director/EpisodeEnding;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Lstudio/engine/director/Nudge;Lstudio/engine/director/Gate;Lstudio/engine/director/Recap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstudio/engine/director/DirectorMode;ILstudio/script/model/ir/OpContext;Lstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Silence;ZLkotlinx/collections/immutable/PersistentList;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;Lstudio/engine/director/EpisodeEnding;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Lstudio/engine/director/Nudge;Lstudio/engine/director/Gate;Lstudio/engine/director/Recap;Lstudio/engine/director/DirectorState$ThreadBeats;)V
+	public synthetic fun <init> (Lstudio/engine/director/DirectorMode;ILstudio/script/model/ir/OpContext;Lstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Silence;ZLkotlinx/collections/immutable/PersistentList;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;Lstudio/engine/director/EpisodeEnding;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Lstudio/engine/director/Nudge;Lstudio/engine/director/Gate;Lstudio/engine/director/Recap;Lstudio/engine/director/DirectorState$ThreadBeats;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/engine/director/DirectorMode;
 	public final fun component10 ()Lstudio/engine/director/ReadyToSend;
 	public final fun component11 ()Lstudio/engine/director/DraftGhost;
@@ -149,6 +151,7 @@ public final class studio/engine/director/DirectorState {
 	public final fun component19 ()Lstudio/engine/director/Gate;
 	public final fun component2 ()I
 	public final fun component20 ()Lstudio/engine/director/Recap;
+	public final fun component21 ()Lstudio/engine/director/DirectorState$ThreadBeats;
 	public final fun component3 ()Lstudio/script/model/ir/OpContext;
 	public final fun component4 ()Lstudio/engine/director/Pace;
 	public final fun component5 ()Lkotlinx/collections/immutable/PersistentMap;
@@ -157,7 +160,9 @@ public final class studio/engine/director/DirectorState {
 	public final fun component8 ()Lkotlinx/collections/immutable/PersistentList;
 	public final fun component9 ()Lstudio/engine/director/Composing;
 	public final fun copy (Lstudio/engine/director/DirectorMode;ILstudio/script/model/ir/OpContext;Lstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Silence;ZLkotlinx/collections/immutable/PersistentList;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;Lstudio/engine/director/EpisodeEnding;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Lstudio/engine/director/Nudge;Lstudio/engine/director/Gate;Lstudio/engine/director/Recap;)Lstudio/engine/director/DirectorState;
+	public final fun copy (Lstudio/engine/director/DirectorMode;ILstudio/script/model/ir/OpContext;Lstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Silence;ZLkotlinx/collections/immutable/PersistentList;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;Lstudio/engine/director/EpisodeEnding;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Lstudio/engine/director/Nudge;Lstudio/engine/director/Gate;Lstudio/engine/director/Recap;Lstudio/engine/director/DirectorState$ThreadBeats;)Lstudio/engine/director/DirectorState;
 	public static synthetic fun copy$default (Lstudio/engine/director/DirectorState;Lstudio/engine/director/DirectorMode;ILstudio/script/model/ir/OpContext;Lstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Silence;ZLkotlinx/collections/immutable/PersistentList;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;Lstudio/engine/director/EpisodeEnding;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Lstudio/engine/director/Nudge;Lstudio/engine/director/Gate;Lstudio/engine/director/Recap;ILjava/lang/Object;)Lstudio/engine/director/DirectorState;
+	public static synthetic fun copy$default (Lstudio/engine/director/DirectorState;Lstudio/engine/director/DirectorMode;ILstudio/script/model/ir/OpContext;Lstudio/engine/director/Pace;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/Silence;ZLkotlinx/collections/immutable/PersistentList;Lstudio/engine/director/Composing;Lstudio/engine/director/ReadyToSend;Lstudio/engine/director/DraftGhost;Lstudio/engine/director/EpisodeEnding;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/director/SceneStarts;Lstudio/engine/director/Tension;Lstudio/engine/director/Ambient;Lstudio/engine/director/Nudge;Lstudio/engine/director/Gate;Lstudio/engine/director/Recap;Lstudio/engine/director/DirectorState$ThreadBeats;ILjava/lang/Object;)Lstudio/engine/director/DirectorState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAmbient ()Lstudio/engine/director/Ambient;
 	public final fun getComposing ()Lstudio/engine/director/Composing;
@@ -178,9 +183,15 @@ public final class studio/engine/director/DirectorState {
 	public final fun getScene ()Lstudio/engine/director/SceneStarts;
 	public final fun getSilence ()Lstudio/engine/director/Silence;
 	public final fun getTension ()Lstudio/engine/director/Tension;
+	public final fun getThreadBeats ()Lstudio/engine/director/DirectorState$ThreadBeats;
 	public final fun getTyping ()Lkotlinx/collections/immutable/PersistentMap;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/director/DirectorState$ThreadBeats {
+	public final fun getReleased ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
 }
 
 public final class studio/engine/director/DraftGhost {
@@ -268,6 +279,7 @@ public final class studio/engine/director/Gate$Companion {
 public final class studio/engine/director/ItemsPrefix : kotlin/collections/AbstractList {
 	public final fun contains (Ljava/lang/Object;)Z
 	public fun contains (Lstudio/engine/world/Item;)Z
+	public final fun dayBreak (I)Lstudio/kernel/StoryDate;
 	public synthetic fun get (I)Ljava/lang/Object;
 	public fun get (I)Lstudio/engine/world/Item;
 	public fun getSize ()I
@@ -562,9 +574,11 @@ public final class studio/engine/query/ConversationRow {
 }
 
 public final class studio/engine/query/InteractionView {
-	public fun <init> (ILstudio/script/model/ir/Presentation;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/query/AnchorView;Ljava/lang/Integer;ZILkotlinx/collections/immutable/PersistentSet;)V
+	public fun <init> (ILstudio/script/model/ir/Presentation;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/query/AnchorView;Ljava/lang/Integer;ZILkotlinx/collections/immutable/PersistentSet;Lstudio/script/model/ir/OpContext;)V
+	public synthetic fun <init> (ILstudio/script/model/ir/Presentation;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/query/AnchorView;Ljava/lang/Integer;ZILkotlinx/collections/immutable/PersistentSet;Lstudio/script/model/ir/OpContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component10 ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun component11 ()Lstudio/script/model/ir/OpContext;
 	public final fun component2 ()Lstudio/script/model/ir/Presentation;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -573,11 +587,12 @@ public final class studio/engine/query/InteractionView {
 	public final fun component7 ()Ljava/lang/Integer;
 	public final fun component8 ()Z
 	public final fun component9 ()I
-	public final fun copy (ILstudio/script/model/ir/Presentation;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/query/AnchorView;Ljava/lang/Integer;ZILkotlinx/collections/immutable/PersistentSet;)Lstudio/engine/query/InteractionView;
-	public static synthetic fun copy$default (Lstudio/engine/query/InteractionView;ILstudio/script/model/ir/Presentation;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/query/AnchorView;Ljava/lang/Integer;ZILkotlinx/collections/immutable/PersistentSet;ILjava/lang/Object;)Lstudio/engine/query/InteractionView;
+	public final fun copy (ILstudio/script/model/ir/Presentation;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/query/AnchorView;Ljava/lang/Integer;ZILkotlinx/collections/immutable/PersistentSet;Lstudio/script/model/ir/OpContext;)Lstudio/engine/query/InteractionView;
+	public static synthetic fun copy$default (Lstudio/engine/query/InteractionView;ILstudio/script/model/ir/Presentation;Ljava/lang/String;Ljava/lang/String;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/query/AnchorView;Ljava/lang/Integer;ZILkotlinx/collections/immutable/PersistentSet;Lstudio/script/model/ir/OpContext;ILjava/lang/Object;)Lstudio/engine/query/InteractionView;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActTargets ()Lkotlinx/collections/immutable/PersistentSet;
 	public final fun getAnchor ()Lstudio/engine/query/AnchorView;
+	public final fun getContext ()Lstudio/script/model/ir/OpContext;
 	public final fun getDismissible ()Z
 	public final fun getHints ()I
 	public final fun getIndex ()I
@@ -614,6 +629,7 @@ public abstract interface class studio/engine/query/InteractionView$ComparisonFe
 
 public final class studio/engine/query/InteractionView$ComparisonFeedback$Companion {
 	public final fun invoke (Lstudio/engine/session/TitleSession;)Lstudio/engine/query/InteractionView$ComparisonFeedback;
+	public final fun unavailableArt (Lstudio/engine/session/TitleSession;Z)Lstudio/engine/query/InteractionView$ComparisonFeedback;
 }
 
 public final class studio/engine/query/InteractionView$ComparisonFeedback$DefaultImpls {
@@ -702,7 +718,10 @@ public final class studio/engine/query/Selectors {
 	public final fun canSavePin ()Z
 	public final fun clueScope ()Ljava/lang/String;
 	public final fun comparisonSource ()Lstudio/engine/query/AnchorView;
+	public final fun conversation-mP-wPq8 (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+	public final fun currentConversation-mP-wPq8 (Ljava/lang/String;)Lstudio/engine/query/Selectors$Conversation;
 	public final fun getConversationRows ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getCurrentClock-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getInteraction ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getLock ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getNotices ()Lkotlinx/coroutines/flow/Flow;
@@ -721,6 +740,11 @@ public final class studio/engine/query/Selectors$ArgumentFile {
 	public final fun getFile ()Lstudio/script/model/ir/FileDef;
 	public final fun getPassages ()Lkotlinx/collections/immutable/PersistentList;
 	public final fun getTemplate ()Ljava/lang/String;
+}
+
+public final class studio/engine/query/Selectors$Conversation {
+	public final fun getReleasing ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun getTimeline ()Lstudio/engine/query/Timeline;
 }
 
 public abstract interface class studio/engine/query/Selectors$FileSearch {
@@ -785,6 +809,7 @@ public abstract interface class studio/engine/query/Selectors$PhoneSearch : java
 	public abstract fun acceptsMessages (Lstudio/engine/session/SessionState;)Z
 	public abstract fun confirm--cPr8lY (Lstudio/engine/session/SessionState;Ljava/lang/String;ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Z
 	public abstract fun countBetween-G53MQK0 (JJ)I
+	public fun days (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun prepareHistory (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun query-k9yGMJM (Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;)Lkotlinx/collections/immutable/PersistentList;
 	public static synthetic fun query-k9yGMJM$default (Lstudio/engine/query/Selectors$PhoneSearch;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;ILjava/lang/Object;)Lkotlinx/collections/immutable/PersistentList;
@@ -795,6 +820,7 @@ public final class studio/engine/query/Selectors$PhoneSearch$Companion {
 }
 
 public final class studio/engine/query/Selectors$PhoneSearch$DefaultImpls {
+	public static fun days (Lstudio/engine/query/Selectors$PhoneSearch;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun query-k9yGMJM$default (Lstudio/engine/query/Selectors$PhoneSearch;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;ILjava/lang/Object;)Lkotlinx/collections/immutable/PersistentList;
 }
 
@@ -1197,6 +1223,23 @@ public final class studio/engine/session/Intent$Route : studio/engine/session/In
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/session/Intent$Scroll : studio/engine/session/Intent {
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/session/ScrollAnchor;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/engine/session/ScrollAnchor;
+	public final fun component3 ()J
+	public final fun component4 ()I
+	public final fun copy-DFuEDCs (Ljava/lang/String;Lstudio/engine/session/ScrollAnchor;JI)Lstudio/engine/session/Intent$Scroll;
+	public static synthetic fun copy-DFuEDCs$default (Lstudio/engine/session/Intent$Scroll;Ljava/lang/String;Lstudio/engine/session/ScrollAnchor;JIILjava/lang/Object;)Lstudio/engine/session/Intent$Scroll;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchor ()Lstudio/engine/session/ScrollAnchor;
+	public final fun getPlayback ()J
+	public final fun getRowHeight ()I
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/session/Intent$SetPace : studio/engine/session/Intent {
 	public fun <init> (Lstudio/engine/director/Pace;)V
 	public final fun component1 ()Lstudio/engine/director/Pace;
@@ -1440,6 +1483,7 @@ public final class studio/engine/session/TitleSession {
 	public final fun setInfoPin (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/InfoTarget;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun setLinePin (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/Target$Line;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun transcriptShown (Lstudio/engine/session/SessionState;Lstudio/engine/world/Item$Bubble;Ljava/lang/String;)Z
+	public final fun widgetVisible (I)Lkotlinx/coroutines/flow/Flow;
 }
 
 public final class studio/engine/session/TitleSession$SavedLine {
@@ -2162,15 +2206,17 @@ public final class studio/engine/vm/Input$Submit : studio/engine/vm/Input {
 	public fun <init> (II)V
 	public synthetic fun <init> (ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (ILstudio/engine/world/PlayerPin;)V
-	public fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;Z)V
-	public synthetic fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZLjava/lang/Integer;)V
+	public synthetic fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Lstudio/script/model/ir/Target;
 	public final fun component3 ()Ljava/lang/Integer;
 	public final fun component4 ()Z
-	public final fun copy (ILstudio/script/model/ir/Target;Ljava/lang/Integer;Z)Lstudio/engine/vm/Input$Submit;
-	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Submit;ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZILjava/lang/Object;)Lstudio/engine/vm/Input$Submit;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun copy (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZLjava/lang/Integer;)Lstudio/engine/vm/Input$Submit;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Submit;ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZLjava/lang/Integer;ILjava/lang/Object;)Lstudio/engine/vm/Input$Submit;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEpisode ()Ljava/lang/Integer;
 	public final fun getInteraction ()I
 	public final fun getSaved ()Z
 	public final fun getSeq ()Ljava/lang/Integer;
@@ -2307,6 +2353,10 @@ public final class studio/engine/vm/Replayer {
 	public final fun replay (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;Lstudio/engine/vm/Journal;)Lstudio/engine/vm/ReplayResult;
 }
 
+public final class studio/engine/vm/ResolveToolKt {
+	public static final fun firstMessageSequence (Lstudio/engine/world/World;Lstudio/script/model/ir/Target$Message;)Ljava/lang/Integer;
+}
+
 public final class studio/engine/vm/Step {
 	public fun <init> (Lstudio/engine/world/World;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/vm/Block;Lkotlinx/collections/immutable/PersistentList;)V
 	public synthetic fun <init> (Lstudio/engine/world/World;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/vm/Block;Lkotlinx/collections/immutable/PersistentList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2339,9 +2389,9 @@ public final class studio/engine/vm/WorldHash {
 
 public final class studio/engine/world/Attempt {
 	public fun <init> ()V
-	public final fun component2 ()Lkotlinx/collections/immutable/PersistentSet;
-	public final fun component4 ()Lkotlinx/collections/immutable/PersistentList;
-	public final fun component6 ()I
+	public final fun component3 ()Lkotlinx/collections/immutable/PersistentSet;
+	public final fun component5 ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun component7 ()I
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMisses ()I
 	public final fun getPins ()Lkotlinx/collections/immutable/PersistentList;
@@ -2640,14 +2690,21 @@ public final class studio/engine/world/Item$CardEarned : studio/engine/world/Ite
 
 public final class studio/engine/world/Item$Deleted : studio/engine/world/Item {
 	public synthetic fun <init> (ILstudio/kernel/StoryInstant;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILstudio/kernel/StoryInstant;Ljava/lang/String;Z)V
+	public synthetic fun <init> (ILstudio/kernel/StoryInstant;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstudio/engine/world/Item$Bubble;)V
 	public final fun component1 ()I
 	public final fun component2-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun component3-0Cjv_1o ()Ljava/lang/String;
+	public final fun component4 ()Z
 	public final fun copy-34UlFnQ (ILstudio/kernel/StoryInstant;Ljava/lang/String;)Lstudio/engine/world/Item$Deleted;
 	public static synthetic fun copy-34UlFnQ$default (Lstudio/engine/world/Item$Deleted;ILstudio/kernel/StoryInstant;Ljava/lang/String;ILjava/lang/Object;)Lstudio/engine/world/Item$Deleted;
+	public final fun copy-HRALMuM (ILstudio/kernel/StoryInstant;Ljava/lang/String;Z)Lstudio/engine/world/Item$Deleted;
+	public static synthetic fun copy-HRALMuM$default (Lstudio/engine/world/Item$Deleted;ILstudio/kernel/StoryInstant;Ljava/lang/String;ZILjava/lang/Object;)Lstudio/engine/world/Item$Deleted;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getFrom-0Cjv_1o ()Ljava/lang/String;
+	public final fun getLockKeeps ()Z
 	public fun getSeq ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2785,12 +2842,14 @@ public final class studio/engine/world/PinState$Companion {
 
 public final class studio/engine/world/PlayerPin {
 	public static final field Companion Lstudio/engine/world/PlayerPin$Companion;
-	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-e8XI6iE ()Ljava/lang/String;
 	public final fun component2 ()I
-	public final fun copy-ZRgZLJU (Ljava/lang/String;I)Lstudio/engine/world/PlayerPin;
-	public static synthetic fun copy-ZRgZLJU$default (Lstudio/engine/world/PlayerPin;Ljava/lang/String;IILjava/lang/Object;)Lstudio/engine/world/PlayerPin;
+	public final fun component3 ()I
+	public final fun copy-rUdxDF4 (Ljava/lang/String;II)Lstudio/engine/world/PlayerPin;
+	public static synthetic fun copy-rUdxDF4$default (Lstudio/engine/world/PlayerPin;Ljava/lang/String;IIILjava/lang/Object;)Lstudio/engine/world/PlayerPin;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEpisode ()I
 	public final fun getSeq ()I
 	public final fun getThread-e8XI6iE ()Ljava/lang/String;
 	public fun hashCode ()I

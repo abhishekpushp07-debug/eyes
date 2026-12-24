@@ -208,6 +208,9 @@ internal class ConversationSearchTest {
                 page.change("", SearchScope(from = at, to = at), START)
                 runBlocking { check(page.refresh(DUE) { index.lookup(it, session.state.value) }) }
                 check(page.rows.size == index.countBetween(at, at) && page.rows.size == THIRD.inc())
+                check(runBlocking { index.days() } == listOf(date))
+                check(index.countBetween(at, at) == THIRD.inc())
+                check(index.countBetween(at + ONE.toLong(), at) == FIRST)
                 check(page.rows[SECOND].address.kind == SearchKind.MEDIA)
                 session.intent(Intent.StartEpisode(ONE))
                 focus(run)

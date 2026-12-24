@@ -40,6 +40,12 @@ internal fun JsonObject.places(): List<Place> =
 
 private fun List<Float>.isPolygon(): Boolean = size >= POLYGON && size % PAIR == ORIGIN
 
+private fun Path.polygon(values: List<Float>) {
+    moveTo(values.first() * WIDTH, values[SECOND] * HEIGHT)
+    for (i in PAIR until values.size step PAIR) lineTo(values[i] * WIDTH, values[i.inc()] * HEIGHT)
+    close()
+}
+
 private fun outline(
     shape: String,
     values: List<Float>,
@@ -54,9 +60,7 @@ private fun outline(
         }
 
         shape == "polygon" && values.isPolygon() -> {
-            path.moveTo(x, y)
-            for (i in PAIR until values.size step PAIR) path.lineTo(values[i] * WIDTH, values[i.inc()] * HEIGHT)
-            path.close()
+            path.polygon(values)
         }
 
         (shape == "rect" || shape.isEmpty()) && values.size == RECT -> {
@@ -72,8 +76,7 @@ private fun outline(
 
 internal fun reviewImage(
     name: String,
-    art: JsonObject,
-    tapped: Boolean,
+    outlines: List<Place>,
 ): ImageBitmap {
     val image = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(image)
@@ -86,13 +89,11 @@ internal fun reviewImage(
             strokeWidth = STROKE
         }
     canvas.drawText(name, WIDTH / HALF, FOOTER, paint)
-    if (tapped) {
-        for (place in art.places()) {
-            paint.style = Paint.Style.STROKE
-            canvas.drawPath(place.path, paint)
-            paint.style = Paint.Style.FILL
-            canvas.drawText(place.label, place.center.x * WIDTH, place.center.y * HEIGHT, paint)
-        }
+    for (place in outlines) {
+        paint.style = Paint.Style.STROKE
+        canvas.drawPath(place.path, paint)
+        paint.style = Paint.Style.FILL
+        canvas.drawText(place.label, place.center.x * WIDTH, place.center.y * HEIGHT, paint)
     }
     return image.asImageBitmap()
 }

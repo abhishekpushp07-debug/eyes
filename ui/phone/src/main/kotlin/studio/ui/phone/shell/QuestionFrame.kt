@@ -81,7 +81,8 @@ internal fun questionFrame(
 
 internal fun SessionState.visibleTool() =
     interaction?.takeIf {
-        status == SessionStatus.PLAYING && !director.locked && director.gate == null && it.present == Presentation.TOOL
+        status == SessionStatus.PLAYING && !director.locked && director.gate == null &&
+            it.present == Presentation.TOOL && !director.awaitingInput(it.context)
     }
 
 @Composable

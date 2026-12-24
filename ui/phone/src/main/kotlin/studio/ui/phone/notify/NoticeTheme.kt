@@ -90,6 +90,7 @@ internal class NoticeTheme(
 private class NoticeIcons(
     title: TitlePack,
 ) {
+    private val assets = title.assets
     private val threads = title.cast.threads.associateBy { it.id }
     private val contacts =
         title.cast.contacts
@@ -107,13 +108,37 @@ private class NoticeIcons(
         val contact = contacts[row.sender]
         val size = ICON_DP.dp
         when {
-            target is NoticeTarget.Reminder -> Icon(Icons.Clock, null, Modifier.size(size), Studio.colors.accent)
-            target is NoticeTarget.External -> letterIcon(target.app.letter, palette)
-            row.glyph == "call.missed" -> Icon(Icons.Phone, null, Modifier.size(size), Studio.colors.danger)
-            row.glyph?.startsWith("call.") == true -> Icon(Icons.Phone, null, Modifier.size(size))
-            thread?.kind == ThreadKind.GROUP -> GroupAvatar(size)
-            contact != null && thread?.members?.contains(contact.id) == true -> Avatar(contact, size)
-            else -> Icon(Icons.Bell, null, Modifier.size(size), Studio.colors.onSurfaceMedium)
+            target is NoticeTarget.Reminder -> {
+                Icon(Icons.Clock, null, Modifier.size(size), Studio.colors.accent)
+            }
+
+            target is NoticeTarget.External -> {
+                externalNoticeIcon(
+                    target.app,
+                    target.app.icon?.let { assets[it.value] },
+                    palette,
+                )
+            }
+
+            row.glyph == "call.missed" -> {
+                Icon(Icons.Phone, null, Modifier.size(size), Studio.colors.danger)
+            }
+
+            row.glyph?.startsWith("call.") == true -> {
+                Icon(Icons.Phone, null, Modifier.size(size))
+            }
+
+            thread?.kind == ThreadKind.GROUP -> {
+                GroupAvatar(size)
+            }
+
+            contact != null && thread?.members?.contains(contact.id) == true -> {
+                Avatar(contact, size)
+            }
+
+            else -> {
+                Icon(Icons.Bell, null, Modifier.size(size), Studio.colors.onSurfaceMedium)
+            }
         }
     }
 }

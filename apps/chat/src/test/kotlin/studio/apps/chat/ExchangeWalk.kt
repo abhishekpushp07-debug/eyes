@@ -19,7 +19,6 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
-import studio.script.model.ir.Target
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.shell.PhoneInstallation
@@ -197,36 +196,31 @@ private class ExchangeWalk(
         val position = "Mounted q=${current.view.revealed} position=${count + 1}"
         System.out.appendLine("$position action=${input::class.simpleName}")
         view.layoutChat()
+        val controls =
+            PracticeControls(plan, current, driver, view) {
+                time.advance(0L)
+                frame
+            }
         when (input) {
             Input.Send -> {
                 driver.tap(plan.words.text(LexKeys.LIVE_SEND))
             }
 
             is Input.Choose -> {
-                val options = checkNotNull(current.interaction).options
-                driver.tap(options.single { it.index == input.option }.label)
+                val question = checkNotNull(current.interaction)
+                if (question.present == Presentation.TOOL) controls.open()
+                driver.tap(question.options.single { it.index == input.option }.label)
             }
 
             else -> {
-                val clock = (input as? Input.Submit)?.target as? Target.Time
-                if (clock != null) {
-                    driver.tap(checkNotNull(current.interaction).prompt)
-                    view.layoutChat()
-                    clock.from
-                        .format()
-                        .filter(Char::isDigit)
-                        .forEach { driver.tap(it.toString()) }
-                    driver.tap(ExchangeSheet.CONFIRM)
-                } else {
-                    PracticeControls(plan, current, driver, view) {
-                        time.advance(0L)
-                        frame
-                    }.press(input)
-                }
+                controls.press(input)
             }
         }
         val committed = slot.committed(session)
-        check(committed == (route?.journal ?: plan.inputs).take(count + 1)) { "Unexpected saved journal at $count" }
+        check(committed == (route?.journal ?: plan.inputs).take(count + 1)) {
+            "Unexpected saved journal at $count, saved=${committed.size}, published=${frame.committedInputs}, " +
+                "rejected=${frame.lastRejection != null}, mode=${frame.director.mode}"
+        }
         check(frame.committedInputs == count + 1) { "Expected a single published commit at $count" }
         accepted.add(count + 1)
         view.layoutChat()

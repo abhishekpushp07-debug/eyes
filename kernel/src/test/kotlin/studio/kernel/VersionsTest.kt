@@ -10,7 +10,7 @@ class VersionsTest {
     fun firstReleaseSupportsItsOwnAndEarlierContracts() {
         assertEquals(FIRST, EngineApi.CURRENT)
         assertEquals(FIRST, PackFormat.CURRENT)
-        assertEquals(FIRST, SaveFormat.CURRENT)
+        assertEquals(NEXT, SaveFormat.CURRENT)
         assertEquals(Outcome.Ok(Unit), Compat.checkTitle(FIRST))
         assertEquals(Outcome.Ok(Unit), Compat.checkTitle(LEGACY))
     }

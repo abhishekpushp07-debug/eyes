@@ -30,7 +30,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 internal class CrossFeedbackTest {
     @Test
     fun theBoardReturnsWithTheSubmittedPinAndAQuestionSpecificMissAfterEachReply() {
-        ToolSession(::fixture).use { phone ->
+        ToolSession(::crossFeedbackFixture).use { phone ->
             val controls = SearchFeedback(phone.session).choices
             val host = SpokenTarget()
             val plugin = CrossPlugin(phone.session, host)
@@ -60,7 +60,7 @@ internal class CrossFeedbackTest {
 
     @Test
     fun choosingEvidenceElsewhereDoesNotCommitUntilTheBoardIsConfirmed() {
-        ToolSession(::fixture).use { phone ->
+        ToolSession(::crossFeedbackFixture).use { phone ->
             val host = SpokenTarget()
             val plugin = CrossPlugin(phone.session, host)
             val request = SurfaceRequest(plugin.kind, checkNotNull(phone.state.interaction))
@@ -125,25 +125,23 @@ internal class CrossFeedbackTest {
             pick(Lexicons.defaults.text(LexKeys.DECISION_CONFIRM))
         }
     }
-
-    private fun fixture(source: EpisodePack): EpisodePack {
-        val pins = source.pins.take(PINS)
-        val room = source.ops.filterIsInstance<Op.Enter>().first { it.context is OpContext.InThread }
-        val ops = listOf(room, Op.Grant(pins.first().id), Op.Grant(pins.last().id), Op.Ask(FIRST), Op.Lock("End", true))
-        val option = OptionDef(OPTION, targets = listOf(Target.Pin(pins.last().id)))
-        val prompt = InteractionDef(Presentation.TOOL, "cross", Resolution.RETRY, "Evidence", null, listOf(option))
-        val fields = JsonObject(mapOf("missLine" to JsonPrimitive(MESSAGE), "missCost" to JsonPrimitive(COST)))
-        val direction = mapOf("choice.${ops.indexOfFirst { it is Op.Ask }}" to fields)
-        return EpisodePack(source.header, ops, listOf(prompt), pins = pins, direction = direction).withHashes()
-    }
-
-    private companion object {
-        const val FIRST = 0
-        const val PINS = 2
-        const val LIMIT = 3
-        const val COST = 2
-        const val PAST_MISS = 2_100L
-        const val MESSAGE = "Try a different note."
-        const val OPTION = "Check note"
-    }
 }
+
+internal fun crossFeedbackFixture(source: EpisodePack): EpisodePack {
+    val pins = source.pins.take(PINS)
+    val room = source.ops.filterIsInstance<Op.Enter>().first { it.context is OpContext.InThread }
+    val ops = listOf(room, Op.Grant(pins.first().id), Op.Grant(pins.last().id), Op.Ask(FIRST), Op.Lock("End", true))
+    val option = OptionDef(OPTION, targets = listOf(Target.Pin(pins.last().id)))
+    val prompt = InteractionDef(Presentation.TOOL, "cross", Resolution.RETRY, "Evidence", null, listOf(option))
+    val fields = JsonObject(mapOf("missLine" to JsonPrimitive(MESSAGE), "missCost" to JsonPrimitive(COST)))
+    val direction = mapOf("choice.${ops.indexOfFirst { it is Op.Ask }}" to fields)
+    return EpisodePack(source.header, ops, listOf(prompt), pins = pins, direction = direction).withHashes()
+}
+
+private const val FIRST = 0
+private const val PINS = 2
+private const val LIMIT = 3
+private const val COST = 2
+private const val PAST_MISS = 2_100L
+private const val MESSAGE = "Try a different note."
+private const val OPTION = "Check note"

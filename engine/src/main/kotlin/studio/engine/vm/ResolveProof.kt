@@ -1,6 +1,5 @@
 package studio.engine.vm
 
-import studio.engine.world.outcome
 import studio.engine.world.use
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.OptionDef
@@ -26,7 +25,7 @@ internal fun Execution.present(input: Input.Present): String? {
     val position = def.options.indices.firstOrNull { pin in def.options[it].pins }
     val result = position?.let { def.options[it].result } ?: ChoiceResult.WRONG
     attempt(index, position, pin)
-    world = world.copy(inventory = world.inventory.use(pin, index, result))
+    world = world.copy(inventory = world.inventory.use(pin, index, result, world.episode.episode))
     recordInput(input, result, proof = true, unlisted = position == null)
     val commit = def.resolve == Resolution.COMMIT
     if (position == null) {
@@ -48,11 +47,9 @@ private fun Execution.listed(
         meterEffects(option)
     } else {
         val anchor = world.pending.attempt(index).anchor
-        if (anchor != null && spendPatience(anchor)) exhaust(index, anchor)
+        if (anchor != null && spendPatience(anchor)) exhaustedProof = index
     }
-    playerLine(option)
-    val cursor = world.cursor.outcome(pack, index, position)
-    world = world.copy(cursor = if (open(index) == null) cursor else cursor.copy(pc = world.cursor.pc))
+    playOutcome(index, position, retry = exhaustedProof == null)
 }
 
 private fun Execution.unlisted(

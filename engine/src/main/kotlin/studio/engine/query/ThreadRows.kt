@@ -32,6 +32,7 @@ internal data class RevealedActivity(
     val at: StoryInstant?,
     val preview: ThreadPreview?,
     val countsAsUnread: Boolean,
+    val dated: Boolean = false,
 )
 
 internal data class ThreadSelection(
@@ -79,7 +80,7 @@ internal object ThreadRows {
         val stamp =
             when {
                 time == null -> ""
-                time.date == now?.date -> time.clock.format()
+                !last.dated && time.date == now?.date -> time.clock.format()
                 else -> time.date.format()
             }
         val archive = state.definition.kind == ThreadKind.ARCHIVE

@@ -34,6 +34,17 @@ internal fun TitlePack.notice(
     return Notice(context, sender, Graphemes.take(preview, PREVIEW_LIMIT), kind, item.seq)
 }
 
+/** A waiting line has no sender. Show its destination without quoting what the player will say. */
+internal fun TitlePack.inputNotice(context: Ctx): Notice {
+    val label =
+        when (context) {
+            is OpContext.InThread -> threadFor(context)?.title?.takeIf { it.isNotBlank() } ?: context.id.value
+            is OpContext.InApp -> manifest.apps.firstOrNull { it.id == context.id }?.label ?: context.id.value
+            OpContext.InScene -> manifest.name
+        }
+    return Notice(context, null, Graphemes.take(label, PREVIEW_LIMIT), NoticeKind.MESSAGE)
+}
+
 private fun TitlePack.threadFor(context: Ctx) =
     (context as? OpContext.InThread)?.let { ctx -> cast.threads.firstOrNull { it.id == ctx.id } }
 

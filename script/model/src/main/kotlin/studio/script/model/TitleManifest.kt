@@ -55,6 +55,9 @@ public data class TitleManifest private constructor(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val toolMiss: ToolMisses = ToolMisses(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val showPatience: Boolean = true,
 ) {
     public constructor(
         id: TitleId,
@@ -79,6 +82,8 @@ public data class TitleManifest private constructor(
         showActions: Boolean = true,
         @IntroducedAt("1.1")
         toolMiss: ToolMisses = ToolMisses(),
+        @IntroducedAt("1.2")
+        showPatience: Boolean = true,
     ) : this(
         id,
         name,
@@ -101,6 +106,7 @@ public data class TitleManifest private constructor(
         contentNote,
         showActions,
         toolMiss,
+        showPatience,
     )
 
     public fun validate(knownTokens: Set<String> = emptySet()): Outcome<TitleManifest> =

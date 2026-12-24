@@ -18,24 +18,31 @@ providers.gradleProperty("studio.internalReviewMedia").orNull?.let { location ->
     val review = file(location)
     require(review.isDirectory && !review.canonicalFile.startsWith(rootDir.canonicalFile))
     val output = layout.buildDirectory.dir("internal-review/titles")
-    val stage = tasks.register<Sync>("stageReviewSources") {
-        duplicatesStrategy = DuplicatesStrategy.FAIL
-        includeEmptyDirs = false
-        into(output)
-        // These are the same allow-listed file trees as compileReleaseTitles.
-        from(source)
-        for ((folder, id) in titles) {
-            from(review.resolve(id)) {
-                include("assets/img/e*/*.webp", "assets/audio/voice/e*/*.ogg", "assets/audio/voice/e*/*.peaks.json")
-                into(folder.removePrefix("titles/"))
-                eachFile {
-                    require(file.canonicalFile == file.absoluteFile)
-                    require(sourcePath.matches(Regex("""assets/(img|audio/voice)/e[0-9]+/[a-zA-Z0-9][a-zA-Z0-9_.-]*""")))
+    val mediaPath = Regex("""assets/(img|audio/voice)/e[0-9]+/[a-zA-Z0-9][a-zA-Z0-9_.-]*""")
+    val stage =
+        tasks.register<Sync>("stageReviewSources") {
+            duplicatesStrategy = DuplicatesStrategy.FAIL
+            includeEmptyDirs = false
+            into(output)
+            // These are the same allow-listed file trees as compileReleaseTitles.
+            from(source)
+            for ((folder, id) in titles) {
+                from(review.resolve(id)) {
+                    include("assets/img/e*/*.webp", "assets/audio/voice/e*/*.ogg", "assets/audio/voice/e*/*.peaks.json")
+                    into(folder.removePrefix("titles/"))
+                    eachFile {
+                        require(file.canonicalFile == file.absoluteFile)
+                        require(sourcePath.matches(mediaPath))
+                    }
                 }
             }
         }
-    }
-    val prefix = output.get().asFile.relativeTo(rootDir).invariantSeparatorsPath
+    val prefix =
+        output
+            .get()
+            .asFile
+            .relativeTo(rootDir)
+            .invariantSeparatorsPath
     compile.paths.set(titles.mapKeys { (folder, _) -> "$prefix/${folder.removePrefix("titles/")}" })
     compile.inputsForTitle.setFrom(stage)
 }

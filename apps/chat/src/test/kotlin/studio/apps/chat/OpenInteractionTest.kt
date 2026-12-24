@@ -17,6 +17,7 @@ import studio.engine.query.InteractionView
 import studio.engine.query.OptionView
 import studio.engine.vm.Input
 import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,6 +48,7 @@ class OpenInteractionTest {
             dismissible = false,
             hints = 0,
             actTargets = persistentSetOf(),
+            context = OpContext.InThread(here),
         )
 
     private fun accept(input: Input.Choose): ConfirmedReply {
@@ -73,6 +75,19 @@ class OpenInteractionTest {
         assertNull(tray.flight(159, 1))
         assertEquals("Only these words", tray.flight(160, 1)?.text)
         assertNull(tray.flight(161, 2))
+    }
+
+    @Test
+    fun aFullyRevealedQuestionCannotFollowThePlayerIntoAnotherChat() {
+        val moved = InteractionScope(elsewhere, priorRevealed = true, revealedThrough = 12)
+        val other = request.copy(thread = elsewhere)
+        val prompt = view()
+        assertNull(other.projectInteraction(moved, { prompt }, ::accept).tray)
+        val scene = prompt.copy(context = OpContext.InScene)
+        assertNull(request.projectInteraction(scope, { scene }, ::accept).tray)
+        val original = request.projectInteraction(scope, { prompt }, ::accept)
+        assertNotNull(original.tray)
+        assertTrue(asked.isEmpty())
     }
 
     @Test

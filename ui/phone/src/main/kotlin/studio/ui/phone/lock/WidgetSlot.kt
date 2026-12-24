@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+
+internal val LocalWidgetRows = staticCompositionLocalOf<State<List<String>>?> { null }
 
 private const val ONE_LINE = 1
 private const val MAX_SLOTS = 2

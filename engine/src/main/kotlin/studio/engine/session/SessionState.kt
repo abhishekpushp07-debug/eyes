@@ -53,16 +53,15 @@ public data class SessionState(
     /** Only the displayed grant row can start a pin flight. Offers are never arrivals. */
     public fun pinArrival(id: PinId): PinArrival? = visibleArrival(id)
 
-    /** A hidden or still-revealing prompt must not disclose where the next beat occurs. */
+    /** A pending optional question keeps its own origin while a different chat waits for its send. */
     public val decisionContext: OpContext?
-        get() =
-            if (status == SessionStatus.PLAYING && director.mode == DirectorMode.IDLE &&
-                !director.locked && director.gate == null && interaction != null
-            ) {
-                view.raw.context
-            } else {
-                null
-            }
+        get() {
+            if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return null
+            if (view.revealed != director.revealed) return null
+            val question = interaction ?: return null
+            val waiting = director.mode == DirectorMode.WAITING_FOCUS && question.index in view.raw.pending.optional
+            return question.context.takeIf { waiting || director.mode == DirectorMode.IDLE }
+        }
 
     /** A bound tool may replace its generic miss message only while the player can see its question. */
     public val toolMissLine: String?
@@ -147,3 +146,6 @@ private fun World.status(screen: DirectorState): SessionStatus =
         screen.mode == DirectorMode.ENDED -> SessionStatus.EPISODE_ENDED
         else -> SessionStatus.PLAYING
     }
+
+internal fun SessionState.justEnded(previous: SessionState): Boolean =
+    status == SessionStatus.EPISODE_ENDED && previous.status != status

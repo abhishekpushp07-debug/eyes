@@ -10,9 +10,11 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
+import studio.engine.world.Item
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
@@ -38,7 +40,7 @@ internal class SessionSearch(
         title.cast.threads
             .filterNot { it.kind == ThreadKind.ARCHIVE }
             .mapTo(mutableSetOf()) { it.id }
-            .minus(archives.values.map { (it.source as FileContent.OldChat).id })
+    private val saved = archives.values.mapTo(mutableSetOf()) { (it.source as FileContent.OldChat).id }
     private var snapshot: Snapshot? = null
     private var earlier: EarlierMessages? = null
 
@@ -50,6 +52,23 @@ internal class SessionSearch(
         if (earlier != null) return
         earlier = messages
         snapshot = null
+    }
+
+    fun visible(frame: SessionState): Boolean = session.state.value === frame && frame.open() && files() != null
+
+    /** Capture the eligible view while locked. Only the caller on the search dispatcher walks these rows. */
+    fun times(frame: SessionState): Sequence<StoryInstant>? {
+        val history = earlier ?: return null
+        val scope = files() ?: return null
+        if (session.state.value !== frame || !frame.open()) return null
+        return sequence {
+            yieldAll(history.times())
+            for (rows in scope.chatRows(frame).values) {
+                for (row in rows) {
+                    if (row is Item.Bubble) row.at?.let { yield(it) }
+                }
+            }
+        }
     }
 
     fun hasEarlier(): Boolean = earlier != null
@@ -71,14 +90,13 @@ internal class SessionSearch(
         val scope = files() ?: return clear()
         val state = session.state.value
         if (!state.open()) return clear()
-        val eligible = ordinary + scope.visibleArchives()
-        val contexts = otherContexts.filterNotTo(linkedSetOf()) { it is OpContext.InThread }
-        for (thread in state.view.incomingMessages().keys) {
-            if (thread in eligible) contexts.add(OpContext.InThread(thread))
+        val rows = scope.chatRows(state)
+        for (context in otherContexts) {
+            if (context !is OpContext.InThread) rows[context] = state.view.items(context)
         }
         val base = snapshot?.search ?: RevealedSearch.empty(earlier)
         val transcripts = session.shownTranscripts.snapshot(state)
-        val updated = base.update(state.view, contexts, displayed + transcripts.values)
+        val updated = base.update(rows, displayed + transcripts.values)
         if (files() !== scope || session.state.value !== state) return clear()
         snapshot = Snapshot(updated, scope, WeakReference(state.view), transcripts)
         return true
@@ -130,11 +148,45 @@ internal class SessionSearch(
         playback == this@SessionSearch.playback && status == SessionStatus.PLAYING &&
             !director.locked && director.gate == null && director.mode != DirectorMode.PAUSED
 
-    private fun RevealedFiles.visibleArchives(): Set<ThreadId> =
-        visible.files.mapNotNullTo(mutableSetOf()) { file ->
-            val registered = archives[file.id]
-            if (registered === file) (file.source as FileContent.OldChat).id else null
+    /** An archive owns the negative seed prefix only. Later revealed chat remains independently searchable. */
+    private fun RevealedFiles.chatRows(frame: SessionState): MutableMap<Ctx, List<Item>> {
+        val opened = visibleArchives()
+        val seeds = frame.uniqueSeeds(opened)
+        val allowed = ordinary + opened
+        val chats = mutableMapOf<Ctx, List<Item>>()
+        for (thread in frame.view.incomingMessages().keys) {
+            if (thread !in allowed) continue
+            val context = OpContext.InThread(thread)
+            val rows = frame.view.items(context)
+            chats[context] =
+                if (thread in saved) {
+                    rows.filter { row ->
+                        if (row.seq < FIRST_LIVE) seeds[row.seq] == thread else thread in ordinary
+                    }
+                } else {
+                    rows
+                }
         }
+        return chats
+    }
+
+    private fun RevealedFiles.visibleArchives(): List<ThreadId> =
+        visible.files.mapNotNull { file ->
+            if (archives[file.id] === file) (file.source as FileContent.OldChat).id else null
+        }
+
+    /** Files jumps carry only a signed sequence. A second owner invalidates that sequence. */
+    private fun SessionState.uniqueSeeds(opened: List<ThreadId>): Map<Int, ThreadId?> {
+        val owners = mutableMapOf<Int, ThreadId?>()
+        for (thread in opened) {
+            for (item in view.items(OpContext.InThread(thread))) {
+                if (item.seq >= FIRST_LIVE) break
+                if (item !is Item.Bubble || item.at == null || item.body !is Body.Text) continue
+                owners[item.seq] = if (item.seq in owners) null else thread
+            }
+        }
+        return owners
+    }
 
     private fun clear(): Boolean {
         snapshot = null
@@ -142,4 +194,5 @@ internal class SessionSearch(
     }
 }
 
+private const val FIRST_LIVE = 0
 private const val NO_HITS = 0

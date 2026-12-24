@@ -45,7 +45,10 @@ internal class ConversationVisit(
         content: @Composable (ArrivalBatch) -> Unit,
     ) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        if (playback != null && !covered) observeViewport(playback, state, route.threadId)
+        if (playback != null && !covered) {
+            observeViewport(playback, state, route.threadId)
+            announceArrivals(playback, route.threadId, messages, player)
+        }
         val reduced = Studio.reduceMotion
         val batch =
             remember(this, messages) {
@@ -59,7 +62,7 @@ internal class ConversationVisit(
     }
 }
 
-private fun ChatPlayback.visibleHere(thread: ThreadId): Boolean {
+internal fun ChatPlayback.visibleHere(thread: ThreadId): Boolean {
     val current = session.state.value
     val signal = current.director
     return owns(current) && !signal.locked && signal.gate == null && signal.ending == null &&
