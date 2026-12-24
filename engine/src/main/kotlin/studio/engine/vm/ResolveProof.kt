@@ -47,9 +47,9 @@ private fun Execution.listed(
         meterEffects(option)
     } else {
         val anchor = world.pending.attempt(index).anchor
-        if (anchor != null && spendPatience(anchor)) exhaust(index, anchor)
+        if (anchor != null && spendPatience(anchor)) exhaustedProof = index
     }
-    playOutcome(index, position, retry = open(index) != null)
+    playOutcome(index, position, retry = exhaustedProof == null)
 }
 
 private fun Execution.unlisted(

@@ -96,6 +96,10 @@ private fun Execution.waiting(): Block? {
     if (world.status == Status.ENDED) return Block.Ended
     if (world.status == Status.FAULTED) return Block.Faulted
     if (world.cursor.frame != null) return null
+    exhaustedProof?.let { index ->
+        exhaust(index, checkNotNull(world.pending.attempt(index).anchor))
+        exhaustedProof = null
+    }
     resumeContext?.let {
         world = world.copy(context = it)
         resumeContext = null

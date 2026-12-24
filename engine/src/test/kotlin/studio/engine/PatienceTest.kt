@@ -43,7 +43,9 @@ internal class PatienceTest {
             .single { it != start.player }
     private val pins = source.pins.take(PATIENCE).map { it.id }
     private val right = OptionDef("Win", pins = listOf(PinId("P04")), flags = listOf(FlagId("WON")))
-    private val wrong = OptionDef("Try", result = ChoiceResult.WRONG, pins = pins, outcome = listOf(Op.Hold(ONE)))
+    private val reply = Body.Text("That is not it")
+    private val wrong =
+        OptionDef("Try", result = ChoiceResult.WRONG, pins = pins, outcome = listOf(Op.Say(inspector, reply)))
     private val ask =
         InteractionDef(
             Presentation.PROOF,
@@ -73,9 +75,13 @@ internal class PatienceTest {
             assertEquals(Block.NeedsChoice(FIRST), step.block)
             step = validStep(pack, step.world, Input.Present(FIRST, pin))
             assertEquals(PATIENCE - index.inc(), step.world.patience[inspector])
-            assertTrue(Emit.Held(ONE) in step.emits)
+            val items = step.emits.filterIsInstance<Emit.ItemAdded>()
+            assertTrue(items.first().item is Item.PlayerAction)
+            assertEquals(reply, (items[ONE].item as Item.Bubble).body)
         }
         assertEquals(Block.Ended, step.block)
+        val closed = step.emits.indexOf(Emit.Closed(FIRST, CloseReason.EXHAUSTED))
+        assertEquals(FINAL_REPLY_ITEMS, step.emits.take(closed).count { it is Emit.ItemAdded })
         assertTrue(step.world.flags.isEmpty())
         assertEquals(
             pins,
@@ -139,6 +145,7 @@ internal class PatienceTest {
         const val NONE = 0
         const val ONE = 1
         const val PATIENCE = 3
+        const val FINAL_REPLY_ITEMS = 3
         const val FIRST = 0
         const val SECOND = 1
         const val NEXT = 2
