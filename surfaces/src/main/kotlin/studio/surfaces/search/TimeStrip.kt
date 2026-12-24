@@ -56,12 +56,18 @@ import kotlin.math.roundToInt
 
 internal class TimeControls(
     days: Set<StoryDate>,
-    val count: (StoryInstant, StoryInstant) -> Int,
+    private val countBetween: (StoryInstant, StoryInstant) -> Int,
     val update: (TimeSearch<StoryDate>) -> Unit,
     val label: (Handle) -> String,
     val countLabel: (Int) -> String,
 ) {
     val days = days.toPersistentSet()
+
+    fun count(window: TimeSearch<StoryDate>): Int {
+        val start = StoryInstant(window.day, StoryClock(window.start))
+        val end = StoryInstant(window.day, StoryClock(window.end))
+        return countBetween(start, end)
+    }
 }
 
 @Composable
@@ -72,8 +78,6 @@ internal fun TimeStrip(
     if (window.day !in controls.days) return
     val words = Studio.lexicon
     var editing by remember(window.day) { mutableStateOf<Handle?>(null) }
-    val start = StoryInstant(window.day, StoryClock(window.start))
-    val end = StoryInstant(window.day, StoryClock(window.end))
     Column(Modifier.fillMaxWidth().padding(Studio.dimens.space12)) {
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             for (day in controls.days) {
@@ -84,7 +88,7 @@ internal fun TimeStrip(
                 )
             }
         }
-        Text(controls.countLabel(controls.count(start, end)), style = Studio.type.label)
+        Text(controls.countLabel(controls.count(window)), style = Studio.type.label)
         val active = editing
         if (active == null) {
             RangeTrack(window, controls)
