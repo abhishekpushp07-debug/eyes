@@ -20,10 +20,12 @@ import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
+import studio.kernel.PinId
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.TitleManifest
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.OpContext
@@ -62,6 +64,17 @@ public class Selectors(
                 val active = state.status == SessionStatus.PLAYING || state.status == SessionStatus.EPISODE_ENDED
                 view.pack?.takeIf { active }?.let { view.raw.infoAt(it, thread, view.revealed) }
             }.distinctUntilChanged(::sameGroupInfo)
+
+    /** One visible message behind a held story pin, with no raw binding or hidden interaction data. */
+    public class PinOrigin internal constructor(
+        public val thread: ThreadId,
+        public val label: String,
+        public val seq: Int,
+        public val image: AssetRef?,
+    )
+
+    /** Read once when a newly held pin appears on the board. */
+    public fun pinOrigin(id: PinId): PinOrigin? = states.value.pinOrigin(id)
 
     public fun timeline(ctx: Ctx): Flow<Timeline> =
         states.map { it.timeline(ctx) }.distinctUntilChanged { old, next ->
