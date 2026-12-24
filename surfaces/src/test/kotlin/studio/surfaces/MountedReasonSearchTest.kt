@@ -1,10 +1,7 @@
 package studio.surfaces
 
-import android.os.Looper
 import android.view.View.MeasureSpec
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -13,11 +10,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.search.PhoneSearch
 import studio.engine.vm.Input
@@ -37,15 +36,13 @@ import studio.surfaces.search.SearchScope
 import studio.surfaces.search.SearchSurface
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
-import java.time.Duration
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import studio.ui.testkit.ViewFrames
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 internal class MountedReasonSearchTest {
+    private val frames = ViewFrames()
+
     private val input = TextFieldState()
     private var accepted = false
     private var use = ""
@@ -138,9 +135,7 @@ internal class MountedReasonSearchTest {
         scope: SearchScope,
         verify: (ComposeView) -> Unit,
     ) {
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-            val view = ComposeView(owner.get())
-            owner.get().setContentView(view)
+        frames.mount { view ->
             view.setContent {
                 StudioTheme(dark = false) {
                     use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
@@ -169,8 +164,7 @@ internal class MountedReasonSearchTest {
 
     private fun ComposeView.nodes(): List<SemanticsNode> {
         repeat(PASSES) {
-            Snapshot.sendApplyNotifications()
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS))
+            frames.advance(SETTLE_MS)
             measure(
                 MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),

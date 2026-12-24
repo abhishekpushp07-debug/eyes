@@ -1,23 +1,22 @@
 package studio.apps.files
 
-import android.os.Looper
 import android.view.View.MeasureSpec
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.apps.files.archive.ArchiveActions
 import studio.apps.files.archive.ArchiveThread
@@ -51,15 +50,13 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.ArgumentOffers
 import studio.ui.phone.plugin.LocalArgumentLinks
-import java.time.Duration
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import studio.ui.testkit.ViewFrames
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class FileArgumentUiTest {
+    private val frames = ViewFrames()
+
     private val date = StoryDate(YEAR, ONE, ONE)
     private val hour = StoryClock(START)
     private val id = AssetId("desk")
@@ -116,9 +113,7 @@ internal class FileArgumentUiTest {
         content: @Composable () -> Unit,
     ) {
         val before = chosen.size + messages.size
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-            val view = ComposeView(owner.get())
-            owner.get().setContentView(view)
+        frames.mount { view ->
             view.setContent {
                 StudioTheme(dark = false) {
                     direct = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
@@ -135,8 +130,7 @@ internal class FileArgumentUiTest {
 
     private fun ComposeView.clickLabel(label: String) {
         repeat(FRAMES) {
-            Snapshot.sendApplyNotifications()
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+            frames.advance(FRAME_MS)
             measure(
                 MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
