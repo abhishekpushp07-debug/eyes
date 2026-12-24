@@ -44,10 +44,10 @@ internal class InstalledChat(
     session: TitleSession,
     title: TitlePack,
     pack: EpisodePack,
+    override val images: PhotoSlot = SessionPhotosTest.RecordingImages(),
 ) : PhotoServices,
     PhoneNavigator<AppRoute, SurfaceRequest> {
     val voices = SessionVoiceTest.RecordingVoice()
-    override val images: PhotoSlot = SessionPhotosTest.RecordingImages()
     val cues = mutableListOf<String>()
     val services = ChatServices(session, pack, this, voices).apply { transcripts = true }
     val host = SessionPhoneHost(session, title, this, services) { cues.add(it) }

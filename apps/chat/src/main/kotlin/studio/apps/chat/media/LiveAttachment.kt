@@ -35,6 +35,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
 
 private const val START = 0
@@ -126,6 +127,7 @@ private val attachmentRenderers by lazy {
             .build(fallback, standard = { kind ->
                 when (kind) {
                     "photo", "album" -> entry { mountedPicture(it) }
+                    "loop" -> entry { sessionLoop(it.media, it.page, it.size, Studio.reduceMotion) }
                     "voice" -> entry { mountedVoice(it) }
                     "forward" -> entry { mountedForward(it) }
                     "doc" -> entry { mountedFile(it) }

@@ -265,10 +265,24 @@ internal class SessionPhotos(
         return body.takeIf { item is Item.Bubble && body === item.body && body.kind in STILL }
     }
 
+    @Composable
+    fun visibleLoop(page: PhotoPage): AssetRef? {
+        val id = ArtworkKey(episode, page.thread, page.item)
+        visible(page, id) ?: return null
+        return loopAsset(page)
+    }
+
+    fun loopAsset(page: PhotoPage): AssetRef? {
+        if (page.page != START || session.state.value.visiblePlayback() == null) return null
+        val message = page.item as? Item.Bubble ?: return null
+        if ((message.body as? Body.Media)?.kind != "video.loop") return null
+        return pages(page.thread, message).singleOrNull()
+    }
+
     private fun SessionState.visiblePlayback(): Long? = playback.takeIf { attached() && allowsMedia() }
 
     private companion object {
         const val START = 0
-        val STILL = setOf("photo", "screenshot", "scan", "location.pin")
+        val STILL = setOf("photo", "screenshot", "scan", "location.pin", "video.loop")
     }
 }

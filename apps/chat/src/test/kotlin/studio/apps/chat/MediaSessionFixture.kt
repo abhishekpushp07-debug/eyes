@@ -122,11 +122,11 @@ internal class MediaSessionFixture(
         return Cast(original.contacts, listOf(masked))
     }
 
-    fun playing(): MediaSession =
+    fun playing(source: EpisodePack = pack): MediaSession =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+                TitleSession(scope, title, source, clock, dispatcher = dispatcher)
             },
             { it.state },
         )

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.live.MountedIdle
 import studio.apps.chat.media.AssetFailures
+import studio.apps.chat.media.SessionLoops
 import studio.apps.chat.media.SessionPhotos
 import studio.apps.chat.media.SessionVoice
 import studio.apps.chat.media.sessionPhotos
@@ -36,6 +37,7 @@ public class ChatServices(
         SessionImages(photos.images, failures) { asset ->
             active.owns(owner.state.value) && asset.kind == "image" && asset in pack.header.assetRefs
         }
+    internal val loops = (photos.images as? ChatLoopAssets)?.let { SessionLoops(it, pictures) }
     override val images: PhotoSlot get() = pictures
     public val unavailableAssets: Int get() = failures.count
 
@@ -66,6 +68,7 @@ internal class ChatMedia(
     val voice: SessionVoice,
     private val service: ChatServices,
 ) {
+    val loops: SessionLoops? get() = service.loops
     val transcripts: Boolean get() = service.transcripts
 }
 

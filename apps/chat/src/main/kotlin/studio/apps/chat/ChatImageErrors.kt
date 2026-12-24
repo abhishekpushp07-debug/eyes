@@ -40,8 +40,11 @@ internal class SessionImages(
         if (current.onImageUnavailable === listener) current.onImageUnavailable = null
     }
 
-    private fun failed(asset: AssetRef) {
-        if (observer?.onImageUnavailable !== listener || asset.placeholder || !accepts(asset)) return
+    fun unavailable(asset: AssetRef): Boolean = asset.id in unavailable
+
+    fun failed(asset: AssetRef) {
+        if (observer != null && observer.onImageUnavailable !== listener) return
+        if (asset.placeholder || !accepts(asset)) return
         val id = AssetId.of(asset.id).getOrNull() ?: return
         unavailable[asset.id] = failures.record(id, AssetFault.UNREADABLE)
     }

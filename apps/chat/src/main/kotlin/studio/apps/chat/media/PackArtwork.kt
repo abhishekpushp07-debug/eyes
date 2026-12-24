@@ -19,7 +19,7 @@ internal class PackArtwork private constructor(
 
     companion object {
         private const val ZERO = 0
-        private val stillKinds = setOf("photo", "screenshot", "scan")
+        private val stillKinds = setOf("photo", "screenshot", "scan", "video.loop")
         private val aspect = Regex("[1-9][0-9]*:[1-9][0-9]*")
 
         fun resolve(
