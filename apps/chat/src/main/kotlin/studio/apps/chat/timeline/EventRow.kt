@@ -23,6 +23,7 @@ import studio.engine.session.Intent
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
+import studio.script.model.ir.ActionGlyph
 import studio.script.model.ir.Body
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.Studio
@@ -44,13 +45,17 @@ internal fun eventRow(
     val label = type.bodySmall.copy(color = ink.onSurfaceMedium)
     when (item) {
         is Item.Narration -> {
+            if (item.forwardedCount != null) {
+                boundAction("", ActionGlyph.FORWARDED, item.forwardedCount, host.lex)
+                return
+            }
             val palette = NarrationInk(type.narration.copy(color = ink.onSurfaceHigh), label, ink.surface1, ink.outline)
             val row = NarrationProgress(item.beats, hasNextBeat = false, history = true)
             storyNarration(row, palette, host.lex.text(LexKeys.LIVE_FINISH)) { host.intent(Intent.Hurry) }
         }
 
         is Item.PlayerAction -> {
-            boundAction(item.label, null, null, host.lex)
+            boundAction(item.label, item.glyph, null, host.lex)
         }
 
         is Item.CardEarned -> {

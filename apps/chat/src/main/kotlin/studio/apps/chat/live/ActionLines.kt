@@ -18,29 +18,27 @@ import androidx.compose.ui.text.style.TextAlign
 import studio.apps.chat.timeline.storyAction
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
+import studio.script.model.ir.ActionGlyph
 import studio.ui.kit.Studio
 import studio.ui.kit.icons.Icons
 
 private const val NONE = 0
 
-internal enum class ActionKind { OPENED, FORWARDED, CALLED, VISITED }
-
 @Immutable
 internal data class ActionLine(
     val text: String,
-    val glyph: ActionKind?,
+    val glyph: ActionGlyph?,
     val compact: Boolean,
 )
 
 /** Counts and icons come only from the binding. Never infer an action by parsing prose. */
 internal fun actionLine(
     text: String,
-    kind: String?,
+    glyph: ActionGlyph?,
     count: Int?,
     words: Lexicon,
 ): ActionLine {
-    val glyph = ActionKind.entries.firstOrNull { it.name == kind }
-    if (glyph == ActionKind.FORWARDED && count != null && count > NONE) {
+    if (glyph == ActionGlyph.FORWARDED && count != null && count > NONE) {
         val label = words.text(LexKeys.LIVE_FORWARDED, "count" to count.toString())
         return ActionLine(label, glyph, true)
     }
@@ -51,11 +49,11 @@ internal fun actionLine(
 @Composable
 internal fun boundAction(
     text: String,
-    kind: String?,
+    glyph: ActionGlyph?,
     count: Int?,
     words: Lexicon,
 ) {
-    val line = actionLine(text, kind, count, words)
+    val line = actionLine(text, glyph, count, words)
     val palette = Studio.colors
     val label = Studio.type.bodySmall.copy(color = palette.onSurfaceMedium)
     if (!line.compact && line.glyph == null) {
@@ -75,13 +73,13 @@ internal fun boundAction(
             horizontalArrangement = Arrangement.spacedBy(size.space8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            line.glyph?.let { glyph ->
+            line.glyph?.let { symbol ->
                 val mark =
-                    when (glyph) {
-                        ActionKind.OPENED -> Icons.Folder
-                        ActionKind.FORWARDED -> Icons.Send
-                        ActionKind.CALLED -> Icons.Phone
-                        ActionKind.VISITED -> Icons.Pin
+                    when (symbol) {
+                        ActionGlyph.OPENED -> Icons.Folder
+                        ActionGlyph.FORWARDED -> Icons.Send
+                        ActionGlyph.CALLED -> Icons.Phone
+                        ActionGlyph.VISITED -> Icons.Pin
                     }
                 Image(mark, null, Modifier.size(size.space16), colorFilter = ColorFilter.tint(label.color))
             }
