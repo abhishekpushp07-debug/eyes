@@ -46,31 +46,28 @@ internal fun SessionState.allows(
     input: Input,
 ): Boolean {
     if (!matches(expected, screen)) return false
-    return when (input) {
-        Input.Send -> {
-            screen.focus != null && expected.director.sendContextMatches() && screen.sendContextMatches()
-        }
-
-        is Input.PinIt -> {
-            screen.mode == DirectorMode.IDLE && input.pin in view.offers
-        }
-
-        is Input.Act -> {
-            val prompt = interaction
-            screen.mode == DirectorMode.IDLE && prompt?.present == Presentation.ACTION &&
-                input.target !is Target.Pick && input.target in prompt.actTargets
-        }
-
-        is Input.Fill -> {
-            val world = view.raw
-            screen.mode == DirectorMode.IDLE && (screen.focus ?: world.context) is OpContext.InApp &&
-                world.pending.page == input.page && input.page !in world.pages
-        }
-
-        else -> {
-            screen.mode == DirectorMode.IDLE && allowsDecision(input)
-        }
+    if (input == Input.Send) {
+        return screen.focus != null && expected.director.sendContextMatches() && screen.sendContextMatches()
     }
+    if (screen.mode != DirectorMode.IDLE) return false
+    return when (input) {
+        is Input.PinIt -> input.pin in view.offers
+        is Input.Act -> interaction?.acceptsAction(input) == true
+        is Input.Fill -> acceptsPage(screen, input)
+        else -> allowsDecision(input)
+    }
+}
+
+private fun InteractionView.acceptsAction(input: Input.Act): Boolean =
+    present == Presentation.ACTION && input.target !is Target.Pick && input.target in actTargets
+
+private fun SessionState.acceptsPage(
+    screen: DirectorState,
+    input: Input.Fill,
+): Boolean {
+    val world = view.raw
+    return (screen.focus ?: world.context) is OpContext.InApp &&
+        world.pending.page == input.page && input.page !in world.pages
 }
 
 private fun SessionState.matches(

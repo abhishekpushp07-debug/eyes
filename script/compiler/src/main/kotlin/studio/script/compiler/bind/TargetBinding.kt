@@ -23,6 +23,22 @@ public class TargetBinding(
         val block = choice.block
         val tool = block["tool"] ?: anchors.tree.vocab.toolFor(choice.item.prompt)
         if (tool == "compare" && block["form"] == null) return Outcome.Ok(emptyMap())
+        val parsed = collectTargets(choice, tool)
+        val results = parsed.getOrNull() ?: return parsed
+        val issue =
+            when (tool) {
+                "compare" -> block.checkComparison(results, file, anchors)
+                "cross" -> block.checkArgument(results, anchors)
+                else -> null
+            }
+        return if (issue == null) Outcome.Ok(results) else Outcome.Err(listOf(issue))
+    }
+
+    private fun collectTargets(
+        choice: InteractionBinding,
+        tool: String?,
+    ): Outcome<Map<Int, List<Target>>> {
+        val block = choice.block
         val assigned = mutableMapOf<Target, Int>()
         val results = mutableMapOf<Int, List<Target>>()
         for ((index, option) in choice.options) {
@@ -34,25 +50,42 @@ public class TargetBinding(
                         )
                     }
                     val target =
-                        parse(raw.trim(), choice.block, ROOT)
-                            ?: return Outcome.Err(listOf(invalid(choice.block.ref, "Unknown or malformed target $raw")))
+                        parse(raw.trim(), block, ROOT)
+                            ?: return Outcome.Err(listOf(invalid(block.ref, "Unknown or malformed target $raw")))
                     val prior = assigned.put(target, index)
                     if (prior != null && prior != index) {
                         val problem =
-                            invalid(choice.block.ref, "Two options share a target", ProblemCode.BIND_TARGET_SHARED)
+                            invalid(block.ref, "Two options share a target", ProblemCode.BIND_TARGET_SHARED)
                         return Outcome.Err(listOf(problem))
                     }
                     target
                 }
             results[index] = resolved.distinct()
         }
-        val issue =
-            when (tool) {
-                "compare" -> block.checkComparison(results, file, anchors)
-                "cross" -> block.checkArgument(results, anchors)
-                else -> null
-            }
-        return if (issue == null) Outcome.Ok(results) else Outcome.Err(listOf(issue))
+        return Outcome.Ok(results)
+    }
+
+    private fun sequence(
+        arg: String,
+        block: BindingBlock,
+        depth: Int,
+    ): Target.Sequence? {
+        val parts = split(arg)
+        val open = parts.lastOrNull() == "*"
+        val values = if (open) parts.dropLast(ONE) else parts
+        if (open && values.size < MIN_SEQUENCE) return null
+        return Target.Sequence(values.map { parse(it, block, depth.inc()) ?: return null }, open)
+    }
+
+    private fun against(
+        arg: String,
+        block: BindingBlock,
+        depth: Int,
+    ): Target.Against? {
+        val parts = split(arg)
+        if (parts.size != PAIR || !CLAIM.matches(parts.first())) return null
+        val target = parse(parts.last(), block, depth.inc()) ?: return null
+        return Target.Against(ClaimId(parts.first()), target)
     }
 
     private fun parse(
@@ -64,21 +97,8 @@ public class TargetBinding(
         val kind = raw.substringBefore('(')
         val arg = raw.substringAfter('(').removeSuffix(")").trim()
         return when (kind) {
-            "sequence" -> {
-                val parts = split(arg)
-                val open = parts.last() == "*"
-                val values = if (open) parts.dropLast(ONE) else parts
-                if (open && values.size < MIN_SEQUENCE) return null
-                Target.Sequence(values.map { parse(it, block, depth.inc()) ?: return null }, open)
-            }
-
-            "against" -> {
-                val parts = split(arg)
-                if (parts.size != PAIR || !CLAIM.matches(parts.first())) return null
-                val target = parse(parts.last(), block, depth.inc()) ?: return null
-                Target.Against(ClaimId(parts.first()), target)
-            }
-
+            "sequence" -> sequence(arg, block, depth)
+            "against" -> against(arg, block, depth)
             "message" -> {
                 message(raw, block)
             }
