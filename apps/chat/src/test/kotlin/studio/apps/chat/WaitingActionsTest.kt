@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -51,24 +52,26 @@ class WaitingActionsTest {
     private val title = base.titlePack.copy(cast = Cast(cast.contacts, listOf(first, second)))
     private val player = base.start.player
     private val sender = cast.contacts.first { it.id != player }.id
-    private val prompt = InteractionDef(
-        Presentation.PROOF,
-        null,
-        Resolution.PATIENCE,
-        "Give evidence",
-        null,
-        listOf(OptionDef("Show")),
-    )
+    private val prompt =
+        InteractionDef(
+            Presentation.PROOF,
+            null,
+            Resolution.PATIENCE,
+            "Give evidence",
+            null,
+            listOf(OptionDef("Show")),
+        )
 
     private fun episode(thread: ThreadId): EpisodePack {
-        val operations = listOf(
-            Op.Enter(OpContext.InThread(first.id)),
-            Op.Say(sender, Body.Text("Which one?")),
-            Op.Ask(0),
-            Op.Enter(OpContext.InThread(thread)),
-            Op.Say(player, Body.Text("Waiting message")),
-            Op.Lock("Done", true),
-        )
+        val operations =
+            listOf(
+                Op.Enter(OpContext.InThread(first.id)),
+                Op.Say(sender, Body.Text("Which one?")),
+                Op.Ask(0),
+                Op.Enter(OpContext.InThread(thread)),
+                Op.Say(player, Body.Text("Waiting message")),
+                Op.Lock("Done", true),
+            )
         return EpisodePack(base.pack.header, operations, listOf(prompt)).withAssets(false, emptyList()).withHashes()
     }
 
@@ -100,7 +103,12 @@ class WaitingActionsTest {
             val owner = time.director
             owner.intent(Intent.SetPace(Pace.INSTANT))
             time.advance(0L)
-            owner.intent(Intent.Unlock(owner.state.value.director.notices.last()))
+            owner.intent(
+                Intent.Unlock(
+                    owner.state.value.director.notices
+                        .last(),
+                ),
+            )
             time.advanceUntilIdle()
             owner.intent(Intent.Play(Input.Dismiss(0)))
             time.advance(0L)
@@ -123,16 +131,22 @@ class WaitingActionsTest {
             }) { view ->
                 view.settleChat(12)
                 view.layoutChat()
-                val nodes = view.chatNodes()
-                val send = nodes.single { it.chatLabel() == "Send" }.config
-                val sameThread = thread == first.id
-                assertEquals(sameThread, send.getOrNull(SemanticsActions.OnClick)?.action != null)
-                assertEquals(!sameThread, send.contains(SemanticsProperties.Disabled))
-                assertEquals(sameThread, nodes.any { it.chatLabel()?.contains("Waiting message") == true })
+                checkSend(view, thread == first.id)
                 SemanticDriver(view).tap(prompt.prompt)
                 assertEquals(assertNotNull(state.interaction), sheets.single().interaction)
                 assertEquals(state.committedInputs, owner.state.value.committedInputs)
             }
         }
+    }
+
+    private fun checkSend(
+        view: ComposeView,
+        sameThread: Boolean,
+    ) {
+        val nodes = view.chatNodes()
+        val send = nodes.single { it.chatLabel() == "Send" }.config
+        assertEquals(sameThread, send.getOrNull(SemanticsActions.OnClick)?.action != null)
+        assertEquals(!sameThread, send.contains(SemanticsProperties.Disabled))
+        assertEquals(sameThread, nodes.any { it.chatLabel()?.contains("Waiting message") == true })
     }
 }

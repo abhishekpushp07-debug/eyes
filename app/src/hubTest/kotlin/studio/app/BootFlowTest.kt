@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,18 +24,9 @@ import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
 import studio.engine.save.SaveFile
 import studio.engine.session.Intent
-import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
-import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
-import studio.script.model.ContactKind
-import studio.script.model.ir.Body
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
-import studio.script.model.pack.PackExpectation
-import studio.script.model.pack.PackReader
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -236,35 +226,6 @@ internal class BootFlowTest {
             ready
         }
         assertIs<RootState.Hub>(activity.host?.state?.value)
-    }
-}
-
-/** Pause real decoding at the episode boundary so a fast machine cannot skip the boot frame under test. */
-internal class FlowApp : FrameApp() {
-    val packs by lazy { TestPacks(listOf(MINI_ID, referenceId())) }
-    val allowEpisode = CompletableDeferred<Unit>()
-    var failAfterSend = false
-    var damaged = false
-
-    override fun source(): PackSource =
-        object : PackSource by packs {
-            override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
-                allowEpisode.await()
-                if (damaged) {
-                    val cast = packs.installed(key.title).cast
-                    return PackReader.read(byteArrayOf(), PackExpectation(key.title, key.season, key.episode, cast))
-                }
-                return packs.episode(key).map { if (failAfterSend) broken(it) else it }
-            }
-        }
-
-    private fun broken(pack: EpisodePack): EpisodePack {
-        val cast = packs.installed(MINI_ID).cast
-        val context = OpContext.InThread(cast.threads.first().id)
-        val player = cast.contacts.first { it.kind == ContactKind.ME }
-        val arrival = pack.ops.filterIsInstance<Op.Say>().first { it.from != player.id && it.at != null }
-        val line = Op.Say(player.id, Body.Text("Send"))
-        return EpisodePack(pack.header, listOf(Op.Enter(context), arrival, line, Op.Ask(FIRST)))
     }
 }
 

@@ -32,8 +32,12 @@ internal class GhostKeyboardShotsTest {
             val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             val target = Canvas(frame)
             val row = 47 * view.resources.displayMetrics.density
+
             // Sample above the glyphs, inside A on the second row and P on the first.
-            fun drawAndCheck(a: Color, p: Color) {
+            fun drawAndCheck(
+                a: Color,
+                p: Color,
+            ) {
                 frame.eraseColor(Color.Transparent.toArgb())
                 view.draw(target)
                 assertEquals(a.toArgb(), frame.getPixel(frame.width / 10, (1.25f * row).toInt()))

@@ -144,6 +144,7 @@ internal class NoticeProgram(
     private val header = PackHeader(id, SeasonId("s1"), 1, "Alerts", StoryDate(2024, 2, 10), "")
     private val ask =
         InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Wait", null, listOf(OptionDef("OK")))
+
     // Pause synthetic scripts without requesting focus for the last conversation.
     private val stop =
         when {
