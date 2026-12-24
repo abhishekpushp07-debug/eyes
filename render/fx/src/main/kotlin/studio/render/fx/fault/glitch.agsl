@@ -1,0 +1,14 @@
+uniform shader target;
+uniform float2 size;
+uniform float phase;
+
+half4 main(float2 p) {
+    float band = floor(p.y * 32.0 / size.y);
+    float noise = fract(sin(band * 89.0 + floor(phase * 6.0)) * 127.1);
+    float offset = (noise - 0.5) * size.x * 0.024 * (1.0 - phase);
+    float2 mid = float2(clamp(p.x + offset, 0.5, size.x - 0.5), p.y);
+    half4 base = target.eval(mid);
+    half4 split = target.eval(float2(clamp(mid.x + 1.5, 0.5, size.x - 0.5), mid.y));
+    base.r = min(base.a, mix(base.r, split.r, 0.22));
+    return base;
+}
