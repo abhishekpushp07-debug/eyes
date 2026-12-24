@@ -62,3 +62,7 @@ chat.studio.apps.chat.media.photoGestures | Returns the current tap and hold mod
 chat.studio.apps.chat.media.rememberChatMedia | Returns the composition-local binding for the current playback and thread.
 chat.studio.apps.chat.media.rememberPhotoTicks | Returns the mounted receipt layer for an outgoing photo.
 chat.studio.apps.chat.media.seek | Returns the seek modifier bound to the current voice playhead.
+chat.studio.apps.chat.composer.rememberLiveProof | Returns the remembered live proof controller for this host and the current sending state.
+chat.studio.apps.chat.proof.rememberConversationProof | Returns the remembered conversation controller for the active session and available pins.
+chat.studio.apps.chat.proof.ProofPresentation.Picker | Abstract declaration with no composable body. InstalledProof.Picker is checked separately.
+chat.studio.apps.chat.proof.ProofPresentation.Pin | Abstract declaration with no composable body. InstalledProof.Pin is checked separately.
