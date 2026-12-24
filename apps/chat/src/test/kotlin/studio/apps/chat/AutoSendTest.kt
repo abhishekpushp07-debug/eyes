@@ -65,11 +65,19 @@ class AutoSendTest {
             session.intent(Intent.Pause)
             time.advance(delay)
             val left = delay - delay / 2
-            assertEquals(left, session.state.value.director.ready?.autoSendRemainingMs)
+            assertEquals(
+                left,
+                session.state.value.director.ready
+                    ?.autoSendRemainingMs,
+            )
             session.intent(Intent.SetPace(Pace.FAST))
             time.advance(0)
             val faster = (left * profile.fastMultiplier).roundToLong()
-            assertEquals(faster, session.state.value.director.ready?.autoSendRemainingMs)
+            assertEquals(
+                faster,
+                session.state.value.director.ready
+                    ?.autoSendRemainingMs,
+            )
             session.intent(Intent.Resume)
             time.advance(faster - 1)
             assertEquals(emptyList<Input>(), session.journal.inputs)
