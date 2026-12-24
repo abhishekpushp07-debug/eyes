@@ -37,6 +37,9 @@ internal class SaveFuzzTest {
         System.out.appendLine(
             "Twin seeds $RUNS, mini ${short.reloads}/${short.blocks}, first episode ${first.reloads}/${first.blocks}",
         )
+        System.out.appendLine("Mean reloads per mini run ${short.reloads.toDouble() / RUNS}")
+        System.out.appendLine("Mean reloads per first episode run ${first.reloads.toDouble() / RUNS}")
+        System.out.appendLine("Mean reloads per paired seed ${retries.toDouble() / RUNS}")
         assertTrue(short.reloads > ZERO && first.reloads > ZERO)
         assertTrue(retries.toDouble() / samples in MIN_RATE..MAX_RATE)
     }
@@ -73,12 +76,13 @@ private class SavingCampaign(
         val resumed = trial.play(start, policy, rng)
         assertEquals(Stop.ENDED, control.stop)
         assertEquals(control.journal, resumed.journal)
+        assertEquals(resumed.journal.size, trial.blocks, "Seed ${rng.state}, episode $episode")
         assertEquals(
             WorldHash.of(control.world),
             WorldHash.of(resumed.world.world),
             "Seed ${rng.state}, episode $episode",
         )
-        blocks += resumed.journal.size
+        blocks += trial.blocks
         reloads += trial.reloads
         return RunTrace(
             resumed.journal,
@@ -97,6 +101,8 @@ private class InterruptedRun(
 ) {
     private var draws = Rng(seed).fork("interruptions")
     private var journal = Journal()
+    var blocks = ZERO
+        private set
     var reloads = ZERO
         private set
 
@@ -134,9 +140,11 @@ private class InterruptedRun(
 
     private fun checkpoint(step: Step): Step {
         if (terminal(step) != null) return step
+        blocks++
         val (sample, next) = draws.nextInt(ONE_IN)
         draws = next
         if (sample != ZERO) return step
+        val before = WorldHash.of(step.world)
         val current =
             CurrentEpisode(
                 step.world.episode,
@@ -155,6 +163,7 @@ private class InterruptedRun(
         journal = decoded.journal
         val replay = assertIs<ReplayResult.Finished>(Replayer.replay(pack, start, journal))
         assertEquals(decoded.director.revealed, replay.step.world.seq)
+        assertEquals(before, WorldHash.of(replay.step.world), "Seed $seed, block $blocks")
         reloads++
         return replay.step
     }
