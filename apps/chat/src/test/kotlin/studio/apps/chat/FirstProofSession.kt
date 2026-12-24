@@ -4,8 +4,10 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import studio.apps.evidence.picker.ProofPin
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
+import studio.engine.query.Pins
 import studio.engine.save.AtomicStore
 import studio.engine.session.FileSpace
 import studio.engine.session.Intent
@@ -13,9 +15,11 @@ import studio.engine.session.Loader
 import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.Outcome
+import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.PackCodec
@@ -39,7 +43,7 @@ internal fun ProofPacks.play(run: ProofTime.(TitleSession) -> Unit) {
     time.use {
         lateinit var session: TitleSession
         time.scope.launch { session = checkNotNull(time.director.open(title.manifest.id).getOrNull()) }
-        time.advance(0)
+        time.advance(START_MS)
         try {
             session.intent(Intent.SetPace(Pace.INSTANT))
             session.intent(Intent.Unlock())
@@ -123,3 +127,22 @@ private class ProofSave : FileSpace {
 }
 
 private const val MAX_INTERRUPTS = 120
+
+private const val START_MS = 0L
+
+internal fun ProofPacks.visiblePins(
+    pins: Pins,
+    thread: ThreadId,
+    index: Int,
+): List<ProofPin> {
+    val held =
+        pins.held.map { id ->
+            val def = episode.pins.single { it.id == id }
+            ProofPin(id.value, def.title, thread.value, def.description)
+        }
+    val saved =
+        pins.saved.map {
+            ProofPin(Input.Present(index, it).pin.value, "Saved", it.thread.value, player = true)
+        }
+    return (held + saved).asReversed()
+}
