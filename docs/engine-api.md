@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 267 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 270 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -279,3 +279,6 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.TitleSession$SavedLine` | Describes the label and excerpt of a saved line that is still visible in the current files. |
 | `studio.engine.query.InteractionView$ComparisonFeedback$DefaultImpls` | Supplies the optional timer callback for comparisons whose list is not delayed. |
 | `studio.engine.query.Selectors$ProofChoice` | Identifies a visible conversation, recipient and interaction currently accepting the held item. |
+| `studio.engine.query.InteractionView$ClockInputs` | Names the visible clock controls without exposing the expected times. |
+| `studio.engine.query.InteractionView$FileAnswers` | Names the file answer formats available to the player without disclosing a correct choice. |
+| `studio.engine.session.SessionState$PinArrival` | Provides the visible arrival row and group for a pin the player can already see. |
