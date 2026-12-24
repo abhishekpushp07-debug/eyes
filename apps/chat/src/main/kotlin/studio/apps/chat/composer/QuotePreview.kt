@@ -12,11 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import studio.engine.query.mediaPreview
+import studio.apps.chat.media.mediaLines
 import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.script.model.ir.Body
-import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppPluginHost
 
 private const val FULL = 1f
@@ -41,11 +40,9 @@ internal fun quoteTimeline(
             CompositionLocalProvider(LocalQuote provides quote, content = timeline)
         }
         val row = selected ?: return@Column
-        val view = frame.value.view
-        val items = view.items(OpContext.InThread(sender.thread))
-        val position = items.binarySearchBy(row.seq) { it.seq }
-        if (items.getOrNull(position) !== row) return@Column
-        val label = (row.body as? Body.Text)?.text ?: view.mediaPreview(sender.thread, row, host.lex)?.text
-        if (label != null) storyStrip(label, studioComposerStyle().text) { selected = null }
+        val lines = frame.value.mediaLines(sender.thread, row, host.title.cast, host.lex) ?: return@Column
+        val style = studioComposerStyle()
+        val label = (row.body as? Body.Text)?.text ?: lines.quote(sender.thread, row, style.accent)?.model?.preview
+        if (label != null) storyStrip(label, style.text) { selected = null }
     }
 }
