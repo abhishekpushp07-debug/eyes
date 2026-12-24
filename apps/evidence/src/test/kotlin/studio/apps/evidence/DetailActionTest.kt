@@ -26,7 +26,7 @@ internal class DetailActionTest {
         val links = EvidenceAnswers({ open }, events::add, { target, pin -> events += "$target $pin" })
         withShell({ StudioTheme { links.Answers("pin") } }) { view ->
             fun buttons() = view.shellNodes().filter { it.config.contains(SemanticsActions.OnClick) }
-            assertEquals(1, buttons().size)
+            assertEquals(ONE_DESTINATION, buttons().size)
             open = listOf(destination.copy(acceptsPins = false))
             view.settleShell()
             assertTrue(buttons().isEmpty())
@@ -40,3 +40,5 @@ internal class DetailActionTest {
         }
     }
 }
+
+private const val ONE_DESTINATION = 1
