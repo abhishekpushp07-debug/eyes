@@ -332,7 +332,7 @@ P14.05,done,32527039,2026-12-24,jvm_tests=3; failures=0; skipped=0; reviewed_ima
 P14.06,waiting,:/^P14.06:,2026-12-23,jvm_tests=1; failures=0; skipped=0; badge_updates=1; icon_redraws=0,"Filter missing plugins, isolate badge invalidation and preserve app order."
 P14.07,waiting,:/^P14.07:,2026-12-23,jvm_tests=2; failures=0; skipped=0,Layer-only progress and reduced-motion window disposal. Motion-token strips pending.
 P14.08,done,32527039,2026-12-24,decisions=6; missing=0,ADR-0007-shell-scope.md has 6 decisions.
-P14.09,waiting,:/^P14.09:,2026-12-23,jvm_tests=2; failures=0; skipped=0; dp_per_edge=200; mounted_swipes=3; home_actions=1,Mounted pointer events delivered one Home action for an upward drag. Horizontal and downward movement left the route unchanged. The visible chat exclusions and actual system inset owner remain outstanding.
+P14.09,done,32527039,2026-12-24,tests=2; failures=0; drags=3; home=1; max_dp_per_edge=200,"Only proof swipes can request edge bands. Reply gestures leave both system edges reserved. Upward motion returns Home, downward and horizontal drags do not."
 P14.10,done,32527039,2026-12-24,jvm_tests=4; failures=0; skipped=0; reviewed_images=4,"The installed scene advances a beat at a time and restores its previous route. Episode 4 has two opening beats, so the third and full captures agree."
 P14.11,done,32527039,2026-12-24,jvm_tests=1; failures=0; skipped=0; reviewed_images=1,"1 image, four variants and player action."
 P14.12,done,32527039,2026-12-24,jvm_tests=2; failures=0; skipped=0,One lifecycle reporter above the two predictive layers sent only the five expected focus changes.
