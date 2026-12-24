@@ -43,7 +43,7 @@ internal class OpeningNotices(
     fun waitOnColdLock(advance: (Long) -> Unit) {
         advance(title.manifest.pacing.bubbleGapMs)
         val initial = checkNotNull(frame.opening)
-        check(initial.screen.clock == "06:00" && initial.rows.size == 1)
+        check(initial.screen.clock == "06:00" && initial.rows.singleOrNull() != null)
         advance(ONE_MINUTE_MS)
         check(frame.opening?.rows == initial.rows && banner() == null)
     }
