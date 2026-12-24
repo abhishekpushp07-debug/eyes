@@ -23,6 +23,7 @@ import studio.apps.chat.chatPlayback
 import studio.apps.chat.rememberControlAction
 import studio.engine.query.earlierMessageGrant
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -37,9 +38,13 @@ import studio.engine.query.Timeline as Frame
 
 private const val TOUCH_TARGET = 48
 
-internal fun Frame.canShowEarlier(covered: Boolean): Boolean = !covered && items.isEmpty() && typing == null
+internal fun Frame.canShowEarlier(covered: Boolean): Boolean {
+    if (covered || typing != null) return false
+    val last = items.lastOrNull()
+    return last == null || last is Item.Narration || last is Item.PlayerAction
+}
 
-/** A manual offer in a preexisting empty chat has no authored body, sender, timestamp or row index. */
+/** A manual offer in a preexisting chat without messages has no authored body, sender, timestamp or row index. */
 @Composable
 internal fun earlierMessage(
     host: AppPluginHost,
@@ -52,7 +57,8 @@ internal fun earlierMessage(
     val grant = observed.earlierMessageGrant(thread) ?: return
     var empty by remember(owner, observed, thread) { mutableStateOf(false) }
     LaunchedEffect(owner, observed, thread) {
-        empty = owner.history(thread).isEmpty() && owner.state.value === observed
+        val prior = owner.history(thread).any { it.history || it.item is Item.Bubble }
+        empty = !prior && owner.state.value === observed
     }
     if (!empty) return
     key(owner, observed, thread) {
