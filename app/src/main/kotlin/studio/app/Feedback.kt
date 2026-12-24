@@ -131,7 +131,7 @@ internal class Feedback(
     }
 
     override fun tension(level: Float) {
-        host.tension.target(level)
+        cues.target(host.tension, level)
         wake.trySend(Unit)
     }
 

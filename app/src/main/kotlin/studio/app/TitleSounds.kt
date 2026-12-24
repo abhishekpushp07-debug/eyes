@@ -6,6 +6,7 @@ import android.media.MediaFormat
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
@@ -13,6 +14,7 @@ import studio.kernel.ContentHash
 import studio.media.audio.SoundFile
 import studio.media.audio.SoundSet
 import studio.media.tension.Band
+import studio.media.tension.TensionState
 import studio.platform.AssetPackSource
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.notify.DirectedNotices
@@ -27,8 +29,16 @@ internal class TitleCues(
     val sounds: SoundSet = SoundSet(),
     val shell: ShellCueOverrides = ShellCueOverrides(),
     val notices: DirectedNotices? = null,
-    val heartbeat: HeartbeatMode = HeartbeatMode.AUTO,
-)
+    overrides: JsonObject? = null,
+) {
+    val heartbeat = heartbeatMode(overrides)
+    private val ramp = ((overrides?.get("tension") as? JsonObject)?.get("rampMs") as? JsonPrimitive)?.intOrNull
+
+    fun target(
+        state: TensionState,
+        level: Float,
+    ) = state.target(level, ramp)
+}
 
 internal enum class HeartbeatMode {
     AUTO,
@@ -41,7 +51,7 @@ internal enum class HeartbeatMode {
     fun allows(id: String): Boolean = this != OFF || id != "heartbeat"
 }
 
-internal fun heartbeatMode(data: JsonObject?): HeartbeatMode {
+private fun heartbeatMode(data: JsonObject?): HeartbeatMode {
     val row = data?.get("heartbeat") ?: return HeartbeatMode.AUTO
     return when ((row as? JsonObject)?.text("mode")) {
         "auto" -> HeartbeatMode.AUTO
@@ -63,7 +73,7 @@ internal suspend fun loadTitleCues(
             ?.direction
             ?.get("sounds")
     val sounds = if (overrides == null) SoundSet() else loadSounds(context, host, overrides, title)
-    return TitleCues(sounds, shell, DirectedNotices(title, shell), heartbeatMode(overrides))
+    return TitleCues(sounds, shell, DirectedNotices(title, shell), overrides)
 }
 
 /** Resolve only the edition that was verified at boot. No author path reaches a decoder. */

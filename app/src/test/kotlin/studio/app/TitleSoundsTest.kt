@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import studio.app.cues.resolveCue
 import studio.media.tension.Band
+import studio.media.tension.TensionState
 import java.io.File
 
 internal class TitleSoundsTest {
@@ -54,18 +55,43 @@ internal class TitleSoundsTest {
         val reminder = requireNotNull(resolveCue("reminder", false)?.haptic)
         val confirmation = requireNotNull(resolveCue("pin.saved", false)?.haptic)
         assertEquals("heartbeat", reminder)
-        assertEquals(HeartbeatMode.AUTO, heartbeatMode(null))
-        assertEquals(HeartbeatMode.AUTO, heartbeatMode(selection))
+        assertEquals(HeartbeatMode.AUTO, TitleCues().heartbeat)
+        assertEquals(HeartbeatMode.AUTO, TitleCues(overrides = selection).heartbeat)
         for (name in listOf("auto", "bound", "off", "invalid")) {
             val data = Json.parseToJsonElement("""{"heartbeat":{"mode":"$name"}}""").jsonObject
-            val policy = heartbeatMode(data)
+            val policy = TitleCues(overrides = data).heartbeat
             assertEquals(if (name == "auto") Band.PEAK else Band.CALM, policy.sustained(Band.PEAK))
             assertEquals(name == "auto" || name == "bound", policy.allows(reminder))
             assertEquals(true, policy.allows(confirmation))
         }
     }
 
+    @Test
+    fun tensionUsesTheBoundDurationEvenWhenThereIsNoAudioLayer() {
+        var now = ORIGIN
+        val state = TensionState({ now })
+        val data = Json.parseToJsonElement("""{"tension":{"rampMs":900}}""").jsonObject
+        val cues = TitleCues(overrides = data)
+        cues.target(state, PEAK)
+        now = HALF_RAMP
+        state.tick()
+        assertEquals(MIDPOINT, state.level.floatValue)
+        now += HALF_RAMP
+        assertFalse(state.tick())
+        assertEquals(PEAK, state.level.floatValue)
+        state.reset()
+        TitleCues().target(state, PEAK)
+        now += DEFAULT_HALF_RISE
+        state.tick()
+        assertEquals(MIDPOINT, state.level.floatValue)
+    }
+
     private companion object {
+        const val PEAK = 1f
+        const val MIDPOINT = 0.5f
+        const val ORIGIN = 0L
+        const val HALF_RAMP = 450L
+        const val DEFAULT_HALF_RISE = 2000L
         const val SAMPLE_BYTES = 1800L
         const val QUARTER = 0.25f
         const val START = 55L
