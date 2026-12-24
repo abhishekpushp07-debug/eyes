@@ -29,6 +29,11 @@ internal sealed interface NoticeTarget {
         val row: ReminderRow,
     ) : NoticeTarget
 
+    data class External(
+        val seq: Long,
+        val app: AppNotice,
+    ) : NoticeTarget
+
     fun tap(
         open: (Ctx) -> Unit,
         dismiss: (Long) -> Unit,
@@ -36,6 +41,7 @@ internal sealed interface NoticeTarget {
         when (this) {
             is Open -> open(context)
             is Reminder -> dismiss(row.seq)
+            is External -> dismiss(seq)
         }
     }
 }
@@ -44,7 +50,7 @@ internal sealed interface NoticeTarget {
 internal class NoticePrefix(
     private val view: RevealedWorld,
     private val threads: List<ThreadReadState>,
-    val reminders: List<Arrival<NoticeTarget>>,
+    val passive: List<Arrival<NoticeTarget>>,
 ) {
     val through: Int get() = view.revealed
 
@@ -74,6 +80,10 @@ internal class DirectorNotices(
     private val anonymous = contacts.filterValues { it.kind == ContactKind.UNKNOWN_NUMBER }.keys
     private val threads = title.cast.threads.associateBy { it.id }
     private val apps = title.manifest.apps.associate { it.id to it.label }
+    private val external =
+        title.manifest.apps
+            .filter { it.kind == "external" }
+            .associateBy { it.label }
     private val contexts =
         buildList {
             threads.keys.forEach { add(OpContext.InThread(it)) }
@@ -86,15 +96,24 @@ internal class DirectorNotices(
             view.incomingMessages().map { (id, rows) ->
                 ThreadReadState(threads.getValue(id).host, id, rows.map { it.toLong() })
             }
-        val reminders =
+        val passive =
             buildList {
                 for (context in contexts) {
                     for (item in view.items(context)) {
-                        if (item is Item.Pill) item.reminder(context)?.let(::add)
+                        if (item is Item.Pill) (item.reminder(context) ?: item.externalNotice())?.let(::add)
                     }
                 }
             }
-        return NoticePrefix(view, messages, reminders)
+        return NoticePrefix(view, messages, passive)
+    }
+
+    private fun Item.Pill.externalNotice(): Arrival<NoticeTarget>? {
+        if (event.kind != "app.notice") return null
+        val definition = external[event.fields["app"]] ?: return null
+        val text = event.fields["text"] ?: return null
+        val row = AppNotice(definition.id, definition.label, text, definition.icon)
+        val target = NoticeTarget.External(seq.toLong(), row)
+        return Arrival(order(seq), target, row.label, row.lines.joinToString("\n"))
     }
 
     fun select(
@@ -106,9 +125,9 @@ internal class DirectorNotices(
         require(prefix.through == state.revealed)
         if (state.ending != null) return NoticeSelection(emptyList(), prefix.badges(readThrough), locked = true)
         val notices = state.notices.mapNotNull { arrival(it, state.revealed, prefix.media(it, words)) }
-        val reminders = prefix.reminders.filterNot { (it.context as? NoticeTarget.Reminder)?.row?.seq in dismissed }
+        val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed }
         return NoticeSelection(
-            (notices + reminders).sortedBy { it.seq },
+            (notices + passive).sortedBy { it.seq },
             prefix.badges(readThrough),
             state.focus?.let(NoticeTarget::Open),
             state.locked,
