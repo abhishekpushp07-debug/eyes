@@ -36,6 +36,15 @@ internal class UseFromDetailTest {
         assertEquals(listOf("chat", "proof pin"), events)
     }
 
+    @Test
+    fun retiringADestinationInvalidatesTheCapturedHandler() {
+        val open = PinDestination("thread", "proof", true)
+        val chooser = UseFromDetail("pin", listOf(open))
+        val stale = { chooser.choose(open.interaction, { error("routed") }) { _, _ -> error("attached") } }
+        chooser.retire()
+        stale()
+    }
+
     private companion object {
         const val FIRST = 0
     }
