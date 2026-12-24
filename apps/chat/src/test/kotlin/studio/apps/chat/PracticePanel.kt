@@ -49,7 +49,10 @@ internal class PracticePanel(
             }
             if (prompt?.present == Presentation.ACTION) {
                 prompt.actTargets.filterIsInstance<Target.Thread>().forEach { target ->
-                    val label = title.cast.threads.single { it.id == target.id }.title
+                    val label =
+                        title.cast.threads
+                            .single { it.id == target.id }
+                            .title
                     button(visitLabel(label)) { session.intent(Intent.Play(Input.Submit(prompt.index, target))) }
                 }
             }
@@ -89,9 +92,17 @@ internal class PracticePanel(
                 }
             }
 
-            prompt.tool == "compare" -> comparison(host)
-            prompt.tool == "search" -> search(host)
-            else -> ExchangeSheet.Surface(request, host)
+            prompt.tool == "compare" -> {
+                comparison(host)
+            }
+
+            prompt.tool == "search" -> {
+                search(host)
+            }
+
+            else -> {
+                ExchangeSheet.Surface(request, host)
+            }
         }
     }
 
@@ -118,7 +129,10 @@ internal class PracticePanel(
     }
 
     @Composable
-    private fun button(label: String, action: () -> Unit) {
+    private fun button(
+        label: String,
+        action: () -> Unit,
+    ) {
         BasicText(label, Modifier.clickable(onClick = action).padding(SPACE.dp), maxLines = LINES)
     }
 
@@ -134,6 +148,9 @@ internal class PracticePanel(
 
         fun keepLabel(title: String) = "Keep $title"
 
-        fun bankLabel(index: Int, word: String) = "Bank $index $word"
+        fun bankLabel(
+            index: Int,
+            word: String,
+        ) = "Bank $index $word"
     }
 }

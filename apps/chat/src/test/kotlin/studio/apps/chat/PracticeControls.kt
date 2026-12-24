@@ -23,7 +23,8 @@ internal fun searchRows(
                 val text = (it.body as? Body.Text)?.text ?: return@mapNotNull null
                 it.seq to (Target.Message(thread.id, text) to "Result ${it.seq} $text")
             }
-        }.sortedByDescending { it.first }.map { it.second }
+        }.sortedByDescending { it.first }
+        .map { it.second }
 
 internal fun visibleRegions(
     view: RevealedWorld,
@@ -57,28 +58,46 @@ internal class PracticeControls(
                 open()
                 driver.tap(pack.pins.single { it.id == input.pin }.title)
             }
-            is Input.PinIt -> driver.tap(PracticePanel.keepLabel(pack.pins.single { it.id == input.pin }.title))
-            is Input.Submit -> submit(input.target)
+
+            is Input.PinIt -> {
+                driver.tap(PracticePanel.keepLabel(pack.pins.single { it.id == input.pin }.title))
+            }
+
+            is Input.Submit -> {
+                submit(input.target)
+            }
+
             is Input.Fill -> {
                 input.values.forEach { driver.tap(PracticePanel.bankLabel(it, pack.pages[input.page].bank[it])) }
                 view.layoutChat()
                 driver.tap(PracticePanel.FILL)
             }
-            is Input.SavePin -> save(input)
-            else -> error("Unexpected supplemental action")
+
+            is Input.SavePin -> {
+                save(input)
+            }
+
+            else -> {
+                error("Unexpected supplemental action")
+            }
         }
     }
 
     private fun submit(target: Target) {
         when (target) {
             is Target.Thread -> {
-                val title = plan.title.cast.threads.single { it.id == target.id }.title
+                val title =
+                    plan.title.cast.threads
+                        .single { it.id == target.id }
+                        .title
                 driver.tap(PracticePanel.visitLabel(title))
             }
+
             is Target.Hotspot -> {
                 open()
                 driver.tap(visibleRegions(state.view, plan.title, plan.pack).single { it.first == target }.second)
             }
+
             is Target.Message -> {
                 open()
                 val rows = searchRows(state.view, plan.title)
@@ -90,7 +109,10 @@ internal class PracticeControls(
                 }
                 driver.tap(rows[index].second)
             }
-            else -> error("Unexpected tool")
+
+            else -> {
+                error("Unexpected tool")
+            }
         }
     }
 

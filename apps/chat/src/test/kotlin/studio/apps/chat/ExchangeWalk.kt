@@ -145,13 +145,19 @@ private class ExchangeWalk(
             }
         }
         val kind = pending.context::class.simpleName
-        val target = title.manifest.apps.singleOrNull { it.id == (pending.context as? OpContext.InApp)?.id }?.kind
+        val target =
+            title.manifest.apps
+                .singleOrNull { it.id == (pending.context as? OpContext.InApp)?.id }
+                ?.kind
         error("Missing route at ${frame.view.revealed} for $kind, app=$target, mode=${frame.director.mode}")
     }
 
     private fun routed(pending: Notice): Boolean {
         val thread = (pending.context as? OpContext.InThread)?.id
-        val app = (pending.context as? OpContext.InApp)?.id ?: title.cast.threads.single { it.id == thread }.host
+        val app =
+            (pending.context as? OpContext.InApp)?.id ?: title.cast.threads
+                .single { it.id == thread }
+                .host
         val navigation = frame.viewState
         return navigation.route.substringAfter('/') == app.value &&
             navigation.openThread == thread && frame.director.focus == pending.context
@@ -166,7 +172,10 @@ private class ExchangeWalk(
         val threadId = (notice.context as? OpContext.InThread)?.id
         val thread = title.cast.threads.firstOrNull { it.id == threadId }
         val application = (notice.context as? OpContext.InApp)?.id
-        val appTitle = title.manifest.apps.firstOrNull { it.id == application }?.label
+        val appTitle =
+            title.manifest.apps
+                .firstOrNull { it.id == application }
+                ?.label
         val names = listOfNotNull(sender, thread?.title, appTitle)
         val pills = names.map { from.replace("{sender}", it) }
         return chatNodes().firstNotNullOfOrNull { node ->
@@ -204,7 +213,10 @@ private class ExchangeWalk(
                 if (clock != null) {
                     driver.tap(checkNotNull(current.interaction).prompt)
                     view.layoutChat()
-                    clock.from.format().filter(Char::isDigit).forEach { driver.tap(it.toString()) }
+                    clock.from
+                        .format()
+                        .filter(Char::isDigit)
+                        .forEach { driver.tap(it.toString()) }
                     driver.tap(ExchangeSheet.CONFIRM)
                 } else {
                     PracticeControls(plan, current, driver, view).press(input)
@@ -265,7 +277,11 @@ private class ExchangeWalk(
             .filter { it.boundsInRoot.height > 0 }
             .flatMap { node ->
                 val descriptions = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-                val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+                val texts =
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        .orEmpty()
+                        .map { it.text }
                 descriptions + texts
             }
 

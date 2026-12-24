@@ -61,6 +61,7 @@ internal object ExchangeSheet : SurfacePlugin {
     const val CONFIRM = "Confirm time"
     private const val DIGITS = 4
     private const val HALF = 2
+    private const val FIRST = 0
     private const val LAST = 9
     private const val KEYS = 5
     private const val PAD = 10
@@ -85,7 +86,7 @@ internal object ExchangeSheet : SurfacePlugin {
         val text = typed.take(HALF) + ":" + typed.drop(HALF)
         val value = StoryClock.parse(text).getOrNull()?.takeIf { typed.length == DIGITS }
         BasicText(text)
-        for (group in (0..LAST).chunked(KEYS)) {
+        for (group in (FIRST..LAST).chunked(KEYS)) {
             Row {
                 for (digit in group) {
                     val key = Modifier.clickable { typed = (typed + digit).takeLast(DIGITS) }.padding(PAD.dp)

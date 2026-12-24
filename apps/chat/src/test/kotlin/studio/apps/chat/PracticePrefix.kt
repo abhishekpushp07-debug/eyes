@@ -18,7 +18,9 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 
 /** A second, engine-only route continues the opening through the fortieth saved input. */
-internal class PracticePrefix(plan: ExchangePlan) {
+internal class PracticePrefix(
+    plan: ExchangePlan,
+) {
     private val pack = plan.pack
     val requests = mutableListOf<Input>()
     val journal: List<Input>
@@ -31,11 +33,12 @@ internal class PracticePrefix(plan: ExchangePlan) {
         var saved = Journal()
         repeat(INPUTS) { position ->
             val world = step.world
-            val next = when {
-                position < plan.inputs.size -> plan.inputs[position]
-                position == plan.inputs.size -> saveEvidence(world)
-                else -> continueStory(step)
-            }
+            val next =
+                when {
+                    position < plan.inputs.size -> plan.inputs[position]
+                    position == plan.inputs.size -> saveEvidence(world)
+                    else -> continueStory(step)
+                }
             requests.add(next)
             step = checkNotNull(Vm.apply(pack, world, next).getOrNull()) { "No practice action at $position" }
             saved = saved.append(next, world, step)
@@ -60,7 +63,9 @@ internal class PracticePrefix(plan: ExchangePlan) {
         val world = step.world
         val open = world.pending
         val block = step.block
-        open.offers.keys.firstOrNull()?.let { return Input.PinIt(it) }
+        open.offers.keys
+            .firstOrNull()
+            ?.let { return Input.PinIt(it) }
         open.optional.firstOrNull()?.let {
             val action = pack.interactions[it].options.single { option -> option.result == ChoiceResult.RIGHT }
             return Input.Submit(it, action.targets.single())
@@ -73,14 +78,20 @@ internal class PracticePrefix(plan: ExchangePlan) {
         }
     }
 
-    private fun fill(world: World, index: Int): Input.Fill {
+    private fun fill(
+        world: World,
+        index: Int,
+    ): Input.Fill {
         val source = pack.pages[index]
         val blanks = source.lines.flatten().filterIsInstance<PagePart.Blank>()
         page = PracticePage(world.seq, index, source.bank, blanks.size)
         return Input.Fill(index, blanks.map { source.bank.indexOf(it.answer) })
     }
 
-    private fun decide(world: World, index: Int): Input {
+    private fun decide(
+        world: World,
+        index: Int,
+    ): Input {
         val question = pack.interactions[index]
         val options = question.options
         val right = options.indexOfFirst { it.result == ChoiceResult.RIGHT }
@@ -88,7 +99,11 @@ internal class PracticePrefix(plan: ExchangePlan) {
         return when (question.present) {
             Presentation.PROOF -> {
                 val held = world.inventory.pins
-                val first = world.pending.attempt(index).tried.isEmpty()
+                val first =
+                    world.pending
+                        .attempt(index)
+                        .tried
+                        .isEmpty()
                 val trial = options.firstOrNull { it.result != ChoiceResult.RIGHT && it.pins.any(held::containsKey) }
                 val choice = if (first && trial != null) trial else options[right]
                 Input.Present(index, choice.pins.first(held::containsKey))
@@ -100,11 +115,16 @@ internal class PracticePrefix(plan: ExchangePlan) {
                 Input.Submit(index, answer)
             }
 
-            else -> Input.Choose(index, right)
+            else -> {
+                Input.Choose(index, right)
+            }
         }
     }
 
-    private fun lookup(world: World, target: Target.Message): Target.Message {
+    private fun lookup(
+        world: World,
+        target: Target.Message,
+    ): Target.Message {
         val lines = RevealedWorld(world, world.seq, pack).items(OpContext.InThread(target.thread))
         val texts = lines.filterIsInstance<Item.Bubble>().mapNotNull { (it.body as? Body.Text)?.text }
         return target.copy(fragment = texts.first { Fold.normalize(target.fragment) in Fold.normalize(it) })
@@ -116,4 +136,9 @@ internal class PracticePrefix(plan: ExchangePlan) {
 }
 
 /** Only the bank and blank count cross the boundary into the temporary page. */
-internal data class PracticePage(val revealed: Int, val index: Int, val bank: List<String>, val blanks: Int)
+internal data class PracticePage(
+    val revealed: Int,
+    val index: Int,
+    val bank: List<String>,
+    val blanks: Int,
+)
