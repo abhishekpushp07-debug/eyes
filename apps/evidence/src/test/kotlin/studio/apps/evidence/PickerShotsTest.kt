@@ -8,7 +8,7 @@ import org.robolectric.annotation.Config
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.board.PinSource
-import studio.apps.evidence.picker.EvidencePicker
+import studio.apps.evidence.picker.Picker
 import studio.apps.evidence.picker.PickerLayer
 import studio.apps.evidence.picker.PickerState
 import studio.ui.kit.StudioTheme
@@ -27,7 +27,7 @@ internal class PickerShotsTest {
 
     private fun capture(
         name: String,
-        model: EvidencePicker,
+        model: Picker,
         dark: Boolean = false,
     ) {
         Shot.capture("picker-$name", ShotConfig.PhoneTall.copy(dark = dark)) {
@@ -38,7 +38,7 @@ internal class PickerShotsTest {
 
 @Composable
 internal fun PickerHost(
-    model: EvidencePicker?,
+    model: Picker?,
     dark: Boolean = false,
 ) {
     StudioTheme(dark = dark, reduceMotion = true) {
@@ -50,9 +50,9 @@ internal fun pickerFixture(
     shown: Set<String> = emptySet(),
     valid: () -> Boolean = { true },
     deliver: (String) -> Unit = {},
-): EvidencePicker {
+): Picker {
     val state = PickerState(inventory, shown, listOf(DISABLED, "55", "57"))
-    return EvidencePicker(state, valid, deliver)
+    return Picker(state, valid, deliver)
 }
 
 private val names =

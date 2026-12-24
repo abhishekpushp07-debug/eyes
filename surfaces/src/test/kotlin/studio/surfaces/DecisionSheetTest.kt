@@ -16,6 +16,21 @@ internal class DecisionSheetTest {
     private val sent = mutableListOf<String>()
 
     @Test
+    fun presentationFieldsCannotDiscloseAnAnswer() {
+        fun visible(type: Class<*>): Set<String> =
+            type.declaredFields
+                .filterNot {
+                    java.lang.reflect.Modifier
+                        .isStatic(it.modifiers)
+                }.map { it.name }
+                .toSet()
+
+        assertEquals(setOf("id", "text", "enabled"), visible(DecisionRow::class.java))
+        assertEquals(setOf("label", "text"), visible(DecisionPrompt::class.java))
+        assertEquals(setOf("prompt", "rows", "host"), visible(MountedCard::class.java))
+    }
+
+    @Test
     fun preserveSourceOrderAndStripOnlyKnownPrefixes() {
         rows.clear()
         assertEquals(listOf("b", "a"), sheet.rows.map { it.id })

@@ -80,3 +80,17 @@ internal fun BoxScope.DockTab(
 
 private const val REST = 1f
 private const val EMPHASIS = 1.12f
+
+/** The phone host selects visibility for Home and app layers and tucks the tab beside the keyboard or viewer. */
+@Composable
+public fun BoxScope.EvidenceDockTab(
+    count: Int,
+    visible: Boolean,
+    open: () -> Unit,
+    left: Boolean = false,
+    tucked: Boolean = false,
+) {
+    if (!visible) return
+    val side = if (left) DockSide.Left else DockSide.Right
+    DockTab(DockBehaviour(side, tucked, count), open)
+}

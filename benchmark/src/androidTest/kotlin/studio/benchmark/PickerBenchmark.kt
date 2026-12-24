@@ -37,7 +37,12 @@ class PickerBenchmark {
         ) {
             checkNotNull(device.findObject(line)).swipe(Direction.RIGHT, SWIPE)
             val marker = checkNotNull(device.wait(Until.findObject(By.descStartsWith("picker/")), TIMEOUT))
-            val values = marker.contentDescription.toString().split('/').drop(1).map(String::toLong)
+            val values =
+                marker.contentDescription
+                    .toString()
+                    .split('/')
+                    .drop(1)
+                    .map(String::toLong)
             check(values.size == VALUES && values[FRAME_COUNT] > 0 && values.last() == 0L)
             val field = checkNotNull(device.findObject(By.desc("Search evidence")))
             for (n in 1..QUERY.length) {

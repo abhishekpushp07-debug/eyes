@@ -1,12 +1,14 @@
 package studio.apps.chat
 
 import kotlinx.coroutines.CoroutineDispatcher
+import studio.apps.chat.proof.ConversationProof
 import studio.apps.chat.proof.ProofAttachment
 import studio.apps.chat.proof.ProofFlow
 import studio.apps.chat.proof.ProofStage
 import studio.engine.director.Pace
 import studio.engine.query.Pins
 import studio.engine.query.selectors
+import studio.engine.session.HistoryItem
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -84,6 +86,33 @@ internal class ProofAttachmentTest {
             listOf(question),
             pins = listOf(PinDef(pin, "Test", "")),
         )
+
+    @Test
+    fun onlyCurrentRowsCanExposeTheGestureAndTheAccessibleAction() =
+        exercise { time, owner ->
+            val host = time.director
+            val proof = checkNotNull(owner.open())
+            val line =
+                host.state.value.view
+                    .items(context)
+                    .single { it.seq == host.anchorLine() }
+            val active = HistoryItem(line.seq.inc(), EPISODE, line, history = false)
+            assertFalse(proof.permits(context.id, active.copy(history = true)))
+            assertFalse(proof.permits(context.id, active.copy(seq = -1)))
+            assertFalse(proof.permits(ThreadId("archive"), active))
+            assertTrue(proof.permits(context.id, active))
+            assertTrue(proof.swipe(active.item.seq))
+            val controls = ConversationProof(proof, owner.shown(proof.index)) { time.nowMs }
+            assertTrue(controls.picking())
+            assertEquals(line.seq, controls.quote)
+            assertTrue(controls.choose(pin.value) { error("Unexpected quote") })
+            assertFalse(controls.picking())
+            assertEquals(pin.value, controls.attachment)
+            assertFalse(controls.choose(pin.value) { error("Repeated delivery") })
+            owner.retire()
+            assertFalse(proof.permits(context.id, active))
+            assertFalse(proof.advance(time.nowMs + ProofFlow.SEND_MS))
+        }
 
     @Test
     fun inlineAndDetailUseOneTimerAfterFocusArrives() =

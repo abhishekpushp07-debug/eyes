@@ -7,6 +7,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
 import studio.engine.query.AnchorView
 import studio.engine.query.Pins
+import studio.engine.session.HistoryItem
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -60,6 +61,8 @@ internal class ProofAttachment private constructor(
         private var playback: Long? = null
         private var closed = false
         private val sent = mutableMapOf<Int, MutableSet<String>>()
+
+        fun shown(index: Int): Set<String> = sent[index].orEmpty().toSet()
 
         fun open(): ProofAttachment? {
             if (closed || !settled()) return null
@@ -168,9 +171,23 @@ internal class ProofAttachment private constructor(
         return true
     }
 
+    /** History uses a global display key. Attachment authority belongs to this exact, revealed local item. */
+    fun permits(
+        conversation: ThreadId,
+        row: HistoryItem,
+    ): Boolean {
+        val item = row.item
+        if (row.history || row.seq < 0 || item !is Item.Bubble || item.seq < 0) return false
+        if (conversation != thread || !focused()) return false
+        val rows = source.items(context)
+        return rows.getOrNull(rows.binarySearchBy(item.seq) { it.seq }) === item
+    }
+
+    fun picking(): Boolean = focused() && stage is ProofStage.Picking
+
     fun swipe(seq: Int): Boolean {
         if (routed || pending != null || stage != ProofStage.Idle || !focused()) return false
-        if (source.items(context).none { it.seq == seq && it is Item.Bubble }) return false
+        if (seq < 0 || source.items(context).none { it.seq == seq && it is Item.Bubble }) return false
         flow.swipe(seq.toString(), anchor)
         return true
     }
