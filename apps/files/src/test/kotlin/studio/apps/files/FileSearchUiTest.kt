@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -19,11 +20,14 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.apps.files.log.LogEntry
+import studio.apps.files.log.logScreen
 import studio.engine.session.Intent
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.SeasonId
+import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.TitleId
 import studio.script.model.AppDef
@@ -125,6 +129,45 @@ internal class FileSearchUiTest {
         }
     }
 
+    @Test
+    fun onlyAdjacentLogRowsOfferAnAccessibleGapAndUseSubmitsThatInterval() {
+        val start = StoryClock(START)
+        val end = StoryClock(END)
+        val entries = persistentListOf(LogEntry(start, "Opened"), LogEntry(end, "Closed"))
+        val submitted = mutableListOf<Target>()
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val view = ComposeView(owner.get())
+            owner.get().setContentView(view)
+            var gap = ""
+            var use = ""
+            view.setContent {
+                StudioTheme(dark = false) {
+                    gap = Studio.lexicon.text(LexKeys.FILES_GAP)
+                    use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
+                    logScreen(id, entries, persistentListOf("Time", "Event")) { submitted.add(it) }
+                }
+            }
+            val visible = view.nodes()
+            val action = visible.named("Opened").config[SemanticsActions.CustomActions].single()
+            assertEquals(gap, action.label)
+            assertTrue(
+                visible
+                    .named("Closed")
+                    .config
+                    .getOrNull(SemanticsActions.CustomActions)
+                    .isNullOrEmpty(),
+            )
+            assertTrue(action.action())
+            val selected = view.nodes()
+            val first = selected.named("Opened").config[SemanticsProperties.Selected]
+            val second = selected.named("Closed").config[SemanticsProperties.Selected]
+            assertEquals(true to true, first to second)
+            assertTrue(submitted.isEmpty())
+            selected.named(use).click()
+            assertEquals(listOf<Target>(Target.Time(start, end)), submitted)
+        }
+    }
+
     private fun ComposeView.findHit() {
         val field = nodes().single { it.config.getOrNull(SemanticsActions.SetText) != null }
         assertTrue(field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString("arrival")) == true)
@@ -160,6 +203,8 @@ internal class FileSearchUiTest {
     }
 
     private companion object {
+        const val START = 391
+        const val END = 400
         const val YEAR = 2024
         const val ZERO = 0
         const val ONE = 1

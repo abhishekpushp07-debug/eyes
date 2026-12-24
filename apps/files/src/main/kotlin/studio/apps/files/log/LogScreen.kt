@@ -57,14 +57,18 @@ internal fun logScreen(
     var selection by remember(viewer) { mutableStateOf(viewer.first to viewer.second) }
     val first = selection.first
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        if (first != null) viewer.selectionBar(file, first, rows[first.dec()], submit)
+        if (first != null) {
+            val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
+            selectionBar(file, first, rows[first.dec()], gap, submit)
+        }
         logLine(headers, Modifier.background(Studio.colors.surface2))
         LazyColumn(state = rememberLazyListState(match)) {
             itemsIndexed(rows) { index, row ->
                 val number = index.inc()
-                val chosen = number == first || number == selection.second
+                val selected = selection
+                val chosen = number == selected.first || number == selected.second
                 val label = gapLabel.takeIf { number < rows.size }
-                registerRow(row, chosen, row.matched && first == null, label) { gap ->
+                registerRow(row, chosen, row.matched && selected.first == null, label) { gap ->
                     if (gap) viewer.select(NONE)
                     viewer.select(number)
                     if (gap) viewer.select(number.inc())
@@ -121,13 +125,13 @@ private fun logView(
     }
 
 @Composable
-private fun LogViewer<Int>.selectionBar(
+private fun selectionBar(
     file: AssetId,
     row: Int,
     entry: LogEntry,
+    gap: Pair<StoryClock, StoryClock>?,
     submit: ((Target) -> Unit)?,
 ) {
-    val gap = gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
     val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, row)
     val value =
         gap?.let {
