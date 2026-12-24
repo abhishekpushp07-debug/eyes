@@ -48,7 +48,7 @@ internal class WideLogTest {
             val range = viewport.config[axis]
             assertTrue(range.maxValue() > ZERO)
             val scroll = checkNotNull(viewport.config[SemanticsActions.ScrollBy].action)
-            assertTrue(scroll(ZERO.toFloat(), range.maxValue()))
+            assertTrue(scroll(range.maxValue(), ZERO.toFloat()))
             frames.advance(SETTLE_MS)
             val nodes = view.nodes()
             assertTrue(range.value() > ZERO)
