@@ -1,0 +1,18 @@
+uniform shader image;
+uniform shader depthMap;
+uniform float2 size;
+uniform float2 imageSize;
+uniform float2 mapSize;
+uniform float2 shift;
+uniform float crop;
+
+half4 main(float2 p) {
+    float2 uv = p / size;
+    float2 scale = size / imageSize;
+    float2 span = mix(float2(1.0), scale / max(scale.x, scale.y), crop);
+    float2 inset = 0.5 * (1.0 - span);
+    float depth = depthMap.eval((inset + uv * span) * mapSize).r;
+    float2 margin = abs(shift) / size;
+    float2 samplePoint = uv * (1.0 - 2.0 * margin) + margin + shift * depth / size;
+    return image.eval(clamp(inset + samplePoint * span, 0.0, 1.0) * imageSize);
+}
