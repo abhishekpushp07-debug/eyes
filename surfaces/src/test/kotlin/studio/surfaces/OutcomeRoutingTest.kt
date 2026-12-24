@@ -16,8 +16,8 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.surfaces.card.outcomeOrigin
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 internal class OutcomeRoutingTest {

@@ -96,17 +96,29 @@ public fun StoryPhone(
                 overlay = { surfaces.draw(it) },
                 desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
             )
-        val rewards = remember(installation) { installation.cardReveals { signal(it) } }
-        LaunchedEffect(rewards) { rewards?.observe() }
-        CompositionLocalProvider(
-            LocalCardReveals provides rewards,
-            LocalArgumentLinks provides surfaces.arguments,
-            LocalNoticeIcons provides (mount.host.services as? ImageServices)?.images,
-        ) {
-            PhoneFrame(wallpaper = backdrop) {
-                installedPages(surfaces, slots, notices, theme, overrides)
-            }
+        installedFrame(surfaces, backdrop, { signal(it) }) {
+            installedPages(surfaces, slots, notices, theme, overrides)
         }
+    }
+}
+
+@Composable
+private fun installedFrame(
+    surfaces: InstalledSurfaces,
+    backdrop: @Composable () -> Unit,
+    signal: (String) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val installation = surfaces.installation
+    val emit by rememberUpdatedState(signal)
+    val rewards = remember(installation) { installation.cardReveals { emit(it) } }
+    LaunchedEffect(rewards) { rewards?.observe() }
+    CompositionLocalProvider(
+        LocalCardReveals provides rewards,
+        LocalArgumentLinks provides surfaces.arguments,
+        LocalNoticeIcons provides (surfaces.mount.host.services as? ImageServices)?.images,
+    ) {
+        PhoneFrame(wallpaper = backdrop) { content() }
     }
 }
 

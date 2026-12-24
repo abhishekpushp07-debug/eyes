@@ -171,11 +171,7 @@ internal class DirectorNotices(
                     val original = arrival(it, state.revealed, null, deleted, PreviewSurface.LOCK)
                     if (original != null) retained[row.seq] = original.preview
                 }
-                when {
-                    it.kind == SourceKind.CALL -> prefix.call(it, row)
-                    cards.isEmpty() -> row
-                    else -> prefix.card(it)?.let { award -> cardPreview(row, award) } ?: row
-                }
+                decorated(it, prefix, row)
             }
         val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed }
         return NoticeSelection(
@@ -186,6 +182,17 @@ internal class DirectorNotices(
             NoticePresentation(prefix.batches, retained),
         )
     }
+
+    private fun decorated(
+        notice: Notice,
+        prefix: NoticePrefix,
+        row: Arrival<NoticeTarget>,
+    ): Arrival<NoticeTarget> =
+        when {
+            notice.kind == SourceKind.CALL -> prefix.call(notice, row)
+            cards.isEmpty() -> row
+            else -> prefix.card(notice)?.let { cardPreview(row, it) } ?: row
+        }
 
     private fun cardPreview(
         row: Arrival<NoticeTarget>,
