@@ -35,7 +35,7 @@ engine/src/main/kotlin/studio/engine/ImportProbe.kt:3: forbidden pure-module imp
 engine/src/main/kotlin/WordProbe.kt:3: forbidden title word 'Khata'
 ```
 
-## Open checks
+## Acceptance on the integrated branch
 
 * **P01.06** needs one physical phone. ADB listed 0 devices, so there were 0
   installations and 0 timed launches. The launcher is declared once. Confirm
@@ -46,15 +46,22 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n app.placeholder.studio/studio.app.StudioActivity
 ```
 
-* **P01.16** has 2 locally linted workflows, 0 hosted runs and no run link.
-  The public repository was empty and the supplied starter contains private material.
-* **P01.24** requires 0 native binaries. Compose brings in 2 ARM files.
-  All 6 LOAD segments use 16,384-byte alignment. The native checker passed,
-  as did 3 fixture tests. Both files match AndroidX Graphics Path 1.1.0.
-* **P01.25** carries the two open prerequisites. The ledger uses blocked
-  for all three rows so a green local gate cannot be mistaken for acceptance.
-  The totals are 21 done, 1 pending a device and 3 blocked. See the three
-  [blocker notes](../blockers/).
+* **P01.16** waits for the first green run on GitHub. Both workflows passed
+  actionlint 1.7.7. The gate runs on main pushes or manual dispatch. The
+  manual campaign checks Linux on Java 17 and 21. [Decision 4](../decisions/owner-04-ci.md)
+  allows dependent work to proceed while the hosted run is pending.
+* **P01.24** requires exactly the AndroidX Graphics Path binary on arm64-v8a
+  and armeabi-v7a. All six LOAD segments align to 16,384 bytes. Both files
+  match AndroidX Graphics Path 1.1.0. The release scan and four checker tests
+  cover the exact pair, extra and missing files, duplicate entries, architecture
+  and alignment.
+* **P01.25** retains the original fresh-clone and guard measurements above.
+  The phase has 23 completed pockets and two pending checks, P01.06 and P01.16.
+
+## Approved measurement
+
+The initial zero-file estimate preceded the AndroidX dependency. The accepted
+release contains the two measured ARM binaries described in [ADR-0005](../decisions/ADR-0005-path.md).
 
 ## Tool and library versions
 
