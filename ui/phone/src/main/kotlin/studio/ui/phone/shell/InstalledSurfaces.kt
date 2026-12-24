@@ -86,11 +86,14 @@ internal class InstalledSurfaces(
                         host = null
                         shown = null
                         if (prompt != null) {
-                            when (prompt.present) {
-                                Presentation.DIALOG -> present(PluginRequest("dialog", prompt))
-                                Presentation.CARD -> present(PluginRequest("card", prompt))
-                                else -> return@collect
-                            }
+                            val kind =
+                                when (prompt.present) {
+                                    Presentation.DIALOG -> "dialog"
+                                    Presentation.CARD -> "card"
+                                    else -> return@collect
+                                }
+                            mount.navigation.beforeModal()
+                            present(PluginRequest(kind, prompt))
                         }
                     }
                 }
