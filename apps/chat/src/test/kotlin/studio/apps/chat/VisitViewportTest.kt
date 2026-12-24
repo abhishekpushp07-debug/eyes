@@ -4,14 +4,16 @@ import androidx.compose.runtime.mutableStateOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.live.ArrivalRoute
-import studio.apps.chat.live.ArrivalRouting
 import studio.apps.chat.live.ConversationFocus
 import studio.apps.chat.live.VisitViewport
+import studio.apps.chat.live.arrivalDistance
 import studio.apps.chat.live.observeVisitViewport
 import studio.apps.chat.thread.ReadTracking
 import studio.apps.chat.thread.UnreadDivider
+import studio.apps.chat.timeline.ArrivalKind
 import studio.apps.chat.timeline.AutoScroll
+import studio.apps.chat.timeline.NewRows
+import studio.apps.chat.timeline.ScrollRequest
 import studio.kernel.ThreadId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,14 +65,16 @@ internal class VisitViewportTest {
     fun coveredArrivalsWaitForAnActualDisplayAndDisposalEndsExposure() {
         val focus = mutableStateOf(open)
         val current = mutableStateOf(setOf(2L))
-        val router = ArrivalRouting(owner, AutoScroll()) {}
+        val scroll = AutoScroll()
         withConversation(content = { observeVisitViewport(viewport, focus.value) { current.value } }) { view ->
             assertEquals(listOf(setOf(2L) to 0L), observed)
             time = 290L
             focus.value = open.copy(coveredByViewerOrInfo = true)
             view.settleChat()
             assertEquals(emptySet<Long>() to 290L, observed.last())
-            assertEquals(ArrivalRoute.NewRowsChip, router.route(11L, focus.value))
+            val distance = arrivalDistance(focus.value.coveredByViewerOrInfo, false) { 0f }
+            assertEquals(ScrollRequest.Stay, scroll.reveal(11L, ArrivalKind.INCOMING, distance))
+            assertEquals(NewRows(11L, 1), scroll.chip)
             current.value = setOf(11L)
             time = 500L
             view.settleChat()
