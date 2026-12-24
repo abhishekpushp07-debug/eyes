@@ -4,12 +4,10 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
@@ -24,15 +22,15 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
+import kotlin.test.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.vm.Input
 import studio.kernel.StoryDate
-import studio.script.model.ir.Target
 import studio.script.model.LexKeys
+import studio.script.model.ir.Target
 import studio.surfaces.clock.ClockAction
 import studio.surfaces.clock.ClockAnswers
 import studio.surfaces.clock.ClockStyle
@@ -43,12 +41,13 @@ import studio.surfaces.search.TimeStrip
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ShotConfig
-import java.util.concurrent.TimeUnit
-import kotlin.test.Test
+import studio.ui.testkit.ViewFrames
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class ToolSemanticsTest {
+    private val frames = ViewFrames()
+
     @Test
     fun resultAnnouncementsCoalesceBurstsIncludingZeroAndDisappearOnClear() {
         val count = mutableStateOf<Int?>(THREE)
@@ -72,8 +71,7 @@ internal class ToolSemanticsTest {
     }
 
     private fun ComposeView.announcement(wait: Long = FRAME_MS * FOUR): Pair<Int, String>? {
-        Snapshot.sendApplyNotifications()
-        shadowOf(Looper.getMainLooper()).idleFor(wait, TimeUnit.MILLISECONDS)
+        frames.advance(wait)
         val root = getChildAt(ZERO) as RootForTest
         root.measureAndLayoutForTest()
         val live =
@@ -186,10 +184,8 @@ internal class ToolSemanticsTest {
     /** ScrollToIndex animates. Judge the final hit area only once the list has reached its end. */
     private fun ComposeView.lastDeduction(): SemanticsNode {
         val root = getChildAt(ZERO) as RootForTest
-        val main = shadowOf(Looper.getMainLooper())
         repeat(SCROLL_FRAMES) {
-            Snapshot.sendApplyNotifications()
-            main.idleFor(FRAME_MS, TimeUnit.MILLISECONDS)
+            frames.advance(FRAME_MS)
             root.measureAndLayoutForTest()
             val nodes = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
             val range = nodes.mapNotNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }.single()
@@ -234,9 +230,7 @@ internal class ToolSemanticsTest {
         height: Int = HEIGHT,
         verify: (ComposeView, List<SemanticsNode>) -> Unit,
     ) {
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-            val view = ComposeView(owner.get())
-            owner.get().setContentView(view)
+        frames.mount { view ->
             // Keep the test viewport through the Activity's next layout after accessibility scrolling.
             view.layoutParams =
                 view.layoutParams.also {
