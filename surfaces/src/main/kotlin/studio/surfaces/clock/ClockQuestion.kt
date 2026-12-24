@@ -1,5 +1,6 @@
 package studio.surfaces.clock
 
+import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -29,6 +30,7 @@ internal class ClockRequest(
     val frame = session.state.value
 }
 
+@Immutable
 internal data class ClockDot(
     val statement: Int,
     val at: StoryInstant,

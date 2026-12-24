@@ -30,6 +30,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -40,7 +41,7 @@ import kotlin.math.ceil
 /** The list also exposes each endpoint as a labelled button, including coincident times. */
 @Composable
 internal fun clockAxis(
-    points: List<ClockDot>,
+    points: ImmutableList<ClockDot>,
     first: ClockDot?,
     action: ClockAction,
     style: ClockStyle,
@@ -138,7 +139,7 @@ private suspend fun PointerInputScope.gestures(
         val down = awaitFirstDown()
         val touch = AxisTouch(viewport, axis, density, down.position)
         touch.tracker.addPosition(down.uptimeMillis, down.position)
-        if (action.clock.intervals) touch.start()
+        if (action.intervals) touch.start()
         try {
             do {
                 val event = awaitPointerEvent()

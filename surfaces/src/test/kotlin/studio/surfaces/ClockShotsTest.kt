@@ -9,6 +9,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
+import studio.surfaces.clock.ClockAction
 import studio.surfaces.clock.ClockAnswers
 import studio.surfaces.clock.ClockStyle
 import studio.surfaces.clock.clockPanel
@@ -49,7 +50,7 @@ internal fun clockFrame(
                         "min",
                     )
                 clockPanel(
-                    clock,
+                    ClockAction(clock),
                     style,
                     Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space12),
                 )

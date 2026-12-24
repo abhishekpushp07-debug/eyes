@@ -21,6 +21,7 @@ import org.robolectric.annotation.Config
 import studio.engine.vm.Input
 import studio.kernel.StoryDate
 import studio.script.model.ir.Target
+import studio.surfaces.clock.ClockAction
 import studio.surfaces.clock.ClockAnswers
 import studio.surfaces.clock.ClockStyle
 import studio.surfaces.clock.clockPanel
@@ -41,7 +42,7 @@ internal class ToolSemanticsTest {
             val page = checkNotNull(run.open(run.file(LOG), ClockAnswers(intervals = true)))
             val plain = TextStyle.Default
             val style = ClockStyle(plain, plain, plain, "Choose time", "min")
-            inspect({ clockPanel(page, style, Modifier.fillMaxSize()) }) { rows ->
+            inspect({ clockPanel(ClockAction(page), style, Modifier.fillMaxSize()) }) { rows ->
                 val controls = rows.filter { it.any { action -> action.label == "Select as start" } }
                 check(controls.size == TWO)
                 check(controls.first().single { it.label == "Select as start" }.action())

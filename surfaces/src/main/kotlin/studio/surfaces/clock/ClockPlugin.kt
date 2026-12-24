@@ -49,14 +49,14 @@ private class ClockPlugin(
         if (request.kind != kind || request.interaction != frame.interaction) return
         val index = request.interaction.index
         key(frame.view, frame.playback, host) {
-            val page by produceState<ClockQuestion?>(null) {
+            val page by produceState<ClockAction?>(null) {
                 val targets = pack.interactions[index].options.flatMap { it.targets }
                 val answers =
                     ClockAnswers(
                         rows = targets.any { it !is Target.Time && it !is Target.Pick },
                         intervals = targets.any { it is Target.Time },
                     )
-                value = ClockQuestion.open(ClockRequest(session, host, source(index), answers))
+                value = ClockQuestion.open(ClockRequest(session, host, source(index), answers))?.let(::ClockAction)
             }
             val style =
                 ClockStyle(
