@@ -8,6 +8,7 @@ platform/ media/ render/ ui/ apps/ surfaces/ app/   Android
 titles/<id>/     a game: scripts, cast, bindings, media
 docs/book1/      the work orders (pockets), one file per phase
 docs/            architecture, script language, budgets: open when a pocket's `reads` names them
+.agents/skills/  how to work here, read once by every agent: studio-lean, nano-coding
 
 ## Working a pocket
 - Take pockets in id order. One pocket, one commit: `P07.12: <title>`.
