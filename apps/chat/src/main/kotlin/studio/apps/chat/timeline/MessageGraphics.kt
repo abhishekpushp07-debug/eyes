@@ -15,6 +15,7 @@ import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.sendLanding
 import studio.apps.chat.live.rememberDirectorReceipts
+import studio.apps.chat.media.registeredRow
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
@@ -83,11 +84,13 @@ internal class MessageGraphics(
                 emoji.bubble(input, BubbleStyle(corners, ink.messageInk(outgoing), description))
             }
         val placed = if (outgoing) modifier.sendLanding(input.key) else modifier
-        if (ticks == null) {
-            conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
-        } else {
-            item.at?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
-            receiptBubble(ready, style, paths, ticks, placed)
+        registeredRow("text", ready.layout.size) {
+            if (ticks == null) {
+                conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
+            } else {
+                item.at?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
+                receiptBubble(ready, style, paths, ticks, placed)
+            }
         }
     }
 }
