@@ -81,6 +81,7 @@ public object Lexicons {
             LexKeys.LIVE_ANNOUNCE to "{sender} · {body}",
             LexKeys.MEDIA_BY_TIME to "{sender} · {time}",
             LexKeys.MEDIA_SAVE to "Save as evidence",
+            LexKeys.MEDIA_SHOW_IN_CHAT to "Show in chat",
             LexKeys.MEDIA_SPOKEN to "Transcript. {text}",
             LexKeys.MEDIA_NO_TRANSCRIPT to "No transcript",
             LexKeys.MEDIA_FORWARD_LABEL to "↪  Forwarded",

@@ -34,6 +34,7 @@ public object LexKeys {
     public const val LIVE_ANNOUNCE: String = "chat.a11y.incoming"
     public const val MEDIA_BY_TIME: String = "chat.media.byTime"
     public const val MEDIA_SAVE: String = "chat.media.save"
+    public const val MEDIA_SHOW_IN_CHAT: String = "chat.media.showInChat"
     public const val MEDIA_SPOKEN: String = "chat.media.spoken"
     public const val MEDIA_NO_TRANSCRIPT: String = "chat.media.noTranscript"
     public const val MEDIA_FORWARD_LABEL: String = "chat.media.forwardLabel"
