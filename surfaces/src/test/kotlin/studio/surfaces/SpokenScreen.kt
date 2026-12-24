@@ -71,8 +71,13 @@ internal class SpokenScreen(
         }
     }
 
-    fun nodes(): List<SemanticsNode> {
-        advance(SETTLE)
+    fun nodes(): List<SemanticsNode> = measuredNodes(SETTLE)
+
+    /** Measure without sending even one recomposition frame. */
+    fun initialNodes(): List<SemanticsNode> = measuredNodes(START_MS)
+
+    private fun measuredNodes(settleMs: Long): List<SemanticsNode> {
+        advance(settleMs)
         val device = ShotConfig.PhoneTall
         screen.requestLayout()
         screen.measure(
@@ -80,7 +85,7 @@ internal class SpokenScreen(
             MeasureSpec.makeMeasureSpec(device.heightDp, MeasureSpec.EXACTLY),
         )
         screen.layout(FIRST, FIRST, device.widthDp, device.heightDp)
-        advance(SETTLE)
+        advance(settleMs)
         val root = screen.getChildAt(FIRST) as RootForTest
         root.measureAndLayoutForTest()
         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)

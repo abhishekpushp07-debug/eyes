@@ -108,6 +108,17 @@ internal class InspectorComparison {
     private val pack = EpisodePack(header, ops, listOf(prompt), direction = direction)
     private val chat = ChatPlugins.forTitle(title).single { it.kind == "chat" }
 
+    fun checkFirstFrame() {
+        withInspector(pack) { _, route, host ->
+            spokenScreen({ chat.Screen(route, host) }) {
+                val text = initialNodes().flatMap { listOf(it.label, it.description) }
+                check(text.any { peer.name in it }) { "The thread heading is missing on entry" }
+                check(text.any { ArgumentSample.INSPECT in it }) { "The revealed line is missing on entry" }
+                check(host.lex.text(LexKeys.CHAT_TODAY) in text) { "The day label is missing on entry" }
+            }
+        }
+    }
+
     fun capture(
         config: ShotConfig,
         ring: ImagePoint?,
