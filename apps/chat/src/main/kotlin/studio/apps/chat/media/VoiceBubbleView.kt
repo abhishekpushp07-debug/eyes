@@ -34,9 +34,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.chat.timeline.PixelSize
 import studio.apps.chat.timeline.attachmentSlot
+import studio.render.fx.rate.FrameRateIntent
+import studio.render.fx.rate.motionRate
+import studio.ui.kit.Studio
 
 @Immutable
 internal class VoiceNote(
@@ -146,13 +152,17 @@ private fun waveform(
     val time = MediaTokens.detail.copy(color = palette.ink)
     val timeSize = remember(measure, time) { measure.measure("00:00", time).size }
     val pulse = remember(head) { mutableLongStateOf(START_FRAME) }
-    val advancing = note.playing && !LocalInspectionMode.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val advancing =
+        note.playing && !LocalInspectionMode.current &&
+            lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
     LaunchedEffect(head, advancing) {
         while (advancing) withFrameNanos { pulse.longValue = it }
     }
     val labelWidth = timeSize.width + with(LocalDensity.current) { MediaTokens.gap.toPx() }
     val actions = if (note.playable) Modifier.seek(head, labelWidth, note.current) else Modifier
-    Canvas(modifier.height(MediaTokens.touch).then(actions)) {
+    val rate = modifier.motionRate(FrameRateIntent.WAVEFORM, advancing && !Studio.reduceMotion)
+    Canvas(rate.height(MediaTokens.touch).then(actions)) {
         // Read the frame only in draw, keeping both the time and bars out of composition.
         if (pulse.longValue >= START_FRAME) {
             val width = (size.width - labelWidth).coerceAtLeast(START)

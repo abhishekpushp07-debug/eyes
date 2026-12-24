@@ -30,6 +30,7 @@ dependencies {
     implementation(libs.emoji2)
     testImplementation(libs.activity.compose)
     testImplementation(project(":apps:evidence"))
+    implementation(project(":render:fx"))
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))
