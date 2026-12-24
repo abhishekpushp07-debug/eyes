@@ -1,0 +1,747 @@
+public final class studio/kernel/AppDispatchers {
+	public fun <init> (Lkotlin/coroutines/CoroutineContext;Lkotlin/coroutines/CoroutineContext;Lkotlin/coroutines/CoroutineContext;)V
+	public final fun component1 ()Lkotlin/coroutines/CoroutineContext;
+	public final fun component2 ()Lkotlin/coroutines/CoroutineContext;
+	public final fun component3 ()Lkotlin/coroutines/CoroutineContext;
+	public final fun copy (Lkotlin/coroutines/CoroutineContext;Lkotlin/coroutines/CoroutineContext;Lkotlin/coroutines/CoroutineContext;)Lstudio/kernel/AppDispatchers;
+	public static synthetic fun copy$default (Lstudio/kernel/AppDispatchers;Lkotlin/coroutines/CoroutineContext;Lkotlin/coroutines/CoroutineContext;Lkotlin/coroutines/CoroutineContext;ILjava/lang/Object;)Lstudio/kernel/AppDispatchers;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefault ()Lkotlin/coroutines/CoroutineContext;
+	public final fun getIo ()Lkotlin/coroutines/CoroutineContext;
+	public final fun getMain ()Lkotlin/coroutines/CoroutineContext;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/kernel/AppId {
+	public static final field Companion Lstudio/kernel/AppId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/AppId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/AppId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/AssetId {
+	public static final field Companion Lstudio/kernel/AssetId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/AssetId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/AssetId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/CardId {
+	public static final field Companion Lstudio/kernel/CardId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/CardId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/CardId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/Checked {
+	public fun <init> (Ljava/lang/Object;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/lang/Object;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/Object;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/kernel/Compat {
+	public static final field INSTANCE Lstudio/kernel/Compat;
+	public final fun checkTitle (I)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/ContactId {
+	public static final field Companion Lstudio/kernel/ContactId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/ContactId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/ContactId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/ContentHash {
+	public static final field DISPLAY_LENGTH I
+	public static final field HEX_LENGTH I
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/ContentHash;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getHex ()Ljava/lang/String;
+	public static final fun getShort-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/Curve {
+	public static final field INSTANCE Lstudio/kernel/Curve;
+	public final fun clamp (DDD)D
+	public final fun compressGap (JJJD)J
+	public final fun inverseLerp (DDD)D
+	public final fun lerp (DDD)D
+	public final fun remap (DDDDD)D
+	public final fun smoothstep (DDD)D
+}
+
+public final class studio/kernel/Diagnostics {
+	public static final field INSTANCE Lstudio/kernel/Diagnostics;
+	public final fun render (Ljava/util/List;Lkotlin/jvm/functions/Function2;)Ljava/lang/String;
+	public static synthetic fun render$default (Lstudio/kernel/Diagnostics;Ljava/util/List;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class studio/kernel/EmojiTable {
+	public static final field INSTANCE Lstudio/kernel/EmojiTable;
+	public final fun unicodeVersion (I)Ljava/lang/Integer;
+}
+
+public final class studio/kernel/EngineApi {
+	public static final field CURRENT I
+	public static final field INSTANCE Lstudio/kernel/EngineApi;
+}
+
+public final class studio/kernel/EpisodeClock {
+	public static final field INSTANCE Lstudio/kernel/EpisodeClock;
+	public final fun assign (Lstudio/kernel/StoryDate;Ljava/util/List;)Lstudio/kernel/Checked;
+}
+
+public final class studio/kernel/EpisodeId {
+	public static final field Companion Lstudio/kernel/EpisodeId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/EpisodeId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/EpisodeId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/FlagExpr {
+	public static final field Companion Lstudio/kernel/FlagExpr$Companion;
+	public fun <init> (Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFlags ()Ljava/util/Set;
+	public final fun getTerms ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun holds (Ljava/util/Set;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/kernel/FlagExpr$Companion {
+	public final fun parse (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/FlagExpr$Term {
+	public synthetic fun <init> (Ljava/lang/String;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-21xnoLI ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy-Vf8R4sQ (Ljava/lang/String;Z)Lstudio/kernel/FlagExpr$Term;
+	public static synthetic fun copy-Vf8R4sQ$default (Lstudio/kernel/FlagExpr$Term;Ljava/lang/String;ZILjava/lang/Object;)Lstudio/kernel/FlagExpr$Term;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFlag-21xnoLI ()Ljava/lang/String;
+	public final fun getNegated ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/kernel/FlagId {
+	public static final field Companion Lstudio/kernel/FlagId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/FlagId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/FlagId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/Fold {
+	public static final field INSTANCE Lstudio/kernel/Fold;
+	public final fun normalize (Ljava/lang/String;)Ljava/lang/String;
+	public final fun tokens (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class studio/kernel/Graphemes {
+	public static final field INSTANCE Lstudio/kernel/Graphemes;
+	public final fun count (Ljava/lang/String;)I
+	public final fun isEmojiOnly (Ljava/lang/String;)Z
+	public final fun take (Ljava/lang/String;I)Ljava/lang/String;
+}
+
+public final class studio/kernel/Hash {
+	public static final field INSTANCE Lstudio/kernel/Hash;
+	public final fun fnv1a64 (Ljava/lang/String;)J
+	public final fun sha256-dXq32H0 ([B)Ljava/lang/String;
+}
+
+public final class studio/kernel/Level : java/lang/Enum {
+	public static final field DEBUG Lstudio/kernel/Level;
+	public static final field ERROR Lstudio/kernel/Level;
+	public static final field INFO Lstudio/kernel/Level;
+	public static final field WARN Lstudio/kernel/Level;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/Level;
+	public static fun values ()[Lstudio/kernel/Level;
+}
+
+public final class studio/kernel/Lexicon {
+	public static final field Companion Lstudio/kernel/Lexicon$Companion;
+	public fun <init> (Ljava/util/Map;)V
+	public final fun snapshot ()Ljava/util/Map;
+	public final fun text (Ljava/lang/String;[Lkotlin/Pair;)Ljava/lang/String;
+}
+
+public final class studio/kernel/Lexicon$Companion {
+	public final fun layered (Lstudio/kernel/Lexicon;Lstudio/kernel/Lexicon;)Lstudio/kernel/Lexicon;
+}
+
+public final class studio/kernel/LogEvent : java/lang/Enum {
+	public static final field LEXICON_MISSING_KEY Lstudio/kernel/LogEvent;
+	public static final field PLUGIN_APP_UNAVAILABLE Lstudio/kernel/LogEvent;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getTag ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/LogEvent;
+	public static fun values ()[Lstudio/kernel/LogEvent;
+}
+
+public final class studio/kernel/MeterId {
+	public static final field Companion Lstudio/kernel/MeterId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/MeterId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/MeterId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public abstract interface class studio/kernel/Outcome {
+	public fun flatMap (Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+	public fun getOrNull ()Ljava/lang/Object;
+	public fun map (Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+	public fun problemsOrEmpty ()Ljava/util/List;
+	public fun zip (Lstudio/kernel/Outcome;)Lstudio/kernel/Outcome;
+	public fun zip (Lstudio/kernel/Outcome;Lkotlin/jvm/functions/Function2;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/Outcome$DefaultImpls {
+	public static fun flatMap (Lstudio/kernel/Outcome;Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+	public static fun getOrNull (Lstudio/kernel/Outcome;)Ljava/lang/Object;
+	public static fun map (Lstudio/kernel/Outcome;Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+	public static fun problemsOrEmpty (Lstudio/kernel/Outcome;)Ljava/util/List;
+	public static fun zip (Lstudio/kernel/Outcome;Lstudio/kernel/Outcome;)Lstudio/kernel/Outcome;
+	public static fun zip (Lstudio/kernel/Outcome;Lstudio/kernel/Outcome;Lkotlin/jvm/functions/Function2;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/Outcome$Err : studio/kernel/Outcome {
+	public fun <init> (Ljava/util/Collection;)V
+	public final fun component1 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun flatMap (Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+	public synthetic fun getOrNull ()Ljava/lang/Object;
+	public fun getOrNull ()Ljava/lang/Void;
+	public final fun getProblems ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun map (Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+	public fun problemsOrEmpty ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+	public fun zip (Lstudio/kernel/Outcome;)Lstudio/kernel/Outcome;
+	public fun zip (Lstudio/kernel/Outcome;Lkotlin/jvm/functions/Function2;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/Outcome$Ok : studio/kernel/Outcome {
+	public fun <init> (Ljava/lang/Object;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/lang/Object;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun component2 ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun flatMap (Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+	public fun getOrNull ()Ljava/lang/Object;
+	public final fun getValue ()Ljava/lang/Object;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun map (Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+	public fun problemsOrEmpty ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+	public fun zip (Lstudio/kernel/Outcome;)Lstudio/kernel/Outcome;
+	public fun zip (Lstudio/kernel/Outcome;Lkotlin/jvm/functions/Function2;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/PackFormat {
+	public static final field CURRENT I
+	public static final field INSTANCE Lstudio/kernel/PackFormat;
+}
+
+public final class studio/kernel/PinId {
+	public static final field Companion Lstudio/kernel/PinId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/PinId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/PinId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/PlaceId {
+	public static final field Companion Lstudio/kernel/PlaceId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/PlaceId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/PlaceId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/Problem {
+	public fun <init> (Lstudio/kernel/ProblemCode;Lstudio/kernel/Severity;Ljava/lang/String;Lstudio/kernel/SourceRef;)V
+	public synthetic fun <init> (Lstudio/kernel/ProblemCode;Lstudio/kernel/Severity;Ljava/lang/String;Lstudio/kernel/SourceRef;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/kernel/ProblemCode;
+	public final fun component2 ()Lstudio/kernel/Severity;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lstudio/kernel/SourceRef;
+	public final fun copy (Lstudio/kernel/ProblemCode;Lstudio/kernel/Severity;Ljava/lang/String;Lstudio/kernel/SourceRef;)Lstudio/kernel/Problem;
+	public static synthetic fun copy$default (Lstudio/kernel/Problem;Lstudio/kernel/ProblemCode;Lstudio/kernel/Severity;Ljava/lang/String;Lstudio/kernel/SourceRef;ILjava/lang/Object;)Lstudio/kernel/Problem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Lstudio/kernel/ProblemCode;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRef ()Lstudio/kernel/SourceRef;
+	public final fun getSeverity ()Lstudio/kernel/Severity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/kernel/ProblemCode : java/lang/Enum {
+	public static final field ASSET_DUPLICATE Lstudio/kernel/ProblemCode;
+	public static final field ASSET_INVALID Lstudio/kernel/ProblemCode;
+	public static final field ASSET_MISSING Lstudio/kernel/ProblemCode;
+	public static final field ASSET_TOO_LARGE Lstudio/kernel/ProblemCode;
+	public static final field ASSET_UNUSED Lstudio/kernel/ProblemCode;
+	public static final field BIND_ANCHOR_AMBIGUOUS Lstudio/kernel/ProblemCode;
+	public static final field BIND_ANCHOR_NOT_FOUND Lstudio/kernel/ProblemCode;
+	public static final field BIND_DOCUMENT_MISMATCH Lstudio/kernel/ProblemCode;
+	public static final field BIND_DUPLICATE_KEY Lstudio/kernel/ProblemCode;
+	public static final field BIND_HOLD_TOO_LONG Lstudio/kernel/ProblemCode;
+	public static final field BIND_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_OPTION_NOT_FOUND Lstudio/kernel/ProblemCode;
+	public static final field BIND_PIN_SOURCE_UNREACHABLE Lstudio/kernel/ProblemCode;
+	public static final field BIND_REGION_BOUNDS Lstudio/kernel/ProblemCode;
+	public static final field BIND_REGION_OVERLAP Lstudio/kernel/ProblemCode;
+	public static final field BIND_TARGET_SHARED Lstudio/kernel/ProblemCode;
+	public static final field ENGINE_BACKWARD_JUMP Lstudio/kernel/ProblemCode;
+	public static final field ENGINE_INPUT_INVALID Lstudio/kernel/ProblemCode;
+	public static final field ENGINE_INVALID_ACTION Lstudio/kernel/ProblemCode;
+	public static final field ENGINE_INVARIANT Lstudio/kernel/ProblemCode;
+	public static final field ENGINE_OP_INVALID Lstudio/kernel/ProblemCode;
+	public static final field ENGINE_RUNAWAY Lstudio/kernel/ProblemCode;
+	public static final field ID_INVALID Lstudio/kernel/ProblemCode;
+	public static final field IO_PACK_WRITE Lstudio/kernel/ProblemCode;
+	public static final field PACK_DEVELOPMENT Lstudio/kernel/ProblemCode;
+	public static final field PACK_ENGINE_TOO_OLD Lstudio/kernel/ProblemCode;
+	public static final field PACK_FORMAT_TOO_NEW Lstudio/kernel/ProblemCode;
+	public static final field PACK_HASH_MISMATCH Lstudio/kernel/ProblemCode;
+	public static final field PACK_INVARIANT Lstudio/kernel/ProblemCode;
+	public static final field PACK_NOT_A_PACK Lstudio/kernel/ProblemCode;
+	public static final field PACK_PRIVATE_TEXT Lstudio/kernel/ProblemCode;
+	public static final field PACK_UNKNOWN_ENUM Lstudio/kernel/ProblemCode;
+	public static final field PACK_WRONG_EPISODE Lstudio/kernel/ProblemCode;
+	public static final field PARSE_BRANCH_NESTED Lstudio/kernel/ProblemCode;
+	public static final field PARSE_BRANCH_STRAY Lstudio/kernel/ProblemCode;
+	public static final field PARSE_BRANCH_UNCLOSED Lstudio/kernel/ProblemCode;
+	public static final field PARSE_FLAG_EXPR Lstudio/kernel/ProblemCode;
+	public static final field PARSE_FLAG_LOOKALIKE Lstudio/kernel/ProblemCode;
+	public static final field PARSE_HEADER Lstudio/kernel/ProblemCode;
+	public static final field PARSE_HEADER_POSITION Lstudio/kernel/ProblemCode;
+	public static final field PARSE_KEY_MISSING Lstudio/kernel/ProblemCode;
+	public static final field PARSE_KEY_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field PARSE_LINE Lstudio/kernel/ProblemCode;
+	public static final field PARSE_OPTION Lstudio/kernel/ProblemCode;
+	public static final field PARSE_OPTION_ORPHAN Lstudio/kernel/ProblemCode;
+	public static final field PARSE_PIN Lstudio/kernel/ProblemCode;
+	public static final field PARSE_QUOTE_UNBALANCED Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TEXT_BOM Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TEXT_CONTROL Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TEXT_CRLF Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TEXT_LINE_LENGTH Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TEXT_NFC Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TEXT_TAB Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TEXT_UTF8 Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TEXT_ZERO_WIDTH Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TIME Lstudio/kernel/ProblemCode;
+	public static final field PARSE_TOML Lstudio/kernel/ProblemCode;
+	public static final field PARSE_VALUE_INVALID Lstudio/kernel/ProblemCode;
+	public static final field SAVE_FORMAT_UNSUPPORTED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_APP_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_ART_UNBOUND Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_BATTERY_RANGE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_BRANCH_FUTURE_FLAG Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_BRANCH_SPLIT_CHOICE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_BRANCH_UNSATISFIABLE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CARD_DUPLICATE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CARD_GAP Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CAST_ME Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CLOCK_BACK Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CONTACT_NAME Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CONTACT_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_CONTEXT_LEAK Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_DUPLICATE_ALIAS Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_DUPLICATE_ID Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_EMOJI_VERSION Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_EPISODE_GAP Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_EPISODE_NO_ENDING Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_EPISODE_SEQUENCE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_FLAG_NEVER_SET Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_LEXICON_KEY_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_MEDIA_TAG_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_METER_RANGE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_PACING_RANGE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_PARTIAL_HAS_FLAG Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_PATTERN_INVALID Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_PIN_DUPLICATE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_PIN_UNDEFINED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_PROOF_ANCHOR_MISSING Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_SCRIPT_MISSING Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_SCRIPT_UNLISTED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_SPEAKER_NOT_IN_THREAD Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_SPEAKER_UNDECLARED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_THREAD_COLLISION Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_THREAD_PREFIX_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_THREAD_UNDECLARED Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_TOKEN_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_TOOL_EMPTY Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_TYPING_RANGE Lstudio/kernel/ProblemCode;
+	public static final field SEMANTIC_VOICE_NO_TRANSCRIPT Lstudio/kernel/ProblemCode;
+	public static final field STORY_RULE_FAILED Lstudio/kernel/ProblemCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/ProblemCode;
+	public static fun values ()[Lstudio/kernel/ProblemCode;
+}
+
+public final class studio/kernel/Registry {
+	public static final field Companion Lstudio/kernel/Registry$Companion;
+	public synthetic fun <init> (Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun get (Ljava/lang/Object;)Ljava/lang/Object;
+	public final fun getKeys ()Ljava/util/List;
+}
+
+public final class studio/kernel/Registry$Builder {
+	public final fun register (Ljava/lang/Object;Ljava/lang/Object;)V
+}
+
+public final class studio/kernel/Registry$Companion {
+	public final fun build (Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/Rng {
+	public static final field FINAL_SHIFT I
+	public static final field FIRST_FACTOR J
+	public static final field FIRST_SHIFT I
+	public static final field INCREMENT J
+	public static final field ONE I
+	public static final field SAMPLE_SHIFT I
+	public static final field SECOND_FACTOR J
+	public static final field SECOND_SHIFT I
+	public static final field ZERO I
+	public static final synthetic fun box-impl (J)Lstudio/kernel/Rng;
+	public static fun constructor-impl (J)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun fork-uBoeyIE (JLjava/lang/String;)J
+	public final fun getState ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun nextInt-impl (JI)Lkotlin/Pair;
+	public static final fun nextLong-impl (J)Lkotlin/Pair;
+	public static final fun pick-impl (JLjava/util/List;)Lkotlin/Pair;
+	public static final fun shuffled-impl (JLjava/util/List;)Lkotlin/Pair;
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class studio/kernel/SaveFormat {
+	public static final field CURRENT I
+	public static final field INSTANCE Lstudio/kernel/SaveFormat;
+}
+
+public final class studio/kernel/SeasonId {
+	public static final field Companion Lstudio/kernel/SeasonId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/SeasonId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/SeasonId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/Severity : java/lang/Enum {
+	public static final field ERROR Lstudio/kernel/Severity;
+	public static final field WARNING Lstudio/kernel/Severity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/Severity;
+	public static fun values ()[Lstudio/kernel/Severity;
+}
+
+public final class studio/kernel/Slug {
+	public static final field INSTANCE Lstudio/kernel/Slug;
+	public final fun of (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class studio/kernel/SourceRef {
+	public fun <init> (Ljava/lang/String;ILjava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;ILjava/lang/Integer;)Lstudio/kernel/SourceRef;
+	public static synthetic fun copy$default (Lstudio/kernel/SourceRef;Ljava/lang/String;ILjava/lang/Integer;ILjava/lang/Object;)Lstudio/kernel/SourceRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColumn ()Ljava/lang/Integer;
+	public final fun getFile ()Ljava/lang/String;
+	public final fun getLine ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/kernel/Split {
+	public static final field INSTANCE Lstudio/kernel/Split;
+	public final fun outsideQuotes (Ljava/lang/String;Ljava/lang/String;)Lstudio/kernel/Checked;
+	public static synthetic fun outsideQuotes$default (Lstudio/kernel/Split;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/kernel/Checked;
+}
+
+public final class studio/kernel/StoryClock {
+	public static final field Companion Lstudio/kernel/StoryClock$Companion;
+	public static final synthetic fun box-impl (I)Lstudio/kernel/StoryClock;
+	public static fun constructor-impl (I)I
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public static final fun format-impl (I)Ljava/lang/String;
+	public final fun getMinuteOfDay ()I
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class studio/kernel/StoryClock$Companion {
+	public final fun parse (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/StoryDate {
+	public static final field Companion Lstudio/kernel/StoryDate$Companion;
+	public fun <init> (III)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun copy (III)Lstudio/kernel/StoryDate;
+	public static synthetic fun copy$default (Lstudio/kernel/StoryDate;IIIILjava/lang/Object;)Lstudio/kernel/StoryDate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun format ()Ljava/lang/String;
+	public final fun getDay ()I
+	public final fun getMonth ()I
+	public final fun getYear ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/kernel/StoryDate$Companion {
+	public final fun parse (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/StoryInstant : java/lang/Comparable {
+	public static final synthetic fun box-impl (J)Lstudio/kernel/StoryInstant;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo-DNRIeJo (J)I
+	public static fun compareTo-DNRIeJo (JJ)I
+	public static fun constructor-impl (J)J
+	public static fun constructor-impl (Lstudio/kernel/StoryDate;I)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getClock-xNebJv0 (J)I
+	public static final fun getDate-impl (J)Lstudio/kernel/StoryDate;
+	public final fun getEpochMinute ()J
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun minus-DNRIeJo (JJ)J
+	public static final fun plus-Oz_4o_k (JJ)J
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class studio/kernel/ThreadId {
+	public static final field Companion Lstudio/kernel/ThreadId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/ThreadId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/ThreadId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/TitleId {
+	public static final field Companion Lstudio/kernel/TitleId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lstudio/kernel/TitleId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class studio/kernel/TitleId$Companion {
+	public final fun of (Ljava/lang/String;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/ValidateKt {
+	public static final fun validate (Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/kernel/ValidationScope {
+	public fun <init> ()V
+	public final fun check (ZLstudio/kernel/ProblemCode;Lstudio/kernel/SourceRef;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun check$default (Lstudio/kernel/ValidationScope;ZLstudio/kernel/ProblemCode;Lstudio/kernel/SourceRef;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public final fun evaluate (Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Outcome;
+	public final fun require (ZLstudio/kernel/ProblemCode;Lstudio/kernel/SourceRef;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun require$default (Lstudio/kernel/ValidationScope;ZLstudio/kernel/ProblemCode;Lstudio/kernel/SourceRef;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public final fun warn (ZLstudio/kernel/ProblemCode;Lstudio/kernel/SourceRef;Lkotlin/jvm/functions/Function0;)V
+	public static synthetic fun warn$default (Lstudio/kernel/ValidationScope;ZLstudio/kernel/ProblemCode;Lstudio/kernel/SourceRef;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+}
+
+public abstract interface class studio/kernel/WallClock {
+	public abstract fun epochMs ()J
+	public abstract fun monotonicMs ()J
+}
+
+public final class studio/logging/Log {
+	public static final field INSTANCE Lstudio/logging/Log;
+	public final fun d (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun e (Lkotlin/jvm/functions/Function0;)V
+	public final fun event (Lstudio/kernel/Level;Lkotlin/jvm/functions/Function0;)V
+	public final fun getMinLevel ()Lstudio/kernel/Level;
+	public final fun getSink ()Lkotlin/jvm/functions/Function3;
+	public final fun i (Lkotlin/jvm/functions/Function0;)V
+	public final fun setMinLevel (Lstudio/kernel/Level;)V
+	public final fun setSink (Lkotlin/jvm/functions/Function3;)V
+	public final fun w (Lkotlin/jvm/functions/Function0;)V
+}
+

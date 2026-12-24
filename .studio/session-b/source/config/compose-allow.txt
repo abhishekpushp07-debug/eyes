@@ -1,0 +1,18 @@
+# module.symbol | reason
+kit.studio.ui.kit.a11y.validatePressable | Returns a Modifier that captures the current debug flag and description.
+kit.studio.ui.kit.components.rememberStableCallback | Returns the remembered handler and updates its current target.
+kit.studio.ui.kit.effects.glass | Returns an environment-dependent Modifier for blur or an opaque fallback.
+kit.studio.ui.kit.text.rememberTextCache | Returns the screen cache tied to density, layout direction and font resolver.
+kit.studio.ui.kit.Studio.<get-colors> | Read-only getter for the current colors composition local.
+kit.studio.ui.kit.Studio.<get-type> | Read-only getter for the current type composition local.
+kit.studio.ui.kit.Studio.<get-dimens> | Read-only getter for the current dimens composition local.
+kit.studio.ui.kit.Studio.<get-shapes> | Read-only getter for the current shapes composition local.
+kit.studio.ui.kit.Studio.<get-dark> | Read-only getter for the current dark composition local.
+kit.studio.ui.kit.Studio.<get-reduceMotion> | Read-only getter for the current reduceMotion composition local.
+kit.studio.ui.kit.Studio.<get-motion> | Read-only getter for the current motion composition local.
+kit.studio.ui.kit.Studio.<get-haptics> | Read-only getter for the current haptics composition local.
+kit.studio.ui.kit.Studio.<get-sounds> | Read-only getter for the current sounds composition local.
+kit.studio.ui.kit.Studio.<get-profile> | Read-only getter for the current profile composition local.
+kit.studio.ui.kit.Studio.<get-lexicon> | Read-only getter for the current lexicon composition local.
+phone.studio.ui.phone.plugin.AppPlugin.Screen | Abstract interface method with no body to skip. Concrete screen implementations are checked separately.
+phone.studio.ui.phone.plugin.SurfacePlugin.Surface | Abstract surface contract. Its parameters must remain stable and each concrete implementation must be skippable.

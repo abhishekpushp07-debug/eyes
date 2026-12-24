@@ -14,7 +14,8 @@ The checkout uses ordinary Git files. No Git LFS installation is needed. The ori
 
 ## Where to find the work
 
-- `docs/ledger.csv` contains the original 450 rows through Session C and 150 additional Session D rows. Phase 13 is absent at this checkpoint.
+- `docs/ledger.csv` covers all 625 pockets. A row can be blocked or pending real-device checks.
+- [Session B](session-b/README.md) contains the Phase 12 kit, Phase 13 host and verification instructions. The complete branch history is available in this repository.
 - `session-c/` holds the original handoff with its original checksums. Its references to Eyes describe the historical public checkpoint. It also contains the separate mini media and partial binding overlays. Apply these only to disposable test copies. They are not a substitute for an approved complete title binding.
 - `session-c-assignment/` retains the original task descriptions, indexes and package helper for historical context. The helper belongs to the original package, points to the public repository and is only for use with the matching original session package.
 - `session-c-experiments/` keeps unmerged source and isolated probes. `session-c-phone/` contains the 27 native synthetic phone frames from the verified checkpoint.

@@ -1,0 +1,6 @@
+<resources>
+    <style name="StudioTheme" parent="StudioBase">
+        <item name="android:windowSplashScreenBackground">@color/studio_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

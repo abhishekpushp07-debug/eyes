@@ -1,50 +1,83 @@
-# Phase 12 verification · blocked
+# Phase 12 · Phone interface kit
 
-The measurements below come from the isolated design kit with private baselines. P11.25 is still open. The owner's device
-assessment remains pending.
+## Kit inventory
 
-| Group | Measured or defined |
-| --- | --- |
-| Colours | 24 roles per theme, 2 themes |
-| Text | 8 styles with explicit line heights |
-| Space and corners | 7 steps, 4 cached shapes, 4 surface tiers |
-| Motion | 10 named specs with reduced variants |
-| Haptic and sound | 7 patterns, 13 cue IDs |
-| Artwork | 31 code vectors, 0 packaged bitmaps or fonts |
-| Components | 14 named primitives and controls including the overlay host, plus its sheet and dialog |
-| Readability | 54 text pairs per theme, minimum ratios 6.25 dark and 5.64 light |
-| Release AAR | 202,673 bytes |
-| Kit screenshots | 137 images, 1,068,984 bytes total, largest 49,866 bytes |
-| Gallery subset | 114 images, 712,591 bytes including the motion strips |
-| Matrix helper | 7 additional images, 13,339 bytes |
-| Compiler | 45 debug composables, 29 skippable, 0 unstable parameters |
+| Group | Named tokens |
+| --- | ---: |
+| Colours | 24 |
+| Typography | 8 |
+| Dimensions | 10 |
+| Shapes | 4 |
+| Motion | 10 |
+| Haptics | 7 |
+| Sound cues | 13 |
+| **Total** | **76** |
 
-All 25 initial kit tests passed. Image tests used private reference images.
-The 16 non-skippable declarations are read-only accessors and value-returning
-helpers. The draft records the reason for each exception in `config/compose-allow.txt`.
+The kit has 16 named public component functions, 2 overlay models, 31 vector icons and 14 debug gallery samples. Overloads count once. Theme and reduced-motion variants share token names.
 
-Production dependencies are the script model (exporting the kernel), Kotlin
-stdlib, Activity Compose and the Compose BOM with runtime, UI, Foundation and
-Animation. UI Text supplies platform emoji support. Test libraries stay on the
-test classpath. The release AAR contains no debug gallery classes. Verification
-of the final APK with apkanalyzer is outstanding.
+The component functions are `Avatar`, `Badge`, `Banner`, `GroupAvatar`, `Icon`, `OptionChip`, `OverlayHost`, `Pill`, `Pressable`, `PrimaryButton`, `QuietButton`, `SecondaryButton`, `StudioLazyColumn`, `Surface`, `Text`, `Toast`.
 
-Device review is pending. Compare the default and the first title's profile in
-the debug gallery, then record whether each reads as a real phone. No owner
-verdict is inferred from screenshots.
+## JVM checks and visual comparisons
 
-## Fresh checkout
+The supplied testDebugUnitTest XML covers 37 tests in 24 suites with 0 failures, 0 errors and 0 skipped.
 
-The restored draft ran 765 Gradle tasks. Of 682 tests, 679 passed. All 25 kit and 2 testkit tests passed. The screenshot check matched the 137 kit, 7 matrix and 1 smoke references. The compiler report confirmed 45 kit declarations, 29 skippable and zero unstable parameters. Both Kotlin checks passed on 673 files.
+| Kit goldens | Images | Bytes | Largest image in bytes |
+| --- | ---: | ---: | ---: |
+| Gallery matrix | 84 | 998,841 | 32,155 |
+| Motion strips | 10 | 53,974 | 8,316 |
+| Component and layout tests | 26 | 373,597 | 44,699 |
+| Total | 120 | 1,426,412 | 44,699 |
 
-An explanatory simulator comment tripped the genericity scan. The comment was reworded and the targeted scan passed all 82 terms. The executable code and scanner are unchanged.
+The gallery matrix covers 84 of 84 theme and scale combinations. The motion set covers 10 of 10 normal and reduced-motion strips. Images at or above 60,000 bytes total 0.
 
-| Open check | Observed | Required |
-| --- | --- | --- |
-| Episode 1 virtual play | 665,161 ms at NORMAL, longest gap during composition | 840,000–1,320,000 ms and a scripted silence or hold |
-| Reference campaign | 400 seasons produced a digest starting with `cc588251` in this restored draft | Match the published `74bc44c2` prefix and the rest of the digest exactly |
-| Episode 1 pack read | 25.984 ms median, 19,289 bytes | Below 15 ms, at most 61,440 bytes |
+Roborazzi reports 120 unchanged images out of 120 stored in the kit. The inventory excludes the separate screenshot-helper module.
 
-The failed pack budget also failed the P06.22 ledger check. The other five episodes met both budgets. The engine passed 256/257 tests, the simulator 74/75 and the compiler 175/176. The digest mismatch concerns a separate 400-season test. The campaign benchmark completed all 24,000 episode runs in 34.115 seconds. Both default 400-season simulations reported zero faults, soft locks, invariant violations or failed rules.
+## Contrast
 
-The proposed engine dump contains 59 public types and passed API comparison in the private checkout. It still depends on the unpublished save interface. The public campaign gate and the device review remain open.
+| Palette | Text pairs | Weakest pair | WCAG ratio | JVM minimum |
+| --- | ---: | --- | ---: | ---: |
+| Dark | 74 | `onSurfaceLow` on `bubbleOut` | 6.0121 | 6.012051 |
+| Light | 74 | `accent` on `surface3` | 5.4040 | 5.403967 |
+
+The WCAG column uses linearised sRGB luminance from the shipped palette values. Normal text requires 4.5 or higher for AA. The JVM column comes from ColorsTest.
+
+## Compose compiler
+
+The compiler reported 44 public or internal composables, 29 skippable and 0 unstable parameters. 15 non-skippable names match documented exceptions in `config/compose-allow.txt`.
+
+## Release artifact and dependencies
+
+`kit-release.aar` occupies **237,118 bytes**. The AAR and embedded JARs contain 0 font or raster asset entries.
+
+The module graph lists 9 direct production dependencies, including 0 Material artifacts.
+
+- `:kernel`
+- `:script:model`
+- `androidx.activity:activity-compose`
+- `androidx.compose.animation:animation`
+- `androidx.compose.foundation:foundation`
+- `androidx.compose.runtime:runtime`
+- `androidx.compose.ui:ui`
+- `androidx.compose:compose-bom`
+- `org.jetbrains.kotlin:kotlin-stdlib`
+
+The release runtime graph has 95 distinct requested external coordinates and 0 Material matches. Constraints are excluded.
+
+## Release checks
+
+The following checks still need evidence or review.
+
+- No successful full gate with verifyShots and composeReportCheck was supplied.
+
+## Device review
+
+Pending device review. Open the debug gallery on a phone and switch between the default look and Tareekh’s profile. Record the owner’s one-sentence verdict on whether it feels like a real phone.
+
+
+## Integration checks
+
+A second test traversed all 14 gallery samples and checked both dimensions of every clickable semantics node. It covered 22 targets and required at least 48 dp in each axis. The held-press tests drive a real interaction and require the pressed pixels to differ from rest. Four button and reply images were corrected after that assertion uncovered timing-dependent captures. The original play-control pressed image remains unchanged.
+
+The phase originally had a separate design draft with local screenshots. The numbers here describe the sources and baselines integrated with the app shell. The test helper also verified 4 matrix captures and 3 distinct time samples. The release APK measured 676,451 bytes before the shell integration. The Android package analyzer reported 0 gallery classes. A temporary unstable list parameter was rejected by name. The probe is absent from the integrated tree.
+
+The initial fresh checkout caught formatting in the text layout probe. Formatting then passed on 593 Kotlin files. The next run reported 2 complexity findings. Isolated Detekt checks confirmed both fixes. The campaign timing dependency and phone review are still open.

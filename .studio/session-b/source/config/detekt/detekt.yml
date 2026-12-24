@@ -1,0 +1,85 @@
+build:
+  maxIssues: 0
+config:
+  validation: true
+  warningsAsErrors: true
+
+# Stable detekt reports when the metric reaches the threshold (>=).
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    threshold: 41
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 11
+  LongParameterList:
+    active: true
+    functionThreshold: 6
+    constructorThreshold: 6
+    ignoreDataClasses: false
+  NestedBlockDepth:
+    active: true
+    threshold: 4
+
+empty-blocks:
+  active: true
+  EmptyCatchBlock:
+    active: true
+    allowedExceptionNameRegex: '(?!)'
+
+potential-bugs:
+  active: true
+  UnsafeCallOnNullableType:
+    active: true
+  LateinitUsage:
+    active: true
+    includes: ['**/kernel/src/**', '**/script/*/src/**', '**/engine/src/**', '**/sim/src/**', '**/testkit/src/**']
+    excludes: ['**/ui/testkit/src/**']
+
+style:
+  active: true
+  WildcardImport:
+    active: true
+    excludeImports: []
+  ForbiddenImport:
+    active: true
+    imports: ['kotlin.Any', 'java.lang.Object']
+  ForbiddenMethodCall:
+    active: true
+    methods: ['kotlin.io.println', 'java.io.PrintStream.println']
+  MagicNumber:
+    active: true
+    excludes: ['**/*Tokens.kt', '**/tokens/**']
+    ignoreNumbers: []
+    ignoreConstantDeclaration: true
+    ignoreHashCodeFunction: false
+    ignoreCompanionObjectPropertyDeclaration: false
+    ignoreNamedArgument: false
+    ignoreExtensionFunctions: false
+
+studio:
+  active: true
+  FileLength:
+    active: true
+    maxLines: 300
+  NonNullAssertion:
+    active: true
+  PublicAny:
+    active: true
+    typePattern: '^Any$'
+  InjectedDispatchers:
+    active: true
+    includes: ['**/src/main/**']
+    excludes: ['**/app/src/main/**', '**/platform/src/main/**']
+  MutableStableApi:
+    active: true
+    includes: ['**/src/main/**']
+  TitleFileWalk:
+    active: true
+    includes: ['**/script/compiler/src/**']
+    excludes: ['**/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt']
+  MotionLiteral:
+    active: true
+    includes: ['**/ui/*/src/**', '**/apps/*/src/**']
+    excludes: ['**/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Motion.kt']
