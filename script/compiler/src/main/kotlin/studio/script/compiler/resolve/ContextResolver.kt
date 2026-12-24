@@ -10,7 +10,10 @@ import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.sem.EventGrammar
 import studio.script.model.Cast
+import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 
 public sealed interface Context {
@@ -50,6 +53,11 @@ private class ContextCursor(
     private var inside = false
     private var inherited = false
     private val ledger = manifest.apps.find { it.kind == "ledger" }
+    private val dayPage = ledger?.let { Context.InApp(it.id) }
+    private val grammar = EventGrammar(manifest)
+    private val player = cast.contacts.find { it.kind == ContactKind.ME }?.id
+    private val directChats =
+        cast.threads.filter { it.kind == ThreadKind.CHAT && it.members.size == PAIR && player in it.members }
     private val openings =
         manifest.eventPatterns
             .filter { it.kind in setOf("ledger.open", "scene.open") }
@@ -60,8 +68,8 @@ private class ContextCursor(
             is Item.BranchOpen -> inside = true
             is Item.BranchClose -> inside = false
             is Item.ThreadSwitch -> switch(item.name.trim())
-            is Item.Event -> event(item.text)
-            is Item.Message, is Item.Choice, is Item.Pin -> if (!inside && inherited) warn(item.ref)
+            is Item.Event -> return event(item.text)
+            is Item.Message, is Item.Choice, is Item.Pin -> playable(item)
             is Item.Note, is Item.Notif, is Item.LedgerLine -> Unit
         }
         return current
@@ -78,7 +86,22 @@ private class ContextCursor(
         inherited = inside && current is Context.InThread
     }
 
-    private fun event(text: String) {
+    private fun playable(item: Item) {
+        if (!inside && inherited) warn(item.ref)
+        if (item !is Item.Message) return
+        if (current != Context.InScene && current != dayPage) return
+
+        val sender = SpeakerResolver.speaker(item.who, manifest, cast)
+        val thread = directChats.singleOrNull { sender != player && sender in it.members }
+        if (thread == null) {
+            warn(item.ref, "Use an explicit thread heading. This sender has no unique one-to-one chat.")
+        } else {
+            current = Context.InThread(thread.id)
+            inherited = inside
+        }
+    }
+
+    private fun event(text: String): Context {
         val kind = openings.firstOrNull { it.second.matches(text) }?.first
         when {
             kind == "scene.open" -> {
@@ -90,20 +113,30 @@ private class ContextCursor(
             }
 
             else -> {
-                return
+                val name = grammar.classify(text).fields["thread"] ?: return current
+                val thread = cast.thread(name) ?: cast.threads.singleOrNull { it.title == name }
+                return thread?.let { Context.InThread(it.id) } ?: current
             }
         }
         inherited = false
+        return current
     }
 
-    private fun warn(ref: SourceRef) {
+    private fun warn(
+        ref: SourceRef,
+        message: String = "Repeat the thread heading after the branch to make the destination explicit",
+    ) {
         warnings.add(
             Problem(
                 ProblemCode.SEMANTIC_CONTEXT_LEAK,
                 Severity.WARNING,
-                "Repeat the thread heading after the branch to make the destination explicit",
+                message,
                 ref,
             ),
         )
+    }
+
+    private companion object {
+        const val PAIR = 2
     }
 }

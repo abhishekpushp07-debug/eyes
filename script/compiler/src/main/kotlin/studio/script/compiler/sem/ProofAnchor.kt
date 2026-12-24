@@ -30,8 +30,14 @@ public object ProofAnchor {
         episode: EpisodeAst,
         contexts: Map<SourceRef, Context>,
         beats: Beats,
+    ): Outcome<Map<SourceRef, Anchor>> = resolve(episode, contexts, beats, ChoiceContext.resolve(episode, contexts))
+
+    internal fun resolve(
+        episode: EpisodeAst,
+        contexts: Map<SourceRef, Context>,
+        beats: Beats,
+        choices: Map<SourceRef, Context>,
     ): Outcome<Map<SourceRef, Anchor>> {
-        val choices = ChoiceContext.resolve(episode, contexts)
         val history = AnchorHistory(beats)
         for (item in episode.items) {
             when {

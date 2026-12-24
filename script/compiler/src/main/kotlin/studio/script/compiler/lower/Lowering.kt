@@ -78,7 +78,7 @@ private class LoweringRun(
             .single { it.kind == ContactKind.ME }
             .id
     private val contexts = season.resolved.contexts
-    private val choiceContexts = ChoiceContext.resolve(ast, contexts)
+    private val choiceContexts = ChoiceContext.resolve(ast, contexts) + overrides.routes(season)
     private val beats = Beats(source.manifest, source.cast, grammar, episodes = season.episodes.mapNotNull { it.ast })
     private var entered: OpContext? = null
     private val branches = Branches()
@@ -86,7 +86,7 @@ private class LoweringRun(
 
     fun run(): Outcome<LoweredEpisode> {
         problems.addAll(Endings.check(ast, season, grammar, episode.entry.file))
-        val result = ProofAnchor.resolve(ast, contexts, beats)
+        val result = ProofAnchor.resolve(ast, contexts, beats, choiceContexts)
         problems.addAll(result.problemsOrEmpty())
         val anchors = result.getOrNull().orEmpty()
         var index = ast.items.indices.first

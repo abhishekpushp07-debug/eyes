@@ -7,12 +7,31 @@ import studio.kernel.ContactId
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.Overrides
+import studio.script.compiler.resolve.Context
+import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.Body
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+
+internal fun Overrides.routes(season: SeasonTree): Map<SourceRef, Context> =
+    buildMap {
+        for ((ref, binding) in choices) {
+            val route = binding.route ?: continue
+            val thread =
+                season.resolved.threads.threads.keys
+                    .find { route == "thread($it)" }
+            val context =
+                when {
+                    route == "scene" -> Context.InScene
+                    thread != null -> Context.InThread(thread)
+                    else -> Context.InApp(season.apps.single { route == "app($it)" })
+                }
+            put(ref, context)
+        }
+    }
 
 internal fun PackTimeline.direct(
     data: Overrides,
