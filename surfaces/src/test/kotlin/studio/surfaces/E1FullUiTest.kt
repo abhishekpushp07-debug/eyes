@@ -69,7 +69,9 @@ private class EpisodeRoute(
     fun finish() =
         with(phone) {
             repeat(LIMIT) {
-                val pin = state.view.offers.keys.firstOrNull()
+                val pin =
+                    state.view.offers.keys
+                        .firstOrNull()
                 if (pin != null) {
                     tap(Input.PinIt(pin))
                     return@repeat

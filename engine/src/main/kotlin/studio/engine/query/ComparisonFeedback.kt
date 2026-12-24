@@ -28,7 +28,10 @@ public class ComparisonFeedback(
     public fun options(frame: SessionState): PersistentList<OptionView> {
         val index = eligible(frame) ?: return persistentListOf()
         val pack = frame.view.pack ?: return persistentListOf()
-        val tried = frame.view.raw.pending.attempt(index).tried
+        val tried =
+            frame.view.raw.pending
+                .attempt(index)
+                .tried
         return pack.comparisonOptions(index, misses[index] ?: NONE, tried)
     }
 
@@ -40,7 +43,10 @@ public class ComparisonFeedback(
     ): Boolean {
         if (option.tried || option !in options(frame)) return false
         val index = eligible(frame) ?: return false
-        val definition = frame.view.pack?.interactions?.getOrNull(index) ?: return false
+        val definition =
+            frame.view.pack
+                ?.interactions
+                ?.getOrNull(index) ?: return false
         val targets = definition.options.getOrNull(option.index)?.targets ?: return false
         val point = targets.firstOrNull { it is Target.Hotspot } ?: return false
         if (frame !== owner.state.value) return false
@@ -68,7 +74,8 @@ internal fun EpisodePack.comparisonOptions(
 ): PersistentList<OptionView> {
     if (!offerOptions(index, misses)) return persistentListOf()
     val prompt = interactions.getOrNull(index) ?: return persistentListOf()
-    return prompt.options.mapIndexed { i, option ->
-        OptionView(i, option.label, i in tried)
-    }.toPersistentList()
+    return prompt.options
+        .mapIndexed { i, option ->
+            OptionView(i, option.label, i in tried)
+        }.toPersistentList()
 }

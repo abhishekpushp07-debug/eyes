@@ -168,7 +168,10 @@ private fun comparison(
         Modifier.fillMaxSize().background(colors.surface0).padding(INSET.dp),
         verticalArrangement = Arrangement.spacedBy(SPACE.dp),
     ) {
-        BasicText(publication.interaction?.prompt.orEmpty(), style = Studio.type.header.copy(color = colors.onSurfaceHigh))
+        BasicText(
+            publication.interaction?.prompt.orEmpty(),
+            style = Studio.type.header.copy(color = colors.onSurfaceHigh),
+        )
         if (entries.isNotEmpty()) {
             val key = if (showList) LexKeys.CHAT_BACK else LexKeys.DECISION_SHOW_OPTIONS
             answerAction(lex.text(key), body) { showList = !showList }
@@ -217,7 +220,13 @@ private fun comparison(
                 if (ring.value !== point) return@answerBar
                 val spot = if (choseElsewhere) null else spots.firstOrNull { it.contains(point) }
                 ring.value = null
-                if (spot == null) miss = feedback.record(publication) else submit(Target.Hotspot(AssetId(tapped), spot.id))
+                if (spot ==
+                    null
+                ) {
+                    miss = feedback.record(publication)
+                } else {
+                    submit(Target.Hotspot(AssetId(tapped), spot.id))
+                }
             }
         }
         if (miss > ZERO) {
