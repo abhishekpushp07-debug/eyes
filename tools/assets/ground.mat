@@ -1,0 +1,14 @@
+material {
+    name : StudioGround,
+    shadingModel : unlit,
+    blending : transparent,
+    shadowMultiplier : true,
+    doubleSided : true,
+    depthWrite : false
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = vec4(0.0, 0.0, 0.0, 0.32);
+    }
+}
