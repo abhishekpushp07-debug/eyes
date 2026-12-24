@@ -161,6 +161,9 @@ private fun rememberMount(
     }
 }
 
+private val PhoneUiState<*>.allowsAlerts: Boolean
+    get() = !locked && modal == null
+
 @Composable
 private fun installedPages(
     surfaces: InstalledSurfaces,
@@ -184,16 +187,12 @@ private fun installedPages(
                 Column(Modifier.fillMaxSize().background(colors.surface0)) {
                     val state = mount.controller.state
                     if (!state.locked) {
-                        installedStatus(
-                            installation,
-                            minute,
-                            pull,
-                            mount.host.services as? ImageServices,
-                        )
+                        val images = mount.host.services as? ImageServices
+                        installedStatus(installation, minute, pull, images)
                     }
                     if (!state.locked && state.overlay?.pinned == true) surfaces.promptBar()
                     val alerts: @Composable () -> Unit = {
-                        if (!state.locked && state.modal == null) {
+                        if (state.allowsAlerts) {
                             sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
                         }
                     }
