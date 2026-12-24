@@ -134,7 +134,10 @@ private fun RootHost.installPhone(
     return PhoneInstallation(owner, title, plugins, phoneTools) {
         val media = audio.forSession(owner, title, pack)
         val chatTools =
-            ChatTools(preferences.value.autoSend, InstalledProof(pack, media, owner.selectors, tools.recent)) { thread, close ->
+            ChatTools(
+                preferences.value.autoSend,
+                InstalledProof(pack, media, owner.selectors, tools.recent),
+            ) { thread, close ->
                 search.Show(thread, close)
             }
         ChatServices(owner, pack, media, media, chatTools)

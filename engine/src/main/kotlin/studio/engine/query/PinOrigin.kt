@@ -21,7 +21,10 @@ internal fun SessionState.pinOrigin(id: PinId): PinOrigin? {
     val pack = view.pack ?: return null
     if (pack.pins.none { it.id == id }) return null
     val thread = sourceThread(grant.source) ?: return null
-    val label = view.raw.cast.threads.firstOrNull { it.id == thread }?.title ?: return null
+    val label =
+        view.raw.cast.threads
+            .firstOrNull { it.id == thread }
+            ?.title ?: return null
     val row = sourceBubble(thread, grant) ?: return null
     return PinOrigin(thread, label, row.seq, pack.preview(row.body))
 }

@@ -112,7 +112,9 @@ private fun candidates(
     if (question == null || pending.offers.isNotEmpty() || pending.optional.isNotEmpty()) {
         return listOfNotNull(firstRightInput(pack, step))
     }
-    return pack.interactions[question].options.indices.map { Input.Choose(question, it) }
+    return pack.interactions[question]
+        .options.indices
+        .map { Input.Choose(question, it) }
 }
 
 private fun fill(

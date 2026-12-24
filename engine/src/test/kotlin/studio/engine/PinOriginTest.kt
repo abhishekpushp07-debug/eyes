@@ -23,7 +23,10 @@ import kotlin.test.assertNull
 
 internal class PinOriginTest {
     private val fixture = sample()
-    private val pin = fixture.second.pins.first().id
+    private val pin =
+        fixture.second.pins
+            .first()
+            .id
     private val thread = ThreadId("nell")
     private val line = Item.Bubble(FIRST, StoryInstant(MIDNIGHT), ContactId("nell"), Body.Text("Map of the desk"))
     private val drop = Item.PinDrop(GRANTED, null, pin)
@@ -58,7 +61,11 @@ internal class PinOriginTest {
                 threads = persistentMapOf(thread to ThreadState(rows.toList().toPersistentList())),
                 inventory = base.inventory.grant(pin, GRANTED, "message(nell, 00:00, \"Map\")"),
             )
-        return SessionState(RevealedWorld(world, through, pack), DirectorState(revealed = through), SessionStatus.PLAYING)
+        return SessionState(
+            RevealedWorld(world, through, pack),
+            DirectorState(revealed = through),
+            SessionStatus.PLAYING,
+        )
     }
 
     private companion object {

@@ -47,7 +47,8 @@ internal fun rememberLiveProof(
     LaunchedEffect(sender, lifecycle, host) {
         val context = OpContext.InThread(sender.thread)
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            sender.playback.session.cues.collect { it.proofFeedback(context, sender.visible(), host::cue) }
+            sender.playback.session.cues
+                .collect { it.proofFeedback(context, sender.visible(), host::cue) }
         }
     }
     if (request.resolve() != BottomKind.PROOF) return null

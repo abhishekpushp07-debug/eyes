@@ -16,6 +16,8 @@ internal fun Cue.proofFeedback(
             emit("confirm")
         }
 
-        "proof.reject" -> emit("reject")
+        "proof.reject" -> {
+            emit("reject")
+        }
     }
 }

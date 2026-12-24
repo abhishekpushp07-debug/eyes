@@ -56,8 +56,16 @@ internal class InteractionSurfaceTest {
     fun notebookOwnsOnlyItsOwnInlineCard() {
         val card =
             InteractionView(
-                ASK, Presentation.CARD, null, "Pick", persistentListOf(OptionView(AVAILABLE, "New", false)),
-                null, null, false, ZERO, persistentSetOf(),
+                ASK,
+                Presentation.CARD,
+                null,
+                "Pick",
+                persistentListOf(OptionView(AVAILABLE, "New", false)),
+                null,
+                null,
+                false,
+                ZERO,
+                persistentSetOf(),
             )
         assertNull(card.overlayUnlessInline(card.copy()))
         assertSame(card, card.overlayUnlessInline(null))
