@@ -93,6 +93,12 @@ Opening a viewer or information sheet pauses automatic following.
 Arrivals count toward the chip on return, even when all the rows
 fit on screen. Replacing a viewer keeps the conversation covered.
 
+The first message sheet covered only the conversation rows. At 360 dp
+and 1.3× type, a tap near the bottom reached Send and added a sixth
+row. The sheet now covers the composer as well. Repeating that same tap
+left five rows, zero send cues and identical pixels. A retained Send
+action also left the session unchanged.
+
 A revealed delay notice supplies the original typing time to the next
 message and its details. The test uses a typing time of 23:59 before
 a 00:01 delivery. Calls use the same wording as the notice layer.
@@ -132,7 +138,7 @@ replies or the emotional effect of a disappearing draft.
 
 Kotlin names omit the file extension. The changed files cover this
 integration and include shared code when two pockets depend on it.
-Across the focused runs, 147 distinct test methods passed in 60 suites.
+Across the focused runs, 148 distinct test methods passed in 61 suites.
 A method can cover several scenarios or images. Suites shared by two
 pockets count once in the total. The last column gives the passing
 method count and an observation from that pocket. The phase gate
@@ -149,7 +155,7 @@ and final reference comparisons are recorded separately.
 | P18.07 | `Receipts`, `SessionReceiptTest` | `ReceiptsUiTest`, `SessionReceiptTest`, `DirectorReceiptsTest` | 5 passed. The preview switched to read as typing appeared. A second off-screen update left the row at 1 composition. |
 | P18.08 | `ArrivalRouting`, `VisitViewport`, `ViewerCoverage`, `LiveAttachment`, `LiveConversation`, `FollowLatest`, `DisplayTracker`, `MessengerTimeline`, `FollowLatestTest` | `ArrivalRoutingTest`, `VisitPauseTest`, `VisitViewportTest`, `FollowLatestTest` | 9 passed. 5 arrival routes. A 24-row history kept its previous anchor under a sheet. A single-row history counted 2 arrivals under cover. |
 | P18.09 | `SwipeLayer`, `ReplyBubble`, `QuoteGestures`, `QuotePreview`, `SwipeLayerTest` | `SwipeReplyTest`, `SwipeLayerTest`, `ReplyBubbleTest`, `LocalizedReplyBubbleTest` | 7 passed. A 60 dp drag fired once. A 40 dp drag and a diagonal drag fired 0 times. The moving bubble composed once. |
-| P18.10 | `MessageMenu`, `MessageActions` | `MessageMenuTest` | 1 passed. 1 save, 1 confirmation cue and 1 valid answer. Stale selections produced 0 extra submissions. |
+| P18.10 | `MessageMenu`, `MessageActions`, `MessengerTimeline`, `LiveConversation`, `ViewerCoverage`, `MessageSheetGuardTest` | `MessageMenuTest`, `MessageSheetGuardTest` | 2 passed. 1 save, 1 confirmation cue and 1 valid answer. Stale selections produced 0 extra submissions. The retained Send action and a physical tap through the sheet produced 0 send cues. |
 | P18.11 | `AssetRef`, `PackReader`, `Placeholders`, `MessageInfo`, `MessageActions`, `PictureRead`, `PhotoViewer`, `ArtPlaceholderView`, `LiveAttachment`, `MessageInfoShotsTest`, `PictureReadTest`, `PictureDetailsTest`, `PictureDetailsBindingTest`, `PictureDetailsUiTest` | `MessageInfoShotsTest`, `PictureReadTest`, `PictureDetailsTest`, `PictureMetadataTest`, `PictureDetailsBindingTest`, `PictureBindingTest`, `PictureDetailsUiTest` | 14 passed. 9 binding and pack checks, 5 chat checks and 3 images. The matching file action resolved once. Unrelated and stale actions resolved 0 times. |
 | P18.12 | `DelayedClock`, `Delivery`, `MessageGraphics`, `MessengerTimeline`, `EventRow`, `MessageActions`, `DelayedMessageShotsTest` | `DelayedMessageShotsTest` | 2 passed. 1 image shows the delay pill and clock marker. The mounted row used the previous day for 23:59 and retained 00:01 for delivery. |
 | P18.13 | `CallPills`, `ConversationCalls`, `CallRows`, `EventRow`, `MessengerTimeline`, `CallPillsShotsTest` | `CallPillsShotsTest` | 2 passed. 1 image compares 4 call states. The ended call retains its original row key. 3 mounted labels matched the notice layer and 1 ending showed narration. |
