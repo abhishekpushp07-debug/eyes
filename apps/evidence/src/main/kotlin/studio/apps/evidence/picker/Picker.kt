@@ -110,7 +110,11 @@ internal class Picker(
                 verticalArrangement = Arrangement.spacedBy(gap),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                items(rows, key = { it.key }, contentType = { CardSize.Tile }) { pin -> Entry(pin, CardSize.Tile, Modifier, active) }
+                items(
+                    rows,
+                    key = { it.key },
+                    contentType = { CardSize.Tile },
+                ) { pin -> Entry(pin, CardSize.Tile, Modifier, active) }
             }
         }
     }
