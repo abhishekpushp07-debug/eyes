@@ -1,6 +1,5 @@
 package studio.ui.phone.lock
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -28,11 +27,13 @@ import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import studio.ui.kit.Studio
 import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.noticeCard
 import studio.ui.phone.shell.LocalShadePull
 
+private const val NO_INSERTION = 0
 private const val DIM = 0.44f
 private const val SIDE = 18
 private const val TOP = 64
@@ -108,6 +109,9 @@ private fun <C : Any> lockRows(
     decorate: (Long) -> Modifier,
     open: (C) -> Unit,
 ) {
+    val insertionSpec =
+        Studio.motion.bannerIn.spec
+            .takeIf { style.insertionMs > NO_INSERTION }
     var held by remember { mutableStateOf<List<NoticeGroup<C>>?>(null) }
     val latest by rememberUpdatedState(screen)
     val rows = held ?: screen.rows
@@ -129,7 +133,7 @@ private fun <C : Any> lockRows(
             }
     LazyColumn(list, verticalArrangement = Arrangement.spacedBy(SPACE.dp, Alignment.Bottom)) {
         items(rows, key = { it.newest.seq }) { group ->
-            val insertion = Modifier.animateItem(fadeInSpec = tween(style.insertionMs), placementSpec = null)
+            val insertion = Modifier.animateItem(fadeInSpec = insertionSpec, placementSpec = null)
             noticeCard(group, style.card, insertion.then(decorate(group.newest.seq))) { row ->
                 if (latest.rows.any { it.newest.context == row.context }) open(row.context)
             }

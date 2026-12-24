@@ -1,7 +1,8 @@
 package studio.ui.phone.notify
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,16 +17,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.abs
 
 private const val ENTERED = 1f
 private const val HIDDEN = 0f
 private const val DISMISS_DP = 36
 private const val SINGLE = 1
+private const val IMMEDIATE = 0
 
 internal data class BannerMotion(
     val durationMs: Int,
     val reduceMotion: Boolean,
+    val spec: FiniteAnimationSpec<Float> =
+        when {
+            durationMs == IMMEDIATE -> snap()
+            reduceMotion -> MotionTokens.Reduced.bannerIn.spec
+            else -> MotionTokens.Default.bannerIn.spec
+        },
 )
 
 /** Place in the phone-column overlay slot below the status bar. Only the card owns pointer input. */
@@ -40,25 +49,18 @@ internal fun <C : Any> bannerOverlay(
     val incoming = current.value
     var retained by remember { mutableStateOf<Arrival<C>?>(null) }
     val progress = remember { Animatable(HIDDEN) }
-    LaunchedEffect(incoming?.seq) {
+    LaunchedEffect(incoming?.seq, motion.reduceMotion) {
         if (incoming != null) {
             retained = incoming
             progress.snapTo(HIDDEN)
-            progress.animateTo(ENTERED, tween(motion.durationMs))
+            progress.animateTo(ENTERED, motion.spec)
         } else if (retained != null) {
-            progress.animateTo(HIDDEN, tween(motion.durationMs))
+            progress.animateTo(HIDDEN, motion.spec)
             retained = null
         }
     }
     val row = incoming ?: retained ?: return
-    val layer =
-        modifier.graphicsLayer {
-            if (motion.reduceMotion) {
-                alpha = progress.value
-            } else {
-                translationY = (progress.value - ENTERED) * size.height
-            }
-        }
+    val layer = modifier.bannerPlacement(motion) { progress.value }
     val swipes = dismissGesture(row.seq) { onAction(BannerAction.DismissOverlay(row.seq)) }
     noticeCard(NoticeGroup(row, SINGLE), style, layer.then(swipes), announce = true) {
         onAction(BannerAction.Open(it.context))
@@ -81,3 +83,16 @@ private fun dismissGesture(
         )
     }
 }
+
+/** The screenshot clock and live arrivals apply the same transform at a given point on the curve. */
+internal fun Modifier.bannerPlacement(
+    motion: BannerMotion,
+    progress: () -> Float,
+): Modifier =
+    graphicsLayer {
+        if (motion.reduceMotion) {
+            alpha = progress().coerceIn(HIDDEN, ENTERED)
+        } else {
+            translationY = (progress() - ENTERED) * size.height
+        }
+    }
