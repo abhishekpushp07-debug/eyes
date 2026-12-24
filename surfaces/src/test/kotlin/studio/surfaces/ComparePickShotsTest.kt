@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,14 +17,20 @@ internal class ComparePickShotsTest {
     fun emptySlotThenTwoDocuments() {
         for (filled in listOf(false, true)) {
             toolShot("compare-pick-$filled", ShotConfig.PhoneTall) {
-                val picker = remember {
-                    ComparePick(listOf("Service log", "Gate log"), setOf("document")) { "document" }
-                        .apply { if (filled) pick(candidates.first()) }
-                }
-                comparePick(picker, "Choose a document", { it }, {}) {
-                    if (it == null) samplePaper(false) else samplePair()
-                }
+                pickSample(filled)
             }
         }
+    }
+}
+
+@Composable
+internal fun pickSample(filled: Boolean) {
+    val picker =
+        remember {
+            ComparePick(listOf("Service log", "Gate log"), setOf("document")) { "document" }
+                .apply { if (filled) pick(candidates.first()) }
+        }
+    comparePick(picker, "Choose a document", { it }, {}) {
+        if (it == null) samplePaper(false) else samplePair()
     }
 }
