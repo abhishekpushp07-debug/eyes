@@ -4,6 +4,7 @@ import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -18,6 +19,7 @@ private const val SCREEN = 1f
 private const val BEHIND = 0f
 private const val MAX_DP_PER_SECOND = 6_000
 private val prefetch = LazyLayoutCacheWindow(aheadFraction = SCREEN, behindFraction = BEHIND)
+private val conversation = LazyLayoutCacheWindow(aheadFraction = SCREEN, behindFraction = SCREEN)
 
 /** Limit extreme flings without changing Android's decay or ordinary drags. */
 private class ChatFling(
@@ -48,6 +50,18 @@ public fun LazyListState.StudioLazyColumn(
     modifier: Modifier = Modifier,
     itemContent: @Composable (Int) -> Unit,
 ) {
+    StudioLazyColumn(reverseLayout = false, modifier = modifier) {
+        items(count = count, key = key, contentType = contentType) { index -> itemContent(index) }
+    }
+}
+
+/** Keep typed keys and item placement in the lazy scope. Chat history prefetches in both directions. */
+@Composable
+public fun LazyListState.StudioLazyColumn(
+    reverseLayout: Boolean,
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
     val platform = ScrollableDefaults.flingBehavior()
     val limit = with(LocalDensity.current) { MAX_DP_PER_SECOND.dp.toPx() }
     val fling = remember(platform, limit) { ChatFling(platform, limit) }
@@ -56,10 +70,10 @@ public fun LazyListState.StudioLazyColumn(
         state = this,
         flingBehavior = fling,
         overscrollEffect = null,
-        cacheWindow = prefetch,
-    ) {
-        items(count = count, key = key, contentType = contentType) { index -> itemContent(index) }
-    }
+        reverseLayout = reverseLayout,
+        cacheWindow = if (reverseLayout) conversation else prefetch,
+        content = content,
+    )
 }
 
 /** An item can keep this callback even when its owner's current handler changes. */
