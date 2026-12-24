@@ -2,6 +2,7 @@ package studio.ui.phone.shell
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,7 +83,10 @@ public fun systemPrompt(
             .background(style.background, RoundedCornerShape(CORNER_DP.dp))
             .padding(PADDING_DP.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             icon()
             BasicText(prompt.appName, Modifier.semantics { heading() }, style = style.title)
         }
