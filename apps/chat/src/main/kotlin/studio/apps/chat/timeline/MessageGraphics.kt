@@ -1,6 +1,8 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -103,30 +105,36 @@ internal fun rememberMessageGraphics(
     thread: ThreadDef,
     width: Int,
     player: ContactId,
+    selection: ConversationSelection,
 ): MessageGraphics {
     val ink = Studio.colors
     val type = Studio.type
     val cast = remember(host, thread, ink) { MessageCast(host, thread, player, ink.link) }
     val emoji = rememberEmojiTypography(ForkJoinPool.commonPool())
     val layouts =
-        rememberRowLayouts(
-            width,
-            PLAIN,
-            RowCacheBudget(CACHE_ROWS, CACHE_TEXTS),
-            style = { key ->
-                when (key.role) {
-                    TextRole.BODY -> emoji.measurement(key, type.body)
-                    TextRole.NAME -> type.label
-                    TextRole.META -> type.meta
-                }
-            },
-            annotated = { key ->
-                if (key.role == TextRole.BODY) cast.style(key.text).text else AnnotatedString(key.text)
-            },
-        )
+        key(cast, type) {
+            rememberRowLayouts(
+                width,
+                PLAIN,
+                RowCacheBudget(CACHE_ROWS, CACHE_TEXTS),
+                style = { key ->
+                    when (key.role) {
+                        TextRole.BODY -> emoji.measurement(key, type.body)
+                        TextRole.NAME -> type.label
+                        TextRole.META -> type.meta
+                    }
+                },
+                annotated = { key ->
+                    if (key.role == TextRole.BODY) cast.style(key.text).text else AnnotatedString(key.text)
+                },
+            )
+        }
     val paths = rememberBubblePaths()
     val owner = host.chatPlayback()?.let { rememberDirectorReceipts(it, thread.id) }
-    val receipts = remember(owner, ink) { owner?.let { BubbleReceipts(it, TickStyle(ink.onSurfaceLow, ink.accent)) } }
+    val receipts =
+        remember(owner, ink, selection) {
+            owner?.let { BubbleReceipts(it, TickStyle(ink.onSurfaceLow, ink.accent), selection::tint) }
+        }
     return remember(cast, layouts, paths, emoji, receipts) { MessageGraphics(layouts, paths, emoji, receipts, cast) }
 }
 
@@ -156,7 +164,7 @@ internal fun MessageGraphics.drawMessage(
     if (ticks == null) {
         conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
     } else {
-        item.at?.let { ticks.owner.sent(input.key, it) }
+        item.at?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
         receiptBubble(ready, style, paths, ticks, placed)
     }
 }

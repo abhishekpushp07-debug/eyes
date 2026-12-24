@@ -85,13 +85,22 @@ internal fun messengerTimeline(
     val playback = host.chatPlayback()
     val divider = remember(playback, thread) { playback?.divider(thread) }
     val selection = rememberSelection(host)
-    if (playback != null && !covered) observeViewport(playback, state, thread)
     liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Studio.dimens.space12)) {
             val width = constraints.maxWidth
-            val graphics = rememberMessageGraphics(host, definition, width, player.id)
-            val display = remember(host, graphics, selection) { Display(host, graphics, width, selection, divider) }
-            display.body(current, state)
+            val graphics = rememberMessageGraphics(host, definition, width, player.id, selection)
+            val display =
+                remember(
+                    host,
+                    graphics,
+                    selection,
+                    width,
+                    divider,
+                ) { Display(host, graphics, width, selection, divider) }
+            messageActions(host, selection, graphics, current.items) { modal ->
+                if (playback != null && !covered && !modal) observeViewport(playback, state, thread)
+                display.body(current, state)
+            }
         }
     }
 }
@@ -191,14 +200,17 @@ private class Display(
         val from = (item as? Item.Bubble)?.from
         val first = from == null || (previous as? Item.Bubble)?.from != from
         val last = from == null || (next as? Item.Bubble)?.from != from
-        val gap = if (last) Studio.dimens.space8 else Studio.dimens.space2
+        val gap = if (last) Studio.dimens.space8 + Studio.dimens.space2 else Studio.dimens.space2
         Column(
             Modifier.fillMaxWidth().padding(bottom = gap),
             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
         ) {
             val date = item.at?.date
             if (date != null && previous?.at?.date != date) {
-                Pill(dateLabel(date, day), modifier = Modifier.padding(vertical = Studio.dimens.space8))
+                Pill(
+                    dateLabel(date, day),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8),
+                )
             }
             if (divider != null && item.seq.toLong() == divider.first) {
                 unreadDivider(divider, words::divider, Studio.type.label.copy(color = Studio.colors.accent))

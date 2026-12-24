@@ -3,10 +3,12 @@ package studio.apps.chat
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
@@ -63,11 +65,17 @@ internal class InstalledChatPluginTest {
     @Test
     fun registryRoutesThroughTheShellAndKeepsFutureRowsHidden() =
         playing().use { time ->
-            time.advance(0L)
             val session = time.director
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            time.advance(0L)
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
-                host.intent(Intent.Unlock())
-                time.advance(20_000L)
+                host.intent(
+                    Intent.Unlock(
+                        session.state.value.director.notices
+                            .single(),
+                    ),
+                )
+                time.advanceUntilIdle()
                 assertEquals(1, plugin.badge(session.state.value))
                 assertEquals(0, plugins.single { it.kind == "messages" }.badge(session.state.value))
                 withConversation(content = {
@@ -79,12 +87,31 @@ internal class InstalledChatPluginTest {
                     view.layoutChat()
                     assertTrue(view.labels().any { it.contains("Earlier") })
                     assertFalse(view.labels().any { it.contains("Unrevealed") })
+                    inspectMessage(view)
                     host.nav.back()
                     view.layoutChat()
                     assertTrue(view.chatNodes().any { it.chatLabel()?.contains("1 unread") == true })
                 }
             }
         }
+
+    private fun inspectMessage(view: ComposeView) {
+        val press = view.chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnLongClick) }
+        assertTrue(press.action?.invoke() == true)
+        view.layoutChat()
+        val labels = view.chatTexts()
+        assertTrue(labels.any { it.startsWith("Save as") })
+        assertFalse(labels.any { it.contains("Use as answer") })
+        val info =
+            view.chatNodes().first {
+                it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { text ->
+                    text.text == "Message info"
+                } == true
+            }
+        assertTrue(info.config[SemanticsActions.OnClick].action?.invoke() == true)
+        view.layoutChat()
+        assertTrue(view.chatTexts().any { it.startsWith("Sent ") })
+    }
 
     private fun ComposeView.labels() = chatNodes().mapNotNull { it.chatLabel() } + chatTexts()
 
