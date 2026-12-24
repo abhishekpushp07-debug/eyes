@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -45,7 +46,9 @@ internal class MountedPositionTest {
         episode.playing(conversation()).use { time ->
             val session = time.director
             val owner = open(time)
-            val items = session.state.value.view.items(episode.context)
+            val items =
+                session.state.value.view
+                    .items(episode.context)
             val initial = ScrollAnchor(items[10].seq, 13)
             session.intent(Intent.Scroll(thread, initial, owner, 40))
             time.advanceUntilIdle()
@@ -54,17 +57,15 @@ internal class MountedPositionTest {
             withConversation(ChatViewport(height = 240), content = {
                 visit.position(rows, jump, reduced = true)
                 conversationTimeline(rows, list) { Spacer(Modifier.fillMaxWidth().height(40.dp)) }
-                if (gesture.value) {
-                    LaunchedEffect(Unit) {
-                        list.scroll {
-                            scrollBy(8f)
-                            release.await()
-                        }
-                    }
-                }
+                dragUntilReleased()
             }) { view ->
                 view.settleChat(6)
-                assertEquals(initial.seq.toLong(), list.layoutInfo.visibleItemsInfo.first().key)
+                assertEquals(
+                    initial.seq.toLong(),
+                    list.layoutInfo.visibleItemsInfo
+                        .first()
+                        .key,
+                )
                 assertEquals(initial.offset, list.firstVisibleItemScrollOffset)
                 gesture.value = true
                 view.settleChat(6)
@@ -79,11 +80,28 @@ internal class MountedPositionTest {
         }
     }
 
+    @Composable
+    private fun dragUntilReleased() {
+        if (gesture.value) {
+            LaunchedEffect(Unit) {
+                list.scroll {
+                    scrollBy(8f)
+                    release.await()
+                }
+            }
+        }
+    }
+
     private fun open(time: MediaSession): Long {
         val session = time.director
         session.intent(Intent.SetPace(Pace.INSTANT))
         time.advance(0L)
-        session.intent(Intent.Unlock(session.state.value.director.notices.last()))
+        session.intent(
+            Intent.Unlock(
+                session.state.value.director.notices
+                    .last(),
+            ),
+        )
         time.advanceUntilIdle()
         val owner = session.state.value.playback
         session.intent(Intent.Route("app/chat", thread, owner))
