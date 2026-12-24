@@ -1,29 +1,24 @@
-# Owner decision pending · Book 1 checkpoint
+# Owner decision pending · Book 1 is still open
 
-## Measured
+## Measured checkpoint
 
-The D base revision is `4f7c6ea28a4c3b00af54d232fdcc408c6bb37daf`. Resolve the checkpoint on this
-branch with `git log -1 --format=%H --grep='^P25[.]25:' HEAD`. See the
-[exit report](book1/exit-report.md), the [ledger](ledger.csv) and
-[open notes](blockers/) for the evidence behind each row. This range has
-148 blocked pockets and
-55 unsatisfied external prerequisites.
+Review the E join at `fc7c9a2283f827dec10539ddea6394354734dca1`, including
+D through `80adb489`. [Book 1 verification](book1/exit-report.md) and the
+[ledger](ledger.csv) remain authoritative. The prior D-only totals are historical.
+The [contract register](seams.md) describes extension points for the engine,
+phone, plugins, content and saved progress.
 
-The evidence vocabulary extends the shared model with 31 key constants.
-The title pack can carry an optional file directory with typed visibility
-rules. The kernel adds a missing file target diagnostic. Older constructor
-and copy signatures remain available. Production library pins are unchanged. The [compatibility review](seams.md)
-identifies the remaining contracts and missing baselines.
+## Open work
 
-## Pending before the next book
+The current ledger has no row marked blocked. It still has unresolved
+[acceptance findings](book1/ledger-audit.md), [upstream questions](questions/E.md)
+and [physical checks](book1/pending-device.md). The owner has yet to play the
+joined build. Do not treat this checkpoint as a release.
 
-1. Integrate the verified engine, host and compiler interfaces. Recheck
-   each blocked pocket against the combined ledger in dependency order.
-2. Run the real journeys with the approved assets and compare their results
-   with the simulator. Verify accessibility, physical device budgets and
-   package contents on the same release revision.
-3. Restore the private inputs in a fresh checkout. Record the gate, slice,
-   compatibility and full ledger results. Obtain the owner decision before
-   tagging or beginning the next book.
+## Proposed first three steps after acceptance and owner approval
 
-This handoff is a checkpoint. No release or completion tag has been issued.
+1. Pin the verified compatibility dumps and exercise the first new selector against an old save.
+2. Extend the app and surface contracts with the smallest new interaction needed by the next title. Check focus loss, re-entry and the final episode first.
+3. Repeat the two-title isolation and phone measurements with the new assets before tuning pacing from the owner's observations.
+
+No Book 2 implementation has started.

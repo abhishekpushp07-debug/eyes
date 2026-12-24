@@ -67,3 +67,17 @@ baseline profile. All 17 seed rules appeared in the merged profile. The startup
 merge was initially empty. Moving the startup file to the input directory
 consumed by the Android plugin produced 7/7 startup matches. Rebuild with the
 device-generated rules and check the two medians before reporting startup gains.
+
+## P25.18 · Private unsigned trial
+
+The isolated review application used a distinct ID, display name and vector
+launcher. No signing material was supplied. The original title inputs and
+the default release identity guard were unchanged. The APK measured 16,359,651
+bytes and the bundle 15,995,739 bytes. Neither is a device download estimate.
+The seven pack hashes matched in both archives and the staged directory.
+All 16 stand-ins were present (1,101,316 bytes). The six episode payloads
+totalled 100,998 bytes with a maximum of 20,206.
+
+The combined task exited 1 in 986 s. P13.21 rejected the mandatory title ID
+in the catalog and title index. See [the two positions](../questions/E.md).
+The artifacts remain private diagnostic inputs. No delivery was made.

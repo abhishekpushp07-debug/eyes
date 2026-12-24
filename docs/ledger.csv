@@ -613,7 +613,7 @@ P25.11,waiting,:/^P25.11:,2026-12-24,open dependencies=1 | named files present=1
 P25.12,waiting,:/^P25.12:,2026-12-24,open dependencies=1 | named files present=2/3 | unverified,Awaiting P25.02. Phase 25 follows the joined E work.
 P25.13,waiting,6e7983871b75146fbc8b10a5bdfc782078867bdf,2026-12-24,"BUILD#1=preview=60, theme_pairs=6, modules=11, images=667, tests=7, missing_journey_mutations_caught=1; DOC#1=docs/book1/screens/README.md",The preview is separate. The full sheet needs six real journey captures. Waiting for P25.02.
 P25.14,waiting,:/^P25.14:,2026-12-24,open dependencies=1 | named files present=0/6 | unverified,Awaiting P25.03. Phase 25 follows the joined E work.
-P25.15,waiting,:/^P25.15:,2026-12-24,open dependencies=1 | named files present=1/2 | unverified,Awaiting P25.02. Phase 25 follows the joined E work.
+P25.15,waiting,fc7c9a2283f827dec10539ddea6394354734dca1,2026-12-24,"BUILD#1=golden_differences=0, tracked_images=667, review_tests=10; DOC#1=docs/book1/simplicity-report.md docs/book1/simplicity-review.csv",At 924d04dd the review found 262 public candidates. Aggregate coverage and the final gate are still required. Waiting for P25.02.
 P25.16,waiting,:/^P25.16:,2026-12-24,open dependencies=1 | named files present=0/4 | unverified,Awaiting P25.14. Phase 25 follows the joined E work.
 P25.17,waiting,:/^P25.17:,2026-12-24,open dependencies=1 | named files present=0/2 | unverified,Awaiting P25.16. Phase 25 follows the joined E work.
 P25.18,waiting,:/^P25.18:,2026-12-24,open dependencies=3 | named files present=1/3 | unverified,"Awaiting P25.09, P25.10, P25.11. Phase 25 follows the joined E work."
@@ -622,5 +622,5 @@ P25.20,waiting,:/^P25.20:,2026-12-24,open dependencies=1 | named files present=1
 P25.21,waiting,:/^P25.21:,2026-12-24,open dependencies=1 | named files present=2/3 | unverified,Awaiting P25.20. Phase 25 follows the joined E work.
 P25.22,waiting,:/^P25.22:,2026-12-24,open dependencies=1 | named files present=1/2 | unverified,Awaiting P25.03. Phase 25 follows the joined E work.
 P25.23,waiting,:/^P25.23:,2026-12-24,open dependencies=1 | named files present=1/2 | unverified,Awaiting P25.15. Phase 25 follows the joined E work.
-P25.24,waiting,:/^P25.24:,2026-12-24,open dependencies=1 | named files present=2/2 | unverified,Awaiting P25.19. Phase 25 follows the joined E work.
+P25.24,waiting,924d04dd7a92d5cbf15d8cd66d197655dd662560,2026-12-24,"SIM#1=audit_tests=19, unique=625, substituted_rows_rejected=1, exit=1, diagnostics=905; DOC#1=docs/book1/ledger-audit.md","Audit at 924d04dd includes waits, separate evidence, commit and inherited note findings. A reader test is not full-book acceptance."
 P25.25,waiting,:/^P25.25:,2026-12-24,open dependencies=8 | named files present=3/3 | unverified,"Awaiting P25.04, P25.05, P25.07, P25.11, P25.14, P25.22, P25.23, P25.24. Phase 25 follows the joined E work."

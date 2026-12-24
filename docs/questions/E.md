@@ -129,3 +129,21 @@ The saved board selection is now available. On the joined viewer trial, dismiss 
 The stage sound connection now resolves registered defaults and silence through
 `SoundsBinding`. A separate private media directory supplied the 16 remaining
 stand-ins. All six episode packs compiled under strict release rules.
+
+## P13.21 · Strict review archive rejected at two structural fields
+
+`CheckReleaseContentsTask.kt:124–142` rejected the joined unsigned hub after
+successful compilation. Two independent scans found the first seed only in
+the 8-byte `assets/titles/catalog` and the root title field at byte 3681 in
+`assets/titles/<id>/index.json` among 136 non-pack APK entries. Both values
+are exactly the requested title ID. The bundle also stores that directory
+path in its generated asset table. There were no hits in DEX.
+
+B should parse and validate just the required identifiers against the requested
+set and matching directory, then scan the remaining contents. Test a mismatched
+ID and a second occurrence in another JSON value. Both must still fail.
+No file or directory has been exempted. The joined release remains red.
+
+The same trial produced seven packs with identical SHA-256 in staging, AAB and APK.
+A separate audit of the merged manifest, mapping, usage, logs and APK reported
+0, 0 and 0 findings. It cannot override the failed content inspection.
