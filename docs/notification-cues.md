@@ -18,8 +18,10 @@ The second message tone distinguishes group activity when the player is away fro
 A title may replace one cell. Device settings apply last. Vibrate mode removes all sounds and keeps the selected
 vibration. Silent mode suppresses both. Test the balance at ordinary listening volume on a phone before approval.
 
-These names describe the phone UI mapping. Audio asset and vibration playback still need verification against
-the media ports.
+The [phone adapter](../ui/phone/src/main/kotlin/studio/ui/phone/notify/NotificationHaptics.kt) resolves
+Tick to `ui.receive`, Group to `ui.receive.other`, Notify and App to `ui.notify`, Chime to `ui.reminder`,
+Missed, Dial and End to `ui.call`, and Thud to `ui.removed`. The title can replace a cell before lookup.
+The [vibration guide](haptics.md) lists the exact patterns. Sound balance and physical feel need a phone.
 
 ## Conversation controls
 
