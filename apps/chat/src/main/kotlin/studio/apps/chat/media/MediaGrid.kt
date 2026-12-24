@@ -1,5 +1,7 @@
 package studio.apps.chat.media
 
+private const val FIRST_PAGE = 0
+
 internal enum class MediaTab { IMAGES, VOICE, DOCUMENTS }
 
 internal enum class GridKind(
@@ -18,8 +20,10 @@ internal data class GridItem(
     val assetId: String,
     val kind: GridKind,
     val label: String,
+    val page: Int = FIRST_PAGE,
 ) {
     val sequence: Long get() = key.seq.toLong()
+    val id = "$sequence:$page:$assetId"
 }
 
 internal class MediaGrid(

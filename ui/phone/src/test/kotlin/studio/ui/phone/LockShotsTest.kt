@@ -1,12 +1,16 @@
 package studio.ui.phone
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.ui.phone.lock.LOCK_DIM
 import studio.ui.phone.lock.Unlock
 import studio.ui.phone.lock.lockSurface
 import kotlin.test.Test
@@ -18,6 +22,13 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 internal class LockShotsTest {
+    @Test
+    fun dateAndEndingActionRemainLegibleEvenOnAnAllWhiteWallpaper() {
+        val brightest = Color.Black.copy(alpha = LOCK_DIM).compositeOver(Color.White)
+        val contrast = (Color.White.luminance() + 0.05f) / (brightest.luminance() + 0.05f)
+        assertTrue(contrast >= 4.5f)
+    }
+
     @Test
     fun changingStackAndClockPreserveActionLabels() {
         val sample = mutableStateOf(lockSample(360L, emptyList()))

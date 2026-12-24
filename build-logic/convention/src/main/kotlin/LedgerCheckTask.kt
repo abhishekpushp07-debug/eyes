@@ -107,7 +107,7 @@ private fun ledgerRows(file: File): Map<String, String> {
         val id = fields.first()
         require(fields.size == columns.size) { "$id: expected six ledger fields" }
         val status = fields[1]
-        require(status in setOf("done", "pending-device", "blocked")) { "$id: invalid ledger status" }
+        require(status in setOf("done", "pending-device", "blocked", "waiting")) { "$id: invalid ledger status" }
         require(fields[4].isNotBlank()) { "$id: checks may not be empty" }
         require(rows.put(id, status) == null) { "$id: duplicate ledger entry" }
     }

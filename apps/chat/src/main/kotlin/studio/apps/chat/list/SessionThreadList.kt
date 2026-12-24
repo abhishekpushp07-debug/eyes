@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import studio.apps.chat.ChatHost
 import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatStrings
@@ -18,7 +19,6 @@ import studio.apps.chat.chatContent
 import studio.apps.chat.sessionAvatarStyle
 import studio.kernel.ThreadId
 import studio.script.model.Cast
-import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.isAnonymousNumber
 
 internal class SessionListStyle(
@@ -42,7 +42,7 @@ private class ListPage(
 /** The list needs only the plugin's selector facade. A row tap stays on the same app stack. */
 @Composable
 internal fun ChatPlugin.sessionThreadList(
-    host: SessionPhoneHost<ChatRoute, *, *>,
+    host: ChatHost,
     scroll: LazyListState,
     style: SessionListStyle,
     menu: ((ThreadId) -> Unit)? = null,

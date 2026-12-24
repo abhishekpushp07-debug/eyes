@@ -4,6 +4,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.Graphemes
+import studio.kernel.Split
 import studio.script.model.PacingProfile
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
@@ -19,8 +20,13 @@ internal fun TitlePack.banners(
     val event = (item as? Item.Pill)?.event ?: return emptyList()
     if (event.kind != "banners") return emptyList()
     val list = event.fields["list"] ?: return emptyList()
-    val separators = if (strongSeparator.containsMatchIn(list)) strongSeparator else comma
-    return list.split(separators).mapIndexedNotNull { index, part ->
+    val lines =
+        if ('"' in list) {
+            Split.outsideQuotes(list).value.flatMap { part -> quoted.findAll(part).map { it.groupValues.last() } }
+        } else {
+            list.split(if (strongSeparator.containsMatchIn(list)) strongSeparator else comma)
+        }
+    return lines.mapIndexedNotNull { index, part ->
         val line = part.trim()
         if (line.isEmpty()) null else banner(context, line, item.seq, index)
     }
@@ -51,6 +57,7 @@ private fun TitlePack.bannerThread(
 ) = cast.threads.firstOrNull { it.title == label || it.id.value == label }
     ?: cast.threads.firstOrNull { it.kind == ThreadKind.CHAT && sender != null && sender in it.members }
 
+private val quoted = Regex("\"([^\"]+)\"")
 private val strongSeparator = Regex("""\s*(?:·|\||;|\n)\s*""")
 private val comma = Regex("""\s*,\s*""")
 private const val PREVIEW = 80

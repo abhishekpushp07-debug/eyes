@@ -2,7 +2,6 @@ package studio.apps.chat.timeline
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +23,7 @@ import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
+import studio.ui.kit.tokens.MotionTokens
 
 private const val START = 0f
 
@@ -37,7 +37,7 @@ internal class DotExit(
     fun elapsed(): Long = progress.value.toLong()
 
     suspend fun animate() {
-        progress.animateTo(REPLACE_MS, tween(REPLACE_MS.toInt(), easing = LinearEasing))
+        progress.animateTo(REPLACE_MS, MotionTokens.timed(REPLACE_MS.toInt(), easing = LinearEasing))
     }
 }
 

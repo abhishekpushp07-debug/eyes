@@ -2,7 +2,6 @@ package studio.apps.chat.list
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
+import studio.ui.kit.tokens.MotionTokens
 
 private const val ENTER_MS = 200
 private const val START = 0f
@@ -57,7 +57,7 @@ internal class ListMotion(
     @Composable
     fun appear(newThread: Boolean): Modifier {
         val amount = remember { Animatable(if (newThread) START else SHOWN) }
-        LaunchedEffect(Unit) { if (newThread) amount.animateTo(SHOWN, tween(ENTER_MS)) }
+        LaunchedEffect(Unit) { if (newThread) amount.animateTo(SHOWN, MotionTokens.timed(ENTER_MS)) }
         return Modifier.graphicsLayer {
             alpha = amount.value
             transformOrigin = TransformOrigin(CENTER, START)

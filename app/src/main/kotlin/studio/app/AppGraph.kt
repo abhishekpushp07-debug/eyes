@@ -129,6 +129,12 @@ internal class EpisodeCache(
 
     @Volatile private var current: Entry? = null
 
+    /** Bind only the pack which the active loader verified for this installation. */
+    fun find(
+        key: EpisodeKey,
+        title: TitlePack,
+    ): EpisodePack? = current?.takeIf { it.key == key && it.hash == title.contentHash }?.pack
+
     fun sounds(title: TitlePack): kotlinx.serialization.json.JsonObject? {
         val entry = current ?: return null
         if (entry.key.title != title.manifest.id || entry.hash != title.contentHash) return null

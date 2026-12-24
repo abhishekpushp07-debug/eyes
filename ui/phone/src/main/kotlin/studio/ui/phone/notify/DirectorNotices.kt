@@ -51,6 +51,7 @@ internal class NoticePrefix(
     private val view: RevealedWorld,
     private val threads: List<ThreadReadState>,
     val passive: List<Arrival<NoticeTarget>>,
+    val batches: Set<Int>,
 ) {
     val through: Int get() = view.revealed
 
@@ -66,6 +67,19 @@ internal class NoticePrefix(
         val item = items.getOrNull(items.binarySearchBy(seq) { it.seq }) ?: return null
         if (item is Item.Bubble && item.from != notice.sender) return null
         return view.mediaPreview(thread.id, item, words)
+    }
+
+    fun call(
+        notice: Notice,
+        original: Arrival<NoticeTarget>,
+    ): Arrival<NoticeTarget> {
+        val thread = notice.context as? OpContext.InThread ?: return original
+        val seq = notice.seq ?: return original
+        if (seq > through) return original
+        val items = view.items(thread)
+        val pill = items.getOrNull(items.binarySearchBy(seq) { it.seq }) as? Item.Pill ?: return original
+        val call = pill.callRow(thread.id, original.sender) ?: return original
+        return original.copy(preview = checkNotNull(call.pill(thread.id)), glyph = pill.event.kind)
     }
 
     fun badges(marks: Map<ThreadId, Long>): BadgeCounts = Badges.fromPrefix(threads, marks)
@@ -96,15 +110,18 @@ internal class DirectorNotices(
             view.incomingMessages().map { (id, rows) ->
                 ThreadReadState(threads.getValue(id).host, id, rows.map { it.toLong() })
             }
+        val batches = mutableSetOf<Int>()
         val passive =
             buildList {
                 for (context in contexts) {
                     for (item in view.items(context)) {
-                        if (item is Item.Pill) (item.reminder(context) ?: item.externalNotice())?.let(::add)
+                        if (item !is Item.Pill) continue
+                        if (item.event.kind == "banners") batches += item.seq
+                        (item.reminder(context) ?: item.externalNotice())?.let(::add)
                     }
                 }
             }
-        return NoticePrefix(view, messages, passive)
+        return NoticePrefix(view, messages, passive, batches)
     }
 
     private fun Item.Pill.externalNotice(): Arrival<NoticeTarget>? {
@@ -124,13 +141,18 @@ internal class DirectorNotices(
     ): NoticeSelection<NoticeTarget> {
         require(prefix.through == state.revealed)
         if (state.ending != null) return NoticeSelection(emptyList(), prefix.badges(readThrough), locked = true)
-        val notices = state.notices.mapNotNull { arrival(it, state.revealed, prefix.media(it, words)) }
+        val notices =
+            state.notices.mapNotNull {
+                val row = arrival(it, state.revealed, prefix.media(it, words)) ?: return@mapNotNull null
+                if (it.kind == SourceKind.CALL) prefix.call(it, row) else row
+            }
         val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed }
         return NoticeSelection(
             (notices + passive).sortedBy { it.seq },
             prefix.badges(readThrough),
             state.focus?.let(NoticeTarget::Open),
             state.locked,
+            prefix.batches,
         )
     }
 

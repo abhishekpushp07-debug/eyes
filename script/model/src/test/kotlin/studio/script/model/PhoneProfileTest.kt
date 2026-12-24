@@ -24,6 +24,17 @@ internal class PhoneProfileTest {
     }
 
     @Test
+    fun indicatorExpressionsAreValidatedAndListsAreFrozen() {
+        val spec = StatusIndicator(studio.kernel.AssetId("badge"), "Connected", "LINKED-MUTED")
+        val indicators = mutableListOf(spec)
+        val profile = PhoneProfile(indicators = indicators)
+        indicators.clear()
+        val json = Json.encodeToString(PhoneProfile.serializer(), profile)
+        assertEquals(listOf(spec), Json.decodeFromString(PhoneProfile.serializer(), json).indicators)
+        kotlin.test.assertFailsWith<IllegalArgumentException> { spec.copy(condition = "not valid") }
+    }
+
+    @Test
     fun newTokenIsOnlyAWarning() {
         val profile = PhoneProfile(tokens = mapOf("future" to "123"))
         val result = profile.validate(AppDef.defaults)

@@ -23,6 +23,7 @@ internal data class WindowMotion(
     val icon: Rect,
     val spring: FiniteAnimationSpec<Float>,
     val reduced: Boolean,
+    val travel: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>? = null,
 )
 
 /** Preserve the outgoing composition only until its last visible frame. */
@@ -32,7 +33,7 @@ internal fun appWindow(
     motion: WindowMotion,
     content: @Composable () -> Unit,
 ) {
-    val progress = remember { Animatable(CLOSED) }
+    val progress = motion.travel ?: remember { Animatable(CLOSED) }
     var visible by remember { mutableStateOf(open) }
     LaunchedEffect(open, motion.reduced) {
         if (!open && !visible) return@LaunchedEffect

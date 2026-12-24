@@ -109,6 +109,12 @@ internal class OpeningPlan {
             }.groupingBy { it }
             .eachCount()
 
+    private fun author(
+        body: Item.Bubble?,
+        fields: Map<String, String>,
+    ) = body?.let { line -> title.cast.contacts.find { it.id == line.from } }
+        ?: (fields["who"] ?: fields["who2"])?.let(title.cast::resolve)
+
     fun expected(seq: Int): Arrival<Ctx> {
         val event = events.single { it.item.seq == seq }
         val ctx = event.context as OpContext.InThread
@@ -116,9 +122,7 @@ internal class OpeningPlan {
         val item = event.item
         val body = item as? Item.Bubble
         val fields = (item as? Item.Pill)?.event?.fields.orEmpty()
-        val author =
-            body?.let { line -> title.cast.contacts.find { it.id == line.from } }
-                ?: (fields["who"] ?: fields["who2"])?.let(title.cast::resolve)
+        val author = author(body, fields)
         val sender = if (thread.kind == ThreadKind.GROUP) thread.title else author?.name ?: thread.title
         val text = (body?.body as? Body.Text)?.text ?: fields["label"] ?: fields["text"] ?: thread.title
         val prefix =

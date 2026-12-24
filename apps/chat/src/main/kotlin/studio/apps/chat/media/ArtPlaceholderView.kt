@@ -95,11 +95,12 @@ private fun briefPixels(
     color: Color,
 ) {
     val measure = rememberTextMeasurer()
+    val textStyle = MediaTokens.detail.copy(color = color)
     Canvas(Modifier.fillMaxWidth().height(BRIEF_HEIGHT.dp)) {
         drawText(
             textMeasurer = measure,
             text = brief,
-            style = MediaTokens.detail.copy(color = color),
+            style = textStyle,
             maxLines = BRIEF_LINES,
             overflow = TextOverflow.Ellipsis,
             size = size,

@@ -14,6 +14,8 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.kernel.AppId
+import studio.kernel.Log
+import studio.kernel.LogEvent
 import studio.kernel.PlaceId
 import studio.kernel.ThreadId
 
@@ -27,7 +29,11 @@ internal class SessionNavigation<R>(
     private var pending: PhoneAction<R>? = null
 
     fun open(context: Ctx) {
-        val target = route(context) ?: return
+        val target = route(context)
+        if (target == null) {
+            Log.w { LogEvent.PLUGIN_APP_UNAVAILABLE }
+            return home()
+        }
         request(PhoneAction.OpenApp(target.app, target.route))
     }
 

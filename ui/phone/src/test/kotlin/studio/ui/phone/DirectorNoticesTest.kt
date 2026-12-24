@@ -137,6 +137,25 @@ internal class DirectorNoticesTest {
     }
 
     @Test
+    fun publicCallRowsUseTheEventTimeCountAndDuration() {
+        val calls =
+            listOf(
+                SysEvent("call.missed", mapOf("n" to "3")),
+                SysEvent("call.dialing"),
+                SysEvent("call.ended", mapOf("dur" to "1 min 7 sec")),
+            )
+        val items = calls.mapIndexed { index, event -> Op.Sys(event, StoryInstant(360L + index)) }
+        NoticePlayback(listOf(Op.Enter(chat)) + items).use { playback ->
+            val rows = playback.select().notices
+            assertEquals(calls.map { it.kind }, rows.map { it.glyph })
+            assertEquals(
+                listOf("3 missed voice calls · 06:00", "Calling… · 06:01", "1:07 · 06:02"),
+                rows.map { it.preview },
+            )
+        }
+    }
+
+    @Test
     fun externalNoticesDismissInPlaceWithoutBlockingTheNextMessage() {
         val fields = mapOf("app" to "Journal", "text" to "From desk “New”")
         val external = Op.Sys(SysEvent("app.notice", fields), StoryInstant(360L))

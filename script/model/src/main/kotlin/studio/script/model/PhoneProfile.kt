@@ -2,17 +2,33 @@
 
 package studio.script.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.AppId
 import studio.kernel.AssetId
+import studio.kernel.FlagExpr
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
 import studio.kernel.ValidationScope
 import studio.kernel.validate
 
+@Serializable
+public data class StatusIndicator(
+    val icon: AssetId,
+    val label: String,
+    val condition: String = "always",
+) {
+    init {
+        require(label.isNotBlank())
+        require(condition == "always" || FlagExpr.parse(condition).getOrNull() != null)
+    }
+}
+
 /** Token values retain their colour or decimal spelling until the design system resolves them. */
 @Serializable
+@OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @ConsistentCopyVisibility
 // Keep the serialized fields flat so writers can edit this table directly.
 @Suppress("LongParameterList")
@@ -31,6 +47,9 @@ public data class PhoneProfile private constructor(
     val dock: List<AppId> = emptyList(),
     val soundSet: AssetId? = null,
     val hapticSet: AssetId? = null,
+    @Serializable(with = FrozenListSerializer::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val indicators: List<StatusIndicator> = emptyList(),
 ) {
     public constructor(
         owner: String = "",
@@ -44,6 +63,8 @@ public data class PhoneProfile private constructor(
         dock: Collection<AppId> = emptyList(),
         soundSet: AssetId? = null,
         hapticSet: AssetId? = null,
+        @IntroducedAt("1.1")
+        indicators: Collection<StatusIndicator> = emptyList(),
     ) : this(
         owner,
         wallpaper,
@@ -56,6 +77,7 @@ public data class PhoneProfile private constructor(
         dock.frozenList(),
         soundSet,
         hapticSet,
+        indicators.frozenList(),
     )
 
     public fun validate(

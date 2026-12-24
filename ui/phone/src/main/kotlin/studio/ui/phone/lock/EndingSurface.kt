@@ -22,7 +22,6 @@ import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.noticeCard
 
-private const val DIM = 0.44f
 private const val INSET = 20
 private const val MINIMUM_TARGET = 48
 private const val SINGLE = 1
@@ -48,7 +47,7 @@ internal fun <C : Any> endingSurface(
 
             EndingStage.WAKE, EndingStage.HELD, EndingStage.CONTINUE -> {
                 style.wallpaper()
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = DIM)))
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = LOCK_DIM)))
                 Column(Modifier.padding(INSET.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     state.row?.let { row ->
                         val card = NoticeStyle(style.card.palette, style.card.icon) { "${it.sender}, ${it.preview}" }

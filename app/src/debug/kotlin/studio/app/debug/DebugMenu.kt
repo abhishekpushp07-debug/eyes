@@ -147,6 +147,7 @@ private fun Panel(
             host.forceTier(menu.tier?.name)
         })
         QuietButton("Trim memory", { host.onTrim() })
+        HapticAudition(host.preferences.value.haptics)
         if (session == null) {
             Text("Open a title for episode controls.")
         } else {

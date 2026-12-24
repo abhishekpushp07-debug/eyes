@@ -1,0 +1,128 @@
+package studio.ui.phone.shell
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import studio.engine.session.TitleSession
+import studio.kernel.AppId
+import studio.script.model.AppDef
+import studio.script.model.ir.AssetRef
+import studio.script.model.pack.TitlePack
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Badge
+import studio.ui.kit.components.Icon
+import studio.ui.phone.plugin.AppPlugin
+import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.ImageServices
+
+internal class InstalledDesktop(
+    val apps: Map<AppDef, AppPlugin>,
+    val host: AppPluginHost,
+    val layout: HomeLayout,
+    val icons: Map<AppId, IconContent>,
+) {
+    val renderers = apps.entries.associate { it.key.id to it.value }
+    var origin = Offset.Zero
+}
+
+private const val SYMBOL_DP = 32
+private val symbol = SYMBOL_DP.dp
+
+@Composable
+internal fun rememberDesktop(
+    owner: TitleSession,
+    host: AppPluginHost,
+    apps: Map<AppDef, AppPlugin>,
+): InstalledDesktop {
+    val colors = Studio.colors
+    val icons = mutableMapOf<AppId, IconContent>()
+    for ((app, plugin) in apps) {
+        key(app.id) {
+            val updates = remember(owner, plugin) { owner.state.map(plugin::badge).distinctUntilChanged() }
+            val badge = updates.collectAsState(remember(owner, plugin) { plugin.badge(owner.state.value) })
+            icons[app.id] =
+                remember(host, plugin, colors, badge) {
+                    IconContent(badge, colors.accent) { asset ->
+                        Icon(plugin.defaultIcon, null, Modifier.size(symbol), colors.onAccent)
+                        val hash = asset?.let { host.title.assets[it.value] }
+                        val slot = (host.services as? ImageServices)?.images
+                        if (asset != null && hash != null && slot != null) {
+                            val px = with(LocalDensity.current) { symbol.roundToPx() }
+                            val ref = remember(asset, hash) { AssetRef(asset.value, "image", false, hash = hash) }
+                            slot.Image(ref, IntSize(px, px), Modifier.size(symbol), null)
+                        }
+                    }
+                }
+        }
+    }
+    return remember(apps, host, icons) {
+        InstalledDesktop(apps, host, host.title.launcher(apps.keys, icons), icons)
+    }
+}
+
+internal fun TitlePack.launcher(
+    apps: Collection<AppDef>,
+    icons: Map<AppId, IconContent>,
+): HomeLayout {
+    val profile = manifest.phone
+    val dock = profile.dock.toSet()
+    val order = (profile.grid + profile.dock).withIndex().associate { it.value to it.index }
+    val entries =
+        apps.sortedBy { order[it.id] ?: Int.MAX_VALUE }.map {
+            HomeApp(it.id, it.label, it.icon, if (dock.isEmpty()) it.dock else it.id in dock)
+        }
+    return HomeLayout(entries, icons)
+}
+
+/** Keep the launcher under the window. A closing page is retired only after the reverse spring. */
+@Composable
+internal fun InstalledDesktop.desktop(
+    route: PhoneRoute.App<AppRoute>?,
+    travel: Animatable<Float, AnimationVector1D>,
+    wallpaper: @Composable () -> Unit,
+) {
+    var previous by remember { mutableStateOf(route) }
+    LaunchedEffect(route) { if (route != null) previous = route }
+    val current = route ?: previous
+    val covered = if (route == null) Modifier else Modifier.clearAndSetSemantics {}
+    Box(Modifier.fillMaxSize().onPlaced { origin = it.positionInRoot() }) {
+        Box(covered.fillMaxSize()) {
+            homeScreen(layout, Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh), {
+                host.nav.open(it, AppRoute(it))
+            }, wallpaper) { Badge(it) }
+        }
+        if (current != null) {
+            val bounds = icons[current.app]?.bounds?.translate(-origin) ?: Rect.Zero
+            val motion = Studio.motion
+            val window = WindowMotion(bounds, motion.appOpen.spec, motion.reduced, travel)
+            appWindow(route != null, window) {
+                Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+                    key(current.app) { renderers[current.app]?.Screen(current.route, host) }
+                }
+            }
+        }
+    }
+}

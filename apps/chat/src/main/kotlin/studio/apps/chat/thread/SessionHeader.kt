@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import studio.apps.chat.ChatHost
 import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatStrings
@@ -27,9 +28,8 @@ import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
-import studio.ui.phone.plugin.SessionPhoneHost
 
-private typealias HeaderHost = SessionPhoneHost<ChatRoute, *, *>
+private typealias HeaderHost = ChatHost
 
 /** A shared typing source lets the conversation reuse its existing indicator and group wording. */
 @Composable

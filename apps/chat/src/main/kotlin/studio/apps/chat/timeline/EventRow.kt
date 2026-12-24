@@ -1,0 +1,91 @@
+package studio.apps.chat.timeline
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import studio.apps.chat.ChatStrings
+import studio.apps.chat.thread.MembershipKind
+import studio.apps.chat.thread.MembershipLine
+import studio.engine.session.Intent
+import studio.engine.world.Item
+import studio.script.model.LexKeys
+import studio.script.model.ir.SysEvent
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Pill
+import studio.ui.phone.plugin.AppPluginHost
+
+@Composable
+internal fun eventRow(
+    item: Item,
+    host: AppPluginHost,
+    events: PillRegistry,
+) {
+    val ink = Studio.colors
+    val type = Studio.type
+    val label = type.bodySmall.copy(color = ink.onSurfaceMedium)
+    when (item) {
+        is Item.Narration -> {
+            val palette = NarrationInk(type.narration.copy(color = ink.onSurfaceHigh), label, ink.surface1, ink.outline)
+            val row = NarrationProgress(item.beats, hasNextBeat = false, history = true)
+            storyNarration(row, palette, host.lex.text(LexKeys.LIVE_FINISH)) { host.intent(Intent.Hurry) }
+        }
+
+        is Item.PlayerAction -> {
+            storyAction(item.label, label)
+        }
+
+        is Item.CardEarned -> {
+            Pill(item.text)
+        }
+
+        is Item.PinDrop -> {
+            Pill(host.lex.text(LexKeys.EVIDENCE_TITLE), studio.ui.kit.icons.Icons.Pin)
+        }
+
+        is Item.SceneHeader -> {
+            host.title.places[item.place.value]?.let { Pill(it) }
+        }
+
+        is Item.Deleted -> {
+            messageDecoration(host.lex.text(LexKeys.CHAT_DELETED), label, true) {}
+        }
+
+        is Item.Pill -> {
+            val line = remember(item, host) { item.event.message(host, events) }
+            eventLabel(line)
+        }
+
+        is Item.Bubble -> {
+            return
+        }
+    }
+}
+
+@Composable
+private fun eventLabel(text: String) {
+    if (text.isNotBlank()) Pill(text)
+}
+
+private fun SysEvent.message(
+    host: AppPluginHost,
+    events: PillRegistry,
+): String {
+    val raw = fields["label"] ?: fields["text"].orEmpty()
+    val actor = fields["actor"] ?: fields["who"]
+    val target = fields["target"] ?: fields["member"].orEmpty()
+    val membership = membershipKind(kind)
+    if (actor != null && membership != null) {
+        val words = ChatStrings(host.lex).membership
+        return words.text(MembershipLine(membership, actor, target))
+    }
+    return events.format(PillEvent(kind, raw, fields)).text
+}
+
+private fun membershipKind(kind: String): MembershipKind? =
+    when (kind) {
+        "group.created" -> MembershipKind.CREATED
+        "group.added" -> MembershipKind.ADDED
+        "group.removed" -> MembershipKind.REMOVED
+        "group.left" -> MembershipKind.LEFT
+        "group.joined" -> MembershipKind.JOINED
+        else -> null
+    }

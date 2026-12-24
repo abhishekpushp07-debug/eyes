@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -28,12 +29,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.engine.session.TitleSession
 import studio.media.audio.SoundSet
+import studio.media.audio.TitleSound
 import studio.platform.device.deviceTierName
 import studio.script.model.ir.OpContext
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.tokens.HapticSpec
+
+internal val LocalTitleMixer = staticCompositionLocalOf<TitleSound?> { null }
 
 @Composable
 internal fun PhoneFeedback(
@@ -128,7 +132,11 @@ private fun ProvideFeedback(
                 }
             }
         }
-    CompositionLocalProvider(LocalDeviceTier provides level, LocalHapticPlayer provides play) {
+    CompositionLocalProvider(
+        LocalDeviceTier provides level,
+        LocalHapticPlayer provides play,
+        LocalTitleMixer provides player?.audio,
+    ) {
         Box(target) { content() }
     }
 }

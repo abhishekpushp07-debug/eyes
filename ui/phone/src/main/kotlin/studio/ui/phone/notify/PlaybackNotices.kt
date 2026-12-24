@@ -22,6 +22,7 @@ internal class PlaybackNotices(
     private val pacing = title.manifest.pacing
     private var lastView: RevealedWorld? = null
     private lateinit var prefix: NoticePrefix
+    private val bursts = BurstPlayback()
     private var center = NotificationCenter<NoticeTarget>()
     private var lead = Leading<NoticeTarget>()
     private var seen = SeenNotices()
@@ -50,8 +51,10 @@ internal class PlaybackNotices(
         val notices = afterGap(snapshot, selected, now)
         val active = input.window.foreground && pausedAt == null && recap == null
         val window = input.window.copy(foreground = active)
-        center = center.advance(notices, now, window)
-        if (center.queue.active != window.accessibilityFocus) nextDeadline = center.queue.deadlineMs() ?: nextDeadline
+        val burst = bursts.advance(notices, window, now)
+        center = center.advance(notices, now, window.copy(openingApp = window.openingApp || burst != null))
+        val timeout = center.queue.deadlineMs()?.takeUnless { center.queue.active == window.accessibilityFocus }
+        nextDeadline = listOfNotNull(nextDeadline, timeout, bursts.deadlineMs).minOrNull()
         if (active) {
             val shown = if (state.locked) center.lockStack.map { it.newest } else listOfNotNull(center.banner)
             seen = seen.showed(shown)
@@ -65,6 +68,7 @@ internal class PlaybackNotices(
             state.midLock(snapshot.view, center),
             lead,
             recap,
+            burst,
         )
     }
 

@@ -94,6 +94,14 @@ internal class InterleaveTest {
         assertTrue(title.banners(b, pill.copy(event = SysEvent("reminder"))).isEmpty())
     }
 
+    @Test
+    fun quotedBannersIgnoreConnectingWordsAndKeepInternalSeparators() {
+        val text = """before "Desk: one, two · three" then "Room: four" after"""
+        val event = SysEvent("banners", mapOf("list" to text))
+        val batch = title.banners(b, Item.Pill(ONE, null, event))
+        assertEquals(listOf("Desk: one, two · three", "Room: four"), batch.map { it.preview })
+    }
+
     private companion object {
         const val ZERO = 0L
         const val NONE = 0

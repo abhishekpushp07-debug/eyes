@@ -1,4 +1,4 @@
-// Synthetic projections at fixed checkpoints cover the isolated rendering matrix.
+// The second-group snapshot uses the full title. Other cases isolate individual list states.
 @file:Suppress("MagicNumber")
 
 package studio.apps.chat
@@ -24,9 +24,16 @@ import studio.apps.chat.info.InfoActions
 import studio.apps.chat.info.contactInfoScreen
 import studio.apps.chat.info.groupInfoScreen
 import studio.apps.chat.list.RowActions
+import studio.apps.chat.list.SearchEntry
 import studio.apps.chat.list.ThreadCell
 import studio.apps.chat.list.threadList
 import studio.apps.chat.list.threadRow
+import studio.script.model.Cast
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
+import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
+import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,9 +68,9 @@ private fun sampleCells(scene: ChatScene): List<ThreadCell> {
 
 @Composable
 internal fun chatScene(sample: ChatSample) {
-    val night = sample.config.dark
-    val style = remember(night) { sampleStyle(night) }
-    val screen = Modifier.fillMaxSize().background(if (night) Color(0xFF121823) else Color.White)
+    val lex = Lexicons.defaults
+    val style = rememberChatStyle(remember { Cast(emptyList()) }, lex).row
+    val screen = Modifier.fillMaxSize().background(Studio.colors.surface0)
     Box(screen) {
         when (sample.scene) {
             ChatScene.INFO -> {
@@ -79,7 +86,8 @@ internal fun chatScene(sample: ChatSample) {
                 val scroll = remember { LazyListState() }
                 val actions = remember { RowActions({}) }
                 Column {
-                    BasicText("Chats", Modifier.padding(16.dp), style = style.palette.title)
+                    val search = remember { SearchEntry(false, null, ChatStrings(lex).searchHint) }
+                    messengerListHeader(lex.text(LexKeys.CHAT_TITLE), lex.text(LexKeys.CHAT_SEARCH), search)
                     threadList(
                         order,
                         scroll,
@@ -97,28 +105,18 @@ internal class ChatListShotsTest {
     fun renderEveryViewportAndTheme() {
         val samples = chatSamples()
         assertEquals(14, samples.distinct().size)
+        val episode = EpisodeShotHost()
         for (sample in samples) {
             val config = sample.config
-            val viewport = ChatViewport(config.widthDp, config.heightDp, config.fontScale)
-            withConversation(viewport, { chatScene(sample) }) { view ->
-                val frame = view.captureChat()
-                try {
-                    assertEquals(config.widthDp, frame.width)
-                    assertEquals(config.heightDp, frame.height)
-                    val baseline = frame.getPixel(0, 0)
-                    val sampleX = (0 until frame.width step 8)
-                    assertTrue(
-                        (0 until frame.height step 6).any { y ->
-                            sampleX.any { x ->
-                                frame.getPixel(x, y) !=
-                                    baseline
-                            }
-                        },
-                    )
-                } finally {
-                    frame.recycle()
+            Shot.capture("chat-list-${sample.scene.name.lowercase()}", config) {
+                StudioTheme(dark = config.dark, reduceMotion = true) {
+                    if (sample.scene == ChatScene.GROUPS) episode.screen() else chatScene(sample)
                 }
             }
+        }
+        val large = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)
+        Shot.capture("chat-list-groups", large) {
+            StudioTheme(dark = large.dark, reduceMotion = true) { episode.screen() }
         }
     }
 }

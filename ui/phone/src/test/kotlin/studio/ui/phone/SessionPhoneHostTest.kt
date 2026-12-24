@@ -110,6 +110,9 @@ internal class SessionPhoneHostTest {
                     session.state.value.readThrough
                         .isEmpty(),
                 )
+                routes.open(OpContext.InApp(app))
+                view.settleShell()
+                assertEquals(PhoneRoute.Home, controller.state.current)
                 session.intent(Intent.StartEpisode(fixture.episode.header.episode))
                 time.advance(START)
                 view.settleShell()

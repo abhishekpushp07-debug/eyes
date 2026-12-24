@@ -106,7 +106,7 @@ internal class SessionVoice(
         }
     }
 
-    private fun resolve(
+    fun resolve(
         thread: ThreadId,
         item: Item,
     ): VoiceTarget? {

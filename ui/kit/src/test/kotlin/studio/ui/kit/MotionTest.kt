@@ -30,6 +30,12 @@ internal class MotionTest {
     }
 
     @Test
+    fun aPreparedSheetFinishesWithinThePickerBudgetAndSkipsReducedMotion() {
+        assertEquals(ZERO, MotionTokens.Reduced.preparedEntry.durationMillis)
+        assertEquals(ENTRY, MotionTokens.Default.preparedEntry.durationMillis)
+    }
+
+    @Test
     fun springsAndPathsAreShared() {
         val motion = MotionTokens.Default
         val bubble = assertIs<SpringSpec<*>>(motion.bubbleIn.spec)
@@ -49,6 +55,7 @@ internal class MotionTest {
         const val LIMIT = 120
         const val UNIT = 1f
         const val SLIDE = 12
+        const val ENTRY = 48
         const val DAMPING = 0.82f
         const val STIFFNESS = 380f
     }

@@ -1,13 +1,23 @@
 package studio.ui.phone.shell
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import studio.kernel.AssetId
+import studio.script.model.ir.AssetRef
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
+import studio.ui.phone.plugin.ImageServices
 
 /** Null condition means always visible. The only dynamic input is an evaluated Boolean. */
 internal data class Indicator(
@@ -28,6 +38,33 @@ internal fun indicators(
                     draw(item.icon)
                 }
             }
+        }
+    }
+}
+
+private const val INDICATOR_DP = 16
+
+@Composable
+internal fun titleIndicators(
+    installation: PhoneInstallation,
+    images: ImageServices?,
+) {
+    val title = installation.title
+    val entries =
+        title.manifest.phone.indicators.mapIndexed { index, item ->
+            val updates = remember(installation, index) { installation.owner.indicator(index) }
+            Indicator(item.icon, item.label, updates.collectAsState(item.condition == "always"))
+        }
+    indicators(entries) { id ->
+        val hash = title.assets[id.value]
+        val symbol = INDICATOR_DP.dp
+        val modifier = Modifier.size(symbol)
+        if (hash == null || images == null) {
+            Icon(Icons.Pin, null, modifier)
+        } else {
+            val asset = remember(id, hash) { AssetRef(id.value, "image", false, hash = hash) }
+            val px = with(LocalDensity.current) { symbol.roundToPx() }
+            images.images.Image(asset, IntSize(px, px), modifier, null)
         }
     }
 }

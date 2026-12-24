@@ -6,6 +6,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.query.InteractionView
+import studio.engine.world.EpisodeKey
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Problem
@@ -32,6 +33,7 @@ public data class SessionState(
     @IntroducedAt("1.1")
     val playback: Long = 0L,
 ) {
+    public val episode: EpisodeKey get() = view.raw.episode
     public val interaction: InteractionView? get() = view.interaction
     public val storyClock: StoryInstant? get() = view.storyClock
 }

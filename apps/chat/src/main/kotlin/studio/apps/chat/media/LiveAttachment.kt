@@ -1,0 +1,264 @@
+package studio.apps.chat.media
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidedValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import studio.apps.chat.ChatMedia
+import studio.apps.chat.ChatServices
+import studio.apps.chat.chatPlayback
+import studio.apps.chat.live.Receipts
+import studio.apps.chat.live.rememberDirectorReceipts
+import studio.apps.chat.timeline.PixelSize
+import studio.engine.query.mediaPreview
+import studio.engine.session.Intent
+import studio.engine.vm.Input
+import studio.engine.world.Item
+import studio.kernel.ThreadId
+import studio.script.model.LexKeys
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
+import studio.ui.phone.plugin.AppPluginHost
+
+private const val START = 0
+private const val FIRST = 1
+private const val MAX_SIDE = 4096
+private const val DEFAULT_W = 4
+private const val DEFAULT_H = 3
+
+private class MediaOwner(
+    val media: ChatMedia,
+    val receipts: Receipts,
+)
+
+private val LocalMedia = staticCompositionLocalOf<MediaOwner?> { null }
+
+/** The decoder caps the output at the original. Preserve aspect until the source header is available. */
+internal fun AssetRef.displaySize(): IntSize {
+    val width = aspect.substringBefore(':').toIntOrNull()?.takeIf { it > START } ?: DEFAULT_W
+    val height = aspect.substringAfter(':').toIntOrNull()?.takeIf { it > START } ?: DEFAULT_H
+    val factor = MAX_SIDE.toDouble() / maxOf(width, height)
+    return IntSize((width * factor).toInt().coerceAtLeast(FIRST), (height * factor).toInt().coerceAtLeast(FIRST))
+}
+
+/** All visible rows share one voice binding, one prefetch queue and one pair of receipt observers. */
+@Composable
+internal fun rememberChatMedia(
+    host: AppPluginHost,
+    thread: ThreadId,
+    window: IntSize,
+): ProvidedValue<*> {
+    val active = host.chatPlayback() ?: return LocalMedia provides null
+    val receipts = rememberDirectorReceipts(active, thread)
+    val owner =
+        remember(host, active, receipts) {
+            (host.services as? ChatServices)?.media(host)?.let { MediaOwner(it, receipts) }
+        }
+    LaunchedEffect(owner, thread, window) {
+        if (window != IntSize.Zero) owner?.media?.photos?.observe(thread, window, AssetRef::displaySize)
+    }
+    return LocalMedia provides owner
+}
+
+private class Attachment(
+    val host: AppPluginHost,
+    val page: PhotoPage,
+    val owner: MediaOwner,
+    val reservation: MediaReservation,
+    val select: () -> Unit,
+) {
+    val media get() = owner.media
+    val item get() = page.item
+    val thread get() = page.thread
+    val body get() = reservation.body
+    val size = reservation.measure().let { IntSize(it.width, it.height) }
+    val label get() =
+        host
+            .chatPlayback()
+            ?.session
+            ?.state
+            ?.value
+            ?.view
+            ?.mediaPreview(thread, item, host.lex)
+            ?.text
+}
+
+private typealias LiveEntry = BodyRenderer<@Composable (Attachment) -> Unit, (Attachment) -> PixelSize>
+
+private fun entry(draw: @Composable (Attachment) -> Unit) = LiveEntry(draw) { it.reservation.measure() }
+
+private val attachmentRenderers by lazy {
+    val fallback = entry { unavailable(it) }
+    checkNotNull(
+        BodyRenderers
+            .build(fallback, standard = { kind ->
+                when (kind) {
+                    "photo", "album" -> entry { mountedPicture(it) }
+                    "voice" -> entry { mountedVoice(it) }
+                    "forward" -> entry { mountedForward(it) }
+                    "doc" -> entry { mountedFile(it) }
+                    "location" -> entry { mountedLocation(it) }
+                    "text" -> entry { mediaText((it.body as Body.Text).text) }
+                    else -> fallback
+                }
+            })
+            .getOrNull(),
+    )
+}
+
+@Composable
+internal fun liveAttachment(
+    host: AppPluginHost,
+    thread: ThreadId,
+    item: Item.Bubble,
+    widthPx: Int,
+    select: () -> Unit = {},
+) {
+    val owner = LocalMedia.current ?: return
+    val density = LocalDensity.current.density
+    val id = ArtworkKey(owner.media.photos.episode, thread, item)
+    val slot =
+        remember(owner, host, id, widthPx, density, select) {
+            val asset =
+                owner.media.photos
+                    .pages(thread, item)
+                    .firstOrNull()
+            val aspect = asset?.displaySize()?.let { PixelSize(it.width, it.height) } ?: PixelSize(START, START)
+            val reservation = MediaReservation(item.body, widthPx, density, aspect)
+            val row = Attachment(host, PhotoPage(thread, item, START), owner, reservation, select)
+            MediaSlot(row, attachmentRenderers[reservation.key])
+        }
+    slot.draw()
+}
+
+@Composable
+private fun mountedPicture(row: Attachment) {
+    val photos = row.media.photos
+    val pages = remember(row) { photos.pages(row.thread, row.item) }
+    if (pages.isEmpty()) return unavailable(row)
+    var opened by remember(row) { mutableStateOf<OpenedPage?>(null) }
+    if (pages.size == FIRST) {
+        val actions = PhotoActions({ opened = OpenedPage(row.page, it) }, row.select)
+        photos.bubble(row.page, row.size, actions, row.owner.receipts)
+    } else {
+        albumGrid(pages.size, { opened = OpenedPage(PhotoPage(row.thread, row.item, it)) }) { index ->
+            photos.thumbnail(PhotoPage(row.thread, row.item, index), row.size)
+        }
+    }
+    opened?.let { openedPicture(row.host, photos, it) { opened = null } }
+}
+
+internal class OpenedPage(
+    val target: PhotoPage,
+    val origin: PhotoBounds? = null,
+)
+
+@Composable
+internal fun openedPicture(
+    host: AppPluginHost,
+    photos: SessionPhotos,
+    page: OpenedPage,
+    close: () -> Unit,
+) {
+    val target = page.target
+    val assets = photos.pages(target.thread, target.item)
+    val asset = assets.getOrNull(target.page) ?: return
+    val item = target.item as? Item.Bubble ?: return
+    val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    Dialog(close, properties) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val window = IntSize(constraints.maxWidth, constraints.maxHeight)
+            if (assets.size > FIRST) {
+                albumViewer(assets.size, target.page, item.albumKind()) { index ->
+                    photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
+                }
+            } else {
+                val zoom = remember(asset, window) { ZoomState(asset.displaySize(), window) }
+                val sender =
+                    host.title.cast
+                        .mediaSender(target.thread, item.from)
+                        .orEmpty()
+                val time =
+                    item.at
+                        ?.clock
+                        ?.format()
+                        .orEmpty()
+                val details = ViewerDetails(sender, time, asset.aspect, page.origin, asset.picture)
+                val actions = ViewerActions(close, { pin(host, photos, target) })
+                photoViewer(zoom, details, actions) {
+                    photos.fullImage(target, window, Modifier.fillMaxSize())
+                }
+            }
+        }
+    }
+}
+
+private fun Item.Bubble.albumKind() =
+    when ((body as? Body.Media)?.kind) {
+        "scan" -> AlbumKind.SCAN
+        "screenshot" -> AlbumKind.SCREENSHOT
+        else -> AlbumKind.PHOTO
+    }
+
+private fun pin(
+    host: AppPluginHost,
+    photos: SessionPhotos,
+    target: PhotoPage,
+) {
+    val state =
+        host
+            .chatPlayback()
+            ?.session
+            ?.state
+            ?.value ?: return
+    if (!state.allowsMedia() || photos.pages(target.thread, target.item).getOrNull(target.page) == null) return
+    host.intent(Intent.Play(Input.SavePin(target.thread, target.item.seq)))
+}
+
+@Composable
+private fun mountedVoice(row: Attachment) {
+    val voice = row.media.voice
+    if (voice.resolve(row.thread, row.item) == null) {
+        unavailable(row)
+    } else {
+        voice.bubble(row.thread, row.item, row.media.transcripts)
+    }
+}
+
+@Composable
+private fun mountedFile(row: Attachment) {
+    val file = row.body as? Body.Doc ?: return unavailable(row)
+    docCardView(DocCard(file.name, FIRST, row.host.lex.text(LexKeys.CHAT_DOCUMENT)))
+}
+
+@Composable
+private fun mountedForward(row: Attachment) {
+    val forward = row.body as? Body.Forward ?: return unavailable(row)
+    forwardCardView(ForwardCard.Items(listOf(forward.what)), false, { emptySequence() }, {})
+}
+
+@Composable
+private fun mountedLocation(row: Attachment) {
+    val body = row.body as? Body.Media ?: return unavailable(row)
+    val label = body.caption.ifBlank { row.host.lex.text(LexKeys.CHAT_LOCATION) }
+    locationCardView(label, LocationCard.tile(label, null)) {}
+}
+
+@Composable
+private fun unavailable(row: Attachment) {
+    val size = with(LocalDensity.current) { DpSize(row.size.width.toDp(), row.size.height.toDp()) }
+    val failure = AssetResult.Unavailable(row.reservation.key, size, AssetFault.MISSING)
+    val label = row.label ?: row.host.lex.text(LexKeys.MEDIA_ATTACHMENT)
+    assetUnavailableView(failure, label, transcript = (row.body as? Body.Media)?.let { Transcript(it.transcript) })
+}

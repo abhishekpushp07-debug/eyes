@@ -9,7 +9,6 @@ import studio.engine.vm.Vm
 import studio.engine.world.Carry
 import studio.engine.world.Status
 import studio.engine.world.World
-import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.testkit.EngineAdapter
@@ -68,24 +67,7 @@ internal object FirstRight : (EngineFixture, Step) -> Input? {
     override fun invoke(
         fixture: EngineFixture,
         step: Step,
-    ): Input? {
-        val world = step.world
-        if (world.status != Status.RUNNING) return null
-        val pending = world.pending
-        pending.offers.keys
-            .firstOrNull()
-            ?.let { return Input.PinIt(it) }
-        val interaction = pending.optional.firstOrNull() ?: (step.block as? Block.NeedsChoice)?.interaction
-        val pack = fixture.second
-        if (interaction == null) return firstRightInput(pack, step.block)
-        val options = pack.interactions[interaction].options
-        val available = options.indices.filterNot { it in pending.attempt(interaction).tried }
-        val option =
-            available.firstOrNull { options[it].result == ChoiceResult.RIGHT }
-                ?: available.firstOrNull { options[it].result == ChoiceResult.PARTIAL }
-                ?: error("No available non-wrong option for interaction $interaction")
-        return Input.Choose(interaction, option)
-    }
+    ): Input? = firstRightInput(fixture.second, step)
 }
 
 internal class EngineDriverTest {

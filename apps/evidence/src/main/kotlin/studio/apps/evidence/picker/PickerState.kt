@@ -20,7 +20,8 @@ internal class PickerState(
                 .take(RECENT)
                 .toList(),
         )
-    private var committed = false
+    var committed = false
+        private set
     private var query = ""
     var results: List<HeldPin> = board.newest
         private set
@@ -30,12 +31,18 @@ internal class PickerState(
         val term = text.trim()
         if (term == query) return
         query = term
-        results =
-            if (term.isEmpty()) {
-                board.newest
-            } else {
-                Collections.unmodifiableList(board.newest.filter { it.matches(term) })
-            }
+        results = filtered(term)
+    }
+
+    fun wasShown(id: String): Boolean = id in disabled
+
+    fun filtered(text: String): List<HeldPin> {
+        val term = text.trim()
+        return if (term.isEmpty()) {
+            board.newest
+        } else {
+            Collections.unmodifiableList(board.newest.filter { it.matches(term) })
+        }
     }
 
     private fun HeldPin.matches(term: String): Boolean =

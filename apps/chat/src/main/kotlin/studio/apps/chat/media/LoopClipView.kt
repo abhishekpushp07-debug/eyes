@@ -18,8 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,6 +32,8 @@ import java.util.WeakHashMap
 private const val ANIMATED_API = 28
 private const val EMPTY = 0
 private const val NO_AREA = 0f
+private const val HALF_VISIBLE = 0.5f
+private const val ONE_ROW = 1
 private const val FRAME_PAIR_BYTES = 8L
 
 internal data class LoopSource(
@@ -79,6 +81,9 @@ internal class LoopRuntime(
     // Keep a failed source quiet without retaining its pack reader or poisoning a later source at this row.
     private val failed = WeakHashMap<LoopSource, Unit>()
     private val rows = mutableMapOf<Long, LoopPlayback>()
+    private val eligible = mutableSetOf<LoopPlayback>()
+    var competing by mutableStateOf(false)
+        private set
     private val coordinator =
         LoopCoordinator(Build.VERSION.SDK_INT, budget) { id, mode ->
             rows[id]?.change(mode)
@@ -101,6 +106,8 @@ internal class LoopRuntime(
             return playback.change(LoopMode.UNAVAILABLE)
         }
         rows[source.id] = playback
+        if (fraction >= HALF_VISIBLE) eligible.add(playback) else eligible.remove(playback)
+        competing = eligible.size > ONE_ROW
         coordinator.visible(source.id, source.clip, fraction)
     }
 
@@ -120,6 +127,8 @@ internal class LoopRuntime(
     ) {
         playback.retire()
         if (rows[id] !== playback) return
+        eligible.remove(playback)
+        competing = eligible.size > ONE_ROW
         coordinator.remove(id)
         rows.remove(id)
     }
@@ -148,12 +157,18 @@ internal fun loopClipView(
             }
         }
     }
+    val visible =
+        modifier.onVisibilityChanged(minFractionVisible = HALF_VISIBLE) { shown ->
+            runtime.visible(source, playback, if (shown) HALF_VISIBLE else NO_AREA)
+        }
+    // Only overlapping candidates need a ranking. The window API supplies the clipped fraction.
     val visibility =
-        modifier.onGloballyPositioned {
-            val bounds = it.boundsInWindow()
-            val total = it.size.width.toFloat() * it.size.height
-            val fraction = if (total > NO_AREA) bounds.width * bounds.height / total else NO_AREA
-            runtime.visible(source, playback, fraction)
+        if (runtime.competing) {
+            visible.onLayoutRectChanged { bounds ->
+                runtime.visible(source, playback, bounds.fractionVisibleInWindow())
+            }
+        } else {
+            visible
         }
     Box(visibility) {
         val image = playback.frame

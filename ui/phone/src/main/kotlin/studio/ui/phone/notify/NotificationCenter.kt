@@ -34,6 +34,7 @@ internal data class NoticeSelection<C : Any>(
     val badges: BadgeCounts,
     val focus: C? = null,
     val locked: Boolean = false,
+    val batches: Set<Int> = emptySet(),
 )
 
 internal data class BannerWindow(
@@ -92,6 +93,9 @@ internal data class NotificationCenter<C : Any>(
                 BannerQueue(through)
             } else {
                 val eligible = visible.keys.toMutableSet()
+                if (selection.batches.isNotEmpty()) {
+                    eligible.removeAll { (it shr Int.SIZE_BITS).toInt() in selection.batches }
+                }
                 window.dismissed?.let { eligible.remove(it) }
                 queue.advance(through, eligible, window, nowMs)
             }
