@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK])
+@Config(sdk = [Config.NEWEST_SDK], application = StudioApp::class)
 internal class ManifestTest {
     @Test
     fun theMergedApplicationHasOnlyTheLauncher() {

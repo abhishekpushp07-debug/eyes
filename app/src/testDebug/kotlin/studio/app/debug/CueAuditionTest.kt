@@ -9,12 +9,13 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.app.StudioApp
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.LocalTextLayoutAudit
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK])
+@Config(sdk = [Config.NEWEST_SDK], application = StudioApp::class)
 internal class CueAuditionTest {
     @Test
     fun opensWithControlsAndDoesNotPlayUntilRequested() {

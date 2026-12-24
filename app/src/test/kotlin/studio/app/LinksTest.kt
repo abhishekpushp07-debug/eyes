@@ -16,7 +16,7 @@ private const val PACKAGE = "app.test.studio"
 private const val EPISODE = 3
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK])
+@Config(sdk = [Config.NEWEST_SDK], application = StudioApp::class)
 internal class LinksTest {
     @Test
     fun explicitLaunchSelectsAnInstalledPageOrExplainsAbsence() {
