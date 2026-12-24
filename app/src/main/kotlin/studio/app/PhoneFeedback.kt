@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
-import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
@@ -19,38 +18,22 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import studio.app.cues.CueRouter
-import studio.app.cues.CueTarget
-import studio.app.cues.resolveCue
-import studio.engine.director.DirectorMode
-import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.media.audio.SoundSet
-import studio.media.audio.TitleSound
-import studio.media.haptics.DeviceHaptics
-import studio.media.haptics.Pattern
-import studio.media.tension.Band
-import studio.platform.Settings
 import studio.platform.device.deviceTierName
 import studio.script.model.ir.OpContext
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.tokens.HapticSpec
-import studio.ui.kit.tokens.Haptics
 
 @Composable
 internal fun PhoneFeedback(
@@ -196,12 +179,20 @@ private fun FeedbackLifecycle(
     player: Feedback,
     activity: ComponentActivity,
 ) {
-    DisposableEffect(player) {
+    DisposableEffect(player, activity) {
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME || event == Lifecycle.Event.ON_PAUSE) {
                     player.visible = event == Lifecycle.Event.ON_RESUME
                     player.refresh()
+                }
+            }
+        val manager = activity.getSystemService(AudioManager::class.java)
+        val outputs =
+            manager?.let {
+                HeadphoneMonitor(it) {
+                    player.audio.headphones()
+                    player.wake.trySend(Unit)
                 }
             }
         val unplug =
@@ -210,12 +201,16 @@ private fun FeedbackLifecycle(
                     context: Context,
                     intent: Intent,
                 ) {
-                    if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) player.audio.unplug()
+                    if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                        outputs?.routes?.unplugged()
+                        player.audio.unplug()
+                    }
                 }
             }
         activity.lifecycle.addObserver(observer)
         activity.registerReceiver(unplug, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         onDispose {
+            outputs?.close()
             activity.unregisterReceiver(unplug)
             activity.lifecycle.removeObserver(observer)
             player.close()
