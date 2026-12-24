@@ -40,6 +40,14 @@ internal class OpeningNotices(
         }
     }
 
+    fun waitOnColdLock(advance: (Long) -> Unit) {
+        advance(title.manifest.pacing.bubbleGapMs)
+        val initial = checkNotNull(frame.opening)
+        check(initial.screen.clock == "06:00" && initial.rows.size == 1)
+        advance(ONE_MINUTE_MS)
+        check(frame.opening?.rows == initial.rows && banner() == null)
+    }
+
     private fun row(): Arrival<NoticeTarget>? {
         val now = frame
         return now.opening
@@ -75,3 +83,5 @@ internal class OpeningNotices(
 
     fun visible(): Ctx? = (row()?.context as? NoticeTarget.Open)?.context
 }
+
+private const val ONE_MINUTE_MS = 60_000L
