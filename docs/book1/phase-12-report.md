@@ -19,7 +19,7 @@ The component functions are `Avatar`, `Badge`, `Banner`, `GroupAvatar`, `Icon`, 
 
 ## JVM checks and visual comparisons
 
-All 37 kit tests in 24 suites passed with 0 errors and 0 skipped. The screenshot helper passed 4 more tests, including 3 matrix checks.
+All 38 kit tests in 24 suites passed with 0 errors and 0 skipped. The screenshot helper passed 4 more tests, including 3 matrix checks.
 
 | Kit goldens | Images | Bytes | Largest image in bytes |
 | --- | ---: | ---: | ---: |
@@ -47,7 +47,7 @@ The compiler reported 44 public or internal composables, 29 skippable and 0 unst
 
 ## Release artifact and dependencies
 
-`kit-release.aar` occupies **237,118 bytes**. The AAR and embedded JARs contain 0 font or raster asset entries.
+`kit-release.aar` occupies **240,898 bytes**. The AAR and embedded JARs contain 0 font or raster asset entries.
 
 The module graph lists 9 direct production dependencies, including 0 Material artifacts.
 
@@ -77,7 +77,7 @@ These JVM checks measure recomposition and layout. Device testing is still neede
 
 ## Release checks
 
-The release identity check stopped packaging at the placeholder icon. R8 still produced the minified release DEX (2,256,748 bytes). With the R8 mapping loaded, Android's APK Analyzer listed 2,962 defined classes in that DEX and no classes in either gallery package. The analyzer used a DEX-only archive. The signed APK remains unverified.
+After the Phase 13 player checks, APK Analyzer inspected a signed test package of the integrated code. It contained 2,977 classes in a single 2,271,548-byte DEX and no gallery classes. The normal release still rejects the placeholder icon. See the [Phase 13 report](phase-13-report.md) for the private trial and its disposable identity.
 
 See the [ledger](../ledger.csv) for the integrated phase gate and the phone review.
 
@@ -88,3 +88,8 @@ Pending. Launch the debug gallery from the phone shortcut after the first app la
 ## Phase gate
 
 The integrated gate passed in 22 seconds. It verified the ledger, Compose reports and screenshots. The debug gallery still needs a phone launch and the owner’s rating.
+
+## Follow-up from the Phase 13 player check
+
+- P12.09. `Pressable.kt` observes the first unconsumed touch without stealing the gesture from the grid. The new `BasicsTest.kt` case caught the old delay at 16 ms. The repaired version changed the first frame with one label composition and no extra placement. Dragging scrolled the grid and cancelled the press with zero clicks or ticks. All three control images still match.
+- P12.22. An edit to a controller produced an empty hub inventory. `StudioAndroidComposePlugin.kt` now applies the full-module setting after the Kotlin plugin has configured the task. Two compiler runs separated by a single non-UI change produced the same counts. Both reported 17 app, 12 hub and 44 kit composables, all with zero unstable parameters.

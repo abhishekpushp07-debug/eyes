@@ -19,12 +19,16 @@
 | P13.10 | 7/7, 98.635823 ms across 9 reads, limit 120 ms | W1 | W2 |
 | P13.11 | 5/5, one reader and 500 ms stop budget | W1 | — |
 | P13.12 | 2/2, 4 images, setting applied within 16 ms | W1 | W2 |
+| P13.13 | 1/1, 0 debug classes, phone autoplay pending | W1 | — |
 | P13.14 | 6 images, 3 engine checks, 2 recovery walks | W1 | W2 |
 | P13.15 | 4/4, 2 crashes trigger safe mode | W1 | — |
 | P13.16 | 1/1, 2 resizes, 0 session replacements | W1 | W2 |
 | P13.17 | 2/2, 120,000 ms idle cutoff | W1 | — |
 | P13.18 | 2/2, 17 invalid links rejected | W1 | — |
 | P13.19 | 0 icon findings, 1 placeholder release rejected | W1 | W2 |
+| P13.20 | Solo passed, 1 title, 0 hub classes | W1 | W2 |
+| P13.21 | 1 signed test APK accepted, 1 with 3 extra packs rejected | W1 | — |
+| P13.22 | 3/3, arm64 base 1,187,519 bytes, v7a 1,187,253 bytes | W1 | — |
 | P13.23 | 4/4 walks, 5 images, 2 titles | W1 | W2 |
 | P13.24 | 2 strips, 6 samples, press within 16 ms, 2 real launch paths | W1 | W2 |
 | P12.09 | Grid press responded within 16 ms, no clicks on scroll | W4 | W2 |
