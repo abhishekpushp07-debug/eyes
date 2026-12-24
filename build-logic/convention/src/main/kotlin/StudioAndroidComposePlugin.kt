@@ -3,7 +3,9 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 class StudioAndroidComposePlugin : Plugin<Project> {
     override fun apply(target: Project) =
@@ -23,13 +25,27 @@ internal fun Project.configureCompose() {
         dependencies.add("implementation", catalog.findLibrary("compose-$artifact").get())
     }
     val stability = rootProject.layout.projectDirectory.file("config/compose_stability.conf")
-    val metrics = layout.buildDirectory.dir("compose-metrics")
-    val collectMetrics = providers.gradleProperty("studio.composeMetrics").orNull.toBoolean()
     extensions.configure<ComposeCompilerGradlePluginExtension> {
         stabilityConfigurationFiles.add(stability)
-        if (collectMetrics) {
-            metricsDestination.set(metrics)
-            reportsDestination.set(metrics)
+    }
+    // Reports from different compilations have identical filenames. Assign one producer
+    // per output directory so running tests cannot replace the production inventory.
+    val reportRoot = layout.buildDirectory.dir("compose-reports")
+    tasks.withType<KotlinCompile>().configureEach {
+        if (name == "compileDebugKotlin") {
+            // Incremental Kotlin compilation emits reports for the recompiled files only.
+            // Keep Gradle caching, but always rebuild a changed report as a complete unit.
+            incremental = false
+            inputs.property("studio.composeReport", "full-module")
+            val directory = reportRoot.get().asFile
+            val plugin = "plugin:androidx.compose.compiler.plugins.kotlin"
+            compilerOptions.freeCompilerArgs.addAll(
+                "-P",
+                "$plugin:reportsDestination=$directory",
+                "-P",
+                "$plugin:metricsDestination=$directory",
+            )
+            outputs.dir(directory)
         }
     }
 }

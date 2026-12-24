@@ -1,0 +1,4 @@
+<resources>
+    <!-- Temporary artwork. Release identity validation requires removing this marker with the icon. -->
+    <string name="launcher_review" translatable="false">STUDIO_PLACEHOLDER_ICON</string>
+</resources>

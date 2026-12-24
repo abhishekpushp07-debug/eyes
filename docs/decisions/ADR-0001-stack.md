@@ -7,6 +7,7 @@ An entry reserves a coordinate. It adds no dependency until a module uses it.
 
 | Catalog key | Version or BOM | Reason |
 | --- | --- | --- |
+| `bundletool` | 1.18.3 | Compile against the split APK sizing API already supplied by Android Gradle Plugin 9.5.3. See ADR-0019. |
 | `gradle` | 9.9.4 | Distribution and verified wrapper |
 | `jvm` | 17 | Java language and bytecode for modules |
 | `robolectricJvm` | 21 | Java runtime required by the Android 17 test sandbox |

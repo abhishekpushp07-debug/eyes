@@ -762,6 +762,7 @@ public final class studio/engine/session/TitleSession {
 	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun intent (Lstudio/engine/session/Intent;)V
 	public final fun playFrom (Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input;Lkotlin/jvm/functions/Function2;)V
+	public final fun setAutoSend (Z)V
 }
 
 public abstract interface class studio/engine/vm/Block {

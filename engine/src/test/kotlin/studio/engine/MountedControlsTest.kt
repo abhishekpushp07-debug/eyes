@@ -107,6 +107,44 @@ internal class MountedControlsTest {
         }
     }
 
+    @Test
+    fun closeRejectsBothQueuedAndLateControlsExactlyOnce() {
+        open(listOf(incoming)).use { time ->
+            val session = time.director
+            val state = session.state.value
+            val responses = mutableListOf<Pair<Boolean, String?>>()
+            val rejected: Pair<Boolean, String?> = false to null
+            val choose = Input.Choose(FIRST, FIRST)
+            session.intent(Intent.Close)
+            session.playFrom(state, choose) { accepted, line -> responses.add(accepted to line) }
+            time.advanceUntilIdle()
+            assertEquals(listOf(rejected), responses)
+            session.playFrom(state, choose) { accepted, line -> responses.add(accepted to line) }
+            time.advanceUntilIdle()
+            assertEquals(listOf(rejected, rejected), responses)
+            assertTrue(session.journal.inputs.isEmpty())
+        }
+    }
+
+    @Test
+    fun autoSendSurvivesRestartWithoutAcceptingAnOldTap() {
+        open(listOf(Op.Say(me, Body.Text(line))), instant = false).use { time ->
+            val session = time.director
+            time.advanceUntilIdle()
+            val ready = session.state.value
+            assertNotNull(ready.director.ready)
+            val taps = mutableListOf<Boolean>()
+            session.setAutoSend(true)
+            session.intent(Intent.StartEpisode(fixture.second.header.episode))
+            session.playFrom(ready, Input.Send) { accepted, _ -> taps.add(accepted) }
+            time.advanceUntilIdle()
+            assertEquals(listOf(false), taps)
+            assertTrue(session.journal.inputs.isEmpty())
+            enter(time)
+            assertEquals(listOf<Input>(Input.Send), session.journal.inputs)
+        }
+    }
+
     private fun open(
         ops: List<Op>,
         instant: Boolean = true,

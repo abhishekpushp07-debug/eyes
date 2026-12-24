@@ -6,12 +6,18 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.director.Gate
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.vm.Input
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.script.model.ir.EpisodePack
+
+internal fun EpisodePack.openingState(
+    world: World,
+    gate: Gate?,
+): SessionState = SessionState(RevealedWorld(world, world.seq, this), DirectorState(gate = gate), SessionStatus.BOOTING)
 
 /** Publish the matching world, playback and read progress in the same state update. */
 internal fun SessionState.next(
@@ -58,15 +64,26 @@ internal fun DirectorState.accepts(
 ): Boolean =
     !locked && gate == null && mode == DirectorMode.IDLE && revealed == seq && (input != Input.Send || ready != null)
 
-internal fun RevealLoop.navigate(intent: Intent) {
-    when (intent) {
-        is Intent.Focus -> focus(intent.ctx)
-        is Intent.Unlock -> unlock(intent.notice)
-        is Intent.SetPace -> setPace(intent.pace)
-        Intent.Hurry -> hurry()
-        Intent.Resume -> resume()
-        Intent.Pause -> pause()
-        Intent.ClearGate -> clearGate()
-        else -> error("Expected a playback command")
-    }
+/** A cancelled actor must reject queued controls without running VM work during shutdown. */
+internal fun interface SessionCommand {
+    suspend operator fun invoke()
+
+    fun discard() = Unit
+}
+
+internal fun sessionMailbox(): Channel<SessionCommand> =
+    Channel(Channel.UNLIMITED, onUndeliveredElement = SessionCommand::discard)
+
+internal fun Channel<SessionCommand>.queueControl(
+    completed: (Boolean, String?) -> Unit,
+    action: suspend () -> Unit,
+) {
+    val control =
+        object : SessionCommand {
+            override suspend fun invoke() = action()
+
+            override fun discard() = completed(false, null)
+        }
+    // trySend leaves a failed submission with its caller. A queued one belongs to the channel.
+    if (trySend(control).isFailure) control.discard()
 }

@@ -8,6 +8,7 @@ android {
 
 dependencies {
     api(libs.robolectric)
+    implementation(project(":ui:kit"))
     implementation(libs.activity.compose)
     implementation(libs.roborazzi)
 }

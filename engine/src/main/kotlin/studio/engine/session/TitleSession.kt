@@ -17,7 +17,6 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.Gate
 import studio.engine.director.RevealLoop
-import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.query.replyLine
 import studio.engine.vm.Input
@@ -46,7 +45,7 @@ public class TitleSession(
     private val carry: Carry = Carry(),
     private val seed: Long = 0L,
     dispatcher: CoroutineDispatcher? = null,
-    private val autoSend: Boolean = false,
+    autoSend: Boolean = false,
     private val gate: Gate? = null,
     private val episodes: (Int) -> EpisodePack? = { n -> pack.takeIf { it.header.episode == n } },
 ) {
@@ -61,13 +60,11 @@ public class TitleSession(
     @get:JvmSynthetic
     internal val mediaOrigins = SessionMediaIndex()
 
+    private var automatic = autoSend
     private var opening = world
     private var episode = pack
-    private val mailbox = Channel<suspend () -> Unit>(Channel.UNLIMITED)
-    private val output =
-        MutableStateFlow(
-            SessionState(RevealedWorld(world, world.seq, pack), DirectorState(gate = gate), SessionStatus.BOOTING),
-        )
+    private val mailbox = sessionMailbox()
+    private val output = MutableStateFlow(episode.openingState(world, gate))
     private val bus = CueBus()
     public val state: StateFlow<SessionState> = output.asStateFlow()
     public val cues: Flow<Cue> = bus.events
@@ -78,20 +75,21 @@ public class TitleSession(
         require(pack.header.title == title.manifest.id)
         // Retain structured cancellation. With no injected dispatcher, launch supplies the coroutine default.
         val parent = CoroutineScope(scope.coroutineContext.minusKey(ContinuationInterceptor))
-        parent.launch(dispatcher ?: EmptyCoroutineContext) {
-            try {
-                begin(this, gate)
-                for (command in mailbox) {
-                    command()
-                    if (state.value.status == SessionStatus.CLOSED) break
+        val actor =
+            parent.launch(dispatcher ?: EmptyCoroutineContext) {
+                try {
+                    begin(this, gate)
+                    for (command in mailbox) {
+                        command()
+                        if (state.value.status == SessionStatus.CLOSED) break
+                    }
+                } finally {
+                    mediaOrigins.clear()
+                    active?.close()
+                    output.value = state.value.copy(status = SessionStatus.CLOSED)
                 }
-            } finally {
-                mailbox.cancel()
-                mediaOrigins.clear()
-                active?.close()
-                output.value = state.value.copy(status = SessionStatus.CLOSED)
             }
-        }
+        actor.invokeOnCompletion { mailbox.cancel() }
     }
 
     public fun intent(intent: Intent) {
@@ -99,41 +97,39 @@ public class TitleSession(
     }
 
     /**
-     * Submit a mounted control against its original publication. The callback runs on the session
-     * dispatcher, and only a committed reply can carry words. A first tap can just finish typing.
+     * Submit a mounted control against its original publication. Undelivered taps are rejected,
+     * even during shutdown. Only a committed reply can carry words. A first tap can just finish typing.
      */
     public fun playFrom(
         expected: SessionState,
         input: Input,
         completed: (Boolean, String?) -> Unit,
     ) {
-        val queued =
-            mailbox.trySend {
-                val screen = loop.state.value
-                when {
-                    !state.value.allows(expected, screen, input) -> {
-                        completed(false, null)
-                    }
+        mailbox.queueControl(completed) {
+            val screen = loop.state.value
+            when {
+                !state.value.allows(expected, screen, input) -> {
+                    completed(false, null)
+                }
 
-                    input == Input.Send -> {
-                        completed(tapMounted(expected.director), null)
-                    }
+                input == Input.Send -> {
+                    completed(tapMounted(expected.director), null)
+                }
 
-                    else -> {
-                        val before = world
-                        apply(input)
-                        val accepted = before !== world
-                        val line =
-                            if (accepted && input is Input.Choose) {
-                                before.replyLine(episode, input.interaction, input.option)
-                            } else {
-                                null
-                            }
-                        completed(accepted, line)
-                    }
+                else -> {
+                    val before = world
+                    apply(input)
+                    val accepted = before !== world
+                    val line =
+                        if (accepted && input is Input.Choose) {
+                            before.replyLine(episode, input.interaction, input.option)
+                        } else {
+                            null
+                        }
+                    completed(accepted, line)
                 }
             }
-        if (queued.isFailure) completed(false, null)
+        }
     }
 
     private suspend fun tapMounted(expected: DirectorState): Boolean {
@@ -142,6 +138,14 @@ public class TitleSession(
         if (expected.ready != null) return commitSend()
         publish(accepted = true)
         return true
+    }
+
+    /** Apply a preference through the same mailbox as taps and episode changes. */
+    public fun setAutoSend(enabled: Boolean) {
+        mailbox.trySend {
+            automatic = enabled
+            loop.setAutoSend(enabled)
+        }
     }
 
     private suspend fun begin(
@@ -157,7 +161,7 @@ public class TitleSession(
                 pack = episode,
                 clock = clock,
                 sleeper = sleeper,
-                autoSend = autoSend,
+                autoSend = automatic,
                 gate = gate,
                 send = {
                     sends.trySend(Unit)
@@ -171,11 +175,8 @@ public class TitleSession(
         owner.launch(start = CoroutineStart.UNDISPATCHED) {
             director.cues.collect { cue ->
                 mailbox.trySend {
-                    if (owner ===
-                        active?.scope
-                    ) {
-                        bus.publish(cue, paused = director.state.value.mode == DirectorMode.PAUSED)
-                    }
+                    if (owner !== active?.scope) return@trySend
+                    bus.publish(cue, paused = director.state.value.mode == DirectorMode.PAUSED)
                 }
             }
         }

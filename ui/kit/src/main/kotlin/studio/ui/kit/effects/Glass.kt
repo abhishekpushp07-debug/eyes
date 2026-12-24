@@ -1,55 +1,107 @@
 package studio.ui.kit.effects
 
-internal enum class GlassLevel(
-    val radiusDp: Int,
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import studio.ui.kit.Studio
+
+public enum class DeviceTier { LOW, STANDARD, HIGH }
+
+public val LocalDeviceTier: ProvidableCompositionLocal<DeviceTier> = staticCompositionLocalOf { DeviceTier.LOW }
+private val LocalBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+private const val ANDROID_S = 31
+private const val OPAQUE = 1f
+private const val FROST = 0.86f
+private const val SCRIM = 0.04f
+private const val BLUR_DP = 16
+
+internal fun permitsBlur(
+    tier: DeviceTier,
+    sdk: Int,
+): Boolean = tier != DeviceTier.LOW && sdk >= ANDROID_S
+
+internal fun opaqueSurface(
+    base: Color,
+    dark: Boolean,
+): Color = (if (dark) Color.Black else Color.White).copy(alpha = SCRIM).compositeOver(base.copy(alpha = OPAQUE))
+
+private class Backdrop(
+    val layer: GraphicsLayer,
 ) {
-    LIGHT(SMALL),
-    MEDIUM(NORMAL),
-    STRONG(LARGE),
+    var origin: Offset = Offset.Zero
 }
 
-/** Create once for a settled sheet. Own only a static snapshot for the life of that sheet. */
-internal class GlassBackdrop<Snapshot : Any>(
-    api: Int,
-    aboveFloor: Boolean,
-    allowed: Boolean,
-    val level: GlassLevel,
+/** Record only the wallpaper behind the surface. Text and controls are never blurred. */
+@Composable
+public fun GlassBackdrop(
+    background: @Composable () -> Unit,
+    content: @Composable () -> Unit,
 ) {
-    private val eligible = api >= BLUR_API && aboveFloor && allowed
-    private var captured = false
-    private var capturing = false
-    private var deferredRelease: ((Snapshot) -> Unit)? = null
-    private var wallpaper: Snapshot? = null
-
-    fun settled(captureStatic: () -> Snapshot?): Snapshot? {
-        if (eligible && !captured) {
-            captured = true
-            capturing = true
-            try {
-                val image = captureStatic()
-                val release = deferredRelease
-                if (release == null) wallpaper = image else image?.let(release)
-            } finally {
-                capturing = false
-                deferredRelease = null
-            }
+    val tier = LocalDeviceTier.current
+    val enabled = remember(tier) { permitsBlur(tier, Build.VERSION.SDK_INT) }
+    androidx.compose.foundation.layout.Box {
+        if (enabled) {
+            val layer = rememberGraphicsLayer()
+            val radius = with(LocalDensity.current) { BLUR_DP.dp.toPx() }
+            val backdrop =
+                remember(layer, radius) {
+                    layer.renderEffect = BlurEffect(radius, radius)
+                    Backdrop(layer)
+                }
+            androidx.compose.foundation.layout.Box(
+                Modifier
+                    .matchParentSize()
+                    .onGloballyPositioned { backdrop.origin = it.positionInRoot() }
+                    .drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawContent()
+                    },
+            ) { background() }
+            androidx.compose.runtime.CompositionLocalProvider(LocalBackdrop provides backdrop, content = content)
+        } else {
+            androidx.compose.foundation.layout
+                .Box(Modifier.matchParentSize()) { background() }
+            content()
         }
-        return wallpaper
-    }
-
-    fun close(release: (Snapshot) -> Unit) {
-        captured = true
-        if (capturing) {
-            if (deferredRelease == null) deferredRelease = release
-            return
-        }
-        val detached = wallpaper
-        wallpaper = null
-        detached?.let(release)
     }
 }
 
-private const val BLUR_API = 31
-private const val SMALL = 8
-private const val NORMAL = 16
-private const val LARGE = 24
+@Composable
+public fun Modifier.glass(level: Int): Modifier {
+    val colors = Studio.colors
+    val color = colors.surface(level)
+    val source = LocalBackdrop.current
+    val tier = LocalDeviceTier.current
+    val enabled = remember(tier, source) { source != null && permitsBlur(tier, Build.VERSION.SDK_INT) }
+    if (!enabled || source == null) return background(opaqueSurface(color, Studio.dark))
+    val origin = remember { Position() }
+    val tint = color.copy(alpha = FROST)
+    return clipToBounds().onGloballyPositioned { origin.offset = it.positionInRoot() }.drawWithContent {
+        val delta = source.origin - origin.offset
+        translate(delta.x, delta.y) { drawLayer(source.layer) }
+        drawRect(tint)
+        drawContent()
+    }
+}
+
+private class Position {
+    var offset: Offset = Offset.Zero
+}

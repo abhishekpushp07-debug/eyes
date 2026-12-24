@@ -264,6 +264,7 @@ public final class studio/kernel/Lexicon$Companion {
 
 public final class studio/kernel/LogEvent : java/lang/Enum {
 	public static final field LEXICON_MISSING_KEY Lstudio/kernel/LogEvent;
+	public static final field PLUGIN_APP_UNAVAILABLE Lstudio/kernel/LogEvent;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public final fun getTag ()Ljava/lang/String;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/LogEvent;

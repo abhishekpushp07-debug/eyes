@@ -11,6 +11,7 @@ dependencies {
     implementation(libs.immutable)
     implementation(libs.activity.compose)
     testImplementation(libs.activity.compose)
+    implementation(project(":script:model"))
     implementation(project(":ui:kit"))
     implementation(project(":engine"))
 }

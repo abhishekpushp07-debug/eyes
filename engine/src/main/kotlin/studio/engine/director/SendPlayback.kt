@@ -30,6 +30,17 @@ internal fun Playback.resetComposer() {
     current = current.copy(composing = null, ready = null)
 }
 
+/** Invalidate just the pending send. A paused composer is rescheduled only when playback resumes. */
+internal fun Playback.changeAutoSend(enabled: Boolean) {
+    if (autoSend == enabled) return
+    autoSend = enabled
+    val line = composer.active ?: return
+    if (current.ready == null) return
+    cancelWait()
+    val generation = ++composer.generation
+    if (enabled) queue.addFirst { if (composer.generation == generation) advanceComposer(line) }
+}
+
 internal fun Playback.tapSend() {
     val line = composer.active ?: return
     if (current.mode == DirectorMode.PAUSED || current.focus != line.context) return

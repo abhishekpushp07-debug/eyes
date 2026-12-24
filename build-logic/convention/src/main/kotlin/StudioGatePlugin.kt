@@ -24,6 +24,7 @@ class StudioGatePlugin
         private val events: BuildEventsListenerRegistry,
     ) : Plugin<Project> {
         override fun apply(root: Project) {
+            root.installComposeCheck()
             val requested =
                 root.gradle.startParameter.taskNames
                     .map { it.trimStart(':') }
@@ -67,7 +68,9 @@ class StudioGatePlugin
                 }
             }
             // Android unit tests consume the generated asset directory. Compile packs before those tests.
-            stages["compileTitles"] = if ("compileTitles" in tasks.names) listOf(tasks.named("compileTitles")) else emptyList()
+            stages["compileTitles"] =
+                if ("compileTitles" in tasks.names) listOf(tasks.named("compileTitles")) else emptyList()
+            stages["composeReportCheck"] = listOf(tasks.named("composeReportCheck"))
             for (name in listOf("apiCheck", "test", "verifyShots", "koverVerify")) {
                 stages[name] = modules.filter { name in it.tasks.names }.map { it.tasks.named(name) }
             }

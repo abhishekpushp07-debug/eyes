@@ -13,6 +13,7 @@ class StudioAndroidAppPlugin : Plugin<Project> {
             configureCompose()
             dependencies.add("implementation", androidCatalog.findLibrary("activity-compose").get())
             configureAppVariants()
+            installReleaseInspection()
             // Local assembly is usable without credentials. Release artifacts always require an explicit request.
             afterEvaluate {
                 tasks.named("assemble") {

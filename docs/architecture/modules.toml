@@ -73,8 +73,9 @@ external = [
 ]
 
 [":ui:kit"]
-projects = []
+projects = [":kernel", ":script:model"]
 external = [
+    "androidx.activity:activity-compose",
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
     "androidx.compose.runtime:runtime",
@@ -84,7 +85,7 @@ external = [
 ]
 
 [":ui:testkit"]
-projects = []
+projects = [":ui:kit"]
 external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
@@ -98,7 +99,7 @@ external = [
 ]
 
 [":ui:phone"]
-projects = [":ui:kit", ":engine", ":kernel"]
+projects = [":ui:kit", ":engine", ":kernel", ":script:model"]
 external = [
     "androidx.activity:activity-compose",
     "org.jetbrains.kotlinx:kotlinx-collections-immutable",

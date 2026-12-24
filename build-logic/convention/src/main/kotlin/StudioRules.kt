@@ -8,6 +8,7 @@ import io.gitlab.arturbosch.detekt.api.RuleSet
 import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 import io.gitlab.arturbosch.detekt.api.Severity
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtExpression
@@ -38,6 +39,7 @@ class StudioRules : RuleSetProvider {
                 MutableStableApi(config),
                 TitleFileWalk(config),
                 ComposableString(config),
+                MotionLiteral(config),
             ),
         )
 }
@@ -181,5 +183,25 @@ private class TitleFileWalk(
             if (!name.startsWith("java.nio.file.Files.") && !name.startsWith("kotlin.io.")) return
         }
         report(CodeSmell(issue, Entity.from(expression), "Use TitleWalker.files(titleDir) for title files."))
+    }
+}
+
+private class MotionLiteral(
+    config: Config,
+) : Rule(config) {
+    override val issue = Issue("MotionLiteral", Severity.Defect, "Use shared motion tokens.", Debt.FIVE_MINS)
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val name = (expression.calleeExpression as? KtSimpleNameExpression)?.getReferencedName() ?: return
+        val original =
+            expression.containingKtFile
+                .findImportByAlias(name)
+                ?.importedFqName
+                ?.shortName()
+                ?.asString()
+        when (original ?: name) {
+            "spring", "tween" -> report(CodeSmell(issue, Entity.from(expression), "Use Studio.motion instead."))
+        }
     }
 }
