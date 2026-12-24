@@ -87,7 +87,7 @@ private fun JsonObject.stillImages(
 ): List<ObjectStill>? {
     val views =
         getValue("stills").jsonArray.map { still ->
-            val id = AssetId(still.jsonObject.text("asset"))
+            val id = AssetId(still.jsonObject.stringField("asset"))
             if (refs.none { it.kind == "image" && it.id == id.value }) return null
             ObjectStill(id, images[id] ?: return null, still.jsonObject.metadata())
         }
@@ -99,7 +99,7 @@ private fun JsonObject.metadata(): PictureMetadata {
         this["regions"]?.jsonArray.orEmpty().map { entry ->
             val item = entry.jsonObject
             ImageRegion(
-                item.text("id"),
+                item.stringField("id"),
                 item["shape"]?.jsonPrimitive?.content ?: "rect",
                 item.getValue("coords").jsonArray.map { it.jsonPrimitive.double },
                 item["altLabel"]?.jsonPrimitive?.content,
@@ -127,14 +127,14 @@ private fun JsonObject.modelRef(): ModelRef {
         this["hotspots"]?.jsonArray.orEmpty().map { item ->
             val part = item.jsonObject
             ModelHotspot(
-                part.text("node"),
-                RegionId(part.text("region")),
+                part.stringField("node"),
+                RegionId(part.stringField("region")),
                 part.getValue("radiusMm").jsonPrimitive.double,
-                part.text("altLabel"),
+                part.stringField("altLabel"),
             )
         }
     val rig = this["rig"]?.jsonPrimitive?.content ?: "desk"
-    return ModelRef(AssetId(text("asset")), rig, pose, parts, this["idleTurn"]?.jsonPrimitive?.boolean ?: false)
+    return ModelRef(AssetId(stringField("asset")), rig, pose, parts, this["idleTurn"]?.jsonPrimitive?.boolean ?: false)
 }
 
-private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
+private fun JsonObject.stringField(key: String): String = getValue(key).jsonPrimitive.content
