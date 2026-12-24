@@ -154,9 +154,9 @@ internal class PracticeControls(
     }
 
     private fun settle(): SessionState {
-        flushUi()
+        check(flushUi().lastRejection == null)
         view.layoutChat()
-        flushUi()
+        check(flushUi().lastRejection == null)
         view.layoutChat()
         return flushUi()
     }
