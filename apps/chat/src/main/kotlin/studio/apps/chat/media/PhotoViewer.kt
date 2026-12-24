@@ -61,46 +61,53 @@ internal fun photoViewer(
     actions: ViewerActions,
     showInfo: Boolean = false,
     image: @Composable () -> Unit,
-) = key(state) {
-    val transition = Studio.motion.sendFly
-    val origin = details.origin.takeUnless { transition.fade }
-    val opening = remember { Animatable(if (origin == null) OPEN else CLOSED) }
-    val closing = remember { mutableStateOf(false) }
-    val info = remember { mutableStateOf(showInfo) }
-    val dismiss = remember { { closing.value = true } }
-    val comparison = rememberComparison(state, details, actions)
-    LaunchedEffect(closing.value, transition) {
-        val destination = if (closing.value) CLOSED else OPEN
-        opening.animateTo(destination, transition.spec)
-        if (destination == CLOSED) actions.close()
-    }
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = state.layer.opacity * opening.value }
-                .background(Color.Black),
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .photoDescription(details.picture?.alt, details.sender, details.time)
-                .photoGestures(state, dismiss, comparison.tap)
-                .graphicsLayer { viewerTransform(state, origin, opening.value) },
-            contentAlignment = Alignment.Center,
-        ) { image() }
-        viewerToolbar(details, dismiss, actions.save) {
-            info.value = !info.value
-            if (info.value) actions.readInfo()
+) {
+    // The dialog may resize after accepting the file action. Keep its panel until the file changes.
+    val info = remember(details) { mutableStateOf(showInfo) }
+    key(state) {
+        val transition = Studio.motion.sendFly
+        val origin = details.origin.takeUnless { transition.fade }
+        val opening = remember { Animatable(if (origin == null) OPEN else CLOSED) }
+        val closing = remember { mutableStateOf(false) }
+        val dismiss = remember { { closing.value = true } }
+        val comparison = rememberComparison(state, details, actions)
+        LaunchedEffect(closing.value, transition) {
+            val destination = if (closing.value) CLOSED else OPEN
+            opening.animateTo(destination, transition.spec)
+            if (destination == CLOSED) actions.close()
         }
-        val bottom = Modifier.align(Alignment.BottomStart).fillMaxWidth()
-        if (info.value) {
-            mediaText(details.info, bottom.background(Color.Black).padding(MediaTokens.inset), color = Color.White)
-        } else {
-            regionChoices(comparison.regions, actions.onRegionTap, bottom.heightIn(max = CHOICES_HEIGHT.dp))
+        Box(Modifier.fillMaxSize()) {
+            Box(viewerBackdrop(state) { opening.value })
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .photoDescription(details.picture?.alt, details.sender, details.time)
+                    .photoGestures(state, dismiss, comparison.tap)
+                    .graphicsLayer { viewerTransform(state, origin, opening.value) },
+                contentAlignment = Alignment.Center,
+            ) { image() }
+            viewerToolbar(details, dismiss, actions.save) {
+                info.value = !info.value
+                if (info.value) actions.readInfo()
+            }
+            val bottom = Modifier.align(Alignment.BottomStart).fillMaxWidth()
+            if (info.value) {
+                mediaText(details.info, bottom.background(Color.Black).padding(MediaTokens.inset), color = Color.White)
+            } else {
+                regionChoices(comparison.regions, actions.onRegionTap, bottom.heightIn(max = CHOICES_HEIGHT.dp))
+            }
         }
     }
 }
+
+private fun viewerBackdrop(
+    state: ZoomState,
+    progress: () -> Float,
+): Modifier =
+    Modifier
+        .fillMaxSize()
+        .graphicsLayer { alpha = state.layer.opacity * progress() }
+        .background(Color.Black)
 
 @Composable
 private fun rememberComparison(
@@ -165,7 +172,7 @@ private fun GraphicsLayerScope.viewerTransform(
 }
 
 @Composable
-private fun viewerToolbar(
+internal fun viewerToolbar(
     details: ViewerDetails,
     dismiss: () -> Unit,
     save: () -> Unit,

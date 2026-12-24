@@ -94,9 +94,9 @@ internal fun MediaSessionFixture.pictureAction(
     val photo = pack.ops[3] as Op.Say
     val timed = photo.copy(at = clock?.let { StoryInstant(pack.header.date, it) })
     val ops = pack.ops.take(3) + timed + Op.Ask(0) + pack.ops.drop(4)
-    val ref =
-        pack.header.assetRefs
-            .single { it.op == 3 }
-            .copy(details = details)
-    return EpisodePack(pack.header, ops, listOf(prompt)).withAssets(false, listOf(ref)).withHashes()
+    val refs =
+        pack.header.assetRefs.filter { it.op == 3 }.map {
+            if (it.id == asset) it.copy(details = details) else it
+        }
+    return EpisodePack(pack.header, ops, listOf(prompt)).withAssets(false, refs).withHashes()
 }

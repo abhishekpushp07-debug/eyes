@@ -21,15 +21,16 @@ import studio.ui.phone.plugin.AppPluginHost
 internal fun AppPluginHost.readPicture(
     thread: ThreadId,
     item: Item.Bubble,
+    selectedPage: Int? = null,
 ) {
     val state = chatPlayback()?.session?.state?.value ?: return
     if (!state.allowsMedia() || state.director.mode != DirectorMode.IDLE) return
     if (state.director.focus != OpContext.InThread(thread)) return
     val offered = state.interaction?.actTargets ?: return
-    if (offered.none { it is Target.File }) return
     val photos = (services as? ChatServices)?.media(this)?.photos ?: return
-    val page = photos.pages(thread, item).singleOrNull() ?: return
-    val target = Target.File(AssetId(page.id))
+    val pages = photos.pages(thread, item)
+    val page = if (selectedPage == null) pages.singleOrNull() else pages.getOrNull(selectedPage)
+    val target = Target.File(AssetId(page?.id ?: return))
     if (target in offered) intent(Intent.Play(Input.Act(target)))
 }
 

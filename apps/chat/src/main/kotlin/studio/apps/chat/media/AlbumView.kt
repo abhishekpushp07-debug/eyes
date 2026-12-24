@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -84,12 +85,12 @@ internal fun albumViewer(
     count: Int,
     initialPage: Int,
     kind: AlbumKind,
-    modifier: Modifier = Modifier,
+    controls: @Composable (PagerState) -> Unit = {},
     image: @Composable (Int) -> Unit,
 ) {
     if (count <= NO_PAGES) return
     val pager = rememberPagerState(initialPage.coerceIn(NO_PAGES, count - LAST_OFFSET)) { count }
-    Box(modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val treatment =
@@ -112,6 +113,7 @@ internal fun albumViewer(
                 Box(treatment) { image(page) }
             }
         }
+        controls(pager)
         Row(
             Modifier.align(Alignment.BottomCenter).padding(MediaTokens.inset),
             horizontalArrangement = Arrangement.spacedBy(MediaTokens.small),

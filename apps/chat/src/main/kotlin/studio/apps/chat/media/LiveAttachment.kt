@@ -173,7 +173,8 @@ private fun mountedPicture(row: Attachment) {
     val photos = row.media.photos
     val pages = remember(row) { photos.pages(row.thread, row.item) }
     if (pages.isEmpty()) return unavailable(row)
-    var opened by remember(row) { mutableStateOf<OpenedPage?>(null) }
+    val key = ArtworkKey(photos.episode, row.thread, row.item)
+    var opened by remember(row.host, key) { mutableStateOf<OpenedPage?>(null) }
     if (pages.size == FIRST) {
         val actions = PhotoActions({ opened = OpenedPage(row.page, it) }, row.select)
         photos.bubble(row.page, row.size, actions, row.owner.receipts)
@@ -209,8 +210,16 @@ internal fun openedPicture(
     Dialog(close, properties) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val window = IntSize(constraints.maxWidth, constraints.maxHeight)
+            val save: (PhotoPage) -> Unit = { selected ->
+                scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, selected, cues) }
+            }
             if (assets.size > FIRST) {
-                albumViewer(assets.size, target.page, item.albumKind()) { index ->
+                albumViewer(
+                    assets.size,
+                    target.page,
+                    item.albumKind(),
+                    controls = { albumControls(host, photos, target, it, AlbumActions(close, save)) },
+                ) { index ->
                     photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
                 }
             } else {
@@ -219,10 +228,8 @@ internal fun openedPicture(
                 val actions =
                     ViewerActions(
                         close,
-                        save = {
-                            scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, target, cues) }
-                        },
-                        readInfo = { host.readPicture(target.thread, item) },
+                        save = { save(target) },
+                        readInfo = { host.readPicture(target.thread, item, target.page) },
                     )
                 photoViewer(zoom, details, actions) {
                     photos.fullImage(target, window, Modifier.fillMaxSize())

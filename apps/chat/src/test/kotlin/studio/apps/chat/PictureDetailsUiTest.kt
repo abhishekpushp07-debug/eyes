@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.IntSize
 import org.junit.runner.RunWith
@@ -60,14 +61,17 @@ class PictureDetailsUiTest {
             val asset = assertNotNull(graph.services.media(host)).photos.pages(thread, row).single()
             val panel = host.pictureDetails(OpenedPage(PhotoPage(thread, row, 0)), row, asset)
             val size = IntSize(360, 640)
-            val zoom = ZoomState(size, size)
+            val zoom = mutableStateOf(ZoomState(size, size))
             withConversation(content = {
-                StudioTheme { photoViewer(zoom, panel, ViewerActions({}, {})) {} }
+                StudioTheme { photoViewer(zoom.value, panel, ViewerActions({}, {})) {} }
             }) { view ->
                 SemanticDriver(view).tap("Info")
                 view.layoutChat()
                 val visible = view.chatTexts().joinToString()
                 assertTrue("23:58" in visible && "00:01" in visible && "Rear camera" in visible)
+                zoom.value = ZoomState(size, IntSize(360, 650))
+                view.layoutChat()
+                assertTrue(view.chatTexts().any { "Rear camera" in it })
             }
         }
     }
