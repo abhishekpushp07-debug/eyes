@@ -15,7 +15,8 @@ android {
     }
 }
 
-val checkIdentity by tasks.registering(CheckIdentityTask::class) {
+val checkIdentity = tasks.register<CheckIdentityTask>("checkIdentity") {
+    identityStrings.set(layout.projectDirectory.file("src/main/res/values/strings.xml"))
     applicationId.set(publicId)
 }
 

@@ -71,7 +71,7 @@ internal fun Library(
     PreferenceHost(host) { settings, update ->
         StudioTheme(textScale = settings.textScale, reduceMotion = settings.reduceMotion || preferences.reduceMotion) {
             Box(Modifier.fillMaxSize().background(Studio.colors.surface0).safeTop().safeBottom()) {
-                LibraryPage(host, controller, settings, update)
+                LibraryPage(host, controller, settings, update, loaded.catalog.getOrNull() != null)
             }
         }
     }
@@ -83,6 +83,7 @@ private fun LibraryPage(
     controller: HubController,
     settings: HubSettings,
     update: (HubSettings) -> Unit,
+    catalogReady: Boolean,
 ) {
     val state by controller.state.collectAsState()
     val route by host.state.collectAsState()
@@ -112,7 +113,7 @@ private fun LibraryPage(
         else -> {
             Column(Modifier.fillMaxWidth()) {
                 val hub = route as? RootState.Hub
-                if (hub != null && state is HubState.Ready) LaunchMessage(hub, host)
+                if (hub != null && state is HubState.Ready) LaunchMessage(hub, host, catalogReady)
                 HubScreen(
                     state,
                     onTitle = { id -> host.detail.value = id },
@@ -144,13 +145,11 @@ internal fun TitleSession.applyReadingSettings(
 private fun LaunchMessage(
     hub: RootState.Hub,
     host: RootHost,
+    catalogReady: Boolean,
 ) {
     val failed = hub.failedTitle
     if (failed == null) {
-        if (host.startup.value
-                ?.catalog
-                ?.getOrNull() != null
-        ) {
+        if (catalogReady) {
             hub.message?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
         }
         return

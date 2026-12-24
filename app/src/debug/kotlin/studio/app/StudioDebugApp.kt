@@ -4,6 +4,9 @@ import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import androidx.activity.compose.setContent
+import androidx.annotation.WorkerThread
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import studio.app.gallery.Gallery
 import studio.app.gallery.readProfiles
 
@@ -20,18 +23,23 @@ public class StudioDebugApp : StudioApp() {
             return true
         }
         activity.window.decorView.post {
-            val shortcuts = getSystemService(ShortcutManager::class.java)
-            if (shortcuts != null && !shortcuts.isRateLimitingActive) {
-                val gallery =
-                    ShortcutInfo
-                        .Builder(this, "gallery")
-                        .setShortLabel("Studio gallery")
-                        .setIntent(Intent(this, StudioActivity::class.java).setAction(OPEN_GALLERY))
-                        .build()
-                shortcuts.addDynamicShortcuts(listOf(gallery))
-            }
+            activity.lifecycleScope.launch(graph.dispatchers.io) { publishGalleryShortcut() }
         }
         return false
+    }
+
+    @WorkerThread
+    private fun publishGalleryShortcut() {
+        val shortcuts = getSystemService(ShortcutManager::class.java)
+        if (shortcuts != null && !shortcuts.isRateLimitingActive) {
+            val gallery =
+                ShortcutInfo
+                    .Builder(this, "gallery")
+                    .setShortLabel("Studio gallery")
+                    .setIntent(Intent(this, StudioActivity::class.java).setAction(OPEN_GALLERY))
+                    .build()
+            shortcuts.addDynamicShortcuts(listOf(gallery))
+        }
     }
 }
 
