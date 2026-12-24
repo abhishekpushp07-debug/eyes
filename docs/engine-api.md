@@ -171,3 +171,6 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.MediaPreviewQueryKt` | Reads an exact revealed item before formatting its preview or resolving its active playback address. |
 | `studio.engine.query.RevealedMessagesKt` | Projects incoming message sequences by conversation from the current revealed prefix. |
 | `studio.engine.session.Intent$View` | Advances a displayed row mark only for its original playback and focused thread. |
+| `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
+| `studio.engine.session.PackSourceKt` | Loads catalog metadata through the pack source without decoding an episode. |
+| `studio.engine.session.PackCache` | Shares in-flight pack reads, prefetches one next episode and trims inactive entries. |

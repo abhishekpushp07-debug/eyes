@@ -12,7 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import studio.engine.session.SessionState
 import studio.kernel.PlaceId
+import studio.ui.phone.scene.withDirector
 
 internal class ShellSlots<R>(
     val lock: @Composable () -> Unit,
@@ -93,15 +95,19 @@ internal class ShellController<R>(
         if (action == PhoneAction.Back) back() else applyAction(action)
     }
 
+    fun synchronize(frame: SessionState) = commit(state.withDirector(frame))
+
+    private fun commit(next: PhoneUiState<R>) {
+        val previous = state
+        if (previous === next) return
+        state = next
+        if (next.locked != previous.locked || next.stack != previous.stack) changed(next.snapshot())
+    }
+
     private fun applyAction(action: PhoneAction<R>) {
         Trace.beginSection("studio.shell.reduce")
         try {
-            val old = state
-            val next = PhoneReducer.reduce(old, action)
-            state = next
-            if (next.locked != old.locked || next.stack != old.stack) {
-                changed(next.snapshot())
-            }
+            commit(PhoneReducer.reduce(state, action))
         } finally {
             Trace.endSection()
         }

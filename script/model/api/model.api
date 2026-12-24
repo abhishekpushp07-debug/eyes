@@ -2707,6 +2707,8 @@ public final class studio/script/model/pack/PackExpectation {
 public final class studio/script/model/pack/PackReader {
 	public static final field INSTANCE Lstudio/script/model/pack/PackReader;
 	public final fun read ([BLstudio/script/model/pack/PackExpectation;)Lstudio/kernel/Outcome;
+	public final fun readTitle-2k7f-04 ([BLjava/lang/String;Z)Lstudio/kernel/Outcome;
+	public static synthetic fun readTitle-2k7f-04$default (Lstudio/script/model/pack/PackReader;[BLjava/lang/String;ZILjava/lang/Object;)Lstudio/kernel/Outcome;
 }
 
 public final class studio/script/model/pack/TitlePack {

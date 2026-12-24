@@ -50,3 +50,7 @@ to verify the view version and acknowledge the input.
 ## P09 integration
 
 The session supplies scene beats, a final readable beat interval and the active focus context. Virtual time covers one tap per beat, restore midway, a repeated location and the return to the same app stack. The registered phone root and approved captures remain open.
+
+## P10 integration
+
+The graph can mount a session host with a fresh stack per playback. Restart retires the old controls, releases title services once and fences late focus reports. The registered app root and view persistence still depend on P13 and P10.11.

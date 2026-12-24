@@ -14,13 +14,19 @@ import java.io.InputStream
 
 /** A fresh pack stream for each Media3 range. No URI is ever passed to a network or filesystem source. */
 @UnstableApi
-internal class PackDataSource(
+internal class PackDataSource private constructor(
     private val fetcher: PackFetcher,
-    private val assetLength: (PackKey) -> Long?,
+    private val assetLength: (PackKey, InputStream) -> Long?,
 ) : BaseDataSource(false) {
+    // AssetPackSource verifies available() against the selected index entry on the very stream returned.
+    constructor(assets: ClipAssets) : this(assets.fetcher, { _, stream -> stream.available().toLong() })
+
+    constructor(fetcher: PackFetcher, length: (PackKey) -> Long?) : this(fetcher, { key, _ -> length(key) })
+
     private var stream: InputStream? = null
     private var openedUri: Uri? = null
     private var remaining = EMPTY
+    private var knownLength = false
 
     override fun getUri(): Uri? = openedUri
 
@@ -29,11 +35,12 @@ internal class PackDataSource(
         transferInitializing(dataSpec)
         val address = dataSpec.uri.toString()
         val key = PackKey.parse(address) ?: throw IOException("Invalid pack key")
-        val length = assetLength(key)?.takeIf { it >= EMPTY }
-        if (length != null && dataSpec.position > length) throw EOFException()
         val result = fetcher.open(address) as? PackRead.Open ?: throw IOException("Clip unavailable")
+        val length: Long?
         var positioned = false
         try {
+            length = assetLength(key, result.stream)?.takeIf { it >= EMPTY }
+            if (length != null && dataSpec.position > length) throw EOFException()
             advance(result.stream, dataSpec.position)
             positioned = true
         } finally {
@@ -48,6 +55,7 @@ internal class PackDataSource(
                 bounded -> minOf(available, requested)
                 else -> available
             }
+        knownLength = length != null
         stream = result.stream
         openedUri = dataSpec.uri
         transferStarted(dataSpec)
@@ -61,13 +69,12 @@ internal class PackDataSource(
     ) {
         var pending = position
         while (pending > EMPTY) {
-            val skipped = source.skip(pending)
-            if (skipped > EMPTY) {
-                pending -= skipped
-            } else {
-                if (source.read() == C.RESULT_END_OF_INPUT) throw EOFException()
-                pending--
-            }
+            // A file stream may skip past EOF. Prove the final byte exists before reporting success.
+            val skipped = source.skip(pending.dec())
+            if (skipped < EMPTY || skipped >= pending) throw EOFException()
+            pending -= skipped
+            if (source.read() == C.RESULT_END_OF_INPUT) throw EOFException()
+            pending--
         }
     }
 
@@ -82,7 +89,8 @@ internal class PackDataSource(
         val allowed = if (remaining < EMPTY) length else minOf(remaining, length.toLong()).toInt()
         val count = input.read(buffer, offset, allowed)
         if (count == C.RESULT_END_OF_INPUT) {
-            if (remaining > EMPTY) throw EOFException()
+            if (knownLength && remaining > EMPTY) throw EOFException()
+            remaining = EMPTY
             return C.RESULT_END_OF_INPUT
         }
         if (remaining > EMPTY) remaining -= count

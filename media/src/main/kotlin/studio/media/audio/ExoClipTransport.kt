@@ -10,15 +10,13 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import studio.media.image.PackFetcher
 import studio.media.image.PackKey
 
 /** Construct inside ClipPlayer's lazy factory. All player calls run on its application looper. */
 @UnstableApi
 internal class ExoClipTransport(
     context: Context,
-    fetcher: PackFetcher,
-    assetLength: (PackKey) -> Long?,
+    assets: ClipAssets,
 ) : ClipTransport {
     private val audio =
         AudioAttributes
@@ -26,7 +24,7 @@ internal class ExoClipTransport(
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
             .build()
-    private val sources = ProgressiveMediaSource.Factory { PackDataSource(fetcher, assetLength) }
+    private val sources = ProgressiveMediaSource.Factory { PackDataSource(assets) }
     private val player =
         ExoPlayer
             .Builder(context.applicationContext)

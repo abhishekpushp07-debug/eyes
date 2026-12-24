@@ -1,0 +1,137 @@
+package studio.ui.phone.notify
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameMillis
+import studio.engine.world.Ctx
+import studio.ui.phone.lock.ColdOpen
+import studio.ui.phone.lock.LockScreen
+import studio.ui.phone.lock.LockStyle
+import studio.ui.phone.lock.Recap
+import studio.ui.phone.lock.Unlock
+import studio.ui.phone.lock.coldOpenSurface
+import studio.ui.phone.lock.lockSurface
+import studio.ui.phone.lock.recapSurface
+
+private const val START = 0L
+private const val OPAQUE = 1f
+
+private data class LockPanel(
+    val playback: Long,
+    val opening: ColdOpen<NoticeTarget>?,
+    val lock: LockScreen<NoticeTarget>?,
+    val recap: Recap<NoticeTarget>?,
+)
+
+private data class AlertPanel(
+    val playback: Long,
+    val banner: Arrival<NoticeTarget>?,
+    val leading: Leading<NoticeTarget>,
+)
+
+/** Mount in the full phone column. The caller routes the context and reports screen focus. */
+@Composable
+internal fun sessionLock(
+    notices: SessionNotices,
+    style: LockStyle<NoticeTarget>,
+    earlierLabel: String,
+    open: (Ctx) -> Unit,
+    home: () -> Unit,
+) {
+    key(notices) {
+        val frame = notices.state.collectAsState()
+        val panel =
+            remember {
+                derivedStateOf { frame.value.run { LockPanel(playback, opening, lock, recap) } }
+            }
+        val current = panel.value
+        val playback = current.playback
+        key(playback) {
+            val unlock = { notices.unlockHome(playback, home) }
+            when {
+                current.recap != null -> {
+                    recapSurface(current.recap, style, earlierLabel) { notices.leaveRecap(playback) }
+                }
+
+                current.opening != null -> {
+                    coldOpenSurface(current.opening, openingTime(current.opening), style, unlock) { step ->
+                        step.routeAndFocus?.let { notices.tap(playback, it, open) }
+                    }
+                }
+
+                current.lock != null -> {
+                    lockSurface(current.lock, style) { action ->
+                        when (action) {
+                            Unlock.Home -> unlock()
+                            is Unlock.Open -> notices.tap(playback, action.context, open)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Drive only the lock's graphics layer. Arrival, nudge and clock changes must not restart the fade. */
+@Composable
+private fun openingTime(opening: ColdOpen<NoticeTarget>): State<Long> {
+    val elapsed = remember { mutableLongStateOf(START) }
+    LaunchedEffect(Unit) {
+        val first = withFrameMillis { it }
+        while (opening.alpha(elapsed.longValue) < OPAQUE) {
+            elapsed.longValue = withFrameMillis { it - first }
+        }
+    }
+    return elapsed
+}
+
+/** Mount below the status bar. Hidden surfaces must not expose a second action during lock or recap. */
+@Composable
+internal fun sessionAlerts(
+    notices: SessionNotices,
+    style: NoticeStyle<NoticeTarget>,
+    motion: BannerMotion,
+    leadingLabel: String,
+    open: (Ctx) -> Unit,
+) {
+    key(notices) {
+        val frame = notices.state.collectAsState()
+        val visible =
+            remember {
+                derivedStateOf {
+                    frame.value.run {
+                        if (opening == null && lock == null && recap == null) {
+                            AlertPanel(playback, center.banner, leading)
+                        } else {
+                            null
+                        }
+                    }
+                }
+            }
+        val current = visible.value
+        if (current != null) {
+            val playback = current.playback
+            key(playback) {
+                if (current.leading.pill != null && current.banner == null) {
+                    leadingPill(current.leading, style, leadingLabel, motion.reduceMotion) {
+                        notices.tap(playback, it, open)
+                    }
+                } else {
+                    bannerOverlay(rememberUpdatedState(current.banner), style, motion) { action ->
+                        when (action) {
+                            is BannerAction.Open -> notices.tap(playback, action.context, open)
+                            is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

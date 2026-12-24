@@ -1,17 +1,17 @@
 package studio.media.image
 
-internal data class Pixels(
-    val width: Int,
-    val height: Int,
+public data class Pixels(
+    public val width: Int,
+    public val height: Int,
 ) {
-    val valid: Boolean get() = width > EMPTY && height > EMPTY
+    internal val valid: Boolean get() = width > EMPTY && height > EMPTY
 
     private companion object {
         const val EMPTY = 0
     }
 }
 
-internal object Sizing {
+public object Sizing {
     private const val EMPTY = 0
     private const val MIN_PIXEL = 1
     private const val BUCKET_PX = 32
@@ -20,19 +20,19 @@ internal object Sizing {
     private const val AVATAR_DENSITY = 2
 
     /** Reserve the returned pixel size in layout and request exactly that size from the decoder. */
-    fun thumbnail(bounds: Pixels): Pixels? {
+    public fun thumbnail(bounds: Pixels): Pixels? {
         if (!bounds.valid) return null
         return Pixels(bucket(bounds.width), bucket(bounds.height))
     }
 
-    fun avatar(sideDp: Int): Pixels? {
+    public fun avatar(sideDp: Int): Pixels? {
         if (sideDp <= EMPTY) return null
         val px = sideDp.coerceAtMost(MAX_SIDE / AVATAR_DENSITY) * AVATAR_DENSITY
         return Pixels(px, px)
     }
 
     /** Fit within both zoomed window dimensions. The source aspect ratio is preserved to one pixel. */
-    fun viewer(
+    public fun viewer(
         window: Pixels,
         source: Pixels,
     ): Pixels? {

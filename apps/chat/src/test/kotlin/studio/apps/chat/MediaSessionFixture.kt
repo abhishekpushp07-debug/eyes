@@ -22,10 +22,12 @@ import kotlin.test.assertEquals
 internal typealias MediaSession = VirtualDirector<TitleSession, SessionState>
 
 @Suppress("MagicNumber") // Pack operation addresses and zero-delay virtual clock.
-internal class MediaSessionFixture {
+internal class MediaSessionFixture(
+    mixedAlbum: Boolean = false,
+) {
     private val base = ArtworkEpisode()
     private val lexicon = mapOf(LexKeys.CHAT_PHOTO to "Foto", LexKeys.NOTICE_PHOTO to "Image")
-    private val title = base.titlePack.copy(lexicon = lexicon)
+    val title = base.titlePack.copy(lexicon = lexicon)
     val words = Lexicons.layered(lexicon).value
     val cast = title.cast
     val thread = base.thread
@@ -37,18 +39,23 @@ internal class MediaSessionFixture {
             Op.Enter(context),
             Op.Jump(3),
             Op.Say(sender, Body.Media("photo", caption = "Skipped")),
-            Op.Say(sender, Body.Media("photo", caption = "Blue sky")),
+            Op.Say(sender, Body.Media("photo", count = if (mixedAlbum) 2 else 1, caption = "Blue sky")),
             Op.Say(player, Body.Text("Continue")),
             Op.Say(sender, Body.Media("photo", caption = "New photo")),
             Op.Say(player, Body.Text("Next")),
             Op.Lock("Done", true),
         )
     private val refs =
-        listOf(
-            AssetRef("skipped", "image", true, "4:3", op = 2),
-            AssetRef("wide", "image", true, "4:3", op = 3),
-            AssetRef("tall", "image", true, "3:4", op = 5),
-        )
+        buildList {
+            add(AssetRef("skipped", "image", true, "4:3", op = 2))
+            if (mixedAlbum) add(AssetRef("real", "image", false, hash = "a".repeat(64), op = 3))
+            add(AssetRef("wide", "image", true, "4:3", op = 3))
+            if (mixedAlbum) {
+                add(AssetRef("second", "image", false, hash = "b".repeat(64), op = 5))
+            } else {
+                add(AssetRef("tall", "image", true, "3:4", op = 5))
+            }
+        }
     private val header = base.pack.header
     private val encoded = PackCodec.V1.encode(EpisodePack(header, ops).withAssets(false, refs))
     private val expected = PackExpectation(header.title, header.season, header.episode, cast)

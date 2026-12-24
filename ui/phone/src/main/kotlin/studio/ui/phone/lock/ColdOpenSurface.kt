@@ -22,6 +22,7 @@ internal fun <C : Any> coldOpenSurface(
     opening: ColdOpen<C>,
     elapsedMs: State<Long>,
     style: LockStyle<C>,
+    home: () -> Unit = {},
     onStep: (OpeningStep<C>) -> Unit,
 ) {
     val pulse = remember { Animatable(STEADY) }
@@ -43,6 +44,7 @@ internal fun <C : Any> coldOpenSurface(
                 style,
                 decorate = { seq -> if (seq == first) Modifier.graphicsLayer { alpha = pulse.value } else Modifier },
             ) { unlock ->
+                if (unlock == Unlock.Home) home()
                 if (unlock is Unlock.Open) {
                     val row = opening.rows.firstOrNull { it.newest.context == unlock.context }
                     row?.let { onStep(opening.tap(it.newest.seq)) }

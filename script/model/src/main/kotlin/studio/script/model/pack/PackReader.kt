@@ -24,6 +24,27 @@ public data class PackExpectation(
 public object PackReader {
     private const val FIRST = 1
 
+    public fun readTitle(
+        bytes: ByteArray,
+        title: TitleId,
+        release: Boolean = false,
+    ): Outcome<TitlePack> =
+        TitlePack.decode(bytes).flatMap { pack ->
+            val manifest = pack.manifest
+            when {
+                manifest.id != title || pack.catalog.id != title -> packFailure(ProblemCode.PACK_WRONG_EPISODE)
+                release && !pack.release -> packFailure(ProblemCode.PACK_DEVELOPMENT)
+                !matchesCatalog(pack) -> packFailure(ProblemCode.PACK_INVARIANT)
+                else -> Compat.checkTitle(manifest.engineApi).map { pack }
+            }
+        }
+
+    private fun matchesCatalog(pack: TitlePack): Boolean =
+        pack.manifest.version >= FIRST &&
+            pack.manifest.engineApi >= FIRST &&
+            pack.catalog.version == pack.manifest.version &&
+            pack.catalog.engineApi == pack.manifest.engineApi
+
     public fun read(
         bytes: ByteArray,
         expect: PackExpectation,

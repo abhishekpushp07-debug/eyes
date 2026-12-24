@@ -89,6 +89,36 @@ internal class SessionNotices(
 
     fun leaveRecap(playback: Long) = change(playback) { it.copy(resume = clock.monotonicMs()) }
 
+    fun unlockHome(
+        playback: Long,
+        home: () -> Unit,
+    ) {
+        val frame = frames.value
+        val current = session.state.value
+        if (!interactive(playback, frame, current) || !current.director.locked) return
+        if (frame.lock == null && frame.opening == null) return
+        session.intent(Intent.Unlock())
+        home()
+    }
+
+    fun dismissBanner(
+        playback: Long,
+        seq: Long,
+    ) {
+        val frame = frames.value
+        if (!interactive(playback, frame, session.state.value) || frame.center.banner?.seq != seq) return
+        change(playback) { it.copy(window = it.window.copy(dismissed = seq)) }
+    }
+
+    private fun interactive(
+        playback: Long,
+        frame: NoticeFrame,
+        current: SessionState,
+    ): Boolean =
+        current.playback == playback && frame.playback == playback && frame.recap == null &&
+            current.status == SessionStatus.PLAYING && current.director.mode != DirectorMode.PAUSED &&
+            current.director.ending == null
+
     fun tap(
         playback: Long,
         target: NoticeTarget,
@@ -96,8 +126,7 @@ internal class SessionNotices(
     ) {
         val frame = frames.value
         val current = session.state.value
-        if (current.playback != playback || frame.playback != playback || frame.recap != null) return
-        if (current.status != SessionStatus.PLAYING || current.director.mode == DirectorMode.PAUSED) return
+        if (!interactive(playback, frame, current)) return
         if (frame.shade.none { it.first().context == target }) return
         target.tap(
             open = route@{ context ->

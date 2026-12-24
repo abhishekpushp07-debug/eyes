@@ -12,3 +12,5 @@ Before breaking a law, record the proposal here and stop for the owner's approva
 - [ADR-0006](ADR-0006-test-dispatchers.md) shares the kernel's dispatchers with the JVM test kit.
 - [ADR-0007](ADR-0007-golden-json.md) compares JSON in test fixtures.
 - [ADR-0008](ADR-0008-title-model.md) keeps serialization out of the kernel.
+- [ADR-0011](ADR-0004-save-policy.md) sets the automatic save and update policy.
+- [ADR-0012](ADR-0005-save-integrity.md) defines the integrity check for local progress.

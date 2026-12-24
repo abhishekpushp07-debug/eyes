@@ -87,3 +87,7 @@ The synthetic comparison harness reproduced all 49 prior images.
 ## P09 integration
 
 P19.18 is resolved. All four delivered preview surfaces agree on caption and leading glyph. Only the restricted director phrase is available before reveal. The session keeps operation addresses separate from the world and drops them on restart or close. Image loading through the final app service graph remains open.
+
+## P10 integration
+
+The app image adapter shares one lazy loader and binds slots by title. Three local pack cases and four session photo cases cover replacement, sizing and reveal limits. Three clip-source cases cover independent ranges, unknown lengths and stale editions. The focused media suite passed 23 cases including the three image and three clip cases. Final app installation, P18.25 and phone playback are pending.

@@ -12,6 +12,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.media3.exoplayer)
     testImplementation(libs.robolectric)
+    testImplementation(project(":engine"))
 }
 
 // The pinned Robolectric SDK needs the same test JDK as the Compose screenshot harness.

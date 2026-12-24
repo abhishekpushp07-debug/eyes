@@ -49,6 +49,27 @@ class ClipLifecycleTest : LifecycleOwner {
     }
 
     @Test
+    fun theBoundSlotIgnoresReplacedTitlesAndLateTapsAfterBackgrounding() {
+        ClipLifecycle(lifecycle, player) { it == key }.use { slot ->
+            lifecycle.currentState = Lifecycle.State.CREATED
+            slot.play(key)
+            lifecycle.currentState = Lifecycle.State.STARTED
+            slot.play(checkNotNull(PackKey.parse("pack://another/tone")))
+            assertEquals(NONE, opens)
+            slot.play(key)
+            assertEquals(ONE, opens)
+            assertEquals(ClipPhase.PLAYING, slot.state.value.phase)
+            lifecycle.currentState = Lifecycle.State.CREATED
+            slot.play(key)
+            assertEquals(ClipPhase.PAUSED, slot.state.value.phase)
+            lifecycle.currentState = Lifecycle.State.DESTROYED
+            assertEquals(ClipPhase.IDLE, slot.state.value.phase)
+        }
+        assertEquals(ONE, releases)
+        assertEquals(NONE, lifecycle.observerCount)
+    }
+
+    @Test
     fun anAlreadyDestroyedGraphCannotConstructAPlayer() {
         lifecycle.currentState = Lifecycle.State.CREATED
         lifecycle.currentState = Lifecycle.State.DESTROYED

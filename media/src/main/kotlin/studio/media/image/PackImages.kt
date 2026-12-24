@@ -24,14 +24,20 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.yield
 import okio.BufferedSource
 import okio.buffer
 import okio.source
+import studio.kernel.ContentHash
 import java.io.IOException
 
 /** The private data type prevents Coil's generic URI mappers from interpreting an untrusted path. */
 private data class PackInput(
     val uri: String,
+    val expected: ContentHash?,
 )
 
 private class PackFactory(
@@ -48,7 +54,7 @@ private class PackFactory(
             var transferred = false
             try {
                 currentCoroutineContext().ensureActive()
-                validate(source)
+                validate(source, data.expected)
                 currentCoroutineContext().ensureActive()
                 val result =
                     SourceFetchResult(
@@ -64,12 +70,17 @@ private class PackFactory(
         }
 
     /** Peek a fixed-size header and buffer at most one bounded asset, without making a second payload copy. */
-    private fun validate(source: BufferedSource) {
+    private fun validate(
+        source: BufferedSource,
+        expected: ContentHash?,
+    ) {
         val headerSize = WebpBounds.HEADER_BYTES.toLong()
         source.request(headerSize)
         val header = source.peek().use { it.readByteArray(minOf(headerSize, source.buffer.size)) }
         val length = WebpBounds.encodedLength(header) ?: throw IOException("Invalid WebP header")
         if (!source.request(length) || source.request(length + NEXT_BYTE)) throw IOException("Invalid WebP length")
+        // A newly installed edition may reuse an asset name between title selection and this read.
+        if (expected != null && source.buffer.sha256().hex() != expected.hex) throw IOException("Pack image changed")
     }
 
     private companion object {
@@ -88,6 +99,11 @@ internal class PackImages(
     private var instance: ImageLoader? = null
     private var closed = false
     private val active = mutableSetOf<Job>()
+    private val warmups = Semaphore(MAX_VIEWERS)
+    private val budget by lazy {
+        val memory = app.getSystemService(ActivityManager::class.java).memoryClass
+        ImageSetup.cacheBytes(memory, floorTier)
+    }
 
     val memory: MemoryCache? get() = synchronized(this) { instance?.memoryCache }
     val hasDiskCache: Boolean get() = synchronized(this) { instance?.diskCache != null }
@@ -96,8 +112,9 @@ internal class PackImages(
         uri: String,
         widthPx: Int,
         heightPx: Int,
+        expected: ContentHash? = null,
     ): ImageResult? {
-        val request = request(uri, widthPx, heightPx) ?: return null
+        val request = request(uri, widthPx, heightPx, expected) ?: return null
         // Coil owns enqueued prefetches. Direct executions instead belong to the calling coroutine.
         return coroutineScope {
             val task = coroutineContext.job
@@ -112,13 +129,34 @@ internal class PackImages(
         }
     }
 
+    /** Visible loads bypass this queue. Warm one viewer at a time after existing reads drain. */
+    suspend fun prefetchViewer(
+        uri: String,
+        widthPx: Int,
+        heightPx: Int,
+        expected: ContentHash,
+    ) {
+        if (!ImageSetup.fitsViewer(widthPx, heightPx, budget)) return
+        warmups.withPermit {
+            yield()
+            synchronized(this) { active.toList() }.joinAll()
+            currentCoroutineContext().ensureActive()
+            load(uri, widthPx, heightPx, expected)
+        }
+    }
+
+    @Synchronized
     fun prefetch(
         uri: String,
         widthPx: Int,
         heightPx: Int,
+        expected: ContentHash? = null,
     ): Disposable? {
-        val request = request(uri, widthPx, heightPx) ?: return null
-        return loader()?.enqueue(request)
+        val request = request(uri, widthPx, heightPx, expected) ?: return null
+        val work = loader()?.enqueue(request) ?: return null
+        active.add(work.job)
+        work.job.invokeOnCompletion { synchronized(this) { active.remove(work.job) } }
+        return work
     }
 
     @Synchronized
@@ -127,16 +165,15 @@ internal class PackImages(
         return instance ?: create().also { instance = it }
     }
 
-    private fun create(): ImageLoader {
-        val memoryClass = app.getSystemService(ActivityManager::class.java).memoryClass
-        return ImageLoader
+    private fun create(): ImageLoader =
+        ImageLoader
             .Builder(app)
             .serviceLoaderEnabled(false)
             .components { add(PackFactory(packs)) }
             .memoryCache {
                 MemoryCache
                     .Builder()
-                    .maxSizeBytes(ImageSetup.cacheBytes(memoryClass, floorTier))
+                    .maxSizeBytes(budget)
                     .weakReferencesEnabled(false)
                     .build()
             }.diskCache(null)
@@ -148,19 +185,19 @@ internal class PackImages(
             .fetcherCoroutineContext(worker)
             .decoderCoroutineContext(worker)
             .build()
-    }
 
     private fun request(
         uri: String,
         widthPx: Int,
         heightPx: Int,
+        expected: ContentHash?,
     ): ImageRequest? {
         if (widthPx !in MIN_PIXEL..MAX_SIDE || heightPx !in MIN_PIXEL..MAX_SIDE) return null
         val key = PackKey.parse(uri) ?: return null
         return ImageRequest
             .Builder(app)
-            .data(PackInput(key.uri))
-            .memoryCacheKey("${key.uri}@${widthPx}x$heightPx")
+            .data(PackInput(key.uri, expected))
+            .memoryCacheKey("${key.uri}@${widthPx}x$heightPx${expected?.hex.orEmpty()}")
             .size(widthPx, heightPx)
             .scale(Scale.FIT)
             .build()
@@ -182,6 +219,7 @@ internal class PackImages(
     }
 
     private companion object {
+        const val MAX_VIEWERS = 1
         const val MIN_PIXEL = 1
         const val MAX_SIDE = 4096
     }

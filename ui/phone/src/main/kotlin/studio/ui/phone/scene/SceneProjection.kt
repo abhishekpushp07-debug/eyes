@@ -12,6 +12,8 @@ import studio.engine.world.Item
 import studio.kernel.PinId
 import studio.kernel.PlaceId
 import studio.script.model.ir.OpContext
+import studio.ui.phone.shell.PhoneAction
+import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
 
 /** Never join two visits to the same place or use a future story time for the current scene. */
@@ -47,9 +49,18 @@ internal fun DirectorState.sceneUi(
 /** The director owns scene presence. The shell keeps its route stack and any active overlay. */
 internal fun <R> PhoneUiState<R>.withDirector(frame: SessionState): PhoneUiState<R> {
     val screen = frame.director
-    val closed = frame.status == SessionStatus.CLOSED
-    val visible = screen.scene?.place.takeUnless { screen.locked || closed }
-    return copy(locked = screen.locked || closed, scene = visible)
+    val lock = screen.locked || frame.status != SessionStatus.PLAYING
+    val visible = screen.scene?.place.takeUnless { lock }
+    val next =
+        if (lock ==
+            locked
+        ) {
+            this
+        } else {
+            PhoneReducer.reduce(this, if (lock) PhoneAction.Lock else PhoneAction.Unlock)
+        }
+    if (scene == visible) return next
+    return PhoneReducer.reduce(next, if (visible == null) PhoneAction.LeaveScene else PhoneAction.EnterScene(visible))
 }
 
 internal fun TitleSession.advanceScene(frame: SessionState) {

@@ -12,11 +12,11 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.WorldHash
 import studio.engine.world.Ctx
+import studio.kernel.Rng
 import studio.script.model.ir.OpContext
 import studio.testkit.EngineDriver
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -41,7 +41,7 @@ internal class TareekhE1VirtualPlayTest {
     fun wanderingBetweenChatsAndHomePreservesOrderAndTheWorld() {
         val expected = Playthrough(route).run(Pace.NORMAL).hash
         repeat(PATTERNS) { seed ->
-            val actual = Playthrough(route, Random(seed)).run(Pace.FAST)
+            val actual = Playthrough(route, FocusRng(seed)).run(Pace.FAST)
             assertEquals(expected, actual.hash, "Focus seed $seed")
         }
         System.out.appendLine("$PATTERNS random focus patterns ended in order with the scripted world hash")
@@ -85,7 +85,7 @@ private data class RunResult(
 
 private class Playthrough(
     private val route: Route,
-    private val random: Random? = null,
+    private val random: FocusRng? = null,
 ) {
     private val virtual: VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
@@ -180,9 +180,9 @@ private class Playthrough(
         val rng = random ?: return
         val threads = route.fixture.first.cast.threads
         repeat(rng.nextInt(FIRST, MAX_VISITS)) {
-            val chat = OpContext.InThread(threads.random(rng).id)
+            val chat = OpContext.InThread(threads[rng.nextInt(ZERO, threads.size)].id)
             val focus = if (chat != target && rng.nextBoolean()) chat else null
-            virtual.after(rng.nextLong(FIRST.toLong(), FOLLOW)) { session.intent(Intent.Focus(focus)) }
+            virtual.after(rng.nextInt(FIRST, FOLLOW.toInt()).toLong()) { session.intent(Intent.Focus(focus)) }
         }
     }
 
@@ -259,5 +259,28 @@ private class Measurements(
         const val START = 0L
         const val ZERO = 0
         const val TOP = 5
+    }
+}
+
+/** Reproduce a focus schedule using the same deterministic generator as the engine. */
+private class FocusRng(
+    seed: Int,
+) {
+    private var source = Rng(seed.toLong())
+
+    fun nextInt(
+        from: Int,
+        until: Int,
+    ): Int {
+        val (value, next) = source.nextInt(until - from)
+        source = next
+        return from + value
+    }
+
+    fun nextBoolean(): Boolean = nextInt(ZERO, SIDES) == ZERO
+
+    private companion object {
+        const val ZERO = 0
+        const val SIDES = 2
     }
 }

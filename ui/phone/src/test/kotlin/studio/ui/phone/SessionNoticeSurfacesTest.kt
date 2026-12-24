@@ -1,0 +1,210 @@
+package studio.ui.phone
+
+import android.os.SystemClock
+import android.view.MotionEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.session.Intent
+import studio.engine.session.TitleSession
+import studio.engine.world.Ctx
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.testkit.VirtualDirector
+import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.group
+import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.lock.LockStyle
+import studio.ui.phone.notify.BannerMotion
+import studio.ui.phone.notify.NoticeStyle
+import studio.ui.phone.notify.NoticeTarget
+import studio.ui.phone.notify.SessionNotices
+import studio.ui.phone.notify.sessionAlerts
+import studio.ui.phone.notify.sessionLock
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+// Fixed synthetic story times, pause lengths and pointer coordinates exercise a 412 x 915 dp phone.
+@Suppress("MagicNumber")
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
+internal class SessionNoticeSurfacesTest {
+    private val ops =
+        listOf(
+            Op.Enter(chat),
+            Op.Say(sender, Body.Text("First"), StoryInstant(360L)),
+            Op.Enter(group),
+            Op.Say(sender, Body.Text("Second"), StoryInstant(361L)),
+        )
+
+    private class Phone(
+        script: List<Op>,
+    ) : AutoCloseable {
+        private val program = NoticeProgram(script, follow = true)
+        val time =
+            VirtualDirector(
+                { scope, clock ->
+                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                    TitleSession(scope, program.title, program.episode, clock, dispatcher = dispatcher)
+                },
+                { it.state },
+            )
+        val session = time.director
+        val notices = SessionNotices(session, program.title, time.clock, time.scope)
+        val routes = mutableListOf<Ctx?>()
+        var draws = 0
+        val gap = program.title.manifest.pacing.bubbleGapMs
+        private val sample = lockStyle(false)
+        private val card = NoticeStyle<NoticeTarget>(sample.card.palette, {}, { it.preview })
+        private val style = LockStyle(card, sample.clock, sample.date, sample.insertionMs, sample.wallpaper)
+
+        private fun open(context: Ctx) {
+            routes.add(context)
+            session.intent(Intent.Focus(context))
+        }
+
+        @Composable
+        fun content() {
+            SideEffect { draws++ }
+            Box {
+                sessionAlerts(notices, card, BannerMotion(0, true), "New", ::open)
+                sessionLock(notices, style, "Earlier", ::open) { routes.add(null) }
+            }
+        }
+
+        override fun close() = time.close()
+    }
+
+    private fun ComposeView.tapNotice(label: String) {
+        val row = shellNodes().single { it.noticeDescription()?.contains(label) == true }
+        assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
+    }
+
+    @Test
+    fun theOpeningAndThePersistentPillRouteOnlyOnceWithoutRedrawingTheirHost() =
+        Phone(ops).use { phone ->
+            withShell({ phone.content() }) { view ->
+                val draws = phone.draws
+                phone.time.advance(phone.gap - 1L)
+                view.settleShell()
+                assertTrue(view.shellNodes().none { it.noticeDescription() != null })
+                assertTrue("06:00" in view.shellText())
+                phone.time.advance(1L)
+                view.settleShell(42)
+                view.tapNotice("First")
+                phone.time.advanceUntilIdle()
+                view.settleShell()
+                assertEquals(chat, phone.session.state.value.director.focus)
+                assertTrue(phone.notices.state.value.leading.homeDot)
+                view.tapNotice("Second")
+                phone.time.advanceUntilIdle()
+                view.settleShell()
+                assertEquals(listOf<Ctx?>(chat, group), phone.routes)
+                assertEquals(group, phone.session.state.value.director.focus)
+                assertFalse(phone.notices.state.value.leading.homeDot)
+                assertTrue(view.shellNodes().none { it.noticeDescription() != null })
+                assertEquals(draws, phone.draws)
+            }
+        }
+
+    @Test
+    fun sevenHoursAwayMountsARecapAndTheOutstandingRowResumesThePriorContext() =
+        Phone(ops + ops).use { phone ->
+            phone.time.advance(phone.gap)
+            phone.notices.tap(phone.notices.state.value.playback, NoticeTarget.Open(chat)) {}
+            phone.time.advanceUntilIdle()
+            for (focus in listOf(group, chat)) {
+                phone.session.intent(Intent.Focus(focus))
+                phone.time.advanceUntilIdle()
+            }
+            phone.session.intent(Intent.Pause)
+            phone.time.advance(0L)
+            phone.time.advance(7 * 3_600_000L)
+            phone.session.intent(Intent.Resume)
+            phone.time.advanceUntilIdle()
+            withShell({ phone.content() }) { view ->
+                val rows = view.shellNodes().filter { it.noticeDescription() != null }
+                assertEquals(4, rows.size)
+                assertEquals(3, rows.count { it.noticeDescription()?.startsWith("Earlier") == true })
+                val fresh = rows.single { it.noticeDescription()?.startsWith("Earlier") == false }
+                assertTrue(fresh.config[SemanticsActions.OnClick].action?.invoke() == true)
+                phone.time.advance(0L)
+                view.settleShell()
+                assertNull(phone.notices.state.value.recap)
+                assertEquals(chat, phone.session.state.value.director.focus)
+                assertTrue(phone.routes.isEmpty())
+                assertTrue(view.shellNodes().none { it.noticeDescription()?.startsWith("Earlier") == true })
+            }
+        }
+
+    @Test
+    fun swipingTheBannerLeavesTheThreadWaitingAndDoesNotClearItsShadeRow() =
+        Phone(ops).use { phone ->
+            phone.time.advance(phone.gap)
+            phone.notices.tap(phone.notices.state.value.playback, NoticeTarget.Open(chat)) {}
+            val end = phone.time.nowMs + 10_000L
+            while (phone.notices.state.value.center.banner == null && phone.time.nowMs < end) phone.time.advance(10L)
+            val before = phone.notices.state.value
+            val banner = assertNotNull(before.center.banner)
+            withShell({ phone.content() }) { view ->
+                view.swipe(70f, 26f, 60f, 0f)
+                phone.time.advance(0L)
+                view.settleShell()
+                val after = phone.notices.state.value
+                assertNull(after.center.banner)
+                assertEquals(before.shade, after.shade)
+                assertEquals(banner, after.leading.pill)
+                assertTrue(phone.routes.isEmpty())
+                assertEquals(chat, phone.session.state.value.director.focus)
+            }
+        }
+
+    @Test
+    fun aSwipeOnTheEmptyLockUnlocksToHomeAndDoesNotFocusAnyThread() =
+        Phone(ops).use { phone ->
+            phone.time.advance(phone.gap)
+            withShell({ phone.content() }) { view ->
+                view.swipe(208f, 460f, 0f, -48f)
+                phone.time.advance(0L)
+                view.settleShell()
+                assertEquals(listOf<Ctx?>(null), phone.routes)
+                assertFalse(phone.session.state.value.director.locked)
+                assertNull(phone.session.state.value.director.focus)
+                assertTrue(
+                    phone.session.state.value.readThrough
+                        .isEmpty(),
+                )
+            }
+        }
+
+    private fun ComposeView.swipe(
+        x: Float,
+        y: Float,
+        dx: Float,
+        dy: Float,
+    ) {
+        val start = SystemClock.uptimeMillis()
+        val events =
+            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
+        for ((i, action) in events.withIndex()) {
+            val event = MotionEvent.obtain(start, start + i * 16L, action, x + dx * i, y + dy * i, 0)
+            try {
+                dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }
+    }
+}
