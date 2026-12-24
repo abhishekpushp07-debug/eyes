@@ -5,6 +5,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.engine.world.Item
+import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -119,9 +120,8 @@ internal class PracticeControls(
     }
 
     private fun save(input: Input.SavePin) {
-        val owner = OpContext.InThread(input.thread)
-        check(state.director.focus == owner) { "The selected message is outside the current conversation" }
-        val items = state.view.items(owner)
+        val active = focus(input.thread)
+        val items = active.view.items(OpContext.InThread(input.thread))
         val row = items.single { it.seq == input.seq } as Item.Bubble
         driver.hold((row.body as Body.Text).text)
         view.layoutChat()
@@ -129,14 +129,26 @@ internal class PracticeControls(
         driver.tap(words.text(LexKeys.LIVE_MENU_SAVE, "evidence" to words.text(LexKeys.EVIDENCE_TITLE)))
     }
 
-    /** A proof can point back to a previous conversation. Follow the installed launcher. */
     private fun focusQuestion() {
-        val anchor = state.interaction?.anchor ?: return
-        val target = OpContext.InThread(anchor.thread)
-        if (state.director.focus == target) return
+        val prompt = checkNotNull(state.interaction)
+        val thread = prompt.anchor?.thread ?: (prompt.context as? OpContext.InThread)?.id ?: return
+        focus(thread)
+    }
+
+    /** A question and the message to save can belong to different chats on the same revealed prefix. */
+    private fun focus(id: ThreadId): SessionState {
+        val target = OpContext.InThread(id)
+        val active = if (state.director.focus == target) flushUi() else visit(id)
+        check(active.playback == state.playback && active.committedInputs == state.committedInputs)
+        check(active.lastRejection == null && active.view === state.view)
+        check(active.viewState.openThread == id && active.director.focus == target)
+        return active
+    }
+
+    private fun visit(id: ThreadId): SessionState {
         val thread =
             plan.title.cast.threads
-                .single { it.id == anchor.thread }
+                .single { it.id == id }
         val app =
             plan.title.manifest.apps
                 .single { it.id == thread.host }
@@ -149,8 +161,7 @@ internal class PracticeControls(
                 it == thread.title || it.startsWith(thread.title + ",")
             }
         driver.tap(row)
-        val active = settle()
-        check(active.viewState.openThread == thread.id && active.director.focus == target)
+        return settle()
     }
 
     private fun settle(): SessionState {
