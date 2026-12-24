@@ -2,7 +2,6 @@ package studio.benchmark
 
 import android.content.Intent
 import androidx.benchmark.macro.FrameTimingMetric
-import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -25,9 +24,9 @@ class CompareBenchmark {
             packageName = target,
             metrics = listOf(FrameTimingMetric()),
             iterations = ITERATIONS,
-            startupMode = StartupMode.COLD,
             setupBlock = {
                 pressHome()
+                killProcess()
                 val launch =
                     Intent(action)
                         .setPackage(target)
