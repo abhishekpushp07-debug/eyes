@@ -63,12 +63,8 @@ internal class RootHost(
             val data = Startup(graph).load(restore)
             systemReducedMotion = withContext(graph.dispatchers.io) { graph.device?.reduceMotion == true }
             updatePreferences(preferences.value)
-            when {
-                exiting || current.value !== selection -> Unit
-                previous != null -> Unit
-                link != null && soloTitle == null -> selectPage(link)
-                restore != null && data.restored == null -> current.value = RootState.Hub("Title not installed")
-                restore != null -> boot(restore)
+            if (!exiting && current.value === selection && previous == null) {
+                routeStartup(link, data, restore)
             }
             loaded.value = data
         }
@@ -80,10 +76,27 @@ internal class RootHost(
     private fun PhonePreferences.restricted(): PhonePreferences =
         if (systemReducedMotion || !graph.recovery.rendering.effectsEnabled) copy(reduceMotion = true) else this
 
-    private suspend fun selectPage(link: TitleLink) {
-        val installed = withContext(graph.dispatchers.io) { link.id in graph.packs.titles() }
-        detail.value = link.id.takeIf { installed }
-        current.value = RootState.Hub(if (installed) null else "Title not installed")
+    private fun routeStartup(
+        link: TitleLink?,
+        data: StartupData,
+        restore: TitleId?,
+    ) {
+        when {
+            data.catalog.getOrNull() == null -> current.value = RootState.Hub()
+            link != null && soloTitle == null -> selectPage(link, data)
+            restore != null && data.restored == null -> current.value = RootState.Hub("Title not installed")
+            restore != null -> boot(restore)
+        }
+    }
+
+    private fun selectPage(
+        link: TitleLink,
+        startup: StartupData,
+    ) {
+        val installed = startup.catalog.getOrNull()?.map { it.id }
+        val destination = installed?.let { link.resolve(it) }
+        detail.value = (destination as? LinkDestination.TitleScreen)?.link?.id
+        current.value = RootState.Hub((destination as? LinkDestination.Hub)?.message)
     }
 
     fun open(id: TitleId) {
