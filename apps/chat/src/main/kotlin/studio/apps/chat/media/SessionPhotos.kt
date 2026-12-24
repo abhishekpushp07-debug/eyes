@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -51,13 +50,6 @@ public val LocalPhotoViewer: ProvidableCompositionLocal<Boolean> = staticComposi
 /** A director pause may leave both the Android lifecycle and the same playback active. */
 internal fun SessionState.allowsMedia(): Boolean =
     status == SessionStatus.PLAYING && !director.locked && director.gate == null && director.mode != DirectorMode.PAUSED
-
-@Immutable
-internal class PhotoPage(
-    val thread: ThreadId,
-    val item: Item,
-    val page: Int,
-)
 
 /** The title root binds the exact actor and returns just the picture capability to chat. */
 internal fun SessionPhoneHost<*, *, PhotoServices>.sessionPhotos(
