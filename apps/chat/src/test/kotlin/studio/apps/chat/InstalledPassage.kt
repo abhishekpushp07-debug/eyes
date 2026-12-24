@@ -43,13 +43,20 @@ internal fun InstalledChat.capturePassage(
         inspect(view)
         frame = view.captureChat()
     }
+    frame.captureInstalled(name, config)
+}
+
+internal fun Bitmap.captureInstalled(
+    name: String,
+    config: ShotConfig,
+) {
     try {
-        val bitmap = frame.asImageBitmap()
+        val bitmap = asImageBitmap()
         Shot.capture(name, config) {
             Image(bitmap, contentDescription = null, modifier = Modifier.fillMaxSize())
         }
     } finally {
-        frame.recycle()
+        recycle()
     }
 }
 
