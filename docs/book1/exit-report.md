@@ -2,7 +2,7 @@
 
 ## Measured on the joined branch
 
-At `03f5b19b38e06811ec3302472c6e64ea756e6728` the ledger contained 625 unique rows.
+At `e71580d665de9b4e5b43443ad814c1f8475a782d` the ledger contained 625 unique rows.
 There were 365 done, 16 pending-device, 244 waiting and 0 marked blocked.
 Of the 75 rows assigned to E, 9 were done, 5 pending-device and 61 waiting.
 The audit still rejects this ledger. The counts describe recorded states only.
@@ -37,6 +37,8 @@ The audit still rejects this ledger. The counts describe recorded states only.
 | Phone budgets | [Floor and reference limits](device-report.md) include cold start, lock, response, scroll, memory, decode and save | All [hardware observations](pending-device.md) pending |
 | Robot campaign | 24,000 runs, zero faults or dead ends, under 90 s | Final packs pending |
 
+The first-right model settled 82 of 90 questions. Eight belong to other
+branches. The joined test sources compiled. Interface counts remain open.
 The earlier continuous test of the Episode 1 player matched 14 inputs and
 then stopped while opening the earlier conversation. The previous result does
 not prove the ending. Separate checkpoint probes are diagnostic only.

@@ -2,7 +2,7 @@
 
 ## Measured checkpoint
 
-Review the E join at `03f5b19b38e06811ec3302472c6e64ea756e6728`, including
+Review the E join at `e71580d665de9b4e5b43443ad814c1f8475a782d`, including
 D through `30624c96`. [Book 1 verification](book1/exit-report.md) and the
 [ledger](ledger.csv) remain authoritative. The prior D-only totals are historical.
 The [contract register](seams.md) describes extension points for the engine,
