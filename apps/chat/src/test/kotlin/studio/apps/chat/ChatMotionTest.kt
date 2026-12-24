@@ -37,7 +37,9 @@ class ChatMotionTest {
                 .walkTopDown()
                 .filter { it.extension == "kt" }
                 .flatMap { file ->
-                    kit.findAll(file.readText()).map { match -> "${file.nameWithoutExtension}.${match.groupValues.last()}" }
+                    kit.findAll(file.readText()).map { match ->
+                        "${file.nameWithoutExtension}.${match.groupValues.last()}"
+                    }
                 }.toSet()
         assertTrue(references.isNotEmpty())
         references.forEach { name ->

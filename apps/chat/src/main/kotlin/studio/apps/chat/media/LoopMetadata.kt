@@ -22,7 +22,7 @@ internal object LoopMetadata {
         bytes: ByteArray,
     ): Boolean {
         val measured = clip.copy(encodedBytes = bytes.size.toLong())
-        if (!measured.valid || clip.encodedBytes != null && measured.encodedBytes != clip.encodedBytes) return false
+        if (!measured.valid || (clip.encodedBytes != null && measured.encodedBytes != clip.encodedBytes)) return false
         if (bytes.size < RIFF_HEADER || !magic(bytes, START, "RIFF") || !magic(bytes, WEBP_OFFSET, "WEBP")) {
             return false
         }

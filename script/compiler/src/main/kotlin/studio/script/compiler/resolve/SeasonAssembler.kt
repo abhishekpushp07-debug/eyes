@@ -110,17 +110,17 @@ public object SeasonAssembler {
             }.flatMap(AstBuilder::build)
     }
 
-    private fun resolve(
+    internal fun resolve(
         source: TitleSource,
         season: SeasonDef,
         files: List<SeasonEpisode>,
         strict: Boolean,
+        pattern: Outcome<Regex>? = PinRegistry.pattern(source.titleDir.resolve("rules.toml")),
     ): SeasonTree {
         val asts = files.mapNotNull { it.ast }
         val resolved = ResolveEpisodes.resolve(asts, source.manifest, source.cast, strict)
-        val pattern = PinRegistry.pattern(source.titleDir.resolve("rules.toml"))
         val pins =
-            pattern.getOrNull()?.let { PinRegistry.build(asts, resolved.contexts, it) }
+            pattern?.getOrNull()?.let { PinRegistry.build(asts, resolved.contexts, it) }
                 ?: PinRegistry.build(asts, resolved.contexts)
         val flags = FlagRegistry.build(asts, source.manifest.meters)
         val entries = files.map { bind(it, resolved, flags) }
@@ -129,7 +129,7 @@ public object SeasonAssembler {
                 addAll(numbering(season, entries))
                 entries.forEach { addAll(it.problems) }
                 addAll(resolved.problems)
-                addAll(pattern.problemsOrEmpty())
+                addAll(pattern?.problemsOrEmpty().orEmpty())
                 addAll(pins.problems)
                 addAll(flags.problems)
             }

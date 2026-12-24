@@ -69,7 +69,11 @@ class OptionTrayShotsTest {
         withConversation(ChatViewport(360, 640, 1.3f), content = {
             replyChips(options.toPersistentList(), style, "Replies", "Already said") { picked = it }
         }) { view ->
-            val tray = view.chatNodes().single { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
+            val tray =
+                view.chatNodes().single {
+                    it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) !=
+                        null
+                }
             val range = tray.config[SemanticsProperties.VerticalScrollAxisRange]
             assertTrue(range.maxValue() > 0f)
             val scroll = checkNotNull(tray.config[SemanticsActions.ScrollBy].action)

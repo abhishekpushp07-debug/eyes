@@ -1,6 +1,8 @@
 package studio.script.compiler
 
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.parse.RawItem
@@ -36,14 +38,32 @@ internal class EpisodeParserTest {
     }
 
     @Test
+    fun aQuestionAtTheEndStillNeedsAnAnswer() {
+        val lines = Lexer.lines("= EP 1 | A | 1 Jan 2000 | B\n? Pick")
+        val result = EpisodeParser.parse(lines, FILE)
+        assertNull(result.getOrNull())
+        val problem = result.problemsOrEmpty().single()
+        assertEquals(ProblemCode.PARSE_CHOICE_EMPTY, problem.code)
+        assertEquals(Severity.ERROR, problem.severity)
+        assertEquals(SourceRef(FILE, PROMPT_LINE), problem.ref)
+    }
+
+    @Test
     fun keepsIndependentProblemsInSourceOrder() {
         val lines = Lexer.lines("= EP 1 | A | 1 Jan 2000 | B\n? Prompt\n* Pause\n- [ok] no\nbad\n+ incomplete")
         val problems = EpisodeParser.parse(lines, FILE).problemsOrEmpty()
-        val codes = listOf(ProblemCode.PARSE_OPTION_ORPHAN, ProblemCode.PARSE_LINE, ProblemCode.PARSE_PIN)
+        val codes =
+            listOf(
+                ProblemCode.PARSE_CHOICE_EMPTY,
+                ProblemCode.PARSE_OPTION_ORPHAN,
+                ProblemCode.PARSE_LINE,
+                ProblemCode.PARSE_PIN,
+            )
         assertEquals(codes, problems.map { it.code })
     }
 
     private companion object {
+        const val PROMPT_LINE = 2
         const val LINES = 30
         const val FILE = "sample.story"
         val SAMPLE =

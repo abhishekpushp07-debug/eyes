@@ -1,7 +1,9 @@
 package studio.script.compiler.parse
 
 import studio.kernel.Outcome
+import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.lex.RawLine
 
@@ -42,12 +44,16 @@ public object OptionParser {
                     ref,
                     "Expected [ok], [x] or [pin ids] with optional x or ~",
                 )
-        val content = line.text.substringAfter(']').removePrefix(" ")
+        // Keep the gap after the tag and restore the trailing gap the lexer trimmed from a bare arrow.
+        val content = line.text.substringAfter(']') + " "
         val label = content.substringBefore(ARROW).trim()
         val outcome = content.substringAfter(ARROW, missingDelimiterValue = "")
         val flags = flag.findAll(outcome).map { it.groupValues.last() }.toList()
         val text = outcome.replace(flag, "").trim()
-        return Outcome.Ok(RawOption(tag.kind, tag.pins, tag.result, label, text, flags, line.line))
+        val option = RawOption(tag.kind, tag.pins, tag.result, label, text, flags, line.line)
+        if (label.isNotEmpty()) return Outcome.Ok(option)
+        val warning = Problem(ProblemCode.PARSE_OPTION_LABEL_EMPTY, Severity.WARNING, "Give the answer a label.", ref)
+        return Outcome.Ok(option, listOf(warning))
     }
 
     private data class Tag(

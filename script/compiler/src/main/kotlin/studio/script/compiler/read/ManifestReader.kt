@@ -11,6 +11,7 @@ import studio.kernel.SourceRef
 import studio.kernel.validate
 import studio.script.model.Cast
 import studio.script.model.TitleManifest
+import studio.script.model.phoneColorRoles
 import java.io.IOException
 import java.io.UncheckedIOException
 import java.nio.file.Path
@@ -56,7 +57,7 @@ public object ManifestReader {
     }
 
     private fun title(dir: Path): Outcome<Located<TitleManifest>> =
-        readPart(dir.resolve("title.toml"), TitleManifest.serializer()) { it.validate() }
+        readPart(dir.resolve("title.toml"), TitleManifest.serializer()) { it.validate(phoneColorRoles) }
 
     private fun <T> readPart(
         path: Path,

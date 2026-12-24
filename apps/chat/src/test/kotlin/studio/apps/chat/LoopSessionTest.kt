@@ -46,11 +46,19 @@ internal class LoopSessionTest {
             val owner = time.director
             owner.intent(Intent.SetPace(Pace.INSTANT))
             time.advance(0)
-            owner.intent(Intent.Unlock(owner.state.value.director.notices.single()))
+            owner.intent(
+                Intent.Unlock(
+                    owner.state.value.director.notices
+                        .single(),
+                ),
+            )
             time.advanceUntilIdle()
             val graph = InstalledChat(owner, fixture.title, pack, slot)
             val media = assertNotNull(graph.services.media(graph.host))
-            val row = owner.state.value.view.items(fixture.context).single() as Item.Bubble
+            val row =
+                owner.state.value.view
+                    .items(fixture.context)
+                    .single() as Item.Bubble
             val page = PhotoPage(fixture.thread, row, 0)
             val loops = assertNotNull(media.loops)
             assertTrue(loops === graph.services.media(graph.host)?.loops)
