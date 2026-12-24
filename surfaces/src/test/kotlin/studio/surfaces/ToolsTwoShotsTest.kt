@@ -17,6 +17,7 @@ internal class ToolsTwoShotsTest {
         for (profile in profiles) {
             phone.capture(profile, null)
             phone.capture(profile, ImagePoint(X, Y))
+            phone.captureAward(profile)
         }
     }
 
