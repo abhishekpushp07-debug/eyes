@@ -24,13 +24,7 @@ internal class MountedActionTest {
         driver.runPolicy(FirstRight)
         val fixture = driver.fixture
         val index = fixture.second.interactions.indexOfFirst { it.present == Presentation.ACTION }
-        val target =
-            fixture.second.interactions[index]
-                .options
-                .first()
-                .targets
-                .filterIsInstance<Target.Thread>()
-                .single()
+        val target = oldChat(fixture, index)
         val other = OpContext.InThread(target.id)
         fixture.sessionClock().use { time ->
             val session = time.director
@@ -61,6 +55,17 @@ internal class MountedActionTest {
             assertNotNull(session.state.value.director.ready)
         }
     }
+
+    private fun oldChat(
+        fixture: EngineFixture,
+        index: Int,
+    ): Target.Thread =
+        fixture.second.interactions[index]
+            .options
+            .first()
+            .targets
+            .filterIsInstance<Target.Thread>()
+            .single()
 
     private fun SessionClock.submitOnce(
         index: Int,

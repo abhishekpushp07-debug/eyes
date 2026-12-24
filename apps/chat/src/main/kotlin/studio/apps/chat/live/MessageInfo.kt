@@ -39,19 +39,23 @@ internal data class MessageInfo(
     val times: ReceiptTimes?,
     val outgoing: Boolean,
     val typed: StoryInstant? = null,
-    val file: FileInfo? = null,
-    val dateOnly: String? = null,
+    val details: Details = Details(),
 ) {
+    data class Details(
+        val file: FileInfo? = null,
+        val dateOnly: String? = null,
+    )
+
     fun lines(words: Lexicon): List<String> =
         buildList {
-            dateOnly?.let { add(it) }
+            details.dateOnly?.let { add(it) }
             typed?.let { add(words.time(LexKeys.LIVE_INFO_TYPED, it)) }
             times?.let { add(words.time(LexKeys.LIVE_INFO_SENT, it.sent)) }
             if (outgoing && times != null) {
                 times.delivered?.let { add(words.time(LexKeys.LIVE_INFO_DELIVERED, it)) }
                 times.read?.let { add(words.time(LexKeys.LIVE_INFO_READ, it)) }
             }
-            file?.let { addAll(it.lines(words, times?.sent)) }
+            details.file?.let { addAll(it.lines(words, times?.sent)) }
         }
 }
 
@@ -79,7 +83,7 @@ internal fun messageInfo(
     readFile: (MessageTarget) -> Unit,
 ) {
     val lines = remember(info, words) { info.lines(words) }
-    if (info.file != null) LaunchedEffect(target) { readFile(target) }
+    if (info.details.file != null) LaunchedEffect(target) { readFile(target) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(INSET.dp)) {
         if (info.sender.isNotBlank()) BasicText(info.sender, Modifier.semantics { heading() }, style = style)
         for (line in lines) BasicText(line, Modifier.padding(top = SPACE.dp), style = style)

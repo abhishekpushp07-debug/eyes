@@ -44,9 +44,10 @@ public class PackImageStore(
     private val images = PackImages(context, fetcher, worker, floorTier)
 
     private val expiry = lazy { Handler(Looper.getMainLooper()) }
-    private val retention = PackImageRetention({ images.memory }) { delay, task ->
-        expiry.value.postDelayed({ task() }, delay)
-    }
+    private val retention =
+        PackImageRetention({ images.memory }) { delay, task ->
+            expiry.value.postDelayed({ task() }, delay)
+        }
 
     /** Attach before decoding on the UI thread. Disposing the handle twice is harmless. */
     public fun track(
@@ -58,9 +59,10 @@ public class PackImageStore(
 
     /** Drop offscreen entries and speculative reads without starting a cold loader. */
     public fun trim() {
-        val hidden = synchronized(pending) {
-            pending.filterKeys { !retention.visible(it.image.key(it.width, it.height)) }.values.toList()
-        }
+        val hidden =
+            synchronized(pending) {
+                pending.filterKeys { !retention.visible(it.image.key(it.width, it.height)) }.values.toList()
+            }
         hidden.forEach(Disposable::dispose)
         retention.onTrim()
     }

@@ -13,8 +13,8 @@ import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.media.MediaLines
 import studio.apps.chat.media.LocalPhotoViewer
+import studio.apps.chat.media.MediaLines
 import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.SessionArtwork
 import studio.apps.chat.media.SessionPhotos
