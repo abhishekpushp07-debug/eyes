@@ -145,7 +145,7 @@ internal class ClockAction(
         }
 
     /** A statement marker never chooses an answer in row or deduction mode. */
-    fun preview(dot: ClockDot) {
+    fun previewStatement(dot: ClockDot) {
         if (!intervals && dot in clock.dots) select(dot.takeUnless { first == dot })
     }
 
@@ -184,7 +184,9 @@ private fun statementRow(
     val point = action.times(index).firstOrNull()
     val mark =
         if (!action.intervals && point != null) {
-            line.semantics { selected = marked }.clickable(onClickLabel = style.selectTime) { action.preview(point) }
+            line.semantics { selected = marked }.clickable(
+                onClickLabel = style.selectTime,
+            ) { action.previewStatement(point) }
         } else {
             line
         }

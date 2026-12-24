@@ -215,7 +215,7 @@ private class AxisTouch(
             }
 
             !moved -> {
-                pressedDot()?.let(action::preview)
+                pressedDot()?.let(action::previewStatement)
             }
 
             start != null && end != null -> {
