@@ -10,6 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import studio.apps.chat.ChatPlugins
+import studio.apps.evidence.detail.EvidenceActions
+import studio.apps.evidence.detail.EvidenceMedia
 import studio.apps.evidence.evidenceApp
 import studio.apps.files.filesApp
 import studio.apps.ledger.LedgerPlugin
@@ -61,7 +63,9 @@ internal object PluginWiring {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
         val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback)
-        val inventory = evidenceApp(pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
+        val evidence = EvidenceActions(media = EvidenceMedia(openMessage = tools.links::openFromChat))
+        val inventory =
+            evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
         return Plugins(
             applications =
                 ChatPlugins.forTitle(title) +
