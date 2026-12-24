@@ -62,6 +62,7 @@ public data class HubSettings(
     val quality: HubQuality = HubQuality.AUTO,
     val soundEnabled: Boolean = true,
     val lightHaptics: Boolean = false,
+    val objects3d: Boolean = true,
 ) {
     public val textScale: Float
         get() =
@@ -136,6 +137,9 @@ private fun DisplaySettings(
     Text("Display", style = Studio.type.header)
     Setting("Reduce motion", "Use shorter, gentler transitions.", label(value.reduceMotion)) {
         change(value.copy(reduceMotion = !value.reduceMotion))
+    }
+    Setting("3D objects", "Turn off to inspect objects in photos.", label(value.objects3d)) {
+        change(value.copy(objects3d = !value.objects3d))
     }
     val size =
         when (value.textSizeStep) {

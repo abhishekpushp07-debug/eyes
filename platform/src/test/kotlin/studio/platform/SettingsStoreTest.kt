@@ -3,6 +3,7 @@ package studio.platform
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import studio.engine.director.Pace
 import studio.engine.session.FileSpace
 import studio.kernel.TitleId
@@ -32,6 +33,7 @@ internal class SettingsStoreTest {
                     reduceMotion = true,
                     textSizeStep = STEP,
                     quality = Quality.LOW,
+                    objects3d = false,
                     lastTitle = TitleId("mini"),
                 )
             assertTrue(store.update { expected })
@@ -41,6 +43,12 @@ internal class SettingsStoreTest {
             assertEquals(Settings(), SettingsStore.open(files, io).state.value)
             assertTrue(defaults.contentEquals(files.read(MAIN)))
         }
+
+    @Test
+    fun settingsSavedBefore3dKeepTheirValuesAndDefaultToObjectsOn() {
+        val previous = Settings(haptics = false, reduceMotion = true)
+        assertEquals(previous, JsonObject(previous.json() - "objects3d").settings())
+    }
 
     @Test
     fun aFailedWriteCannotPublishOrLosePreferences() =

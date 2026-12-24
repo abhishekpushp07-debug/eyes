@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.CancellationException
+import studio.apps.evidence.objectviewer.LocalObjectAllowance
+import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
+import studio.render.fx.LocalFxAllowance
 import studio.script.model.Lexicons
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
@@ -84,11 +87,17 @@ private fun TitleLayer(
         }
     }
     val pack by host.title.collectAsState()
+    val settings by host.graph.settings.state
+        .collectAsState()
     val profile = pack?.manifest?.phone
     val lexicon = remember(pack) { pack?.let { Lexicons.layered(it.lexicon).value } ?: Lexicons.defaults }
     val wallpaper by produceState<LockWallpaper?>(null, host, pack?.manifest?.id) { value = loadWallpaper(host, pack) }
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
-        CompositionLocalProvider(LocalStudioLexicon provides lexicon) {
+        CompositionLocalProvider(
+            LocalStudioLexicon provides lexicon,
+            LocalObjects3dEnabled provides settings.objects3d,
+            LocalObjectAllowance provides LocalFxAllowance.current,
+        ) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
                 PhoneEffects(host, { host.tension.level.floatValue }) {
                     val title = pack
