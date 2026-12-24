@@ -86,7 +86,8 @@ public class TitleSound(
     }
 
     internal fun prepareVoice(owner: AudioSlot): Boolean =
-        foreground && enabled && !released && mixer.prepareClip() && voice.prepare(owner)
+        // An explicit selection cancels the interrupted note even while the mixer is paused.
+        foreground && enabled && !released && voice.prepare(owner) && mixer.prepareClip()
 
     internal fun detach(owner: AudioSlot) {
         if (!voice.owns(owner)) return
@@ -175,9 +176,9 @@ public class TitleSound(
         beds.tick(now)
         atmosphere.tick(now)
         if (!enabled && now >= rampUntil) releaseBeds()
-        voice.tick()
+        val recovering = voice.tick()
         if (!busy && !voice.inUse) abandon()
-        return busy || now < rampUntil
+        return busy || recovering || now < rampUntil
     }
 
     private fun abandon() {

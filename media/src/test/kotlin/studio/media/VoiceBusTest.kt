@@ -104,7 +104,7 @@ internal class VoiceBusTest {
         bus.pause(true)
     }
 
-    private class Voice : AudioSlot {
+    internal class Voice : AudioSlot {
         override val state = MutableStateFlow(ClipState())
         override val positionMs = START
         var starts = NO_STARTS

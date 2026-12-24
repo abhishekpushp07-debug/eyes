@@ -78,8 +78,12 @@ internal class VoiceBus(
         tick()
     }
 
-    fun tick() {
-        if (slot != null) output(level * ramp.at(now()))
+    /** The voice fade has its own clock, independent of shorter background and settings fades. */
+    fun tick(): Boolean {
+        if (slot == null) return false
+        val gain = ramp.at(now())
+        output(level * gain)
+        return gain < UNITY
     }
 
     private companion object {
