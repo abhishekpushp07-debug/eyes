@@ -27,3 +27,4 @@ P22.14 4 state tests, 14 chips in 3 rows, selected slot visible at 360dp. Lead c
 P22.15 600 ms, 1 submission, 0 public score paths. Lead checked, choices watched ink and bank exit.
 P21.19 4 images, 8 messages, 2 dates, source sequence −16. Argument checked, lead watched.
 P22.16 4 notebook images, 4 evidence checks. Lead checked, choices watched and reproduced the focus repair.
+P21.11 6 images, exact line 7, 1 saved line after long press. Argument checked, lead watched.
