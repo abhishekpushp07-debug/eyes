@@ -31,6 +31,8 @@ import studio.apps.chat.timeline.TextRole
 import studio.apps.chat.timeline.conversationBubble
 import studio.apps.chat.timeline.rememberBubblePaths
 import studio.apps.chat.timeline.rememberRowLayouts
+import studio.ui.testkit.Shot
+import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -103,6 +105,17 @@ class TimelineRobustShotsTest {
             }
         }
         assertEquals(21, verified)
+    }
+
+    @Test
+    fun verifyRobustMessageFrames() {
+        for (scale in listOf(1f, 1.3f, 1.5f)) {
+            for (row in cases) {
+                active.value = row
+                val config = ShotConfig.PhoneSmall.copy(widthDp = width(row), fontScale = scale)
+                Shot.capture("timeline-robust-${row.key}", config) { display() }
+            }
+        }
     }
 
     private fun width(row: BubbleInput): Int = if (row == split) 280 else 360
