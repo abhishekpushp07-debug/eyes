@@ -1,5 +1,6 @@
 package studio.app
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -40,6 +41,11 @@ private data class LoadedEpisode(
     val overrides: ShellCueOverrides,
 )
 
+private fun AppGraph.playbackImages(context: Context): AppImages {
+    val io = requireNotNull(dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
+    return AppImages(context, packs, io, recovery.rendering.lowQuality)
+}
+
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
 
 /** This playback keeps the same session identity and verified pack. Changes arrive on the session flow. */
@@ -64,11 +70,7 @@ internal fun PlayPhone(
     val playback by updates.collectAsState(owner.state.value.visiblePlayback())
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val images =
-        remember(graph, context) {
-            val io = requireNotNull(graph.dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
-            AppImages(context, graph.packs, io, graph.recovery.rendering.lowQuality)
-        }
+    val images = remember(graph, context) { graph.playbackImages(context) }
     DisposableEffect(images) { onDispose(images::close) }
     DisposableEffect(host, images) {
         val mounted = host.watchImageTrim(images::trim)
