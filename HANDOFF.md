@@ -19,6 +19,7 @@ One engine for story games that look like a phone. One game is one app; the next
 | `ORDERS.md`, `orders/B.md` to `orders/E.md` | the four ChatGPT sessions, a page for each; they read them after every phase and at the hourly check |
 | `docs/book1/` | the work orders of Phases 1 to 25, one file per phase |
 | `.agents/skills/` | three skills for ChatGPT: `studio-lean` (ours), `nano-coding` (NVIDIA), `jetpack-compose-performance` (Google) |
+| `WRITER.md` | the Claude chat that writes the story: what every chapter has to bring with it, and in which form |
 | `CLAUDE-CHECK.md`, `machine.sh` | Claude Code machines that check the finished phases |
 | `state.py` | you: marks and code, phase by phase, on every branch |
 | `Studio-Book-2-Kit.zip`, `Studio-Book-2-Prompt.md` | the start of Book 2, after Phase 25. Newer than the copies the owner has on his phone and than those in his source kit: these count |
@@ -61,6 +62,10 @@ You are my CTO now. Read the file HANDOFF.md on the branch "orders" of my GitHub
 Of Claude's work about 50 percent is done by Opus 5.6, 30 by Opus 5.5, 20 by Sonnet 5.6. In Book 2 that is written into the job list: Opus 5.6 makes the hard jobs (a tenth of all at full effort) and checks everything, Opus 5.5 tests everything and makes jobs in the middle, Sonnet 5.6 makes the light ones. By pockets: 55 at full effort, 233, 93 and 169; 75 are ChatGPT's. The shares are reckoned (making 1, testing 0.3, checking 0.25), not measured. Opus 5.5 costs as much as Opus 5.6, so it saves nothing; it is a second pair of eyes. If the owner wants it cheaper, move jobs from Opus 5.5 to Sonnet 5.6 (`SHARE` in `scripts/cut_jobs.py` of the source kit).
 
 ChatGPT's sessions work in Book 2 on the same board as Claude's machines, as astra-1 to astra-4 (`docs/control/ASTRA.md` in the box). If they stop for good, a phase changes hands with `studio.py give`.
+
+## How the story comes in
+
+It needs no phases of its own. Chapters 1 to 3 and 4 to 6 enter after Phase 50 as story packs 1 and 2, 7 to 9 in Phase 58, 10 to 12 in 67, 13 to the last in 74. The writer works chapter by chapter on the branch `story/tareekh` in the form of `WRITER.md`. When the owner says "chapter N final", read it there with the app's own reader (`tools/reference/ref_parse.py` on `main`), read `chapters/QUESTIONS.md`, and keep a table of what the chapter asks of the app and which phase brings it. The story needs three phones in turn from early on: that is Phase 52, so write the pockets of Phases 51 to 54 before story pack 1 is begun, or let pack 1 wait for them.
 
 ## What was decided
 
