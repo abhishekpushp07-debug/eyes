@@ -53,7 +53,13 @@ internal fun eventRow(
         }
 
         is Item.CardEarned -> {
-            val series = remember(host.title, item.series) { host.title.manifest.cardSeries.firstOrNull { it.id == item.series } }
+            val series =
+                remember(host.title, item.series) {
+                    host.title.manifest.cardSeries.firstOrNull {
+                        it.id ==
+                            item.series
+                    }
+                }
             if (series == null) {
                 Pill(item.text)
             } else {

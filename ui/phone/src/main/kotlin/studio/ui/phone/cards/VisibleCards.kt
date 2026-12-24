@@ -63,14 +63,13 @@ internal fun cardInk(
     colors: ColorTokens,
     type: TypeTokens,
     heading: (String, Int) -> String,
-): CardStyles<String> {
-    return CardStyles(
-            heading,
-            { "“$it”" },
-            type.label.copy(color = colors.onPaper),
-            type.narration.copy(color = colors.onPaper),
-            colors.paper,
-        )
-}
+): CardStyles<String> =
+    CardStyles(
+        heading,
+        { "“$it”" },
+        type.label.copy(color = colors.onPaper),
+        type.narration.copy(color = colors.onPaper),
+        colors.paper,
+    )
 
 private const val GAP = 8

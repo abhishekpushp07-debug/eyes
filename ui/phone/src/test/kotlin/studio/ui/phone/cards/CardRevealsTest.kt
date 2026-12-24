@@ -19,7 +19,12 @@ internal class CardRevealsTest {
             val first = EarnedCard(series, AWARD, "A")
             val second = EarnedCard(series, AWARD.inc(), "B")
             assertFalse(binding.claim(chat.id, first, CUE))
-            actor.intent(Intent.Unlock(actor.state.value.director.notices.first()))
+            actor.intent(
+                Intent.Unlock(
+                    actor.state.value.director.notices
+                        .first(),
+                ),
+            )
             clock.advanceUntilIdle()
             assertFalse(binding.claim(ThreadId("other"), first, CUE))
             assertFalse(binding.claim(chat.id, first.copy(text = "B"), CUE))
@@ -47,7 +52,12 @@ internal class CardRevealsTest {
             assertFalse(binding.claim(chat.id, card, CUE))
             actor.intent(Intent.StartEpisode(EPISODE))
             clock.advance(START_MS)
-            actor.intent(Intent.Unlock(actor.state.value.director.notices.first()))
+            actor.intent(
+                Intent.Unlock(
+                    actor.state.value.director.notices
+                        .first(),
+                ),
+            )
             clock.advanceUntilIdle()
             assertFalse(binding.claim(chat.id, card, CUE))
         }
