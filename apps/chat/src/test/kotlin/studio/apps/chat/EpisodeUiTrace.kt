@@ -159,3 +159,16 @@ internal class SemanticDriver(
         view.settleChat()
     }
 }
+
+internal fun ComposeView.visibleLabels(): List<String> =
+    chatNodes()
+        .filterNot { it.boundsInRoot.isEmpty }
+        .flatMap { node ->
+            val descriptions = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            val texts =
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .map { it.text }
+            descriptions + texts
+        }

@@ -6,7 +6,6 @@ package studio.apps.chat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import studio.apps.chat.composer.BottomKind
 import studio.apps.chat.timeline.RowKind
@@ -219,7 +218,10 @@ private class ExchangeWalk(
                         .forEach { driver.tap(it.toString()) }
                     driver.tap(ExchangeSheet.CONFIRM)
                 } else {
-                    PracticeControls(plan, current, driver, view).press(input)
+                    PracticeControls(plan, current, driver, view) {
+                        time.advance(0L)
+                        frame
+                    }.press(input)
                 }
             }
         }
@@ -271,19 +273,6 @@ private class ExchangeWalk(
             else -> error("No visible input at ${state.view.revealed}")
         }
     }
-
-    private fun ComposeView.visibleLabels(): List<String> =
-        chatNodes()
-            .filter { it.boundsInRoot.height > 0 }
-            .flatMap { node ->
-                val descriptions = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-                val texts =
-                    node.config
-                        .getOrNull(SemanticsProperties.Text)
-                        .orEmpty()
-                        .map { it.text }
-                descriptions + texts
-            }
 
     private fun Item.Bubble.visibleMessage(labels: List<String>): VisibleMessage {
         val value =
