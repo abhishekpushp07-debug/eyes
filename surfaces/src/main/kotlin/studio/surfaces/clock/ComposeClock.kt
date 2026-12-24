@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +28,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
 import studio.script.model.LexKeys
@@ -53,8 +57,12 @@ internal fun clockPanel(
     val rows = action.statements
     val points = action.points
     val group = action.groupPage()
+    val list = rememberLazyListState()
+    val selected = action.first?.takeUnless { action.intervals }
+    val embedded = group != null && renderInfo != null
+    list.followSelection(selected, embedded)
     Column(modifier) {
-        LazyColumn(Modifier.weight(FILL)) {
+        LazyColumn(Modifier.weight(FILL), state = list) {
             item(contentType = "question") {
                 BasicText(question.prompt, Modifier.padding(INSET.dp).semantics { heading() }, style.title)
             }
@@ -69,7 +77,34 @@ internal fun clockPanel(
                 style.action.clockButton(row.label, enabled = !row.tried) { action.choose(index) }
             }
         }
+        if (embedded && selected != null) clockPreview(rows[selected.statement].text, selected, style)
         if (points.isNotEmpty()) clockAxis(points, action, style)
+    }
+}
+
+@Composable
+private fun LazyListState.followSelection(
+    selected: ClockDot?,
+    embedded: Boolean,
+) {
+    LaunchedEffect(selected, embedded) {
+        if (selected != null && !embedded) {
+            val index = selected.statement.inc()
+            if (layoutInfo.visibleItemsInfo.none { it.index == index }) scrollToItem(index)
+        }
+    }
+}
+
+/** A read-only group page keeps its own layout. Mirror the selected row next to the fixed axis. */
+@Composable
+private fun clockPreview(
+    text: String,
+    point: ClockDot,
+    style: ClockStyle,
+) {
+    Column(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(INSET.dp)) {
+        BasicText(point.at.stamp(), style = style.body)
+        BasicText(text, style = style.body, overflow = TextOverflow.Ellipsis, maxLines = PREVIEW_LINES)
     }
 }
 
@@ -109,6 +144,11 @@ internal class ClockAction(
             if (accepted) select(first, dot)
         }
 
+    /** A statement marker never chooses an answer in row or deduction mode. */
+    fun preview(dot: ClockDot) {
+        if (!intervals && dot in clock.dots) select(dot.takeUnless { first == dot })
+    }
+
     fun tap(dot: ClockDot) {
         val start = clock.start
         if (!clock.tap(dot)) return
@@ -140,7 +180,15 @@ private fun statementRow(
 ) {
     val marked = action.first?.statement == index || action.last?.statement == index
     val fill = if (marked) Studio.colors.surface2 else Studio.colors.surface1
-    Column(Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space4).background(fill)) {
+    val line = Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space4).background(fill)
+    val point = action.times(index).firstOrNull()
+    val mark =
+        if (!action.intervals && point != null) {
+            line.semantics { selected = marked }.clickable(onClickLabel = style.selectTime) { action.preview(point) }
+        } else {
+            line
+        }
+    Column(mark) {
         if (action.rowAllowed(index)) {
             style.action.clockButton(row.text) { action.row(index) }
         } else {
@@ -222,6 +270,7 @@ private fun TextStyle.clockButton(
     BasicText(text, button, style = this)
 }
 
+private const val PREVIEW_LINES = 2
 private const val FIRST = 0
 private const val SINGLE = 1
 private const val FILL = 1f
