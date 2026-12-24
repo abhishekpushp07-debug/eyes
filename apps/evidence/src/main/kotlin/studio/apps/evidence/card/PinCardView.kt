@@ -22,6 +22,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoSlot
 
 /** Supplied by the current revealed projection. A card never searches a pack by id. */
@@ -90,7 +91,7 @@ private fun pinPhoto(image: PinThumbnail) {
     val bucket = remember(image.slot, px) { image.slot.thumbnailSize(IntSize(px, px)) } ?: return
     if (bucket.width <= NO_PIXELS || bucket.height <= NO_PIXELS) return
     key(image.slot, image.asset) {
-        image.slot.Image(image.asset, bucket, Modifier.size(edge).clip(Studio.shapes.card), null)
+        image.slot.Image(PhoneImage(image.asset), bucket, Modifier.size(edge).clip(Studio.shapes.card), null)
     }
 }
 
