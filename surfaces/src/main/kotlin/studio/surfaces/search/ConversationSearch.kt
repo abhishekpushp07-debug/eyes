@@ -195,7 +195,7 @@ private fun Results(
     val control = remember(frame, rows) { Answerable<SessionState, SearchKind, FoundRow> { it.address.kind } }
     var pending by remember(control) { mutableStateOf<Confirmation<SessionState, FoundRow>?>(null) }
     val enabled = actions.canAnswer(frame)
-    control.update(frame, if (enabled) setOf(SearchKind.MESSAGE, SearchKind.MEDIA) else emptySet())
+    control.update(frame, if (enabled) MESSAGE_KINDS else emptySet())
     pending?.let { ticket ->
         val item = ticket.target.current(frame) ?: return@let
         answerBar(
@@ -238,7 +238,7 @@ private fun ResultRows(
                 Pressable({ page.open(row) }, Modifier.weight(FILL).testTag("search.result.${index.inc()}")) {
                     ResultLine(row, item, actions)
                 }
-                if (enabled && row.address.earlier == null && row.address.kind != SearchKind.DOCUMENT) {
+                if (enabled && row.address.earlier == null) {
                     QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) })
                 }
             }
@@ -273,6 +273,8 @@ private fun ResultLine(
     }
 }
 
+// Every result is a message bubble. A document bubble represents the displayed file name only.
+private val MESSAGE_KINDS = SearchKind.entries.toSet()
 private const val START = 0L
 private const val FILL = 1f
 private const val RECENT = "recent"
