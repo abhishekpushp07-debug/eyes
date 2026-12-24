@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+input=$(cd "${1:?Pass the integrated P09.25 source root with the checked session changes}" && pwd)
+session="$input/engine/src/main/kotlin/studio/engine/session"
+test -f "$session/MountedControls.kt"
+grep -q 'fun playFrom(' "$session/TitleSession.kt"
+grep -q 'LIVE_DRAFT_DELETED' "$input/script/model/src/main/kotlin/studio/script/model/Lexicons.kt"
+workspace=$(mktemp -d "${TMPDIR:-/tmp}/session-check.XXXXXXXX")
+printf 'Private workspace %s\n' "$workspace"
+lock=${BUILD_LOCK:-/workspace/tooling/build.lock}
+mkdir -p "$workspace"/{host,evidence}
+tar -C "$input" --exclude=.git --exclude=.gradle --exclude=build --exclude=.kotlin -cf - . | tar -C "$workspace/host" -xf -
+for source in probe; do
+    cp -r "$here"/"$source"/* "$workspace/host/"
+done
+cp "$here/prepare-chat" "$workspace/"
+cd "$workspace/host"
+flock "$lock" ./gradlew :engine:test --tests '*SupportedPrefixProbeTest' > ../engine.log 2>&1
+cp engine/build/reports/live07/{prefixes.tsv,sampled.tsv,supported.txt} engine/build/test-results/test/TEST-*.xml ../evidence/
+../prepare-chat
+flock "$lock" ./gradlew :apps:chat:testDebugUnitTest \
+    --tests '*LiveDirectorReplayTest' --tests '*LiveDirectorTypingTest' --tests '*LiveSessionReplayTest' \
+    --tests '*ChatPlaybackTest' --tests '*SessionControlsTest' > ../chat.log 2>&1
+cp apps/chat/build/reports/live07/{semantic-components.txt,session-components.txt} \
+    apps/chat/build/reports/director/typing.txt apps/chat/build/test-results/testDebugUnitTest/TEST-*.xml ../evidence/
+cd ..
+sha256sum evidence/* > manifest.sha256
+cat evidence/session-components.txt evidence/typing.txt

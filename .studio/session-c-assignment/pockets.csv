@@ -1,0 +1,151 @@
+pocket,subject,module,tier,worker,direct_dependencies,test_classes
+P14.01,P14.01: Phone UI state and its reducer,:ui:phone,U,lead,P13.10 P13.04,PhoneReducerTest
+P14.02,P14.02: Navigator and predictive back,:ui:phone,U,worker-1,P14.01,BackHandlingTest
+P14.03,P14.03: PhoneHost: what every app is given,:ui:phone,U,worker-2,P14.02 P09.24,PhoneHostTest
+P14.04,P14.04: Surface host for tools and decision sheets,:ui:phone,S,worker-3,P14.03,SurfaceLayerTest
+P14.05,P14.05: Status bar that tells story time,:ui:phone,S,lead,P14.03 P12.14,StatusBarShotsTest
+P14.06,P14.06: Home screen and app icons,:ui:phone,S,worker-1,P14.03 P13.05,HomeShotsTest
+P14.07,P14.07: Opening and closing apps,:ui:phone,U,worker-2,P14.06 P12.06,AppTransitionsShotsTest AppTransitionsTest
+P14.08,"P14.08: No recents, no multitasking",docs,S,worker-3,P14.02,
+P14.09,P14.09: Gesture area and system gesture conflicts,:ui:phone,S,lead,P14.02 P12.23,GestureAreaTest
+P14.10,P14.10: The scene layer,:ui:phone,U,worker-1,P14.03 P09.08,SceneLayerTest SceneShotsTest
+P14.11,P14.11: Narration inside conversations,:ui:phone,S,worker-2,P14.10,NarrationCardShotsTest
+P14.12,P14.12: Telling the session what the player is looking at,:ui:phone,S,worker-3,P14.01 P09.08,FocusReporterTest
+P14.13,P14.13: Wallpaper,:ui:phone,S,lead,P14.06,WallpaperShotsTest
+P14.14,P14.14: System dialogs and action prompts,:ui:phone,S,worker-1,P14.04 P12.11,SystemPromptsShotsTest
+P14.15,P14.15: Notification shade,:ui:phone,S,worker-2,P14.05,ShadeShotsTest
+P14.16,P14.16: Status indicators driven by title data,:ui:phone,S,worker-3,P14.05 P03.09,IndicatorsTest
+P14.17,"P14.17: A keyboard that is watched, not used",:ui:phone,S,lead,P14.03,GhostKeyboardShotsTest
+P14.18,"P14.18: The real keyboard, for search only",:ui:phone,S,worker-1,P14.03 P12.23,ImeSupportTest
+P14.19,P14.19: Sounds and touches of the shell,:ui:phone,S,worker-2,P14.03 P12.07 P12.08,ShellCuesTest
+P14.20,P14.20: Restoring the phone after the process is killed,:ui:phone,S,worker-3,P14.01 P10.11,ShellRestoreTest
+P14.21,P14.21: Transitions that cost nothing,:ui:phone,S,lead,P14.07,ShellPerfTest
+P14.22,P14.22: Shell screenshots,:ui:phone,S,worker-1,P14.15 P14.14 P14.10,ShellShotsTest
+P14.23,P14.23: Navigation tests,:ui:phone,S,worker-2,P14.20 P14.12,ShellNavigationTest
+P14.24,P14.24: Folding and tablets in the shell,:ui:phone,S,worker-3,P14.22 P13.16,ShellLargeScreenShotsTest
+P14.25,P14.25: Phase 14 gate,:ui:phone,S,lead,P14.21 P14.23 P14.24,
+P15.01,P15.01: Notification centre state,:ui:phone,U,lead,P14.25 P09.09,NotificationCenterTest
+P15.02,P15.02: Lock screen,:ui:phone,U,worker-1,P15.01 P14.13 P14.05,LockShotsTest
+P15.03,P15.03: The cold open,:ui:phone,U,worker-2,P15.02 P09.13,ColdOpenTest
+P15.04,P15.04: Banners over whatever is open,:ui:phone,U,worker-3,P15.01 P12.14,BannerHostTest BannerShotsTest
+P15.05,P15.05: Leading the player without nagging,:ui:phone,S,lead,P15.04 P09.17,LeadingTest
+P15.06,P15.06: Badges and reading,:ui:phone,S,worker-1,P15.01 P10.11,BadgesTest
+P15.07,P15.07: The end of an episode,:ui:phone,U,worker-2,P15.02 P09.13,EpisodeEndingShotsTest EpisodeEndingTest
+P15.08,P15.08: Sleep and wake,:ui:phone,S,worker-3,P15.02 P12.06,SleepWakeShotsTest
+P15.09,"P15.09: Which sound, which vibration",:ui:phone,S,lead,P15.01 P12.07 P12.08,NotifyCuesTest
+P15.10,P15.10: Reminders,:ui:phone,S,worker-1,P15.04,ReminderShotsTest
+P15.11,P15.11: Missed calls,:ui:phone,S,worker-2,P15.04,CallRowsShotsTest
+P15.12,P15.12: Notices from other apps,:ui:phone,S,worker-3,P15.04,AppNoticesShotsTest
+P15.13,P15.13: A burst of banners,:ui:phone,S,lead,P15.04,BannerBurstTest
+P15.14,P15.14: What a preview shows,:ui:phone,S,worker-1,P15.01,PreviewsTest
+P15.15,P15.15: One source for shade and lock,:ui:phone,S,worker-2,P15.02 P14.15,NoticeConsistencyTest
+P15.16,P15.16: Lock-screen widget slot,:ui:phone,S,worker-3,P15.02,LockWidgetsTest
+P15.17,"P15.17: A bridge to real notifications, empty for now",:platform,S,lead,P09.18,SystemNotifierTest
+P15.18,"P15.18: The opening of Episode 1, played through the UI",:ui:phone,U,worker-1,P15.03 P15.04 P15.06 P11.14,E1OpeningUiTest
+P15.19,P15.19: Notifications for screen readers,:ui:phone,S,worker-2,P15.04 P12.18,NotifyA11yTest
+P15.20,P15.20: Arrivals must not disturb reading,:ui:phone,S,worker-3,P15.04 P14.21,NotifyIsolationTest
+P15.21,P15.21: Goldens for arrivals,:ui:phone,S,lead,P15.07 P15.13 P15.10 P15.11 P15.12,NotifyShotsTest
+P15.22,"P15.22: Haptic patterns, written for a human to judge",docs,S,worker-1,P15.09,
+P15.23,P15.23: Corner cases of arrival,:ui:phone,S,worker-2,P15.04 P15.06,NotifyEdgeTest
+P15.24,P15.24: Coming back after a long break,:ui:phone,S,worker-3,P15.02 P09.14,RecapTest
+P15.25,P15.25: Phase 15 gate,:ui:phone,S,lead,P15.18 P15.20 P15.21,
+P16.01,P16.01: The chat plugin and its routes,:apps:chat,U,lead,P15.25 P13.04,ChatPluginTest
+P16.02,P16.02: Rows for the conversation list,:engine,U,worker-1,P09.24,ThreadRowsTest
+P16.03,P16.03: A row,:apps:chat,S,worker-2,P16.01 P16.02 P12.13 P12.14,ThreadRowShotsTest
+P16.04,P16.04: Kinds of conversation in the list,:apps:chat,S,worker-3,P16.03,ThreadKindsShotsTest
+P16.05,"P16.05: Two apps, one implementation",:apps:chat,S,lead,P16.01,SkinShotsTest
+P16.06,"P16.06: Threads that already exist, and their history",:script:compiler,U,worker-1,P06.07 P04.14,SeedBindingTest
+P16.07,P16.07: Seeding the world,:engine,S,worker-2,P16.06 P07.02,SeedsTest
+P16.08,P16.08: Conversation header,:apps:chat,S,worker-3,P16.01 P12.13,ThreadHeaderShotsTest
+P16.09,P16.09: Presence,:engine,S,lead,P07.10,PresenceTest
+P16.10,P16.10: Info pages as evidence,:script:compiler,U,worker-1,P06.07,InfoPagesTest
+P16.11,P16.11: Group info screen,:apps:chat,S,worker-2,P16.10 P16.08,GroupInfoShotsTest
+P16.12,P16.12: Contact info screen,:apps:chat,S,worker-3,P16.11,ContactInfoShotsTest
+P16.13,P16.13: Membership lines in a conversation,:apps:chat,S,lead,P16.01 P12.14,MembershipPillsShotsTest
+P16.14,P16.14: Search entry from the list,:apps:chat,S,worker-1,P16.01,SearchEntryTest
+P16.15,P16.15: The list scrolls and updates without waste,:apps:chat,U,worker-2,P16.03 P12.12,ThreadListPerfTest
+P16.16,P16.16: The unread divider and marking read,:apps:chat,S,worker-3,P15.06,ReadTrackingTest
+P16.17,P16.17: Motion in the list,:apps:chat,S,lead,P16.15 P12.06,ListMotionShotsTest
+P16.18,P16.18: Long press on a conversation,:apps:chat,S,worker-1,P16.03,RowMenuTest
+P16.19,P16.19: Goldens for list and info,:apps:chat,S,worker-2,P16.11 P16.12 P16.15,ChatListShotsTest
+P16.20,P16.20: Behaviour tests for the list,:apps:chat,S,worker-3,P16.16 P16.15,ChatListFlowTest
+P16.21,P16.21: Opening from elsewhere,:apps:chat,S,lead,P16.01,ChatLinksTest
+P16.22,P16.22: Avatars from the title,:apps:chat,S,worker-1,P16.03,ChatAvatarsTest
+P16.23,P16.23: Every string from the lexicon,:apps:chat,S,worker-2,P16.13 P03.20,ChatStringsTest
+P16.24,P16.24: Screen readers in the list and info pages,:apps:chat,S,worker-3,P16.19 P12.18,ChatListA11yTest
+P16.25,P16.25: Phase 16 gate,:apps:chat,S,lead,P16.19 P16.20 P16.24,E1ListCheckpointsTest
+P17.01,P17.01: Timeline rows,:engine,U,lead,P16.25 P09.24,TimelineRowsTest
+P17.02,P17.02: Dates and day breaks,:engine,S,worker-1,P17.01,DayBreaksTest
+P17.03,P17.03: Bubble geometry,:apps:chat,U,worker-2,P17.01 P12.04 P12.03,BubbleSpecTest
+P17.04,"P17.04: Measure text once, off the scroll path",:apps:chat,U,worker-3,P17.03 P12.16,RowLayoutsTest
+P17.05,"P17.05: One layout pass, one draw",:apps:chat,U,lead,P17.04,BubbleShotsTest BubbleTest
+P17.06,P17.06: Emoji that look right everywhere,:apps:chat,S,worker-1,P17.05 P12.03,EmojiShotsTest
+P17.07,P17.07: Mentions and links,:apps:chat,S,worker-2,P17.05,SpansTest
+P17.08,P17.08: The list,:apps:chat,U,worker-3,P17.05 P12.12,TimelineTest
+P17.09,"P17.09: Staying at the bottom, or not",:apps:chat,S,lead,P17.08,AutoScrollTest
+P17.10,P17.10: Date chips while scrolling,:apps:chat,S,worker-1,P17.08 P17.02,DateChipShotsTest
+P17.11,P17.11: System pills for every event kind,:apps:chat,S,worker-2,P17.08 P12.14 P16.13,PillsShotsTest
+P17.12,P17.12: Narration and actions in the list,:apps:chat,S,worker-3,P17.08 P14.11,NarrationRowsShotsTest
+P17.13,"P17.13: Deleted, forwarded, quoted",:apps:chat,S,lead,P17.05,BubbleExtrasShotsTest
+P17.14,P17.14: Media rows keep their place,:apps:chat,S,worker-1,P17.05,MediaPlaceholdersTest
+P17.15,P17.15: A message arriving,:apps:chat,S,worker-2,P17.08 P12.06,ArrivalShotsTest
+P17.16,P17.16: Typing dots in the list,:apps:chat,S,worker-3,P17.08 P09.05,TypingRowShotsTest
+P17.17,P17.17: Ticks,:apps:chat,S,lead,P17.05 P09.12,TicksShotsTest
+P17.18,P17.18: Selecting a message,:apps:chat,S,worker-1,P17.05 P12.07,SelectionTest
+P17.19,P17.19: Jumping to a message,:apps:chat,S,worker-2,P17.08,JumpToTest
+P17.20,P17.20: Counters that prove it,:apps:chat,U,worker-3,P17.08 P17.15 P17.16,TimelinePerfTest
+P17.21,P17.21: Scrolling on a real device,:benchmark,U,lead,P17.20 P13.25,
+P17.22,P17.22: Memory of a long conversation,:apps:chat,S,worker-1,P17.20,TimelineMemoryTest
+P17.23,P17.23: Large type and awkward text,:apps:chat,S,worker-2,P17.05,TimelineRobustShotsTest
+P17.24,P17.24: Timeline goldens,:apps:chat,S,worker-3,P17.11 P17.12 P17.13 P17.16,TimelineShotsTest
+P17.25,P17.25: Phase 17 gate,:apps:chat,S,lead,P17.20 P17.21 P17.22 P17.24,
+P18.01,P18.01: Composer bar,:apps:chat,U,lead,P17.25 P09.10,ComposerShotsTest ComposerTest
+P18.02,P18.02: Send,:apps:chat,U,worker-1,P18.01 P12.06,SendFlowShotsTest SendFlowTest
+P18.03,P18.03: Auto-send and pace,:apps:chat,S,worker-2,P18.02 P13.12,AutoSendTest
+P18.04,P18.04: Reply options,:apps:chat,U,worker-3,P18.01 P12.10 P08.21,OptionTrayShotsTest OptionTrayTest
+P18.05,P18.05: The draft that was never sent,:apps:chat,S,lead,P18.01 P09.11 P14.17,DraftGhostShotsTest
+P18.06,P18.06: Their typing,:apps:chat,S,worker-1,P17.16 P16.08,TypingPresenceTest
+P18.07,P18.07: Receipts in the open conversation,:apps:chat,S,worker-2,P17.17 P09.12,ReceiptsUiTest
+P18.08,P18.08: Arrivals when the player is elsewhere in the conversation,:apps:chat,S,worker-3,P17.09 P15.04,ArrivalRoutingTest
+P18.09,P18.09: Swipe on a message,:apps:chat,U,lead,P17.05 P14.09,SwipeReplyTest
+P18.10,P18.10: Long-press menu,:apps:chat,S,worker-1,P17.18,MessageMenuTest
+P18.11,P18.11: Message info,:apps:chat,S,worker-2,P18.10,MessageInfoShotsTest
+P18.12,P18.12: A message typed earlier and sent late,:apps:chat,S,worker-3,P17.11,DelayedMessageShotsTest
+P18.13,P18.13: Calls inside a conversation,:apps:chat,S,lead,P17.11 P15.11,CallPillsShotsTest
+P18.14,P18.14: The bottom of the screen follows the story,:apps:chat,U,worker-1,P18.01 P18.04 P08.21,BottomAreaTest
+P18.15,P18.15: Unknown numbers,:apps:chat,S,worker-2,P16.04,UnknownNumberShotsTest
+P18.16,"P18.16: Groups: mentions, names, the player among others",:apps:chat,S,worker-3,P17.07,GroupBehaviourShotsTest
+P18.17,"P18.17: What the player did, shown as a line",:apps:chat,S,lead,P17.12,ActionLinesShotsTest
+P18.18,P18.18: Nothing happens twice,:apps:chat,U,worker-1,P18.02 P18.04,InputGuardTest
+P18.19,P18.19: Cues for conversation events,:apps:chat,S,worker-2,P14.19 P12.08,ChatCuesTest
+P18.20,P18.20: The composer and options for screen readers,:apps:chat,S,worker-3,P18.04 P12.18,ComposerA11yTest
+P18.21,P18.21: Episode 1 through the real interface,:apps:chat,U,lead,P18.14 P18.18 P11.14,E1ChatFlowTest
+P18.22,P18.22: Goldens for the live states,:apps:chat,S,worker-1,P18.05 P18.04 P18.14,ChatLiveShotsTest
+P18.23,"P18.23: The small motions, listed",docs,S,worker-2,P18.02 P18.04 P18.05,
+P18.24,P18.24: When the player waits,:apps:chat,S,worker-3,P18.14 P09.17,IdleNudgeTest
+P18.25,P18.25: Phase 18 gate,:apps:chat,S,lead,P18.21 P18.22 P18.23,
+P19.01,P19.01: Image loading from packs,:media,U,lead,P18.25 P10.21,PackFetcherTest
+P19.02,P19.02: Decode sizes and prefetch,:media,S,worker-1,P19.01,SizingTest
+P19.03,P19.03: Placeholders for missing art,:apps:chat,U,worker-2,P19.01 P06.11,ArtPlaceholderShotsTest
+P19.04,P19.04: Photo bubbles,:apps:chat,S,worker-3,P19.01 P17.14,PhotoBubbleShotsTest
+P19.05,P19.05: The photo viewer,:apps:chat,U,lead,P19.04 P12.06,PhotoViewerShotsTest ZoomStateTest
+P19.06,P19.06: Albums and scans,:apps:chat,S,worker-1,P19.05,AlbumShotsTest
+P19.07,P19.07: Regions on a picture,:apps:chat,U,worker-2,P19.05 P06.05,RegionsTest
+P19.08,P19.08: Audio player for clips,:media,U,worker-3,P19.01,ClipPlayerTest
+P19.09,P19.09: Voice note bubble,:apps:chat,U,lead,P17.14 P19.08,VoiceBubbleShotsTest VoiceBubbleTest
+P19.10,P19.10: Waveform peaks,tools,S,worker-1,P19.09 P06.10,
+P19.11,P19.11: Transcripts,:apps:chat,S,worker-2,P19.09,TranscriptShotsTest
+P19.12,P19.12: Forwarded bundles,:apps:chat,S,worker-3,P17.14 P16.21,ForwardCardShotsTest
+P19.13,P19.13: Documents in a conversation,:apps:chat,S,lead,P17.14,DocCardShotsTest
+P19.14,P19.14: Typed pages without a PDF library,:apps:files,U,worker-1,P06.07 P12.03,TypedPageShotsTest
+P19.15,P19.15: Location pins,:apps:chat,S,worker-2,P17.14,LocationCardShotsTest
+P19.16,P19.16: A shared ride that updates,:apps:chat,S,worker-3,P17.11,RideCardShotsTest
+P19.17,P19.17: Video loops,:apps:chat,S,lead,P19.04,LoopClipTest
+P19.18,P19.18: Media in previews and notices,:engine,S,worker-1,P09.09 P16.02,MediaPreviewsTest
+P19.19,"P19.19: A conversation's media, in one place",:apps:chat,S,worker-2,P19.04 P16.12,MediaGridShotsTest
+P19.20,P19.20: Message body renderers as a registry,:apps:chat,S,worker-3,P19.04 P19.09 P19.12 P19.13 P19.15 P19.16 P19.17,BodyRenderersTest
+P19.21,P19.21: Memory stays flat,:media,U,lead,P19.02 P19.05,ImageMemoryTest
+P19.22,P19.22: Broken and missing assets,:apps:chat,U,worker-1,P19.03 P19.08,AssetFailuresTest
+P19.23,P19.23: Describing pictures,:apps:chat,S,worker-2,P19.04,MediaA11yTest
+P19.24,P19.24: Media goldens,:apps:chat,S,worker-3,P19.20,MediaShotsTest
+P19.25,P19.25: Phase 19 gate,:apps:chat,S,lead,P19.21 P19.22 P19.24,

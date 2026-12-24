@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Private focused check. The caller supplies a verified, integrated Session C checkout."""
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parent
+PHONE = Path("ui/phone/src/test/kotlin/studio/ui/phone")
+DEBUG = Path("ui/phone/src/debug/kotlin/studio/ui/phone/RestoredNoticeBridge.kt")
+CHAT = Path("apps/chat/src/test/kotlin/studio/apps/chat/RestoredBadgeProbeTest.kt")
+PHONE_TESTS = ["AttemptNoticeProbeTest", "ProofNoticeProbeTest", "ReminderNoticeProbeTest"]
+CASES = {
+    "ui/phone": ("studio.ui.phone", PHONE_TESTS + ["BadgeRestoreTest"]),
+    "apps/chat": ("studio.apps.chat", ["RestoredBadgeProbeTest"]),
+}
+
+
+def require(ok, stage):
+    if not ok:
+        raise SystemExit("Private check stopped during " + stage)
+
+
+def run(work, stage, command):
+    result = subprocess.run(command, cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    require(result.returncode == 0, stage)
+
+
+def install(session, repo, revision, work):
+    if not revision:
+        result = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=repo, text=True,
+                                stderr=subprocess.DEVNULL, stdout=subprocess.PIPE)
+        require(result.returncode == 0, "checkout lookup")
+        revision = result.stdout.strip()
+    require(re.fullmatch(r"[a-f0-9]{40}", revision), "full revision check")
+    run(work.parent, "local clone", ["git", "clone", "--no-hardlinks", "-qn", str(repo), str(work)])
+    run(work, "revision selection", ["git", "checkout", "--detach", "-q", revision])
+    require((work / "engine/src/main/kotlin/studio/engine/query/InteractionView.kt").exists(),
+            "P08.25 integration check")
+    require((work / PHONE / "BadgeRestoreTest.kt").exists(), "restored badge integration check")
+    run(session, "private input restore", [sys.executable, "session.py", "restore", str(work)])
+    for rel in [PHONE / (name + ".kt") for name in PHONE_TESTS + ["AttemptNoticeProbe"]] + [DEBUG, CHAT]:
+        source = ROOT if rel.parent == PHONE else ROOT / "bridge"
+        target = work / rel
+        require(not target.exists() and work in target.resolve().parents, "source collision check")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / rel, target)
+
+
+def verify(work):
+    totals = {}
+    for module, (prefix, tests) in CASES.items():
+        report = work / module / "build/test-results/testDebugUnitTest"
+        for name in tests:
+            suite = ET.parse(report / ("TEST-" + prefix + "." + name + ".xml")).getroot()
+            require(all(int(suite.get(key, 0)) == 0 for key in ("failures", "errors", "skipped")), name)
+            totals[name] = int(suite.get("tests"))
+    expected = dict(line.split("\t") for line in (ROOT / "cases.tsv").read_text().splitlines())
+    require(totals == {k: int(v) for k, v in expected.items()}, "case counts")
+    for name, count in totals.items():
+        print(name + "\t" + str(count))
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("session", type=Path, help="directory with session.py, private-inputs.zip and eyes")
+    parser.add_argument("--repo", type=Path, help="alternate local checkout of the integrated C branch")
+    parser.add_argument("--revision", help="verified full C commit ID, default local HEAD")
+    parser.add_argument("--lock", type=Path, default=Path("/workspace/tooling/build.lock")
+                        if Path("/workspace/tooling").is_dir() else Path(tempfile.gettempdir()) / "studio-build.lock")
+    parser.add_argument("--allow-downloads", action="store_true")
+    parser.add_argument("--prepare-only", action="store_true")
+    args = parser.parse_args()
+    session = args.session.resolve()
+    with tempfile.TemporaryDirectory(prefix="p15b08-") as folder:
+        work = Path(folder) / "eyes"
+        install(session, (args.repo or session / "eyes").resolve(), args.revision, work)
+        if args.prepare_only:
+            print("prepared-source-files\t6")
+            return
+        gradle = ["./gradlew"] + ([] if args.allow_downloads else ["--offline"])
+        tasks = []
+        for module, (_, tests) in CASES.items():
+            tasks.append(":" + module.replace("/", ":") + ":testDebugUnitTest")
+            for name in tests:
+                tasks += ["--tests", "*" + name]
+        with args.lock.open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            run(work, "title compilation", gradle + [":compileTitles"])
+            run(work, "selected tests", gradle + tasks)
+        verify(work)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ET.ParseError, ValueError, TypeError):
+        raise SystemExit("Private checkout or aggregate receipt unavailable.") from None

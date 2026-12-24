@@ -1,0 +1,31 @@
+Pocket,Check,Observation,Expected or scale,Phone and OS,Refresh Hz,Build SHA,Result,Local evidence,Status
+P15.22,Haptics,Soft,right / too strong / too weak / wrong character,,,,,,pending-device
+P15.22,Haptics,Long soft,right / too strong / too weak / wrong character,,,,,,pending-device
+P15.22,Haptics,Pair,right / too strong / too weak / wrong character,,,,,,pending-device
+P15.22,Haptics,Knock,right / too strong / too weak / wrong character,,,,,,pending-device
+P15.22,Haptics,Thud,right / too strong / too weak / wrong character,,,,,,pending-device
+P15.25,Cold opening,Owner verdict on the private recording,Use tools/device/record-opening.sh,,,,,,pending-device
+P17.21,Floor,"95th percentile CPU frame duration, ms",At most 16.6,,,,,,pending-device
+P17.21,Floor,"Missed deadlines, percent",At most 1,,,,,,pending-device
+P17.21,Reference,"95th percentile CPU frame duration, ms",At most 8.3,,,,,,pending-device
+P17.21,Reference,"Missed deadlines, percent",At most 0.5,,,,,,pending-device
+P17.25,Benchmark report,Results attached for each available tier,Reuse P17.21 measurements without rerunning,,,,,,pending-device
+P18.25,Owner check 1,Send responds the instant I tap.,Owner score out of 5,,,,,,pending-device
+P18.25,Owner check 2,My outgoing bubble lands where my eyes expect it.,Owner score out of 5,,,,,,pending-device
+P18.25,Owner check 3,I can read and choose a reply with one thumb.,Owner score out of 5,,,,,,pending-device
+P18.25,Owner check 4,I can still see the last message above a long choice.,Owner score out of 5,,,,,,pending-device
+P18.25,Owner check 5,I can read the draft before it disappears.,Owner score out of 5,,,,,,pending-device
+P18.25,Owner check 6,"The deleted draft leaves a deliberate, uneasy pause.",Owner score out of 5,,,,,,pending-device
+P18.25,Owner check 7,The conversation stays steady while I look back and new lines arrive.,Owner score out of 5,,,,,,pending-device
+P18.25,Owner check 8,Typing dots turn into a message without a distracting jump.,Owner score out of 5,,,,,,pending-device
+P18.25,Owner check 9,Swiping to reply feels distinct from scrolling or going back.,Owner score out of 5,,,,,,pending-device
+P18.25,Owner check 10,"With reduced motion on, I can still tell what changed.",Owner score out of 5,,,,,,pending-device
+P19.08,Local Ogg,1× playback on physical hardware,Verify audio and stable pitch,,,,,,pending-device
+P19.08,Local Ogg,1.5× playback on physical hardware,Verify audio and stable pitch,,,,,,pending-device
+P19.08,Local Ogg,2× playback on physical hardware,Verify audio and stable pitch,,,,,,pending-device
+P19.25,Voice note,Seek and resume,Record observed behavior on the same phone,,,,,,pending-device
+P19.25,Voice note,Pause on loss of focus,Record observed behavior on the same phone,,,,,,pending-device
+P19.25,Voice note,Pause on headset removal,Record observed behavior on the same phone,,,,,,pending-device
+P19.25,Voice note,Pause on background,Record observed behavior on the same phone,,,,,,pending-device
+P19.25,Voice note,Stop previous clip on replacement,Record observed behavior on the same phone,,,,,,pending-device
+P19.25,Voice note,Release on title exit,Record observed behavior on the same phone,,,,,,pending-device

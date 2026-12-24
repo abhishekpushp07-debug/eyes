@@ -1,0 +1,7 @@
+verified_prefixes=35
+semantic_actions=18
+semantic_sends=13
+semantic_replies=5
+verified_deliveries=18
+direct_policy_inputs=17
+component_virtual_ms=4661

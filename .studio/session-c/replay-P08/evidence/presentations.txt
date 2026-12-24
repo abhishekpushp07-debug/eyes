@@ -1,0 +1,7 @@
+CARD_offered=6
+Fill=1
+PROOF_unlisted=3
+REPLY_offered=5
+Send_InThread_Forward=4
+Send_InThread_Text=13
+TOOL_offered=3

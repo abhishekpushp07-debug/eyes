@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+input=$(cd "${1:?Pass an integrated source root containing P09.25, chat and notice surfaces plus B11.14}" && pwd)
+test -e "$input/apps/chat/src/main/kotlin/studio/apps/chat/composer/SessionControls.kt"
+test -e "$input/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt"
+test -e "${SIM_BASE:-$input}/sim/src/main/kotlin/studio/sim/SessionBot.kt"
+test -e "$input/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt"
+test -e "$input/ui/phone/src/main/kotlin/studio/ui/phone/plugin/SessionPhoneHost.kt"
+workspace=$(mktemp -d "${TMPDIR:-/tmp}/session-11.XXXXXXXX")
+printf 'Private workspace %s\n' "$workspace"
+lock=${BUILD_LOCK:-/workspace/tooling/build.lock}
+mkdir -p "$workspace"/{host,evidence}
+tar -C "$input" --exclude=.git --exclude=.gradle --exclude=build --exclude=.kotlin -cf - . | tar -C "$workspace/host" -xf -
+cp -r "$here"/public/* "$here"/probe/* "$workspace/host/"
+cd "$workspace/host"
+"$here/prepare-sim" "$PWD" engine
+"$here/prepare-sim" "$PWD" apps/chat
+flock "$lock" ./gradlew --offline :engine:test --tests '*B11EngineSessionTest' :ui:phone:compileDebugUnitTestKotlin >../engine.log 2>&1
+cp engine/build/test-results/test/TEST-*B11*.xml engine/build/reports/chat11/{*.tsv,*.exchange,boundaries.txt} ../evidence/
+"$here/prepare-chat" "$PWD" >../bridge.log 2>&1
+flock "$lock" ./gradlew --offline :apps:chat:testDebugUnitTest --tests '*B11ChatSessionTest' --tests '*E1ChatFlowTest' >../chat.log 2>&1
+cp apps/chat/build/test-results/testDebugUnitTest/TEST-*B11*.xml apps/chat/build/test-results/testDebugUnitTest/TEST-*E1ChatFlowTest.xml apps/chat/build/reports/chat11/*.txt ../evidence/
+cd ..
+sha256sum evidence/* > manifest.sha256
+python3 "$here/verify-private.py" evidence
+cat evidence/session-components.txt

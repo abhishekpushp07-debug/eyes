@@ -1,0 +1,134 @@
+# PART 7: The script language, as measured on Tareekh
+
+The grammar is the owner's own parser (`parse.py`); it ships in `tools/reference/` and is the authority. Everything in 7.5 to 7.7 is meaning added by this plan, tested against all six episodes by the reference implementation `tools/reference/ref_semantics.py`, whose output tables ship as fixtures.
+
+## 7.1 Files and header
+
+One file per episode, `seasons/s<N>/e<N>.txt`, UTF-8. First line: `= EP <n> | <title> | <date> | <logline>`.
+
+## 7.2 Line kinds
+
+Tested in this order on each trimmed, non-empty line.
+
+| Starts with | Kind | Form |
+| `= EP` | header | `= EP 1 \| Tareekh \| 22 Feb 2028 \| logline` |
+| `@ ` | context | `@ Maa`, `@ GROUP · Court Room 6`, `@ SMS · X`, `@ ARCHIVE · X`, `@ +91 ...`, `@ Files` |
+| `# ` | builder note | never shown; `# ART:` describes a picture |
+| `* ` | system line | typed event or narration (7.5) |
+| `+ ` | pin | `+ P01 \| title \| description` |
+| `? ` | choice | prompt; a leading tool keyword and middle dot selects a tool |
+| `- [` | option | `- [ok] label => outcome {FLAG}`, `- [x] ...`, `- [pin P02] ...`, `- [pin P05/P04] ...`, `- [pin P01 ~] ...`, `- [pin P02 x] ...` |
+| `K \| ` | ledger line | text with `[answers]` in square brackets |
+| `! ` | lock-screen notification | the last one ends the episode |
+| `% IF ` | branch open | `% IF RIG-WHY \| description`; no nesting |
+| `% END` | branch close | |
+| anything else | message | `HH:MM Speaker: text` or `D Mon YYYY Speaker: text` |
+
+## 7.3 Contexts
+
+Every item happens in a thread, in an app, or in a scene (off the phone). `@` sets a thread, or an app when the name is one of the title's app labels. The ledger-open event sets the ledger app until the next `@`. Items before the first `@` are in a scene. Context is assigned by position in the file, as the reference parser does.
+
+## 7.4 Time
+
+Messages carry `HH:MM`; the date is the episode's. Times run forward on the main path; a time more than 600 minutes behind the running maximum is the next day (the owner's rule). Events and notifications may begin `HH:MM · `. Branch items do not move the running clock. Prose writes times as `21.15`; search treats that as `21:15`.
+
+## 7.5 System lines: the default event grammar
+
+Ordered patterns, first match wins; unmatched lines are narration. Title patterns and card series are tried first. `{ledger}`, `{recorder}`, `{externalApps}` come from the title's app labels.
+
+| Kind | Pattern (after optional `HH:MM · `) |
+| typing.start | `<who> is typing…` or `You are typing…` |
+| typing.stop | `typing stopped` |
+| presence.seen | `<who> · last seen <when>` |
+| presence.online | `<who> · online` |
+| group.created | `<who> created this group · <members>` |
+| group.joined | `<who> joined using this group's invite link` |
+| group.added | `<actor> added <target>` (no sentence punctuation in either) |
+| group.removed | `<actor> removed <target>` (same restriction) |
+| group.left | `<who> left` |
+| msg.deleted | `This message was deleted` |
+| msg.private | `<who> sent you a private message` |
+| msg.media | `[<thread> · ]<who> sent a photo\|document[ · <description>]` |
+| msg.delayed | `<n> message · typed <time> · sent now, <why>` |
+| call.missed | `Missed voice call · <who> · <time>` or `<n> missed voice calls · <who>` |
+| call.dialing | `Calling · <who> · ringing` |
+| call.ended | `<label> call ended · <who> · <m> min <s> sec[ · <note>]` |
+| reminder | `Reminder · "<label>"` |
+| draft.deleted | `Draft, deleted at <time> · "<text>"` |
+| ride.shared | `<who> shared a ride with you: "<status>"` |
+| ride.update | `Ride shared by <who> · "<status>"` |
+| ledger.open | `{ledger} · your day page` |
+| ledger.synced | `{ledger} synced · <account>` |
+| perm.request | `<app> wants permission · <permissions>` |
+| recorder.on / recorder.off | `{recorder} · on[ · <note>]` / `{recorder} · stopped · <duration>` |
+| app.notice | `{externalApp} · <text>` |
+| banners | `Banners over whatever you have open: "<a>" · "<b>" ...` |
+| email | `From <address>, <date> · "<body>"` |
+| location | `You are at <place>[ · <beats>]` |
+| card (title) | Tareekh: `Jay ka niyam <n> · "<text>"` |
+| narration | everything else; beats split on ` · ` outside quotes |
+
+## 7.6 Outcomes: beats and segments
+
+An outcome is split on ` · ` outside double quotes into beats. Each beat is classified by the first form that fits. `ALIAS` is any speaker alias of the cast, or `You`.
+
+| Order | Form | Becomes |
+| 1 | `ALIAS: "text"` then optional unquoted tail | a message (or the player's line), then narration |
+| 2 | `"text"` then optional tail | another message from the previous speaker of this outcome |
+| 3 | unquoted lead ending a sentence, then `ALIAS: "text"` | narration, then a message |
+| 4 | lead containing the word `later`, then `: "text"` | a delayed message from the previous speaker |
+| 5 | a typing, presence or ride line | that system event |
+| 6 | anything else | narration; quotes stay inside |
+
+If the alias in form 1 or 3 cannot speak in the current context (it is a one-to-one chat with someone else, an app or a scene), the whole beat stays narration and is listed for review.
+
+## 7.7 Choices
+
+**(a) How it is presented.** Any pin option: `PROOF`. Prompt begins with a tool keyword and ` · `: `TOOL(kind)`. In an app or scene: `CARD`. In a thread: `REPLY` if the prompt is one of the title's reply prompts or every label reads as spoken; else `CARD`. `CARD`, the decision sheet, is always available as the fallback.
+
+**(b) What a wrong answer does.** `PROOF`: `PATIENCE` (try pins until the contact's patience ends; may walk away), unless a near-miss or wrong pin sets a real flag, then `COMMIT`. Otherwise: `COMMIT` if no option is marked wrong, or if a non-wrong option sets a real flag; else `RETRY` (wrong picks answer back and the question stays open). Meter tokens are not real flags.
+
+**(c) Whether the label is sent.** `Quoted` if the label has a colon and a quoted segment (only the quote is sent); `Label` if the choice is a `REPLY`, or a `CARD` in a thread whose label scores as spoken by the title's word lists; else `None` (an action).
+
+From the script legend, kept as rules: a near miss costs nothing; a wrong pin costs the contact one patience; a pin the script does not list gets that character's ordinary brush-off.
+
+## 7.8 Branch expressions
+
+Conjunctions with optional negation: `ASKED`, `-WHY`, `RIG-WHY`, `VERB+SACH5`, `-LIKHA+SWITCH+BOTTLE-MANCH`. A leading or infix `-` negates the flag that follows; `+` or nothing requires it. Blocks do not nest.
+
+## 7.9 Measured on Episodes 1 to 6
+
+| What | Count |
+| Source lines / bytes | 1,554 / 153,462 |
+| Messages | 474 |
+| System lines | 131: 72 typed in 29 kinds, 59 narration (160 beats) |
+| Pins | 35 (P01 to P35); 20 are never the right answer anywhere |
+| Choices / options | 90 / 254 |
+| Presentation | 29 reply, 26 card, 14 proof, 21 tool (7 GHADI, 3 COMPARE, 8 TALAASH, 3 JIRAH) |
+| Resolve | 56 commit, 21 retry, 13 patience |
+| Say mode of options | 83 label, 3 quoted, 168 none |
+| Outcome segments | 407: 173 messages, 23 continuations, 6 delayed, 22 player lines, 11 system, 158 narration, 14 foreign-speaker |
+| Outcomes with ` · ` inside quotes | 2 (a plain split is wrong) |
+| Ledger lines / pages | 14 / 5 (Episode 2 has none) |
+| Branch blocks / distinct expressions | 89 / 60 |
+| Flags set | 69, plus meter tokens `M+`, `M-` |
+| Threads | 26: 21 chats, 3 groups, 1 unknown number, Files |
+| Speaker tokens | 26 |
+| Media tags | 7 photos, 3 voice notes (all with transcript), 7 forwarded bundles, 5 forwarded labels |
+| Art notes | 9: 6 on pins, 3 on photo messages |
+| Rule cards / locations | 7 / 7 |
+| Owner's `check.py` | 149 PASS, 0 FAIL |
+| First-right path, lines visited per episode | 250, 139, 114, 147, 110, 132 |
+| 4,000 simulated seasons with the rules of 7.7 | Episode 5 ends with exactly one of its three ending flags every time (2,545 / 946 / 509) |
+
+## 7.10 Media tags
+
+`[photo]`, `[N photos]`, `[screenshot]`, `[screenshots]`, `[scan]`, `[scans]`, `[video loop ...]`, `[location pin]`, `[voice note, m.ss]`, `[forwarded]` (a label on a message), `[forwarded: what]` (a bundle). A voice note's transcript is the next message from the same speaker at the same time, entirely in quotes.
+
+## 7.11 Bindings in brief
+
+`e<N>.bind.toml` beside the script. Items are found by anchor (the start of a prompt; thread, time and start of a message; a pin id), which must match exactly once. Blocks: `choice` and `choice.option` (presentation, resolve, say, targets, weight, hints), `pin` (auto or manual, source), `art` (assets, depth, regions, alt), `stage` (hold, pause, typing, cue, tension), `doc`, `log`, `info`. A binding may change how a moment is performed, never what is said.
+
+# PART 8: Targets
+
+What the player can point at to answer a tool or action: a message (`message(thread, time, "start")`), a pin, a region of a picture (`hotspot(asset, region)`), a time or range, a file, a thread, an app, words (`text("...")`), or an ordered `sequence`. Two options of one choice never share a target. The option list always remains as a fallback.

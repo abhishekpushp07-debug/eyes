@@ -1,0 +1,3 @@
+selector	synthetic_messages	reveals	bytes_per_reveal	ns_per_reveal
+before	5000	400	102855	424143
+after	5000	400	4721	140474

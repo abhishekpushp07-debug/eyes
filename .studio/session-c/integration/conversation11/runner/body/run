@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+target=$(cd "${1:?An isolated conversation11 host is required}" && pwd)
+out=$(mktemp -d "$here/check.XXXXXXXX")
+echo "Private body-tap receipt $out"
+exec 8>/workspace/tooling/build.lock
+flock -x 8
+cp -r "$here"/../pace/overlay/apps "$here"/overlay/apps "$target/"
+cd "$target"
+./gradlew --offline :apps:chat:testDebugUnitTest --tests 'studio.apps.chat.ConversationTapTest' >"$out/gradle.log" 2>&1
+cp apps/chat/build/test-results/testDebugUnitTest/TEST-studio.apps.chat.ConversationTapTest.xml "$out/"
+cd "$out"
+sha256sum *.xml >manifest.sha256
+grep -h '<testsuite ' *.xml |cut -c1-132

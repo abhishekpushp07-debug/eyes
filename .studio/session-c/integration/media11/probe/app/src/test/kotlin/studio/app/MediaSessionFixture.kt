@@ -1,0 +1,106 @@
+package studio.app
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.assertEquals
+
+internal typealias MediaSession = VirtualDirector<TitleSession, SessionState>
+
+@Suppress("MagicNumber") // Pack operation addresses and zero-delay virtual clock.
+internal class MediaSessionFixture(
+    mixedAlbum: Boolean = false,
+    private val voice: Boolean = false,
+) {
+    private val base = ArtworkEpisode()
+    private val lexicon = mapOf(LexKeys.CHAT_PHOTO to "Foto", LexKeys.NOTICE_PHOTO to "Image")
+    private val hash = "c".repeat(64)
+    val title =
+        base.titlePack.copy(
+            lexicon = lexicon,
+            assets = if (voice) mapOf("clip" to hash) else base.titlePack.assets,
+        )
+    val words = Lexicons.layered(lexicon).value
+    val cast = title.cast
+    val thread = base.thread
+    val context = OpContext.InThread(thread)
+    private val player = base.start.player
+    private val sender = cast.contacts.first { it.id != player }.id
+    private val first =
+        if (voice) {
+            Body.Media("voice", seconds = 60, transcript = "Spoken words")
+        } else {
+            Body.Media("photo", count = if (mixedAlbum) 2 else 1, caption = "Blue sky")
+        }
+    private val later =
+        if (voice) {
+            Body.Media("voice", seconds = 30, transcript = "Recorded later")
+        } else {
+            Body.Media("photo", caption = "New photo")
+        }
+    private val ops =
+        listOf(
+            Op.Enter(context),
+            Op.Jump(3),
+            Op.Say(sender, Body.Media("photo", caption = "Skipped")),
+            Op.Say(sender, first),
+            Op.Say(player, Body.Text("Continue")),
+            Op.Say(sender, later),
+            Op.Say(player, Body.Text("Next")),
+            Op.Lock("Done", true),
+        )
+    private val refs =
+        buildList {
+            add(AssetRef("skipped", "image", true, "4:3", op = 2))
+            if (voice) {
+                add(AssetRef("clip", "voice", false, hash = hash, op = 3))
+                add(AssetRef("unavailable", "voice", true, op = 5))
+                return@buildList
+            }
+            if (mixedAlbum) add(AssetRef("real", "image", false, hash = "a".repeat(64), op = 3))
+            add(AssetRef("wide", "image", true, "4:3", op = 3))
+            if (mixedAlbum) {
+                add(AssetRef("second", "image", false, hash = "b".repeat(64), op = 5))
+            } else {
+                add(AssetRef("tall", "image", true, "3:4", op = 5))
+            }
+        }
+    private val header = base.pack.header
+    private val encoded = PackCodec.V1.encode(EpisodePack(header, ops).withAssets(false, refs))
+    private val expected = PackExpectation(header.title, header.season, header.episode, cast)
+    val pack = checkNotNull(PackReader.read(encoded, expected).getOrNull())
+
+    fun playing(): MediaSession =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
+
+    fun unlock(time: MediaSession) {
+        time.director.intent(Intent.SetPace(Pace.INSTANT))
+        time.advance(0L)
+        val notice =
+            time.director.state.value.director.notices
+                .single()
+        assertEquals(if (voice) "Voice note · 1:00" else "Image", notice.preview)
+        time.director.intent(Intent.Unlock(notice))
+        time.advanceUntilIdle()
+    }
+}

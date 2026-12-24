@@ -1,0 +1,2088 @@
+{
+  "team": "C",
+  "branch": "studio/c-14-19",
+  "base": "532a76acba358cbdcaf7e1c35978991a06beb8ce",
+  "all_branches": {
+    "A": "studio/a-01-07",
+    "B": "studio/b-08-13",
+    "C": "studio/c-14-19",
+    "D": "studio/d-20-25"
+  },
+  "first": 14,
+  "last": 19,
+  "pockets": [
+    {
+      "id": "P14.01",
+      "phase": 14,
+      "title": "Phone UI state and its reducer",
+      "module": ":ui:phone",
+      "deps": [
+        "P13.10",
+        "P13.04"
+      ],
+      "tier": "U",
+      "tests": [
+        "PhoneReducerTest"
+      ]
+    },
+    {
+      "id": "P14.02",
+      "phase": 14,
+      "title": "Navigator and predictive back",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.01"
+      ],
+      "tier": "U",
+      "tests": [
+        "BackHandlingTest"
+      ]
+    },
+    {
+      "id": "P14.03",
+      "phase": 14,
+      "title": "PhoneHost: what every app is given",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.02",
+        "P09.24"
+      ],
+      "tier": "U",
+      "tests": [
+        "PhoneHostTest"
+      ]
+    },
+    {
+      "id": "P14.04",
+      "phase": 14,
+      "title": "Surface host for tools and decision sheets",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.03"
+      ],
+      "tier": "S",
+      "tests": [
+        "SurfaceLayerTest"
+      ]
+    },
+    {
+      "id": "P14.05",
+      "phase": 14,
+      "title": "Status bar that tells story time",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.03",
+        "P12.14"
+      ],
+      "tier": "S",
+      "tests": [
+        "StatusBarShotsTest"
+      ]
+    },
+    {
+      "id": "P14.06",
+      "phase": 14,
+      "title": "Home screen and app icons",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.03",
+        "P13.05"
+      ],
+      "tier": "S",
+      "tests": [
+        "HomeShotsTest"
+      ]
+    },
+    {
+      "id": "P14.07",
+      "phase": 14,
+      "title": "Opening and closing apps",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.06",
+        "P12.06"
+      ],
+      "tier": "U",
+      "tests": [
+        "AppTransitionsShotsTest",
+        "AppTransitionsTest"
+      ]
+    },
+    {
+      "id": "P14.08",
+      "phase": 14,
+      "title": "No recents, no multitasking",
+      "module": "docs",
+      "deps": [
+        "P14.02"
+      ],
+      "tier": "S",
+      "tests": []
+    },
+    {
+      "id": "P14.09",
+      "phase": 14,
+      "title": "Gesture area and system gesture conflicts",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.02",
+        "P12.23"
+      ],
+      "tier": "S",
+      "tests": [
+        "GestureAreaTest"
+      ]
+    },
+    {
+      "id": "P14.10",
+      "phase": 14,
+      "title": "The scene layer",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.03",
+        "P09.08"
+      ],
+      "tier": "U",
+      "tests": [
+        "SceneLayerTest",
+        "SceneShotsTest"
+      ]
+    },
+    {
+      "id": "P14.11",
+      "phase": 14,
+      "title": "Narration inside conversations",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.10"
+      ],
+      "tier": "S",
+      "tests": [
+        "NarrationCardShotsTest"
+      ]
+    },
+    {
+      "id": "P14.12",
+      "phase": 14,
+      "title": "Telling the session what the player is looking at",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.01",
+        "P09.08"
+      ],
+      "tier": "S",
+      "tests": [
+        "FocusReporterTest"
+      ]
+    },
+    {
+      "id": "P14.13",
+      "phase": 14,
+      "title": "Wallpaper",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.06"
+      ],
+      "tier": "S",
+      "tests": [
+        "WallpaperShotsTest"
+      ]
+    },
+    {
+      "id": "P14.14",
+      "phase": 14,
+      "title": "System dialogs and action prompts",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.04",
+        "P12.11"
+      ],
+      "tier": "S",
+      "tests": [
+        "SystemPromptsShotsTest"
+      ]
+    },
+    {
+      "id": "P14.15",
+      "phase": 14,
+      "title": "Notification shade",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.05"
+      ],
+      "tier": "S",
+      "tests": [
+        "ShadeShotsTest"
+      ]
+    },
+    {
+      "id": "P14.16",
+      "phase": 14,
+      "title": "Status indicators driven by title data",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.05",
+        "P03.09"
+      ],
+      "tier": "S",
+      "tests": [
+        "IndicatorsTest"
+      ]
+    },
+    {
+      "id": "P14.17",
+      "phase": 14,
+      "title": "A keyboard that is watched, not used",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.03"
+      ],
+      "tier": "S",
+      "tests": [
+        "GhostKeyboardShotsTest"
+      ]
+    },
+    {
+      "id": "P14.18",
+      "phase": 14,
+      "title": "The real keyboard, for search only",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.03",
+        "P12.23"
+      ],
+      "tier": "S",
+      "tests": [
+        "ImeSupportTest"
+      ]
+    },
+    {
+      "id": "P14.19",
+      "phase": 14,
+      "title": "Sounds and touches of the shell",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.03",
+        "P12.07",
+        "P12.08"
+      ],
+      "tier": "S",
+      "tests": [
+        "ShellCuesTest"
+      ]
+    },
+    {
+      "id": "P14.20",
+      "phase": 14,
+      "title": "Restoring the phone after the process is killed",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.01",
+        "P10.11"
+      ],
+      "tier": "S",
+      "tests": [
+        "ShellRestoreTest"
+      ]
+    },
+    {
+      "id": "P14.21",
+      "phase": 14,
+      "title": "Transitions that cost nothing",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.07"
+      ],
+      "tier": "S",
+      "tests": [
+        "ShellPerfTest"
+      ]
+    },
+    {
+      "id": "P14.22",
+      "phase": 14,
+      "title": "Shell screenshots",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.15",
+        "P14.14",
+        "P14.10"
+      ],
+      "tier": "S",
+      "tests": [
+        "ShellShotsTest"
+      ]
+    },
+    {
+      "id": "P14.23",
+      "phase": 14,
+      "title": "Navigation tests",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.20",
+        "P14.12"
+      ],
+      "tier": "S",
+      "tests": [
+        "ShellNavigationTest"
+      ]
+    },
+    {
+      "id": "P14.24",
+      "phase": 14,
+      "title": "Folding and tablets in the shell",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.22",
+        "P13.16"
+      ],
+      "tier": "S",
+      "tests": [
+        "ShellLargeScreenShotsTest"
+      ]
+    },
+    {
+      "id": "P14.25",
+      "phase": 14,
+      "title": "Phase 14 gate",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.21",
+        "P14.23",
+        "P14.24"
+      ],
+      "tier": "S",
+      "tests": []
+    },
+    {
+      "id": "P15.01",
+      "phase": 15,
+      "title": "Notification centre state",
+      "module": ":ui:phone",
+      "deps": [
+        "P14.25",
+        "P09.09"
+      ],
+      "tier": "U",
+      "tests": [
+        "NotificationCenterTest"
+      ]
+    },
+    {
+      "id": "P15.02",
+      "phase": 15,
+      "title": "Lock screen",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.01",
+        "P14.13",
+        "P14.05"
+      ],
+      "tier": "U",
+      "tests": [
+        "LockShotsTest"
+      ]
+    },
+    {
+      "id": "P15.03",
+      "phase": 15,
+      "title": "The cold open",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.02",
+        "P09.13"
+      ],
+      "tier": "U",
+      "tests": [
+        "ColdOpenTest"
+      ]
+    },
+    {
+      "id": "P15.04",
+      "phase": 15,
+      "title": "Banners over whatever is open",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.01",
+        "P12.14"
+      ],
+      "tier": "U",
+      "tests": [
+        "BannerHostTest",
+        "BannerShotsTest"
+      ]
+    },
+    {
+      "id": "P15.05",
+      "phase": 15,
+      "title": "Leading the player without nagging",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.04",
+        "P09.17"
+      ],
+      "tier": "S",
+      "tests": [
+        "LeadingTest"
+      ]
+    },
+    {
+      "id": "P15.06",
+      "phase": 15,
+      "title": "Badges and reading",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.01",
+        "P10.11"
+      ],
+      "tier": "S",
+      "tests": [
+        "BadgesTest"
+      ]
+    },
+    {
+      "id": "P15.07",
+      "phase": 15,
+      "title": "The end of an episode",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.02",
+        "P09.13"
+      ],
+      "tier": "U",
+      "tests": [
+        "EpisodeEndingShotsTest",
+        "EpisodeEndingTest"
+      ]
+    },
+    {
+      "id": "P15.08",
+      "phase": 15,
+      "title": "Sleep and wake",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.02",
+        "P12.06"
+      ],
+      "tier": "S",
+      "tests": [
+        "SleepWakeShotsTest"
+      ]
+    },
+    {
+      "id": "P15.09",
+      "phase": 15,
+      "title": "Which sound, which vibration",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.01",
+        "P12.07",
+        "P12.08"
+      ],
+      "tier": "S",
+      "tests": [
+        "NotifyCuesTest"
+      ]
+    },
+    {
+      "id": "P15.10",
+      "phase": 15,
+      "title": "Reminders",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.04"
+      ],
+      "tier": "S",
+      "tests": [
+        "ReminderShotsTest"
+      ]
+    },
+    {
+      "id": "P15.11",
+      "phase": 15,
+      "title": "Missed calls",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.04"
+      ],
+      "tier": "S",
+      "tests": [
+        "CallRowsShotsTest"
+      ]
+    },
+    {
+      "id": "P15.12",
+      "phase": 15,
+      "title": "Notices from other apps",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.04"
+      ],
+      "tier": "S",
+      "tests": [
+        "AppNoticesShotsTest"
+      ]
+    },
+    {
+      "id": "P15.13",
+      "phase": 15,
+      "title": "A burst of banners",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.04"
+      ],
+      "tier": "S",
+      "tests": [
+        "BannerBurstTest"
+      ]
+    },
+    {
+      "id": "P15.14",
+      "phase": 15,
+      "title": "What a preview shows",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.01"
+      ],
+      "tier": "S",
+      "tests": [
+        "PreviewsTest"
+      ]
+    },
+    {
+      "id": "P15.15",
+      "phase": 15,
+      "title": "One source for shade and lock",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.02",
+        "P14.15"
+      ],
+      "tier": "S",
+      "tests": [
+        "NoticeConsistencyTest"
+      ]
+    },
+    {
+      "id": "P15.16",
+      "phase": 15,
+      "title": "Lock-screen widget slot",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.02"
+      ],
+      "tier": "S",
+      "tests": [
+        "LockWidgetsTest"
+      ]
+    },
+    {
+      "id": "P15.17",
+      "phase": 15,
+      "title": "A bridge to real notifications, empty for now",
+      "module": ":platform",
+      "deps": [
+        "P09.18"
+      ],
+      "tier": "S",
+      "tests": [
+        "SystemNotifierTest"
+      ]
+    },
+    {
+      "id": "P15.18",
+      "phase": 15,
+      "title": "The opening of Episode 1, played through the UI",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.03",
+        "P15.04",
+        "P15.06",
+        "P11.14"
+      ],
+      "tier": "U",
+      "tests": [
+        "E1OpeningUiTest"
+      ]
+    },
+    {
+      "id": "P15.19",
+      "phase": 15,
+      "title": "Notifications for screen readers",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.04",
+        "P12.18"
+      ],
+      "tier": "S",
+      "tests": [
+        "NotifyA11yTest"
+      ]
+    },
+    {
+      "id": "P15.20",
+      "phase": 15,
+      "title": "Arrivals must not disturb reading",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.04",
+        "P14.21"
+      ],
+      "tier": "S",
+      "tests": [
+        "NotifyIsolationTest"
+      ]
+    },
+    {
+      "id": "P15.21",
+      "phase": 15,
+      "title": "Goldens for arrivals",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.07",
+        "P15.13",
+        "P15.10",
+        "P15.11",
+        "P15.12"
+      ],
+      "tier": "S",
+      "tests": [
+        "NotifyShotsTest"
+      ]
+    },
+    {
+      "id": "P15.22",
+      "phase": 15,
+      "title": "Haptic patterns, written for a human to judge",
+      "module": "docs",
+      "deps": [
+        "P15.09"
+      ],
+      "tier": "S",
+      "tests": []
+    },
+    {
+      "id": "P15.23",
+      "phase": 15,
+      "title": "Corner cases of arrival",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.04",
+        "P15.06"
+      ],
+      "tier": "S",
+      "tests": [
+        "NotifyEdgeTest"
+      ]
+    },
+    {
+      "id": "P15.24",
+      "phase": 15,
+      "title": "Coming back after a long break",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.02",
+        "P09.14"
+      ],
+      "tier": "S",
+      "tests": [
+        "RecapTest"
+      ]
+    },
+    {
+      "id": "P15.25",
+      "phase": 15,
+      "title": "Phase 15 gate",
+      "module": ":ui:phone",
+      "deps": [
+        "P15.18",
+        "P15.20",
+        "P15.21"
+      ],
+      "tier": "S",
+      "tests": []
+    },
+    {
+      "id": "P16.01",
+      "phase": 16,
+      "title": "The chat plugin and its routes",
+      "module": ":apps:chat",
+      "deps": [
+        "P15.25",
+        "P13.04"
+      ],
+      "tier": "U",
+      "tests": [
+        "ChatPluginTest"
+      ]
+    },
+    {
+      "id": "P16.02",
+      "phase": 16,
+      "title": "Rows for the conversation list",
+      "module": ":engine",
+      "deps": [
+        "P09.24"
+      ],
+      "tier": "U",
+      "tests": [
+        "ThreadRowsTest"
+      ]
+    },
+    {
+      "id": "P16.03",
+      "phase": 16,
+      "title": "A row",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.01",
+        "P16.02",
+        "P12.13",
+        "P12.14"
+      ],
+      "tier": "S",
+      "tests": [
+        "ThreadRowShotsTest"
+      ]
+    },
+    {
+      "id": "P16.04",
+      "phase": 16,
+      "title": "Kinds of conversation in the list",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.03"
+      ],
+      "tier": "S",
+      "tests": [
+        "ThreadKindsShotsTest"
+      ]
+    },
+    {
+      "id": "P16.05",
+      "phase": 16,
+      "title": "Two apps, one implementation",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.01"
+      ],
+      "tier": "S",
+      "tests": [
+        "SkinShotsTest"
+      ]
+    },
+    {
+      "id": "P16.06",
+      "phase": 16,
+      "title": "Threads that already exist, and their history",
+      "module": ":script:compiler",
+      "deps": [
+        "P06.07",
+        "P04.14"
+      ],
+      "tier": "U",
+      "tests": [
+        "SeedBindingTest"
+      ]
+    },
+    {
+      "id": "P16.07",
+      "phase": 16,
+      "title": "Seeding the world",
+      "module": ":engine",
+      "deps": [
+        "P16.06",
+        "P07.02"
+      ],
+      "tier": "S",
+      "tests": [
+        "SeedsTest"
+      ]
+    },
+    {
+      "id": "P16.08",
+      "phase": 16,
+      "title": "Conversation header",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.01",
+        "P12.13"
+      ],
+      "tier": "S",
+      "tests": [
+        "ThreadHeaderShotsTest"
+      ]
+    },
+    {
+      "id": "P16.09",
+      "phase": 16,
+      "title": "Presence",
+      "module": ":engine",
+      "deps": [
+        "P07.10"
+      ],
+      "tier": "S",
+      "tests": [
+        "PresenceTest"
+      ]
+    },
+    {
+      "id": "P16.10",
+      "phase": 16,
+      "title": "Info pages as evidence",
+      "module": ":script:compiler",
+      "deps": [
+        "P06.07"
+      ],
+      "tier": "U",
+      "tests": [
+        "InfoPagesTest"
+      ]
+    },
+    {
+      "id": "P16.11",
+      "phase": 16,
+      "title": "Group info screen",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.10",
+        "P16.08"
+      ],
+      "tier": "S",
+      "tests": [
+        "GroupInfoShotsTest"
+      ]
+    },
+    {
+      "id": "P16.12",
+      "phase": 16,
+      "title": "Contact info screen",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.11"
+      ],
+      "tier": "S",
+      "tests": [
+        "ContactInfoShotsTest"
+      ]
+    },
+    {
+      "id": "P16.13",
+      "phase": 16,
+      "title": "Membership lines in a conversation",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.01",
+        "P12.14"
+      ],
+      "tier": "S",
+      "tests": [
+        "MembershipPillsShotsTest"
+      ]
+    },
+    {
+      "id": "P16.14",
+      "phase": 16,
+      "title": "Search entry from the list",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.01"
+      ],
+      "tier": "S",
+      "tests": [
+        "SearchEntryTest"
+      ]
+    },
+    {
+      "id": "P16.15",
+      "phase": 16,
+      "title": "The list scrolls and updates without waste",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.03",
+        "P12.12"
+      ],
+      "tier": "U",
+      "tests": [
+        "ThreadListPerfTest"
+      ]
+    },
+    {
+      "id": "P16.16",
+      "phase": 16,
+      "title": "The unread divider and marking read",
+      "module": ":apps:chat",
+      "deps": [
+        "P15.06"
+      ],
+      "tier": "S",
+      "tests": [
+        "ReadTrackingTest"
+      ]
+    },
+    {
+      "id": "P16.17",
+      "phase": 16,
+      "title": "Motion in the list",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.15",
+        "P12.06"
+      ],
+      "tier": "S",
+      "tests": [
+        "ListMotionShotsTest"
+      ]
+    },
+    {
+      "id": "P16.18",
+      "phase": 16,
+      "title": "Long press on a conversation",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.03"
+      ],
+      "tier": "S",
+      "tests": [
+        "RowMenuTest"
+      ]
+    },
+    {
+      "id": "P16.19",
+      "phase": 16,
+      "title": "Goldens for list and info",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.11",
+        "P16.12",
+        "P16.15"
+      ],
+      "tier": "S",
+      "tests": [
+        "ChatListShotsTest"
+      ]
+    },
+    {
+      "id": "P16.20",
+      "phase": 16,
+      "title": "Behaviour tests for the list",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.16",
+        "P16.15"
+      ],
+      "tier": "S",
+      "tests": [
+        "ChatListFlowTest"
+      ]
+    },
+    {
+      "id": "P16.21",
+      "phase": 16,
+      "title": "Opening from elsewhere",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.01"
+      ],
+      "tier": "S",
+      "tests": [
+        "ChatLinksTest"
+      ]
+    },
+    {
+      "id": "P16.22",
+      "phase": 16,
+      "title": "Avatars from the title",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.03"
+      ],
+      "tier": "S",
+      "tests": [
+        "ChatAvatarsTest"
+      ]
+    },
+    {
+      "id": "P16.23",
+      "phase": 16,
+      "title": "Every string from the lexicon",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.13",
+        "P03.20"
+      ],
+      "tier": "S",
+      "tests": [
+        "ChatStringsTest"
+      ]
+    },
+    {
+      "id": "P16.24",
+      "phase": 16,
+      "title": "Screen readers in the list and info pages",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.19",
+        "P12.18"
+      ],
+      "tier": "S",
+      "tests": [
+        "ChatListA11yTest"
+      ]
+    },
+    {
+      "id": "P16.25",
+      "phase": 16,
+      "title": "Phase 16 gate",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.19",
+        "P16.20",
+        "P16.24"
+      ],
+      "tier": "S",
+      "tests": [
+        "E1ListCheckpointsTest"
+      ]
+    },
+    {
+      "id": "P17.01",
+      "phase": 17,
+      "title": "Timeline rows",
+      "module": ":engine",
+      "deps": [
+        "P16.25",
+        "P09.24"
+      ],
+      "tier": "U",
+      "tests": [
+        "TimelineRowsTest"
+      ]
+    },
+    {
+      "id": "P17.02",
+      "phase": 17,
+      "title": "Dates and day breaks",
+      "module": ":engine",
+      "deps": [
+        "P17.01"
+      ],
+      "tier": "S",
+      "tests": [
+        "DayBreaksTest"
+      ]
+    },
+    {
+      "id": "P17.03",
+      "phase": 17,
+      "title": "Bubble geometry",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.01",
+        "P12.04",
+        "P12.03"
+      ],
+      "tier": "U",
+      "tests": [
+        "BubbleSpecTest"
+      ]
+    },
+    {
+      "id": "P17.04",
+      "phase": 17,
+      "title": "Measure text once, off the scroll path",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.03",
+        "P12.16"
+      ],
+      "tier": "U",
+      "tests": [
+        "RowLayoutsTest"
+      ]
+    },
+    {
+      "id": "P17.05",
+      "phase": 17,
+      "title": "One layout pass, one draw",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.04"
+      ],
+      "tier": "U",
+      "tests": [
+        "BubbleShotsTest",
+        "BubbleTest"
+      ]
+    },
+    {
+      "id": "P17.06",
+      "phase": 17,
+      "title": "Emoji that look right everywhere",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.05",
+        "P12.03"
+      ],
+      "tier": "S",
+      "tests": [
+        "EmojiShotsTest"
+      ]
+    },
+    {
+      "id": "P17.07",
+      "phase": 17,
+      "title": "Mentions and links",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.05"
+      ],
+      "tier": "S",
+      "tests": [
+        "SpansTest"
+      ]
+    },
+    {
+      "id": "P17.08",
+      "phase": 17,
+      "title": "The list",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.05",
+        "P12.12"
+      ],
+      "tier": "U",
+      "tests": [
+        "TimelineTest"
+      ]
+    },
+    {
+      "id": "P17.09",
+      "phase": 17,
+      "title": "Staying at the bottom, or not",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.08"
+      ],
+      "tier": "S",
+      "tests": [
+        "AutoScrollTest"
+      ]
+    },
+    {
+      "id": "P17.10",
+      "phase": 17,
+      "title": "Date chips while scrolling",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.08",
+        "P17.02"
+      ],
+      "tier": "S",
+      "tests": [
+        "DateChipShotsTest"
+      ]
+    },
+    {
+      "id": "P17.11",
+      "phase": 17,
+      "title": "System pills for every event kind",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.08",
+        "P12.14",
+        "P16.13"
+      ],
+      "tier": "S",
+      "tests": [
+        "PillsShotsTest"
+      ]
+    },
+    {
+      "id": "P17.12",
+      "phase": 17,
+      "title": "Narration and actions in the list",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.08",
+        "P14.11"
+      ],
+      "tier": "S",
+      "tests": [
+        "NarrationRowsShotsTest"
+      ]
+    },
+    {
+      "id": "P17.13",
+      "phase": 17,
+      "title": "Deleted, forwarded, quoted",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.05"
+      ],
+      "tier": "S",
+      "tests": [
+        "BubbleExtrasShotsTest"
+      ]
+    },
+    {
+      "id": "P17.14",
+      "phase": 17,
+      "title": "Media rows keep their place",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.05"
+      ],
+      "tier": "S",
+      "tests": [
+        "MediaPlaceholdersTest"
+      ]
+    },
+    {
+      "id": "P17.15",
+      "phase": 17,
+      "title": "A message arriving",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.08",
+        "P12.06"
+      ],
+      "tier": "S",
+      "tests": [
+        "ArrivalShotsTest"
+      ]
+    },
+    {
+      "id": "P17.16",
+      "phase": 17,
+      "title": "Typing dots in the list",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.08",
+        "P09.05"
+      ],
+      "tier": "S",
+      "tests": [
+        "TypingRowShotsTest"
+      ]
+    },
+    {
+      "id": "P17.17",
+      "phase": 17,
+      "title": "Ticks",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.05",
+        "P09.12"
+      ],
+      "tier": "S",
+      "tests": [
+        "TicksShotsTest"
+      ]
+    },
+    {
+      "id": "P17.18",
+      "phase": 17,
+      "title": "Selecting a message",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.05",
+        "P12.07"
+      ],
+      "tier": "S",
+      "tests": [
+        "SelectionTest"
+      ]
+    },
+    {
+      "id": "P17.19",
+      "phase": 17,
+      "title": "Jumping to a message",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.08"
+      ],
+      "tier": "S",
+      "tests": [
+        "JumpToTest"
+      ]
+    },
+    {
+      "id": "P17.20",
+      "phase": 17,
+      "title": "Counters that prove it",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.08",
+        "P17.15",
+        "P17.16"
+      ],
+      "tier": "U",
+      "tests": [
+        "TimelinePerfTest"
+      ]
+    },
+    {
+      "id": "P17.21",
+      "phase": 17,
+      "title": "Scrolling on a real device",
+      "module": ":benchmark",
+      "deps": [
+        "P17.20",
+        "P13.25"
+      ],
+      "tier": "U",
+      "tests": []
+    },
+    {
+      "id": "P17.22",
+      "phase": 17,
+      "title": "Memory of a long conversation",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.20"
+      ],
+      "tier": "S",
+      "tests": [
+        "TimelineMemoryTest"
+      ]
+    },
+    {
+      "id": "P17.23",
+      "phase": 17,
+      "title": "Large type and awkward text",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.05"
+      ],
+      "tier": "S",
+      "tests": [
+        "TimelineRobustShotsTest"
+      ]
+    },
+    {
+      "id": "P17.24",
+      "phase": 17,
+      "title": "Timeline goldens",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.11",
+        "P17.12",
+        "P17.13",
+        "P17.16"
+      ],
+      "tier": "S",
+      "tests": [
+        "TimelineShotsTest"
+      ]
+    },
+    {
+      "id": "P17.25",
+      "phase": 17,
+      "title": "Phase 17 gate",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.20",
+        "P17.21",
+        "P17.22",
+        "P17.24"
+      ],
+      "tier": "S",
+      "tests": []
+    },
+    {
+      "id": "P18.01",
+      "phase": 18,
+      "title": "Composer bar",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.25",
+        "P09.10"
+      ],
+      "tier": "U",
+      "tests": [
+        "ComposerShotsTest",
+        "ComposerTest"
+      ]
+    },
+    {
+      "id": "P18.02",
+      "phase": 18,
+      "title": "Send",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.01",
+        "P12.06"
+      ],
+      "tier": "U",
+      "tests": [
+        "SendFlowShotsTest",
+        "SendFlowTest"
+      ]
+    },
+    {
+      "id": "P18.03",
+      "phase": 18,
+      "title": "Auto-send and pace",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.02",
+        "P13.12"
+      ],
+      "tier": "S",
+      "tests": [
+        "AutoSendTest"
+      ]
+    },
+    {
+      "id": "P18.04",
+      "phase": 18,
+      "title": "Reply options",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.01",
+        "P12.10",
+        "P08.21"
+      ],
+      "tier": "U",
+      "tests": [
+        "OptionTrayShotsTest",
+        "OptionTrayTest"
+      ]
+    },
+    {
+      "id": "P18.05",
+      "phase": 18,
+      "title": "The draft that was never sent",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.01",
+        "P09.11",
+        "P14.17"
+      ],
+      "tier": "S",
+      "tests": [
+        "DraftGhostShotsTest"
+      ]
+    },
+    {
+      "id": "P18.06",
+      "phase": 18,
+      "title": "Their typing",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.16",
+        "P16.08"
+      ],
+      "tier": "S",
+      "tests": [
+        "TypingPresenceTest"
+      ]
+    },
+    {
+      "id": "P18.07",
+      "phase": 18,
+      "title": "Receipts in the open conversation",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.17",
+        "P09.12"
+      ],
+      "tier": "S",
+      "tests": [
+        "ReceiptsUiTest"
+      ]
+    },
+    {
+      "id": "P18.08",
+      "phase": 18,
+      "title": "Arrivals when the player is elsewhere in the conversation",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.09",
+        "P15.04"
+      ],
+      "tier": "S",
+      "tests": [
+        "ArrivalRoutingTest"
+      ]
+    },
+    {
+      "id": "P18.09",
+      "phase": 18,
+      "title": "Swipe on a message",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.05",
+        "P14.09"
+      ],
+      "tier": "U",
+      "tests": [
+        "SwipeReplyTest"
+      ]
+    },
+    {
+      "id": "P18.10",
+      "phase": 18,
+      "title": "Long-press menu",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.18"
+      ],
+      "tier": "S",
+      "tests": [
+        "MessageMenuTest"
+      ]
+    },
+    {
+      "id": "P18.11",
+      "phase": 18,
+      "title": "Message info",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.10"
+      ],
+      "tier": "S",
+      "tests": [
+        "MessageInfoShotsTest"
+      ]
+    },
+    {
+      "id": "P18.12",
+      "phase": 18,
+      "title": "A message typed earlier and sent late",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.11"
+      ],
+      "tier": "S",
+      "tests": [
+        "DelayedMessageShotsTest"
+      ]
+    },
+    {
+      "id": "P18.13",
+      "phase": 18,
+      "title": "Calls inside a conversation",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.11",
+        "P15.11"
+      ],
+      "tier": "S",
+      "tests": [
+        "CallPillsShotsTest"
+      ]
+    },
+    {
+      "id": "P18.14",
+      "phase": 18,
+      "title": "The bottom of the screen follows the story",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.01",
+        "P18.04",
+        "P08.21"
+      ],
+      "tier": "U",
+      "tests": [
+        "BottomAreaTest"
+      ]
+    },
+    {
+      "id": "P18.15",
+      "phase": 18,
+      "title": "Unknown numbers",
+      "module": ":apps:chat",
+      "deps": [
+        "P16.04"
+      ],
+      "tier": "S",
+      "tests": [
+        "UnknownNumberShotsTest"
+      ]
+    },
+    {
+      "id": "P18.16",
+      "phase": 18,
+      "title": "Groups: mentions, names, the player among others",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.07"
+      ],
+      "tier": "S",
+      "tests": [
+        "GroupBehaviourShotsTest"
+      ]
+    },
+    {
+      "id": "P18.17",
+      "phase": 18,
+      "title": "What the player did, shown as a line",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.12"
+      ],
+      "tier": "S",
+      "tests": [
+        "ActionLinesShotsTest"
+      ]
+    },
+    {
+      "id": "P18.18",
+      "phase": 18,
+      "title": "Nothing happens twice",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.02",
+        "P18.04"
+      ],
+      "tier": "U",
+      "tests": [
+        "InputGuardTest"
+      ]
+    },
+    {
+      "id": "P18.19",
+      "phase": 18,
+      "title": "Cues for conversation events",
+      "module": ":apps:chat",
+      "deps": [
+        "P14.19",
+        "P12.08"
+      ],
+      "tier": "S",
+      "tests": [
+        "ChatCuesTest"
+      ]
+    },
+    {
+      "id": "P18.20",
+      "phase": 18,
+      "title": "The composer and options for screen readers",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.04",
+        "P12.18"
+      ],
+      "tier": "S",
+      "tests": [
+        "ComposerA11yTest"
+      ]
+    },
+    {
+      "id": "P18.21",
+      "phase": 18,
+      "title": "Episode 1 through the real interface",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.14",
+        "P18.18",
+        "P11.14"
+      ],
+      "tier": "U",
+      "tests": [
+        "E1ChatFlowTest"
+      ]
+    },
+    {
+      "id": "P18.22",
+      "phase": 18,
+      "title": "Goldens for the live states",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.05",
+        "P18.04",
+        "P18.14"
+      ],
+      "tier": "S",
+      "tests": [
+        "ChatLiveShotsTest"
+      ]
+    },
+    {
+      "id": "P18.23",
+      "phase": 18,
+      "title": "The small motions, listed",
+      "module": "docs",
+      "deps": [
+        "P18.02",
+        "P18.04",
+        "P18.05"
+      ],
+      "tier": "S",
+      "tests": []
+    },
+    {
+      "id": "P18.24",
+      "phase": 18,
+      "title": "When the player waits",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.14",
+        "P09.17"
+      ],
+      "tier": "S",
+      "tests": [
+        "IdleNudgeTest"
+      ]
+    },
+    {
+      "id": "P18.25",
+      "phase": 18,
+      "title": "Phase 18 gate",
+      "module": ":apps:chat",
+      "deps": [
+        "P18.21",
+        "P18.22",
+        "P18.23"
+      ],
+      "tier": "S",
+      "tests": []
+    },
+    {
+      "id": "P19.01",
+      "phase": 19,
+      "title": "Image loading from packs",
+      "module": ":media",
+      "deps": [
+        "P18.25",
+        "P10.21"
+      ],
+      "tier": "U",
+      "tests": [
+        "PackFetcherTest"
+      ]
+    },
+    {
+      "id": "P19.02",
+      "phase": 19,
+      "title": "Decode sizes and prefetch",
+      "module": ":media",
+      "deps": [
+        "P19.01"
+      ],
+      "tier": "S",
+      "tests": [
+        "SizingTest"
+      ]
+    },
+    {
+      "id": "P19.03",
+      "phase": 19,
+      "title": "Placeholders for missing art",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.01",
+        "P06.11"
+      ],
+      "tier": "U",
+      "tests": [
+        "ArtPlaceholderShotsTest"
+      ]
+    },
+    {
+      "id": "P19.04",
+      "phase": 19,
+      "title": "Photo bubbles",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.01",
+        "P17.14"
+      ],
+      "tier": "S",
+      "tests": [
+        "PhotoBubbleShotsTest"
+      ]
+    },
+    {
+      "id": "P19.05",
+      "phase": 19,
+      "title": "The photo viewer",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.04",
+        "P12.06"
+      ],
+      "tier": "U",
+      "tests": [
+        "PhotoViewerShotsTest",
+        "ZoomStateTest"
+      ]
+    },
+    {
+      "id": "P19.06",
+      "phase": 19,
+      "title": "Albums and scans",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.05"
+      ],
+      "tier": "S",
+      "tests": [
+        "AlbumShotsTest"
+      ]
+    },
+    {
+      "id": "P19.07",
+      "phase": 19,
+      "title": "Regions on a picture",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.05",
+        "P06.05"
+      ],
+      "tier": "U",
+      "tests": [
+        "RegionsTest"
+      ]
+    },
+    {
+      "id": "P19.08",
+      "phase": 19,
+      "title": "Audio player for clips",
+      "module": ":media",
+      "deps": [
+        "P19.01"
+      ],
+      "tier": "U",
+      "tests": [
+        "ClipPlayerTest"
+      ]
+    },
+    {
+      "id": "P19.09",
+      "phase": 19,
+      "title": "Voice note bubble",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.14",
+        "P19.08"
+      ],
+      "tier": "U",
+      "tests": [
+        "VoiceBubbleShotsTest",
+        "VoiceBubbleTest"
+      ]
+    },
+    {
+      "id": "P19.10",
+      "phase": 19,
+      "title": "Waveform peaks",
+      "module": "tools",
+      "deps": [
+        "P19.09",
+        "P06.10"
+      ],
+      "tier": "S",
+      "tests": []
+    },
+    {
+      "id": "P19.11",
+      "phase": 19,
+      "title": "Transcripts",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.09"
+      ],
+      "tier": "S",
+      "tests": [
+        "TranscriptShotsTest"
+      ]
+    },
+    {
+      "id": "P19.12",
+      "phase": 19,
+      "title": "Forwarded bundles",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.14",
+        "P16.21"
+      ],
+      "tier": "S",
+      "tests": [
+        "ForwardCardShotsTest"
+      ]
+    },
+    {
+      "id": "P19.13",
+      "phase": 19,
+      "title": "Documents in a conversation",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.14"
+      ],
+      "tier": "S",
+      "tests": [
+        "DocCardShotsTest"
+      ]
+    },
+    {
+      "id": "P19.14",
+      "phase": 19,
+      "title": "Typed pages without a PDF library",
+      "module": ":apps:files",
+      "deps": [
+        "P06.07",
+        "P12.03"
+      ],
+      "tier": "U",
+      "tests": [
+        "TypedPageShotsTest"
+      ]
+    },
+    {
+      "id": "P19.15",
+      "phase": 19,
+      "title": "Location pins",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.14"
+      ],
+      "tier": "S",
+      "tests": [
+        "LocationCardShotsTest"
+      ]
+    },
+    {
+      "id": "P19.16",
+      "phase": 19,
+      "title": "A shared ride that updates",
+      "module": ":apps:chat",
+      "deps": [
+        "P17.11"
+      ],
+      "tier": "S",
+      "tests": [
+        "RideCardShotsTest"
+      ]
+    },
+    {
+      "id": "P19.17",
+      "phase": 19,
+      "title": "Video loops",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.04"
+      ],
+      "tier": "S",
+      "tests": [
+        "LoopClipTest"
+      ]
+    },
+    {
+      "id": "P19.18",
+      "phase": 19,
+      "title": "Media in previews and notices",
+      "module": ":engine",
+      "deps": [
+        "P09.09",
+        "P16.02"
+      ],
+      "tier": "S",
+      "tests": [
+        "MediaPreviewsTest"
+      ]
+    },
+    {
+      "id": "P19.19",
+      "phase": 19,
+      "title": "A conversation's media, in one place",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.04",
+        "P16.12"
+      ],
+      "tier": "S",
+      "tests": [
+        "MediaGridShotsTest"
+      ]
+    },
+    {
+      "id": "P19.20",
+      "phase": 19,
+      "title": "Message body renderers as a registry",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.04",
+        "P19.09",
+        "P19.12",
+        "P19.13",
+        "P19.15",
+        "P19.16",
+        "P19.17"
+      ],
+      "tier": "S",
+      "tests": [
+        "BodyRenderersTest"
+      ]
+    },
+    {
+      "id": "P19.21",
+      "phase": 19,
+      "title": "Memory stays flat",
+      "module": ":media",
+      "deps": [
+        "P19.02",
+        "P19.05"
+      ],
+      "tier": "U",
+      "tests": [
+        "ImageMemoryTest"
+      ]
+    },
+    {
+      "id": "P19.22",
+      "phase": 19,
+      "title": "Broken and missing assets",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.03",
+        "P19.08"
+      ],
+      "tier": "U",
+      "tests": [
+        "AssetFailuresTest"
+      ]
+    },
+    {
+      "id": "P19.23",
+      "phase": 19,
+      "title": "Describing pictures",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.04"
+      ],
+      "tier": "S",
+      "tests": [
+        "MediaA11yTest"
+      ]
+    },
+    {
+      "id": "P19.24",
+      "phase": 19,
+      "title": "Media goldens",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.20"
+      ],
+      "tier": "S",
+      "tests": [
+        "MediaShotsTest"
+      ]
+    },
+    {
+      "id": "P19.25",
+      "phase": 19,
+      "title": "Phase 19 gate",
+      "module": ":apps:chat",
+      "deps": [
+        "P19.21",
+        "P19.22",
+        "P19.24"
+      ],
+      "tier": "S",
+      "tests": []
+    }
+  ]
+}

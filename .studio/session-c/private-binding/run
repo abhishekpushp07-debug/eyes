@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+session=$(realpath "${1:?Local Session C package directory required}")
+head=${2:-HEAD}
+work=$(mktemp -d)
+echo "Private work directory $work"
+git clone --quiet --local --no-checkout "$session/eyes" "$work"
+git -C "$work" checkout -q --detach "$(git -C "$session/eyes" rev-parse "$head^{commit}")"
+(cd "$session"; python3 session.py restore "$work")
+cd "$work"
+python3 "$here/prepare" "$work" probe
+exec 8>"${BUILD_LOCK:-$session/.gradle-session.lock}"
+flock 8
+./gradlew :engine:test --rerun --tests '*InfoRevealPathsTest' >probe.log 2>&1
+cp engine/build/test-results/test/TEST-studio.engine.InfoRevealPathsTest.xml private-info/paths.xml
+python3 "$here/prepare" "$work" bind
+./gradlew :script:compiler:test --rerun --tests '*privateproof.InfoPagesTest' >binding.log 2>&1
+./gradlew :engine:test --rerun --tests '*BoundInfoTest' >verify.log 2>&1
+python3 "$here/verify" "$work"

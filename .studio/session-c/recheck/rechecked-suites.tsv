@@ -1,0 +1,74 @@
+group	module	suite	tests	failures	errors	skipped	passed_on_combined_checkout
+media	apps/chat	AlbumShotsTest	1	0	0	0	
+integration	apps/chat	AnonymousSessionThreadListTest	1	0	0	0	1
+notices	apps/chat	AvatarSessionThreadListTest	2	0	0	0	2
+notices	apps/chat	ChatAvatarsTest	1	0	0	0	
+notices	apps/chat	ChatLinkStackTest	1	0	0	0	1
+notices	apps/chat	ChatLinksTest	1	0	0	0	
+notices	apps/chat	ChatListFlowTest	2	0	0	0	
+notices	apps/chat	ChatPluginTest	2	0	0	0	
+conversation	apps/chat	DirectorReceiptsTest	2	0	0	0	
+media	apps/chat	DocCardShotsTest	1	0	0	0	
+media	apps/chat	DocCardTest	2	0	0	0	
+media	apps/chat	DocumentReplacementTest	2	0	0	0	
+media	apps/chat	ForwardCardShotsTest	1	0	0	0	
+media	apps/chat	ForwardCardTest	2	0	0	0	
+media	apps/chat	ForwardReplacementTest	2	0	0	0	
+notices	apps/chat	LiveSessionThreadListTest	1	0	0	0	1
+media	apps/chat	LocationCardShotsTest	1	0	0	0	
+media	apps/chat	LoopClipTest	3	0	0	0	
+media	apps/chat	LoopMetadataTest	2	0	0	0	
+media	apps/chat	LoopRuntimeReplacementTest	3	0	0	0	3
+media	apps/chat	MediaGridShotsTest	1	0	0	0	
+media	apps/chat	MediaReplacementTest	3	0	0	0	
+media	apps/chat	MediaShotsTest	1	0	0	0	
+media	apps/chat	PhotoBubbleShotsTest	1	0	0	0	
+photo	apps/chat	PhotoBubbleTest	2	0	0	0	
+photo	apps/chat	PhotoLateReceiptTest	2	0	0	0	2
+conversation	apps/chat	PhotoReceiptTest	1	0	0	0	
+media	apps/chat	PhotoViewerShotsTest	1	0	0	0	
+media	apps/chat	PrivateArtPlaceholderDeckTest	1	0	0	0	
+notices	apps/chat	ReadTrackingTest	4	0	0	0	
+conversation	apps/chat	ReceiptBubbleTest	7	0	0	0	
+conversation	apps/chat	ReceiptsUiTest	1	0	0	0	
+media	apps/chat	RideCardShotsTest	1	0	0	0	
+conversation	apps/chat	RowLayoutsTest	2	0	0	0	
+notices	apps/chat	ScriptedListProofTest	2	0	0	0	
+photo	apps/chat	SessionPhotoBubbleTest	3	0	0	0	3
+conversation	apps/chat	SessionReceiptTest	2	0	0	0	2
+notices	apps/chat	SessionThreadListTest	3	0	0	0	3
+notices	apps/chat	ThreadListPerfTest	1	0	0	0	
+conversation	apps/chat	TicksShotsTest	1	0	0	0	
+conversation	apps/chat	TimelineMemoryTest	1	0	0	0	
+media	apps/chat	TranscriptShotsTest	1	0	0	0	
+media	apps/chat	VoiceBubbleShotsTest	1	0	0	0	
+media	apps/files	TypedPageReplacementTest	2	0	0	0	
+media	apps/files	TypedPageSemanticsTest	1	0	0	0	
+media	apps/files	TypedPageShotsTest	1	0	0	0	
+media	apps/files	TypedPageTest	2	0	0	0	
+media	media	ImageMemoryTest	3	0	0	0	
+media	media	NativeImageBudgetTest	2	0	0	0	
+media	media	PackFetcherTest	4	0	0	0	
+media	media	PackImageDecodeTest	5	0	0	0	
+media	media	PackImageRetentionTest	1	0	0	0	
+media	media	PackSourceImageTest	3	0	0	0	
+media	media	SizingTest	3	0	0	0	
+media	media	WebpBoundsTest	3	0	0	0	
+notices	ui/phone	ConsistencyNoticeWindowTest	1	0	0	0	1
+notices	ui/phone	DirectorLockTest	3	0	0	0	
+notices	ui/phone	EpisodeEndingTest	2	0	0	0	
+shell	ui/phone	MountedNavigationTest	1	0	0	0	
+shell	ui/phone	NavigationDigestTest	1	0	0	0	
+notices	ui/phone	NoticeWindowTest	2	0	0	0	2
+notices	ui/phone	NotifySemanticsTest	2	0	0	0	
+shell	ui/phone	NotifyShotsTest	1	0	0	0	
+notices	ui/phone	SessionEndingTest	4	0	0	0	4
+notices	ui/phone	SessionNoticeSurfacesTest	4	0	0	0	
+shell	ui/phone	ShadeFrameReviewTest	1	0	0	0	
+shell	ui/phone	ShadePullTest	3	0	0	0	3
+shell	ui/phone	ShadeShotsTest	1	0	0	0	
+shell	ui/phone	ShellFrameReviewTest	1	0	0	0	
+shell	ui/phone	ShellInputTest	2	0	0	0	
+shell	ui/phone	ShellLargeScreenShotsTest	1	0	0	0	
+shell	ui/phone	ShellPerfTest	1	0	0	0	1
+shell	ui/phone	StatusBarShotsTest	2	0	0	0	

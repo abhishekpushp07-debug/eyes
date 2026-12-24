@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Clone privately, restore locally, and expose only approved aggregate test counters."""
+import argparse
+import fcntl
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+PHONE = Path("ui/phone/src/test/kotlin/studio/ui/phone")
+CHAT = Path("apps/chat/src/test/kotlin/studio/apps/chat")
+SOURCES = {
+    "phone": [
+        PHONE / name for name in [
+            "EpisodeProbe.kt", "SeedBadgeProbeTest.kt", "LivePhoneProbe.kt",
+            "OpeningProbeTest.kt", "SurfaceProbeTest.kt",
+        ]
+    ],
+    "bridge": [
+        Path("ui/phone/src/debug/kotlin/studio/ui/phone/PhoneBoundaryProbe.kt"),
+        CHAT / "PhoneChatBoundaryTest.kt", CHAT / "LiveViewportBoundaryTest.kt",
+        CHAT / "thread/VisitViewport.kt",
+    ],
+}
+CASES = {
+    "phone": [
+        ("BadgesTest", "badge-cases", 4),
+        ("NoticeConsistencyTest", "existing-consistency-cases", 1),
+        ("SeedBadgeProbeTest", "seed-probe-cases", 1),
+        ("EpisodeProbeTest", "delivery-probe-cases", 1),
+        ("OpeningProbeTest", "opening-probe-cases", 1),
+        ("SurfaceProbeTest", "surface-probe-cases", 1),
+    ],
+    "bridge": [
+        ("PhoneChatBoundaryTest", "navigation-cases", 7),
+        ("LiveViewportBoundaryTest", "viewport-cases", 1),
+    ],
+}
+FILES = {
+    "seed-policy": "seed-after",
+    "episode-policy": "episode-policy",
+    "opening-ui": "opening-ui",
+    "surface-ui": "surface-ui",
+}
+
+
+def checked(label, condition):
+    if not condition:
+        raise SystemExit("Private check stopped during " + label)
+
+
+def run(stage, args, cwd):
+    # No task output, private relative paths or assertion payloads escape the checkout.
+    p = subprocess.run(args, cwd=cwd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    checked(stage, p.returncode == 0)
+
+
+def parse_counts(path):
+    values = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        name, value = line.split("\t")
+        checked("counter validation", name not in values and value.isascii() and value.isdecimal())
+        values[name] = int(value)
+    return values
+
+
+def verify_counts(work, result):
+    for generated, reference in FILES.items():
+        expected = parse_counts(ROOT / (reference + ".tsv"))
+        actual = parse_counts(work / "build/policy-counters" / (generated + ".tsv"))
+        checked(reference + " counters", expected == actual)
+        result[reference] = expected
+
+
+def verify_tests(work, phase, result):
+    module, prefix = ("ui/phone", "studio.ui.phone") if phase == "phone" else ("apps/chat", "studio.apps.chat")
+    report = work / module / "build/test-results/testDebugUnitTest"
+    counts = {}
+    for name, key, expected in CASES[phase]:
+        suite = ET.parse(report / ("TEST-" + prefix + "." + name + ".xml")).getroot()
+        checked(key, all(int(suite.get(field, 0)) == 0 for field in ("errors", "failures", "skipped")))
+        checked(key, int(suite.get("tests")) == expected)
+        counts[key] = expected
+    if phase == "phone":
+        checked("case manifest", counts == parse_counts(ROOT / "phone-tests.tsv"))
+    result[phase + "-tests"] = counts
+
+
+def add_sources(work, phase):
+    source = ROOT if phase == "phone" else ROOT / "bridge"
+    for rel in SOURCES[phase]:
+        target = work / rel
+        checked("source collision", not target.exists() and work in target.resolve().parents)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source / rel, target)
+
+
+def prepare(work, session, phases, revision):
+    repo = session / "eyes"
+    checked("local input setup", (session / "private-inputs.zip").is_file() and (repo / ".git").exists())
+    if revision is None:
+        ref = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=repo,
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        checked("verified checkout", ref.returncode == 0)
+        revision = ref.stdout.strip()
+    checked("full commit ID", re.fullmatch(r"[a-f0-9]{40}", revision))
+    run("local clone", ["git", "clone", "-qn", "--no-hardlinks", str(repo), str(work)], work.parent)
+    run("pinned checkout", ["git", "checkout", "-q", "--detach", revision], work)
+    run("private input restore", [sys.executable, str(session / "session.py"), "restore", str(work)], session)
+    for phase in phases:
+        add_sources(work, phase)
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("session", type=Path, help="directory containing session.py, private-inputs.zip and eyes")
+    parser.add_argument("--revision", help="verified full C commit ID, defaults to local eyes HEAD")
+    parser.add_argument("--phase", choices=["phone", "bridge", "both"], default="phone")
+    parser.add_argument("--lock", type=Path, default=Path("/workspace/tooling/build.lock")
+                        if Path("/workspace/tooling").is_dir() else Path(tempfile.gettempdir()) / "studio-build.lock")
+    parser.add_argument("--prepare-only", action="store_true", help="check source installation without Gradle")
+    parser.add_argument("--allow-downloads", action="store_true", help="allow ordinary Gradle dependency resolution")
+    parser.add_argument("--out", type=Path, help="new private directory for the verified aggregate counters")
+    args = parser.parse_args()
+    phases = list(CASES) if args.phase == "both" else [args.phase]
+    results = {}
+    with tempfile.TemporaryDirectory(prefix="p15live07-") as temp:
+        work = Path(temp) / "eyes"
+        prepare(work, args.session.resolve(), phases, args.revision)
+        if args.prepare_only:
+            print("prepared-source-files\t" + str(sum(len(SOURCES[k]) for k in phases)))
+            return
+        with args.lock.open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            gradle = ["./gradlew"] + ([] if args.allow_downloads else ["--offline"])
+            if "phone" in phases:
+                run("title compilation", gradle + [":compileTitles"], work)
+            for phase in phases:
+                module = ":ui:phone" if phase == "phone" else ":apps:chat"
+                args_for_task = gradle + [module + ":testDebugUnitTest"]
+                for name, _, _ in CASES[phase]:
+                    args_for_task.extend(["--tests", "*" + name])
+                run(phase + " unit tests", args_for_task, work)
+                verify_tests(work, phase, results)
+                if phase == "phone":
+                    verify_counts(work, results)
+    if args.out:
+        args.out.mkdir(mode=0o700, exist_ok=False)
+    for report, data in results.items():
+        table = "".join(key + "\t" + str(value) + "\n" for key, value in data.items())
+        if args.out:
+            (args.out / (report + ".tsv")).write_text(table, encoding="utf-8")
+        for key, value in data.items():
+            print(report + "\t" + key + "\t" + str(value))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ET.ParseError, ValueError, TypeError, KeyError):
+        raise SystemExit("A private checkout or aggregate report could not be read.") from None

@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+target=$(cd "${1:?An isolated conversation11 host with the engine and phone bridges already built}" && pwd)
+test -f "$target/engine/build/reports/chat11/digest.jar"
+test -f "$target/engine/build/reports/chat11/phonechecks.jar"
+out=$(mktemp -d "$here/check.XXXXXXXX")
+echo "Private pacing receipt $out"
+exec 8>/workspace/tooling/build.lock
+flock -x 8
+cp -r "$here"/overlay/apps "$here"/private/apps "$target/"
+cd "$target"
+./gradlew --offline :apps:chat:testDebugUnitTest --tests '*B11AutoSendTest' --tests 'studio.apps.chat.AutoSendTest' >"$out/gradle.log" 2>&1
+cp apps/chat/build/test-results/testDebugUnitTest/TEST-*AutoSendTest.xml "$out/"
+cd "$out"
+sha256sum *.xml >manifest.sha256
+grep -h '<testsuite ' *.xml |cut -c1-132

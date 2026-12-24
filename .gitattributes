@@ -1,9 +1,10 @@
 * text=auto eol=lf
 *.jar binary
-*.png filter=lfs diff=lfs merge=lfs -text
-*.webp filter=lfs diff=lfs merge=lfs -text
-*.ogg filter=lfs diff=lfs merge=lfs -text
-*.glb filter=lfs diff=lfs merge=lfs -text
-*.ktx2 filter=lfs diff=lfs merge=lfs -text
-*.keystore filter=lfs diff=lfs merge=lfs -text
+*.png binary -filter
+*.webp binary -filter
+*.ogg binary -filter
+*.glb binary -filter
+*.ktx2 binary -filter
+*.keystore binary -filter
 *.api whitespace=-blank-at-eof
+/.studio/** -text -filter

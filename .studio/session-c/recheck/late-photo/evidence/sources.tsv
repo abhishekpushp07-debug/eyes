@@ -1,0 +1,4 @@
+pocket	source	sha256
+P19.04	apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt	7d3d4c72de3d989ccf08e275b404a59892bf0ca3731c400bf78acf0c69453331
+P19.04	apps/chat/src/test/kotlin/studio/apps/chat/PhotoLateReceiptTest.kt	6ea3e90d7398f4d5c1dce59dc50f2785bda606531dc3edc33c4953656b0db4bc
+P19.04	apps/chat/src/test/kotlin/studio/apps/chat/SessionPhotoBubbleTest.kt	a0c06d42f4b8e4ba6c90e9aa0f963fe21b4bc45a11bfe6fd2641e9462c945170

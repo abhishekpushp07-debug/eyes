@@ -1,0 +1,13 @@
+episode,kind,brief_rows,pack_references,matched_references,placeholders,available,alt_labels,regions,waveforms
+1,image,9,6,6,6,0,0,0,0
+1,voice,1,1,1,1,0,0,0,0
+2,image,0,0,0,0,0,0,0,0
+2,voice,0,0,0,0,0,0,0,0
+3,image,1,0,0,0,0,0,0,0
+3,voice,1,1,1,1,0,0,0,0
+4,image,1,0,0,0,0,0,0,0
+4,voice,0,0,0,0,0,0,0,0
+5,image,2,1,1,1,0,0,0,0
+5,voice,0,0,0,0,0,0,0,0
+6,image,0,0,0,0,0,0,0,0
+6,voice,1,1,1,1,0,0,0,0

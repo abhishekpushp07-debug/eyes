@@ -1,0 +1,3 @@
+states=220139 max=31 shortest_before_page=23 longest_before_page=31
+to_page=84480 ended=0 other=0 offered_pin_states=0 declined=0 public_choices=151472
+at_least_40=false exhaustive=true

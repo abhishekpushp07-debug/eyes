@@ -1,0 +1,172 @@
+package studio.ui.phone.notify
+
+import studio.engine.director.DirectorState
+import studio.engine.director.Notice
+import studio.engine.director.RevealedWorld
+import studio.engine.query.MediaPreview
+import studio.engine.query.incomingMessages
+import studio.engine.query.mediaPreview
+import studio.engine.world.Ctx
+import studio.engine.world.Item
+import studio.kernel.Lexicon
+import studio.kernel.ThreadId
+import studio.script.model.Lexicons
+import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
+import studio.ui.phone.plugin.maskedNumber
+import studio.engine.director.NoticeKind as SourceKind
+
+internal sealed interface NoticeTarget {
+    data class Open(
+        val context: Ctx,
+    ) : NoticeTarget
+
+    data class Reminder(
+        val row: ReminderRow,
+    ) : NoticeTarget
+
+    fun tap(
+        open: (Ctx) -> Unit,
+        dismiss: (Long) -> Unit,
+    ) {
+        when (this) {
+            is Open -> open(context)
+            is Reminder -> dismiss(row.seq)
+        }
+    }
+}
+
+/** Keep this projection for the lifetime of the revealed prefix, including focus and typing changes. */
+internal class NoticePrefix(
+    private val view: RevealedWorld,
+    private val threads: List<ThreadReadState>,
+    val reminders: List<Arrival<NoticeTarget>>,
+) {
+    val through: Int get() = view.revealed
+
+    /** A director can request attention before delivery. Never inspect beyond the paired prefix. */
+    fun media(
+        notice: Notice,
+        words: Lexicon,
+    ): MediaPreview? {
+        val thread = notice.context as? OpContext.InThread ?: return null
+        val seq = notice.seq ?: return null
+        if (seq > through || notice.part != FIRST) return null
+        val items = view.items(thread)
+        val item = items.getOrNull(items.binarySearchBy(seq) { it.seq }) ?: return null
+        if (item is Item.Bubble && item.from != notice.sender) return null
+        return view.mediaPreview(thread.id, item, words)
+    }
+
+    fun badges(marks: Map<ThreadId, Long>): BadgeCounts = Badges.fromPrefix(threads, marks)
+}
+
+/** Create a fresh center and read/dismissal state with each playback. Notice ids are episode-local. */
+internal class DirectorNotices(
+    title: TitlePack,
+) {
+    private val words = Lexicon.layered(Lexicons.defaults, Lexicon(title.lexicon))
+    private val contacts = title.cast.contacts.associate { it.id to it.name }
+    private val threads = title.cast.threads.associateBy { it.id }
+    private val apps = title.manifest.apps.associate { it.id to it.label }
+    private val contexts =
+        buildList {
+            threads.keys.forEach { add(OpContext.InThread(it)) }
+            apps.keys.forEach { add(OpContext.InApp(it)) }
+            add(OpContext.InScene)
+        }
+
+    fun prefix(view: RevealedWorld): NoticePrefix {
+        val messages =
+            view.incomingMessages().map { (id, rows) ->
+                ThreadReadState(threads.getValue(id).host, id, rows.map { it.toLong() })
+            }
+        val reminders =
+            buildList {
+                for (context in contexts) {
+                    for (item in view.items(context)) {
+                        if (item is Item.Pill) item.reminder(context)?.let(::add)
+                    }
+                }
+            }
+        return NoticePrefix(view, messages, reminders)
+    }
+
+    fun select(
+        state: DirectorState,
+        prefix: NoticePrefix,
+        readThrough: Map<ThreadId, Long> = emptyMap(),
+        dismissed: Set<Long> = emptySet(),
+    ): NoticeSelection<NoticeTarget> {
+        require(prefix.through == state.revealed)
+        if (state.ending != null) return NoticeSelection(emptyList(), prefix.badges(readThrough), locked = true)
+        val notices = state.notices.mapNotNull { arrival(it, state.revealed, prefix.media(it, words)) }
+        val reminders = prefix.reminders.filterNot { (it.context as? NoticeTarget.Reminder)?.row?.seq in dismissed }
+        return NoticeSelection(
+            (notices + reminders).sortedBy { it.seq },
+            prefix.badges(readThrough),
+            state.focus?.let(NoticeTarget::Open),
+            state.locked,
+        )
+    }
+
+    /** Director previews can precede disclosure. A sequence is an ordering key, never permission to inspect a line. */
+    internal fun arrival(
+        notice: Notice,
+        revealed: Int,
+        media: MediaPreview? = null,
+    ): Arrival<NoticeTarget>? {
+        val id = notice.occurrence(revealed) ?: return null
+        if (notice.kind == SourceKind.REMINDER) return null
+        val thread = (notice.context as? OpContext.InThread)?.id?.let(threads::get)
+        val app = (notice.context as? OpContext.InApp)?.id ?: thread?.host?.takeIf { notice.kind == SourceKind.APP }
+        val sender = contacts[notice.sender]?.takeUnless { thread?.kind == ThreadKind.UNKNOWN_NUMBER }
+        val label =
+            when {
+                app != null -> apps[app]
+                thread?.kind == ThreadKind.UNKNOWN_NUMBER -> maskedNumber(thread.title)
+                notice.kind == SourceKind.GROUP -> thread?.title
+                else -> sender ?: thread?.title
+            } ?: return null
+        val source =
+            PreviewSource(
+                notice.preview,
+                groupSender = sender?.takeIf { notice.kind == SourceKind.GROUP },
+                mediaPhrase = media?.text,
+            )
+        val text = Previews.text(source, PreviewSurface.BANNER)
+        return Arrival(id, NoticeTarget.Open(notice.context), label, text, media?.glyph)
+    }
+}
+
+private fun Item.Pill.reminder(context: Ctx): Arrival<NoticeTarget>? {
+    if (event.kind != "reminder") return null
+    val label = event.fields["label"] ?: return null
+    val minute = at?.clock ?: return null
+    val row = ReminderRow(seq.toLong(), label, minute, (context as? OpContext.InThread)?.id)
+    return Arrival(order(seq), NoticeTarget.Reminder(row), row.quoted, row.clock)
+}
+
+/** Bundle positions are stable when focus clears a different thread from the same batch.
+ * The composer has no message yet. Its blank attention request sorts just after the revealed prefix.
+ */
+internal fun Notice.occurrence(revealed: Int): Long? =
+    when {
+        seq != null && part >= FIRST -> {
+            order(checkNotNull(seq)) + part
+        }
+
+        seq == null && sender == null && kind == SourceKind.MESSAGE && preview.isEmpty() -> {
+            order(revealed) +
+                Int.MAX_VALUE
+        }
+
+        else -> {
+            null
+        }
+    }
+
+private fun order(seq: Int): Long = seq.toLong() shl Int.SIZE_BITS
+
+private const val FIRST = 0

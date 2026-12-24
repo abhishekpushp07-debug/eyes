@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -eu
+umask 077
+src=$(cd -- "$(dirname -- "$0")" && pwd)
+[ "$(git rev-parse HEAD)" = 0897faba7bca9eeddd2cedf0ea7df3d28e42ef13 ]
+[ -f .git/notice-recheck ]
+cp -a "$src"/private/. .
+cp -a "$src"/overlay/. .
+./gradlew --offline :engine:compileTestKotlin :ui:phone:compileDebugUnitTestKotlin :compileTitles
+out=$PWD/engine/build/reports/list16
+mkdir -p "$out"
+(cd engine/build/classes/kotlin/test && jar cf "$out/journal.jar" studio/engine/{ListJournal*,SamplesKt*}.class)
+(cd ui/phone/build/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes && jar cf "$out/phone.jar" studio/ui/phone/*ListPhone*.class)
+if ! grep -q 'reports/list16' apps/chat/build.gradle.kts; then
+cat >> apps/chat/build.gradle.kts <<'KTS'
+
+dependencies {
+    testImplementation(files("../../engine/build/reports/list16/journal.jar", "../../engine/build/reports/list16/phone.jar"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(layout.projectDirectory.dir("../../build/titles")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+KTS
+fi
+./gradlew --offline --continue :ui:phone:testDebugUnitTest --tests '*SessionEndingTest' --tests '*NotifySemanticsTest' --tests '*EpisodeEndingTest' --tests '*NoticeWindowTest' --tests '*SessionNoticeSurfacesTest' --tests '*DirectorLockTest' :apps:chat:testDebugUnitTest --tests 'studio.apps.chat.SessionThreadListTest' --tests '*ScriptedListProofTest' --tests '*ChatLinkStackTest' --tests '*ChatLinksTest' --tests '*LiveSessionThreadListTest' --tests '*ChatListFlowTest' --tests '*ChatPluginTest' --tests '*ReadTrackingTest' --tests '*AvatarSessionThreadListTest' --tests '*ChatAvatarsTest' --tests '*ThreadListPerfTest'

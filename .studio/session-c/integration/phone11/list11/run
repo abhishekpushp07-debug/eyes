@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Run the private Episode 1 list check in an isolated local checkout."""
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parent
+C09 = "1fac47bfd1a796844ef2e75fde64028443de1083"
+PHONE = Path("ui/phone/src/main/kotlin/studio/ui/phone")
+SHOTS = ROOT.parent / "list-shots11"
+SURFACES = PHONE / "plugin/SessionPhoneHost.kt"
+REPORTS = Path("apps/chat/build/test-results/testDebugUnitTest")
+ADAPTER = Path("apps/chat/src/main/kotlin/studio/apps/chat/list/SessionThreadList.kt")
+TEST = Path("apps/chat/src/test/kotlin/studio/apps/chat/SessionThreadListTest.kt")
+FIXTURE = TEST.with_name("MediaSessionFixture.kt")
+
+
+def require(ok, stage):
+    if not ok:
+        raise SystemExit("List probe failed during " + stage)
+
+
+def run(work, stage, command, output=subprocess.DEVNULL):
+    result = subprocess.run(command, cwd=work, stdout=output, stderr=subprocess.DEVNULL)
+    require(result.returncode == 0, stage)
+    return result.stdout
+
+
+def install(args, work):
+    session = args.session.resolve()
+    repo = (args.repo or session / "eyes").resolve()
+    revision = args.revision or run(repo, "revision lookup", ["git", "rev-parse", "HEAD"], subprocess.PIPE).decode().strip()
+    require(re.fullmatch("[a-f0-9]{40}", revision), "revision check")
+    run(work.parent, "isolated clone", ["git", "clone", "--no-hardlinks", "-qn", str(repo), str(work)])
+    run(work, "checkout", ["git", "checkout", "--detach", "-q", revision])
+    require((work / PHONE / "notify/SessionNotices.kt").exists(), "P09.25 integration")
+    if not (work / SURFACES).exists():
+        require(args.template and revision == C09, "merged SessionPhoneHost or local rehearsal template")
+        donor = args.template.resolve()
+        require((donor / SURFACES).is_file(), "session phone host source")
+        prefix = "ui/phone/src/main"
+        shutil.copytree(donor / prefix, work / prefix, dirs_exist_ok=True)
+        shutil.copyfile(donor / FIXTURE, work / FIXTURE)
+    for rel in (ADAPTER, TEST):
+        if not (work / rel).exists():
+            source = ROOT / "overlay" / rel
+            require(source.is_file(), "reviewed list adapter")
+            shutil.copyfile(source, work / rel)
+    if args.integrated_ui:
+        overlay = ROOT.parent / "phone11-reviewed"
+        sources = sorted(overlay.rglob("*.kt"))
+        require(len(sources) == 15, "reviewed overlay")
+        for source in sources:
+            target = work / source.relative_to(overlay)
+            require(work in target.resolve().parents, "test overlay path")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+    if args.viewports:
+        source = SHOTS / "private" / TEST.with_name("ViewportEpisodeListTest.kt")
+        target = work / TEST.with_name("ViewportEpisodeListTest.kt")
+        require(source.is_file() and not target.exists(), "private viewport test")
+        shutil.copyfile(source, target)
+    run(session, "private restore", [sys.executable, "session.py", "restore", str(work)])
+    for source in (ROOT / "private").rglob("*.kt"):
+        target = work / source.relative_to(ROOT / "private")
+        require(not target.exists() and work in target.resolve().parents, "test source collision")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+
+
+def verify(work, integrated=False):
+    target = work / REPORTS
+    suites = [("SessionThreadListTest", 2), ("EpisodeListTest", 1)]
+    if integrated:
+        suites[:0] = [("SessionHeaderTest", 3), ("AvatarSessionThreadListTest", 2),
+                      ("AnonymousSessionThreadListTest", 1), ("LiveSessionThreadListTest", 1)]
+    for name, count in suites:
+        suite = ET.parse(target / ("TEST-studio.apps.chat." + name + ".xml")).getroot()
+        require(int(suite.get("tests")) == count and all(int(suite.get(k, 0)) == 0 for k in ("skipped", "errors", "failures")),
+                name)
+    rows = [line.split("\t") for line in (suite.findtext("system-out") or "").splitlines()]
+    seen = ["\t".join(row) for row in rows if row[0] == "ORDERED_NUMBERS"]
+    expected = (ROOT / "goldens.tsv").read_text().splitlines()
+    require(len(expected) == 3 and expected == seen, "ordered numeric comparison")
+    actual = [line for line in rows if line[0] in ("LIST_CHECK", "GROUP_CREATION", "LIST_ROUTE")]
+    require([row[0] for row in actual] == ["LIST_CHECK", "LIST_CHECK", "LIST_CHECK", "GROUP_CREATION", "LIST_ROUTE"],
+            "expected comparisons")
+    require(all(len(row) == 11 and int(row[-1]) == 0 and int(row[2]) > 0 for row in actual[:3]),
+            "mounted row observations")
+    require(int(actual[-1][-1]) == 1, "first-right replay")
+    for values in actual:
+        print(values[0], *[int(number) for number in values[1:]], sep="\t")
+
+
+def verify_phone(work):
+    for name, count in (("AnonymousNoticeTest", 2), ("DirectorNoticesTest", 6)):
+        target = work / "ui/phone/build/test-results/testDebugUnitTest"
+        suite = ET.parse(target / ("TEST-studio.ui.phone." + name + ".xml")).getroot()
+        require(int(suite.get("tests")) == count and all(int(suite.get(k, 0)) == 0 for k in ("skipped", "errors", "failures")),
+                name)
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("session", type=Path, help="local directory containing session.py, private inputs and eyes")
+    parser.add_argument("--revision", help="full integrated C commit, default local HEAD")
+    parser.add_argument("--template", type=Path, help="local Phase 10 rehearsal checkout for the initial C09 baseline")
+    parser.add_argument("--repo", type=Path, help="alternate local C checkout")
+    parser.add_argument("--lock", type=Path, default=Path("/workspace/tooling/build.lock")
+                        if Path("/workspace/tooling").is_dir() else Path(tempfile.gettempdir()) / "studio-build.lock")
+    parser.add_argument("--allow-downloads", action="store_true")
+    parser.add_argument("--viewports", action="store_true", help="also run the companion in-memory viewport test")
+    parser.add_argument("--integrated-ui", action="store_true", help="apply the 15 reviewed header, list, portrait and privacy files")
+    parser.add_argument("--prepare-only", action="store_true")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="p1625-") as directory:
+        work = Path(directory) / "eyes"
+        install(args, work)
+        if args.prepare_only:
+            print("source-prepared\t1")
+            return
+        gradle = ["./gradlew"] + ([] if args.allow_downloads else ["--offline"])
+        with args.lock.open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            run(work, "input compilation", gradle + [":engine:compileTestKotlin", ":compileTitles"])
+            run(work, "test route adapter", ["bash", str(ROOT / "prepare-list"), str(work)])
+            tasks = [":apps:chat:testDebugUnitTest", "--tests", "*SessionThreadListTest"]
+            if args.integrated_ui:
+                tasks.extend(["--tests", "*SessionHeaderTest"])
+            run(work, "list checks", gradle + tasks + ["--tests", "*EpisodeListTest"])
+            if args.integrated_ui:
+                run(work, "phone privacy checks", gradle + [":ui:phone:testDebugUnitTest", "--tests", "*AnonymousNoticeTest",
+                                                           "--tests", "*DirectorNoticesTest"])
+                verify_phone(work)
+        verify(work, args.integrated_ui)
+        if args.viewports:
+            observed = run(work, "viewport results", [sys.executable, str(SHOTS / "verify"), str(work)], subprocess.PIPE)
+            require(observed == (SHOTS / "cases.tsv").read_bytes(), "expected viewport summaries")
+            print(observed.decode(), end="")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ET.ParseError, ValueError, TypeError):
+        raise SystemExit("Private setup or aggregate output unavailable.") from None

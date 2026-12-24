@@ -1,0 +1,2 @@
+transitions=6
+typing_bursts=3

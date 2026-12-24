@@ -1,0 +1,7 @@
+images=2
+audioMs=1000
+channels=1
+peaks=64
+files=3
+errors=[]
+packs=2

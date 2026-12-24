@@ -1,0 +1,7 @@
+prefix_accepted=35
+whole_episode_accepted=35
+matched_engine_checkpoints=8
+mapped_source_line_at_prefix=360
+first_input_at_or_past_97=12
+first_input_ending_at_97=-1
+prefix_world_hash=13e10a38c3b5ac57cbae4bf2c9c7ef2d5ff887feca36d9dbc0bdd666ce43927c

@@ -1,0 +1,210 @@
+= EP 2 | Teen Niyam | 23 Feb 2028 | Last night the court kept its first date and showed the police something you had deleted. This morning it publishes a judgment that quotes you, and the police come for your junior.
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🌹 Good Morning. "Pita ka naam bete ki sabse badi jaidaad hota hai." 🙏
+# Today is the death anniversary of Samar's father. The judge was his friend and remembers the date every year. It still arrives as a forward.
+
+@ Insp. Meera Kamat
+06:35 Meera: 9.15, Crime Branch, Unit 9. Yaad dila rahi hoon. Abhi tak aap gawah hain.
+06:36 Meera: Raat 23.40 par console khulwaya. Andar kisi ne aisa intezaam kar rakha tha ki pehla cue haath se dene wala wahin gir jaata. Kya intezaam, yeh report mein aayega.
+% IF WHY | Last night the cue went from the laptop
+06:37 Meera: Record ke liye: kal pehla cue kisi ne haath se nahi diya, aur yeh aapki batayi wajah se hua. D'Mello phir bhi gayi. Doctor ko zeher ka shak hai. Matlab do intezaam the. Humne ek roka.
+% END
+% IF RIG-WHY | The constable stood at the console and did not know what to watch
+06:37 Meera: Record ke liye: PC Tambe console se do kadam par khadi thi, aur D'Mello ne cue khud diya. Aapne jagah batayi thi. Use rokne ka kaaran na aapke paas tha, na mere paas.
+% END
+% IF -RIG | Nobody stood at the console
+06:37 Meera: Record ke liye: D'Mello pehla cue hamesha khud deti thi. Yeh uske vendor group mein 16.21 par likha tha. Meri teesri constable kahin aur khadi thi.
+% END
+
+@ Mrs D'Mello
+07:02 Mrs D'Mello: Mr Kapoor? I am Rhea's mummy. Ira gave me your number. She says you are a big lawyer and you will know.
+07:03 Mrs D'Mello: When can I take my daughter home? Nobody at the hospital tells me anything.
+07:05 ME: Do din, Mrs D'Mello. Kaagaz main khud dekh lunga.
+07:06 Mrs D'Mello: God bless you, son. She spoke of you. She said you were the one person who never shouted at her.
+
+@ Ira Deshmukh
+07:10 Ira: Sir main raat bhar Cooper mein thi. Advait bhi. Di ki mummy Vasai se aa gayi hain. Unhone mujhse poochha, beta tumne kuch khaya? Maine jhooth bol diya.
+% IF GUARD | Yesterday you told her not to leave Rhea alone for a minute
+07:11 Ira: Maine use ek minute akela nahi chhoda, sir. Jaisa aapne kaha tha. Phir bhi.
+% END
+07:12 Ira: Sir, ek baat poochhun? Woh draft. "Mera kya hoga." Di wahan thi, aur aap apna soch rahe the?
+07:13 Ira: Sorry sir. Neend nahi hui. Mujhe pata hai aapne bheja nahi tha.
+? Reply
+- [ok] Likha maine hi tha, Ira. => Ira: "Likhna aur bhejna ek cheez nahi hai, sir. Yeh aapne hi sikhaya tha."
+- [ok] Ghar jao. So jao. => Ira: "Ghar mein di ka toothbrush rakha hai, sir. Main so nahi paungi. Par ja rahi hoon."
+
+@ Advait Kulkarni
+07:20 Advait: Sir, ek baat jo maine raat ko police ko nahi batayi, kyunki kisi ne poochha nahi. Rhea ma'am ki paani ki crate do baje gaadi se maine utari thi. Us par meri ungliyon ke nishaan honge.
+07:21 Advait: Mere papa ST mein conductor the. Chaalees saal mein ek baar thane nahi gaye. Unhe pata chala ki mujhe bulaya gaya hai to woh Kolhapur se pehli bus pakad lenge.
+07:22 Advait: Aur sir, parso meri behen ki sagaai hai. Main chhutti maangne wala tha. Ab nahi maang raha.
+? Reply
+- [ok] Bayan mein crate wali baat sabse pehle likhwana. Aur parso Kolhapur jaana. => Advait: "Ji sir. Thank you, sir." {KOLHAPUR}
+- [ok] Is hafte koi kahin nahi ja raha, Advait. => Advait: "Ji sir." Nothing else comes.
+
+* 08:05 · You are at the Shiv mandir, Dadar
+@ Maa
+08:40 Maa: Tum poori pooja mein phone dekhte rahe.
+08:41 Maa: Tumhare papa sarkari vakeel the. Jitne mukadme woh poori naukri mein haare, utne tum ek saal mein jeet lete ho. Woh hote to kehte: ladka mujhse achha vakeel nikla.
+08:42 Maa: Ya kuch aur kehte. Unki aadat thi.
+? Reply
+- [ok] Woh kya kehte, Maa? => Maa: "Kehte: jeeta kaise, yeh batao." · "Chhodo. Khana kha lena."
+- [ok] Maa, kuch din kisi anjaan number ka phone mat uthana. => Maa: "Kyun? Kya hua hai?" · You: "Kuch nahi. Bas mat uthana." · Maa: "Jhooth tum bilkul apne papa ki tarah bolte ho. Bura." {WARNED}
+
+* 09:18 · You are at Crime Branch, Unit 9
+* Recorder · on · you pressed record in your pocket, as you do in every police station
+@ Recorder · Crime Branch
+09:20 Meera: Baithiye. Vakeel nahi laaye?
+09:20 ME: Bees saal se main har client ko ek hi baat sikhata hoon, Inspector: thane mein sirf apna naam batao. Aaj main jawab dunga. Likh lijiye, pehli baar hai.
+09:21 Meera: Likh liya. Sawaal ek. Kal raat 20.39 par D'Mello ne aapko kya likha tha?
+? She has not shown you anything yet. Answer.
+- [ok] Ki 1 March ko woh apna 2016 ka bayan theek karne ja rahi hai. => Meera: "Aur aapne kya jawab likha?" · You tell her. She turns her phone round: the draft. · Meera: "Yeh aapne pehle likha tha aur 20.41 par mita diya." · You: "Haan." · Meera: "Mitana bhi likh rahi hoon. Yeh aapke paksh mein jaata hai." {M+}
+- [x] Kaam ki baat thi. Vakeel aur gawah ke beech. => Meera turns her phone round: the draft, word for word. · Meera: "Is draft ko main kaam ki baat nahi likh sakti. Isme ek gawah ko rokne ki baat hai. Maine jaan-boojh kar pehle poochha aur baad mein dikhaya. Yeh tareeka aap log jirah mein karte hain." {M-}
+09:24 Meera: Sawaal do. Agar D'Mello 1 March ko bayan badal deti, to sabse zyada nuksan kisko hota?
+? Answer.
+- [ok] Mujhe. => Meera: "Ho. Aapko. Isi wajah se aap aaj yahan baithe hain."
+- [x] Ratan Bhatia ko. => Meera: "Bhatia ko bhi. Par use bayan sikhane wale aap the. Main 'aapko' likh rahi hoon."
+% IF WENT | Last night you sat with her and opened the bottle
+09:26 Meera: Sawaal teen. Hotel ka camera, 21.22. Aap D'Mello ke saath ek crate par baithe hain aur ek bottle khol kar use de rahe hain. Us dhakkan par do logon ke nishaan milenge: uske aur aapke. Aap kya kehna chahenge?
+09:27 ME: Usne khud maangi thi. Uske haath khaali nahi the.
+09:27 Meera: Yeh bhi likh liya.
+% END
+% IF -WENT | Last night you stayed at your table
+09:26 Meera: Sawaal teen ki zaroorat nahi. Hotel ke camera mein aap 20.50 se 21.42 tak lawn mein apni mez par hain, aur 21.42 par daudte hain. Yeh bhi aapke paksh mein likha hai.
+% END
+* 09:31 · Court Room 6 · ~Khata sent a document
+09:31 Meera: Aapka phone baj raha hai. Dikhaiye.
+09:33 Meera: Isme likha hai, "Saboot: bachav paksh ke vakeel ka sandesh." Mujhe samajh nahi aa raha ki yeh log aapko bacha rahe hain ya phansa rahe hain. Yeh sawaal maine diary mein likh liya hai.
+09:34 Meera: Aaj main aapko nahi rok rahi. Aapke khilaaf mere paas ek mitaya hua draft hai aur camera ka ek frame. Itne par ek vakeel ko rok kar main kal magistrate ke saamne khadi nahi hona chahti. Aur mujhe aapki files chahiye, jo giraftaar vakeel nahi deta. Passport kal tak jama kijiye. Shehar mat chhodiye.
+09:36 Meera: Ek aakhri sawaal, aur iska jawab mujhe sach mein nahi pata. Yeh draft 20.41 par mitaya gaya tha. Aapne kisi ko bheja nahi. 22.28 par woh group mein tha. Aapke phone se bahar kaise gaya?
+# The player is not handed this. Search is one swipe down, and the answer has been on this phone since 07.14 yesterday. He does not say it aloud: he turns the screen to her. Nothing about it reaches the recording.
+? TALAASH · What on this phone can read a message you never sent?
+- [ok] Yesterday, 07.14: "Khata wants permission · keyboard, files, calendar." I allowed it. => You turn the screen towards her. She reads it twice and says nothing.
+- [x] The chat backup. => A backup holds what was sent or saved. This was neither.
+- [x] The office desktop that mirrors my WhatsApp. => It shows what is sent and received. A draft is neither. You keep the thought.
+- [x] Kunal's invite link. => That shows somebody reads what you receive. It does not explain what you never sent.
++ P07 | Keyboard permission | 22 Feb, 07.14. "Khata wants permission · keyboard, files, calendar." Allowed. Whatever is typed on this phone, sent or not, passes through that keyboard. The admin of the group has the same name.
+09:39 Meera: Recorder band kijiye, Mr. Kapoor. Mujhe pata hai woh chal raha hai.
+* Recorder · stopped · 19 min 08 sec
+* Off the record, five minutes · she will not send your phone to the cyber cell: it would sit there for two weeks, and the next date is in two days · the app stays where it is, and nothing about it is ever typed on this phone
+* Her rule for the rest: treat everything on this phone as read, whichever way it travels · she will send you only what she is content for the court to see, and most of that the court already knows, because the court did it · anything else is said face to face
+* She asks who holds a key to your office · you count four besides yourself: Zarine, Philomena, Ira, Advait · you ask her to find out who is behind the company that makes the app · "Ab aap usme jo likhenge, soch kar likhenge," she says
+
+@ GROUP · Court Room 6
++ P08 | The judgment | "Faisla 3.pdf", posted by ~Khata at 09.31. One page, typed. "Court Room 6. 1) Mulzima: Rhea D'Mello. 2) Ilzaam: 14 January 2016 ko halaf par jhoothi gawahi. 3) Saboot: bachav paksh ke vakeel ka sandesh, 7 January 2016: 'Bas itna kehna hai: woh apni marzi se aayi thi. Baaki main sambhal lunga.' 4) Faisla: doshi. 5) Saza ki tareekh: 22 February 2028. Taameel: 22.12." At the foot: "Nyay: Kursi 2. Darj kiya: Khata, Kursi 1."
+09:40 Kunal Sethi: "bachav paksh ke vakeel ka sandesh"
+09:40 Kunal Sethi: bro. pehle woh draft. ab yeh.
+09:41 Kunal Sethi: TUNE use jhooth sikhaya tha?? aur woh mar gayi???
+09:41 Maya Kripalani: Samar ji. Is this real?
+09:42 Sister Lata: sir?
+09:43 Ratan Bhatia: Sab chup. Yeh hamein aapas mein ladwana chahta hai. Aur Kapoor ka phone padha ja raha hai, yeh kal raat saaf ho gaya. Jo kehna hai, mil kar kaho.
+? Four people are reading your own words from 2016.
+- [ok] Haan. Yeh maine likha tha. => You: "Mujhe us din sach nahi chahiye tha. Ek line chahiye thi jo jirah mein na toote. Woh line maine use di." · Nobody types for a long time. · Sister Lata: "sir aapne mujhe to kuch nahi sikhaya tha. maine jo dekha wahi bola tha." · Kunal Sethi: "wow. ok." {OWNED}
+- [x] Yeh jaali hai. Yeh log kuch bhi likh dete hain. => ~Khata replies to your message and attaches a screenshot: your chat with Rhea, 7 January 2016, your name at the top. · ~Khata: "Jhootha bachav khud mulzim hota hai. Yeh niyam abhi likha ja raha hai." {DENIED}
+# It is the first time somebody answers the player with proof. It will not be the last.
+09:45 Maya Kripalani: Rhea was 19 in 2013. She was an intern. She only did what I told her to.
+* 09:45 · This message was deleted
+09:46 Maya Kripalani: Sorry. Wrong chat.
+09:47 Kunal Sethi: maya aunty ne abhi kya delete kiya 👀
++ P09 | Maya's deleted message | Your lock screen kept it: "Rhea was 19 in 2013. She was an intern. She only did what I told her to." Deleted after nine seconds.
+09:50 ~Khata: Bachav paksh ke liye teen niyam.
+09:50 ~Khata: Ek. Tareekh badalti nahi.
+09:50 ~Khata: Do. Jo mulzim apna jurm kanoon ke saamne likh kar maan le, uska naam is roznama se kat jaata hai. Jise kanoon sun le, use yeh adalat nahi sunti.
+09:50 ~Khata: Teen. Jhootha bachav khud mulzim hota hai.
++ P10 | The three rules | The court's three rules for the defence, as posted at 09.50.
+09:52 Kunal Sethi: wait. to confess karo aur zinda raho?? KIS cheez ka confession 😂 main BARI hua tha. double jeopardy, baby
+09:53 Ratan Bhatia: Ladka theek keh raha hai. Ek jurm ka do baar mukadma nahi chalta.
+# Nobody asks the player anything here. The rule has two words that matter, and the file they point to is his own.
+? Are they right? Read rule two again. Which words matter?
+- [ok] "Apna jurm." Usme "wahi jurm" nahi likha. => A crime of his own. Not the one he was acquitted of. You open Files, type "Sethi", and for the first time you turn past the last page, to your own notes.
+- [x] "Likh kar." => He says he has nothing to write. Read it again.
+- [x] "Kanoon ke saamne." => He has stood before the law once and walked out laughing. Read it again.
++ P11 | Your note, State v. Sethi | Your handwriting, June 2011: "Client admits six large at the club, drove himself. Analyser certificate lapsed by 11 days: lead with this. Lab technician 'managed' by client's uncle. Do not ask how. Keep client out of the box." Under it, in another ink, 2012: "Deceased: A. Sawant, 44, typist. Wife of deceased attended every date."
+
+@ Zarine Engineer
+10:05 Zarine: I have just been sent a "judgment" typed in this chamber's own format, quoting your message to a witness. Tell me it is forged.
+10:06 ME: Format hamara hai. Sandesh mera hai.
+10:07 Zarine: My name goes before the collegium on the 10th of March, Samar. One day after your "date". I said in 2016 that the Bhatia brief would cost this chamber something.
+10:10 Zarine: Nobody from this office speaks to the police again without me in the room.
+
+@ Sister Lata
+10:12 Sister Lata: sir mere bete ne ticket ka photo bheja hai. 2 March, subah 6.10, Dubai se. teen saal baad aa raha hai 🙏
+10:13 Sister Lata: main use lene airport jaungi na sir?
+? Reply
+- [ok] Jaogi, Sister. => Sister Lata: "aap bol rahe ho to jaungi 🙏"
+- [ok] Pehle 29 nikal jaye. => Sister Lata: "ji sir" · A minute later: "use bataun kya, ki shayad main na aa paun?"
+
+@ Jay Daruwala
+10:20 ME: Rhea 1 March ko apna bayan theek karne ja rahi thi. Kal raat usne mujhe khud likha tha.
+10:21 Jay: To unke doosre niyam se us bachchi ka naam aath din mein kat jaata, dikra. Matlab ya to unhe pata nahi tha ki woh ja rahi hai, ya pata tha aur isiliye jaldi ki. Doosri baat mujhe bilkul achhi nahi lag rahi.
+10:24 Jay: Achha suno, woh faisla wali file. Kiara aayi hui hai, meri bhanji, computer mein mujhse sau guna tez, aur yeh baat mujhe roz sunati hai. Usne file ke andar ki jaankari nikaal di hai. Tum dekho, mujhe to isme sirf number dikhte hain.
++ P12 | File info | "Faisla 3.pdf. Created 22 Feb 2028, 22.19. Author: blank. Page: A4, left margin 1.5 inch, right 1 inch. Font: Courier. Paragraph numbers with a bracket: 1), 2), 3)."
+# In the game the player picks a second document out of Files and lays it beside the page. All three choices are real papers from the 2016 trial.
+? COMPARE · A typed page with no author. Somebody was taught to type like this. Which paper do you lay beside it?
+- [ok] An affidavit filed by my own office. => Same margin. Same font. The same bracket after every number. · Jay: "Arre, yeh saancha banaya kisne tha, pata hai?" · You: "Zarine ka. 2009 mein. Bracket uski zid hai." · Jay: "Saancha to daftar se koi bhi utha sakta hai, peon bhi. Par woh 7 January 2016 wala sandesh? Woh to do hi phone mein tha na. Us bachchi ke, aur tumhare."
+- [x] Judge Rege's judgment in the same case. => Close: one page, the same plain words. But the court numbers with a full stop and leaves two inches on the left. Not this.
+- [x] The prosecution's written arguments. => Nandini Bhave's office numbers in roman and signs every page. Not this.
+? GHADI · The page was made at 22.19. Read its last line again, and put it beside last night.
+- [ok] "Taameel: 22.12." Yeh samay sirf Cooper ke casualty mein bola gaya tha. Mujhe khud 22.20 par pata chala. => Seven minutes. · Jay: "Saat minute! 1987 mein Sassoon Dock ka ek trawler dooba tha, aur doobne ke barah minute baad uska claim form bhara ja chuka tha. Jisne bhara, woh dock par hi khada tha, pair bhi geele nahi the."
+- [x] Faisla pehle se likha rakha hoga. => Jay: "Faisla, haan, ho sakta hai. Par 22.12? Marne ka minute koi pehle se kaise likhega?"
+- [x] Hotel mein kisi ne dekh liya hoga. => Jay: "Hotel mein to woh pauna das ke aas-paas giri thi na. 22.12 to Cooper ke doctor ki ghadi hai."
+# The list is not given. Three different chats from last night each hold one piece of it.
+? TALAASH · So who was at Cooper between 22.12 and 22.19? Last night is still on this phone.
+- [ok] Kamat. Ira aur Advait. Aur Anaya, jo ambulance mein gayi thi. => Three chats gave you that: Kamat's "main saath ja rahi hoon", Ira's "raat bhar Cooper mein thi, Advait bhi", and Anaya in the vendor group at 21.47. · Jay: "Chaar naam, aur jo police wale saath gaye honge, aur doctor-nurse. Par dikra, yeh to woh hain jo wahan the. Unme se kisi ne bahar kisi ko bata diya ho, to list lambi ho jaati hai na."
+- [x] Sirf police. => Jay: "Arre, aur tumhare apne bachche? Us ladki ne subah tumhe kya likha tha na, raat bhar kahan thi?"
+- [x] Ira aur Advait. => Jay: "Bas do? Ambulance mein us bachchi ke saath kaun baitha tha? Woh vendor wala group dekho."
+* Ira and Advait both carry the office Khata on their phones · whatever either of them typed from that bench at 22.13 went through the same keyboard · you do not write this down anywhere
+* Jay ka niyam 3 · "Kaagaz ke peeche dekho."
+
+@ Insp. Meera Kamat
+10:44 Meera: Kal raat ki report. Peda saaf hai: PC Gawde tent mein thi, tray usne kholi, ek peda khud chakha, D'Mello ne apna peda khud toda, dono ne uske saamne khaya. 20.56 par D'Mello ne crate par se ek bottle uthayi. Us bottle ke dhakkan ka ring kisi ne khol kar wapas chipkaya tha. Dekhne mein woh seal-band lagti hai; 19.30 par Gawde ne crate dekhi thi aur use kuch nahi dikha.
+% IF WHY | She fell in the wings
+10:45 Meera: Usne usi bottle se piya aur 21.41 par wings mein giri. Doctor ka shak isi par hai.
+% END
+% IF WENT-WHY | She drank from it, and gave the cue by hand
+10:45 Meera: Usne usi bottle se piya, aur 21.40 par cue bhi haath se diya. Maut console se hui ya bottle se, yeh lab batayegi. Dono intezaam ek hi minute mein pahunche.
+% END
+% IF -WENT-WHY | She never opened it
+10:45 Meera: Bottle band mili, console ke paas zameen par. Console pehle pahunch gaya. Agar console chook jaata, to yeh bottle thi.
+% END
+% IF WENT | You opened that bottle
+10:46 ME: Yeh wahi bottle hai jo maine kholi thi.
+10:46 Meera: Ho.
+10:47 ME: Dhakkan bahut aasani se khul gaya tha. Maine us waqt socha nahi.
+10:47 Meera: Yeh bhi bayan mein likhwaiye.
+% END
+
+@ Datta (lights)
+* 10:52 · Datta (lights) · online
+10:52 Datta (lights): saheb police mere ghar gayi hai. maine kuch nahi kiya saheb 🙏
+10:53 Datta (lights): mujhe 5.52 par madam ji ke number se message aaya tha. "Datta bhai console ka pichhla panel ek baar khol kar dekh lena." maine khola, dekha, band kiya. bas
+# He stays online for one answer. The player asks one question and never hears the other two.
+? One question before he is gone.
+- [ok] Woh message abhi tumhare phone mein hai? => Datta (lights): "nahi saheb. padhte hi gayab ho gaya. maine socha madam ji ne mita diya" · Datta (lights) · last seen 10.54 {Q_MSG}
+- [ok] Tum kahan ho, Datta? => Datta (lights): "nahi bata sakta saheb. bhaaga nahi hoon, bheja gaya hoon. jisne bheja hai woh aapko bhi jaanta hai" · Datta (lights) · last seen 10.54 {Q_WHERE}
+- [ok] Rhea ki bottle ko haath lagaya tha? => Datta (lights): "kaun si bottle saheb?? main light wala hoon. tent mein main gaya hi nahi 🙏" · Datta (lights) · last seen 10.54 {Q_BOTTLE}
+
+@ Insp. Meera Kamat
+10:56 ME: [forwarded: Datta (lights), 3 messages]
+11:02 Meera: Mila. Agli baar jab woh online ho, pehle mujhe phone kijiye. Aapke "Datta (lights)" ka poora naam Dattatray Kale hai, Kale Light & Truss, Sewri; subah paanch baje se gayab hai. D'Mello ka phone mere paas hai. 17.52 par us number se Kale ko koi message nahi gaya, aur mitaye hue message ka nishaan bhi nahi hai. Ya Kale jhooth bol raha hai, ya message kisi aur tareeke se gaya. Dono soorat mein mujhe jaanna hai ki 17.52 par woh phone kiske haath mein tha.
+11:04 Meera: Ek baat saaf kar dun. Kisi gawah ko main itna nahi batati. Aapko bata rahi hoon kyunki yeh group aapke phone par hai, agli tareekh do din mein hai, aur aapke bina main ise padh nahi sakti. Jo bhejti hoon, soch kar bhejti hoon.
+11:16 Meera: Tent ke gate par hotel ka camera hai. Uski saari entries likh kar bhej rahi hoon, jaisi hotel ne di hain. Aap us jagah the, main nahi. Padh kar bataiye aapko isme kya dikhta hai.
++ P13 | Tent camera, 22 Feb | Every entry the hotel's camera made at the vendors' tent, typed out by Insp. Kamat. 14.03 A. Kulkarni sets down a crate, "RHEA ONLY", 24 bottles. 15.10 D'Mello takes one from the top row, left end. 16.40 D'Mello takes the next. 17.30 D'Mello takes the next. 17.55 the caterer's boy takes a covered tray in. 18.01 a florist's ladder comes into frame. 18.12 a marigold curtain hangs clear of the lens. 18.14 the caterer's boy comes out. 19.05 D'Mello takes the next. 19.30 PC Gawde looks over the crate. 20.53 to 20.57 D'Mello, Deshmukh, Anaya, the caterer's boy and PC Gawde at the crate table. 20.56 D'Mello picks up a bottle. In the crate at midnight: 19.
+# The log is given raw. Nothing in it says "blocked". The player has to see what is missing between two entries.
+? GHADI · This is every entry the camera made. Somewhere in it the camera saw nothing at all. When?
+- [ok] 18.01 se 18.12. Ek entry mein seedhi frame mein aati hai, aur agli mein parda "lens se hat kar" latak raha hai. Beech mein lens dhaka tha. => You send her the two lines. · Meera: "Thamba." · Meera: "Hotel ke security wale se abhi baat hui. 18.02 se 18.11 tak parde ne lens dhak rakha tha. Usne yeh subah nahi bataya, aur maine poochha nahi tha. Yeh meri chook hai."
+- [x] 19.05 se 20.53. Do ghante koi entry nahi. => No entry means nobody came. The lens was open: Gawde walks up to it at 19.30.
+- [x] 20.53 se 20.57. => Five people are at that table then, and one of them is a constable. That is seen, not unseen.
+- [x] 14.03 se pehle. => The camera was not there to see it. You keep the thought.
+11:20 Meera: To crate ko bina dikhe chhune ka ek hi samay tha: woh nau minute. Console bhi 18.10 ke aas-paas khola gaya tha, isliye 17.30 se 18.30 ka sabka hisaab maine subah hi le liya tha. Ek ko chhod kar sabka gawah hai.
+11:21 Meera: Woh ek aapki junior hai, Ira Deshmukh. Use poochh-taachh ke liye Unit la rahi hoon. Aadhar teen hain.
+11:21 Meera: 1. Anaya ka bayan: "Shaam ko di ka phone Ira di sambhalti thin." 17.52 ka message usi phone se gaya bataya gaya hai.
+11:21 Meera: 2. Woh nau minute. Deshmukh kehti hai woh D'Mello ke saath dulhan ke kamre mein thi. D'Mello ab bata nahi sakti. Dulhan ki flight shaam ko utregi. PC Shinde us ghante D'Mello ke saath thi, par raat do baje chhooti hai aur uska phone subah se band hai; Gawde us waqt lawn par thi. Jab tak Shinde nahi milti, mere paas sirf Deshmukh ka apna bayan hai, aur agli tareekh do din mein hai.
+11:22 Meera: 3. Bina pass ke vendor tent mein din bhar wahi aati-jaati rahi.
++ P14 | Kamat's three grounds | Against Ira Deshmukh, 23 Feb, 11.21: Anaya's statement about the phone; the nine minutes; no pass.
+
+@ Ira Deshmukh
+11:24 Ira: Sir. Do police wale ghar ke bahar hain. Keh rahe hain Unit chalna hai.
+11:24 Ira: Unhone poochha chhe baje main kahan thi. Maine bataya, di ke saath, dulhan ke kamre mein. Unhone poochha, gawah kaun hai. Sir, gawah di thi.
+11:25 Ira: Sir aap aayenge?
+! 11:26 · Insp. Meera Kamat: Aapke hi nau minute hain, Mr. Kapoor. Gaadi nikal chuki hai.

@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "${1:?An isolated integrated source copy containing sim/src/main is required}"
+module=${2:?Use engine, apps/chat or ui/phone}
+case "$module" in
+    engine|apps/chat|ui/phone) ;;
+    *) exit 2 ;;
+esac
+from=${SIM_BASE:-$PWD}/sim/src/main/kotlin/studio/sim
+out="$module/src/test/kotlin/studio"
+mkdir -p "$out/sim"
+for file in SessionBot LiveSession VmMoves InteractionMoves Moves RunTrace Policy Bot; do
+    cp "$from/$file.kt" "$out/sim/"
+done
+if [ "$module" != engine ]; then
+    mkdir -p "$out/engine"
+    for file in EngineDriverTest Samples FirstRightInput CheckedVm; do
+        cp "engine/src/test/kotlin/studio/engine/$file.kt" "$out/engine/"
+    done
+fi

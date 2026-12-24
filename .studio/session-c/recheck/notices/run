@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Replay on a disposable local clone. Print only verified aggregate numbers."""
+import argparse
+import csv
+import fcntl
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parent
+REVISION = "0897faba7bca9eeddd2cedf0ea7df3d28e42ef13"
+PHONE = ("ui/phone", "studio.ui.phone", {
+    "ConsistencyNoticeWindowTest": 1, "DirectorLockTest": 3, "EpisodeEndingTest": 2,
+    "NoticeWindowTest": 2, "NotifySemanticsTest": 2, "SessionEndingTest": 4,
+    "SessionNoticeSurfacesTest": 4,
+})
+CHAT = ("apps/chat", "studio.apps.chat", {
+    "SessionThreadListTest": 3, "ScriptedListProofTest": 2, "ChatLinkStackTest": 1, "ChatLinksTest": 1,
+    "LiveSessionThreadListTest": 1, "ChatListFlowTest": 2, "ChatPluginTest": 2,
+    "ReadTrackingTest": 4, "AvatarSessionThreadListTest": 2, "ChatAvatarsTest": 1,
+    "ThreadListPerfTest": 1,
+})
+
+
+def check(condition, stage):
+    if not condition:
+        raise SystemExit("Check stopped at " + stage)
+
+
+def silent(work, stage, *argv):
+    result = subprocess.run(argv, cwd=work, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    check(result.returncode == 0, stage)
+
+
+def validate():
+    with (ROOT / "verification.csv").open(newline="") as f:
+        records = list(csv.reader(f))
+    check(records[0] == ["pocket", "evidence", "gap", "next_check"], "CSV header")
+    check([r[0] for r in records[1:]] == [f"P{p}.{i:02}" for p in (15, 16) for i in range(1, 26)], "CSV order")
+    check(all(len(r) == 4 and all(r) for r in records), "CSV cells")
+    for name, expected in (("overlay", 10), ("private", 3)):
+        source = ROOT / name
+        files = [f for f in source.rglob("*") if f.is_file()]
+        check(len(files) == expected, "Kotlin inventory")
+        check(all(f.suffix == ".kt" and source in f.resolve().parents and
+                  f.relative_to(source).parts[0] in {"engine","ui","apps"} for f in files), "source paths")
+
+
+def receipt(work):
+    result = ["module\tsuite\ttests\tfailures\terrors\tskipped"]
+    for module, package, targets in (PHONE, CHAT):
+        folder = work / module / "build/test-results/testDebugUnitTest"
+        for name, total in targets.items():
+            file = folder / f"TEST-{package}.{name}.xml"
+            check(file.is_file(), name)
+            root = ET.parse(file).getroot()
+            values = [int(root.get(k, "-1")) for k in ("tests","failures","errors","skipped")]
+            check(values == [total,0,0,0] and len(root.findall("testcase")) == total, name)
+            result.append("\t".join([module,name,*map(str,values)]))
+    return "\n".join(result) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--session", type=Path, default=Path("/workspace/session-c"))
+    parser.add_argument("--tools", type=Path, default=Path("/workspace/tooling"))
+    parser.add_argument("--prepare-only", action="store_true")
+    args = parser.parse_args()
+    session, tools = args.session.resolve(), args.tools.resolve()
+    os.umask(0o077)
+    validate()
+    with tempfile.TemporaryDirectory(prefix="verify-phone-") as folder:
+        work = Path(folder) / "review"
+        silent(session, "local clone", "git", "clone", "--no-hardlinks", "-qn", str(session / "eyes"), str(work))
+        silent(work, "verified source", "git", "checkout", "-q", "--detach", REVISION)
+        silent(session, "private restore", sys.executable, "session.py", "restore", str(work))
+        (work / ".git" / "notice-recheck").touch()
+        if args.prepare_only:
+            print("csv_rows=50 revision_verified=1 inputs_restored=1 tests_run=0")
+            return
+        with (tools / "build.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            silent(work, "scoped Android checks", "bash", "-c",
+                   'source "$1/env" && exec bash "$2/prep"', "run", str(tools), str(ROOT))
+        observed = receipt(work)
+        check(observed == (ROOT / "suites.tsv").read_text(), "aggregate receipt")
+        print(observed, end="")
+
+
+if __name__ == "__main__":
+    main()

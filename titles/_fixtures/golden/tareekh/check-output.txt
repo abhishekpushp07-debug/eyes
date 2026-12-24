@@ -1,0 +1,161 @@
+PASS no unparsed lines :: []
+PASS episodes numbered from 1 with no gap
+PASS EP1 has a hook line
+PASS EP1 has 2+ reply-with-proof moments :: 4
+PASS EP1 has a Khata page
+PASS EP1 ends on a lock-screen notification
+PASS EP1 has the judge's 06:00 message
+PASS EP1 every proof moment has 2+ options :: []
+PASS pin P01 defined once
+PASS pin P02 defined once
+PASS pin P03 defined once
+PASS pin P04 defined once
+PASS pin P05 defined once
+PASS pin P06 defined once
+PASS EP1 every pin is on the phone before it is needed :: []
+PASS EP1 clock runs forward :: []
+PASS EP2 has a hook line
+PASS EP2 has 2+ reply-with-proof moments :: 2
+PASS EP2 has a Khata page
+PASS EP2 ends on a lock-screen notification
+PASS EP2 has the judge's 06:00 message
+PASS EP2 every proof moment has 2+ options :: []
+PASS pin P07 defined once
+PASS pin P08 defined once
+PASS pin P09 defined once
+PASS pin P10 defined once
+PASS pin P11 defined once
+PASS pin P12 defined once
+PASS pin P13 defined once
+PASS pin P14 defined once
+PASS EP2 every pin is on the phone before it is needed :: []
+PASS EP2 clock runs forward :: []
+PASS EP3 has a hook line
+PASS EP3 has 2+ reply-with-proof moments :: 6
+PASS EP3 has a Khata page
+PASS EP3 ends on a lock-screen notification
+PASS EP3 has the judge's 06:00 message
+PASS EP3 every proof moment has 2+ options :: []
+PASS pin P15 defined once
+PASS pin P16 defined once
+PASS pin P17 defined once
+PASS pin P18 defined once
+PASS pin P19 defined once
+PASS pin P20 defined once
+PASS pin P21 defined once
+PASS pin P22 defined once
+PASS EP3 every pin is on the phone before it is needed :: []
+PASS EP3 clock runs forward :: []
+PASS EP4 has a hook line
+PASS EP4 has 2+ reply-with-proof moments :: 4
+PASS EP4 has a Khata page
+PASS EP4 ends on a lock-screen notification
+PASS EP4 has the judge's 06:00 message
+PASS EP4 every proof moment has 2+ options :: []
+PASS pin P23 defined once
+PASS pin P24 defined once
+PASS pin P25 defined once
+PASS pin P26 defined once
+PASS pin P27 defined once
+PASS pin P28 defined once
+PASS EP4 every pin is on the phone before it is needed :: []
+PASS EP4 clock runs forward :: []
+PASS EP5 has a hook line
+PASS EP5 has 2+ reply-with-proof moments :: 4
+PASS EP5 has a Khata page
+PASS EP5 ends on a lock-screen notification
+PASS EP5 has the judge's 06:00 message
+PASS EP5 every proof moment has 2+ options :: []
+PASS pin P29 defined once
+PASS pin P30 defined once
+PASS pin P31 defined once
+PASS EP5 every pin is on the phone before it is needed :: []
+PASS EP5 clock runs forward :: []
+PASS EP6 has a hook line
+PASS EP6 has 2+ reply-with-proof moments :: 5
+PASS EP6 has a Khata page
+PASS EP6 ends on a lock-screen notification
+PASS EP6 has the judge's 06:00 message
+PASS EP6 every proof moment has 2+ options :: []
+PASS pin P32 defined once
+PASS pin P33 defined once
+PASS pin P34 defined once
+PASS pin P35 defined once
+PASS EP6 every pin is on the phone before it is needed :: []
+PASS EP6 clock runs forward :: []
+INFO pins never the right answer anywhere: ['P01', 'P06', 'P07', 'P10', 'P13', 'P14', 'P16', 'P17', 'P20', 'P22', 'P23', 'P25', 'P27', 'P28', 'P29', 'P30', 'P31', 'P32', 'P34', 'P35']
+PASS every branch flag is set by some choice :: {''}
+PASS EP1 carries the clue: the tote
+PASS EP1 carries the clue: hours, not three days
+PASS EP1 carries the clue: she signs with P
+PASS EP2 carries the clue: the bracket
+PASS EP3 carries the clue: the light
+PASS EP3 carries the clue: the basket
+PASS EP4 carries the clue: a madam switches off his light
+PASS EP4 carries the clue: the minute is in the FIR
+PASS EP4 carries the clue: the leap day is booked in the hospital's name
+PASS EP4 carries the clue: Zarine's lunch hour
+PASS EP4 carries the clue: the carrier does not know
+PASS EP5 carries the clue: the bracket returns
+PASS EP5 carries the clue: who built the sign
+PASS EP5 carries the clue: the only handwriting
+PASS EP5 carries the clue: row three
+PASS EP6 carries the clue: the ticket
+PASS EP6 carries the clue: the child
+PASS EP6 carries the clue: the receipt
+PASS EP6 carries the clue: who supplies the tablet
+PASS EP1 carries the clue: the boy goes into the tent
+PASS EP2 carries the clue: the boy in the camera log
+PASS EP4 carries the clue: the bottle is solved, falsely
+PASS EP4 carries the clue: she refuses leave and stays
+PASS EP4 carries the clue: she asks him the one question
+PASS EP4 carries the clue: her habit with the crate
+PASS EP6 carries the clue: the uncle
+PASS EP6 carries the clue: her handwriting is kept
+PASS EP2 carries the clue: her habit with the crate, early
+PASS EP4 carries the clue: the leak from the hospital is his
+PASS EP4 carries the clue: the search on a junior's phone
+PASS EP4 carries the clue: the court read it at 20.39
+PASS EP6 carries the clue: the man who followed the nurse
+PASS EP6 carries the clue: the day the dancer died
+PASS EP4 carries the clue: the name on paper
+PASS EP4 carries the clue: the defence is allowed to work
+PASS EP4 carries the clue: the office boy and the post
+PASS EP5 carries the clue: the verb
+PASS EP6 carries the clue: the doctor at Karjat
+PASS EP4 carries the clue: Ira speaks for the boy
+PASS EP5 carries the clue: the first line
+PASS EP6 carries the clue: Ira reads in church
+PASS EP4 keeps Ira in sight :: 8
+PASS EP4: the court never names Ira :: 0
+PASS EP4: Ira is not the subject of a puzzle :: 0
+PASS EP4: Ira never asks about the case :: 0
+PASS EP4: she is not written out
+PASS EP5 keeps Ira in sight :: 7
+PASS EP5: the court never names Ira :: 0
+PASS EP5: Ira is not the subject of a puzzle :: 0
+PASS EP5: Ira never asks about the case :: 0
+PASS EP5: she is not written out
+PASS EP6 keeps Ira in sight :: 2
+PASS EP6: the court never names Ira :: 0
+PASS EP6: Ira is not the subject of a puzzle :: 0
+PASS EP6: Ira never asks about the case :: 0
+PASS EP6: she is not written out
+PASS EP1 shows the 21.00 tablet reminder
+PASS EP3 shows the 21.00 tablet reminder
+PASS EP4 shows the 21.00 tablet reminder
+PASS EP5 shows the 21.00 tablet reminder
+PASS EP6 shows the 21.00 tablet reminder
+PASS COMPARE, GHADI, TALAASH and JIRAH are used 3+ times an episode on average :: 21
+PASS rule cards shown so far match the season map :: 7
+
+EP  title                 words  msgs pins proof other-choices
+1   Tareekh                4850   143    6     4     14
+2   Teen Niyam             3909    79    8     2     12
+3   Bachav                 3618    52    8     6     10
+4   Ek Light Wala          5046    73    6     4     11
+5   21.15                  4878    60    3     4     11
+6   Sister Lata            4135    67    4     5      7
+ALL                       26436   474   35    25     65
+
+FAILS: 0

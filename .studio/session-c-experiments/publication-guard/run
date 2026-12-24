@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+host=$(cd "${1:?Use the private chat host with the existing production guard compiled}" && pwd)
+out=$(mktemp -d "$here/check.XXXXXXXX")
+echo "$out"
+tools=/workspace/tooling
+libs="$tools/jars"
+java="$tools/jdk21/bin/java"
+base="$host/apps/chat/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"
+test -s "$base/studio/apps/chat/composer/InputGuard.class"
+exec 8>"$tools/jvm.lock"
+flock -x 8
+cp="$base"
+for f in "$libs"/kotlin-stdlib*.jar "$libs"/kotlin-test*.jar "$libs"/junit*.jar "$libs"/hamcrest*.jar; do cp="$cp:$f"; done
+mapfile -t sources < <(find "$here/overlay" -name '*.kt'|sort)
+"$java" -Xmx450m -cp "$libs/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 -Xfriend-paths="$base" -cp "$cp" -d "$out/tests.jar" "${sources[@]}" >"$out/compile.log" 2>&1
+"$java" -Xmx256m -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore studio.apps.chat.PublicationGuardTest >"$out/results.log" 2>&1
+cat "$out/results.log"

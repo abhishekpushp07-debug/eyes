@@ -1,0 +1,2 @@
+actions	hits	cache_budget_bytes	peak_cache_bytes	retained_bytes	streams_opened	streams_closed
+200	20	503316	491520	24576	64	64

@@ -1,0 +1,64 @@
+{
+  "guard": {
+    "accepted": 12,
+    "competing": 56,
+    "events": 500,
+    "journal": 12,
+    "prefixes": 12,
+    "resize": 75,
+    "stale": 133
+  },
+  "longer_path": {
+    "accepted_by_controls": 33,
+    "bottom_counts": {
+      "COMPOSER": 9,
+      "OPTIONS": 1
+    },
+    "checkpoints": 10,
+    "component_virtual_ms": 25786,
+    "direct_policy_inputs": 8,
+    "direct_routes": 1,
+    "director_virtual_ms": 599500,
+    "exact_exchange_and_poststep": true,
+    "fortieth_hash_matched": true,
+    "no_direct_actions": false,
+    "notice_taps": 40,
+    "public_frames_compared": 42,
+    "rows_checked": 30,
+    "semantic_actions": 84,
+    "semantic_forward_sends": 4,
+    "semantic_home": 11,
+    "semantic_replies": 6,
+    "semantic_sends": 17,
+    "semantic_sheet_choices": 10,
+    "tapped_visible_checkpoint": 1,
+    "verified_prefixes": 41
+  },
+  "opening": {
+    "accepted_by_controls": 12,
+    "bottom_counts": {
+      "COMPOSER": 9,
+      "OPTIONS": 1
+    },
+    "checkpoints": 10,
+    "component_virtual_ms": 7868,
+    "direct_policy_inputs": 0,
+    "direct_routes": 0,
+    "director_virtual_ms": 147400,
+    "exact_exchange_and_poststep": true,
+    "fortieth_hash_matched": false,
+    "no_direct_actions": true,
+    "notice_taps": 10,
+    "public_frames_compared": 13,
+    "rows_checked": 30,
+    "semantic_actions": 24,
+    "semantic_forward_sends": 2,
+    "semantic_home": 2,
+    "semantic_replies": 1,
+    "semantic_sends": 7,
+    "semantic_sheet_choices": 4,
+    "tapped_visible_checkpoint": 1,
+    "verified_prefixes": 12
+  },
+  "tests_passed": 18
+}

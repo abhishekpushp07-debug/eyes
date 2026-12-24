@@ -1,0 +1,89 @@
+{
+  "basis": "0897faba7bca9eeddd2cedf0ea7df3d28e42ef13",
+  "errors": 0,
+  "failed": 0,
+  "heap": {
+    "cached_rows": 36,
+    "cached_texts": 128,
+    "engine_rows": 2000,
+    "maximum": 782824,
+    "median": 766848,
+    "samples": [
+      744520,
+      782824,
+      712312,
+      778576,
+      766848
+    ],
+    "shared_items": 2000
+  },
+  "latest_passed": 12,
+  "latest_suites": [
+    "ReceiptBubbleTest",
+    "RowLayoutsTest",
+    "SessionReceiptTest",
+    "TicksShotsTest"
+  ],
+  "lifecycle": {
+    "extra_publications": 0,
+    "paused_fades": 1,
+    "settled_on_resume": 1
+  },
+  "outside": 0,
+  "passed": 17,
+  "prior_evidence": {
+    "guard": {
+      "accepted": 12,
+      "events": 500,
+      "journal": 12,
+      "prefixes": 12
+    },
+    "longer": {
+      "commands": 41,
+      "controls": 33,
+      "direct_inputs": 8,
+      "direct_routes": 1,
+      "views": 42
+    },
+    "opening": {
+      "checkpoints": 10,
+      "commands": 12,
+      "direct_inputs": 0,
+      "direct_routes": 0,
+      "rows": 30,
+      "semantic_actions": 24,
+      "virtual_ms": 147400
+    }
+  },
+  "receipt_pixels": [
+    38,
+    76
+  ],
+  "replacement": {
+    "mixed_prefetch_rows": 2,
+    "retired_fades": 1,
+    "stale_glyphs": 0,
+    "superseded_fades": 1,
+    "warmup_misses": 0
+  },
+  "retained_passed": 5,
+  "row_recompositions": 0,
+  "row_remeasures": 0,
+  "session": {
+    "first_typing_frame_read": 1,
+    "outgoing_recompositions": 0,
+    "session_send": 1,
+    "typing_exit": 1
+  },
+  "skipped": 0,
+  "suites": {
+    "DirectorReceiptsTest": 2,
+    "PhotoReceiptTest": 1,
+    "ReceiptBubbleTest": 7,
+    "ReceiptsUiTest": 1,
+    "RowLayoutsTest": 2,
+    "SessionReceiptTest": 2,
+    "TicksShotsTest": 1,
+    "TimelineMemoryTest": 1
+  }
+}

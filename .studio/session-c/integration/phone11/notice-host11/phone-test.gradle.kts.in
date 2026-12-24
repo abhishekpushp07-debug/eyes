@@ -1,0 +1,8 @@
+
+// Isolated test-only bridge for comparing the accepted session hash.
+dependencies { testImplementation(files("../../engine/build/reports/notice11/digest.jar")) }
+tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(layout.projectDirectory.dir("../../build/titles")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(layout.projectDirectory.file("../../script/model/src/test/fixtures/catalog-ids.txt")).withPathSensitivity(PathSensitivity.RELATIVE)
+}

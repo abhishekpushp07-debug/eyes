@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+target=$(cd "${1:?An isolated conversation11 host with the engine and phone bridges built}" && pwd)
+test -f "$target/engine/build/reports/chat11/digest.jar"
+test -f "$target/engine/build/reports/chat11/phonechecks.jar"
+out=$(mktemp -d "$here/check.XXXXXXXX")
+echo "Private storm receipt $out"
+cp -r "$here"/apps "$target/"
+cd "$target"
+flock "${BUILD_LOCK:-/workspace/tooling/build.lock}" ./gradlew --offline :apps:chat:testDebugUnitTest --tests '*B11TapStormTest' >"$out/gradle.log" 2>&1
+cp apps/chat/build/test-results/testDebugUnitTest/TEST-*B11TapStormTest.xml apps/chat/build/reports/chat11/tap-storm.txt "$out/"
+cd "$out"
+sha256sum *.xml tap-storm.txt >manifest.sha256
+cat tap-storm.txt

@@ -1,0 +1,14 @@
+pocket	module	suite	result	frames
+P19.03	apps/chat	PrivateArtPlaceholderDeckTest	unchanged	4
+P19.04	apps/chat	PhotoBubbleShotsTest	unchanged	5
+P19.05	apps/chat	PhotoViewerShotsTest	unchanged	3
+P19.06	apps/chat	AlbumShotsTest	unchanged	6
+P19.09	apps/chat	VoiceBubbleShotsTest	unchanged	4
+P19.11	apps/chat	TranscriptShotsTest	unchanged	2
+P19.12	apps/chat	ForwardCardShotsTest	unchanged	3
+P19.13	apps/chat	DocCardShotsTest	unchanged	3
+P19.14	apps/files	TypedPageShotsTest	unchanged	4
+P19.15	apps/chat	LocationCardShotsTest	unchanged	3
+P19.16	apps/chat	RideCardShotsTest	unchanged	3
+P19.19	apps/chat	MediaGridShotsTest	unchanged	3
+P19.24	apps/chat	MediaShotsTest	unchanged	6

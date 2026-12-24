@@ -1,0 +1,197 @@
+package studio.ui.phone.lock
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import studio.engine.director.DirectorMode
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+
+private const val START = 0L
+
+internal class EndingPresentation(
+    val style: LockStyle<Unit>,
+    val sender: String,
+    val continueLabel: String,
+    val motion: SleepWake,
+)
+
+private data class EndingWindow(
+    val playback: Long?,
+    val readingHold: Boolean,
+)
+
+// The last visible message remains on screen during the director's end hold. A mid-story hold
+// still belongs to the ordinary phone and never arms the ending input barrier.
+private fun SessionState.endingWindow(): EndingWindow =
+    EndingWindow(
+        endingRun(),
+        status == SessionStatus.PLAYING && director.ending == null && view.ended &&
+            !director.locked && (director.mode == DirectorMode.HOLDING || director.mode == DirectorMode.PAUSED),
+    )
+
+private fun SessionState.endingRun(): Long? =
+    playback.takeIf {
+        director.ending != null && (status == SessionStatus.PLAYING || status == SessionStatus.EPISODE_ENDED)
+    }
+
+/** Keep elapsed time only while the ending is displayed. Each newly mounted stage owns its first frame. */
+private class VisibleEnding(
+    val playback: Long,
+    first: EndingStep<Unit>,
+    private val motion: SleepWake,
+) {
+    var current by mutableStateOf(first.state)
+        private set
+    val layer = mutableStateOf(motion.sleep(START))
+    private var elapsed = START
+    private var lastCue: EndingStage? = null
+
+    fun announce(
+        stage: EndingStage,
+        event: (EndingStage) -> Unit,
+    ) {
+        if (stage != current.stage || stage == lastCue) return
+        if (stage == EndingStage.SLEEP || stage == EndingStage.HELD) {
+            lastCue = stage
+            event(stage)
+        }
+    }
+
+    suspend fun playStage(session: TitleSession) {
+        val stage = current.stage
+        if (current.deadlineMs() == null) return
+        var prior = withFrameMillis { it }
+        while (current.stage == stage) {
+            val frame = withFrameMillis { it }
+            val snapshot = session.state.value
+            if (snapshot.endingRun() != playback) return
+            if (snapshot.director.mode != DirectorMode.PAUSED) {
+                elapsed += (frame - prior).coerceAtLeast(START)
+                show(snapshot)
+            }
+            prior = frame
+        }
+    }
+
+    private fun show(snapshot: SessionState) {
+        val local = elapsed - current.enteredMs
+        layer.value =
+            when (current.stage) {
+                EndingStage.SLEEP -> motion.sleep(local)
+                EndingStage.WAKE -> motion.wake(local)
+                EndingStage.HELD -> motion.wake(motion.arrivalMs + local)
+                else -> layer.value
+            }
+        current = current.advance(snapshot.director, elapsed).state
+    }
+
+    fun finish(
+        snapshot: SessionState,
+        returnToTitle: () -> Unit,
+    ) {
+        if (snapshot.status != SessionStatus.EPISODE_ENDED || snapshot.endingRun() != playback) return
+        val step = current.continueTap()
+        if (!step.completeAndReturnToTitle) return
+        current = step.state
+        returnToTitle()
+    }
+}
+
+/** The caller supplies the localized episode label and owns navigation back to its title page. */
+@Composable
+internal fun sessionEnding(
+    session: TitleSession,
+    presentation: EndingPresentation,
+    transition: (EndingStage) -> Unit,
+    returnToTitle: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val signal = remember(session) { session.state.map { it.endingWindow() }.distinctUntilChanged() }
+    val window by signal.collectAsState(session.state.value.endingWindow())
+    val playback = window.playback
+    val latest by rememberUpdatedState(content)
+    val screen = remember(session) { movableContentOf { latest() } }
+    val run =
+        remember(session, playback) {
+            val snapshot = session.state.value
+            if (playback != null && snapshot.endingRun() == playback) {
+                snapshot.director.beginEnding(START, presentation.motion, presentation.sender)?.let {
+                    VisibleEnding(snapshot.playback, it, presentation.motion)
+                }
+            } else {
+                null
+            }
+        }
+    if (run == null) {
+        if (window.readingHold) {
+            frozenScreen(screen)
+        } else {
+            screen()
+        }
+    } else {
+        run.drive(session, transition)
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            Box(Modifier.fillMaxSize().screenMotion(run.layer)) {
+                endingSurface(run.current, presentation.style, presentation.continueLabel, {
+                    frozenScreen(screen)
+                }) { run.finish(session.state.value, returnToTitle) }
+            }
+        }
+    }
+    // Own system Back until the title route replaces this ending.
+    BackHandler(enabled = window.readingHold || run != null) {}
+}
+
+/** Stop the retained screen's Back handlers and dwell observers before disabling pointer input. */
+@Composable
+private fun frozenScreen(screen: @Composable () -> Unit) {
+    val preview = rememberLifecycleOwner(Lifecycle.State.CREATED)
+    CompositionLocalProvider(LocalLifecycleOwner provides preview) {
+        Box(Modifier.fillMaxSize().onPreviewKeyEvent { true }.clearAndSetSemantics { }) {
+            screen()
+            blockEndingTouches()
+        }
+    }
+}
+
+@Composable
+private fun VisibleEnding.drive(
+    session: TitleSession,
+    transition: (EndingStage) -> Unit,
+) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val stage = current.stage
+    val event by rememberUpdatedState(transition)
+    LaunchedEffect(this, lifecycle, stage) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (session.state.value.endingRun() == playback) {
+                announce(stage, event)
+                playStage(session)
+            }
+        }
+    }
+}

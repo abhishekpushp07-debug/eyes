@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "${1:?isolated checkout}"
+root="$PWD"
+report="$root/engine/build/reports/list11"
+mkdir -p "$report"
+(
+    cd engine/build/classes/kotlin/test
+    jar --create --file "$report/route.jar" studio/engine/{ListBestRoute*,FirstRight*,SamplesKt*,CheckedVm*}.class
+)
+if ! grep -q 'reports/list11' apps/chat/build.gradle.kts; then
+cat >>apps/chat/build.gradle.kts <<'KOTLIN'
+
+dependencies { testImplementation(files("../../engine/build/reports/list11/route.jar")) }
+tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(layout.projectDirectory.dir("../../build/titles")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(layout.projectDirectory.file("../../script/model/src/test/fixtures/catalog-ids.txt")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+KOTLIN
+fi

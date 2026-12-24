@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+target=$(cd "${1:?Use the disposable host after B11EngineSessionTest succeeds}" && pwd)
+cd "$target"
+test -s engine/build/reports/chat11/first-right.tsv
+out=$(mktemp -d "$here/result.XXXXXXXX")
+printf 'Search evidence %s\n' "$out"
+tools=/workspace/tooling
+java="$tools/jdk21/bin/java"
+libs="$tools/jars"
+friend="$target/engine/build/classes/kotlin/test"
+classpath="$friend"
+for f in kernel/build/libs/kernel.jar script/model/build/libs/model.jar testkit/build/libs/testkit.jar engine/build/libs/engine.jar "$libs"/kotlin-stdlib-*.jar "$libs"/kotlinx-*.jar "$HOME"/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-serialization-*-jvm/1.13.0/*/*.jar; do
+    test -f "$f"
+    classpath="$classpath:$f"
+done
+exec 8>"$tools/jvm.lock"
+flock -x 8
+"$java" -Xmx550m -cp "$libs/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 -Xfriend-paths="$friend" -cp "$classpath" -d "$out/paths.jar" "$here/LegalPaths.kt" >"$out/compile.log" 2>&1
+"$java" -Xmx640m -cp "$out/paths.jar:$classpath" studio.engine.LegalPathsKt >"$out/summary.txt" 2>"$out/runtime.log"
+cat "$out/summary.txt"

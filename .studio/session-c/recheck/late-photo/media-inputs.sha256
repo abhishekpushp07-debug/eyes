@@ -1,0 +1,8 @@
+28641ffd0213fcb705d5290b00b21021b125d2613b9056c0b77b1179ace84006  ./apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt
+ca7f6ebe72a84b4c359f0ff81cdae9e48ad3651146da9d83acacf5fd2beadbdf  ./apps/chat/src/main/kotlin/studio/apps/chat/media/ForwardCardView.kt
+b1e2ea9cfe86c551b2e6aea26fd23b8a24269cd133b86bf7c1c5c9e33bcb5125  ./apps/chat/src/main/kotlin/studio/apps/chat/media/LoopClipView.kt
+53a11ba40445f7c98604cb7cc051803cdfa7f2489ddf880cfaa230524ed61ff1  ./apps/chat/src/test/kotlin/studio/apps/chat/DocumentReplacementTest.kt
+07f5e9a173231f3a31c6864d12c1180da6794720994ac13d9a3ab6cd331959c8  ./apps/chat/src/test/kotlin/studio/apps/chat/ForwardReplacementTest.kt
+0c66b47fcf824bfbc7c3e4bc66d4a4e686513bf09e80b400f1e77feac7e541cc  ./apps/chat/src/test/kotlin/studio/apps/chat/LoopRuntimeReplacementTest.kt
+725412d64495de7c4a667daf22c9ec190179d57d812557b73f3f9563106d9dde  ./apps/files/src/test/kotlin/studio/apps/files/TypedPageReplacementTest.kt
+f5e1bab304b7f9473f6a636332b3d360a502cc02e225b0666878d9b96fad64bd  ./media/src/test/kotlin/studio/media/NativeImageBudgetTest.kt

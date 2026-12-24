@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/host"
+test -s engine/build/reports/live07/prefixes.tsv
+adapter=apps/chat/src/test/kotlin/studio/engine
+mkdir -p "$adapter"
+for file in EngineDriverTest Samples FirstRightInput CheckedVm; do
+    cp "engine/src/test/kotlin/studio/engine/$file.kt" "$adapter/"
+done
+if ! grep -q 'live07/prefixes.tsv' apps/chat/build.gradle.kts; then
+    cat >>apps/chat/build.gradle.kts <<'KOTLIN'
+
+// Private replay probes in the isolated checkout only.
+tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(layout.projectDirectory.dir("../../build/titles")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(layout.projectDirectory.file("../../engine/build/reports/live07/prefixes.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(layout.projectDirectory.file("../../script/model/src/test/fixtures/catalog-ids.txt")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+KOTLIN
+fi

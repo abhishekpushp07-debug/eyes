@@ -1,0 +1,408 @@
+ep	line	kind	beat
+1	20	say.cont	"Thank you. Your first page opens at one o'clock."
+1	20	narration	At 07.20 the request is back: "Required by office policy." You allow it.
+1	48	say	Philomena: "Sir, Ledgerline company ka hai. Zarine ma'am ke CA ne poore daftar mein lagwaya hai, timesheet usi se banti hai. Naam mein kya rakha hai sir, Fort ki har doosri dukaan mein ek khata hota hai. — P"
+1	48	narration	It goes. At 07.49 it is back. Office IT: "Khata was removed from this device and has been restored under office policy." You allow it again.
+1	48	narration	You leave it.
+1	63	say	Ratan Bhatia: "Dekho. Jaldi."
+1	63	say	Sister Lata: "ji sir 🙏"
+1	63	say	~Khata: "Bachav paksh ka swagat hai, Mr. Kapoor. Aapki kursi aath saal se khaali thi."
+1	63	narration	Nobody types for a full minute.
+1	75	narration	You open State v. Bhatia and turn to the witness list. Both names are there, in your own handwriting.
+1	75	narration	This office does not lose files. Look inside the three that did open.
+1	85	narration	And then the part that does not fit. Rhea was added this morning, and her date is today. She has not been given three days. She has been given hours.
+1	85	narration	The info says "removed", with a minute beside it: 23.52 and 13.10. Nobody leaves a group at the minute he dies.
+1	85	say.cont	"Created by ~Khata · 14 March 2020."
+1	85	narration	It has been waiting for eight years.
+1	98	say	Meera: "Thamba."
+1	98	narration	Four minutes pass.
+1	98	say	Meera: "Dono record nikaale. Rohit Sanghvi, 29.02.2024, anaphylaxis, ADR, file band. Yash Bhatia, 09.08.2026, site par girna, ADR, file band. Dono mamlon mein phone ki jaanch nahi hui thi, kyunki haadse mein nahi hoti. Yeh hamari kami hai. D'Mello aaj kahan hai?"
+1	98	say	Meera: "Yeh record public hain, Mr. Kapoor. Koi bhi nikaal sakta hai. Isse mera andaza nahi badalta."
+1	106	narration	The last message is his. Two blue ticks. Nothing under it.
+1	106	narration	It will keep. It has kept since August 2026.
+1	133	say	Ratan Bhatia: "Nahi. Yash mujhse kuch nahi chhupata tha."
+1	133	narration	He has said it now.
+1	133	narration	You send him his son's message.
+1	133	say	Ratan Bhatia: "Usne tumhe likha tha. Aur tumne jawab nahi diya."
+1	133	say.cont	"'Papa ko mat batana.' Theek hai. Tumne nahi bataya."
+1	133	narration	He tells you nothing else.
+1	137	narration	Nothing for a long minute.
+1	137	say	Ratan Bhatia: "'Papa ko mat batana, hansenge.'"
+1	137	say.cont	"Usne bataya tha, Kapoor. 7 ki raat, khaane par. Main hansa tha. Maine kaha launch par dhyan do."
+1	137	say.cont	"Do din baad maine use machaan ke neeche se uthaya."
+1	137	say.cont	"Aur tum. Tumne jawab tak nahi diya."
+1	137	say	Ratan Bhatia: "Yeh main dekh chuka hoon. Maine apne bete ki baat ki hai."
+1	150	say	Sister Lata: "phone par nahi sir. Wadhwa sir ko pata chala to pension bhi jayegi. aap duty ke baad hospital aa jao."
+1	150	say	Sister Lata: "ji sir. itne saal ruki hoon, do din aur ruk jaungi 🙏"
+1	165	say	Rhea D'Mello: "Sir teen sau mehmaan, ek dulhan jo ro rahi hai ki mehendi halki hai, aur ghar par main akeli. Yahan kam se kam log hain. Akeli nahi rahungi, promise."
+1	165	say.cont	"Par cue ke baad seedha nikal jaungi. Cab abhi book kar deti hoon, 21.45, aur aapko share kar rahi hoon."
+1	165	sys	Rhea shared a ride with you: "Pickup 21.45 · Hotel gate 2".
+1	165	say	Rhea D'Mello: "band bottle only 🫡 meri apni crate hai tent mein, 'RHEA ONLY' likh kar. diet 😌"
+1	175	say	Ira: "Ji sir. Ek minute bhi nahi."
+1	175	say	Ira: "Ji sir. Har ghante."
+1	219	narration	Three dull screws and one bright one. Somebody has had that panel off since four o'clock. You send both photographs to Inspector Kamat.
+1	219	say	Meera: "Theek. Tambe truss ke neeche khadi hai."
+1	219	say	Meera: "Theek. Tambe us ladi ke neeche khadi hai."
+1	219	say	Meera: "Theek. Tambe tray ke saath chalegi."
+1	232	narration	You send her the line.
+1	232	say	Meera: "Ab samjhi. Hotel ka electrician console nahi kholega, kehta hai vendor ka saamaan hai. Light wale ko bulwaya tha; woh kehta hai karyakram ke beech khola to poori stage ki light jayegi, aur hotel ka GM bhi mana kar raha hai. Isliye console par tape lagegi, Tambe wahin rahegi, aur pehla cue laptop se jayega. D'Mello ko main khud bata rahi hoon."
+1	232	narration	It is about 29 February, and something she means to do on 1 March. Nothing about tonight.
+1	232	say	Meera: "Isme aaj raat ki koi baat nahi hai. Tambe console ke paas rahegi taaki koi bahar ka aadmi use na chhue. Isse aage kya dekhna hai, yeh aapne nahi bataya."
+1	232	narration	It makes you distrust the lights man. It does not say what Rhea has to do with his console.
+1	232	say	Meera: "Yeh light wale par shak ka kaaran hai, D'Mello ke khatre ka nahi. Tambe console ke paas rahegi taaki koi bahar ka aadmi use na chhue. Isse aage kya dekhna hai, yeh aapne nahi bataya."
+1	239	say	Datta (lights): "arre woh. ek screw dheela tha saheb. chhe baje maine kas diya. bas 🙏"
+1	239	narration.foreign	He opened it. He is the lights man; opening it is his job. You forward both his answers to Kamat anyway. Meera: "Note kiya. Light wale ka apna console kholna apradh nahi hai. Uska bayan karyakram ke baad lungi."
+1	239	say	Datta (lights): "yeh kya hai saheb? main to light wala hoon 🙏"
+1	239	narration	Nothing breaks.
+1	251	say	Rhea D'Mello: "sir 😢 theek hai. gyarah saal mein pehli baar. Anaya laptop se degi."
+1	251	narration.foreign	You forward both lines to Kamat. Meera: "Ab samjhi. Console par tape lag rahi hai."
+1	251	say	Rhea D'Mello: "sir bina wajah? Datta bhai ne abhi check kiya hai, sab theek hai. gyarah saal mein ek cue miss nahi kiya 🙂"
+1	251	narration.foreign	You forward it to Kamat. Meera: "Dekha. D'Mello ko rokne ke liye mujhe kaaran chahiye, aur kaaran abhi na aapke paas hai, na mere paas. Tambe wahin rahegi."
+1	251	say	Rhea D'Mello: "Datta bhai?? sir first cue planner ka hota hai. woh mera signature hai 😌"
+1	251	narration.foreign	You forward it to Kamat. Meera: "Dekha. D'Mello ko rokne ke liye mujhe kaaran chahiye, aur kaaran abhi na aapke paas hai, na mere paas. Tambe wahin rahegi."
+1	280	sys	Rhea D'Mello is typing…
+1	280	sys	typing stopped
+1	280	say	Rhea D'Mello: "Sir. Barah saal se main isi message ka intezaar kar rahi thi."
+1	280	say	Rhea D'Mello: "Thank you sir. Aapne daanta nahi 🙂"
+1	280	say	Rhea D'Mello: "Andaza hai, sir. Isiliye ja rahi hoon."
+1	299	narration	You find her by the bar, a walkie in one hand and an unopened bottle from her crate in the other, alive and annoyed. Rhea: "Sir aap mehmaan ho. Mehmaanon ki tarah baitho 😅" You make her sit on a crate for ninety seconds. Rhea: "Achha yeh kholo na, haath khaali nahi hai." You open it for her. She drinks half and tells you the bride said "wow". Then her walkie crackles and she is gone.
+1	299	narration.foreign	Meera: "Shinde aur Gawde uske saath hain. Peda wali baat note ki. Tray seal karwa rahi hoon. Aap apni jagah par rahiye."
+2	33	say	Ira: "Likhna aur bhejna ek cheez nahi hai, sir. Yeh aapne hi sikhaya tha."
+2	33	say	Ira: "Ghar mein di ka toothbrush rakha hai, sir. Main so nahi paungi. Par ja rahi hoon."
+2	41	say	Advait: "Ji sir. Thank you, sir."
+2	41	say	Advait: "Ji sir."
+2	41	narration	Nothing else comes.
+2	50	say	Maa: "Kehte: jeeta kaise, yeh batao."
+2	50	say.cont	"Chhodo. Khana kha lena."
+2	50	say	Maa: "Kyun? Kya hua hai?"
+2	50	say.me	You: "Kuch nahi. Bas mat uthana."
+2	50	say	Maa: "Jhooth tum bilkul apne papa ki tarah bolte ho. Bura."
+2	60	say	Meera: "Aur aapne kya jawab likha?"
+2	60	narration	You tell her. She turns her phone round: the draft.
+2	60	say	Meera: "Yeh aapne pehle likha tha aur 20.41 par mita diya."
+2	60	say.me	You: "Haan."
+2	60	say	Meera: "Mitana bhi likh rahi hoon. Yeh aapke paksh mein jaata hai."
+2	60	narration	Meera turns her phone round: the draft, word for word.
+2	60	say	Meera: "Is draft ko main kaam ki baat nahi likh sakti. Isme ek gawah ko rokne ki baat hai. Maine jaan-boojh kar pehle poochha aur baad mein dikhaya. Yeh tareeka aap log jirah mein karte hain."
+2	64	say	Meera: "Ho. Aapko. Isi wajah se aap aaj yahan baithe hain."
+2	64	say	Meera: "Bhatia ko bhi. Par use bayan sikhane wale aap the. Main 'aapko' likh rahi hoon."
+2	81	narration	You turn the screen towards her. She reads it twice and says nothing.
+2	81	narration	A backup holds what was sent or saved. This was neither.
+2	81	narration	It shows what is sent and received. A draft is neither. You keep the thought.
+2	81	narration	That shows somebody reads what you receive. It does not explain what you never sent.
+2	101	say.me	You: "Mujhe us din sach nahi chahiye tha. Ek line chahiye thi jo jirah mein na toote. Woh line maine use di."
+2	101	narration	Nobody types for a long time.
+2	101	say	Sister Lata: "sir aapne mujhe to kuch nahi sikhaya tha. maine jo dekha wahi bola tha."
+2	101	say	Kunal Sethi: "wow. ok."
+2	101	narration	~Khata replies to your message and attaches a screenshot: your chat with Rhea, 7 January 2016, your name at the top.
+2	101	say	~Khata: "Jhootha bachav khud mulzim hota hai. Yeh niyam abhi likha ja raha hai."
+2	118	narration	A crime of his own. Not the one he was acquitted of. You open Files, type "Sethi", and for the first time you turn past the last page, to your own notes.
+2	118	narration	He says he has nothing to write. Read it again.
+2	118	narration	He has stood before the law once and walked out laughing. Read it again.
+2	133	say	Sister Lata: "aap bol rahe ho to jaungi 🙏"
+2	133	say	Sister Lata: "ji sir"
+2	133	say.led	A minute later: "use bataun kya, ki shayad main na aa paun?"
+2	143	narration	Same margin. Same font. The same bracket after every number.
+2	143	say	Jay: "Arre, yeh saancha banaya kisne tha, pata hai?"
+2	143	say.me	You: "Zarine ka. 2009 mein. Bracket uski zid hai."
+2	143	say	Jay: "Saancha to daftar se koi bhi utha sakta hai, peon bhi. Par woh 7 January 2016 wala sandesh? Woh to do hi phone mein tha na. Us bachchi ke, aur tumhare."
+2	143	narration	Close: one page, the same plain words. But the court numbers with a full stop and leaves two inches on the left. Not this.
+2	143	narration	Nandini Bhave's office numbers in roman and signs every page. Not this.
+2	147	narration	Seven minutes.
+2	147	say	Jay: "Saat minute! 1987 mein Sassoon Dock ka ek trawler dooba tha, aur doobne ke barah minute baad uska claim form bhara ja chuka tha. Jisne bhara, woh dock par hi khada tha, pair bhi geele nahi the."
+2	147	say	Jay: "Faisla, haan, ho sakta hai. Par 22.12? Marne ka minute koi pehle se kaise likhega?"
+2	147	say	Jay: "Hotel mein to woh pauna das ke aas-paas giri thi na. 22.12 to Cooper ke doctor ki ghadi hai."
+2	152	narration	Three chats gave you that: Kamat's "main saath ja rahi hoon", Ira's "raat bhar Cooper mein thi, Advait bhi", and Anaya in the vendor group at 21.47.
+2	152	say	Jay: "Chaar naam, aur jo police wale saath gaye honge, aur doctor-nurse. Par dikra, yeh to woh hain jo wahan the. Unme se kisi ne bahar kisi ko bata diya ho, to list lambi ho jaati hai na."
+2	152	say	Jay: "Arre, aur tumhare apne bachche? Us ladki ne subah tumhe kya likha tha na, raat bhar kahan thi?"
+2	152	say	Jay: "Bas do? Ambulance mein us bachchi ke saath kaun baitha tha? Woh vendor wala group dekho."
+2	182	say	Datta (lights): "nahi saheb. padhte hi gayab ho gaya. maine socha madam ji ne mita diya"
+2	182	narration	Datta (lights)
+2	182	narration	last seen 10.54
+2	182	say	Datta (lights): "nahi bata sakta saheb. bhaaga nahi hoon, bheja gaya hoon. jisne bheja hai woh aapko bhi jaanta hai"
+2	182	narration	Datta (lights)
+2	182	narration	last seen 10.54
+2	182	say	Datta (lights): "kaun si bottle saheb?? main light wala hoon. tent mein main gaya hi nahi 🙏"
+2	182	narration	Datta (lights)
+2	182	narration	last seen 10.54
+2	194	narration	You send her the two lines.
+2	194	say	Meera: "Thamba."
+2	194	say	Meera: "Hotel ke security wale se abhi baat hui. 18.02 se 18.11 tak parde ne lens dhak rakha tha. Usne yeh subah nahi bataya, aur maine poochha nahi tha. Yeh meri chook hai."
+2	194	narration	No entry means nobody came. The lens was open: Gawde walks up to it at 19.30.
+2	194	narration	Five people are at that table then, and one of them is a constable. That is seen, not unseen.
+2	194	narration	The camera was not there to see it. You keep the thought.
+3	5	say	Ira: "Ji sir."
+3	5	say.led	A minute later: "Thank you, sir."
+3	5	say	Ira: "Ji sir."
+3	5	say.led	A minute later: "Akele?"
+3	12	narration	Anaya's own message: "di ka phone desk par charging pe hai. kisi ko di se kaam ho to mujhe bolo 🙏" You pin it and send it.
+3	12	say.me	You: "Aadhar ek Anaya ke bayan par khada hai. 17.48 par usi Anaya ne likh kar kaha hai ki phone desk par tha. Uska bayan aur uska message, dono sach nahi ho sakte."
+3	12	say	Meera: "Thamba."
+3	12	say	Meera: "Message dekha. 17.48 par phone desk par tha, yeh maan liya. 17.52 par bhi wahin tha, yeh isse saabit nahi hota. Aadhar 1 kamzor hua hai, gira nahi."
+3	12	narration	A fair first blow. The game plays the photograph's scene now and comes back to ground 1 after it.
+3	12	say	Meera: "Kale ki baat hi to jaanchi ja rahi hai, Mr. Kapoor. Usi ko saboot nahi maan sakti."
+3	12	say	Meera: "Yeh message mere aadhar 3 ko mazboot karta hai."
+3	12	say	Meera: "Woh photo 20.55 ki hai. Aadhar 2 ka samay 18.02 se 18.11 hai. Dono ka sambandh nahi banta."
+3	20	say.cont	"Sir dulhan ro rahi hai ki mehendi halki hai 🙄 … Hum dono 5.45 se isi kamre mein band hain."
+3	20	narration	You pin it and send it.
+3	20	narration	It was taken at 19.31. She is not in it, and it is ninety minutes late.
+3	20	narration	They are the hole, not the answer: for those nine minutes they show nobody.
+3	20	narration	It tells you when the curtain went up. It does not tell you where she was.
+3	26	narration	Taken 22 Feb 2028, 18.03.41. Sent twenty seconds later.
+3	26	say	Meera: "Wahi to bheje jaane ka samay hai, Mr. Kapoor. Main kheenche jaane ka samay pooch rahi hoon."
+3	26	say	Meera: "Label sirf yeh batata hai ki photo kisi doosri chat se nahi aayi. Gallery se ek ghanta purani photo bhi bina label ke jaati hai."
+3	33	narration	You write to the hotel's events desk in the vendor group. Four minutes.
+3	33	narration.foreign	Hotel Events: "Suite 214, 22 Feb. Card in 17.44. Door next opened 18.21, from inside. Kuch aur, sir?" You send it to Kamat.
+3	33	say	Meera: "Uska phone band hai, yahi to dikkat hai. Mujhe kuch aisa dijiye jiske liye uska intezaar na karna pade."
+3	33	narration	True, and ninety minutes too late.
+3	33	narration	You have typed her name before you remember. You delete it.
+3	48	say	Meera: "Sahi sawaal. Uska jawab meri agli list mein sabse upar hai."
+3	48	say	Meera: "Un paanch mein ek meri constable hai, aur Gawde ka bayan hai ki usne kisi ko bottle badalte nahi dekha. Phir bhi woh chaar minute dobara dekhe jayenge. Sahi sawaal."
+3	48	say	Meera: "Subah mujhe bhi aisa hi lagta tha. Ab utna nahi lagta."
+3	67	say.me	You: "17.48 par tumne khud likha tha ki di ka phone desk par charging pe hai. Gate se yeh kaise dikha?"
+3	67	say	Anaya: "sir main bas paanch minute ke liye desk par gayi thi. di ka phone 4% par tha, charger lagaya, group mein likha, wapas gate. police ko yeh bolna bhool gayi 🙏"
+3	67	say.cont	"sir di ne mujhe meri pehli naukri di thi. main unka phone kyun"
+3	67	narration	She does not finish it.
+3	67	say	Anaya: "sir yeh list mujhe kyun bhej rahe ho 😭 maine kya kiya hai"
+3	67	say	Anaya: "haan sir main ritual ke time tent mein thi, photo maine hi li thi. usme kya hai?"
+3	75	say	Mrs D'Mello: "Then thank you, son. I lit a candle this morning for whoever it was. Now I know whose name to say."
+3	75	narration	She does not know yet what the police think was in that bottle. You do.
+3	75	say	Mrs D'Mello: "Please do. People should be thanked while one still remembers."
+3	82	say	Mrs D'Mello: "Then thank you for trying, son. Forty minutes he waited. Nobody told him."
+3	82	say	Mrs D'Mello: "It is not the money, son. I only wanted to know who was thinking of her at a quarter to ten."
+3	88	narration	Nothing for four minutes.
+3	88	say	Mrs D'Mello: "Then yours was the last kind hand she had, son. Do not carry it the wrong way."
+3	88	narration	You put the phone face down on the desk.
+3	95	say.me	You: "'Lab technician managed by client's uncle.' Yeh doosra jurm hai, Kunal. Is par double jeopardy nahi lagta."
+3	95	sys	Kunal Sethi is typing…
+3	95	sys	typing stopped
+3	95	say	Kunal Sethi: "woh privileged hai. tu yeh use nahi kar sakta. tu MERA lawyer hai"
+3	95	say.cont	"tu karega nahi"
+3	95	narration	Kunal Sethi
+3	95	narration	last seen 12.54
+3	95	say	Kunal Sethi: "haan padh liya. confess KYA karun, yeh bata."
+3	95	say	Kunal Sethi: "yeh Rhea ka hai bro. usne court mein jhooth bola tha. maine to muh hi nahi khola tha."
+3	114	narration	You send her the line.
+3	114	say	Meera: "Wahi naam hai. Ashok Raghunath Sawant, mrityu 3 June 2011. Matlab koi satrah saal se ek mrit vyakti ka SIM recharge karwa raha hai. Mujhe aapki woh saari files chahiye."
+3	114	say.me	You: "Woh privileged hain."
+3	114	say	Meera: "Privilege aapke client ka hota hai, Mr. Kapoor, aur us client ki tareekh do din mein hai. Kal tak soch kar bataiye."
+3	114	narration	Somebody typed that page, yes. It does not say who, or where he sat. Look for the word itself.
+3	114	narration	Names and dates. No trades. Look for the word itself.
+3	138	say	Jay: "Theek hai, to bachate hain. Us bachchi ke liye do intezaam the na, ek jagah wala aur ek aadmi wala. Iske liye bhi do honge, aur dono dhoondhne padenge."
+3	138	say	Jay: "Pehle soch lo. Tumhara apna note uske khilaaf jayega na, aur phir Bar Council wale poochhenge ki 2011 mein kya-kya chhupa kar rakha tha."
+3	138	say	Jay: "Chalo, yeh to sachcha jawab hua. Do din hain, aaram se soch lo."
+3	154	say.me	You: "Valet ka ticket 21.52 ka hai, Zarine. Music 21.38 par bulaya gaya. Woh 21.41 par giri."
+3	154	narration	For once she takes a full minute.
+3	154	say	Zarine: "I was in the car park from half past nine, on a call. I heard the ambulance from there."
+3	154	say.cont	"With whom, I am not going to type on this phone."
+3	154	say	Zarine: "I was never near that tent. Read your own list."
+3	154	say	Zarine: "I am not in it. I was at table six, being bored."
+3	162	say	Maa: "Gawah ko TV par nahi dikhate. Mulzim ko dikhate hain. Yeh mujhe tumhare papa ne sikhaya tha."
+3	162	say.cont	"Khana kha lena."
+3	162	say	Maa: "Kal. Hamesha kal."
+3	162	say.cont	"Diya jala diya hai. Tumhare naam ka bhi."
+3	172	narration	You type it and close the page.
+3	172	narration	You close the page as it is.
+4	12	narration	Shantabai empties every basket on this floor each evening. Their picture was taken before she reached your cabin. Kamat looks at you, and then you both go down to the gate.
+4	12	narration	It was on your desk by late afternoon. That is the earliest their picture can be, not the latest.
+4	12	narration	Your cabin has no window. It is as dark at four in the afternoon as at midnight.
+4	12	narration	It might tell you who, if you knew whose it was. It does not tell you when.
+4	19	narration	And one line more. "21.30, round: taala, batti band." At 23.42 they wrote "Batti hum bujha kar jayenge". The light had been off for two hours by then. Nobody stood at your desk at 23.42. The picture was sent then. It was made before the office closed. Kamat taught you that yesterday, about somebody else's photograph.
+4	19	narration	The basket. Shantabai had emptied it and gone twenty minutes before he came back up. Whatever he came for, their picture already existed.
+4	19	narration	The register has nobody in the building between 22.40 and you.
+4	19	narration	You were sitting at that desk until five.
+4	28	narration.foreign	Meera: "Likh liya. Aapki yeh aadat bees saal mein pehli baar mere kaam aayi hai. Teeno ko barabar dekhungi."
+4	28	narration.foreign	Meera: "Likh liya. Kal 11 baje use bulaungi."
+4	28	narration.foreign	Meera: "Likh liya. Gate se uske aane-jaane ka poore saal ka hisaab mangwaungi."
+4	28	narration.foreign	Meera: "Likh liya. Uska pata aur purana record mangwaungi."
+4	45	narration	Two blue ticks.
+4	45	say	+91 ••001: "Yeh sach hai. Jawab nahi hai."
+4	45	say	+91 ••001: "Galat. Aur yeh andaza tha. Jis aurat ko aapne chaudah mahine adalat mein baithe nahi dekha, uska naam aap ab bana rahe hain. Darj."
+4	45	narration	The ticks under their last message stay grey.
+4	77	say.me	You: "Kal shaam mere cabin mein kaun-kaun gaya tha?"
+4	77	say	Philomena: "Sir, sab. Zarine ma'am aapko dhoondhne. Advait Mehra ki file lene. Ganpat chai ka cup uthane. Main 6.55 par nikli. File mez par khuli thi; maine haath nahi lagaya. Khuli file chhedne par aap daant-te hain. — P"
+4	77	say	Philomena: "Sir! Yeh hamare daftar ke andar ki hai? Police ko bataya? Main aaj hi taale wale ko bulwati hoon. — P"
+4	77	say	Philomena: "Dekha, sir. 2011 ki file to mere aane se pehle ki hai. Us aurat ne paise lauta diye the, itna padha. — P"
+4	89	say.me	You: "Register mein tumne likhwaya hai: 'file bhool gaye'. Bond tayyar karna aur file bhoolna ek baat nahi hai."
+4	89	sys	Advait Kulkarni is typing…
+4	89	sys	typing stopped
+4	89	say	Advait: "Sir. Maine ek application print ki. Apni. Adv. Nandini Bhave ke chamber ke liye. Ghar par printer nahi hai. Aapke cabin mein main gaya hi nahi; batti band thi."
+4	89	say.cont	"Yeh main aapko khud batane wala tha. Sorry, sir."
+4	89	say	Advait: "Sir, yeh photo maine nahi li. Main 10.05 par aaya tha aur aapka cabin band tha, batti bhi. Watchman se pooch lijiye."
+4	89	say	Advait: "Sir? Yeh to aapki hi mez hai."
+4	111	say	Ira: "Ji sir."
+4	111	narration	Four minutes pass.
+4	111	say	Ira: "Bond ke baad Mehra ki file wapas le rahi hoon. Advait ne index badal diya hai."
+4	111	say	Ira: "Yeh bhi aapne hi sikhaya tha, sir. Gawah se woh mat poochho jo sunna na chaho."
+4	111	narration	Four minutes pass.
+4	111	say	Ira: "Bond ke baad Mehra ki file wapas le rahi hoon."
+4	111	say	Ira: "Ji sir."
+4	111	narration	Four minutes pass.
+4	111	say	Ira: "Bond ke baad Mehra ki file wapas le rahi hoon."
+4	123	say.me	You: "Kamat ne kal iska poora naam bheja tha: Dattatray Kale, Kale Light & Truss, Sewri."
+4	123	say	Jay: "Arre! To rasoiya nahi, wireman. 1991 mein Crawford Market ki teen dukaanon mein aag lagi thi: teen maalik, teen company ki policy. Teeno ki wiring ek hi aadmi ne ki thi. Mujhe yeh chhe mahine baad samajh aaya tha."
+4	123	narration	On A and B. Nobody ate anything on a platform in Wadala.
+4	123	narration	On B and C. Rhea ran the sangeet herself.
+4	123	narration	On A; on B too, if "I. Shaikh" is the same man. Not on C.
+4	130	narration	"Legal (you)." "Vetted by Kapoor & Engineer." "Contracts: Kapoor & Engineer, Advocates." Every one of these sheets crossed a desk in your own office before the day.
+4	130	narration	Jay, when you tell him, does not make a joke.
+4	130	say	Jay: "To us daftar mein jo bhi hai, use har mehfil ka naksha pehle se pata tha. Kaun aayega, kya lagega, kahan lagega."
+4	130	narration	You send it.
+4	130	narration.foreign	Meera: "Bluebell do list par hai, teen par nahi. Kale note kiya."
+4	147	say.me	You: "Aapka teesra sawaal: tent ke gate par parda kiske kehne par laga. Board par likha hai: 'gate par parda, florist ko bolna'."
+4	147	say	Meera: "Thamba."
+4	147	say	Meera: "Florist ne kal kaha tha ki parda hotel walon ne lagwaya. Aaj board ki photo dikha kar poochha. Ab kehta hai: 'Datta bhai ne bola tha, cable chhupani hai.' To woh nau minute Kale ne banwaye. Par lawn ke camera mein 17.56 se 18.19 tak Kale khud console par hai, panel khol kar. Ek baar bhi frame se bahar nahi gaya. Jo nau minute usne banwaye, unme woh khud crate ke paas nahi tha. To wahan koi doosra tha."
+4	147	say	Meera: "Camera ne parda dekha tha. Lagwane wale ko nahi. Board dobara padhiye."
+4	147	say	Meera: "Teeno jagah Kale tha, yeh aap bata chuke hain. Board mein isse aage kya hai?"
+4	152	narration	You send her the two lines.
+4	152	say	Meera: "Thamba."
+4	152	say	Meera: "Kal subah maine sabka hisaab liya tha. Is ladke ka gawah uska maalik tha: 'tent mein tray laga raha tha.' Maine 'gawah hai' likha aur aage badh gayi. Tent hi to woh jagah thi. Use la rahi hoon."
+4	152	narration	You send her the line.
+4	152	say	Meera: "Thamba."
+4	152	say	Meera: "Mere apne camera log mein bhi yahi hai: 17.55 andar, 18.14 bahar. Kal maine is ladke ke liye 'gawah hai' likha tha, kyunki uska maalik keh raha tha ki woh tent mein tray laga raha tha. Tent hi to woh jagah thi. Use la rahi hoon."
+4	152	narration	He was at the gate with both arms full of marigold, in front of his own employer. He hung the curtain. He was never behind it.
+4	152	narration	She looks over the crate at 19.30, an hour and twenty minutes after the curtain came down.
+4	171	say	Meera: "Likh liya. Bar Council ko jawab aap denge, main nahi."
+4	171	say	Meera: "Kal shaam uski tareekh hai, Mr. Kapoor. Aap usi din ka samay maang rahe hain. Likh liya."
+4	171	say	Meera: "Yeh bhi likh liya."
+4	206	say	Maa: "Poori kahani tumhare papa rakhte the. Isiliye unka album itna patla tha."
+4	206	say	Maa: "Theek hai. Jab layak ho jaye, bata dena."
+4	237	narration	You send the page.
+4	237	say	+91 ••001: "Sahi. Adalat sirf darj karti hai. Ek sach jawab aapka hua. Poochhiye."
+4	237	say	+91 ••001: "Usne samay poochha tha. Chuna satrah saal pehle ja chuka tha. Galat."
+4	237	narration	It is a guess, and you have not seen the run sheet.
+4	237	say	+91 ••001: "Andaza. Galat."
+4	243	say	+91 ••001: "Kyunki roznama mein 21 ko likha gaya: 'jald hi bolegi'. Board par sabse paas ki tareekh agle hi din ki thi. Kiske saamne bolegi, yeh us din nahi likha gaya. Yeh is adalat ne 22 ki raat 20.39 par aapke phone par padha, aur kuch nahi kiya. Us raat niyam do nahi tha. Agli subah likha gaya."
+4	243	say	+91 ••001: "Jo cheez mulzim apni aadat se, apne haath se uthata hai. Use laane wale ko kuch pata nahi hai."
+4	243	say	+91 ••001: "Paanch kursiyan. Chaar bhari hain. Paanchvi aath saal se aapki hai."
+5	14	narration	He laughs, once. "Seedha point par. Isiliye tu mehenga hai." Then he looks at the road for a long time.
+5	14	say.cont	"2011 mein bhi tune yahi bola tha. Aur sahi nikla tha."
+5	14	narration	He gets off the parapet lighter than he sat down. You are not sure that is a good thing.
+5	14	narration	He talks for nine minutes. The tea-stall man swore he had braked. He had not braked; he was changing the song. One chappal on the road. In seventeen years he has never said the man's name to you. Now he says it twice, slowly, as if to see whether it will take his weight: Ashok Sawant.
+5	19	narration	"Achha." He nods several times. "Kam se kam aaj tu mujhe case nahi bech raha."
+5	19	say.cont	"Tu yeh sabko bolta hai na."
+5	19	narration	He is smiling. He has stopped listening.
+5	42	narration	Juhu again: the first way was built round the one thing she always did with her own hand, at a minute everybody knew. You ask Tanvi who built the sign. She joined last year; she does not know. You ask the one man who does.
+5	42	say	Kunal Sethi: "neon? Datta bhai ne banaya tha, 2025 mein. har saal show se pehle free mein dekh jaata hai. sweet aadmi hai. kyun"
+5	42	narration	It is not on the venue's contract because it is not the venue's. Kamat has the switch box opened at 11.52 and looks into it for some time.
+5	42	narration.foreign	Meera: "Isko aaj koi haath nahi lagayega. Andar kya hai, report mein aayega."
+5	42	narration	It flies on the winch, and the winch is clean. Kamat has all four shackles checked anyway. Clean. Forty minutes gone, and she is called away to the gate.
+5	42	narration	The house board was rewired by the new vendor this morning. Nothing. Kamat is called away to the gate.
+5	42	narration	A lights man does not come to a hall to touch a bottle. Keep the thought; it is not what the nineteenth was for. Kamat is called away to the gate.
+5	55	say.me	You: "'Accident took place.' 'Third parties.' Isme 'maine' ek baar nahi hai, Kunal. Kanoon ko yeh chahiye ki kisne kya kiya."
+5	55	say	Kunal Sethi: "bro yeh english ki class hai kya"
+5	55	narration	A minute.
+5	55	say.cont	"…theek hai. dobara likhta hoon. hindi mein. english mein main bahut smart ban jaata hoon"
+5	55	narration	He sends it to Kamat himself.
+5	55	narration.foreign	Meera: "Is kaagaz mein kisi vyakti ne koi kaam nahi kiya hai. 'Accident took place.' Is par FIR nahi banti."
+5	55	say	Kunal Sethi: "to phir chhod. maine koshish ki"
+5	55	narration	He adds "by my uncle". Now the page accuses another man and still admits nothing of his own.
+5	55	narration.foreign	Meera: "Yeh shikayat hai, iqbaal nahi. Iska apna jurm kahan hai?"
+5	55	say	Kunal Sethi: "to phir chhod. maine koshish ki"
+5	55	narration	He cuts it. The page says even less now.
+5	55	say	Kunal Sethi: "done. ab theek?"
+5	55	narration	It is not. You gave him a defence lawyer's edit, and he took it.
+5	83	say	Tanvi: "No idea. My intern just sent emojis back."
+5	83	narration	You ask Tanvi for the number and ask Sneha Joshi herself. She forwards an email, with an apology for spoiling a surprise.
+5	83	narration	Kamat already has her down for an escort from the gate. Nothing new.
+5	83	narration	You close the thread.
+5	92	say.me	You: "'1) 2) 3)'. Ginti ke baad bracket. 'Kindly.' Yeh mere daftar ka saancha hai. Parso ka 'faisla' bhi isi mein likha tha."
+5	92	say	Tanvi: "Your office wrote this?"
+5	92	narration	You do not have an answer for her.
+5	92	say	Tanvi: "Yes, it contradicts the run sheet. That is how we know it is fake. I asked who writes like that."
+5	92	say	Tanvi: "I have a show in six hours, Mr Kapoor. Is this a riddle?"
+5	103	say.me	You: "'Lab wale ko paise chacha ne diye the. Maine mana nahi kiya.' Mana wahi karta hai jise pata ho, Kunal. Aur 'maut ho gayi' nahi. Tumne maara."
+5	103	sys	Kunal Sethi is typing…
+5	103	sys	typing stopped
+5	103	narration	typing…
+5	103	say	Kunal Sethi: "3 June 2011 ki raat maine sharaab pi kar gaadi chalayi aur Ashok Sawant ko maar diya. Mere chacha ne lab wale ko paise diye. Mujhe pata tha. Main lab ke bahar gaadi mein baitha tha. Us jhoothi report par maine adalat mein apna bachav hone diya."
+5	103	say.cont	"yeh hai. isse aage mere paas kuch nahi hai"
+5	103	say	Kunal Sethi: "woh tera note hai. tune likha tha, maine nahi. mera kaagaz mera hai."
+5	103	say	Kunal Sethi: "us aurat ki baat mat kar. abhi nahi."
+5	103	narration	He does not send another version.
+5	115	say	Ira: "Yeh sach hai. Rakh rahi hoon."
+5	115	say	Ira: "Naam woh kabhi nahi bhoolti thi, sir. Kisi ka nahi."
+5	115	say	Ira: "Ji sir."
+5	115	say.led	Twenty minutes later she sends it: "Rhea D'Mello woh thi jo raat ko mera khana dhak kar rakhti thi."
+5	137	narration	He signs at 20.41 and holds the pen out to nobody in particular. "Ajeeb hai. Halka lag raha hai."
+5	137	narration	He reads it once more, moving his lips. Then he signs. "Satrah saal mein pehli baar tune mujhe kuch karne ko nahi bola."
+5	137	narration	He puts the page inside his jacket. "Theek hai. Tu bol raha hai to."
+5	144	say.me	You: "Kyunki us aurat ne teen lakh ka lifafa khola tak nahi tha, aur satrah saal tumhe kisi ne nahi bataya. Maine bhi nahi."
+5	144	narration	He reads it standing up. Then he takes the pen out of your pocket himself, and signs at 20.44.
+5	144	say	Kunal Sethi: "samay mujhe yaad hai bro. roz yaad aata hai."
+5	144	narration	He goes to the wings.
+5	144	say	Kunal Sethi: "woh main bol chuka bro. bolne se koi andar nahi jaata."
+5	144	narration	He goes to the wings.
+5	200	narration	You say one word to Kamat. This time she does not ask for a reason. There is no time to open anything. She walks out on to the stage herself and stands in front of the lever, in uniform, with her back to it.
+5	200	narration	Later: Meera: "Yeh mujhe 11 baje dikhna chahiye tha. Aapko bhi."
+5	200	narration	It came out of a rental case this morning. You say it anyway. Kamat shakes her head.
+5	200	narration	The winch was opened at ten. You say it anyway. Kamat shakes her head.
+5	209	narration	The hall goes quiet, and then somebody laughs, because it must be part of the show. Kunal does not laugh. He looks at the bottle in your hand, and at Kamat coming up the steps, and lets go.
+5	209	narration	Later, from the green room: Kunal Sethi: "bro. tune live par mere haath se bottle chheeni. log likh rahe hain meri sobriety fake hai"
+5	209	say.cont	"…usme kya tha"
+5	209	narration	She is at the lever on the far side, and the hall is shouting his brand. She turns at the second shout. He has already drunk.
+5	209	narration	She reads it at 21.19.
+5	222	say.me	You: "23 February, 14.10. Aapne khud likha tha: 'Kunal Sethi — 25 February, 21.15.' Niyam ek: tareekh badalti nahi. Samay us tareekh ka hissa hai. 21.16 par aap apni hi tareekh badal rahe hain."
+5	222	narration	Nothing for two minutes. Behind you is the noise of four hundred people who are not sure what they have just watched.
+5	222	say	~Khata: "Aitraaz darj."
+5	222	say	~Khata: "Manzoor. 25 February, 21.15: taameel nahi hui. Yeh adalat ek naam par do baar tareekh nahi lagati."
+5	222	say.me	You: "Niyam ek: tareekh badalti nahi."
+5	222	say	~Khata: "Tareekh 25 February hai. Woh nahi badli. Aitraaz kharij."
+5	222	narration	You had the right rule and the wrong paper. He sits between two constables until midnight.
+5	222	say	~Khata: "Yeh mulzim ka kaagaz hai, adalat ka nahi. Kharij."
+5	222	narration	He sits between two constables until midnight.
+5	239	narration	No reply.
+5	239	narration	The twelfth call rings out.
+5	253	narration	No reply.
+5	253	narration	The twelfth call rings out.
+6	81	say.me	You: "Usne sab likh kar chhoda hai, Maya. Aur 23 ko tumne khud likh kar mitaya tha: 'She only did what I told her to.'"
+6	81	sys	Maya Kripalani is typing…
+6	81	sys	typing stopped
+6	81	say	Maya Kripalani: "I was thirty-eight and Bhatia was my biggest client. I told an intern to hold a car for twenty minutes. That is all I did."
+6	81	narration	Four minutes.
+6	81	say.cont	"That is not all I did. Not on this phone, Samar."
+6	81	say	Maya Kripalani: "That is the Sethi boy's page. I asked what the mother gave you."
+6	81	say	Maya Kripalani: "I was not at that vulgar show. What is this?"
+6	101	narration	He was not in the building. He wrote himself into it afterwards.
+6	101	narration	Her last call is at 03.40. Ten minutes from a call to a doorway is what a true entry looks like.
+6	101	narration	Nothing on the bill touches it.
+6	106	narration	You wrote that sentence in June 2014. You remember being pleased with the word "intimated". You gave the court a nurse who could not remember. And look one paragraph higher: "the RMO on duty".
+6	106	narration	You wrote that too. You gave the court a doctor who did not exist. And one paragraph lower you did something worse: read para 6 against her bill.
+6	106	say.cont	"Pauna do baje uska rang badla."
+6	106	narration	It is hers, almost word for word.
+6	106	narration	He did come at 3.50. Her last call is at 3.40.
+6	127	say	Sister Lata: "chaudah saal se log mujhe 'woh nurse' bolte hain sir. building ke bachche mere haath se prasad nahi lete. pension se bada mera naam hai. dikhao 🙏"
+6	127	say.cont	"aur sir. aapne pehli baar mujhse poochha."
+6	127	say	Sister Lata: "ji sir. aap jo theek samjho"
+6	127	say.led	A minute later: "chaudah saal se log mujhe 'woh nurse' bolte hain. dikhao."
+6	135	say.me	You: "Usne chhe baar phone lagaya. Jise lagaya, usne likha ki woh wahin khada tha. Aur jisne yeh likha, mera bill usi ne bhara tha."
+6	135	say	~Khata: "Darj."
+6	135	say	Sister Lata: "🙏🙏🙏"
+6	135	say	Maya Kripalani: "So she really did nothing."
+6	135	say	Ratan Bhatia: "Aur doctor ka naam bhi le liya. Apne hi client ka."
+6	135	say.me	You: "Wadhwa bhi mera client hai. Uska kaagaz main nahi khol sakta."
+6	135	say	~Khata: "To adalat khol degi."
+6	135	narration	~Khata sent a photo: the receipt, out of your own file. "Panna."
+6	135	say	Sister Lata: "sir. yeh aap nahi bol sake?"
+6	135	say	~Khata: "Jhooth ko jhooth tabhi kaha jaata hai jab sach pehle rakha ja chuka ho. Pehle woh jo hua. Kram se."
+6	135	say	~Khata: "Paisa kisne diya, yeh baad ki baat hai. Pehle bataiye us raat hua kya tha. Kram se."
+6	151	narration	Then the date was never the nurse's. It is waiting for somebody who stands in both stories: the girl's and the nurse's.
+6	151	narration	It is. But the board at Sewri has that evening down as "Wadhwa N.H.", and the other 29ths on this phone have nothing to do with a retirement. Look at them.
+6	151	narration	Rohit Sanghvi, 29 February 2024. Rhea's candle. It has come before, and both times for the same girl.
+6	157	narration	You ask the one person who would remember.
+6	157	narration	She is in the girl's story. She has never heard of a NICU in Matunga.
+6	157	narration	You are. You defended in both. And you already have a line of your own, on the ninth of March. Who else?
+6	180	narration	The child in bed four was the lights man's son. For fourteen years he has believed that a nurse let his boy go, because the lawyer who knew otherwise was paid by the man who did. You put the phone face down on the desk and do not pick it up for some time. Then you ring Kamat again. Within the hour she has the 2014 papers out: the complaint was the hospital's own, the mother was a witness, and the father's name is nowhere in them.
+6	180	narration	That is why he is near her. It is not why he asked about 2014.
+6	180	narration	It may be. A man does not follow a client's nurse to a platform to ask what year she worked nights.
+6	187	narration	One grey tick. It does not turn into two.
+6	187	narration	You close the chat.
+6	194	say	Advait: "Ji sir."
+6	194	say.led	A minute later: "Sir, Rhea ma'am bhi usi din wahin jaane wali thin na. Main unki jagah ek kaagaz to rakh hi sakta hoon."
+6	194	say	Advait: "Ji sir. Mail ka jawab nahi dunga."
+6	212	say	+91 ••001: "Sahi. Naam barahven din rakha jaata. Woh teen din ka tha. Ek sach jawab aapka hua. Poochhiye."
+6	212	say	+91 ••001: "Yeh uske pita ka naam hai. Galat."
+6	212	say	+91 ••001: "Yeh uski maa ka naam hai. Aapne phir kaagaz dekha, bachche ko nahi. Galat."
+6	217	say	+91 ••001: "Taaki koi use kaate. Chaudah saal mein kisi ne nahi kaata. Aap kaat sakte the, aur yeh sirf aapko pata tha."
+6	217	say	+91 ••001: "Jahan uska beta hai."
+6	217	say	+91 ••001: "Us haath ne jo us shaam register mein darj hai. Aap use roz dekhte hain."

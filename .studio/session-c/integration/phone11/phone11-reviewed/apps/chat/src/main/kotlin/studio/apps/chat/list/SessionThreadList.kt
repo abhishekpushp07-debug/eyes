@@ -1,0 +1,83 @@
+package studio.apps.chat.list
+
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import studio.apps.chat.ChatPlugin
+import studio.apps.chat.ChatRoute
+import studio.apps.chat.ChatStrings
+import studio.apps.chat.chatContent
+import studio.apps.chat.sessionAvatarStyle
+import studio.kernel.ThreadId
+import studio.ui.phone.plugin.SessionPhoneHost
+
+internal class SessionListStyle(
+    val row: RowStyle,
+    val messagesAccent: Color,
+    val motion: ListMotion,
+)
+
+private class ListPage(
+    plugin: ChatPlugin,
+    val strings: ChatStrings,
+) {
+    val cells = ConversationCells(plugin, strings.kinds)
+}
+
+/** The list needs only the plugin's selector facade. A row tap stays on the same app stack. */
+@Composable
+internal fun ChatPlugin.sessionThreadList(
+    host: SessionPhoneHost<ChatRoute, *, *>,
+    scroll: LazyListState,
+    style: SessionListStyle,
+    menu: ((ThreadId) -> Unit)? = null,
+) {
+    chatContent(
+        host,
+        ChatRoute.List,
+        selectors = { source, _ -> ListPage(this, ChatStrings(source.lex)) },
+    ) { source, _, page ->
+        val owner = LocalLifecycleOwner.current
+        LaunchedEffect(owner, source, page) {
+            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                source.session.conversationRows.collect(page.cells::update)
+            }
+        }
+        val actions =
+            remember(source, menu) {
+                RowActions(open = { source.nav.push(ChatRoute.Thread(it)) }, menu = menu)
+            }
+        val listStyle =
+            remember(this, source, style) {
+                SessionListStyle(sessionAvatarStyle(source, style.row), style.messagesAccent, style.motion)
+            }
+        page.content(scroll, listStyle, actions)
+    }
+}
+
+@Composable
+private fun ListPage.content(
+    scroll: LazyListState,
+    style: SessionListStyle,
+    actions: RowActions,
+) {
+    val base =
+        remember(style.row, strings) {
+            RowStyle(style.row.palette, style.row.avatar, strings.typing, strings::row)
+        }
+    CompositionLocalProvider(LocalBadgeEffect provides { count -> style.motion.badge(count) }) {
+        threadList(cells.order, scroll, movement = style.motion.movement) { data, typing, placement ->
+            val row =
+                remember(base, data.label.kind, style.messagesAccent) {
+                    strings.kinds.style(data.label.kind, base, style.messagesAccent)
+                }
+            threadRow(data, typing, row, actions, placement)
+        }
+    }
+}

@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+here=$(cd "$(dirname "$0")" && pwd)
+session=$(cd "${1:?Use the local session folder containing eyes and session.py}" && pwd)
+repo="${REPO:-$session/eyes}"
+baseline=1fac47bfd1a796844ef2e75fde64028443de1083
+bot=5fee90a99298d0113ed64c2c87d90310d7b3f87f
+commit=${2:-$baseline}
+[[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+workspace=$(mktemp -d "${TMPDIR:-/tmp}/chat-base.XXXXXXXX")
+export TMPDIR="$workspace"
+target="$workspace/integration"
+git clone --no-hardlinks --quiet --no-checkout "$repo" "$target"
+git -C "$target" checkout --quiet --detach "$commit"
+if ! test -e "$target/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt"; then
+    test "$commit" = "$baseline"
+    cp -r "$here/fallback/ui/phone/src/main" "$target/ui/phone/src/"
+fi
+if ! test -e "$target/ui/phone/src/main/kotlin/studio/ui/phone/plugin/SessionPhoneHost.kt"; then
+    test "$commit" = "$baseline"
+    cp -r "$here/fallback/ui/phone/src/main" "$target/ui/phone/src/"
+fi
+export SIM_BASE="$workspace/pinned"
+mkdir -p "$SIM_BASE"
+git -C "$repo" archive "$bot" sim/src/main/kotlin/studio/sim | tar -C "$SIM_BASE" -xf -
+(cd "$session" && python3 session.py restore "$target" >"$workspace/restore.log" 2>&1)
+"$here/run-private" "$target"

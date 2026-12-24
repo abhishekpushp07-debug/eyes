@@ -1,0 +1,5 @@
+suite	tests	failures	errors	skipped	seconds
+PhotoLateReceiptTest	2	0	0	0	40.195
+PhotoReceiptTest	1	0	0	0	0.315
+SessionPhotoBubbleTest	3	0	0	0	5.57
+PhotoBubbleTest	2	0	0	0	0.695

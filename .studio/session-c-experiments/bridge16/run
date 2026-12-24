@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+source /workspace/tooling/env
+base=/workspace/draft/bridge16
+dir=/workspace/check-bridge16
+if [[ ! -d "$dir/.git" ]]; then
+    git clone -q -n /workspace/session-c/eyes "$dir"
+    git -C "$dir" checkout --detach -q cc21b9f
+    python3 /workspace/session-c/session.py restore "$dir"
+    cp -r /workspace/reviewed/16/{apps,build-logic,config,docs,engine,kernel,script} "$dir"
+fi
+if [[ "$*" == "init" ]]; then exit; fi
+cp -r "$base"/{apps,ui} "$dir"
+cd "$dir"
+for source in /workspace/reviewed/17/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AutoScroll.kt /workspace/stage/18/apps/chat/src/main/kotlin/studio/apps/chat/live/ArrivalRouting.kt /workspace/lead18/apps/chat/src/main/kotlin/studio/apps/chat/live/VisitViewport.kt; do
+    dest="apps/${source#*/apps/}"
+    mkdir -p "$(dirname "$dest")"
+    cp "$source" "$dest"
+done
+exec 8>/workspace/tooling/build.lock
+flock 8
+./gradlew :apps:chat:testDebugUnitTest --tests '*PhoneChatBoundaryTest' --tests '*LiveViewportBoundaryTest' "$@"

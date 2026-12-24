@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd "${1:?An isolated integrated source copy is required}"
+test -s engine/build/reports/chat11/policies.tsv
+jar --create --file engine/build/reports/chat11/digest.jar \
+    -C engine/build/classes/kotlin/test studio/engine/SessionDigest.class -C engine/build/classes/kotlin/test studio/engine/AtExchangeBoundaryKt.class
+phoneclasses=ui/phone/build/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes
+(
+    jarpath=$PWD/engine/build/reports/chat11/phonechecks.jar
+    cd "$phoneclasses"
+    shopt -s nullglob
+    jar --create --file "$jarpath" studio/ui/phone/*StatusHarness*.class studio/ui/phone/*OpeningNotices*.class studio/ui/phone/*NoticeViews*.class studio/ui/phone/*OpeningRoutes*.class studio/ui/phone/*DecisionPlaceholder*.class
+)
+if ! grep -q 'reports/chat11' apps/chat/build.gradle.kts; then
+    cat >>apps/chat/build.gradle.kts <<'KOTLIN'
+
+// Private comparison, built from the engine test source set only.
+dependencies { testImplementation(files("../../engine/build/reports/chat11/digest.jar", "../../engine/build/reports/chat11/phonechecks.jar")) }
+tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(layout.projectDirectory.dir("../../build/titles")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(layout.projectDirectory.dir("../../engine/build/reports/chat11")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(layout.projectDirectory.file("../../script/model/src/test/fixtures/catalog-ids.txt")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+KOTLIN
+fi

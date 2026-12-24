@@ -1,0 +1,12 @@
+verified_prefixes=35
+public_frames_compared=36
+semantic_actions=22
+semantic_sends=17
+semantic_replies=5
+semantic_forward_sends=4
+director_virtual_ms=785549
+direct_focus_changes=41
+direct_unlocks=1
+verified_deliveries=22
+direct_policy_inputs=13
+component_virtual_ms=6264

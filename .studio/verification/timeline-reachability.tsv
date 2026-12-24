@@ -1,0 +1,9 @@
+revision	scope	sites	locations
+9d9542b38a2340933bf758d4daf244551f08026f	main/debug/release Kotlin files	709
+9d9542b38a2340933bf758d4daf244551f08026f	chat main/debug/release Kotlin files	167
+9d9542b38a2340933bf758d4daf244551f08026f	rememberRowLayouts	0
+9d9542b38a2340933bf758d4daf244551f08026f	conversationTimeline	0
+9d9542b38a2340933bf758d4daf244551f08026f	receiptBubble	0
+9d9542b38a2340933bf758d4daf244551f08026f	rememberDirectorReceipts	0
+9d9542b38a2340933bf758d4daf244551f08026f	All chat prefetch calls	1	apps/chat/src/main/kotlin/studio/apps/chat/media/SessionPhotos.kt:225
+9d9542b38a2340933bf758d4daf244551f08026f	Nonmedia chat prefetch calls	0

@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Emit only numeric, count-checked observations from the optional private viewport probe."""
+import argparse
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+REPORT = Path('apps/chat/build/test-results/testDebugUnitTest/TEST-studio.apps.chat.ViewportEpisodeListTest.xml')
+
+
+def require(ok):
+    if not ok:
+        raise SystemExit('List viewport verification failed.')
+
+
+def verify(work):
+    result = ET.parse(work / REPORT).getroot()
+    require(result.get('tests') == '1' and all(int(result.get(k, 0)) == 0 for k in ('failures', 'errors', 'skipped')))
+    rows = [line.split('\t') for line in (result.findtext('system-out') or '').splitlines()
+            if line.startswith('LIST_VIEWPORT\t')]
+    require(len(rows) == 6)
+    records = [tuple(int(cell) for cell in row[1:]) for row in rows]
+    expected = {(width, height, scale, dark) for dark in (0, 1)
+                for width, height, scale in ((412, 915, 100), (360, 640, 130), (360, 640, 150))}
+    require({record[:4] for record in records} == expected)
+    require(all(len(record) == 6 and record[4] == 3 and record[5] > 0 for record in records))
+    require(len({record[5] for record in records}) == 1)
+    for record in records:
+        print('LIST_VIEWPORT', *record, sep='\t')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('work', type=Path)
+    try:
+        verify(parser.parse_args().work)
+    except (ValueError, TypeError, OSError, ET.ParseError):
+        raise SystemExit('Private results unavailable.') from None

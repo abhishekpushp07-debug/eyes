@@ -1,0 +1,11 @@
+from pathlib import Path
+import sys,xml.etree.ElementTree as ET
+work=Path(sys.argv[1])
+for module,test in [('engine','studio.engine.InfoRevealPathsTest'),('script/compiler','studio.script.compiler.privateproof.InfoPagesTest'),('engine','studio.engine.BoundInfoTest')]:
+    path=work/module/'build/test-results/test'/('TEST-'+test+'.xml')
+    if not path.is_file() and test.endswith('.InfoRevealPathsTest'):
+        path=work/'private-info/paths.xml'
+    root=ET.parse(path).getroot()
+    assert root.get('tests')=='1' and all(root.get(k)=='0' for k in ('skipped','failures','errors'))
+points=[int(i) for i in (work/'private-info/reveals').read_text().splitlines()]
+print('Verified',len(points),'paths, grant range',min(points),max(points),'and five visible targets')

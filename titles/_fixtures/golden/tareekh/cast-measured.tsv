@@ -1,0 +1,53 @@
+kind	name	count	appears_in
+thread	+91 ••••• ••001	4	
+thread	Advait Kulkarni	7	
+thread	Anaya	1	
+thread	Datta (lights)	3	
+thread	Dr Hemant Wadhwa	1	
+thread	Files	3	
+thread	GROUP · CR6 minus psycho	1	
+thread	GROUP · Court Room 6	28	
+thread	GROUP · Mirchandani Sangeet: Vendors	4	
+thread	Insp. Meera Kamat	22	
+thread	Ira Deshmukh	11	
+thread	Jay Daruwala	9	
+thread	Judge Sahab	5	
+thread	Kunal Sethi	6	
+thread	Maa	5	
+thread	Mahesh Sethi	2	
+thread	Maya Kripalani	1	
+thread	Mrs D'Mello	4	
+thread	Philomena	5	
+thread	Ratan Bhatia	1	
+thread	Recorder · Crime Branch	1	
+thread	Rhea D'Mello	6	
+thread	Sister Lata	6	
+thread	Tanvi (SoberUp)	9	
+thread	Yash Bhatia	1	
+thread	Zarine Engineer	6	
+speaker	Meera	69	Insp. Meera Kamat | Recorder · Crime Branch
+speaker	~Khata	64	GROUP · CR6 minus psycho | GROUP · Court Room 6
+speaker	ME	51	Advait Kulkarni | Datta (lights) | Dr Hemant Wadhwa | GROUP · Court Room 6 | Insp. Meera Kamat | Ira Deshmukh | Jay Daruwala | Maa | Mahesh Sethi | Mrs D'Mello | Philomena | Ratan Bhatia | Recorder · Crime Branch | Rhea D'Mello | Sister Lata | Tanvi (SoberUp) | Zarine Engineer
+speaker	Kunal Sethi	38	GROUP · CR6 minus psycho | GROUP · Court Room 6 | Kunal Sethi | Tanvi (SoberUp)
+speaker	Ira	31	GROUP · Mirchandani Sangeet: Vendors | Ira Deshmukh
+speaker	Sister Lata	29	GROUP · CR6 minus psycho | GROUP · Court Room 6 | Sister Lata
+speaker	Maya Kripalani	27	GROUP · CR6 minus psycho | GROUP · Court Room 6 | Maya Kripalani
+speaker	Ratan Bhatia	21	GROUP · CR6 minus psycho | GROUP · Court Room 6 | Ratan Bhatia
+speaker	Rhea D'Mello	21	GROUP · Court Room 6 | GROUP · Mirchandani Sangeet: Vendors | Rhea D'Mello
+speaker	Jay	18	Jay Daruwala
+speaker	Advait	16	Advait Kulkarni
+speaker	Zarine	14	Zarine Engineer
+speaker	Maa	12	Maa
+speaker	Tanvi	11	Tanvi (SoberUp)
+speaker	Mrs D'Mello	10	Mrs D'Mello
+speaker	+91 ••001	8	+91 ••••• ••001
+speaker	Philomena	6	Philomena
+speaker	Anaya	6	Anaya | GROUP · Mirchandani Sangeet: Vendors
+speaker	Judge Sahab	5	Judge Sahab
+speaker	Datta (lights)	4	Datta (lights) | GROUP · Mirchandani Sangeet: Vendors
+speaker	Caterer	4	GROUP · Mirchandani Sangeet: Vendors
+speaker	Mahesh Sethi	3	Mahesh Sethi
+speaker	Dr Hemant Wadhwa	3	Dr Hemant Wadhwa | GROUP · Court Room 6
+speaker	Hotel Events	1	GROUP · Mirchandani Sangeet: Vendors
+speaker	Florist	1	GROUP · Mirchandani Sangeet: Vendors
+speaker	Imran (sound)	1	GROUP · Mirchandani Sangeet: Vendors

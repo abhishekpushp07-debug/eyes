@@ -1,0 +1,148 @@
+package studio.ui.phone.notify
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import studio.engine.director.DirectorMode
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.world.Ctx
+import studio.kernel.WallClock
+import studio.script.model.pack.TitlePack
+import studio.ui.phone.lock.ColdOpen
+import studio.ui.phone.lock.LockScreen
+import studio.ui.phone.lock.Recap
+
+// One publication keeps lock, shade and banner rows from different playback generations apart.
+@Suppress("LongParameterList")
+internal data class NoticeFrame(
+    val playback: Long,
+    val center: NotificationCenter<NoticeTarget> = NotificationCenter(),
+    val shade: List<List<Arrival<NoticeTarget>>> = emptyList(),
+    val opening: ColdOpen<NoticeTarget>? = null,
+    val lock: LockScreen<NoticeTarget>? = null,
+    val leading: Leading<NoticeTarget> = Leading(),
+    val recap: Recap<NoticeTarget>? = null,
+)
+
+internal data class NoticeControls(
+    val playback: Long,
+    val window: BannerWindow = BannerWindow(),
+    val scrolling: Boolean = false,
+    val dismissed: Set<Long> = emptySet(),
+    val resume: Long = Long.MIN_VALUE,
+)
+
+/** One collector owns deadlines. A new publication cancels the old wait before replacing its projection. */
+internal class SessionNotices(
+    private val session: TitleSession,
+    title: TitlePack,
+    private val clock: WallClock,
+    scope: CoroutineScope,
+) {
+    private val controls = MutableStateFlow(NoticeControls(session.state.value.playback))
+    private val frames = MutableStateFlow(NoticeFrame(session.state.value.playback))
+    val state: StateFlow<NoticeFrame> = frames.asStateFlow()
+    val projections = NoticeProjections(state.map { it.center })
+
+    init {
+        scope.launch {
+            var feed = PlaybackNotices(title, frames.value.playback)
+            session.state
+                .combine(controls) { snapshot, input -> snapshot to input }
+                .collectLatest { (snapshot, input) ->
+                    if (feed.playback != snapshot.playback) feed = PlaybackNotices(title, snapshot.playback)
+                    val current = input.takeIf { it.playback == snapshot.playback } ?: NoticeControls(snapshot.playback)
+                    project(feed, snapshot, current)
+                }
+        }
+    }
+
+    private suspend fun project(
+        feed: PlaybackNotices,
+        snapshot: SessionState,
+        input: NoticeControls,
+    ) {
+        do {
+            val now = clock.monotonicMs()
+            frames.value = feed.advance(snapshot, input, now)
+            val next = feed.nextDeadline ?: return
+            if (next <= now) return
+            delay(next - now)
+        } while (session.state.value === snapshot)
+    }
+
+    fun window(
+        playback: Long,
+        window: BannerWindow,
+        scrollingHistory: Boolean,
+    ) = change(playback) { it.copy(window = window, scrolling = scrollingHistory) }
+
+    fun leaveRecap(playback: Long) = change(playback) { it.copy(resume = clock.monotonicMs()) }
+
+    fun unlockHome(
+        playback: Long,
+        home: () -> Unit,
+    ) {
+        val frame = frames.value
+        val current = session.state.value
+        if (!interactive(playback, frame, current) || !current.director.locked) return
+        if (frame.lock == null && frame.opening == null) return
+        session.intent(Intent.Unlock())
+        home()
+    }
+
+    fun dismissBanner(
+        playback: Long,
+        seq: Long,
+    ) {
+        val frame = frames.value
+        if (!interactive(playback, frame, session.state.value) || frame.center.banner?.seq != seq) return
+        change(playback) { it.copy(window = it.window.copy(dismissed = seq)) }
+    }
+
+    private fun interactive(
+        playback: Long,
+        frame: NoticeFrame,
+        current: SessionState,
+    ): Boolean =
+        current.playback == playback && frame.playback == playback && frame.recap == null &&
+            current.status == SessionStatus.PLAYING && current.director.mode != DirectorMode.PAUSED &&
+            current.director.ending == null
+
+    fun tap(
+        playback: Long,
+        target: NoticeTarget,
+        open: (Ctx) -> Unit,
+    ) {
+        val frame = frames.value
+        val current = session.state.value
+        if (!interactive(playback, frame, current)) return
+        if (frame.shade.none { it.first().context == target }) return
+        target.tap(
+            open = route@{ context ->
+                val notice = current.director.notices.lastOrNull { it.context == context } ?: return@route
+                if (current.director.locked) session.intent(Intent.Unlock(notice))
+                open(context)
+            },
+            dismiss = { seq -> change(playback) { it.copy(dismissed = it.dismissed + seq) } },
+        )
+    }
+
+    private inline fun change(
+        playback: Long,
+        transform: (NoticeControls) -> NoticeControls,
+    ) {
+        if (session.state.value.playback != playback) return
+        controls.update { old -> transform(old.takeIf { it.playback == playback } ?: NoticeControls(playback)) }
+    }
+}
