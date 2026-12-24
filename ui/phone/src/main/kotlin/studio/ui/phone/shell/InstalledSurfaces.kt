@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
 import studio.engine.query.NotebookReader
+import studio.engine.session.SessionState
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
@@ -66,18 +67,18 @@ internal class InstalledSurfaces(
         if (target == BackTarget.DismissOverlay && host != null) host?.dismiss() else mount.controller.back(target)
     }
 
+    private fun visiblePrompt(frame: SessionState): InteractionView? {
+        val prompt = frame.interaction ?: return null
+        if (frame.director.locked || frame.director.gate != null) return null
+        return prompt.overlayUnlessInline(notebook.inline(frame))
+    }
+
     @Composable
     fun observe() {
         LaunchedEffect(this) {
             session.state
-                .map { frame ->
-                    val prompt = frame.interaction
-                    if (prompt == null || frame.director.locked || frame.director.gate != null) {
-                        null
-                    } else {
-                        prompt.overlayUnlessInline(notebook.inline(frame))
-                    }
-                }.distinctUntilChanged()
+                .map(::visiblePrompt)
+                .distinctUntilChanged()
                 .collect { prompt ->
                     if (shown?.interaction != prompt) {
                         val old = mount.controller.state.overlay

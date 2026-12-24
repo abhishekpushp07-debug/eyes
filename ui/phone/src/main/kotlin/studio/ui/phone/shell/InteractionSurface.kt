@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.engine.query.InteractionView
+import studio.engine.query.OptionView
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Presentation
@@ -39,8 +41,10 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
 ): SurfaceLayer<Target, InteractionView>? {
     val original = owner.state.value
     val prompt = original.interaction ?: return null
-    if (!ui.isActive || !host.attachedTo(owner) || prompt != request.view) return null
-    val extra = choices?.takeIf { prompt.options.isEmpty() }?.options(original)
+
+    fun attached() = ui.isActive && host.attachedTo(owner)
+    if (!attached() || prompt != request.view) return null
+    val extra = choices?.forHiddenOptions(original, prompt)
     return SurfaceLayer.awaiting<Target, InteractionView>(
         request.forDisplay(),
         extra?.size ?: prompt.options.size,
@@ -49,18 +53,14 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
     ) { result, complete ->
         val current = owner.state.value
         val input = prompt.input(result)
-        if (!ui.isActive || !host.attachedTo(owner) || current.view !== original.view) {
+        if (!attached() || current.view !== original.view) {
             complete(false)
         } else if (request.returnsToQuestion(result)) {
             // Back closes the instrument, never the question in the journal.
             complete(true)
         } else if (result is SurfaceResult.Choose && extra != null) {
             val choice = extra.getOrNull(result.index)
-            if (choice == null ||
-                choices?.confirm(current, choice) { accepted -> ui.launch { complete(accepted) } } != true
-            ) {
-                complete(false)
-            }
+            choices.submitExtra(current, choice) { accepted -> ui.launch { complete(accepted) } }
         } else if (input == null) {
             complete(false)
         } else {
@@ -69,6 +69,19 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
             }
         }
     }
+}
+
+private fun ToolChoices.forHiddenOptions(
+    frame: SessionState,
+    prompt: InteractionView,
+): List<OptionView>? = if (prompt.options.isEmpty()) options(frame) else null
+
+private fun ToolChoices?.submitExtra(
+    current: SessionState,
+    option: OptionView?,
+    complete: (Boolean) -> Unit,
+) {
+    if (option == null || this == null || !confirm(current, option, complete)) complete(false)
 }
 
 private fun InteractionView.input(result: SurfaceResult<Target>): Input? =

@@ -25,13 +25,10 @@ internal class ComparisonArt(
 )
 
 internal fun SessionState.visibleArgumentView(request: InteractionView): ArgumentView? {
-    val prompt = interaction ?: return null
+    val prompt = request.takeIf { interaction == it && acceptsArgument(it) } ?: return null
     val pack = view.pack ?: return null
-    if (prompt != request || !acceptsArgument(prompt)) return null
-    val choice = pack.choiceDirection(prompt.index) ?: return null
-    val fields = JsonObject(choice.filterKeys { it in PUBLIC_FIELDS })
     val compare = prompt.tool == "compare"
-    if (compare && fields["form"] == null) return null
+    val fields = pack.publicFields(prompt.index, compare) ?: return null
     val images = if (compare) pack.comparisonImages(fields) else emptyMap()
     val placeholders =
         images.keys.any { name ->
@@ -47,6 +44,15 @@ internal fun SessionState.visibleArgumentView(request: InteractionView): Argumen
         sources.toPersistentList(),
         ComparisonArt(!pack.header.release, placeholders),
     )
+}
+
+private fun EpisodePack.publicFields(
+    index: Int,
+    compare: Boolean,
+): JsonObject? {
+    val choice = choiceDirection(index) ?: return null
+    val visible = JsonObject(choice.filterKeys { it in PUBLIC_FIELDS })
+    return visible.takeUnless { compare && it["form"] == null }
 }
 
 private fun SessionState.acceptsArgument(prompt: InteractionView): Boolean =

@@ -48,15 +48,20 @@ internal class BoundPhoneSearch(
         if (!search.ready()) return persistentListOf()
         val contexts = if (thread == null) emptySet() else setOf<Ctx>(OpContext.InThread(thread))
         val query = Query(text, from, to, SearchFilters(contexts))
+        val matches = search.displayedMatches(query)
+        return if (session.state.value === frame) matches else persistentListOf()
+    }
+
+    private fun SessionSearch.displayedMatches(request: Query): PersistentList<MessageMatch> {
         val matches = persistentListOf<MessageMatch>().builder()
-        for (hit in search.query(query)) {
+        for (hit in query(request)) {
             val location = hit.entry.location
             val context = location.context as? OpContext.InThread ?: continue
-            val previous = search.previous(location)
+            val previous = previous(location)
             if (location.field == SearchField.HISTORY && previous == null) continue
             matches.add(MessageMatch(context.id, location.seq.toInt(), hit.offsets.toPersistentList(), previous))
         }
-        return if (session.state.value === frame) matches.build() else persistentListOf()
+        return matches.build()
     }
 
     /** The time strip can sample a window without parsing, ranking or allocating a result list. */

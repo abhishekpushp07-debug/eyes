@@ -15,6 +15,12 @@ internal fun SessionState.visibleDecisionInfo(request: InteractionView): Decisio
     val fields = view.pack?.choiceDirection(request.index) ?: return null
     val hints = fields["hints"] as? JsonArray
     val revealed = (hints?.getOrNull(request.hints.dec()) as? JsonPrimitive)?.content
-    val count = (hints?.size ?: 0) - request.hints
-    return DecisionInfo((fields["weight"] as? JsonPrimitive)?.content == "heavy", count.coerceAtLeast(0), revealed)
+    val count = (hints?.size ?: NO_HINTS) - request.hints
+    return DecisionInfo(
+        (fields["weight"] as? JsonPrimitive)?.content == "heavy",
+        count.coerceAtLeast(NO_HINTS),
+        revealed,
+    )
 }
+
+private const val NO_HINTS = 0

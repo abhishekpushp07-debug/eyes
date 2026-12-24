@@ -44,11 +44,11 @@ private class SessionCard(
         val extra = choices?.takeIf { prompt.options.isEmpty() }?.options(frame)
         val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
-        val remaining = info?.remaining ?: 0
+        val remaining = info?.remaining ?: NO_HINTS
         val card =
             remember(info, visible, owner, keywords, frame) {
                 val hint: ((SurfaceRequest) -> Unit)? =
-                    if (remaining > 0) {
+                    if (remaining > NO_HINTS) {
                         { shown ->
                             if (shown == visible) {
                                 owner.playFrom(frame, Input.Hint(prompt.index)) { _, _ -> }
@@ -70,3 +70,5 @@ private class SessionCard(
         }
     }
 }
+
+private const val NO_HINTS = 0
