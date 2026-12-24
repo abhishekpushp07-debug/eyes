@@ -14,10 +14,10 @@ class ColdStartOrderTest {
         val setup = source.substringAfter("setupBlock").substringBefore("measureBlock")
         val measure = source.substringAfter("measureBlock")
         assertTrue("StartupMode.COLD" in source)
-        assertEquals(listOf("pressHome"), calls.findAll(setup).map { it.groupValues[1] }.toList())
+        assertEquals(listOf("pressHome"), calls.findAll(setup).map { it.groupValues.last() }.toList())
         assertEquals(
             listOf("startActivityAndWait", "wait", "findObject", "fling"),
-            calls.findAll(measure).map { it.groupValues[1] }.toList(),
+            calls.findAll(measure).map { it.groupValues.last() }.toList(),
         )
     }
 }
