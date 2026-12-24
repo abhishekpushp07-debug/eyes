@@ -46,7 +46,7 @@ internal fun logScreen(
 ) {
     val viewer =
         remember(file, rows, initialRow) {
-            LogViewer(rows.map { it.time }).apply {
+            LogViewer(rows.map { it.time.minuteOfDay }).apply {
                 initialRow?.let {
                     select(it)
                     select(it.inc())
@@ -57,7 +57,7 @@ internal fun logScreen(
     val first = selection.first
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         if (first != null) {
-            val gap = viewer.gap()
+            val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
             val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, first)
             val value = gap?.let { "${it.first.format()} – ${it.second.format()}" } ?: rows[first.dec()].time.format()
             Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
