@@ -42,7 +42,7 @@ private fun SessionState.savedOrigin(saved: PlayerPin): PinOrigin? {
 }
 
 /** Never pass a private contact label to the board, its filter, or the picker. */
-private fun SessionState.sourceLabel(id: ThreadId): String? {
+internal fun SessionState.sourceLabel(id: ThreadId): String? {
     val cast = view.raw.cast
     val thread = cast.threads.firstOrNull { it.id == id } ?: return null
     val anonymous =

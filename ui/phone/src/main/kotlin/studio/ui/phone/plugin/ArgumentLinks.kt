@@ -85,7 +85,7 @@ public class ArgumentLinks internal constructor(
     ): (() -> Boolean)? {
         val request = pending ?: return null
         if (!current(request)) return null
-        return request.frame.argumentMessage(thread, seq)?.let(::offer)
+        return session.argumentMessage(session.state.value, thread, seq)?.let(::offer)
     }
 
     /** Return to the board's local picker. The player can discard the request there. */

@@ -163,4 +163,8 @@ public fun SessionState.proofOptionDelayMs(index: Int): Long? = proofDelay(index
 public fun SessionState.recordedToolMisses(): PersistentMap<Int, Int> = visibleToolMisses()
 
 /** Resolve only a currently visible message during a live request for evidence. */
-public fun SessionState.argumentMessage(thread: ThreadId, seq: Int): Target.Message? = visibleArgumentMessage(thread, seq)
+public fun TitleSession.argumentMessage(
+    frame: SessionState,
+    thread: ThreadId,
+    seq: Int,
+): Target.Message? = visibleArgumentMessage(frame, thread, seq)
