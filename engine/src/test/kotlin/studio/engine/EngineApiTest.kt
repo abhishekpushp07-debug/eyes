@@ -62,7 +62,12 @@ internal class EngineApiTest {
                 "studio.engine.query.SelectorsKt",
                 "studio.engine.world.ProofAnchorKt",
                 "studio.engine.session.PackSourceKt",
+                "studio.engine.vm.ResolveToolKt",
             )
+        for (name in facades) {
+            val facade = Class.forName(name, false, javaClass.classLoader)
+            assertEquals(FILE_FACADE, facade.getAnnotation(Metadata::class.java)?.kind, name)
+        }
         val handwritten = classes.filterNot { '$' in it || it in facades }
         assertTrue(handwritten.size <= MAX_TYPES, "Public top-level types ${handwritten.size} exceed $MAX_TYPES")
         assertEquals(classes.sorted(), documented.sorted())
@@ -73,5 +78,6 @@ internal class EngineApiTest {
 
     private companion object {
         const val MAX_TYPES = 90
+        const val FILE_FACADE = 2
     }
 }
