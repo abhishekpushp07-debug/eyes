@@ -36,3 +36,8 @@ count = 3
 type = "count-cards"
 after = 6
 count = 7
+
+[[simulation.rules]]
+type = "exactly-one-of"
+episode = 5
+flags = ["LIKHA", "BACHA", "GAYA"]

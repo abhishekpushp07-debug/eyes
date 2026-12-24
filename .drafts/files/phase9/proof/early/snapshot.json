@@ -1,0 +1,56 @@
+{
+  "sources": {
+    "engine/src/main/kotlin/studio/engine/director/Director.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Director.kt",
+    "engine/src/main/kotlin/studio/engine/director/Holds.kt": "/workspace/runB/phase9/proof/06/engine/src/main/kotlin/studio/engine/director/Holds.kt",
+    "engine/src/main/kotlin/studio/engine/director/PacingMath.kt": "/workspace/runB/phase9/proof/03/engine/src/main/kotlin/studio/engine/director/PacingMath.kt",
+    "engine/src/main/kotlin/studio/engine/director/Signals.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Signals.kt",
+    "engine/src/main/kotlin/studio/engine/director/Typing.kt": "/workspace/runB/phase9/proof/05/engine/src/main/kotlin/studio/engine/director/Typing.kt",
+    "engine/src/test/kotlin/studio/engine/CheckedVm.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/CheckedVm.kt",
+    "engine/src/test/kotlin/studio/engine/HoldsTest.kt": "/workspace/runB/phase9/proof/06/engine/src/test/kotlin/studio/engine/HoldsTest.kt",
+    "engine/src/test/kotlin/studio/engine/PacingMathTest.kt": "/workspace/runB/phase9/proof/03/engine/src/test/kotlin/studio/engine/PacingMathTest.kt",
+    "engine/src/test/kotlin/studio/engine/Samples.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/Samples.kt",
+    "engine/src/test/kotlin/studio/engine/TypingTest.kt": "/workspace/runB/phase9/proof/05/engine/src/test/kotlin/studio/engine/TypingTest.kt"
+  },
+  "jars": {
+    "engine": {
+      "source": "/workspace/runB/eyes/engine/build/libs/engine.jar",
+      "stamp": [
+        27,
+        1237817,
+        418132,
+        1798063059970933312,
+        1798063059970933312
+      ]
+    },
+    "kernel": {
+      "source": "/workspace/runB/eyes/kernel/build/libs/kernel.jar",
+      "stamp": [
+        27,
+        978895,
+        138565,
+        1798061529054699501,
+        1798061529054699501
+      ]
+    },
+    "script/model": {
+      "source": "/workspace/runB/eyes/script/model/build/libs/model.jar",
+      "stamp": [
+        27,
+        1238414,
+        609928,
+        1798062184493169323,
+        1798062184493169323
+      ]
+    },
+    "testkit": {
+      "source": "/workspace/runB/eyes/testkit/build/libs/testkit.jar",
+      "stamp": [
+        27,
+        1237236,
+        33411,
+        1798062793670578391,
+        1798062793670578391
+      ]
+    }
+  }
+}

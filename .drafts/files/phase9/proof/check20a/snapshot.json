@@ -1,0 +1,77 @@
+{
+  "sources": {
+    "engine/src/main/kotlin/studio/engine/director/Attention.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Attention.kt",
+    "engine/src/main/kotlin/studio/engine/director/Composer.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Composer.kt",
+    "engine/src/main/kotlin/studio/engine/director/CuePlayback.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/CuePlayback.kt",
+    "engine/src/main/kotlin/studio/engine/director/Cues.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Cues.kt",
+    "engine/src/main/kotlin/studio/engine/director/Director.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Director.kt",
+    "engine/src/main/kotlin/studio/engine/director/DirectorSnapshot.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/DirectorSnapshot.kt",
+    "engine/src/main/kotlin/studio/engine/director/DraftPlayback.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/DraftPlayback.kt",
+    "engine/src/main/kotlin/studio/engine/director/Drafts.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Drafts.kt",
+    "engine/src/main/kotlin/studio/engine/director/Focus.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Focus.kt",
+    "engine/src/main/kotlin/studio/engine/director/Gate.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Gate.kt",
+    "engine/src/main/kotlin/studio/engine/director/Holds.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Holds.kt",
+    "engine/src/main/kotlin/studio/engine/director/Interleave.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Interleave.kt",
+    "engine/src/main/kotlin/studio/engine/director/LockPlayback.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/LockPlayback.kt",
+    "engine/src/main/kotlin/studio/engine/director/LockState.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/LockState.kt",
+    "engine/src/main/kotlin/studio/engine/director/Notice.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Notice.kt",
+    "engine/src/main/kotlin/studio/engine/director/PacingMath.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/PacingMath.kt",
+    "engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt",
+    "engine/src/main/kotlin/studio/engine/director/Receipts.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Receipts.kt",
+    "engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt",
+    "engine/src/main/kotlin/studio/engine/director/RevealLoop.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt",
+    "engine/src/main/kotlin/studio/engine/director/Revealed.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Revealed.kt",
+    "engine/src/main/kotlin/studio/engine/director/SendPlayback.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/SendPlayback.kt",
+    "engine/src/main/kotlin/studio/engine/director/Signals.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Signals.kt",
+    "engine/src/main/kotlin/studio/engine/director/Sleeper.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Sleeper.kt",
+    "engine/src/main/kotlin/studio/engine/director/StoryClockView.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/StoryClockView.kt",
+    "engine/src/main/kotlin/studio/engine/director/Typing.kt": "/workspace/runB/eyes/engine/src/main/kotlin/studio/engine/director/Typing.kt",
+    "engine/src/test/kotlin/studio/engine/CheckedVm.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/CheckedVm.kt",
+    "engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt": "/workspace/runB/phase9/proof/20/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt",
+    "engine/src/test/kotlin/studio/engine/EngineDriverTest.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/EngineDriverTest.kt",
+    "engine/src/test/kotlin/studio/engine/FirstRightInput.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/FirstRightInput.kt",
+    "engine/src/test/kotlin/studio/engine/Samples.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/Samples.kt"
+  },
+  "jars": {
+    "engine": {
+      "source": "/workspace/runB/eyes/engine/build/libs/engine.jar",
+      "stamp": [
+        27,
+        1237817,
+        549991,
+        1798063908587924772,
+        1798063908587924772
+      ]
+    },
+    "kernel": {
+      "source": "/workspace/runB/eyes/kernel/build/libs/kernel.jar",
+      "stamp": [
+        27,
+        978895,
+        138565,
+        1798061529054699501,
+        1798061529054699501
+      ]
+    },
+    "script/model": {
+      "source": "/workspace/runB/eyes/script/model/build/libs/model.jar",
+      "stamp": [
+        27,
+        1238414,
+        610485,
+        1798063543362179867,
+        1798063543362179867
+      ]
+    },
+    "testkit": {
+      "source": "/workspace/runB/eyes/testkit/build/libs/testkit.jar",
+      "stamp": [
+        27,
+        1237236,
+        47673,
+        1798063374791888055,
+        1798063374791888055
+      ]
+    }
+  }
+}

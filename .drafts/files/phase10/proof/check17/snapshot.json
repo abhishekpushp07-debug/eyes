@@ -1,0 +1,64 @@
+{
+  "sources": {
+    "script/cli/src/main/kotlin/studio/script/cli/Args.kt": "/workspace/runB/phase10/proof/17/script/cli/src/main/kotlin/studio/script/cli/Args.kt",
+    "script/cli/src/main/kotlin/studio/script/cli/Commands.kt": "/workspace/runB/phase10/proof/17/script/cli/src/main/kotlin/studio/script/cli/Commands.kt",
+    "script/cli/src/main/kotlin/studio/script/cli/Diff.kt": "/workspace/runB/eyes/script/cli/src/main/kotlin/studio/script/cli/Diff.kt",
+    "script/cli/src/main/kotlin/studio/script/cli/Doctor.kt": "/workspace/runB/eyes/script/cli/src/main/kotlin/studio/script/cli/Doctor.kt",
+    "script/cli/src/main/kotlin/studio/script/cli/Main.kt": "/workspace/runB/phase10/proof/17/script/cli/src/main/kotlin/studio/script/cli/Main.kt",
+    "script/cli/src/main/kotlin/studio/script/cli/Module.kt": "/workspace/runB/eyes/script/cli/src/main/kotlin/studio/script/cli/Module.kt",
+    "script/cli/src/main/kotlin/studio/script/cli/SaveDump.kt": "/workspace/runB/phase10/proof/17/script/cli/src/main/kotlin/studio/script/cli/SaveDump.kt",
+    "script/cli/src/test/kotlin/studio/script/cli/SaveDumpTest.kt": "/workspace/runB/phase10/proof/17/script/cli/src/test/kotlin/studio/script/cli/SaveDumpTest.kt"
+  },
+  "jars": {
+    "engine": {
+      "source": "/workspace/runB/eyes/engine/build/libs/engine.jar",
+      "stamp": [
+        27,
+        1237817,
+        809873,
+        1798064798361622006,
+        1798064798361622006
+      ]
+    },
+    "kernel": {
+      "source": "/workspace/runB/eyes/kernel/build/libs/kernel.jar",
+      "stamp": [
+        27,
+        978895,
+        138793,
+        1798064798385622386,
+        1798064798385622386
+      ]
+    },
+    "script/compiler": {
+      "source": "/workspace/runB/eyes/script/compiler/build/libs/compiler.jar",
+      "stamp": [
+        27,
+        1238411,
+        814817,
+        1798064611662689947,
+        1798064611662689947
+      ]
+    },
+    "script/model": {
+      "source": "/workspace/runB/eyes/script/model/build/libs/model.jar",
+      "stamp": [
+        27,
+        1238414,
+        614369,
+        1798064804549719752,
+        1798064804549719752
+      ]
+    },
+    "testkit": {
+      "source": "/workspace/runB/eyes/testkit/build/libs/testkit.jar",
+      "stamp": [
+        27,
+        1237236,
+        47673,
+        1798063374791888055,
+        1798063374791888055
+      ]
+    }
+  }
+}

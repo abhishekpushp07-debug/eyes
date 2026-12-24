@@ -1,0 +1,190 @@
+package studio.app
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.ViewState
+import studio.platform.Settings
+import java.io.IOException
+import studio.kernel.TitleId
+import studio.script.model.pack.TitlePack
+
+@Immutable
+internal data class PhonePreferences(
+    val fast: Boolean = false,
+    val autoSend: Boolean = false,
+    val haptics: Boolean = true,
+    val reduceMotion: Boolean = false,
+    val textSizeStep: Int = NORMAL,
+) {
+    val textScale: Float get() =
+        when (textSizeStep) {
+            LARGE -> LARGE_SCALE
+            EXTRA -> EXTRA_SCALE
+            else -> STANDARD_SCALE
+        }
+}
+
+@Stable
+internal class RootHost(
+    val graph: AppGraph,
+    val scope: CoroutineScope,
+    savedId: String?,
+) {
+    private val holder = SessionHolder(graph, scope)
+    private val current = MutableStateFlow(RootState.restore(soloTitle?.value ?: savedId))
+    private val loaded = MutableStateFlow<StartupData?>(null)
+    private val display = MutableStateFlow<TitlePack?>(null)
+    private var exiting = false
+    val state: StateFlow<RootState> = current.asStateFlow()
+    val startup: StateFlow<StartupData?> = loaded.asStateFlow()
+    val title: StateFlow<TitlePack?> = display.asStateFlow()
+    val detail = MutableStateFlow<TitleId?>(null)
+    val settingsVisible = MutableStateFlow(false)
+    val preferences = MutableStateFlow(PhonePreferences())
+
+    fun start(link: TitleLink?) {
+        scope.launch {
+            val previous = withContext(graph.dispatchers.io) { graph.recovery.load() }
+            if (previous != null) current.value = RootState.Hub()
+            val selection = current.value
+            val restore = (selection as? RootState.Booting)?.titleId
+            val data = Startup(graph).load(restore)
+            preferences.value = graph.settings.state.value.phone().restricted()
+            scope.launch {
+                graph.settings.state.collect { preferences.value = it.phone().restricted() }
+            }
+            preferences.value = preferences.value.restricted()
+            when {
+                exiting || current.value !== selection -> Unit
+                previous != null -> Unit
+                link != null && soloTitle == null -> selectPage(link)
+                restore != null && data.restored == null -> current.value = RootState.Hub("Title not installed")
+                restore != null -> boot(restore)
+            }
+            loaded.value = data
+        }
+        scope.launch {
+            preferences.collect { applySettings(it) }
+        }
+    }
+
+    private fun PhonePreferences.restricted(): PhonePreferences =
+        if (graph.recovery.rendering.effectsEnabled) this else copy(reduceMotion = true)
+
+    private suspend fun selectPage(link: TitleLink) {
+        val installed = withContext(graph.dispatchers.io) { link.id in graph.packs.titles() }
+        detail.value = link.id.takeIf { installed }
+        current.value = RootState.Hub(if (installed) null else "Title not installed")
+    }
+
+    fun open(id: TitleId) {
+        if (current.value !is RootState.Hub || exiting) return
+        current.value = current.value.next(RootEvent.Open(id))
+        detail.value = null
+        boot(id)
+    }
+
+    private fun boot(id: TitleId) {
+        graph.recovery.enter(id)
+        scope.launch {
+            val result = holder.open(id) { display.value = it }
+            if (exiting) return@launch
+            when (result) {
+                is BootResult.Failure -> {
+                    graph.recovery.enter(null)
+                    display.value = null
+                    current.value = current.value.next(RootEvent.Failed(id, result.message))
+                }
+                is BootResult.Ready -> {
+                    current.value = current.value.next(RootEvent.Ready(id, result.session))
+                    applySettings(preferences.value)
+                    graph.settings.update { it.copy(lastTitle = id) }
+                    android.util.Log.i("Studio", "title ready")
+                }
+            }
+        }
+    }
+
+    private fun applySettings(settings: PhonePreferences) {
+        val session = (current.value as? RootState.InTitle)?.session ?: return
+        session.intent(Intent.SetPace(if (settings.fast) Pace.FAST else Pace.NORMAL))
+        session.setAutoSend(settings.autoSend)
+    }
+
+    fun exit(after: () -> Unit = {}) {
+        if (exiting) return
+        exiting = true
+        scope.launch {
+            holder.close()
+            withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
+            current.value = current.value.next(RootEvent.Exit)
+            display.value = null
+            exiting = false
+            after()
+        }
+    }
+
+    suspend fun reset(id: TitleId): Boolean =
+        withContext(graph.dispatchers.io) {
+            if (current.value !is RootState.Hub) return@withContext false
+            try {
+                graph.store(id).clear()
+                graph.settings.update { if (it.lastTitle == id) it.copy(lastTitle = null) else it }
+            } catch (_: IOException) {
+                false
+            }
+        }
+
+    suspend fun restart(id: TitleId): Boolean {
+        if (current.value !is RootState.Hub) return false
+        val boot = holder.open(id)
+        if (boot !is BootResult.Ready) return false
+        val session = boot.session
+        return try {
+            session.intent(Intent.Pause)
+            session.intent(Intent.View(ViewState(route = "title")))
+            session.intent(Intent.RestartEpisode)
+            session.flush() && session.state.value.lastRejection == null
+        } finally {
+            holder.close()
+        }
+    }
+
+    fun onStart() {
+        scope.launch { holder.start() }
+    }
+
+    fun onStop() {
+        scope.launch { holder.stop() }
+    }
+
+    fun onTrim() = graph.cache.trim()
+
+    fun destroy(finishing: Boolean = false) {
+        exiting = true
+        scope.launch {
+            holder.close()
+            if (finishing) withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
+            scope.cancel()
+        }
+    }
+}
+
+private const val NORMAL = 0
+private const val LARGE = 1
+private const val EXTRA = 2
+private const val STANDARD_SCALE = 1f
+private const val LARGE_SCALE = 1.3f
+private const val EXTRA_SCALE = 1.5f
+
+
+private fun Settings.phone(): PhonePreferences = PhonePreferences(fast = pace == Pace.FAST, autoSend, haptics, reduceMotion, textSizeStep)

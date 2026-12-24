@@ -1,0 +1,1506 @@
+{
+  "components": [
+    "Avatar",
+    "Badge",
+    "Banner",
+    "GroupAvatar",
+    "Icon",
+    "OptionChip",
+    "OverlayHost",
+    "Pill",
+    "Pressable",
+    "PrimaryButton",
+    "QuietButton",
+    "SecondaryButton",
+    "StudioLazyColumn",
+    "Surface",
+    "Text",
+    "Toast"
+  ],
+  "compose": {
+    "exceptions": [
+      "kit.studio.ui.kit.Studio.<get-colors>",
+      "kit.studio.ui.kit.Studio.<get-dark>",
+      "kit.studio.ui.kit.Studio.<get-dimens>",
+      "kit.studio.ui.kit.Studio.<get-haptics>",
+      "kit.studio.ui.kit.Studio.<get-lexicon>",
+      "kit.studio.ui.kit.Studio.<get-motion>",
+      "kit.studio.ui.kit.Studio.<get-profile>",
+      "kit.studio.ui.kit.Studio.<get-reduceMotion>",
+      "kit.studio.ui.kit.Studio.<get-shapes>",
+      "kit.studio.ui.kit.Studio.<get-sounds>",
+      "kit.studio.ui.kit.Studio.<get-type>",
+      "kit.studio.ui.kit.a11y.validatePressable",
+      "kit.studio.ui.kit.components.rememberStableCallback",
+      "kit.studio.ui.kit.effects.glass",
+      "kit.studio.ui.kit.text.rememberTextCache"
+    ],
+    "inferred": [
+      44,
+      29,
+      0
+    ],
+    "log": [
+      "44",
+      "29",
+      "0"
+    ]
+  },
+  "contrast": {
+    "Dark": {
+      "calculated": 6.012050910138548,
+      "jvm": "6.012051",
+      "pairs": 74,
+      "weakest": [
+        "onSurfaceLow",
+        "bubbleOut"
+      ]
+    },
+    "Light": {
+      "calculated": 5.403967140714891,
+      "jvm": "5.403967",
+      "pairs": 74,
+      "weakest": [
+        "accent",
+        "surface3"
+      ]
+    }
+  },
+  "dependencies": {
+    "direct": [
+      ":kernel",
+      ":script:model",
+      "androidx.activity:activity-compose",
+      "androidx.compose.animation:animation",
+      "androidx.compose.foundation:foundation",
+      "androidx.compose.runtime:runtime",
+      "androidx.compose.ui:ui",
+      "androidx.compose:compose-bom",
+      "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "material": [],
+    "runtime": [
+      "androidx.activity:activity",
+      "androidx.activity:activity-compose",
+      "androidx.activity:activity-ktx",
+      "androidx.annotation:annotation",
+      "androidx.annotation:annotation-experimental",
+      "androidx.annotation:annotation-jvm",
+      "androidx.arch.core:core-common",
+      "androidx.arch.core:core-runtime",
+      "androidx.autofill:autofill",
+      "androidx.collection:collection",
+      "androidx.collection:collection-jvm",
+      "androidx.collection:collection-ktx",
+      "androidx.compose.animation:animation",
+      "androidx.compose.animation:animation-android",
+      "androidx.compose.animation:animation-core",
+      "androidx.compose.animation:animation-core-android",
+      "androidx.compose.foundation:foundation",
+      "androidx.compose.foundation:foundation-android",
+      "androidx.compose.foundation:foundation-layout",
+      "androidx.compose.foundation:foundation-layout-android",
+      "androidx.compose.runtime:runtime",
+      "androidx.compose.runtime:runtime-android",
+      "androidx.compose.runtime:runtime-annotation",
+      "androidx.compose.runtime:runtime-annotation-android",
+      "androidx.compose.runtime:runtime-retain",
+      "androidx.compose.runtime:runtime-retain-android",
+      "androidx.compose.runtime:runtime-saveable",
+      "androidx.compose.runtime:runtime-saveable-android",
+      "androidx.compose.ui:ui",
+      "androidx.compose.ui:ui-android",
+      "androidx.compose.ui:ui-geometry",
+      "androidx.compose.ui:ui-geometry-android",
+      "androidx.compose.ui:ui-graphics",
+      "androidx.compose.ui:ui-graphics-android",
+      "androidx.compose.ui:ui-text",
+      "androidx.compose.ui:ui-text-android",
+      "androidx.compose.ui:ui-unit",
+      "androidx.compose.ui:ui-unit-android",
+      "androidx.compose.ui:ui-util",
+      "androidx.compose.ui:ui-util-android",
+      "androidx.compose:compose-bom",
+      "androidx.concurrent:concurrent-futures",
+      "androidx.core:core",
+      "androidx.core:core-ktx",
+      "androidx.core:core-viewtree",
+      "androidx.customview:customview-poolingcontainer",
+      "androidx.emoji2:emoji2",
+      "androidx.graphics:graphics-path",
+      "androidx.graphics:graphics-shapes",
+      "androidx.graphics:graphics-shapes-android",
+      "androidx.interpolator:interpolator",
+      "androidx.lifecycle:lifecycle-common",
+      "androidx.lifecycle:lifecycle-common-jvm",
+      "androidx.lifecycle:lifecycle-livedata-core",
+      "androidx.lifecycle:lifecycle-process",
+      "androidx.lifecycle:lifecycle-runtime",
+      "androidx.lifecycle:lifecycle-runtime-android",
+      "androidx.lifecycle:lifecycle-runtime-compose",
+      "androidx.lifecycle:lifecycle-runtime-compose-android",
+      "androidx.lifecycle:lifecycle-runtime-ktx",
+      "androidx.lifecycle:lifecycle-runtime-ktx-android",
+      "androidx.lifecycle:lifecycle-viewmodel",
+      "androidx.lifecycle:lifecycle-viewmodel-android",
+      "androidx.lifecycle:lifecycle-viewmodel-ktx",
+      "androidx.lifecycle:lifecycle-viewmodel-savedstate",
+      "androidx.lifecycle:lifecycle-viewmodel-savedstate-android",
+      "androidx.navigationevent:navigationevent",
+      "androidx.navigationevent:navigationevent-android",
+      "androidx.navigationevent:navigationevent-compose",
+      "androidx.navigationevent:navigationevent-compose-android",
+      "androidx.profileinstaller:profileinstaller",
+      "androidx.savedstate:savedstate",
+      "androidx.savedstate:savedstate-android",
+      "androidx.savedstate:savedstate-compose",
+      "androidx.savedstate:savedstate-compose-android",
+      "androidx.savedstate:savedstate-ktx",
+      "androidx.startup:startup-runtime",
+      "androidx.tracing:tracing",
+      "androidx.versionedparcelable:versionedparcelable",
+      "androidx.window:window",
+      "androidx.window:window-core",
+      "androidx.window:window-core-android",
+      "com.google.guava:listenablefuture",
+      "org.jetbrains.kotlin:kotlin-stdlib",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-bom",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+      "org.jetbrains.kotlinx:kotlinx-serialization-bom",
+      "org.jetbrains.kotlinx:kotlinx-serialization-core",
+      "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+      "org.jetbrains.kotlinx:kotlinx-serialization-json",
+      "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm",
+      "org.jetbrains:annotations",
+      "org.jspecify:jspecify"
+    ]
+  },
+  "gallery": [
+    "BUTTONS",
+    "CHAT",
+    "CHOICES",
+    "COLOURS",
+    "CONTACTS",
+    "DIALOG",
+    "HAPTICS",
+    "ICONS",
+    "LAYOUT",
+    "MOTION",
+    "NOTICES",
+    "SHEET",
+    "SOUNDS",
+    "TYPE"
+  ],
+  "gate": false,
+  "icons": [
+    "Attach",
+    "Back",
+    "Bell",
+    "Camera",
+    "Check",
+    "Chevron",
+    "Clock",
+    "Close",
+    "Compare",
+    "DoubleCheck",
+    "File",
+    "Folder",
+    "Grid",
+    "Home",
+    "Image",
+    "Info",
+    "Keyboard",
+    "Lock",
+    "Mic",
+    "More",
+    "Pause",
+    "Phone",
+    "Pin",
+    "PinFilled",
+    "Play",
+    "Scale",
+    "Search",
+    "Send",
+    "Timeline",
+    "Unlock",
+    "Video"
+  ],
+  "inputs": {
+    "Colors": {
+      "path": "/workspace/runB/kit/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Colors.kt",
+      "sha256": "92181284f1fb82798b82135ed3895983f89f9586d5ee9467e87dbcaf686fee30"
+    },
+    "Dimens": {
+      "path": "/workspace/runB/kit/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Dimens.kt",
+      "sha256": "57805c6a8e71b95e8db329229ad1e70f9b80feac5477ac9b59f89979b751c54f"
+    },
+    "Haptics": {
+      "path": "/workspace/runB/kit/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Haptics.kt",
+      "sha256": "e64b36d0c20128b1e3792937cefbdf59502c520b94a0ad452c0dcf0505ff27de"
+    },
+    "JUnit/TEST-studio.ui.kit.AvatarsShotsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.AvatarsShotsTest.xml",
+      "sha256": "cf9828fafc965fb511d4a500f2e4c68e0a97d55f32fdd3f7b4c909e8b5b483a8"
+    },
+    "JUnit/TEST-studio.ui.kit.BasicsShotsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.BasicsShotsTest.xml",
+      "sha256": "bd5788e0683f62649d739497c21d89e6b7425e6c6a3dac0591cf28502288da4c"
+    },
+    "JUnit/TEST-studio.ui.kit.BasicsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.BasicsTest.xml",
+      "sha256": "e75e0ebeaa2acb99982ee9b382a1f9cc101cb23669b9da0f31d8b6a2941c9c8d"
+    },
+    "JUnit/TEST-studio.ui.kit.ButtonsShotsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.ButtonsShotsTest.xml",
+      "sha256": "8803ee149ba67cab44757b9ae889e7848c2d5acd3717d8b65f7364fe190bd94c"
+    },
+    "JUnit/TEST-studio.ui.kit.ColorsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.ColorsTest.xml",
+      "sha256": "80a09fedc0baa96521af28fbb79bd671060ece5c07e84a0a5fb4049c253ca6e4"
+    },
+    "JUnit/TEST-studio.ui.kit.DimensTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.DimensTest.xml",
+      "sha256": "eca7eeda9ef239d443523e6efd3d537e4c7cb0001857328440d3e6df10112e11"
+    },
+    "JUnit/TEST-studio.ui.kit.GalleryTouchTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.GalleryTouchTest.xml",
+      "sha256": "0fb1456d223f9e1d1cbe9df7872bcb2b6d7bbee219b8c46e2e2923a2e6d9c114"
+    },
+    "JUnit/TEST-studio.ui.kit.GlassTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.GlassTest.xml",
+      "sha256": "a549aea92c03f9837bfd4583e4dde45e09d2f966d9689650e3a6b829f047adc6"
+    },
+    "JUnit/TEST-studio.ui.kit.HapticsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.HapticsTest.xml",
+      "sha256": "4999b9c98498b76818f7b9c0f1aeaaea0baded97e76a1a7d2703183a5dbd3c5b"
+    },
+    "JUnit/TEST-studio.ui.kit.IconsShotsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.IconsShotsTest.xml",
+      "sha256": "0a130ef73cb90d109eb0a63416d9907caf19ab285590933990462ac633458d67"
+    },
+    "JUnit/TEST-studio.ui.kit.InsetsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.InsetsTest.xml",
+      "sha256": "55381456d32e59ba08bd2f97387b67a0dd7b3f4c6dee48f595ceff9bb887fef7"
+    },
+    "JUnit/TEST-studio.ui.kit.KitShotsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.KitShotsTest.xml",
+      "sha256": "13ceb57f9230d665dc02b172fc482ffc988dba28ca1827a0a3a1a862564e71ac"
+    },
+    "JUnit/TEST-studio.ui.kit.ListsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.ListsTest.xml",
+      "sha256": "89e0d4f43abd3c876a8f11ab6558cbea14ac19dcdc2465e89693bb7cefc3d48b"
+    },
+    "JUnit/TEST-studio.ui.kit.MotionTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.MotionTest.xml",
+      "sha256": "afdae0b69bc646297ff3b1725b6a9fd9cae2891ccf4c804383a01d3b90b3c252"
+    },
+    "JUnit/TEST-studio.ui.kit.PhoneFrameShotsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.PhoneFrameShotsTest.xml",
+      "sha256": "64d883299993df0a2ba49aef35303e678d14d9369a9b83c0345733c37ac26748"
+    },
+    "JUnit/TEST-studio.ui.kit.SemanticsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.SemanticsTest.xml",
+      "sha256": "84d525fc77f8f49ff2c2b9952d1d31963c1a5ec6bdd0d8717d808d4b64e1a1a7"
+    },
+    "JUnit/TEST-studio.ui.kit.SheetsShotsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.SheetsShotsTest.xml",
+      "sha256": "b425bf408eda22ab66048caf3e66363a43703dc01608c31700c5bcd93e427716"
+    },
+    "JUnit/TEST-studio.ui.kit.SheetsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.SheetsTest.xml",
+      "sha256": "c7b1916bb9250aa9675e3b60f7e3556573b5623b4d0260c9364a86d293973570"
+    },
+    "JUnit/TEST-studio.ui.kit.SignalsShotsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.SignalsShotsTest.xml",
+      "sha256": "7b93f9d66048eb078136fc9a116b347d837aa9df4b59e0d1e6dcc7d4e02dca1c"
+    },
+    "JUnit/TEST-studio.ui.kit.SoundsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.SoundsTest.xml",
+      "sha256": "3a70b847a00affdb64718127a7a2ff403f9d9e743d25a4a7424c8b3b6f4a9d8a"
+    },
+    "JUnit/TEST-studio.ui.kit.StudioThemeTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.StudioThemeTest.xml",
+      "sha256": "ea5d2ef95d03039075b1ffc6dc3ce2fc7224bd9bbcf0ae12c0e84782089564f6"
+    },
+    "JUnit/TEST-studio.ui.kit.TextCacheTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.TextCacheTest.xml",
+      "sha256": "08da05ab7ce9ca12c7f73e627c973980683d4bfa259508f8114b360ed0e6f1d3"
+    },
+    "JUnit/TEST-studio.ui.kit.TypeShotsTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.TypeShotsTest.xml",
+      "sha256": "340355cca0a41c7c381d432d71c4f79b134e3f4e3cd8d1e4fa9353d1d0fa5dcd"
+    },
+    "JUnit/TEST-studio.ui.kit.TypeTest.xml": {
+      "path": "/workspace/runB/phase12/evidence/latest/testDebugUnitTest/TEST-studio.ui.kit.TypeTest.xml",
+      "sha256": "7851b3c33008526ad71a9672dc37b739c5aef01c9a07796f825ae2ec1d5a3276"
+    },
+    "Motion": {
+      "path": "/workspace/runB/kit/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Motion.kt",
+      "sha256": "b41b6360badf228063136b988a0e11d7b494cb9ccb5c44d28da3a078c85f558f"
+    },
+    "Shapes": {
+      "path": "/workspace/runB/kit/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Shapes.kt",
+      "sha256": "2cc50b5e58ba269c308057d19ab10d4d11b4b1baffc02ff33301086ddac433c2"
+    },
+    "Sounds": {
+      "path": "/workspace/runB/kit/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Sounds.kt",
+      "sha256": "76a1d769f1d17f9c05074ab67c54bac60213a6b21656baee6c74d2fe82a7926d"
+    },
+    "Type": {
+      "path": "/workspace/runB/kit/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Type.kt",
+      "sha256": "df07974065b3fb6c8e65da4b7914b64a34c56f9cac8b9e32a2fe6d8448ed6669"
+    },
+    "compose/kit-composables.txt": {
+      "path": "/workspace/runB/kit/ui/kit/build/compose-reports/kit-composables.txt",
+      "sha256": "e9963c292142e2e00c8aecb3f9721431e72713270e83fdd9544d9804631022dc"
+    },
+    "compose_log": {
+      "path": "/workspace/runB/logs/12-final",
+      "sha256": "950b1483f2c6142a836e23a1f50b098faa5c769c93e903507c75e9f0f242822c"
+    },
+    "gate_log": {
+      "path": "/workspace/runB/logs/gate12",
+      "sha256": "3565f2a843d58fb9ed8ab205b078561b734b9bbf0ed92e0284d31c452c2f47cb"
+    },
+    "module_graph": {
+      "path": "/workspace/runB/kit/ui/kit/build/reports/graph/dependencies.txt",
+      "sha256": "2e48f097e8acb7a34ad128a7a916bdc1bd75cb2086e490cfc86166792e62255e"
+    },
+    "release_aar": {
+      "path": "/workspace/runB/kit/ui/kit/build/outputs/aar/kit-release.aar",
+      "sha256": "7e6fa4288d8692d9640b333b4ff9386bc12b53f4123ba77959e59771b00e668e"
+    },
+    "runtime_classpath": {
+      "path": "/workspace/runB/logs/12-runtime",
+      "sha256": "7d367feac7ad856149e5593bcc1fbaceed73bb7f7a3d86728ef53d033b89db0f"
+    },
+    "snapshots/avatars-w408dp-h184dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/avatars-w408dp-h184dp-night-1.0.png",
+      "sha256": "0e383206d8cf9948ca1aa03d243bf3434e0c78ad964484ef9d2ece7c9a767b2a"
+    },
+    "snapshots/banners-w360dp-h426dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/banners-w360dp-h426dp-night-1.0.png",
+      "sha256": "2d079421a44d8c96a24801783f22683fced46b06031bf5233d8e162009834511"
+    },
+    "snapshots/basics-disabled-w216dp-h84dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/basics-disabled-w216dp-h84dp-night-1.0.png",
+      "sha256": "8adfe7c220d037fa62eded39c30e17529df36e4dca9f38fe287446223a3ada69"
+    },
+    "snapshots/basics-pressed-w216dp-h84dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/basics-pressed-w216dp-h84dp-night-1.0.png",
+      "sha256": "7e3506019492ae3a7514d796ed8add5e75c3aee2caf2341d6fbea86ce871d6b6"
+    },
+    "snapshots/basics-rest-w216dp-h84dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/basics-rest-w216dp-h84dp-night-1.0.png",
+      "sha256": "e368d5c2993f65b8c02da368cfbfee2dc4a2df14326f97fef546022bb74a980a"
+    },
+    "snapshots/buttons-w412dp-h228dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/buttons-w412dp-h228dp-night-1.0.png",
+      "sha256": "460bcc9bb7eadb70529d24379aa3646705ddcab3d799bc82a0be66010d30062e"
+    },
+    "snapshots/buttons-w412dp-h228dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/buttons-w412dp-h228dp-night-1.5.png",
+      "sha256": "dad4a13dc8ce6a9f60cc93dbe2fb410eb5932917424e8361ffac84f7a156ec9c"
+    },
+    "snapshots/dialog-confirm-w360dp-h300dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/dialog-confirm-w360dp-h300dp-night-1.0.png",
+      "sha256": "6d2792301d86a6fcff3493c5ca0820768c3b30bbdc924494f95e8543b93581dd"
+    },
+    "snapshots/dialog-required-w360dp-h300dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/dialog-required-w360dp-h300dp-night-1.0.png",
+      "sha256": "6b720aa577982437bee7f9d82650c400dfe26685e5ab636d520a8a9628cd7abc"
+    },
+    "snapshots/icons-w400dp-h448dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/icons-w400dp-h448dp-night-1.0.png",
+      "sha256": "1e4693a37b19a0ad3e1ba4521a9735bbc34f289e391d6acca627a0ce2a8558aa"
+    },
+    "snapshots/icons-w400dp-h448dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/icons-w400dp-h448dp-notnight-1.0.png",
+      "sha256": "50281990aebc4feea1c8848b781d49f217d5c13948983c9a62ac9cd9b1360365"
+    },
+    "snapshots/kit-banner-normal-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-banner-normal-w360dp-h432dp-night-1.0.png",
+      "sha256": "d215a26f487494604dc62feecb4ed8e3548b6c0b77edae028d0ccf1c2731f065"
+    },
+    "snapshots/kit-banner-reduced-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-banner-reduced-w360dp-h432dp-night-1.0.png",
+      "sha256": "5a3fb65f9c93caae0d24c862eaae2fbc40bc5e116df55a5077f6fd3032253f44"
+    },
+    "snapshots/kit-bubble-normal-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-bubble-normal-w360dp-h432dp-night-1.0.png",
+      "sha256": "ab03293edb3d2f6cc97467947299acd50bfb8f221098546ee968f0c347020be4"
+    },
+    "snapshots/kit-bubble-reduced-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-bubble-reduced-w360dp-h432dp-night-1.0.png",
+      "sha256": "458c7a83bd62956788936cc07cd590b20a83ef9b2a14dfc972b902e341d56fee"
+    },
+    "snapshots/kit-buttons-w360dp-h224dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-buttons-w360dp-h224dp-night-1.0.png",
+      "sha256": "14c78139218bd0dd2e10ee1a354c9b49ee6f3ba98e2b7e67404d01d6a891b370"
+    },
+    "snapshots/kit-buttons-w360dp-h224dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-buttons-w360dp-h224dp-night-1.3.png",
+      "sha256": "bc8d7bbc25e973d59783605ee7b57c88890665b367be3e46c788dc0bbf9b6e5b"
+    },
+    "snapshots/kit-buttons-w360dp-h224dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-buttons-w360dp-h224dp-night-1.5.png",
+      "sha256": "9879afc7e0e63b6ffb4ab1aa7554f83fcd3e23c97a7965212f0042a01f4d504b"
+    },
+    "snapshots/kit-buttons-w360dp-h224dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-buttons-w360dp-h224dp-notnight-1.0.png",
+      "sha256": "890b87f9a01b0f3a7361c5e98c823fd3f09431ec0d919fb67ca4f1d225ce4af0"
+    },
+    "snapshots/kit-buttons-w360dp-h224dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-buttons-w360dp-h224dp-notnight-1.3.png",
+      "sha256": "60ce216f62f3325a7b8a8935cd7b30e80af8d4b0c38c7883aba03ce201befbea"
+    },
+    "snapshots/kit-buttons-w360dp-h224dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-buttons-w360dp-h224dp-notnight-1.5.png",
+      "sha256": "d9aa39838037b7fa811fa64f42f78ffbea346e5c4d27d9f6666428c6b3b8a535"
+    },
+    "snapshots/kit-chat-w360dp-h352dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-chat-w360dp-h352dp-night-1.0.png",
+      "sha256": "6fb81f66da327375bc4f2e4d568a8b304e7ff0bed44fdac12e3dd0bae2a55437"
+    },
+    "snapshots/kit-chat-w360dp-h352dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-chat-w360dp-h352dp-night-1.3.png",
+      "sha256": "d593b58001624d30be6ffc400fb93df7c4a008fd45730d301c30eccefc99db89"
+    },
+    "snapshots/kit-chat-w360dp-h352dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-chat-w360dp-h352dp-night-1.5.png",
+      "sha256": "ccf151a0f79bac30325f701fab8542a3265baede143670f64b9699bb8ac47f70"
+    },
+    "snapshots/kit-chat-w360dp-h352dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-chat-w360dp-h352dp-notnight-1.0.png",
+      "sha256": "65824e3807f6ad57ec9b81350b166eac24cb8be3819a32a85082ca41e7f67edb"
+    },
+    "snapshots/kit-chat-w360dp-h352dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-chat-w360dp-h352dp-notnight-1.3.png",
+      "sha256": "1767825f401219754e6d84bcc45d023465f2192a258dbebedc20a6b3989f5edc"
+    },
+    "snapshots/kit-chat-w360dp-h352dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-chat-w360dp-h352dp-notnight-1.5.png",
+      "sha256": "398baf56139d966b86a07d3e5dd5c359b5f3aa8498236c331581d63d2b2dd40e"
+    },
+    "snapshots/kit-choices-w360dp-h384dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-choices-w360dp-h384dp-night-1.0.png",
+      "sha256": "3b0ab3151dbefbcd1ded43b3aff1ad4879bfb24c9ef859540e9b0f74fac1b0e9"
+    },
+    "snapshots/kit-choices-w360dp-h384dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-choices-w360dp-h384dp-night-1.3.png",
+      "sha256": "db8d1e4739a032bc37a9ff48b7644a37e9a17b75535e05b7d0a17afe7b6cee5c"
+    },
+    "snapshots/kit-choices-w360dp-h384dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-choices-w360dp-h384dp-night-1.5.png",
+      "sha256": "532f8a968fc2b910a899349685105997c817ff7968ec71d8d0638b72a898f3f4"
+    },
+    "snapshots/kit-choices-w360dp-h384dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-choices-w360dp-h384dp-notnight-1.0.png",
+      "sha256": "77ea0293903da1df26e9d9a0da70985492389940a5f70ffe7a745ce559d9fe57"
+    },
+    "snapshots/kit-choices-w360dp-h384dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-choices-w360dp-h384dp-notnight-1.3.png",
+      "sha256": "3572f3ac6c3817705431ff34f8ce648d0350a9e980edb54ef85bb572f1472208"
+    },
+    "snapshots/kit-choices-w360dp-h384dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-choices-w360dp-h384dp-notnight-1.5.png",
+      "sha256": "c02dcca08a3b4acd283c0a7bc6ee2c8d1dea1cfdff1e8e4c0ee9f265582a2d57"
+    },
+    "snapshots/kit-colours-w360dp-h552dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-colours-w360dp-h552dp-night-1.0.png",
+      "sha256": "bc95ef392c35bcc6c8933f5bf756d4d717cd0054648d842f60993f77270d79d1"
+    },
+    "snapshots/kit-colours-w360dp-h552dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-colours-w360dp-h552dp-night-1.3.png",
+      "sha256": "9061d59849766b10f105761146d33709c785d6388e1653b2d03ab2eae788f8da"
+    },
+    "snapshots/kit-colours-w360dp-h552dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-colours-w360dp-h552dp-night-1.5.png",
+      "sha256": "29edb7b84d5fd2a9bf7920c811042a8f7f11a452193bd659845b9bbc7a6b2bfe"
+    },
+    "snapshots/kit-colours-w360dp-h552dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-colours-w360dp-h552dp-notnight-1.0.png",
+      "sha256": "1df633eae6a034e069a1e488a37f416a47a7a8752a283cad2a75d8fa0fe57ef8"
+    },
+    "snapshots/kit-colours-w360dp-h552dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-colours-w360dp-h552dp-notnight-1.3.png",
+      "sha256": "42174a2ff8f1e4685bf4145a00539b50f96d431825006872d2510cb8b8a0f3f2"
+    },
+    "snapshots/kit-colours-w360dp-h552dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-colours-w360dp-h552dp-notnight-1.5.png",
+      "sha256": "2e24a3403a1da980eff642b4d9fb1769baa42309200d80d5eccbbe5d44daebf7"
+    },
+    "snapshots/kit-contacts-w360dp-h88dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-contacts-w360dp-h88dp-night-1.0.png",
+      "sha256": "72d3f500a8530df688641d75eeeb8cd8eeaab856211b5944ed58079fd6f327ac"
+    },
+    "snapshots/kit-contacts-w360dp-h88dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-contacts-w360dp-h88dp-night-1.3.png",
+      "sha256": "8b7a277e7dd9fdff40c6a66be5ad9a752ea9223c0c3ebd60ecfa934be5e34483"
+    },
+    "snapshots/kit-contacts-w360dp-h88dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-contacts-w360dp-h88dp-night-1.5.png",
+      "sha256": "9648f0fa95c36ffba03a602619dbc40f3a91f041eb69c491b7d3626b2ab0a61e"
+    },
+    "snapshots/kit-contacts-w360dp-h88dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-contacts-w360dp-h88dp-notnight-1.0.png",
+      "sha256": "e08bf78d35bddd8cbcdf8944b853a5ac071fbad5fb54512b0df78c6274a7db59"
+    },
+    "snapshots/kit-contacts-w360dp-h88dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-contacts-w360dp-h88dp-notnight-1.3.png",
+      "sha256": "cbf51db44578f1f72ab24f3fee3ca92a8b44b10f5d3cf83bc4de333a56dd2baf"
+    },
+    "snapshots/kit-contacts-w360dp-h88dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-contacts-w360dp-h88dp-notnight-1.5.png",
+      "sha256": "47193ec5f5a9ddfe4c8bdb2df28207b9c7a5ae04031fe15b7880849330ce4441"
+    },
+    "snapshots/kit-dialog-w360dp-h368dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-dialog-w360dp-h368dp-night-1.0.png",
+      "sha256": "8e535df3eb4bae6c398c376c690ea474c95e65f7457d849074685515ef66ba54"
+    },
+    "snapshots/kit-dialog-w360dp-h368dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-dialog-w360dp-h368dp-night-1.3.png",
+      "sha256": "c8da6b2a108d26e5788bda592c7df05a642c0b9d79777376c09e01b66e61352b"
+    },
+    "snapshots/kit-dialog-w360dp-h368dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-dialog-w360dp-h368dp-night-1.5.png",
+      "sha256": "63bf18455bb23b706c539d47082946861095697d59820e06460a016d7e900232"
+    },
+    "snapshots/kit-dialog-w360dp-h368dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-dialog-w360dp-h368dp-notnight-1.0.png",
+      "sha256": "d45cefe86b5c6c405d3b2c5a178376cbc0986cc93265237f88c8568addf81b7d"
+    },
+    "snapshots/kit-dialog-w360dp-h368dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-dialog-w360dp-h368dp-notnight-1.3.png",
+      "sha256": "64502f9984ed7beb61550c5033c441286a44c342538f0f1624a45825276bddd3"
+    },
+    "snapshots/kit-dialog-w360dp-h368dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-dialog-w360dp-h368dp-notnight-1.5.png",
+      "sha256": "396098a761f8a75969c200c335e1ea5215cb655e49c52b766609b0704ff6ea18"
+    },
+    "snapshots/kit-haptics-w360dp-h406dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-haptics-w360dp-h406dp-night-1.0.png",
+      "sha256": "da20dde11eecb5bc551c3bdde1c6aaac397540ff6fa269942884edf71504e73d"
+    },
+    "snapshots/kit-haptics-w360dp-h406dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-haptics-w360dp-h406dp-night-1.3.png",
+      "sha256": "c170b1fab91d79103802b3eb00aece56ebd210376c1079552857545d989c7d5d"
+    },
+    "snapshots/kit-haptics-w360dp-h406dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-haptics-w360dp-h406dp-night-1.5.png",
+      "sha256": "ba3729f28c4ba67b67b7515be95fb269dba51961baa627b115572ec4845ff851"
+    },
+    "snapshots/kit-haptics-w360dp-h406dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-haptics-w360dp-h406dp-notnight-1.0.png",
+      "sha256": "2e055c602df7310120e884835bbdb94687c7ff8a1543cb08cb7c67e049aa4749"
+    },
+    "snapshots/kit-haptics-w360dp-h406dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-haptics-w360dp-h406dp-notnight-1.3.png",
+      "sha256": "69f28d04fd4af5ceec839de466fe69ac2948aebde1e211841bf2d6009e7fc41b"
+    },
+    "snapshots/kit-haptics-w360dp-h406dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-haptics-w360dp-h406dp-notnight-1.5.png",
+      "sha256": "76ce044294ffc9aea77db89e6a06afa01f1634a07e01417928012eba0f800f11"
+    },
+    "snapshots/kit-icons-w360dp-h376dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-icons-w360dp-h376dp-night-1.0.png",
+      "sha256": "c84deb5e65bf61f0cf4d4f73a1919a6073217ec693121d0c6ac92acfd4b7c71f"
+    },
+    "snapshots/kit-icons-w360dp-h376dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-icons-w360dp-h376dp-night-1.3.png",
+      "sha256": "c84deb5e65bf61f0cf4d4f73a1919a6073217ec693121d0c6ac92acfd4b7c71f"
+    },
+    "snapshots/kit-icons-w360dp-h376dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-icons-w360dp-h376dp-night-1.5.png",
+      "sha256": "c84deb5e65bf61f0cf4d4f73a1919a6073217ec693121d0c6ac92acfd4b7c71f"
+    },
+    "snapshots/kit-icons-w360dp-h376dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-icons-w360dp-h376dp-notnight-1.0.png",
+      "sha256": "02d3bbdde2a1da916f4f3afb916a54c5b6bab5e48eb8965e0d1f33193bb31407"
+    },
+    "snapshots/kit-icons-w360dp-h376dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-icons-w360dp-h376dp-notnight-1.3.png",
+      "sha256": "02d3bbdde2a1da916f4f3afb916a54c5b6bab5e48eb8965e0d1f33193bb31407"
+    },
+    "snapshots/kit-icons-w360dp-h376dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-icons-w360dp-h376dp-notnight-1.5.png",
+      "sha256": "02d3bbdde2a1da916f4f3afb916a54c5b6bab5e48eb8965e0d1f33193bb31407"
+    },
+    "snapshots/kit-layout-w360dp-h512dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-layout-w360dp-h512dp-night-1.0.png",
+      "sha256": "164a2224768fa372c0407f4dfdc95d18a3b2b618cba6512c43b1aa43c31c442c"
+    },
+    "snapshots/kit-layout-w360dp-h512dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-layout-w360dp-h512dp-night-1.3.png",
+      "sha256": "1a4e810647c43b0a39f974fcd7892ada2d7791d8f2cc837ab5af01f45f470b40"
+    },
+    "snapshots/kit-layout-w360dp-h512dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-layout-w360dp-h512dp-night-1.5.png",
+      "sha256": "036c016fb41316713014b76e0364bfd8a236249404afd31e6fb06dd5a625dc46"
+    },
+    "snapshots/kit-layout-w360dp-h512dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-layout-w360dp-h512dp-notnight-1.0.png",
+      "sha256": "9faa3647f8c1669d41571f0cbfeae058752cd898a05bd5f441f1657375579acf"
+    },
+    "snapshots/kit-layout-w360dp-h512dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-layout-w360dp-h512dp-notnight-1.3.png",
+      "sha256": "e802c65e12f45a02e671afb4b054edd91a01177f9edc5244d89fd4a80e4e76dc"
+    },
+    "snapshots/kit-layout-w360dp-h512dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-layout-w360dp-h512dp-notnight-1.5.png",
+      "sha256": "3e0529194cc3eeccff231338f21d3c6061443452fada3418e8193edf827d2214"
+    },
+    "snapshots/kit-motion-w360dp-h572dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-motion-w360dp-h572dp-night-1.0.png",
+      "sha256": "faab48683f384ec3f5453f8c419754582c7eac0ebe211738f6610b1034ce2ab1"
+    },
+    "snapshots/kit-motion-w360dp-h572dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-motion-w360dp-h572dp-night-1.3.png",
+      "sha256": "bc1ff7cd38923f28d81959c36d32e33d17a599de3a45c825d127a1ba2adcaa14"
+    },
+    "snapshots/kit-motion-w360dp-h572dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-motion-w360dp-h572dp-night-1.5.png",
+      "sha256": "22686bed9650a681af201c6ce2f0dc1346a0f701b4ad38eb24bf87b44eee965a"
+    },
+    "snapshots/kit-motion-w360dp-h572dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-motion-w360dp-h572dp-notnight-1.0.png",
+      "sha256": "006dfb396e92931e00a344ebb038215beb2d505ee026f772cf7a392414661da0"
+    },
+    "snapshots/kit-motion-w360dp-h572dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-motion-w360dp-h572dp-notnight-1.3.png",
+      "sha256": "830d3b00ff9929979d6ce4d4b7bd59ea5d20ab40610de1d12b5ee18fad281edb"
+    },
+    "snapshots/kit-motion-w360dp-h572dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-motion-w360dp-h572dp-notnight-1.5.png",
+      "sha256": "550c6b1ef69e9c504a994deedea7dfe9c55e9d02dc8a3f0393493aea9341105f"
+    },
+    "snapshots/kit-notices-w360dp-h360dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-notices-w360dp-h360dp-night-1.0.png",
+      "sha256": "02ec2347b0abe0897b089a9bbfd21d40cf6f6b320176bc954ab78cefcdf8f5cc"
+    },
+    "snapshots/kit-notices-w360dp-h360dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-notices-w360dp-h360dp-night-1.3.png",
+      "sha256": "cc6d31393874f305c6d81fe87c403979157b196ee05135e3bd24f43d92d09b1e"
+    },
+    "snapshots/kit-notices-w360dp-h360dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-notices-w360dp-h360dp-night-1.5.png",
+      "sha256": "73ac8061be969de779954008b1ae81ae056661c1a1316616128d33f952cd9594"
+    },
+    "snapshots/kit-notices-w360dp-h360dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-notices-w360dp-h360dp-notnight-1.0.png",
+      "sha256": "714b8e555e2e8560a7f05bac47fabf4d79e96b7eed720cb5827ad9095e773bf7"
+    },
+    "snapshots/kit-notices-w360dp-h360dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-notices-w360dp-h360dp-notnight-1.3.png",
+      "sha256": "71c99c19c02363eb8c15a1d1736ff012a74dadf009405122ddeff42d1fa6be54"
+    },
+    "snapshots/kit-notices-w360dp-h360dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-notices-w360dp-h360dp-notnight-1.5.png",
+      "sha256": "224d20bdccf0d21707a8ae107c0d04a83ea25097c6bd0c41a0cc72e44d972d16"
+    },
+    "snapshots/kit-pin-normal-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-pin-normal-w360dp-h432dp-night-1.0.png",
+      "sha256": "8215c15695f7346d329b09caeafbe37f8e84ff67424e3f12ea7c91d1226da5aa"
+    },
+    "snapshots/kit-pin-reduced-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-pin-reduced-w360dp-h432dp-night-1.0.png",
+      "sha256": "bd5e6f9d3899776f80fcb319344495989fba8a8469fdc6a445651ede783952ad"
+    },
+    "snapshots/kit-press-normal-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-press-normal-w360dp-h432dp-night-1.0.png",
+      "sha256": "09a6a1915d1840f4ab4450c9ab21523980098b1d79ced438062d8dffa81d7729"
+    },
+    "snapshots/kit-press-reduced-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-press-reduced-w360dp-h432dp-night-1.0.png",
+      "sha256": "ef559f8d88d0132bf8371f96f2bbf2383086cd845996672e7af20074a294ae14"
+    },
+    "snapshots/kit-sheet-normal-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sheet-normal-w360dp-h432dp-night-1.0.png",
+      "sha256": "725355df57a3d80369b085ff3774c41dd641ebd4513b52b251aa7b619ee63a99"
+    },
+    "snapshots/kit-sheet-reduced-w360dp-h432dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sheet-reduced-w360dp-h432dp-night-1.0.png",
+      "sha256": "8c8be6cbb764ae27b2b1fc462bdd5b4a1b18742a92182e5972366e30e71d3513"
+    },
+    "snapshots/kit-sheet-w360dp-h368dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sheet-w360dp-h368dp-night-1.0.png",
+      "sha256": "2752403e1eea7702877f8088677a8a8b29976d1f9e523c02a5f0e92e1a96daf9"
+    },
+    "snapshots/kit-sheet-w360dp-h368dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sheet-w360dp-h368dp-night-1.3.png",
+      "sha256": "c52105e5fc894c7c85d1a3c775c29695f478c3a83c4046fadb5874ef4fdee724"
+    },
+    "snapshots/kit-sheet-w360dp-h368dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sheet-w360dp-h368dp-night-1.5.png",
+      "sha256": "fa26f38075fca3da6742d7e9e0172da747437802e5d0fa06ade3a6b8e042d6b8"
+    },
+    "snapshots/kit-sheet-w360dp-h368dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sheet-w360dp-h368dp-notnight-1.0.png",
+      "sha256": "d3c1725c76d8348a43639fd8a86cfdf4ea5650ae14b4368754c6b73dbbf8cbe9"
+    },
+    "snapshots/kit-sheet-w360dp-h368dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sheet-w360dp-h368dp-notnight-1.3.png",
+      "sha256": "494dbdc92f69512cce04ca9a728f1e5b12f7c95aa6ff4da3508bd95b98862699"
+    },
+    "snapshots/kit-sheet-w360dp-h368dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sheet-w360dp-h368dp-notnight-1.5.png",
+      "sha256": "6a97d1adc0c7ae9cbddc1c187c27ae3ac1a9b532dfb091b0da3b58a9170af5b5"
+    },
+    "snapshots/kit-sounds-w360dp-h336dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sounds-w360dp-h336dp-night-1.0.png",
+      "sha256": "167fed72d831edc645ee966ca1e5e0eac2162352b9807ca0576260709e1f3a8f"
+    },
+    "snapshots/kit-sounds-w360dp-h336dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sounds-w360dp-h336dp-night-1.3.png",
+      "sha256": "32c71fd95e965a624114eee7161974f078e818d2f1bc4cf9f57b4beb58f4cb42"
+    },
+    "snapshots/kit-sounds-w360dp-h336dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sounds-w360dp-h336dp-night-1.5.png",
+      "sha256": "758079599abc1a8550e948b08289a5fd76ad7d38c69c5edc2f407f30a90da6f9"
+    },
+    "snapshots/kit-sounds-w360dp-h336dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sounds-w360dp-h336dp-notnight-1.0.png",
+      "sha256": "5ef36b632650c67dee6642ca2f915d781f9566c3151e2f34124330d2d799edfe"
+    },
+    "snapshots/kit-sounds-w360dp-h336dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sounds-w360dp-h336dp-notnight-1.3.png",
+      "sha256": "c4effdfe521e937bfd1650ddd86f9790270699a4d522ecadea2bb03776d25fd5"
+    },
+    "snapshots/kit-sounds-w360dp-h336dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-sounds-w360dp-h336dp-notnight-1.5.png",
+      "sha256": "29f5e3c7affa28cbd19e137116fcf08929322fc44a1c2c31c03d100370f3cccb"
+    },
+    "snapshots/kit-type-w360dp-h452dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-type-w360dp-h452dp-night-1.0.png",
+      "sha256": "0c17c61192f267499254873bd1e220299609b31310a68113fe1a2983800886ef"
+    },
+    "snapshots/kit-type-w360dp-h452dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-type-w360dp-h452dp-night-1.3.png",
+      "sha256": "86d196bd831048e086d05a648c426baf32e6f39ddfc542b5557b6064b4c89425"
+    },
+    "snapshots/kit-type-w360dp-h452dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-type-w360dp-h452dp-night-1.5.png",
+      "sha256": "33c81f4c1c4093e69892c8633712c8e58473cc0f580014f93ba9f1a73db1da7d"
+    },
+    "snapshots/kit-type-w360dp-h452dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-type-w360dp-h452dp-notnight-1.0.png",
+      "sha256": "198b76bb1ad8af05610304a0ce7e802f3ade881c3858e8e01094f7d3790ab286"
+    },
+    "snapshots/kit-type-w360dp-h452dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-type-w360dp-h452dp-notnight-1.3.png",
+      "sha256": "47b484e8ff97e2bcdf8b8cf18202f99f00afc6ea30e909947beefb9c6d6a68d7"
+    },
+    "snapshots/kit-type-w360dp-h452dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/kit-type-w360dp-h452dp-notnight-1.5.png",
+      "sha256": "5a43c84e18fa3fddf95f4975e66998c4339f3e86aa2c80f6448d015e8cfc4ec1"
+    },
+    "snapshots/options-w412dp-h496dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/options-w412dp-h496dp-night-1.0.png",
+      "sha256": "e9534c56bc70c64fa380ce3b53f969fa8457954a373ea623c69c074630442c78"
+    },
+    "snapshots/options-w412dp-h824dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/options-w412dp-h824dp-night-1.5.png",
+      "sha256": "e1b1d23738f67cf08309a632421bc767f655140660f2762020d4703d1a25f04c"
+    },
+    "snapshots/phone-frame-w1280dp-h800dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/phone-frame-w1280dp-h800dp-night-1.0.png",
+      "sha256": "1e672a4fdbfcc165af5a0820bb068fd0e4aad8425959ef8838e57a60d8be415b"
+    },
+    "snapshots/phone-frame-w360dp-h640dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/phone-frame-w360dp-h640dp-night-1.0.png",
+      "sha256": "fd7f5214c88cb06f96807b9d7f05d4565fba7db7e0ccc14e56e5485ee02f81df"
+    },
+    "snapshots/phone-frame-w412dp-h915dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/phone-frame-w412dp-h915dp-night-1.0.png",
+      "sha256": "147303b021f5fbe8a921c8c271a73b2f52d6ca2411bd1155da1c50b50ea3db35"
+    },
+    "snapshots/phone-frame-w840dp-h900dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/phone-frame-w840dp-h900dp-night-1.0.png",
+      "sha256": "dc96ad68bf431da1920ff6084948335237828bcb93d35ea922e6ba96374f80b7"
+    },
+    "snapshots/sheet-drag-w360dp-h300dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/sheet-drag-w360dp-h300dp-night-1.0.png",
+      "sha256": "eb02abec129aa953d5d5beb82fcba4806aaa0cd0db4bbf637d596250de02f0d6"
+    },
+    "snapshots/sheet-open-w360dp-h300dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/sheet-open-w360dp-h300dp-night-1.0.png",
+      "sha256": "78417321d9bdd23c7b5c7989a58f76381bcde24af1fe9690de1ac23ab62b5605"
+    },
+    "snapshots/signals-w360dp-h250dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/signals-w360dp-h250dp-night-1.0.png",
+      "sha256": "68605de49513c9e564c20af31caa6a8db81b80e1312de0d753ae0ce7d9967615"
+    },
+    "snapshots/type-w360dp-h424dp-night-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/type-w360dp-h424dp-night-1.0.png",
+      "sha256": "c585c97ecafc9c3af9609a4be4c6055001db8b32e085ec9e47bdcb74327ea412"
+    },
+    "snapshots/type-w360dp-h424dp-night-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/type-w360dp-h424dp-night-1.3.png",
+      "sha256": "f14e2cad2d6434ff500694460bdc2c8204e624da56a41ce213e0dc4dec99953f"
+    },
+    "snapshots/type-w360dp-h424dp-night-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/type-w360dp-h424dp-night-1.5.png",
+      "sha256": "341ed48788c812dfa214f996c8578df374a79a3bb6e078e76a83b8fb4d256572"
+    },
+    "snapshots/type-w360dp-h424dp-notnight-1.0.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/type-w360dp-h424dp-notnight-1.0.png",
+      "sha256": "03f8b52ef2fdad966d789475b010f955251aa28f97c6303368201a55d9b7920a"
+    },
+    "snapshots/type-w360dp-h424dp-notnight-1.3.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/type-w360dp-h424dp-notnight-1.3.png",
+      "sha256": "244f8ba7245dae53b40c372dfd9b219aad064cfa9d3cd7ddbe321eefdcdc1d44"
+    },
+    "snapshots/type-w360dp-h424dp-notnight-1.5.png": {
+      "path": "/workspace/runB/kit/ui/kit/src/test/snapshots/type-w360dp-h424dp-notnight-1.5.png",
+      "sha256": "9602456736a4384018e63645ce8b799cce291e27f66cf9dde95bd6c1112f8865"
+    }
+  },
+  "issues": [
+    "No successful full gate with verifyShots and composeReportCheck was supplied."
+  ],
+  "junit": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 37
+  },
+  "overlays": [
+    "BottomSheet",
+    "SystemDialog"
+  ],
+  "release_aar": {
+    "bytes": 237118,
+    "fonts_and_bitmaps": []
+  },
+  "root": "/workspace/runB/kit",
+  "snapshots": {
+    "files": {
+      "avatars-w408dp-h184dp-night-1.0.png": 12491,
+      "banners-w360dp-h426dp-night-1.0.png": 18134,
+      "basics-disabled-w216dp-h84dp-night-1.0.png": 2252,
+      "basics-pressed-w216dp-h84dp-night-1.0.png": 2473,
+      "basics-rest-w216dp-h84dp-night-1.0.png": 2425,
+      "buttons-w412dp-h228dp-night-1.0.png": 10353,
+      "buttons-w412dp-h228dp-night-1.5.png": 12828,
+      "dialog-confirm-w360dp-h300dp-night-1.0.png": 6747,
+      "dialog-required-w360dp-h300dp-night-1.0.png": 6080,
+      "icons-w400dp-h448dp-night-1.0.png": 20193,
+      "icons-w400dp-h448dp-notnight-1.0.png": 20155,
+      "kit-banner-normal-w360dp-h432dp-night-1.0.png": 8165,
+      "kit-banner-reduced-w360dp-h432dp-night-1.0.png": 8316,
+      "kit-bubble-normal-w360dp-h432dp-night-1.0.png": 5090,
+      "kit-bubble-reduced-w360dp-h432dp-night-1.0.png": 5214,
+      "kit-buttons-w360dp-h224dp-night-1.0.png": 5748,
+      "kit-buttons-w360dp-h224dp-night-1.3.png": 6814,
+      "kit-buttons-w360dp-h224dp-night-1.5.png": 7450,
+      "kit-buttons-w360dp-h224dp-notnight-1.0.png": 5790,
+      "kit-buttons-w360dp-h224dp-notnight-1.3.png": 6849,
+      "kit-buttons-w360dp-h224dp-notnight-1.5.png": 7532,
+      "kit-chat-w360dp-h352dp-night-1.0.png": 9401,
+      "kit-chat-w360dp-h352dp-night-1.3.png": 10968,
+      "kit-chat-w360dp-h352dp-night-1.5.png": 12197,
+      "kit-chat-w360dp-h352dp-notnight-1.0.png": 9279,
+      "kit-chat-w360dp-h352dp-notnight-1.3.png": 10887,
+      "kit-chat-w360dp-h352dp-notnight-1.5.png": 12136,
+      "kit-choices-w360dp-h384dp-night-1.0.png": 10208,
+      "kit-choices-w360dp-h384dp-night-1.3.png": 12929,
+      "kit-choices-w360dp-h384dp-night-1.5.png": 15297,
+      "kit-choices-w360dp-h384dp-notnight-1.0.png": 9955,
+      "kit-choices-w360dp-h384dp-notnight-1.3.png": 12735,
+      "kit-choices-w360dp-h384dp-notnight-1.5.png": 14998,
+      "kit-colours-w360dp-h552dp-night-1.0.png": 24912,
+      "kit-colours-w360dp-h552dp-night-1.3.png": 28860,
+      "kit-colours-w360dp-h552dp-night-1.5.png": 32155,
+      "kit-colours-w360dp-h552dp-notnight-1.0.png": 24691,
+      "kit-colours-w360dp-h552dp-notnight-1.3.png": 28570,
+      "kit-colours-w360dp-h552dp-notnight-1.5.png": 31811,
+      "kit-contacts-w360dp-h88dp-night-1.0.png": 3988,
+      "kit-contacts-w360dp-h88dp-night-1.3.png": 4096,
+      "kit-contacts-w360dp-h88dp-night-1.5.png": 4181,
+      "kit-contacts-w360dp-h88dp-notnight-1.0.png": 3836,
+      "kit-contacts-w360dp-h88dp-notnight-1.3.png": 3943,
+      "kit-contacts-w360dp-h88dp-notnight-1.5.png": 4017,
+      "kit-dialog-w360dp-h368dp-night-1.0.png": 8219,
+      "kit-dialog-w360dp-h368dp-night-1.3.png": 9604,
+      "kit-dialog-w360dp-h368dp-night-1.5.png": 11079,
+      "kit-dialog-w360dp-h368dp-notnight-1.0.png": 8171,
+      "kit-dialog-w360dp-h368dp-notnight-1.3.png": 9547,
+      "kit-dialog-w360dp-h368dp-notnight-1.5.png": 11000,
+      "kit-haptics-w360dp-h406dp-night-1.0.png": 7909,
+      "kit-haptics-w360dp-h406dp-night-1.3.png": 13709,
+      "kit-haptics-w360dp-h406dp-night-1.5.png": 16201,
+      "kit-haptics-w360dp-h406dp-notnight-1.0.png": 7852,
+      "kit-haptics-w360dp-h406dp-notnight-1.3.png": 13586,
+      "kit-haptics-w360dp-h406dp-notnight-1.5.png": 16030,
+      "kit-icons-w360dp-h376dp-night-1.0.png": 10577,
+      "kit-icons-w360dp-h376dp-night-1.3.png": 10577,
+      "kit-icons-w360dp-h376dp-night-1.5.png": 10577,
+      "kit-icons-w360dp-h376dp-notnight-1.0.png": 10462,
+      "kit-icons-w360dp-h376dp-notnight-1.3.png": 10462,
+      "kit-icons-w360dp-h376dp-notnight-1.5.png": 10462,
+      "kit-layout-w360dp-h512dp-night-1.0.png": 11613,
+      "kit-layout-w360dp-h512dp-night-1.3.png": 13174,
+      "kit-layout-w360dp-h512dp-night-1.5.png": 14506,
+      "kit-layout-w360dp-h512dp-notnight-1.0.png": 10923,
+      "kit-layout-w360dp-h512dp-notnight-1.3.png": 12514,
+      "kit-layout-w360dp-h512dp-notnight-1.5.png": 13902,
+      "kit-motion-w360dp-h572dp-night-1.0.png": 15317,
+      "kit-motion-w360dp-h572dp-night-1.3.png": 19095,
+      "kit-motion-w360dp-h572dp-night-1.5.png": 21998,
+      "kit-motion-w360dp-h572dp-notnight-1.0.png": 14978,
+      "kit-motion-w360dp-h572dp-notnight-1.3.png": 18880,
+      "kit-motion-w360dp-h572dp-notnight-1.5.png": 21818,
+      "kit-notices-w360dp-h360dp-night-1.0.png": 10723,
+      "kit-notices-w360dp-h360dp-night-1.3.png": 13399,
+      "kit-notices-w360dp-h360dp-night-1.5.png": 15044,
+      "kit-notices-w360dp-h360dp-notnight-1.0.png": 10594,
+      "kit-notices-w360dp-h360dp-notnight-1.3.png": 13107,
+      "kit-notices-w360dp-h360dp-notnight-1.5.png": 14869,
+      "kit-pin-normal-w360dp-h432dp-night-1.0.png": 2138,
+      "kit-pin-reduced-w360dp-h432dp-night-1.0.png": 1772,
+      "kit-press-normal-w360dp-h432dp-night-1.0.png": 5981,
+      "kit-press-reduced-w360dp-h432dp-night-1.0.png": 5940,
+      "kit-sheet-normal-w360dp-h432dp-night-1.0.png": 5643,
+      "kit-sheet-reduced-w360dp-h432dp-night-1.0.png": 5715,
+      "kit-sheet-w360dp-h368dp-night-1.0.png": 7110,
+      "kit-sheet-w360dp-h368dp-night-1.3.png": 8116,
+      "kit-sheet-w360dp-h368dp-night-1.5.png": 8735,
+      "kit-sheet-w360dp-h368dp-notnight-1.0.png": 7138,
+      "kit-sheet-w360dp-h368dp-notnight-1.3.png": 8113,
+      "kit-sheet-w360dp-h368dp-notnight-1.5.png": 8742,
+      "kit-sounds-w360dp-h336dp-night-1.0.png": 4911,
+      "kit-sounds-w360dp-h336dp-night-1.3.png": 6220,
+      "kit-sounds-w360dp-h336dp-night-1.5.png": 9863,
+      "kit-sounds-w360dp-h336dp-notnight-1.0.png": 4861,
+      "kit-sounds-w360dp-h336dp-notnight-1.3.png": 6183,
+      "kit-sounds-w360dp-h336dp-notnight-1.5.png": 9834,
+      "kit-type-w360dp-h452dp-night-1.0.png": 9553,
+      "kit-type-w360dp-h452dp-night-1.3.png": 12027,
+      "kit-type-w360dp-h452dp-night-1.5.png": 13612,
+      "kit-type-w360dp-h452dp-notnight-1.0.png": 9509,
+      "kit-type-w360dp-h452dp-notnight-1.3.png": 12003,
+      "kit-type-w360dp-h452dp-notnight-1.5.png": 13600,
+      "options-w412dp-h496dp-night-1.0.png": 22114,
+      "options-w412dp-h824dp-night-1.5.png": 44699,
+      "phone-frame-w1280dp-h800dp-night-1.0.png": 25703,
+      "phone-frame-w360dp-h640dp-night-1.0.png": 12704,
+      "phone-frame-w412dp-h915dp-night-1.0.png": 14314,
+      "phone-frame-w840dp-h900dp-night-1.0.png": 25110,
+      "sheet-drag-w360dp-h300dp-night-1.0.png": 4028,
+      "sheet-open-w360dp-h300dp-night-1.0.png": 7045,
+      "signals-w360dp-h250dp-night-1.0.png": 9782,
+      "type-w360dp-h424dp-night-1.0.png": 12883,
+      "type-w360dp-h424dp-night-1.3.png": 16146,
+      "type-w360dp-h424dp-night-1.5.png": 18044,
+      "type-w360dp-h424dp-notnight-1.0.png": 12854,
+      "type-w360dp-h424dp-notnight-1.3.png": 16045,
+      "type-w360dp-h424dp-notnight-1.5.png": 17995
+    },
+    "oversize": [],
+    "stats": {
+      "Component and layout tests": {
+        "bytes": 373597,
+        "count": 26,
+        "largest": 44699
+      },
+      "Gallery matrix": {
+        "bytes": 998841,
+        "count": 84,
+        "largest": 32155
+      },
+      "Motion strips": {
+        "bytes": 53974,
+        "count": 10,
+        "largest": 8316
+      },
+      "Total": {
+        "bytes": 1426412,
+        "count": 120,
+        "largest": 44699
+      }
+    },
+    "status": {
+      "avatars-w408dp-h184dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "banners-w360dp-h426dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "basics-disabled-w216dp-h84dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "basics-pressed-w216dp-h84dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "basics-rest-w216dp-h84dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "buttons-w412dp-h228dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "buttons-w412dp-h228dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "dialog-confirm-w360dp-h300dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "dialog-required-w360dp-h300dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "icons-w400dp-h448dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "icons-w400dp-h448dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-banner-normal-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-banner-reduced-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-bubble-normal-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-bubble-reduced-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-buttons-w360dp-h224dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-buttons-w360dp-h224dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-buttons-w360dp-h224dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-buttons-w360dp-h224dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-buttons-w360dp-h224dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-buttons-w360dp-h224dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-chat-w360dp-h352dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-chat-w360dp-h352dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-chat-w360dp-h352dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-chat-w360dp-h352dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-chat-w360dp-h352dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-chat-w360dp-h352dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-choices-w360dp-h384dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-choices-w360dp-h384dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-choices-w360dp-h384dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-choices-w360dp-h384dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-choices-w360dp-h384dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-choices-w360dp-h384dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-colours-w360dp-h552dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-colours-w360dp-h552dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-colours-w360dp-h552dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-colours-w360dp-h552dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-colours-w360dp-h552dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-colours-w360dp-h552dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-contacts-w360dp-h88dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-contacts-w360dp-h88dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-contacts-w360dp-h88dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-contacts-w360dp-h88dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-contacts-w360dp-h88dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-contacts-w360dp-h88dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-dialog-w360dp-h368dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-dialog-w360dp-h368dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-dialog-w360dp-h368dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-dialog-w360dp-h368dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-dialog-w360dp-h368dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-dialog-w360dp-h368dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-haptics-w360dp-h406dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-haptics-w360dp-h406dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-haptics-w360dp-h406dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-haptics-w360dp-h406dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-haptics-w360dp-h406dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-haptics-w360dp-h406dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-icons-w360dp-h376dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-icons-w360dp-h376dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-icons-w360dp-h376dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-icons-w360dp-h376dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-icons-w360dp-h376dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-icons-w360dp-h376dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-layout-w360dp-h512dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-layout-w360dp-h512dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-layout-w360dp-h512dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-layout-w360dp-h512dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-layout-w360dp-h512dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-layout-w360dp-h512dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-motion-w360dp-h572dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-motion-w360dp-h572dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-motion-w360dp-h572dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-motion-w360dp-h572dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-motion-w360dp-h572dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-motion-w360dp-h572dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-notices-w360dp-h360dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-notices-w360dp-h360dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-notices-w360dp-h360dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-notices-w360dp-h360dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-notices-w360dp-h360dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-notices-w360dp-h360dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-pin-normal-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-pin-reduced-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-press-normal-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-press-reduced-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-sheet-normal-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-sheet-reduced-w360dp-h432dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-sheet-w360dp-h368dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-sheet-w360dp-h368dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-sheet-w360dp-h368dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-sheet-w360dp-h368dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-sheet-w360dp-h368dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-sheet-w360dp-h368dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-sounds-w360dp-h336dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-sounds-w360dp-h336dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-sounds-w360dp-h336dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-sounds-w360dp-h336dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-sounds-w360dp-h336dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-sounds-w360dp-h336dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "kit-type-w360dp-h452dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "kit-type-w360dp-h452dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "kit-type-w360dp-h452dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "kit-type-w360dp-h452dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "kit-type-w360dp-h452dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "kit-type-w360dp-h452dp-notnight-1.5.png": [
+        "unchanged"
+      ],
+      "options-w412dp-h496dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "options-w412dp-h824dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "phone-frame-w1280dp-h800dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "phone-frame-w360dp-h640dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "phone-frame-w412dp-h915dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "phone-frame-w840dp-h900dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "sheet-drag-w360dp-h300dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "sheet-open-w360dp-h300dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "signals-w360dp-h250dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "type-w360dp-h424dp-night-1.0.png": [
+        "unchanged"
+      ],
+      "type-w360dp-h424dp-night-1.3.png": [
+        "unchanged"
+      ],
+      "type-w360dp-h424dp-night-1.5.png": [
+        "unchanged"
+      ],
+      "type-w360dp-h424dp-notnight-1.0.png": [
+        "unchanged"
+      ],
+      "type-w360dp-h424dp-notnight-1.3.png": [
+        "unchanged"
+      ],
+      "type-w360dp-h424dp-notnight-1.5.png": [
+        "unchanged"
+      ]
+    },
+    "unchanged": 120
+  },
+  "test_suites": [
+    "AvatarsShotsTest",
+    "BasicsShotsTest",
+    "BasicsTest",
+    "ButtonsShotsTest",
+    "ColorsTest",
+    "DimensTest",
+    "GalleryTouchTest",
+    "GlassTest",
+    "HapticsTest",
+    "IconsShotsTest",
+    "InsetsTest",
+    "KitShotsTest",
+    "ListsTest",
+    "MotionTest",
+    "PhoneFrameShotsTest",
+    "SemanticsTest",
+    "SheetsShotsTest",
+    "SheetsTest",
+    "SignalsShotsTest",
+    "SoundsTest",
+    "StudioThemeTest",
+    "TextCacheTest",
+    "TypeShotsTest",
+    "TypeTest"
+  ],
+  "tokens": {
+    "Colours": [
+      "accent",
+      "bubbleIn",
+      "bubbleOut",
+      "danger",
+      "link",
+      "onAccent",
+      "onBubbleIn",
+      "onBubbleOut",
+      "onPaper",
+      "onSurfaceHigh",
+      "onSurfaceLow",
+      "onSurfaceMedium",
+      "outline",
+      "paper",
+      "pill",
+      "pin",
+      "proofPartial",
+      "proofRight",
+      "proofWrong",
+      "scrim",
+      "surface0",
+      "surface1",
+      "surface2",
+      "surface3"
+    ],
+    "Dimensions": [
+      "maxContentWidth",
+      "minTouchTarget",
+      "outline",
+      "space12",
+      "space16",
+      "space2",
+      "space24",
+      "space32",
+      "space4",
+      "space8"
+    ],
+    "Haptics": [
+      "confirm",
+      "heartbeat",
+      "reject",
+      "ring",
+      "soft",
+      "thud",
+      "tick"
+    ],
+    "Motion": [
+      "appClose",
+      "appOpen",
+      "bannerIn",
+      "bubbleIn",
+      "pillIn",
+      "pinDrop",
+      "press",
+      "screenSleep",
+      "sendFly",
+      "sheetUp"
+    ],
+    "Shapes": [
+      "bubble",
+      "card",
+      "pill",
+      "sheet"
+    ],
+    "Sound cues": [
+      "call",
+      "card",
+      "lock",
+      "notify",
+      "pin",
+      "receive",
+      "receiveOther",
+      "reminder",
+      "removed",
+      "right",
+      "send",
+      "unlock",
+      "wrong"
+    ],
+    "Typography": [
+      "body",
+      "bodySmall",
+      "header",
+      "label",
+      "meta",
+      "mono",
+      "narration",
+      "title"
+    ]
+  }
+}

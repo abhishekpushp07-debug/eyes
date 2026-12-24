@@ -1,0 +1,94 @@
+package studio.engine.session
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import studio.engine.director.DirectorSnapshot
+import studio.engine.save.AtomicStore
+import studio.engine.save.CurrentEpisode
+import studio.engine.save.SaveFile
+import studio.engine.vm.Journal
+import studio.engine.world.Carry
+import studio.engine.world.World
+import studio.kernel.Outcome
+import studio.kernel.WallClock
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
+
+public class SessionStorage(
+    @get:JvmSynthetic internal val store: AtomicStore,
+    @get:JvmSynthetic internal val io: CoroutineDispatcher,
+) {
+    internal var boot: Restored? = null
+    internal var source: PackSource? = null
+    internal var release: (() -> Unit)? = null
+    internal var debug = false
+}
+
+@Suppress("LongParameterList")
+internal data class Checkpoint(
+    val pack: EpisodePack,
+    val world: World,
+    val journal: Journal,
+    val point: DirectorSnapshot,
+    val carry: Carry,
+    val seed: Long,
+    val paused: Boolean = false,
+)
+
+private data class Revision(
+    val file: SaveFile,
+    val run: Int,
+    val inputs: Int,
+)
+
+/** The VM actor alone constructs checkpoints. The IO worker only receives finished immutable values. */
+internal class SessionSave(
+    scope: CoroutineScope,
+    storage: SessionStorage,
+    title: TitlePack,
+    private val clock: WallClock,
+    committed: (Int, Int) -> Unit,
+) {
+    private var latest =
+        storage.boot?.file?.copy(titleVersion = title.manifest.version)
+            ?: SaveFile(title.manifest.id, title.manifest.version, createdMs = clock.epochMs())
+    private val writer =
+        Autosave<Revision>(scope, storage.io, clock) { revision ->
+            val ok = storage.store.save(revision.file) is Outcome.Ok
+            if (ok) committed(revision.run, revision.inputs)
+            ok
+        }
+
+    fun capture(
+        state: Checkpoint,
+        view: ViewState,
+        run: Int,
+    ) {
+        val previous = latest.current
+        if (previous == null && latest.season.results.size >= state.world.episode.episode) return
+        val current = state.episode()
+        if (previous == current && view == latest.view) return
+        latest = latest.copy(current = current, view = view, updatedMs = clock.epochMs())
+        val input = previous?.journal !== current.journal
+        writer.offer(Revision(latest, run, state.journal.inputs.size), input)
+    }
+
+    suspend fun flush(): Boolean = writer.flush()
+
+    fun close() {
+        writer.close()
+    }
+}
+
+private fun Checkpoint.episode(): CurrentEpisode =
+    CurrentEpisode(
+        key = world.episode,
+        contentHash = pack.header.contentHash,
+        structureHash = pack.header.structureHash,
+        carry = carry,
+        seed = seed,
+        journal = journal,
+        director = point,
+        opIndex = world.cursor.pc,
+        totalOps = pack.ops.size,
+    )

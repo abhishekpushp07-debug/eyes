@@ -1,0 +1,208 @@
+# Direct api and implementation dependencies. Changes require an ADR.
+# Optional media and renderer edges stay unused until a plugin needs them.
+# Only runtime modules belong in the application. Test dependencies are scoped separately.
+
+[":kernel"]
+projects = []
+external = ["org.jetbrains.kotlin:kotlin-stdlib"]
+
+[":script:model"]
+projects = [":kernel"]
+external = ["org.jetbrains.kotlin:kotlin-stdlib", "org.jetbrains.kotlinx:kotlinx-serialization-json"]
+
+[":script:compiler"]
+projects = [":kernel", ":script:model"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json",
+    "org.tomlj:tomlj",
+    "com.squareup.okio:okio",
+]
+
+[":script:cli"]
+projects = [":script:compiler", ":sim"]
+external = ["org.jetbrains.kotlin:kotlin-stdlib"]
+
+[":engine"]
+projects = [":kernel", ":script:model"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json",
+    "org.jetbrains.kotlinx:kotlinx-collections-immutable",
+]
+
+[":sim"]
+projects = [":engine", ":script:compiler"]
+external = ["org.jetbrains.kotlin:kotlin-stdlib", "org.jetbrains.kotlinx:kotlinx-coroutines-core"]
+
+[":testkit"]
+projects = [":kernel"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "junit:junit",
+    "org.jetbrains.kotlin:kotlin-test-junit",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-test",
+    "app.cash.turbine:turbine",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json",
+]
+
+[":platform"]
+projects = [":kernel", ":engine"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+    "com.squareup.okio:okio",
+]
+
+[":media"]
+projects = [":kernel", ":platform"]
+external = ["org.jetbrains.kotlin:kotlin-stdlib", "io.coil-kt.coil3:coil-compose", "androidx.media3:media3-exoplayer"]
+
+[":render:fx"]
+projects = []
+external = ["org.jetbrains.kotlin:kotlin-stdlib"]
+
+[":render:scene3d"]
+projects = []
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "com.google.android.filament:filament-android",
+    "com.google.android.filament:gltfio-android",
+    "com.google.android.filament:filament-utils-android",
+]
+
+[":ui:kit"]
+projects = [":kernel", ":script:model"]
+external = [
+    "androidx.activity:activity-compose",
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":ui:testkit"]
+projects = []
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+    "androidx.activity:activity-compose",
+    "org.robolectric:robolectric",
+    "io.github.takahirom.roborazzi:roborazzi",
+]
+
+[":ui:phone"]
+projects = [":ui:kit", ":engine"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":ui:hub"]
+projects = [":ui:kit", ":engine"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":apps:chat"]
+projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":render:fx", ":render:scene3d"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":apps:evidence"]
+projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":render:fx", ":render:scene3d"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":apps:files"]
+projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":render:fx", ":render:scene3d"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":apps:ledger"]
+projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":render:fx", ":render:scene3d"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":surfaces"]
+projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":render:fx", ":render:scene3d"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+]
+
+[":app"]
+projects = [
+    ":kernel",
+    ":script:model",
+    ":platform",
+    ":ui:hub",
+    ":ui:kit",
+    ":ui:phone",
+    ":engine",
+    ":media",
+    ":render:fx",
+    ":render:scene3d",
+    ":apps:chat",
+    ":apps:evidence",
+    ":apps:files",
+    ":apps:ledger",
+    ":surfaces",
+]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+    "androidx.activity:activity-compose",
+]
+
+[":benchmark"]
+projects = []
+external = ["org.jetbrains.kotlin:kotlin-stdlib"]

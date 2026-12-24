@@ -1,0 +1,415 @@
+# Episode 1 · Questions for the writer
+## L20 — Keep the default permission buttons and system wording?
+## L85 — Confirm the two incorrect time ranges for the group info tool.
+## L106 — Keep the default nudge for the optional chat and manual pin?
+## L184 and L208 — Confirm crop and four region bounds after the stage photos arrive.
+## L280 — Keep the default composer timing before the deleted draft disappears?
+## L7, L155, L200 and L288 — Confirm image descriptions and camera metadata with final assets.
+
+[[choice]]
+at = "Allow?"
+present = "dialog"
+resolve = "commit"
+
+[[choice.option]]
+at = "Allow."
+say = false
+
+[[choice.option]]
+at = "Not now."
+say = false
+
+[[choice]]
+at = "The admin's name is ~"
+present = "card"
+resolve = "commit"
+
+[[choice.option]]
+at = "Ask Philomena whos"
+say = false
+
+[[choice.option]]
+at = "Uninstall it."
+say = false
+
+[[choice.option]]
+at = "Nothing. This city"
+say = false
+
+[[choice]]
+at = "Five people are waiti"
+present = "reply"
+resolve = "commit"
+
+[[choice.option]]
+at = "Koi kuch mat likho"
+say = true
+
+[[choice.option]]
+at = "@~Khata Aap kaun h"
+say = true
+
+[[choice]]
+at = "D'Mello and Kripalani"
+present = "card"
+resolve = "retry"
+
+[[choice.option]]
+at = "Woh meri client na"
+say = false
+
+[[choice.option]]
+at = "Unki file gum ho g"
+say = false
+
+[[choice]]
+at = "GHADI · Read the grou"
+present = "tool"
+tool = "clock"
+resolve = "retry"
+route = "thread(group-court-room-6)"
+
+[[choice.option]]
+at = "Dono ko apni taree"
+say = false
+targets = ["time(23.52,13.10)"]
+
+[[choice.option]]
+at = "Dono khud group ch"
+say = false
+targets = ["time(23.52,23.52)"]
+
+[[choice.option]]
+at = "Yeh group kisi ne"
+say = false
+targets = ["time(13.10,13.10)"]
+
+[[choice]]
+at = "Swipe on Meera's \"Abh"
+present = "proof"
+resolve = "patience"
+
+[[choice.option]]
+at = "Group info"
+say = false
+targets = ["pin(P02)"]
+
+[[choice.option]]
+at = "Five names, one ro"
+say = false
+targets = ["pin(P01)"]
+
+[[choice]]
+at = "Scroll to his chat?"
+present = "action"
+resolve = "optional"
+route = "thread(yash-bhatia)"
+
+[[choice.option]]
+at = "Open \"Yash Bhatia\""
+say = false
+targets = ["thread(yash-bhatia)"]
+
+[[choice.option]]
+at = "Leave the dead alo"
+say = false
+targets = ["text(\"Leave the dead alone.\")"]
+
+[[choice]]
+at = "You are holding his s"
+present = "card"
+resolve = "commit"
+
+[[choice.option]]
+at = "Pehle poochho: \"Au"
+say = "August 2026 mein Yash ne tumse kisi ajeeb message ka zikr kiya tha?"
+
+[[choice.option]]
+at = "Seedha dikha do."
+say = false
+
+[[choice]]
+at = "Swipe on \"Yash mujhse"
+present = "proof"
+resolve = "patience"
+
+[[choice.option]]
+at = "Yash's last messag"
+say = false
+targets = ["pin(P03)"]
+
+[[choice.option]]
+at = "Group info"
+say = false
+targets = ["pin(P02)"]
+
+[[choice]]
+at = "Reply"
+thread = "sister-lata"
+present = "reply"
+resolve = "commit"
+
+[[choice.option]]
+at = "Bolo. Kaun tha?"
+say = true
+
+[[choice.option]]
+at = "Abhi nahi. Pehle a"
+say = true
+
+[[choice]]
+at = "What do you tell her?"
+present = "reply"
+resolve = "commit"
+
+[[choice.option]]
+at = "Event chhodo. Abhi"
+say = true
+
+[[choice.option]]
+at = "Wahin raho. Bheed"
+say = true
+
+[[choice]]
+at = "Your junior is Rhea's"
+present = "reply"
+resolve = "commit"
+
+[[choice.option]]
+at = "Uske saath rehna."
+say = true
+
+[[choice.option]]
+at = "Aankhen khuli rakh"
+say = true
+
+[[choice]]
+at = "COMPARE · The stage a"
+present = "tool"
+tool = "compare"
+compare = ["stage-before", "stage-after"]
+resolve = "commit"
+weight = "heavy"
+
+[[choice.option]]
+at = "The side of the li"
+say = false
+targets = ["hotspot(stage-after, console-panel)"]
+
+[[choice.option]]
+at = "The place where th"
+say = false
+targets = ["hotspot(stage-after, ladder-place)"]
+
+[[choice.option]]
+at = "The marigold strin"
+say = false
+targets = ["hotspot(stage-after, marigold-string)"]
+
+[[choice.option]]
+at = "The boy with the c"
+say = false
+targets = ["hotspot(stage-after, boy-tray)"]
+
+[[choice]]
+at = "TALAASH · Meera wants"
+present = "tool"
+tool = "search"
+resolve = "commit"
+
+[[choice.option]]
+at = "Vendor group, 16.2"
+say = false
+targets = ["message(group-mirchandani-sangeet-vendors, 16:21, \"thanks\")"]
+
+[[choice.option]]
+at = "Her voice note of"
+say = false
+targets = ["message(rhea-dmello, 11:41, \"[voice note\")"]
+
+[[choice.option]]
+at = "Datta's \"stage ki"
+say = false
+targets = ["message(group-mirchandani-sangeet-vendors, 16:20, \"madam\")"]
+
+[[choice]]
+at = "Swipe on his answer a"
+present = "proof"
+resolve = "patience"
+
+[[choice.option]]
+at = "The stage at 19.31"
+say = false
+targets = ["pin(P05)", "pin(P04)"]
+
+[[choice.option]]
+at = "Group info"
+say = false
+targets = ["pin(P02)"]
+
+[[choice]]
+at = "She says the cue is h"
+present = "reply"
+resolve = "commit"
+
+[[choice.option]]
+at = "Rhea, aaj cue mat"
+say = true
+
+[[choice.option]]
+at = "Aaj cue mat do. Ba"
+say = true
+
+[[choice.option]]
+at = "Datta se kaho cue"
+say = true
+
+[[choice]]
+at = "Reply"
+thread = "rhea-dmello"
+present = "reply"
+resolve = "commit"
+draft = "Rhea, tum yeh nahi karogi. Tumhe andaza hai mera kya hoga"
+
+[[choice.option]]
+at = "Theek kar do, Rhea"
+say = true
+
+[[choice.option]]
+at = "Kal subah baat kar"
+say = true
+
+[[choice.option]]
+at = "Rhea, yeh mat karn"
+say = true
+
+[[choice]]
+at = "21.20 · You are forty"
+present = "card"
+resolve = "commit"
+
+[[choice.option]]
+at = "Uske paas jao. Khu"
+say = false
+
+[[choice.option]]
+at = "Inspector ko phone"
+say = true
+
+[[pin]]
+id = "P01"
+grant = "auto"
+source = "thread(files)"
+card = "card-p01"
+alt = "Five names, one room"
+
+[[pin]]
+id = "P02"
+grant = "auto"
+source = "info(group-court-room-6)"
+card = "card-p02"
+alt = "Group info"
+
+[[pin]]
+id = "P03"
+grant = "manual"
+source = "message(yash-bhatia, 7 Aug 2026, \"Samar uncle\")"
+card = "card-p03"
+alt = "Yash's last message"
+
+[[pin]]
+id = "P04"
+grant = "auto"
+source = "message(rhea-dmello, 16:05, \"[photo]\")"
+card = "card-p04"
+alt = "Stage, 16.02"
+
+[[pin]]
+id = "P05"
+grant = "auto"
+source = "message(advait-kulkarni, 19:31, \"[photo]\")"
+card = "card-p05"
+alt = "Stage, 19.31"
+
+[[pin]]
+id = "P06"
+grant = "auto"
+source = "message(ira-deshmukh, 20:56, \"[photo]\")"
+card = "card-p06"
+alt = "Ritual photo, 20.55"
+
+[[art]]
+at = "message(maa, 06:41, \"[photo]\")"
+assets = ["morning"]
+aspect = "4:3"
+sent = "06:41"
+
+[[art]]
+at = "message(rhea-dmello, 11:20, \"[photo]\")"
+assets = ["invitation"]
+aspect = "4:3"
+sent = "11:20"
+
+[[art]]
+at = "message(rhea-dmello, 16:05, \"[photo]\")"
+assets = ["stage-before"]
+aspect = "4:3"
+sent = "16:05"
+taken = "16:02"
+
+[[art]]
+at = "message(ira-deshmukh, 18:04, \"[photo]\")"
+assets = ["suite"]
+aspect = "4:3"
+sent = "18:04"
+
+[[art]]
+at = "message(advait-kulkarni, 19:31, \"[photo]\")"
+assets = ["stage-after"]
+aspect = "4:3"
+sent = "19:31"
+taken = "19:31"
+
+[[art.regions]]
+id = "console-panel"
+shape = "rect"
+coords = [0.05, 0.52, 0.21, 0.31]
+altLabel = "console panel"
+
+[[art.regions]]
+id = "ladder-place"
+shape = "rect"
+coords = [0.31, 0.25, 0.17, 0.49]
+altLabel = "ladder place"
+
+[[art.regions]]
+id = "marigold-string"
+shape = "rect"
+coords = [0.49, 0.11, 0.37, 0.16]
+altLabel = "marigold string"
+
+[[art.regions]]
+id = "boy-tray"
+shape = "rect"
+coords = [0.73, 0.4, 0.18, 0.54]
+altLabel = "boy tray"
+
+[[art]]
+at = "message(ira-deshmukh, 20:56, \"[photo]\")"
+assets = ["ritual"]
+aspect = "4:3"
+sent = "20:56"
+taken = "20:55"
+
+[[stage]]
+at = "event(\"22:21 · ~Khata\")"
+hold = 2.5
+cue = "sting.removed"
+
+[[info]]
+thread = "group-court-room-6"
+created = "14 March 2020"
+pinned = ["Rohit Sanghvi — 29 February.", "Yash Bhatia — 9 August."]
+members = [{name = "Rohit Sanghvi", removed = "29 Feb 2024 23:52"}, {name = "Yash Bhatia", removed = "9 Aug 2026 13:10"}]
+pin = "P02"
+text = "\"Created by ~Khata · 14 March 2020.\" · Pinned, 2024: \"Rohit Sanghvi — 29 February.\" · Pinned, 2026: \"Yash Bhatia — 9 August.\" · Past members, 2: Rohit Sanghvi, added 26 Feb 2024, removed 29 Feb 2024 at 23.52. Yash Bhatia, added 6 Aug 2026, removed 9 Aug 2026 at 13.10."

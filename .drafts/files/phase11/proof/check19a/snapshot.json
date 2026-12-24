@@ -1,0 +1,90 @@
+{
+  "sources": {
+    "script/cli/src/main/kotlin/studio/script/cli/Doctor.kt": "/workspace/runB/phase11/proof/19/script/cli/src/main/kotlin/studio/script/cli/Doctor.kt",
+    "script/cli/src/test/kotlin/studio/script/cli/DoctorTest.kt": "/workspace/runB/phase11/proof/19/script/cli/src/test/kotlin/studio/script/cli/DoctorTest.kt",
+    "sim/src/main/kotlin/studio/sim/Bot.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Bot.kt",
+    "sim/src/main/kotlin/studio/sim/DeadContent.kt": "/workspace/runB/phase11/proof/19/sim/src/main/kotlin/studio/sim/DeadContent.kt",
+    "sim/src/main/kotlin/studio/sim/EndingRules.kt": "/workspace/runB/phase11/proof/18/sim/src/main/kotlin/studio/sim/EndingRules.kt",
+    "sim/src/main/kotlin/studio/sim/Playtest.kt": "/workspace/runB/phase11/proof/19/sim/src/main/kotlin/studio/sim/Playtest.kt",
+    "sim/src/main/kotlin/studio/sim/PlaytestReport.kt": "/workspace/runB/phase11/proof/19/sim/src/main/kotlin/studio/sim/PlaytestReport.kt",
+    "sim/src/main/kotlin/studio/sim/RunTrace.kt": "/workspace/runB/phase11/proof/18/sim/src/main/kotlin/studio/sim/RunTrace.kt",
+    "sim/src/main/kotlin/studio/sim/SimReport.kt": "/workspace/runB/phase11/proof/19/sim/src/main/kotlin/studio/sim/SimReport.kt",
+    "sim/src/main/kotlin/studio/sim/VmBot.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/VmBot.kt",
+    "sim/src/test/kotlin/studio/sim/DeadContentTest.kt": "/workspace/runB/phase11/proof/19/sim/src/test/kotlin/studio/sim/DeadContentTest.kt",
+    "sim/src/test/kotlin/studio/sim/DevelopmentInputsTest.kt": "/workspace/runB/canonical/sim/src/test/kotlin/studio/sim/DevelopmentInputsTest.kt",
+    "sim/src/test/kotlin/studio/sim/SimReportTest.kt": "/workspace/runB/phase11/proof/18/sim/src/test/kotlin/studio/sim/SimReportTest.kt",
+    "sim/src/test/kotlin/studio/sim/VmSimulationTest.kt": "/workspace/runB/canonical/sim/src/test/kotlin/studio/sim/VmSimulationTest.kt"
+  },
+  "jars": {
+    "engine": {
+      "source": "/workspace/runB/canonical/engine/build/libs/engine.jar",
+      "stamp": [
+        27,
+        1635950,
+        648580,
+        1798065895118668452,
+        1798065895118668452
+      ]
+    },
+    "kernel": {
+      "source": "/workspace/runB/canonical/kernel/build/libs/kernel.jar",
+      "stamp": [
+        27,
+        1359283,
+        138565,
+        1798065895170669292,
+        1798065895170669292
+      ]
+    },
+    "script/cli": {
+      "source": "/workspace/runB/canonical/script/cli/build/libs/cli.jar",
+      "stamp": [
+        27,
+        1636117,
+        75020,
+        1798065896842696328,
+        1798065896842696328
+      ]
+    },
+    "script/compiler": {
+      "source": "/workspace/runB/canonical/script/compiler/build/libs/compiler.jar",
+      "stamp": [
+        27,
+        1636122,
+        827527,
+        1798065897022699239,
+        1798065897022699239
+      ]
+    },
+    "script/model": {
+      "source": "/workspace/runB/canonical/script/model/build/libs/model.jar",
+      "stamp": [
+        27,
+        1636127,
+        611328,
+        1798065897206702214,
+        1798065897206702214
+      ]
+    },
+    "sim": {
+      "source": "/workspace/runB/canonical/sim/build/libs/sim.jar",
+      "stamp": [
+        27,
+        1635945,
+        269195,
+        1798066032796895358,
+        1798066032796895358
+      ]
+    },
+    "testkit": {
+      "source": "/workspace/runB/canonical/testkit/build/libs/testkit.jar",
+      "stamp": [
+        27,
+        1746672,
+        47673,
+        1798065912410947824,
+        1798065912410947824
+      ]
+    }
+  }
+}

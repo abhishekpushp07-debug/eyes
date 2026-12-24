@@ -1,0 +1,74 @@
+package studio.engine.session
+
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+import studio.engine.director.ClockSleeper
+import studio.engine.director.Cue
+import studio.engine.director.Gate
+import studio.engine.director.RevealedWorld
+import studio.engine.director.Sleeper
+import studio.engine.vm.Journal
+import studio.engine.vm.WorldHash
+import studio.engine.world.Carry
+import studio.engine.world.SeasonState
+import studio.engine.world.World
+import studio.kernel.ThreadId
+import studio.kernel.WallClock
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
+import kotlin.coroutines.EmptyCoroutineContext
+
+/** One reader serializes all VM changes, including automatic sends from the director. */
+@Suppress("LongParameterList")
+public class TitleSession(
+    scope: CoroutineScope,
+    private val title: TitlePack,
+    pack: EpisodePack,
+    clock: WallClock,
+    sleeper: Sleeper = ClockSleeper(clock),
+    carry: Carry = Carry(),
+    seed: Long = 0L,
+    dispatcher: CoroutineDispatcher? = null,
+    autoSend: Boolean = false,
+    gate: Gate? = null,
+    private val episodes: (Int) -> EpisodePack? = { n -> pack.takeIf { it.header.episode == n } },
+    private val storage: SessionStorage? = null,
+) {
+    private val archive =
+        History(title) { key ->
+            storage?.source?.episode(key)?.getOrNull() ?: episodes(key.episode)
+        }
+    private val actor =
+        SessionActor(scope, title, pack, clock, sleeper, carry, seed, dispatcher, autoSend, gate, episodes, storage)
+
+    @get:JvmSynthetic internal val world: World get() = actor.world
+
+    @get:JvmSynthetic internal val journal: Journal get() = actor.journal
+
+    public val state: StateFlow<SessionState> get() = actor.state
+    public val cues: Flow<Cue> get() = actor.cues
+
+    public fun intent(intent: Intent) {
+        actor.intent(intent)
+    }
+
+    public suspend fun flush(): Boolean = actor.flush()
+
+    /** Capture one immutable boundary in the mailbox. Disk access and history replay run outside it. */
+    public suspend fun history(thread: ThreadId): PersistentList<HistoryItem> {
+        var snapshot: Pair<SeasonState, RevealedWorld>? = null
+        actor.mailbox.barrier(actor.reader) {
+            snapshot = (actor.saving?.season ?: SeasonState()) to state.value.view
+            true
+        }
+        val (season, view) = snapshot ?: return persistentListOf()
+        return withContext(storage?.io ?: EmptyCoroutineContext) { archive.thread(thread, season, view) }
+    }
+
+    public fun debugHash(): String? = if (storage?.debug == true) WorldHash.of(state.value.view.raw) else null
+}

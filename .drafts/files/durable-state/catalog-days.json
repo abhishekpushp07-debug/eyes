@@ -1,0 +1,10 @@
+{
+  "app/src/hub/kotlin/studio/app/HubBridge.kt": "a9e96a68dc9ee2e70e1dd342224104ea6d569ee9d7299dea26bcc24dcbe7b006",
+  "app/src/hubTest/kotlin/studio/app/HubCatalogDatesTest.kt": "b9f09f4e61b6489500e87b30919e0982ba7ed4bd960413fb568bc515606b9b0c",
+  "platform/src/main/kotlin/studio/platform/AssetPackSource.kt": "1c4b7514a2928d30868214b11082f023be5ad7602dd9dbe95f619bffc3dd2ea4",
+  "platform/src/main/kotlin/studio/platform/PackIndex.kt": "a31a792db831e32390e53b398fa66a67e476a92b6c6548f44e7881010b6687ec",
+  "platform/src/test/kotlin/studio/platform/AssetPackSourceRoboTest.kt": "7483c83863acde8f1641a4d3148daa3a8657b497572fc2bba8f38a8a1b8bdaab",
+  "script/compiler/src/main/kotlin/studio/script/compiler/emit/TitleDirectory.kt": "effa09b7db1ebc7b58bceab4be268152487b917d43ee1b741b4664577dfb1e06",
+  "script/compiler/src/test/kotlin/studio/script/compiler/CompiledPackReaderTest.kt": "a9a81e2adcb2d92eeb53b81c780feeb7f490a90c03546c116c7714c0e2bb0e13",
+  "script/compiler/src/test/kotlin/studio/script/compiler/EmitterTest.kt": "0ebe4abd446cd3e49f04ea377ac5856f7847c9507c764c50532e3e4c9510e007"
+}

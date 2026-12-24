@@ -1,0 +1,216 @@
+package studio.engine.director
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import studio.engine.vm.Block
+import studio.engine.vm.Emit
+import studio.engine.vm.Step
+import studio.engine.world.Ctx
+import studio.engine.world.Item
+import studio.kernel.WallClock
+import studio.script.model.PacingProfile
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
+
+internal const val ZERO_MS = 0L
+
+/** A single mailbox owns the queue. A timer posts one wake-up and cannot drain later items. */
+@Suppress("LongParameterList")
+public class RevealLoop(
+    scope: CoroutineScope,
+    title: TitlePack,
+    pack: EpisodePack,
+    clock: WallClock,
+    sleeper: Sleeper = ClockSleeper(clock),
+    locked: Boolean = true,
+    autoSend: Boolean = false,
+    send: () -> Unit = {},
+    profile: PacingProfile = title.manifest.pacing,
+) : Director,
+    AutoCloseable {
+    private val mailbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+    private val playback =
+        Playback(title, pack, clock, sleeper, DirectorState(locked = locked), autoSend, send, profile)
+    override val state: StateFlow<DirectorState> = playback.output.asStateFlow()
+    private val reader =
+        scope.launch {
+            for (command in mailbox) {
+                playback.command()
+                playback.pump(this, mailbox)
+            }
+        }
+
+    override fun onStep(step: Step) {
+        mailbox.trySend { enqueue(step) }
+    }
+
+    override fun focus(ctx: Ctx?) {
+        mailbox.trySend { changeFocus(ctx) }
+    }
+
+    public fun unlock(notice: Notice? = null) {
+        mailbox.trySend {
+            current = current.copy(locked = false)
+            changeFocus(notice?.context)
+        }
+    }
+
+    public fun tapSend() {
+        mailbox.trySend { this.tapSend() }
+    }
+
+    override fun setPace(pace: Pace) {
+        mailbox.trySend { current = current.copy(pace = pace) }
+    }
+
+    override fun hurry() {
+        mailbox.trySend { if (!fixed) cancelWait() }
+    }
+
+    override fun pause() {
+        mailbox.trySend { current = current.copy(mode = DirectorMode.PAUSED) }
+    }
+
+    override fun resume() {
+        mailbox.trySend { current = current.copy(mode = DirectorMode.IDLE) }
+    }
+
+    override fun close() {
+        mailbox.close()
+        reader.cancel()
+    }
+}
+
+@Suppress("LongParameterList")
+internal class Playback(
+    val title: TitlePack,
+    val pack: EpisodePack,
+    val clock: WallClock,
+    val sleeper: Sleeper,
+    initial: DirectorState,
+    val autoSend: Boolean,
+    val send: () -> Unit,
+    val profile: PacingProfile,
+) {
+    val output = MutableStateFlow(initial)
+    var current: DirectorState
+        get() = output.value
+        set(value) {
+            output.value = value
+        }
+
+    val pacing = PacingMath(profile, title.cast)
+    private val holds = Holds(pacing)
+    var fixed = false
+    val composer = ComposerTrack()
+    val dots = TypingTrack(title.cast, pacing)
+    var target: Ctx? = null
+    val queue = ArrayDeque<Playback.() -> Unit>()
+    private var previous: Item? = null
+    private var timer: Job? = null
+    var waitMs = ZERO_MS
+
+    fun enqueue(step: Step) {
+        resetComposer()
+        holds.reset()
+        var context = current.focus ?: step.world.context
+        for (event in step.emits) {
+            when (event) {
+                is Emit.ItemAdded -> {
+                    context = event.context
+                    enqueueItem(event)
+                }
+
+                is Emit.Held -> {
+                    enqueueSilence(context, event.storyMinutes)
+                }
+
+                is Emit.ContextEntered -> {
+                    context = event.context
+                }
+
+                else -> {
+                    continue
+                }
+            }
+        }
+        if (step.block == Block.NeedsSend) enqueueComposer(step)
+        queue.add { current = current.copy(mode = DirectorMode.IDLE) }
+    }
+
+    private fun enqueueSilence(
+        ctx: Ctx,
+        minutes: Int,
+    ) {
+        queue.add {
+            waitMs = holds.silence(minutes, current.pace)
+            current = current.copy(mode = DirectorMode.HOLDING, silence = Silence(ctx, waitMs))
+        }
+        queue.add { current = current.copy(silence = null) }
+    }
+
+    private fun enqueueHold(plan: HoldPlan) {
+        if (plan.fixedMs == ZERO_MS && plan.skippableMs == ZERO_MS) return
+        queue.add {
+            current = current.copy(mode = DirectorMode.HOLDING)
+            waitMs = pacing.scale(plan.fixedMs, current.pace)
+            fixed = waitMs > ZERO_MS
+        }
+        queue.add {
+            fixed = false
+            waitMs = pacing.scale(plan.skippableMs, current.pace)
+        }
+    }
+
+    private fun enqueueItem(event: Emit.ItemAdded) {
+        val (ctx, item) = event
+        queue.add { attend(event) }
+        event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
+        queue.add {
+            current = current.copy(mode = DirectorMode.REVEALING)
+            waitMs = pacing.gapBefore(item, previous, current.pace)
+        }
+        enqueueDraft(ctx,item)
+        queue.add {
+            waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
+            current = current.copy(typing = dots.active)
+        }
+        queue.add {
+            check(item.seq == current.revealed.inc())
+            dots.reveal(ctx, item)
+            current = current.copy(revealed = item.seq, typing = dots.active)
+            previous = item
+        }
+    }
+
+    fun cancelWait() {
+        timer?.cancel()
+        timer = null
+        waitMs = ZERO_MS
+    }
+
+    fun pump(
+        scope: CoroutineScope,
+        mailbox: Channel<Playback.() -> Unit>,
+    ) {
+        if (timer != null || current.mode == DirectorMode.PAUSED) return
+        while (queue.isNotEmpty() && waitMs == ZERO_MS) {
+            if (current.mode == DirectorMode.WAITING_FOCUS) return
+            queue.removeFirst().invoke(this)
+        }
+        if (waitMs > ZERO_MS) {
+            val duration = waitMs
+            timer =
+                scope.launch {
+                    val wake = coroutineContext[Job]
+                    sleeper.sleep(duration)
+                    mailbox.trySend { if (wake === timer) cancelWait() }
+                }
+        }
+    }
+}

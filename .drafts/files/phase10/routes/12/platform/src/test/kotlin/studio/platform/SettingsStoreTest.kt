@@ -1,0 +1,96 @@
+package studio.platform
+
+import kotlinx.coroutines.test.runTest
+import studio.engine.director.Pace
+import studio.engine.session.FileSpace
+import studio.kernel.TitleId
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+internal class SettingsStoreTest {
+    @Test
+    fun defaultsPersistAndCorruptFilesAreRewritten() =
+        runTest {
+            val files = PrivateFiles()
+            val io = checkNotNull(coroutineContext[ContinuationInterceptor])
+            val store = SettingsStore.open(files, io)
+            assertEquals(Settings(), store.state.value)
+            val defaults = checkNotNull(files.read(MAIN))
+            val expected =
+                Settings(
+                    pace = Pace.FAST,
+                    autoSend = true,
+                    haptics = false,
+                    interfaceVolume = QUIET,
+                    voiceVolume = QUIET,
+                    ambienceVolume = QUIET,
+                    reduceMotion = true,
+                    textSizeStep = STEP,
+                    quality = Quality.LOW,
+                    lastTitle = TitleId("mini"),
+                )
+            assertTrue(store.update { expected })
+            assertEquals(expected, store.state.value)
+            assertEquals(expected, SettingsStore.open(files, io).state.value)
+            files.writeTemp(MAIN, "broken".encodeToByteArray())
+            assertEquals(Settings(), SettingsStore.open(files, io).state.value)
+            assertTrue(defaults.contentEquals(files.read(MAIN)))
+        }
+
+    @Test
+    fun aFailedWriteCannotPublishOrLosePreferences() =
+        runTest {
+            val files = PrivateFiles()
+            val io = checkNotNull(coroutineContext[ContinuationInterceptor])
+            val store = SettingsStore.open(files, io)
+            assertTrue(store.update { it.copy(haptics = false) })
+            val previous = store.state.value
+            files.rejectRename = true
+            assertFalse(store.update { it.copy(reduceMotion = true) })
+            assertEquals(previous, store.state.value)
+            files.rejectRename = false
+            assertEquals(previous, SettingsStore.open(files, io).state.value)
+        }
+
+    private class PrivateFiles : FileSpace {
+        private val data = mutableMapOf<String, ByteArray>()
+        var rejectRename = false
+
+        override fun read(name: String): ByteArray? = data[name]?.copyOf()
+
+        override fun writeTemp(
+            name: String,
+            bytes: ByteArray,
+        ) {
+            data[name] = bytes.copyOf()
+        }
+
+        override fun sync(name: String) {
+            check(data.containsKey(name))
+        }
+
+        override fun rename(
+            from: String,
+            to: String,
+        ): Boolean {
+            if (rejectRename && to == MAIN) return false
+            data[to] = data.remove(from) ?: return false
+            return true
+        }
+
+        override fun delete(name: String) {
+            data.remove(name)
+        }
+
+        override fun list(): List<String> = data.keys.toList()
+    }
+
+    private companion object {
+        const val MAIN = "settings.json"
+        const val STEP = 2
+        const val QUIET = 0.25f
+    }
+}

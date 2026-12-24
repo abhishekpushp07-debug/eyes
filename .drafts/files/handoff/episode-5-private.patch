@@ -1,0 +1,13 @@
+diff --git a/titles/tareekh/rules.toml b/titles/tareekh/rules.toml
+index 9c13bf3..f6566c5 100644
+--- a/titles/tareekh/rules.toml
++++ b/titles/tareekh/rules.toml
+@@ -36,3 +36,8 @@ count = 3
+ type = "count-cards"
+ after = 6
+ count = 7
++
++[[simulation.rules]]
++type = "exactly-one-of"
++episode = 5
++flags = ["LIKHA", "BACHA", "GAYA"]

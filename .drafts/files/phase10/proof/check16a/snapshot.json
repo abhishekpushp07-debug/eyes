@@ -1,0 +1,59 @@
+{
+  "sources": {
+    "engine/src/main/kotlin/studio/engine/session/History.kt": "/workspace/runB/phase10/proof/16/engine/src/main/kotlin/studio/engine/session/History.kt",
+    "engine/src/main/kotlin/studio/engine/vm/Execution.kt": "/workspace/runB/phase10/proof/16/engine/src/main/kotlin/studio/engine/vm/Execution.kt",
+    "engine/src/main/kotlin/studio/engine/vm/Replayer.kt": "/workspace/runB/phase10/proof/16/engine/src/main/kotlin/studio/engine/vm/Replayer.kt",
+    "engine/src/main/kotlin/studio/engine/vm/Vm.kt": "/workspace/runB/phase10/proof/16/engine/src/main/kotlin/studio/engine/vm/Vm.kt",
+    "engine/src/test/kotlin/studio/engine/AtomicStoreTest.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/AtomicStoreTest.kt",
+    "engine/src/test/kotlin/studio/engine/CheckedVm.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/CheckedVm.kt",
+    "engine/src/test/kotlin/studio/engine/CompactionTest.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/CompactionTest.kt",
+    "engine/src/test/kotlin/studio/engine/EngineDriverTest.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/EngineDriverTest.kt",
+    "engine/src/test/kotlin/studio/engine/FirstRightInput.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/FirstRightInput.kt",
+    "engine/src/test/kotlin/studio/engine/HistoryTest.kt": "/workspace/runB/phase10/proof/16/engine/src/test/kotlin/studio/engine/HistoryTest.kt",
+    "engine/src/test/kotlin/studio/engine/LoaderTest.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/LoaderTest.kt",
+    "engine/src/test/kotlin/studio/engine/Samples.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/Samples.kt",
+    "engine/src/test/kotlin/studio/engine/SaveFileTest.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/SaveFileTest.kt"
+  },
+  "jars": {
+    "engine": {
+      "source": "/workspace/runB/eyes/engine/build/libs/engine.jar",
+      "stamp": [
+        27,
+        1237817,
+        986551,
+        1798065387223024350,
+        1798065387223024350
+      ]
+    },
+    "kernel": {
+      "source": "/workspace/runB/eyes/kernel/build/libs/kernel.jar",
+      "stamp": [
+        27,
+        978895,
+        138793,
+        1798064798385622386,
+        1798064798385622386
+      ]
+    },
+    "script/model": {
+      "source": "/workspace/runB/eyes/script/model/build/libs/model.jar",
+      "stamp": [
+        27,
+        1238414,
+        615224,
+        1798065389115054469,
+        1798065389115054469
+      ]
+    },
+    "testkit": {
+      "source": "/workspace/runB/eyes/testkit/build/libs/testkit.jar",
+      "stamp": [
+        27,
+        1237236,
+        51562,
+        1798064858182571463,
+        1798064858182571463
+      ]
+    }
+  }
+}

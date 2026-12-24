@@ -1,0 +1,69 @@
+package studio.engine.session
+
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentMapOf
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.director.RevealedWorld
+import studio.engine.query.InteractionView
+import studio.engine.world.Status
+import studio.engine.world.World
+import studio.kernel.Problem
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
+
+public enum class SessionStatus { BOOTING, PLAYING, EPISODE_ENDED, FAULTED, CLOSED }
+
+/** A single publication pairs a reveal boundary with the world that produced it. */
+@Suppress("LongParameterList")
+public data class SessionState(
+    val view: RevealedWorld,
+    val director: DirectorState,
+    val status: SessionStatus,
+    val readThrough: PersistentMap<ThreadId, Int> = persistentMapOf(),
+    val lastRejection: Problem? = null,
+    val committedInputs: Int = 0,
+) {
+    public val interaction: InteractionView? get() = view.interaction
+    public val storyClock: StoryInstant? get() = view.storyClock
+}
+
+internal const val INITIAL = 0
+
+internal fun SessionState.advance(
+    screen: DirectorState,
+    visible: World,
+    episode: EpisodePack,
+    restart: Boolean,
+    accepted: Boolean,
+): SessionState {
+    val view =
+        this.view.takeIf { it.raw === visible && it.revealed == screen.revealed }
+            ?: RevealedWorld(visible, screen.revealed, episode)
+    val status = visible.status(screen)
+    val thread = screen.focus as? OpContext.InThread
+    val read = if (restart) persistentMapOf() else this.readThrough
+    val markers =
+        if (!screen.locked && thread != null) {
+            view.items(thread).lastOrNull()?.let { read.putting(thread.id, it.seq) } ?: read
+        } else {
+            read
+        }
+    return copy(
+        view = view,
+        director = screen,
+        status = status,
+        readThrough = markers,
+        lastRejection = this.lastRejection.takeUnless { accepted || restart },
+        committedInputs = if (restart) INITIAL else this.committedInputs,
+    )
+}
+
+private fun World.status(screen: DirectorState): SessionStatus =
+    when {
+        status == Status.FAULTED -> SessionStatus.FAULTED
+        screen.mode == DirectorMode.ENDED -> SessionStatus.EPISODE_ENDED
+        else -> SessionStatus.PLAYING
+    }

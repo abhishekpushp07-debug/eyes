@@ -1,0 +1,109 @@
+package studio.engine.session
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import studio.engine.director.DirectorSnapshot
+import studio.engine.save.AtomicStore
+import studio.engine.save.CurrentEpisode
+import studio.engine.save.SaveFile
+import studio.engine.vm.Journal
+import studio.engine.world.Carry
+import studio.engine.world.SeasonState
+import studio.engine.world.World
+import studio.kernel.Outcome
+import studio.kernel.WallClock
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
+
+public class SessionStorage(
+    @get:JvmSynthetic internal val store: AtomicStore,
+    @get:JvmSynthetic internal val io: CoroutineDispatcher,
+) {
+    internal var boot: Restored? = null
+    internal var source: PackSource? = null
+    internal var release: (() -> Unit)? = null
+    internal var debug = false
+}
+
+@Suppress("LongParameterList")
+internal data class Checkpoint(
+    val pack: EpisodePack,
+    val world: World,
+    val journal: Journal,
+    val point: DirectorSnapshot,
+    val carry: Carry,
+    val seed: Long,
+    val paused: Boolean = false,
+)
+
+private data class Revision(
+    val file: SaveFile,
+    val run: Int,
+    val inputs: Int,
+)
+
+/** The VM actor alone constructs checkpoints. The IO worker only receives finished immutable values. */
+internal class SessionSave(
+    scope: CoroutineScope,
+    storage: SessionStorage,
+    private val title: TitlePack,
+    private val clock: WallClock,
+    committed: (Int, Int, SaveHealth) -> Unit,
+) {
+    private var latest =
+        storage.boot?.file?.copy(titleVersion = title.manifest.version)
+            ?: SaveFile(title.manifest.id, title.manifest.version, createdMs = clock.epochMs())
+    val season: SeasonState get() = latest.season
+    private val playTime = SessionTime(clock, latest)
+    private val writer =
+        Autosave<Revision>(
+            scope, storage.io, clock,
+            report = { revision, health -> committed(revision.run, revision.inputs, health) },
+        ) { revision ->
+            storage.store.save(revision.file) is Outcome.Ok
+        }
+
+    fun capture(
+        state: Checkpoint,
+        view: ViewState,
+        run: Int,
+    ) {
+        val previous = latest.current
+        if (previous == null && latest.season.results.size >= state.world.episode.episode) return
+        val current = state.episode(playTime.elapsed(state.world.episode, state.paused || state.point.ended))
+        if (previous == current && view == latest.view) return
+        val credited = previous?.takeIf { it.key == current.key }?.playSeconds ?: ZERO_SECONDS
+        latest =
+            latest
+                .copy(
+                    current = current,
+                    view = view,
+                    updatedMs = clock.epochMs(),
+                    playSeconds = latest.playSeconds + current.playSeconds - credited,
+                ).compact(title, state.pack, state.world)
+        val input = previous?.journal !== current.journal
+        writer.offer(Revision(latest, run, state.journal.inputs.size), input)
+    }
+
+    suspend fun flush(): Boolean = writer.flush()
+
+    fun close() {
+        writer.close()
+    }
+}
+
+private const val ZERO_SECONDS = 0L
+
+private fun Checkpoint.episode(seconds: Long): CurrentEpisode =
+    CurrentEpisode(
+        key = world.episode,
+        contentHash = pack.header.contentHash,
+        structureHash = pack.header.structureHash,
+        carry = carry,
+        seed = seed,
+        journal = journal,
+        director = point,
+        opIndex = world.cursor.pc,
+        totalOps = pack.ops.size,
+        playSeconds = seconds,
+    )

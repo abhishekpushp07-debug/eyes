@@ -1,0 +1,256 @@
+package studio.engine.session
+
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import studio.engine.director.ClockSleeper
+import studio.engine.director.Cue
+import studio.engine.director.CueBus
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.director.Gate
+import studio.engine.director.RevealLoop
+import studio.engine.director.RevealedWorld
+import studio.engine.director.Sleeper
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.Vm
+import studio.engine.world.Carry
+import studio.engine.world.Status
+import studio.engine.world.World
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.WallClock
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
+
+/** One reader serializes all VM changes, including automatic sends from the director. */
+@Suppress("LongParameterList")
+public class TitleSession(
+    scope: CoroutineScope,
+    private val title: TitlePack,
+    pack: EpisodePack,
+    private val clock: WallClock,
+    private val sleeper: Sleeper = ClockSleeper(clock),
+    private val carry: Carry = Carry(),
+    private val seed: Long = 0L,
+    dispatcher: CoroutineDispatcher? = null,
+    private val autoSend: Boolean = false,
+    private val gate: Gate? = null,
+    private val episodes: (Int) -> EpisodePack? = { n -> pack.takeIf { it.header.episode == n } },
+) {
+    internal var world: World = World.start(title, pack, carry, seed)
+        private set
+    internal var journal: Journal = Journal()
+        private set
+
+    private var episode = pack
+    private val mailbox = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+    private val output =
+        MutableStateFlow(
+            SessionState(RevealedWorld(world, world.seq, pack), DirectorState(gate = gate), SessionStatus.BOOTING),
+        )
+    private val bus = CueBus()
+    public val state: StateFlow<SessionState> = output.asStateFlow()
+    public val cues: Flow<Cue> = bus.events
+    private lateinit var playback: CoroutineScope
+    private lateinit var loop: RevealLoop
+
+    init {
+        require(pack.header.title == title.manifest.id)
+        // Retain structured cancellation. With no injected dispatcher, launch supplies the coroutine default.
+        val parent = CoroutineScope(scope.coroutineContext.minusKey(ContinuationInterceptor))
+        parent.launch(dispatcher ?: EmptyCoroutineContext) {
+            try {
+                begin(this, gate)
+                for (command in mailbox) {
+                    command()
+                    if (state.value.status == SessionStatus.CLOSED) break
+                }
+            } finally {
+                mailbox.cancel()
+                if (::playback.isInitialized) playback.cancel()
+                output.value = state.value.copy(status = SessionStatus.CLOSED)
+            }
+        }
+    }
+
+    public fun intent(intent: Intent) {
+        mailbox.trySend { handle(intent) }
+    }
+
+    private suspend fun begin(
+        scope: CoroutineScope,
+        gate: Gate?,
+    ) {
+        playback = CoroutineScope(scope.coroutineContext + Job(scope.coroutineContext[Job]))
+        val owner = playback
+        val director =
+            RevealLoop(
+                scope = owner,
+                title = title,
+                pack = episode,
+                clock = clock,
+                sleeper = sleeper,
+                autoSend = autoSend,
+                gate = gate,
+                send = { mailbox.trySend { if (owner === playback) play(Input.Send, automatic = true) } },
+            )
+        loop = director
+        owner.launch(start = CoroutineStart.UNDISPATCHED) {
+            director.state.collect { mailbox.trySend { if (owner === playback) publish() } }
+        }
+        owner.launch(start = CoroutineStart.UNDISPATCHED) {
+            director.cues.collect { bus.publish(it, paused = false) }
+        }
+        val step = Vm.run(episode, world)
+        world = step.world
+        director.onStep(step)
+        director.sync()
+        publish(restart = true)
+    }
+
+    private suspend fun handle(intent: Intent) {
+        when (intent) {
+            is Intent.Play -> {
+                play(intent.input)
+            }
+
+            is Intent.StartEpisode -> {
+                restart(intent.n)
+            }
+
+            Intent.Close -> {
+                output.value = state.value.copy(status = SessionStatus.CLOSED)
+            }
+
+            else -> {
+                loop.navigate(intent)
+                loop.sync()
+                publish()
+            }
+        }
+    }
+
+    private suspend fun restart(n: Int) {
+        val pack = episodes(n)
+        if (pack == null || pack.header.episode != n || pack.header.title != title.manifest.id) {
+            reject("Episode is unavailable")
+            return
+        }
+        val nextCarry = if (n == episode.header.episode.inc()) world.result?.carry else null
+        playback.cancel()
+        loop.close()
+        episode = pack
+        world = World.start(title, pack, nextCarry ?: carry, seed)
+        journal = Journal()
+        begin(CoroutineScope(kotlin.coroutines.coroutineContext), null)
+    }
+
+    private suspend fun play(
+        input: Input,
+        automatic: Boolean = false,
+    ) {
+        val screen = loop.state.value
+        when {
+            input == Input.Send && screen.composing != null && screen.mode == DirectorMode.REVEALING -> {
+                loop.tapSend()
+                loop.sync()
+                publish()
+            }
+
+            !automatic && !screen.accepts(input, world.seq) -> {
+                reject("Wait for the current reveal")
+            }
+
+            else -> {
+                apply(input)
+            }
+        }
+    }
+
+    private suspend fun apply(input: Input) {
+        val before = world
+        when (val result = Vm.apply(episode, before, input)) {
+            is Outcome.Err -> {
+                output.value = state.value.copy(lastRejection = result.problems.first())
+            }
+
+            is Outcome.Ok -> {
+                val step = result.value
+                journal = journal.append(input, before, step)
+                world = step.world
+                if (world !== before) {
+                    loop.onStep(step)
+                    loop.sync()
+                }
+                publish(accepted = true)
+            }
+        }
+    }
+
+    private fun reject(reason: String) {
+        output.value =
+            state.value.copy(lastRejection = Problem(ProblemCode.ENGINE_INPUT_INVALID, Severity.ERROR, reason))
+    }
+
+    private fun publish(
+        restart: Boolean = false,
+        accepted: Boolean = false,
+    ) {
+        val previous = state.value
+        val screen = loop.state.value
+        val view =
+            previous.view.takeIf { it.raw === world && it.revealed == screen.revealed }
+                ?: RevealedWorld(world, screen.revealed, episode)
+        val status =
+            when {
+                world.status == Status.FAULTED -> SessionStatus.FAULTED
+                screen.mode == DirectorMode.ENDED -> SessionStatus.EPISODE_ENDED
+                else -> SessionStatus.PLAYING
+            }
+        val thread = screen.focus as? OpContext.InThread
+        val read = if (restart) persistentMapOf() else previous.readThrough
+        val markers =
+            if (!screen.locked && thread != null) {
+                view.items(thread).lastOrNull()?.let { read.putting(thread.id, it.seq) } ?: read
+            } else {
+                read
+            }
+        output.value =
+            SessionState(view, screen, status, markers, previous.lastRejection.takeUnless { accepted || restart })
+    }
+}
+
+private fun DirectorState.accepts(
+    input: Input,
+    seq: Int,
+): Boolean =
+    !locked && gate == null && mode == DirectorMode.IDLE && revealed == seq && (input != Input.Send || ready != null)
+
+private fun RevealLoop.navigate(intent: Intent) {
+    when (intent) {
+        is Intent.Focus -> focus(intent.ctx)
+        is Intent.Unlock -> unlock(intent.notice)
+        is Intent.SetPace -> setPace(intent.pace)
+        Intent.Hurry -> hurry()
+        Intent.Resume -> resume()
+        Intent.Pause -> pause()
+        Intent.ClearGate -> clearGate()
+        else -> error("Expected a playback command")
+    }
+}

@@ -1,0 +1,17 @@
+# Architecture decisions
+
+Use the [template](ADR-0000-template.md). Keep each decision to one page.
+Before breaking a law, record the proposal here and stop for the owner's approval.
+
+- [ADR-0001](ADR-0001-stack.md) pins the tools, SDKs and library versions.
+- [ADR-0002](ADR-0002-module-graph.md) limits dependencies between modules.
+- [ADR-0003](ADR-0003-titles-are-data.md) keeps each story in a data pack.
+- [ADR-0004](ADR-0004-host-and-tests.md) supplies the Compose host and test harness.
+
+- [ADR-0005](ADR-0005-path.md) accounts for two ARM copies of AndroidX Graphics Path.
+- [ADR-0006](ADR-0006-test-dispatchers.md) shares the kernel's dispatchers with the JVM test kit.
+- [ADR-0007](ADR-0007-golden-json.md) compares JSON in test fixtures.
+- [ADR-0008](ADR-0008-title-model.md) keeps serialization out of the kernel.
+- [ADR-0011](ADR-0004-save-policy.md) sets the automatic save and update policy.
+- [ADR-0012](ADR-0005-save-integrity.md) defines the integrity check for local progress.
+- [ADR-0013](ADR-0013-cli-save-inspection.md) uses the engine in the CLI for save inspection.

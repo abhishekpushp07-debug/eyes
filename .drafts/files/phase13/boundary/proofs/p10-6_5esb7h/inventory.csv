@@ -1,0 +1,103 @@
+pocket,path,treatment,sha256
+P10.01,docs/decisions/ADR-0004-save-policy.md,existing on branch,60e389708c285bb14a2b4bc4938a11a421988f9c85261270773fb6e6190c1555
+P10.02,engine/src/main/kotlin/studio/engine/director/Director.kt,public candidate,34019fd0140286791a489216f01208128d581ebb7d9e60a15b1de083843c6b17
+P10.02,engine/src/main/kotlin/studio/engine/director/DirectorSnapshot.kt,public candidate,435fbf669bc212eb9ac9767b31d18f5491409c369f5820be43ce7e7c90489f3d
+P10.02,engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt,public candidate,da3c07ddfab90268b952dfdc0605ee94c258efffacaa2345c1084382f3033349
+P10.02,engine/src/main/kotlin/studio/engine/director/Signals.kt,public candidate,eb6f6802498a8911dbeb16b3b6ef334447c06e462f040a9974942a951132c919
+P10.02,engine/src/main/kotlin/studio/engine/save/SaveFile.kt,public candidate,53288f06e0e58f1dd7211ab1d974de944fd72fa78473cb334bec5851d42eb0b9
+P10.02,engine/src/main/kotlin/studio/engine/save/SaveSerializers.kt,public candidate,5fcf3f3debae333062644ba35c4066d03d92f47dfc0754279ac8a45fa20e49b8
+P10.02,engine/src/main/kotlin/studio/engine/save/SavedJournal.kt,public candidate,c5c223da74881203a97bcf2134005b482cd2a074b0efc7792fc38b1fd43fae80
+P10.02,engine/src/main/kotlin/studio/engine/session/ViewState.kt,public candidate,874e09c50a819320f36545fc9a48858ab7fa72f41b5587e8003124550b15b06c
+P10.02,engine/src/main/kotlin/studio/engine/vm/Input.kt,public candidate,5d52a0d13c0e008f06b84aa32735271607b4d972154d43dc7470b9fd7d92180e
+P10.02,engine/src/main/kotlin/studio/engine/vm/Journal.kt,public candidate,9a8d87f07eac181223757db51a9689a9f214aa1b7b4d84f5ea3410cbdf4061e7
+P10.02,engine/src/main/kotlin/studio/engine/world/Attempts.kt,public candidate,7be45496ae6c1950b666761a5a1408632b8a11da5071a27596200edf38b3b8aa
+P10.02,engine/src/main/kotlin/studio/engine/world/Replay.kt,public candidate,71fe9fe5fc58691d37300d70a954c50d8e281e8c406c86f7ffbae4ba0616245d
+P10.02,engine/src/main/kotlin/studio/engine/world/SeasonState.kt,public candidate,edd4bb2d666023d500c36b2ccf341ec3fd5048ce1842653c4e455b8a5821146c
+P10.02,engine/src/main/kotlin/studio/engine/world/World.kt,public candidate,db105981b7ccbf0e357132f11809e39ab5d563fe3fa4a1103e3bdef93353080c
+P10.02,engine/src/test/kotlin/studio/engine/SaveFileTest.kt,public candidate,2044bc372e9d292ffa31cbf5ac1a7344387f3d17078afa57c99c1dcc107e157e
+P10.02,engine/src/test/kotlin/studio/engine/StructureHashTest.kt,public candidate,018e7f50c59f36a14f64799c066af0dc7a25bdea4da9899ef2d8c6a29c49c5fd
+P10.02,script/cli/src/main/kotlin/studio/script/cli/Diff.kt,public candidate,a19ee24ab643c03fd142c1e2a94a414d146f03f1df88b9ea4563462468125d98
+P10.02,script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt,public candidate,09a07e05f27ad9e3d4794da027d7ae1f23ce30da7241610ec69de0d317f1d83b
+P10.02,script/model/api/model.api,public candidate,a68404b0ca21020a903ca347aa766d682d1beb7387482467c06a7e21347464c6
+P10.02,script/model/src/main/kotlin/studio/script/model/ir/EpisodePack.kt,public candidate,27426dbe322a235f349461b47309e93b37f61cf5d65c53a1d5cf232f32a731cd
+P10.02,script/model/src/main/kotlin/studio/script/model/pack/PackCodec.kt,public candidate,639ce76f46b6c51ab010f8faeea0865fa4ca7889498738bd296f1cf7041bb158
+P10.02,script/model/src/main/kotlin/studio/script/model/pack/StructureHash.kt,public candidate,99e8246a69d487332500a946e0ad9ab22ed968cce78260f2983cb26fb78dd2c5
+P10.02,script/model/src/test/kotlin/studio/script/model/PackCodecTest.kt,public candidate,e6bd53a00219e9718485a4bffba39d3ba18416eb43439c5927e21cb11cc8da40
+P10.03,engine/src/main/kotlin/studio/engine/save/SaveCodec.kt,public candidate,32003a21ff2622a356d9e4fb9448bfe48ee878fb49b3624b026150d6f5721347
+P10.03,engine/src/test/kotlin/studio/engine/SaveCodecTest.kt,public candidate,a20c7d5081fd06e604e87daf86e7b8366e8195978a17805138ffdb36c3b7e568
+P10.03,kernel/api/kernel.api,public candidate,8714b953f7b4e08d478c3a037f58535b5ee2788f689adcb0572ae68c87f78850
+P10.03,kernel/src/main/kotlin/studio/kernel/Problem.kt,public candidate,727a6bdb09d976adb3f8208212fa73efc844de5db690a84509c7d79efedf8b85
+P10.04,engine/src/main/kotlin/studio/engine/save/AtomicStore.kt,public candidate,29a06b0426d3b63fddb8d3d11c0809781068cf4ca858df6dc6c1a640724e51a5
+P10.04,engine/src/main/kotlin/studio/engine/session/FileSpace.kt,public candidate,4a7e08d086df3ac13fc041e9cd3e4ab5829cc867f05e5901621b26eaccc55790
+P10.04,engine/src/test/kotlin/studio/engine/AtomicStoreTest.kt,public candidate,0837d8d2a978c41c37d778c3d1972d8da1ddfe890c75e5f6fb11526db56cc248
+P10.05,engine/src/test/kotlin/studio/engine/CrashConsistencyTest.kt,public candidate,6b3d1e8b1b8808026c1cc968e40ba1bd24bd7cfae6618b4ecca18c0dfa4a6913
+P10.05,testkit/src/main/kotlin/studio/testkit/FaultyFileSpace.kt,public candidate,ed41444aa0db228853d3e94272bbc37c35ac2e0f49e05b066a3567c19a0133fb
+P10.06,platform/build.gradle.kts,public candidate,ff09712cc040b516704ee15ce14f75c31d4765d79f6693eb5ff5fcf5a240e35c
+P10.06,platform/src/androidTest/kotlin/studio/platform/AndroidFileSpaceTest.kt,public candidate,0a21735373bafc0224b65b61b97b3d2ea4b8e6727ee9396a1074f9d04f1e9268
+P10.06,platform/src/main/kotlin/studio/platform/AndroidFileSpace.kt,public candidate,5eba3e6d73ac2d6e0d5db8609ed0f44cc203a65af24b7f152c024c5c3de02fdb
+P10.06,platform/src/sharedTest/kotlin/studio/platform/FilesContract.kt,public candidate,ddcf1db8905765e85aeaa11dc8d17255986fe317becd6e737d0b8c51b689ae3e
+P10.06,platform/src/test/kotlin/studio/platform/AndroidFileSpaceRoboTest.kt,public candidate,55dce5c2bf3c0817630d5144258124bbfb27393a14e59b96672c1ad7be8675a1
+P10.07,engine/src/main/kotlin/studio/engine/session/Autosave.kt,public candidate,01bc12154de22e82667b6f83fe1eb1abc0246d3838abcaa5e822dcf84887714e
+P10.07,engine/src/main/kotlin/studio/engine/session/Navigation.kt,public candidate,bbb4dcfe8d7afc544c141ec00387a4cc063ab39a0689661b2837818b0d094770
+P10.07,engine/src/main/kotlin/studio/engine/session/SessionActor.kt,public candidate,13557add560a2cc5a936ffdbb9d764cbd71e7f378b57e63acba080adf85bd6e2
+P10.07,engine/src/main/kotlin/studio/engine/session/SessionSave.kt,public candidate,0e2d9c1edd5a865730a97124a8486bf6e9388b8db6342e51f95c8f5a4d4362de
+P10.07,engine/src/main/kotlin/studio/engine/session/SessionState.kt,public candidate,cadc8670dc7854874f9f83ae49fbff5f417e0be43d667c2960c3234e5eef02f6
+P10.07,engine/src/main/kotlin/studio/engine/session/TitleSession.kt,public candidate,c6e3f1c8fbe36edd9a92d619b34415e74c355137bd141f382b208c9819b53cee
+P10.07,engine/src/test/kotlin/studio/engine/AutosaveTest.kt,public candidate,9943eb5f4ca5958104a3c945d49177b109ee9896d9e70ef78f55e0f773f0a3ba
+P10.08,engine/src/main/kotlin/studio/engine/session/Loader.kt,public candidate,2bbe6d2f0c7585e51aa448458d76263766d9f49afa3cc9c58841ed3aeddff0ee
+P10.08,engine/src/main/kotlin/studio/engine/session/Restore.kt,public candidate,0577daa69daf2c2f62e0cba8b7441147abaa34237c8fb89352d86fb95bf93003
+P10.08,engine/src/test/kotlin/studio/engine/LoaderTest.kt,public candidate,00f0c59928f34acd0a303f81d5fed730f6f2cd2c03ab061615026c37152d06f1
+P10.09,engine/src/main/kotlin/studio/engine/session/Intent.kt,public candidate,9da59703d2ad7f993dd758ed618141491b8c9da4c9098dfd121b7dc8ce8b395c
+P10.09,engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt,public candidate,55e0c67bda027556ce3ac6f0ae8c49ecd6e82f15bce340489357841e3e0147fd
+P10.09,engine/src/test/kotlin/studio/engine/UpdatePolicyTest.kt,public candidate,f8711e0bb830eb6c89c5aaaa964f2b81df92526236c199bac214b883a5655aed
+P10.10,engine/src/main/kotlin/studio/engine/save/Migrator.kt,public candidate,41216ba58ad4403da6246158d3b936ac9d8255373c86f0a89629ac2a4decdef7
+P10.10,engine/src/test/kotlin/studio/engine/MigratorTest.kt,public candidate,e8c3455c9743f7259155a581af224557fdade10556fcbbd4647e93bebed5ce1d
+P10.11,engine/src/test/kotlin/studio/engine/ViewStateTest.kt,public candidate,458574b944bb74d8dcd3d044f5bb69c385326165511aadf9b42d1f2368caa86f
+P10.12,platform/src/main/kotlin/studio/platform/Settings.kt,public candidate,13941ccb892f7e9a6187f9f58026e696fe5b5c8e99a9c6cca71b103463129ed8
+P10.12,platform/src/main/kotlin/studio/platform/SettingsStore.kt,public candidate,681ee5bd966f4dbe9261e5563ffe728dbc837850114cb497b7ecdc2de9839a3b
+P10.12,platform/src/test/kotlin/studio/platform/SettingsStoreTest.kt,public candidate,0a0434e6c47379a096d556303a24887aff1401a96170964a97275feebc6e9095
+P10.13,engine/src/test/kotlin/studio/engine/SessionLeaseTest.kt,public candidate,49527da1e77706b8cb20b51cf2e50d4e0311b18c4102192faadbc088044b7181
+P10.13,engine/src/test/kotlin/studio/engine/TitleIsolationTest.kt,public candidate,b11c8347c5690910d2dd928a2ed94a7f27dac8f8a75e6174857518019cda15d1
+P10.14,engine/src/main/kotlin/studio/engine/session/SlotOps.kt,public candidate,a60d5f673521f5caa0917ac3855274752eba1c1375db5304cc63e8130288b984
+P10.14,engine/src/test/kotlin/studio/engine/SlotOpsTest.kt,public candidate,6f7cd1cbca5bf92b2ccc3b04c29d19d21136c7d524c98c3260d97e7602c07dfa
+P10.15,engine/src/main/kotlin/studio/engine/session/Compaction.kt,public candidate,fad1439055aa407133efb8e89d11b48630a3c45cebb46d71a217a22fe7777dda
+P10.15,engine/src/main/kotlin/studio/engine/session/ReplayCodes.kt,public candidate,53c5381f994d741d8ad4756b2e6d6136091593a2e1fb3446f98dcbf01d3072ec
+P10.15,engine/src/test/kotlin/studio/engine/CompactionTest.kt,public candidate,458f7b6851b783bb698b63d5affba83149d8e8aee0430aaecd44bc89695dc1da
+P10.16,engine/src/main/kotlin/studio/engine/session/History.kt,public candidate,9d90fc6ef362b4fed0d52ad49327f62b1a686df9cc6665656c99f6f4e86bffaa
+P10.16,engine/src/main/kotlin/studio/engine/vm/Execution.kt,public candidate,464f12bd42470205d2a1317d0148800cb4a7d081c4fd1a825e0229c68f99d5d0
+P10.16,engine/src/main/kotlin/studio/engine/vm/Replayer.kt,public candidate,13127f459bccd64061f47069296066f196edc9e61ab671c4ed2786c7197859fe
+P10.16,engine/src/main/kotlin/studio/engine/vm/Vm.kt,public candidate,b13d16b1d6165e5a7bc8d0f26b42a6cf0f447b7d03516fd80d29f66b2092bf03
+P10.16,engine/src/test/kotlin/studio/engine/HistoryReplayTest.kt,public candidate,915e49bbe323854904a11c38d356f9c78ec692fa9f9273836acebb7c243e6504
+P10.16,engine/src/test/kotlin/studio/engine/HistoryTest.kt,public candidate,a1025cdfdba982a53f35b3101809b81e2aa8c205810dca49e3a860576f72a31d
+P10.17,docs/architecture/modules.toml,public candidate,50339e40ccbc5ed6fca636cb915f97a6de233c980c405f593ba833076ac8e6c5
+P10.17,docs/decisions/ADR-0013-cli-save-inspection.md,public candidate,327acac076636d2befd3931354e7dfce6606b89250ce40f6672f548ed32c18f9
+P10.17,docs/decisions/README.md,public candidate,b522ab58b3e6edfbc6f983ca55b84401bfcf2c7bcfbc1f219f5c07f54a34c1df
+P10.17,script/cli/build.gradle.kts,public candidate,d65e5edb641c51950d86a0a66e5657744dd3120c6bc934d2d73cdd9201551eea
+P10.17,script/cli/src/main/kotlin/studio/script/cli/Args.kt,public candidate,876e1dfd2ba3829107590ff882388d56ddf358f2a21700b0d7394fa7483eab4b
+P10.17,script/cli/src/main/kotlin/studio/script/cli/Commands.kt,public candidate,0a1b6c79b4951fda3a77ea79f08a4e02160b82c006117beae4261a85c5376a9d
+P10.17,script/cli/src/main/kotlin/studio/script/cli/Main.kt,public candidate,fcdcaeee132f52849d7c194b186a2565e6b6599aef88802d8a1adf2f78b7c211
+P10.17,script/cli/src/main/kotlin/studio/script/cli/SaveDump.kt,public candidate,68a1cd82a8834dc624a8a833b51be926db8c1057462f900ed5d9890c820fca73
+P10.17,script/cli/src/test/kotlin/studio/script/cli/SaveDumpTest.kt,public candidate,2fca4d60680b41f8fddc8ea7d43b35691356536de6b9218a228be4a685353b1f
+P10.18,app/src/main/AndroidManifest.xml,public candidate,6c586afa1c22057711b839506e59916a1c8753d91153ef3036346bf8f00d7430
+P10.18,app/src/main/kotlin/studio/app/SaveBackupAgent.kt,public candidate,98259af6eddb6b682ee373667fecb6543f5540222b91de53e7f2ff7b45165bfd
+P10.18,app/src/main/res/xml/backup_rules.xml,public candidate,1318e954adc06f799849e9e91a540ac36b16dbd6fba12e7365679014e90b3d3a
+P10.18,app/src/main/res/xml/data_extraction_rules.xml,public candidate,32a7ca9ba636f38ed8d3054a5af4fc9c6c56bacfe0e31900a9fdf0361892ab1f
+P10.19,engine/src/main/kotlin/studio/engine/session/SaveHealth.kt,public candidate,ee44dcb9b2390ea5777ab920ca51d323e009969b7ccbf648d5a72cdfcdb6c1fd
+P10.19,engine/src/test/kotlin/studio/engine/SaveHealthTest.kt,public candidate,5ed820efc81e9a835bad48cfc2643608fe7cfd5bfdf8f9e7318c5d384ee6f27b
+P10.20,docs/decisions/ADR-0005-save-integrity.md,existing on branch,78b4529afdb041444e2a2c21cf1e2f6d0aa75d8968f8c8f55a85a355e0dbe243
+P10.21,engine/src/main/kotlin/studio/engine/session/PackSource.kt,existing on branch,d8cf051a357cb2d8636c440eded9cccccd17a3d28b2f06a9abe9734253d35b16
+P10.21,platform/src/main/kotlin/studio/platform/AssetPackSource.kt,existing on branch,7f94f20ddb2a1117e61e8b083195355f7397f002feb4bd5f744135dd0fd8706e
+P10.21,platform/src/main/kotlin/studio/platform/PackIndex.kt,existing on branch,1d7d662bacdb2dffd0e79f44dabd0b6a4a8cf131bd9aae29bfe3a7b02b83e22f
+P10.21,platform/src/test/kotlin/studio/platform/AssetPackSourceRoboTest.kt,existing on branch,78c5e8b1b54ec6752cbb5247e9e14751adcb349a8ae24aa149331a9b64289cd2
+P10.22,engine/src/main/kotlin/studio/engine/session/PackCache.kt,existing on branch,c8cdde0c49c8467d7b114341701a66e9510ec958725c6f978475b8e60f5c4c4b
+P10.22,engine/src/test/kotlin/studio/engine/PackCacheTest.kt,existing on branch,a4160347fec8fee1ff23b621e27952be19db2826f756ce3c0aa7a4b294842363
+P10.23,engine/src/main/kotlin/studio/engine/session/CatalogLoader.kt,public candidate,fadf65285274e18954f5787716818c8129c67f6f9d9cd8c0ed6e27d9b3aa74fb
+P10.23,engine/src/test/kotlin/studio/engine/CatalogLoaderTest.kt,public candidate,f883507f164dc1eabba8196c5cdc4235422823a71d82f7b0e889aeedd066f97e
+P10.24,docs/engine-api.md,public candidate,8d63650f3fd272f13d79c9a4f4f2df750f479854f152e32333c271453b0c1055
+P10.24,engine/api/engine.api,public candidate,d7a502adbd32f8dfd822e8a8fd343756390c85e0a260340264992085862851ce
+P10.24,engine/src/test/kotlin/studio/engine/SaveLoadLoopTest.kt,public candidate,9d8af2f3b3d540f21b194bb1ac8bd1a0bbf6ff292a2f15f47afdf5f22a2859ac
+P10.25,app/src/debug/AndroidManifest.xml,public candidate,8b09d35a3839175d474707fb64f73fe513b18d065ba02c6cb2f8f36fd9997101
+P10.25,app/src/debug/kotlin/studio/app/KillTestActivity.kt,public candidate,f01f8e5d19e499797abef5fd1deb0a11890291466040256ab43b62488147d72d
+P10.25,docs/book1/phase-10-report.md,"historical report, replace after rerun",3fdb107ca8b5708e17599697812fe941e21293649514e95ac29e4042ac1f303a
+P10.25,tools/device/kill-test.sh,public candidate,f4f4650f213fd84a62c008e8c68283d47380e2d568e1f3ba14fd76f928c50fcf
+P11.16,sim/src/test/kotlin/studio/sim/SaveFuzzTest.kt,separate after P10.24,12d4b43bcafdeb5deddd8f70fd19a0ff662dd6eadedbe536b5f845e227abce9a

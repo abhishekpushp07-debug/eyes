@@ -1,0 +1,87 @@
+{
+  "sources": {
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SimulationRules.kt": "/workspace/runB/canonical/script/compiler/src/main/kotlin/studio/script/compiler/check/SimulationRules.kt",
+    "sim/src/main/kotlin/studio/sim/Bot.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Bot.kt",
+    "sim/src/main/kotlin/studio/sim/Campaign.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Campaign.kt",
+    "sim/src/main/kotlin/studio/sim/CanonicalWalk.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/CanonicalWalk.kt",
+    "sim/src/main/kotlin/studio/sim/CarryMatrix.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/CarryMatrix.kt",
+    "sim/src/main/kotlin/studio/sim/CompiledInputs.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/CompiledInputs.kt",
+    "sim/src/main/kotlin/studio/sim/Coverage.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Coverage.kt",
+    "sim/src/main/kotlin/studio/sim/DeliveredWords.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/DeliveredWords.kt",
+    "sim/src/main/kotlin/studio/sim/DevelopmentInputs.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/DevelopmentInputs.kt",
+    "sim/src/main/kotlin/studio/sim/EndingRules.kt": "/workspace/runB/phase11/proof/18/sim/src/main/kotlin/studio/sim/EndingRules.kt",
+    "sim/src/main/kotlin/studio/sim/Exhaustive.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Exhaustive.kt",
+    "sim/src/main/kotlin/studio/sim/FailureJournal.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/FailureJournal.kt",
+    "sim/src/main/kotlin/studio/sim/InteractionMoves.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/InteractionMoves.kt",
+    "sim/src/main/kotlin/studio/sim/LiveSession.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/LiveSession.kt",
+    "sim/src/main/kotlin/studio/sim/Module.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Module.kt",
+    "sim/src/main/kotlin/studio/sim/Moves.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Moves.kt",
+    "sim/src/main/kotlin/studio/sim/PathLength.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/PathLength.kt",
+    "sim/src/main/kotlin/studio/sim/Playtest.kt": "/workspace/runB/phase11/proof/18/sim/src/main/kotlin/studio/sim/Playtest.kt",
+    "sim/src/main/kotlin/studio/sim/PlaytestReport.kt": "/workspace/runB/phase11/proof/18/sim/src/main/kotlin/studio/sim/PlaytestReport.kt",
+    "sim/src/main/kotlin/studio/sim/Policy.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Policy.kt",
+    "sim/src/main/kotlin/studio/sim/RouteFindings.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/RouteFindings.kt",
+    "sim/src/main/kotlin/studio/sim/RunTrace.kt": "/workspace/runB/phase11/proof/18/sim/src/main/kotlin/studio/sim/RunTrace.kt",
+    "sim/src/main/kotlin/studio/sim/SessionBot.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/SessionBot.kt",
+    "sim/src/main/kotlin/studio/sim/SimReport.kt": "/workspace/runB/phase11/proof/18/sim/src/main/kotlin/studio/sim/SimReport.kt",
+    "sim/src/main/kotlin/studio/sim/SimRequest.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/SimRequest.kt",
+    "sim/src/main/kotlin/studio/sim/SimStudio.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/SimStudio.kt",
+    "sim/src/main/kotlin/studio/sim/Stuck.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Stuck.kt",
+    "sim/src/main/kotlin/studio/sim/Transcripts.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/Transcripts.kt",
+    "sim/src/main/kotlin/studio/sim/VmBot.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/VmBot.kt",
+    "sim/src/main/kotlin/studio/sim/VmMoves.kt": "/workspace/runB/canonical/sim/src/main/kotlin/studio/sim/VmMoves.kt",
+    "sim/src/test/kotlin/studio/sim/SimReportTest.kt": "/workspace/runB/phase11/proof/18/sim/src/test/kotlin/studio/sim/SimReportTest.kt"
+  },
+  "jars": {
+    "engine": {
+      "source": "/workspace/runB/eyes/engine/build/libs/engine.jar",
+      "stamp": [
+        27,
+        1237817,
+        1018954,
+        1798065691027425479,
+        1798065691027425479
+      ]
+    },
+    "kernel": {
+      "source": "/workspace/runB/eyes/kernel/build/libs/kernel.jar",
+      "stamp": [
+        27,
+        978895,
+        138793,
+        1798064798385622386,
+        1798064798385622386
+      ]
+    },
+    "script/compiler": {
+      "source": "/workspace/runB/eyes/script/compiler/build/libs/compiler.jar",
+      "stamp": [
+        27,
+        1238411,
+        814817,
+        1798064611662689947,
+        1798064611662689947
+      ]
+    },
+    "script/model": {
+      "source": "/workspace/runB/eyes/script/model/build/libs/model.jar",
+      "stamp": [
+        27,
+        1238414,
+        615224,
+        1798065389115054469,
+        1798065389115054469
+      ]
+    },
+    "testkit": {
+      "source": "/workspace/runB/eyes/testkit/build/libs/testkit.jar",
+      "stamp": [
+        27,
+        1237236,
+        51562,
+        1798064858182571463,
+        1798064858182571463
+      ]
+    }
+  }
+}

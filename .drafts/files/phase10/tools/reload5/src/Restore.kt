@@ -1,0 +1,136 @@
+package studio.engine.session
+
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.DirectorSnapshot
+import studio.engine.director.EpisodeEnding
+import studio.engine.director.Notice
+import studio.engine.director.banners
+import studio.engine.director.notice
+import studio.engine.save.SaveFile
+import studio.engine.vm.Block
+import studio.engine.vm.Emit
+import studio.engine.vm.Invariants
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.world.Carry
+import studio.engine.world.EpisodeResult
+import studio.engine.world.Status
+import studio.engine.world.World
+import studio.kernel.Outcome
+import studio.kernel.ProblemCode
+import studio.script.model.AttentionMode
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
+
+@Suppress("LongParameterList")
+internal data class Restored(
+    val pack: EpisodePack,
+    val file: SaveFile?,
+    val carry: Carry,
+    val seed: Long,
+    val step: Step,
+    val point: DirectorSnapshot?,
+    val notice: SessionNotice? = null,
+)
+
+internal fun rebuild(
+    title: TitlePack,
+    pack: EpisodePack,
+    file: SaveFile?,
+    seed: Long,
+): Outcome<Restored> {
+    val current = file?.current
+    val done =
+        file
+            ?.season
+            ?.results
+            ?.lastOrNull()
+            ?.takeIf { current == null }
+    val carry = current?.carry ?: done?.carry ?: Carry()
+    val origin = current?.seed ?: seed
+    val start = World.start(title, pack, carry, origin)
+    val boot =
+        when {
+            current != null -> restoreCurrent(title, pack, file, start)
+            done != null -> Restored(pack, file, carry, origin, start.finished(done), DirectorSnapshot(ended = true))
+            else -> Restored(pack, file, carry, origin, Vm.run(pack, start), null)
+        }
+    return boot.checked()
+}
+
+private fun Restored.checked(): Outcome<Restored> {
+    val current = file?.current
+    return when {
+        current != null && current.key != step.world.episode -> issue(ProblemCode.SAVE_CORRUPT, "Wrong episode")
+        Invariants.check(pack, step.world).isNotEmpty() -> issue(ProblemCode.SAVE_CORRUPT, "Invalid replay state")
+        point != null && !point.valid(step) -> issue(ProblemCode.SAVE_CORRUPT, "Invalid reveal position")
+        else -> Outcome.Ok(this)
+    }
+}
+
+private fun DirectorSnapshot.valid(step: Step): Boolean =
+    revealed in INITIAL..step.world.seq &&
+        completedEmits in INITIAL..step.emits.size &&
+        elapsedHoldMs >= ZERO_MS &&
+        (!ended || step.world.status == Status.ENDED)
+
+private fun World.finished(result: EpisodeResult): Step =
+    Step(copy(status = Status.ENDED, result = result, stats = result.stats), persistentListOf(), Block.Ended)
+
+/** Preview and lock text are deliberately absent on disk. Resolve them from the installed script. */
+internal fun DirectorSnapshot.wording(
+    title: TitlePack,
+    step: Step,
+): DirectorSnapshot {
+    val lock = step.emits.filterIsInstance<Emit.Locked>().lastOrNull { it.endsEpisode == (ending != null) }
+    return copy(
+        notices = previews(title, step.world),
+        lockText = lock?.text.takeIf { lockText != null },
+        ending = lock?.takeIf { ending != null }?.let { EpisodeEnding(it.text) },
+    )
+}
+
+/** Opening a context clears all of its notices. The remaining ones are its most recent matching events. */
+private fun DirectorSnapshot.previews(
+    title: TitlePack,
+    world: World,
+): PersistentList<Notice> {
+    if (notices.isEmpty()) return notices
+    val events = buildList {
+        for ((thread, state) in world.threads) {
+            for (item in state.items) if (item.seq <= revealed.inc()) add(Emit.ItemAdded(OpContext.InThread(thread), item))
+        }
+        for ((ctx, items) in world.timelines) {
+            for (item in items) if (item.seq <= revealed.inc()) add(Emit.ItemAdded(ctx, item))
+        }
+    }
+    val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
+    for ((ctx, item) in events.sortedBy { it.item.seq }) {
+        val banners = title.banners(ctx, item)
+        if (banners.isNotEmpty() && item.seq > revealed) continue
+        if (banners.isEmpty() && item.seq <= revealed && title.manifest.attention == AttentionMode.FOLLOW) continue
+        val batch = banners.ifEmpty { listOf(title.notice(ctx, item)) }
+        for (notice in batch) candidates.getOrPut(notice.copy(preview = "")) { ArrayDeque() }.addLast(notice)
+    }
+    val restored = notices.asReversed().map { candidates[it.copy(preview = "")]?.removeLastOrNull() ?: it }
+    return restored.asReversed().toPersistentList()
+}
+
+private const val ZERO_MS = 0L
+
+internal fun SessionState.restoring(boot: Restored?): SessionState {
+    val file = boot?.file ?: return this
+    return copy(
+        readThrough = file.view.readThrough,
+        viewState = file.view,
+        notice = boot.notice,
+        committedInputs =
+            file.current
+                ?.journal
+                ?.inputs
+                ?.size ?: INITIAL,
+    )
+}

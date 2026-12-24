@@ -1,0 +1,51 @@
+{
+  "sources": {
+    "engine/src/test/kotlin/studio/engine/CheckedVm.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/CheckedVm.kt",
+    "engine/src/test/kotlin/studio/engine/EngineDriverTest.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/EngineDriverTest.kt",
+    "engine/src/test/kotlin/studio/engine/FirstRightInput.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/FirstRightInput.kt",
+    "engine/src/test/kotlin/studio/engine/MiniProbe.kt": "/workspace/runB/phase9/proof/checkmini/engine/src/test/kotlin/studio/engine/MiniProbe.kt",
+    "engine/src/test/kotlin/studio/engine/Samples.kt": "/workspace/runB/eyes/engine/src/test/kotlin/studio/engine/Samples.kt"
+  },
+  "jars": {
+    "engine": {
+      "source": "/workspace/runB/eyes/engine/build/libs/engine.jar",
+      "stamp": [
+        27,
+        1237817,
+        514038,
+        1798063718748867566,
+        1798063718748867566
+      ]
+    },
+    "kernel": {
+      "source": "/workspace/runB/eyes/kernel/build/libs/kernel.jar",
+      "stamp": [
+        27,
+        978895,
+        138565,
+        1798061529054699501,
+        1798061529054699501
+      ]
+    },
+    "script/model": {
+      "source": "/workspace/runB/eyes/script/model/build/libs/model.jar",
+      "stamp": [
+        27,
+        1238414,
+        610485,
+        1798063543362179867,
+        1798063543362179867
+      ]
+    },
+    "testkit": {
+      "source": "/workspace/runB/eyes/testkit/build/libs/testkit.jar",
+      "stamp": [
+        27,
+        1237236,
+        47673,
+        1798063374791888055,
+        1798063374791888055
+      ]
+    }
+  }
+}

@@ -1,0 +1,241 @@
+package studio.engine
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.WorldHash
+import studio.engine.world.Ctx
+import studio.script.model.ir.OpContext
+import studio.testkit.EngineDriver
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+internal class Alternatives {
+ @Test fun evaluate() {
+ val fixture = sample(referenceId,1)
+ val variants = fixture.second.interactions.map { option -> option.options.indices.filter { option.options[it].result == studio.script.model.ir.ChoiceResult.RIGHT } }
+ val total = variants.fold(1){ acc, next -> acc * next.size }
+ val results = mutableListOf<Long>()
+ val choices = mutableListOf<Int>()
+ for (number in 0 until total) {
+     var code = number
+     val options = variants.map { available -> available[code % available.size].also{code/=available.size} }
+     val route = Route(fixture,options)
+     val result = Playthrough(route).run(Pace.NORMAL)
+     choices.add(route.inputs.filterIsInstance<Input.Choose>().size)
+     if (results.isEmpty() || result.ms > results.max()) println("best duration ${result.ms}, picks ${options.indices.filter{options[it]!=0}.map{it to options[it]}}")
+     results.add(result.ms)
+ }
+ println("Count $total, range ${results.min()}..${results.max()} distinct ${results.distinct().size}, choices ${choices.distinct()}")
+ }
+}
+/** Resolve the route once. Each playthrough still has to submit every input through the actor. */
+private class Route(bound:EngineFixture, options:List<Int>) {
+    val inputs = mutableListOf<Input>()
+    val items = mutableMapOf<Int, Emit.ItemAdded>()
+    val fixture: EngineFixture
+
+    init {
+        val driver =
+            EngineDriver.forTitle(referenceId, { _,_->bound }) { step, input ->
+                if (input != null) inputs.add(input)
+                step.emits.filterIsInstance<Emit.ItemAdded>().forEach { items[it.item.seq] = it }
+            }
+        driver.start(FIRST)
+        driver.runPolicy { f,s -> when(val choice=FirstRight(f,s)){
+       is Input.Choose -> Input.Choose(choice.interaction, options[choice.interaction])
+       else -> choice
+       }}
+        fixture = driver.fixture
+    }
+
+    private companion object {
+        const val FIRST = 1
+    }
+}
+
+private data class RunResult(
+    val hash: String,
+    val ms: Long,
+    val longestWasHold: Boolean,
+)
+
+private class Playthrough(
+    private val route: Route,
+    private val random: Random? = null,
+) {
+    private val virtual: VirtualDirector<TitleSession, SessionState> =
+        VirtualDirector(
+            { scope, clock ->
+                val (title, pack) = route.fixture
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
+    private val session = virtual.director
+    private var busy = false
+    private var next = ZERO
+    private var revealed = ZERO
+    private val observations = Measurements(route)
+
+    fun run(pace: Pace): RunResult =
+        virtual.use { v ->
+            v.observe(session.state) { state ->
+                check(state.lastRejection == null) { "Rejected input $next at seq $revealed" }
+                track(state.director)
+                if (state.status == SessionStatus.PLAYING && !busy) react(state)
+            }
+            session.intent(Intent.SetPace(pace))
+            v.advanceUntilIdle()
+            val final = session.state.value
+            assertEquals(
+                SessionStatus.EPISODE_ENDED,
+                final.status,
+                "Stalled at $revealed, $next, ${final.director.mode}",
+            )
+            assertEquals(route.items.size, revealed)
+            assertEquals(route.inputs.size, next)
+            assertEquals(session.world.seq, revealed)
+            val duration = v.timeline().first { it.state.status == SessionStatus.EPISODE_ENDED }.atMs
+            val hold=false
+            session.intent(Intent.Close)
+            v.advance(ZERO.toLong())
+            RunResult(WorldHash.of(final.view.raw), duration, hold)
+        }
+
+    private fun track(state: DirectorState) {
+        if (state.revealed != revealed) {
+            check(state.revealed == revealed.inc()) { "Reveal jumped from $revealed to ${state.revealed}" }
+            revealed = state.revealed
+        }
+        if (random == null) observations.record(virtual.nowMs, state)
+    }
+
+    private fun react(state: SessionState) {
+        val screen = state.director
+        if (screen.mode == DirectorMode.WAITING_FOCUS) {
+            val notice = screen.notices.lastOrNull() ?: return
+            if (!screen.locked) wander(notice.context)
+            post(FOLLOW, if (screen.locked) Intent.Unlock(notice) else Intent.Focus(notice.context))
+        } else if (screen.mode == DirectorMode.IDLE && state.view.raw.seq == revealed) {
+            play(state)
+        }
+    }
+
+    private fun play(state: SessionState) {
+        val input = route.inputs.getOrNull(next) ?: return
+        if (state.view.raw.stats.inputs != next) return
+        if (input == Input.Send && state.director.ready == null) return
+        post(if (input == Input.Send) SEND else PICK, Intent.Play(input))
+    }
+
+    private fun post(
+        ms: Long,
+        intent: Intent,
+    ) {
+        busy = true
+        virtual.after(ms) {
+            busy = false
+            if (intent is Intent.Play) next++
+            session.intent(intent)
+        }
+    }
+
+    /** Wander before following each notice. A wrong chat must never let another item overtake the queue. */
+    private fun wander(target: Ctx) {
+        val rng = random ?: return
+        val threads = route.fixture.first.cast.threads
+        repeat(rng.nextInt(FIRST, MAX_VISITS)) {
+            val chat = OpContext.InThread(threads.random(rng).id)
+            val focus = if (chat != target && rng.nextBoolean()) chat else null
+            virtual.after(rng.nextLong(FIRST.toLong(), FOLLOW)) { session.intent(Intent.Focus(focus)) }
+        }
+    }
+
+    private companion object {
+        const val FIRST = 1
+        const val ZERO = 0
+        const val FOLLOW = 1_000L
+        const val SEND = 1_000L
+        const val PICK = 2_000L
+        const val MAX_VISITS = 6
+    }
+}
+
+private data class Wait(
+    val ms: Long,
+    val through: Int,
+    val pc: Int?,
+    val causes: Set<String>,
+)
+
+private class Measurements(
+    private val route: Route,
+) {
+    private var notices = ZERO
+    private var chats = ZERO
+    private var previous = DirectorState()
+    private var lastChat: Ctx? = null
+    private var lastItem = START
+    private val causes = mutableSetOf<String>()
+    private val waits = mutableListOf<Wait>()
+
+    fun record(
+        now: Long,
+        screen: DirectorState,
+    ) {
+        if (previous.revealed != screen.revealed) {
+            val item = route.items.getValue(screen.revealed)
+            waits.add(Wait(now - lastItem, screen.revealed, item.pc, causes.toSet()))
+            lastItem = now
+            causes.clear()
+        }
+        notices += screen.notices.count { it !in previous.notices }
+        val chat = screen.focus as? OpContext.InThread
+        if (chat != null && lastChat != chat) {
+            if (lastChat != null) chats++
+            lastChat = chat
+        }
+        causes(screen)
+        previous = screen
+    }
+
+    private fun causes(screen: DirectorState) {
+        if (screen.mode == DirectorMode.HOLDING) causes.add("hold")
+        if (screen.silence != null) causes.add("silence")
+        if (screen.draft != null) causes.add("draft")
+        if (screen.composing != null) causes.add("composing")
+        if (screen.ready != null) causes.add("send")
+        if (screen.typing.isNotEmpty()) causes.add("typing")
+        if (screen.mode == DirectorMode.WAITING_FOCUS) causes.add("focus")
+        if (screen.mode == DirectorMode.IDLE) causes.add("input")
+    }
+
+    fun report(
+        pace: Pace,
+        duration: Long,
+    ): Boolean {
+        val longest = waits.sortedByDescending { it.ms }.take(TOP)
+        System.out.appendLine("$pace ${duration}ms, $notices notices, $chats chat changes, ${waits.size} items")
+        longest.forEach { System.out.appendLine(it.toString()) }
+        return longest.first().causes.any { it == "silence" || it == "hold" }
+    }
+
+    private companion object {
+        const val START = 0L
+        const val ZERO = 0
+        const val TOP = 5
+    }
+}
