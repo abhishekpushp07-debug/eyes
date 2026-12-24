@@ -7,7 +7,6 @@ android {
 }
 
 dependencies {
-    implementation(libs.activity.compose)
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))

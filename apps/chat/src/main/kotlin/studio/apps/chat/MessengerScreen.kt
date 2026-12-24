@@ -1,6 +1,5 @@
 package studio.apps.chat
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +46,7 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.shell.PageBackHandler
 
 private const val TITLE_WEIGHT = 1f
 private const val SINGLE = 1
@@ -108,7 +108,7 @@ private fun ChatPlugin.searchableList(
         val scope = requested
         val thread = (scope as? SearchScope.Thread)?.thread
         if (scope != null && service?.canSearch(host, thread) == true) {
-            BackHandler { requested = null }
+            PageBackHandler { requested = null }
             service.search?.invoke(thread) { requested = null }
         }
     }

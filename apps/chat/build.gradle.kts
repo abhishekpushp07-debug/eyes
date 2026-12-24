@@ -9,7 +9,6 @@ android {
 dependencies {
     implementation(project(":script:model"))
     implementation(libs.emoji2)
-    implementation(libs.activity.compose)
     testImplementation(project(":apps:evidence"))
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))

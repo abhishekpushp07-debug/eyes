@@ -1,6 +1,5 @@
 package studio.apps.files
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +47,7 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.shell.PageBackHandler
 
 public fun filesApp(
     session: TitleSession,
@@ -79,12 +79,15 @@ private class EpisodeFiles(
         val file = directory.files.singleOrNull { it.id == selected }
         val plugin =
             remember(frame.playback, route, directory) {
-                filesApp(session, labelKey, { entry -> lines(entry, directory.files) }) { _, entry -> selected = entry.id }
+                filesApp(session, labelKey, { entry -> lines(entry, directory.files) }) { _, entry ->
+                    selected =
+                        entry.id
+                }
             }
         if (file == null) {
             plugin.Screen(route, host)
         } else {
-            BackHandler { selected = null }
+            PageBackHandler { selected = null }
             Column(Modifier.fillMaxSize()) {
                 QuietButton("Files", { selected = null })
                 reading(file, frame, host)
@@ -97,10 +100,23 @@ private class EpisodeFiles(
         directory: List<FileDef>,
     ): List<String> =
         when (val content = file.source) {
-            is FileContent.Document -> pages(content).flatMap { it.lines.map { row -> row.text } }
-            is FileContent.Log -> log(content).map { it.time.format() + " " + it.text }
-            is FileContent.OldChat -> archive(file, directory)?.days.orEmpty().flatMap { day -> day.messages.map { it.text } }
-            is FileContent.Image -> emptyList()
+            is FileContent.Document -> {
+                pages(content).flatMap { it.lines.map { row -> row.text } }
+            }
+
+            is FileContent.Log -> {
+                log(content).map { it.time.format() + " " + it.text }
+            }
+
+            is FileContent.OldChat -> {
+                archive(file, directory)?.days.orEmpty().flatMap { day ->
+                    day.messages.map { it.text }
+                }
+            }
+
+            is FileContent.Image -> {
+                emptyList()
+            }
         }
 
     @Composable
@@ -111,14 +127,28 @@ private class EpisodeFiles(
     ) {
         val ask = frame.interaction?.takeIf { it.present == Presentation.TOOL || it.present == Presentation.ACTION }
         val kinds = ask?.let { pack.interactions[it.index].options.flatMap { row -> row.targets } }.orEmpty()
-        val answer: ((Target) -> Unit)? = ask?.let { open -> { target -> send(frame, Input.Submit(open.index, target)) } }
+        val answer: (
+            (
+                Target,
+            ) -> Unit
+        )? = ask?.let { open -> { target -> send(frame, Input.Submit(open.index, target)) } }
         when (val content = file.source) {
             is FileContent.Document -> {
                 val pages = remember(content) { pages(content) }
                 val line = kinds.any { it is Target.Line }
                 val submit = answer.takeIf { line || kinds.any { it is Target.Text } }
-                val pin = frame.view.offers.entries.singleOrNull { it.value.source == "file(${file.id.value})" }?.key
-                val actions = DocumentActions(pin?.let { offered -> { send(frame, Input.PinIt(offered)) } }, submit, line)
+                val pin =
+                    frame.view.offers.entries
+                        .singleOrNull { it.value.source == "file(${file.id.value})" }
+                        ?.key
+                val actions =
+                    DocumentActions(
+                        pin?.let { offered ->
+                            { send(frame, Input.PinIt(offered)) }
+                        },
+                        submit,
+                        line,
+                    )
                 if (pages.isEmpty()) Text("Empty") else documentScreen(file.id, pages, actions)
             }
 
@@ -142,7 +172,9 @@ private class EpisodeFiles(
                 archiveScreen(file.details.name, book.days, user.id, actions)
             }
 
-            is FileContent.Image -> image(host, file, content)
+            is FileContent.Image -> {
+                image(host, file, content)
+            }
         }
     }
 
@@ -156,7 +188,12 @@ private class EpisodeFiles(
         val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }
         if (asset != null && service != null) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                service.Image(asset, IntSize(constraints.maxWidth, constraints.maxHeight), Modifier.fillMaxSize(), file.details.name)
+                service.Image(
+                    asset,
+                    IntSize(constraints.maxWidth, constraints.maxHeight),
+                    Modifier.fillMaxSize(),
+                    file.details.name,
+                )
             }
         } else {
             Text(file.details.name)
@@ -200,5 +237,6 @@ private class EpisodeFiles(
         }
     }
 
-    private fun current(origin: FileOrigin) = origin.season == pack.header.season && origin.episode == pack.header.episode
+    private fun current(origin: FileOrigin) =
+        origin.season == pack.header.season && origin.episode == pack.header.episode
 }
