@@ -1,0 +1,118 @@
+package studio.apps.evidence.board
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
+import studio.apps.evidence.detail.DetailActions
+import studio.apps.evidence.detail.PinDetail
+import studio.apps.evidence.detail.PinDetailView
+import studio.engine.query.NotebookPage
+import studio.engine.query.NotebookReader
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.session.TitleSession.SavedLine
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
+import studio.script.model.TitleManifest
+
+/** One playback. Signed pages and revealed file lines never enter the proof picker. */
+@Stable
+public class EvidenceBookmarks(
+    private val owner: TitleSession,
+    manifest: TitleManifest,
+) {
+    private val reader = NotebookReader(owner, manifest)
+
+    internal fun boards(
+        visible: Flow<BoardState>,
+        words: Lexicon,
+    ): Flow<BoardState> {
+        val additions =
+            owner.state
+                .map { state -> bookmarks(state, words) }
+                .onStart { emit(emptyList()) }
+                .distinctUntilChanged()
+        return visible.combine(additions) { board, saved ->
+            if (saved.isEmpty()) board else BoardState(board.newest.asReversed() + saved)
+        }
+    }
+
+    private suspend fun bookmarks(
+        frame: SessionState,
+        words: Lexicon,
+    ): List<HeldPin> {
+        val pages = reader.bookmarks(frame).asReversed().mapNotNull { it.bookmark(words) }
+        if (frame.viewState.linePins.isEmpty()) return pages
+        val lines = owner.savedLines(frame).map { it.bookmark(words, frame.episode.episode.toString()) }
+        return pages + lines
+    }
+
+    internal suspend fun remove(pin: HeldPin): Boolean {
+        if (!pin.isReadOnlyBookmark) return false
+        val frame = owner.state.value
+        if (pin.key.startsWith(LINE_KEY)) {
+            val line = owner.savedLines(frame).singleOrNull { it.key == pin.key } ?: return false
+            return line.excerpt == pin.description && owner.setLinePin(frame, line.line, false)
+        }
+        val page = reader.bookmarks(frame).singleOrNull { it.key == pin.key } ?: return false
+        return page.text == pin.description && reader.setBookmark(frame, page, false)
+    }
+}
+
+private const val PAGE_KEY = "notebook:"
+private const val LINE_KEY = "document:"
+
+private val NotebookPage.key: String get() = "$PAGE_KEY${episode.season.value}:${episode.episode}:$number"
+
+private val SavedLine.key: String get() = "$LINE_KEY${line.file.value}:${line.number}"
+
+internal val HeldPin.isReadOnlyBookmark: Boolean
+    get() = player && source.thread == null && (key.startsWith(PAGE_KEY) || key.startsWith(LINE_KEY))
+
+private fun NotebookPage.bookmark(words: Lexicon): HeldPin? {
+    if (written == null) return null
+    val origin = PinSource(key, words.text(LexKeys.NOTEBOOK_PAGES), null, episode.episode.toString())
+    return HeldPin(key, date.format(), text, origin, true)
+}
+
+private fun SavedLine.bookmark(
+    words: Lexicon,
+    episode: String,
+): HeldPin {
+    val origin = PinSource(key, words.text(LexKeys.FILES_TITLE), null, episode)
+    return HeldPin(key, "$label · ${line.number}", excerpt, origin, true)
+}
+
+@Composable
+internal fun BookmarkDetail(
+    pin: HeldPin,
+    bookmarks: EvidenceBookmarks,
+    back: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var removing by remember(pin.key) { mutableStateOf(false) }
+    val actions =
+        DetailActions(
+            back = back,
+            remove = {
+                if (!removing) {
+                    removing = true
+                    scope.launch {
+                        if (bookmarks.remove(pin)) back()
+                        removing = false
+                    }
+                }
+            },
+        )
+    PinDetailView(PinDetail(pin, "", emptyList(), null), actions)
+}
