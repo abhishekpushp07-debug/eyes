@@ -16,7 +16,7 @@ internal class AppGraphTest {
     @Test
     fun unverifiedSourceCannotOpenAVoiceFromAnotherEdition() {
         val hash = ContentHash("a".repeat(HASH_LENGTH))
-        val result = TestPacks().openVoice(MINI_ID, AssetId("clip"), hash)
+        val result = TestPacks().openVerifiedMedia(MINI_ID, AssetId("clip"), hash)
         assertEquals(ProblemCode.ASSET_MISSING, result.problemsOrEmpty().single().code)
     }
 
