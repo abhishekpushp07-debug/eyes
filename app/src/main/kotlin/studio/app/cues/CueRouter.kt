@@ -28,6 +28,7 @@ internal class CueRouter<Item : Any>(
     private val unresolved = mutableSetOf<String>()
     var paused = false
     var restoring = false
+    private val muted get() = paused || restoring
 
     fun cue(
         id: String,
@@ -36,14 +37,16 @@ internal class CueRouter<Item : Any>(
     ) {
         // Consume replayed identities even when muted. Late duplicate paths must remain silent.
         if (item != null && !seen.add(item)) return
-        if (paused || restoring) return
+        if (muted) return
         val pair = resolve(id, focused)
+        // Both the resolver and the output can synchronously interrupt this playback.
+        if (muted) return
         if (pair == null) {
             reportUnknown(id)
             return
         }
         pair.sound?.let(output::sound)
-        pair.haptic?.let(output::haptic)
+        if (!muted) pair.haptic?.let(output::haptic)
     }
 
     private fun reportUnknown(id: String) {
@@ -54,10 +57,10 @@ internal class CueRouter<Item : Any>(
         id: String?,
         fadeMs: Int,
     ) {
-        if (!paused && !restoring) output.bed(id, fadeMs)
+        if (!muted) output.bed(id, fadeMs)
     }
 
     fun tension(level: Float) {
-        if (!paused && !restoring) output.tension(level)
+        if (!muted) output.tension(level)
     }
 }

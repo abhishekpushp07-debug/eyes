@@ -31,7 +31,7 @@ internal fun TitlePack.notice(
             bubble != null -> preview(bubble.body)
             else -> eventPreview(event, thread?.title)
         }
-    return Notice(context, sender, Graphemes.take(preview, PREVIEW_LIMIT), kind)
+    return Notice(context, sender, Graphemes.take(preview, PREVIEW_LIMIT), kind, item.seq)
 }
 
 private fun TitlePack.threadFor(context: Ctx) =

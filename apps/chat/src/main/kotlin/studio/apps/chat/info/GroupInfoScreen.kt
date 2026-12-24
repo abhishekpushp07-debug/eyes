@@ -1,0 +1,152 @@
+package studio.apps.chat.info
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import studio.apps.chat.list.RowStyle
+import studio.apps.chat.list.ThreadLabel
+
+private const val AVATAR = 88
+private const val INSET = 20
+private const val GAP = 12
+private const val TOUCH = 48
+
+@JvmInline
+internal value class InfoTarget(
+    val key: String,
+)
+
+internal data class InfoLine(
+    val text: String,
+    val details: List<String> = emptyList(),
+    val target: InfoTarget? = null,
+)
+
+internal data class InfoSection(
+    val heading: String,
+    val rows: List<InfoLine>,
+)
+
+/** Input contains only rows revealed at this point, with names and timestamps already localized. */
+internal data class GroupInfo(
+    val group: ThreadLabel,
+    val creation: String,
+    val description: String?,
+    val sections: List<InfoSection>,
+    val targets: HeaderTargets? = null,
+)
+
+internal data class HeaderTargets(
+    val creation: InfoTarget,
+    val description: InfoTarget?,
+)
+
+internal class InfoActions(
+    val read: () -> Unit,
+    val answer: ((InfoTarget) -> Unit)? = null,
+)
+
+@Composable
+internal fun groupInfoScreen(
+    page: GroupInfo,
+    style: RowStyle,
+    scroll: ScrollState,
+    actions: InfoActions,
+) {
+    val read by rememberUpdatedState(actions.read)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(page.group.id, scroll, lifecycle) {
+        snapshotFlow { scroll.maxValue != Int.MAX_VALUE && scroll.value == scroll.maxValue }
+            .combine(lifecycle.currentStateFlow) { bottom, state -> bottom && state == Lifecycle.State.RESUMED }
+            .first { it }
+        read()
+    }
+    val body = Modifier.fillMaxWidth().verticalScroll(scroll).padding(INSET.dp)
+    Column(body, Arrangement.spacedBy(GAP.dp)) {
+        infoHead(page.group, style)
+        infoDetail(page.creation, page.targets?.creation, style, actions.answer)
+        page.description?.let { infoDetail(it, page.targets?.description, style, actions.answer) }
+        for (section in page.sections) {
+            if (section.rows.isNotEmpty()) {
+                sectionHeading(section.heading, style)
+                section.rows.forEach { infoLine(it, style, actions.answer) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun infoHead(
+    label: ThreadLabel,
+    style: RowStyle,
+) {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(GAP.dp), Alignment.CenterHorizontally) {
+        Box(Modifier.size(AVATAR.dp).clip(style.shape)) { style.avatar(label) }
+        sectionHeading(label.title, style)
+    }
+}
+
+@Composable
+internal fun sectionHeading(
+    text: String,
+    style: RowStyle,
+) {
+    BasicText(text, Modifier.semantics { heading() }, style = style.palette.title)
+}
+
+@Composable
+private fun infoDetail(
+    text: String,
+    target: InfoTarget?,
+    style: RowStyle,
+    answer: ((InfoTarget) -> Unit)?,
+) {
+    BasicText(text, Modifier.fillMaxWidth().answerable(target, answer), style = style.palette.detail)
+}
+
+private fun Modifier.answerable(
+    target: InfoTarget?,
+    answer: ((InfoTarget) -> Unit)?,
+): Modifier =
+    if (answer != null && target != null) {
+        defaultMinSize(minHeight = TOUCH.dp).clickable(role = Role.Button) { answer(target) }
+    } else {
+        this
+    }
+
+@Composable
+private fun infoLine(
+    line: InfoLine,
+    style: RowStyle,
+    answer: ((InfoTarget) -> Unit)?,
+) {
+    val row = Modifier.fillMaxWidth().defaultMinSize(minHeight = TOUCH.dp)
+    Column(row.answerable(line.target, answer), verticalArrangement = Arrangement.Center) {
+        BasicText(line.text, style = style.palette.title)
+        line.details.forEach { BasicText(it, style = style.palette.detail) }
+    }
+}

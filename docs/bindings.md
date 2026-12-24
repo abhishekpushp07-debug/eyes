@@ -74,6 +74,21 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `info` | `members` | table array | empty | `[{name="Guest", removed="06:05"}]` |
 | `info` | `pin` | pin ID | absent | `P01` |
 | `info` | `text` | string | absent | `Notice contents` |
+| `info` | `createdBy` | cast ID | required for a typed page | `creator` |
+| `info` | `createdOn` | story date with optional clock | required for a typed page unless created is dated | `1 Feb 2025 · 08:15` |
+| `info` | `description` | string | empty | `Announcements` |
+| `info` | `visibleFrom` | nonnegative sequence | 0 | `4` |
+| `info` | `pinnedEntries` | table array | empty | `[{row="notice", text="Meeting"}]` |
+| `info` | `pastMembers` | table array | empty | `[{row="guest", member="visitor", added="1 Feb 2025", removed="2 Feb 2025"}]` |
+| `info.pinnedEntries` | `row` | row ID | required | `notice` |
+| `info.pinnedEntries` | `text` | string | required | `Meeting` |
+| `info.pinnedEntries` | `pin` | pin ID | absent | `P01` |
+| `info.pastMembers` | `row` | row ID | required | `guest` |
+| `info.pastMembers` | `member` | cast ID | required | `visitor` |
+| `info.pastMembers` | `added` | dated stamp | required | `1 Feb 2025` |
+| `info.pastMembers` | `removed` | dated stamp | required | `2 Feb 2025 · 06:05` |
+| `info.members` | `row` | row ID | generated | `guest` |
+| `info.members` | `added` | dated stamp | required on typed pages | `1 Feb 2025` |
 | `info.members` | `name` | string | required | `Guest` |
 | `info.members` | `removed` | string | required | `06:05` |
 | `page` | `index` | integer | required | `1` |
@@ -141,6 +156,22 @@ An empty document may omit its pages during development. The player can
 show its name with an empty state. Add the writer's pages before release.
 An absent document block is an error in both modes.
 
+## History and typed info pages
+
+Use one `[[seed]]` table per preexisting thread in the title's optional `seeds.toml`.
+Set `thread` to its cast ID and choose either a positive `count` for earlier unseen
+history or a nonempty `messages` array with `date`, `time`, `sender` and `text` for
+each entry. Dated ARCHIVE lines join this history. A negative sequence places each
+entry before live deliveries.
+
+A typed `[[info]]` page uses a cast creator and a dated creation stamp. Choose one
+form for each list. The legacy forms are `pinned` and `members`. Their typed
+counterparts are `pinnedEntries` and `pastMembers`. A complete past membership
+has dated added and removed stamps. Use unique lowercase row IDs with optional
+digits and hyphens. The page reserves `created`, `description` and the `event-`
+prefix. Use `info(contact, notice)` to target an authored row. A page becomes
+available at its reveal sequence. Event rows appear as the story reveals them.
+
 ## Diagnostics
 
 - `BIND_DUPLICATE_KEY` — keep one value for the key.
@@ -155,6 +186,9 @@ An absent document block is an error in both modes.
 - `BIND_HOLD_TOO_LONG` — shorten the unskippable hold to 12 seconds or less.
 - `BIND_DOCUMENT_MISMATCH` — align document or info content with its referenced pin.
 - `BIND_FILE_TARGET_MISSING` — check the file, folder, author block, visibility trigger and target line. Supply document content before release.
+- `BIND_SEED_THREAD_UNKNOWN` — declare the history thread in the cast.
+- `BIND_SEED_INVALID` — check the sender, date and mutually exclusive history fields.
+- `BIND_INFO_PIN_MISMATCH` — compare the pinned text with the pin description.
 
 ## Minimum coverage
 

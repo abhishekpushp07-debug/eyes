@@ -4,6 +4,7 @@ import studio.engine.director.Notice
 import studio.engine.director.Pace
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
+import studio.kernel.ThreadId
 
 public sealed interface Intent {
     public data class Play(
@@ -12,6 +13,13 @@ public sealed interface Intent {
 
     public data class Focus(
         val ctx: Ctx?,
+    ) : Intent
+
+    /** Highest revealed row that actually completed its on-screen dwell. */
+    public data class View(
+        val thread: ThreadId,
+        val through: Int,
+        val playback: Long,
     ) : Intent
 
     public data class Unlock(

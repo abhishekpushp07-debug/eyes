@@ -1,0 +1,133 @@
+package studio.apps.chat.media
+
+import kotlin.math.abs
+import kotlin.math.min
+
+internal data class ImagePoint(
+    val x: Float,
+    val y: Float,
+) {
+    operator fun plus(other: ImagePoint): ImagePoint = ImagePoint(x + other.x, y + other.y)
+
+    operator fun minus(other: ImagePoint): ImagePoint = ImagePoint(x - other.x, y - other.y)
+
+    operator fun times(factor: Float): ImagePoint = ImagePoint(x * factor, y * factor)
+
+    val finite: Boolean get() = x.isFinite() && y.isFinite()
+
+    companion object {
+        private const val ZERO = 0f
+        val Origin = ImagePoint(ZERO, ZERO)
+    }
+}
+
+internal data class SettleTarget(
+    val offset: ImagePoint,
+    val dismiss: Boolean,
+)
+
+/** Pixel-space gesture model. Only the layer reads its visual translation, including overscroll. */
+internal class ZoomGeometry(
+    val contentSize: ImagePoint,
+    val viewport: ImagePoint,
+) {
+    val center = viewport * HALF
+    val fitted = fit(contentSize, viewport)
+    var scale: Float = FIT
+        private set
+    var offset: ImagePoint = ImagePoint.Origin
+        private set
+    var dismissal: Float = ZERO
+        private set
+    private var stretch = ImagePoint.Origin
+    val translation: ImagePoint get() = offset + stretch + ImagePoint(ZERO, dismissal)
+    val backdropAlpha: Float
+        get() = (FIT - abs(dismissal) / viewport.y.coerceAtLeast(FIT)).coerceIn(ZERO, FIT)
+
+    private fun validZoom(zoom: Float): Boolean = zoom.isFinite() && zoom > ZERO
+
+    fun onGesture(
+        centroid: ImagePoint,
+        pan: ImagePoint,
+        zoom: Float,
+    ) {
+        if (fitted == ImagePoint.Origin) return
+        if (!centroid.finite || !pan.finite || !validZoom(zoom)) return
+        if (scale == FIT && zoom == FIT) {
+            dismissal = (dismissal + pan.y).coerceIn(-viewport.y, viewport.y)
+            return
+        }
+        val next = (scale * zoom).coerceIn(FIT, MAX_ZOOM)
+        val relative = centroid - center
+        val proposed = relative + (offset - relative) * (next / scale) + pan
+        if (!proposed.finite) return
+        dismissal = ZERO
+        scale = next
+        offset = clamp(proposed)
+        stretch = if (zoom == FIT && next > FIT) rubberBand(proposed - offset) else ImagePoint.Origin
+    }
+
+    fun doubleTap(point: ImagePoint) {
+        if (!point.finite) return
+        val next = if (scale == FIT) DOUBLE_TAP else FIT
+        dismissal = ZERO
+        stretch = ImagePoint.Origin
+        if (next == FIT) {
+            scale = FIT
+            offset = ImagePoint.Origin
+        } else {
+            onGesture(point, ImagePoint.Origin, next)
+        }
+    }
+
+    fun clamp(proposed: ImagePoint): ImagePoint {
+        val limitX = ((fitted.x * scale - viewport.x) * HALF).coerceAtLeast(ZERO)
+        val limitY = ((fitted.y * scale - viewport.y) * HALF).coerceAtLeast(ZERO)
+        return ImagePoint(
+            if (limitX == ZERO) ZERO else proposed.x.coerceIn(-limitX, limitX),
+            if (limitY == ZERO) ZERO else proposed.y.coerceIn(-limitY, limitY),
+        )
+    }
+
+    /** Predict a bounded destination without changing the layer while an animation starts. */
+    fun settle(velocity: ImagePoint): SettleTarget {
+        val delta = if (velocity.finite) velocity * FLING_SECONDS else ImagePoint.Origin
+        if (scale > FIT) return SettleTarget(clamp(offset + delta), false)
+        val projected = dismissal + delta.y
+        val dismiss = dismissal != ZERO && abs(projected) >= viewport.y * DISMISS_FRACTION
+        val target = if (projected < ZERO) -viewport.y else viewport.y
+        return SettleTarget(if (dismiss) ImagePoint(ZERO, target) else ImagePoint.Origin, dismiss)
+    }
+
+    fun finish(target: SettleTarget) {
+        stretch = ImagePoint.Origin
+        dismissal = if (target.dismiss) target.offset.y else ZERO
+        offset = if (target.dismiss) ImagePoint.Origin else clamp(target.offset)
+    }
+
+    private fun rubberBand(excess: ImagePoint): ImagePoint {
+        fun ease(px: Float): Float = px * STRETCH_LIMIT / (STRETCH_LIMIT + abs(px))
+        return ImagePoint(ease(excess.x), ease(excess.y))
+    }
+
+    private companion object {
+        const val ZERO = 0f
+        const val HALF = 0.5f
+        const val FIT = 1f
+        const val DOUBLE_TAP = 2f
+        const val MAX_ZOOM = 3f
+        const val FLING_SECONDS = 0.16f
+        const val DISMISS_FRACTION = 0.22f
+        const val STRETCH_LIMIT = 18f
+
+        fun fit(
+            source: ImagePoint,
+            frame: ImagePoint,
+        ): ImagePoint {
+            if (source.x <= ZERO || source.y <= ZERO || !source.finite) return ImagePoint.Origin
+            if (frame.x <= ZERO || frame.y <= ZERO || !frame.finite) return ImagePoint.Origin
+            val factor = min(frame.x / source.x, frame.y / source.y)
+            return source * factor.coerceAtLeast(ZERO)
+        }
+    }
+}

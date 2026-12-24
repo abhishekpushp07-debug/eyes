@@ -54,3 +54,11 @@ internal fun Playback.skipOne() {
 
 private const val FULL = 1.0
 private const val NONE = 0.0
+
+internal fun Playback.tapIfCurrent(expected: DirectorState): Boolean {
+    val composing = expected.composing != null && current.composing != null
+    val ready = expected.ready != null && current.ready === expected.ready
+    val matched = (composing || ready) && current.mode == expected.mode && current.focus == expected.focus
+    if (matched) tapSend()
+    return matched
+}

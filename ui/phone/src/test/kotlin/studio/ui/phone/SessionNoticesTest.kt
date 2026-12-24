@@ -1,0 +1,184 @@
+package studio.ui.phone
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.query.selectors
+import studio.engine.session.Intent
+import studio.engine.session.TitleSession
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.testkit.VirtualDirector
+import studio.ui.phone.NoticePlayback.Companion.app
+import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.group
+import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.NoticePlayback.Companion.sms
+import studio.ui.phone.notify.NoticeTarget
+import studio.ui.phone.notify.SessionNotices
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+// Exact virtual-time boundaries and ids are independent test inputs.
+@Suppress("MagicNumber")
+internal class SessionNoticesTest {
+    private val ops =
+        listOf(
+            Op.Enter(chat),
+            Op.Say(sender, Body.Text("First"), StoryInstant(360L)),
+            Op.Enter(group),
+            Op.Say(sender, Body.Text("Second"), StoryInstant(361L)),
+        )
+    private val fixture = NoticeProgram(ops, follow = true)
+    private val gap = fixture.title.manifest.pacing.bubbleGapMs
+
+    private fun session(program: NoticeProgram = fixture) =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, program.title, program.episode, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
+
+    @Test
+    fun theGapPrecedesTheFirstLockRowAndAReadMarkUpdatesBothTheBadgeAndList() =
+        session().use { time ->
+            val session = time.director
+            val notices = SessionNotices(session, fixture.title, time.clock, time.scope)
+            val unread = mutableListOf<Int>()
+            time.observe(session.selectors.threadRows) { rows -> unread.add(rows.sumOf { it.unread }) }
+            time.advance(gap - 1L)
+            assertTrue(
+                notices.state.value.center.lockStack
+                    .isEmpty(),
+            )
+            time.advance(1L)
+            val frame = notices.state.value
+            assertEquals("06:00", assertNotNull(frame.opening).screen.clock)
+            val first =
+                frame.center.lockStack
+                    .single()
+                    .newest
+            assertNull(frame.center.banner)
+            notices.tap(frame.playback, first.context) { assertEquals(chat, it) }
+            time.advanceUntilIdle()
+            val next = notices.state.value
+            assertNull(next.opening)
+            assertNull(next.center.banner)
+            assertTrue(next.leading.homeDot)
+            assertEquals(1, next.center.badges.apps[app])
+            assertEquals(1, unread.last())
+            session.intent(Intent.View(chat.id, 1, frame.playback))
+            time.advanceUntilIdle()
+            assertEquals(0, notices.state.value.center.badges.apps[app])
+            assertEquals(0, unread.last())
+        }
+
+    @Test
+    fun restartingAtTheSamePrefixInvalidatesOldRowsAndResetsTheOpeningDeadline() =
+        session().use { time ->
+            val session = time.director
+            val notices = SessionNotices(session, fixture.title, time.clock, time.scope)
+            time.advance(gap)
+            val old = notices.state.value
+            val target =
+                old.center.lockStack
+                    .single()
+                    .newest.context
+            session.intent(Intent.StartEpisode(fixture.episode.header.episode))
+            time.advance(0L)
+            assertTrue(notices.state.value.playback > old.playback)
+            assertTrue(
+                notices.state.value.shade
+                    .isEmpty(),
+            )
+            time.advance(gap)
+            val fresh = notices.state.value
+            assertEquals(
+                target,
+                fresh.center.lockStack
+                    .single()
+                    .newest.context,
+            )
+            notices.tap(old.playback, target) { error("Obsolete route") }
+            assertTrue(session.state.value.director.locked)
+            notices.tap(fresh.playback, target) { assertEquals(chat, it) }
+            time.advanceUntilIdle()
+            assertFalse(session.state.value.director.locked)
+        }
+
+    @Test
+    fun resumeUsesTheSameSessionHistoryWithoutOpeningTheOutstandingThread() =
+        session(NoticeProgram(ops + ops, follow = true)).use { time ->
+            val session = time.director
+            val notices = SessionNotices(session, fixture.title, time.clock, time.scope)
+            time.advance(gap)
+            val first = notices.state.value
+            notices.tap(first.playback, NoticeTarget.Open(chat)) { assertEquals(chat, it) }
+            time.advanceUntilIdle()
+            for (focus in listOf(group, chat)) {
+                session.intent(Intent.Focus(focus))
+                time.advanceUntilIdle()
+            }
+            val prior = session.state.value
+            session.intent(Intent.Pause)
+            time.advance(0L)
+            time.advance(7 * 3_600_000L)
+            session.intent(Intent.Resume)
+            time.advanceUntilIdle()
+            val recap = assertNotNull(notices.state.value.recap)
+            assertEquals(listOf(false, true, true, true), recap.rows.map { it.earlier })
+            assertEquals(
+                NoticeTarget.Open(group),
+                recap.rows
+                    .first()
+                    .row.context,
+            )
+            assertEquals(prior.director.focus, session.state.value.director.focus)
+            assertEquals(prior.view.revealed, session.state.value.view.revealed)
+            notices.leaveRecap(first.playback)
+            time.advance(0L)
+            assertNull(notices.state.value.recap)
+            assertEquals(chat, session.state.value.director.focus)
+        }
+
+    @Test
+    fun sixRequestsGroupByContextAndClearingTheNewestPreservesOtherGroups() {
+        val deliveries = listOf(chat, group, chat, sms, group, chat)
+        val script =
+            deliveries.flatMapIndexed { index, context ->
+                listOf(Op.Enter(context), Op.Say(sender, Body.Text("Line $index"), StoryInstant(360L + index)))
+            }
+        val free = NoticeProgram(script, follow = false)
+        session(free).use { time ->
+            val session = time.director
+            val notices = SessionNotices(session, free.title, time.clock, time.scope)
+            time.advanceUntilIdle()
+            val stack = notices.state.value.center.lockStack
+            assertEquals(listOf(3, 2, 1), stack.map { it.count })
+            assertEquals(listOf(chat, group, sms).map { NoticeTarget.Open(it) }, stack.map { it.newest.context })
+            assertEquals(
+                6,
+                notices.state.value.center.badges.apps.values
+                    .sum(),
+            )
+            val first = notices.state.value
+            notices.tap(first.playback, stack.first().newest.context) { assertEquals(chat, it) }
+            time.advanceUntilIdle()
+            val current = notices.state.value
+            assertEquals(stack.drop(1), current.center.lockStack)
+            assertEquals(listOf(2, 1), current.shade.map { it.size })
+            assertNull(current.center.banner)
+            assertEquals(
+                6,
+                current.center.badges.apps.values
+                    .sum(),
+            )
+        }
+    }
+}

@@ -1,0 +1,227 @@
+package studio.sim
+
+import studio.engine.vm.Input
+import studio.engine.vm.Invariants
+import studio.engine.vm.WorldHash
+import studio.engine.world.Carry
+import studio.engine.world.World
+import studio.kernel.FlagId
+import studio.kernel.Hash
+import studio.kernel.Rng
+import studio.script.compiler.check.SeasonRule
+import studio.script.compiler.lower.LoweredEpisode
+import studio.script.model.ir.Op
+import studio.script.model.pack.TitlePack
+import java.util.BitSet
+
+internal class Playtest(
+    private val title: TitlePack,
+    private val episodes: List<LoweredEpisode>,
+    private val rules: List<EndingRule>,
+    season: List<SeasonRule> = emptyList(),
+) {
+    private val expectations = episodes.indices.map { SeasonRules(it.inc(), season) }
+    private val metrics = episodes.map(::EpisodeMetrics)
+    private val carries = CarryMatrix().also { matrix -> episodes.forEach { matrix.usage(it.pack) } }
+    private val failures = mutableListOf<RuleFailure>()
+    private val endings = mutableListOf<Set<FlagId>>()
+    private val finalHashes = mutableListOf<String>()
+    private var invariantFailures = ZERO
+    private var seed = ZERO.toLong()
+
+    fun run(
+        runs: Int,
+        rootSeed: Long,
+        threads: Int = Runtime.getRuntime().availableProcessors(),
+    ): PlaytestResult {
+        seed = rootSeed
+        val runner = Campaign(episodes.size, ::observe, ::play)
+        val result = runner.run(runs, rootSeed, threads = threads)
+        val rows =
+            metrics.mapIndexed { index, item ->
+                val number = index.inc()
+                val checks = ruleResults(number, rules, failures, result.report.stops[index])
+                val season = expectations[index].results(result.report.stops[index])
+                val choices = rules.filterIsInstance<EndingRule.ExactlyOneOf>().filter { it.at == number }
+                item.finish(carries.summary(number), checks, season, choices)
+            }
+        val content = DeadContent.scan(episodes, result.report.ops, result.report.stops.map { it.values.sum() })
+        val failed = failures.size + expectations.sumOf { it.failures }
+        // The campaign delivers traces in seed order. Never certify a partial run set.
+        val summary =
+            finalHashes.takeIf { it.size == runs }?.let {
+                Hash
+                    .sha256(
+                        it.joinToString("\n").encodeToByteArray(),
+                    ).hex
+            }
+        return PlaytestResult(result.report, rows, SimulationFailures(invariantFailures, failed), content, summary)
+    }
+
+    private fun play(
+        episode: Int,
+        previous: World?,
+        policy: Policy<Input>,
+        rng: Rng,
+    ): RunTrace<World, Input> {
+        val pack = episodes[episode.dec()].pack
+        val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
+        val start = World.start(title, pack, carry)
+        val evidence = RouteEvidence(pack, policy is Random, expectations[episode.dec()].start(start))
+        val trace = VmRun(pack, title.manifest.vocab, evidence::observe).play(start, policy, rng)
+        val counts = ExecutionCounts(trace.ops, trace.picks, trace.counts)
+        return RunTrace(trace.journal, trace.world, counts, trace.stop, evidence)
+    }
+
+    private fun observe(
+        run: Int,
+        episode: Int,
+        trace: RunTrace<World, Input>,
+    ) {
+        val world = trace.world
+        if (episode == FIRST) endings.clear()
+        if (episode == episodes.size && trace.stop == Stop.ENDED) finalHashes.add(WorldHash.of(world))
+        val index = episode.dec()
+        if (Invariants.check(episodes[index].pack, world).isNotEmpty()) invariantFailures++
+        metrics[index].record(trace)
+        carries.record(episode, CarryKey(world.flags, world.inventory.pins.keys, world.meters))
+        endings.add(world.flags)
+        val runSeed = Rng(seed).fork(run.toString()).state
+        trace.evidence?.season?.let { expectations[index].record(runSeed, it) }
+        failures += EndingRules.check(runSeed, endings, rules).filter { it.episode == episode }
+    }
+}
+
+internal data class PlaytestResult(
+    val report: CampaignReport<Input>,
+    val episodes: List<EpisodeMetrics.Result>,
+    val failures: SimulationFailures,
+    val content: List<ContentFindings>,
+    val summaryHash: String?,
+) {
+    fun summary(request: SimRequest): SimSummary {
+        val selected =
+            report.stops.filterIndexed { index, _ ->
+                request.episode == null ||
+                    request.episode == index.inc()
+            }
+
+        fun count(stop: Stop) = selected.sumOf { it[stop] ?: ZERO }
+        return SimSummary(
+            selected.size,
+            request.runs,
+            count(Stop.FAULTED),
+            count(Stop.SOFT_LOCK) + count(Stop.BUDGET),
+            failures,
+        )
+    }
+}
+
+/** Main-line control flow is strictly forward. A missing immediate successor means JumpUnless jumped. */
+internal class EpisodeMetrics(
+    private val episode: LoweredEpisode,
+) {
+    private val pack = episode.pack
+    private val coverage = Coverage(episode, emptySet())
+    private val lengths = mutableListOf<Int>()
+    private val writer = WriterMetrics(episode)
+    private val words = RouteWords(episode)
+    private val jumps = pack.ops.indices.filter { pack.ops[it] is Op.JumpUnless }
+
+    data class Result(
+        val coverage: EpisodeCoverage,
+        val words: ReadingRange?,
+        val carries: CarrySummary,
+        val notes: WriterNotes,
+        val endingCounts: List<List<Int>>,
+    )
+
+    fun record(trace: RunTrace<World, Input>) {
+        coverage.record(trace.ops, trace.picks, trace.world.flags)
+        writer.record(trace)
+        for (pc in jumps) if (trace.ops[pc]) coverage.branch(pc, !trace.ops[pc.inc()])
+        for (input in trace.journal) {
+            if (input is Input.Present) coverage.shown(input.interaction, input.pin)
+        }
+        if (trace.stop == Stop.ENDED) lengths.add(words.total(trace.ops, trace.picks))
+    }
+
+    fun finish(
+        carries: CarrySummary,
+        checks: List<String> = emptyList(),
+        season: List<String> = emptyList(),
+        choices: List<EndingRule.ExactlyOneOf> = emptyList(),
+    ): Result {
+        val seen = coverage.report()
+        return Result(
+            seen,
+            lengths.takeIf { it.isNotEmpty() }?.let(PathLength::summarize),
+            carries,
+            writer.notes(seen, checks, season),
+            choices.map { it.counts(seen.flags) },
+        )
+    }
+}
+
+private class RouteWords(
+    episode: LoweredEpisode,
+) {
+    private val reader = DeliveredWords(episode)
+    private val pack = episode.pack
+    private val counts =
+        pack.ops.mapIndexed { index, op ->
+            reader.delivered(index, rendered(op))?.span?.words ?: ZERO
+        }
+    private val choices =
+        buildMap {
+            for ((op, ask) in pack.ops.withIndex()) {
+                if (ask !is Op.Ask) continue
+                val def = pack.interactions[ask.interaction]
+                def.options.forEachIndexed { index, option ->
+                    val answer = reader.selected(op, index).span.words
+                    val outcome =
+                        option.outcome.sumOf { item ->
+                            val text = rendered(item) ?: ""
+                            reader.outcome(op, text).span.words
+                        }
+                    put(OptionKey(ask.interaction, index), answer + outcome)
+                }
+            }
+        }
+
+    fun total(
+        ops: BitSet,
+        picks: Map<OptionKey, Int>,
+    ): Int {
+        var sum = ZERO
+        var pc = ops.nextSetBit(ZERO)
+        while (pc >= ZERO) {
+            sum += counts[pc]
+            pc = ops.nextSetBit(pc.inc())
+        }
+        return sum + picks.entries.sumOf { (key, count) -> choices.getValue(key) * count }
+    }
+
+    private fun rendered(op: Op): String? =
+        when (op) {
+            is Op.Say -> {
+                op.body.readable()
+            }
+
+            is Op.Sys -> {
+                op.event.fields.values
+                    .joinToString(" ")
+            }
+
+            is Op.Narrate -> {
+                op.beats.joinToString(" ")
+            }
+
+            else -> {
+                null
+            }
+        }
+}
+
+private const val ZERO = 0
+private const val FIRST = 1

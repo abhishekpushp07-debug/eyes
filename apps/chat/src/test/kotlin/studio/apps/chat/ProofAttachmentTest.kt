@@ -68,15 +68,8 @@ internal class ProofAttachmentTest {
         return TitlePack(manifest, cast, emptyMap(), catalog, emptyMap(), emptyMap(), true)
     }
 
-    private val question =
-        InteractionDef(
-            Presentation.PROOF,
-            null,
-            Resolution.PATIENCE,
-            "Show",
-            null,
-            listOf(OptionDef("Proof", pins = listOf(pin))),
-        )
+    private val options = listOf(OptionDef("Proof", pins = listOf(pin)))
+    private val question = InteractionDef(Presentation.PROOF, null, Resolution.PATIENCE, "Show", null, options)
     private val program =
         EpisodePack(
             header,
@@ -98,11 +91,7 @@ internal class ProofAttachmentTest {
             time.director.intent(Intent.Focus(null))
             time.advanceUntilIdle()
             val request = checkNotNull(owner.open())
-            val line =
-                checkNotNull(
-                    time.director.state.value.interaction
-                        ?.anchor,
-                ).seq
+            val line = time.director.anchorLine()
             assertTrue(request.route())
             assertFalse(request.attachFromDetail("", time.nowMs))
             assertTrue(request.attachFromDetail(pin.value, time.nowMs))
@@ -130,11 +119,7 @@ internal class ProofAttachmentTest {
     fun staleSwipeCannotSubmitAfterRestart() =
         exercise { time, owner ->
             val request = checkNotNull(owner.open())
-            val line =
-                checkNotNull(
-                    time.director.state.value.interaction
-                        ?.anchor,
-                ).seq
+            val line = time.director.anchorLine()
             assertTrue(request.swipe(line))
             assertTrue(request.select(pin.value, time.nowMs) { error("Wanted the anchor") })
             owner.retire()
@@ -146,14 +131,28 @@ internal class ProofAttachmentTest {
         }
 
     @Test
+    fun queuedReplayCannotInheritATapOrReopenTheOldOwner() =
+        exercise { time, owner ->
+            val host = time.director
+            val old = checkNotNull(owner.open())
+            assertTrue(old.swipe(host.anchorLine()))
+            assertTrue(old.select(pin.value, time.nowMs) { error("Unexpected anchor") })
+            time.advance(ProofFlow.SEND_MS)
+            host.intent(Intent.StartEpisode(EPISODE))
+            host.intent(Intent.Unlock())
+            host.intent(Intent.Focus(context))
+            assertTrue(old.advance(time.nowMs))
+            time.advanceUntilIdle()
+            assertEquals(QUESTION, checkNotNull(host.state.value.interaction).index)
+            assertNull(owner.open())
+            assertNull(host.state.value.lastRejection)
+        }
+
+    @Test
     fun lostFocusCancelsTheQueuedAttachment() =
         exercise { time, owner ->
             val request = checkNotNull(owner.open())
-            val line =
-                checkNotNull(
-                    time.director.state.value.interaction
-                        ?.anchor,
-                ).seq
+            val line = time.director.anchorLine()
             assertTrue(request.swipe(line))
             assertFalse(request.select("", time.nowMs) { error("Unknown key") })
             assertTrue(request.select(pin.value, time.nowMs) { error("Wanted the anchor") })
@@ -164,22 +163,14 @@ internal class ProofAttachmentTest {
             time.director.intent(Intent.Focus(context))
             time.advanceUntilIdle()
             assertTrue(checkNotNull(owner.open()).swipe(line))
-            assertEquals(
-                QUESTION,
-                time.director.state.value.interaction
-                    ?.index,
-            )
+            assertEquals(QUESTION, checkNotNull(time.director.state.value.interaction).index)
         }
 
     @Test
     fun pauseAheadOfPlayAllowsAFreshAttemptOnlyAfterTheRejection() =
         exercise { time, owner ->
             val host = time.director
-            val line =
-                checkNotNull(
-                    host.state.value.interaction
-                        ?.anchor,
-                ).seq
+            val line = host.anchorLine()
             val first = checkNotNull(owner.open())
             assertTrue(first.swipe(line))
             assertTrue(first.select(pin.value, time.nowMs) { error("Unexpected anchor") })
@@ -188,7 +179,8 @@ internal class ProofAttachmentTest {
             assertTrue(first.advance(time.nowMs))
             assertNull(owner.open())
             time.advanceUntilIdle()
-            assertNotNull(host.state.value.lastRejection)
+            assertNull(host.state.value.lastRejection)
+            assertEquals(QUESTION, checkNotNull(host.state.value.interaction).index)
             assertNull(owner.open())
             host.intent(Intent.Resume)
             time.advanceUntilIdle()
@@ -207,14 +199,43 @@ internal class ProofAttachmentTest {
         }
 
     @Test
+    fun repeatedFocusRacesReleaseOnlyTheRejectedAttempt() =
+        exercise { time, owner ->
+            val host = time.director
+            val line = host.anchorLine()
+            val original = owner.receipts.value
+            var rebound: ProofAttachment? = null
+            time.observe(owner.receipts) { if (it != original) rebound = owner.open() }
+            repeat(REJECTIONS) {
+                val request = checkNotNull(owner.open())
+                assertTrue(request.swipe(line))
+                assertTrue(request.select(pin.value, time.nowMs) { error("Unexpected anchor") })
+                time.advance(ProofFlow.SEND_MS)
+                host.intent(Intent.Focus(null))
+                assertTrue(request.advance(time.nowMs))
+                assertNull(owner.open())
+                time.advanceUntilIdle()
+                assertEquals(QUESTION, checkNotNull(host.state.value.interaction).index)
+                assertNull(host.state.value.lastRejection)
+                host.intent(Intent.Focus(context))
+                time.advanceUntilIdle()
+                assertFalse(request.swipe(line))
+                assertSame(checkNotNull(rebound), owner.open())
+            }
+            val fresh = checkNotNull(owner.open())
+            assertTrue(fresh.swipe(line))
+            assertTrue(fresh.select(pin.value, time.nowMs) { error("Unexpected anchor") })
+            time.advance(ProofFlow.SEND_MS)
+            assertTrue(fresh.advance(time.nowMs))
+            time.advanceUntilIdle()
+            assertNull(host.state.value.interaction)
+        }
+
+    @Test
     fun retiringFromTheInventoryCallbackPreventsLateDispatch() =
         exercise { time, owner ->
             val host = time.director
-            val line =
-                checkNotNull(
-                    host.state.value.interaction
-                        ?.anchor,
-                ).seq
+            val line = host.anchorLine()
             val request = checkNotNull(owner.open())
             assertTrue(request.swipe(line))
             assertTrue(request.select(pin.value, time.nowMs) { error("Unexpected anchor") })
@@ -226,6 +247,8 @@ internal class ProofAttachmentTest {
             assertNotNull(host.state.value.interaction)
             assertNull(host.state.value.lastRejection)
         }
+
+    private fun TitleSession.anchorLine(): Int = checkNotNull(state.value.interaction?.anchor).seq
 
     private fun exercise(run: (VirtualDirector<TitleSession, SessionState>, ProofAttachment.Owner) -> Unit) {
         val time =
@@ -250,11 +273,7 @@ internal class ProofAttachmentTest {
             host.intent(Intent.Unlock(null))
             host.intent(Intent.Focus(context))
             it.advanceUntilIdle()
-            assertEquals(
-                QUESTION,
-                host.state.value.interaction
-                    ?.index,
-            )
+            assertEquals(QUESTION, checkNotNull(host.state.value.interaction).index)
             run(it, owner)
             owner.retire()
             host.intent(Intent.Close)
@@ -264,6 +283,7 @@ internal class ProofAttachmentTest {
     }
 
     private companion object {
+        const val REJECTIONS = 2
         const val VERSION = 1
         const val EPISODE = 1
         const val YEAR = 2028

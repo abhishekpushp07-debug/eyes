@@ -5,6 +5,7 @@ import studio.engine.world.Ctx
 import studio.script.model.ir.OpContext
 
 internal fun Playback.changeFocus(ctx: Ctx?) {
+    if (current.scene != null && ctx != null && ctx != OpContext.InScene) return
     interrupt()
     val resumed = ctx != null && target == ctx && current.mode == DirectorMode.WAITING_FOCUS
     if (resumed) nudgeIn = null
@@ -14,7 +15,7 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
             nudge = current.nudge.takeUnless { resumed },
             mode = if (resumed) DirectorMode.REVEALING else current.mode,
             notices = current.notices.clearing(ctx),
-            scene = current.scene.takeIf { ctx == OpContext.InScene },
+            scene = current.scene.takeIf { ctx == null || ctx == OpContext.InScene },
         )
     composerFocusChanged()
     checkAttention()
@@ -34,6 +35,8 @@ internal fun Playback.requireFocus(
 internal fun Playback.attend(event: Emit.ItemAdded) {
     val (ctx, item) = event
     target = null
+    // The prior app stack remains under the scene. Release it as the next phone item arrives.
+    if (ctx != OpContext.InScene && current.scene != null) current = current.copy(scene = null)
     val attention = title.attention(ctx, item, current.focus)
     watching = event
     if (attention.scene != null) {

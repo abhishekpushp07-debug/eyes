@@ -1,0 +1,95 @@
+package studio.apps.chat
+
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.SemanticsActions
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.chat.list.RowActions
+import studio.apps.chat.list.ThreadCell
+import studio.apps.chat.list.threadList
+import studio.apps.chat.list.threadRow
+import studio.apps.chat.thread.ReadTracking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+// Numeric literals are scenario inputs and independently specified expected results.
+@Suppress("MagicNumber")
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class ChatListFlowTest {
+    private val states = List(20) { mutableStateOf(sampleRow(it)) }
+    private val cells = states.map { ThreadCell(it.value.label.id, it, mutableStateOf(false)) }
+    private val order = mutableStateOf(cells)
+    private val scroll = LazyListState()
+    private val selected = mutableStateOf<ChatRoute>(ChatRoute.List)
+
+    @Test
+    fun revealedRowRisesAndTappingItsBadgeRoutesToThatThread() {
+        val target = cells[3]
+        val style = sampleStyle()
+        val open = RowActions({ selected.value = ChatRoute.Thread(it) })
+        withConversation(content = {
+            threadList(order, scroll) { row, typing, placement -> threadRow(row, typing, style, open, placement) }
+        }) { view ->
+            states[3].value = states[3].value.copy(unread = 1, preview = "New")
+            order.value = listOf(target) + cells.filterNot { it == target }
+            view.settleChat()
+            assertEquals(
+                target.id.value,
+                scroll.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
+            val node = view.chatNodes().single { it.chatLabel() == "Contact 3, New, 1 unread" }
+            assertTrue(node.config[SemanticsActions.OnClick].action?.invoke() == true)
+            assertEquals(ChatRoute.Thread(target.id), selected.value)
+            val visit = ReadTracking(target.id, listOf(6L, 9L), setOf(9L), null, false)
+            assertEquals(9L, visit.anchor?.seq)
+            assertEquals(setOf(9L), visit.batch(setOf(9L), true, 300L).visible)
+            states[3].value = states[3].value.copy(unread = 0)
+            view.settleChat()
+            assertTrue(view.chatNodes().any { it.chatLabel() == "Contact 3, New, 0 unread" })
+        }
+    }
+
+    @Test
+    fun keyedAnchorSurvivesNewlyVisibleThreadAndReturnFromRoute() {
+        val retained = LazyListState(5, 8)
+        withConversation(content = {
+            val style = remember { sampleStyle() }
+            val open = remember { RowActions({ selected.value = ChatRoute.Thread(it) }) }
+            if (selected.value == ChatRoute.List) {
+                threadList(order, retained) { row, typing, placement -> threadRow(row, typing, style, open, placement) }
+            }
+        }) { view ->
+            val before =
+                retained.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key
+            val added = sampleRow(22)
+            order.value = listOf(ThreadCell(added.label.id, mutableStateOf(added), mutableStateOf(false))) + cells
+            view.settleChat()
+            assertEquals(
+                before,
+                retained.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
+            selected.value = ChatRoute.Thread(cells[5].id)
+            view.settleChat()
+            selected.value = ChatRoute.List
+            view.settleChat()
+            assertEquals(
+                before,
+                retained.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
+            assertEquals(8, retained.firstVisibleItemScrollOffset)
+        }
+    }
+}

@@ -7,7 +7,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentMap
-import kotlinx.collections.immutable.toPersistentSet
 import studio.kernel.CardId
 import studio.kernel.ContactId
 import studio.kernel.FlagId
@@ -39,12 +38,13 @@ public data class EpisodeKey(
     val episode: Int,
 )
 
-public data class Cursor(
+@ConsistentCopyVisibility
+public data class Cursor internal constructor(
     val pc: Int = 0,
-    val frame: OutcomeFrame? = null,
+    internal val frame: OutcomeFrame? = null,
 )
 
-public data class OutcomeFrame(
+internal data class OutcomeFrame(
     val interaction: Int,
     val option: Int,
     val index: Int = 0,
@@ -56,7 +56,7 @@ public data class CardKey(
 )
 
 /** Bank indices in blank order. Only the aggregate score is disclosed. */
-public data class PageResult(
+internal data class PageResult(
     val correct: Int,
     val total: Int,
     val values: PersistentList<Int> = persistentListOf(),
@@ -75,8 +75,7 @@ public data class PinOffer(
     val until: Int? = null,
 )
 
-@ConsistentCopyVisibility
-public data class PinUse internal constructor(
+internal data class PinUse(
     val interaction: Int,
     @get:JvmSynthetic internal val result: ChoiceResult,
 ) {
@@ -88,10 +87,11 @@ public data class PlayerPin(
     val seq: Int,
 )
 
-public data class PinState(
+@ConsistentCopyVisibility
+public data class PinState internal constructor(
     val grantedSeq: Int,
     val source: String? = null,
-    val usedIn: PersistentList<PinUse> = persistentListOf(),
+    internal val usedIn: PersistentList<PinUse> = persistentListOf(),
 )
 
 public data class Inventory(
@@ -149,36 +149,36 @@ public data class World internal constructor(
     val episode: EpisodeKey,
     val cast: Cast,
     val player: ContactId,
-    val proof: ProofRules,
-    val lexicon: PersistentMap<String, String>,
+    internal val proof: ProofRules,
+    internal val lexicon: PersistentMap<String, String>,
     val showActions: Boolean,
-    val meterDefs: PersistentMap<MeterId, MeterDef>,
+    internal val meterDefs: PersistentMap<MeterId, MeterDef>,
     val flags: PersistentSet<FlagId>,
     val meters: PersistentMap<MeterId, Int>,
     val inventory: Inventory,
     val threads: PersistentMap<ThreadId, ThreadState>,
-    val patience: PersistentMap<ContactId, Int>,
-    val cards: PersistentSet<CardKey>,
-    val counters: Stats,
-    val rng: Rng,
+    internal val patience: PersistentMap<ContactId, Int>,
+    internal val cards: PersistentSet<CardKey>,
+    internal val counters: Stats,
+    internal val rng: Rng,
     internal val brushOffsets: PersistentMap<ContactId, Int> = persistentMapOf(),
     val cursor: Cursor = Cursor(),
-    val context: Ctx = OpContext.InScene,
-    val scene: PlaceId? = null,
-    val clock: StoryInstant? = null,
-    val timelines: PersistentMap<Ctx, PersistentList<Item>> = persistentMapOf(),
+    internal val context: Ctx = OpContext.InScene,
+    internal val scene: PlaceId? = null,
+    internal val clock: StoryInstant? = null,
+    internal val timelines: PersistentMap<Ctx, PersistentList<Item>> = persistentMapOf(),
     val seq: Int = 0,
     val pending: Pending = Pending(),
-    val pages: PersistentMap<Int, PageResult> = persistentMapOf(),
-    val stats: Stats = Stats(pinsHeld = inventory.pins.size),
+    internal val pages: PersistentMap<Int, PageResult> = persistentMapOf(),
+    internal val stats: Stats = Stats(pinsHeld = inventory.pins.size),
     val status: Status = Status.RUNNING,
     val result: EpisodeResult? = null,
-    val fault: EngineFault? = null,
-    val lastGood: World? = null,
+    internal val fault: EngineFault? = null,
+    internal val lastGood: World? = null,
 ) {
-    public val nextSeq: Int get() = seq.inc()
+    internal val nextSeq: Int get() = seq.inc()
 
-    public fun finish(): EpisodeResult {
+    internal fun finish(): EpisodeResult {
         val remaining = if (proof.resetEachEpisode) persistentMapOf() else patience
         return EpisodeResult(Carry(flags, inventory, meters, cards, totals(), remaining), stats, pending.records())
     }
@@ -210,10 +210,6 @@ public data class World internal constructor(
             val player = cast.contacts.first { it.kind == ContactKind.ME }.id
             val definitions = manifest.meters.associateBy { it.id }.toPersistentMap()
             val meters = definitions.mapValues { (id, def) -> def.clamp(carry.meters[id] ?: def.start) }
-            val threads =
-                cast.threads.filter { it.preexisting }.associate { def ->
-                    def.id to ThreadState(members = def.members.toPersistentSet())
-                }
             val proof = manifest.proof
             val patience =
                 cast.contacts.associate { contact ->
@@ -232,7 +228,7 @@ public data class World internal constructor(
                 flags = carry.flags,
                 meters = meters.toPersistentMap(),
                 inventory = carry.inventory,
-                threads = threads.toPersistentMap(),
+                threads = title.startingThreads(),
                 patience = patience.toPersistentMap(),
                 cards = carry.cards,
                 counters = carry.counters,

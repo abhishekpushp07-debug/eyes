@@ -1,11 +1,9 @@
 package studio.engine.session
 
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,11 +19,11 @@ import studio.engine.director.Gate
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.query.replyLine
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
-import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.Problem
@@ -33,7 +31,6 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.EmptyCoroutineContext
@@ -61,6 +58,9 @@ public class TitleSession(
     internal var journal: Journal = Journal()
         private set
 
+    @get:JvmSynthetic
+    internal val mediaOrigins = SessionMediaIndex()
+
     private var opening = world
     private var episode = pack
     private val mailbox = Channel<suspend () -> Unit>(Channel.UNLIMITED)
@@ -87,6 +87,7 @@ public class TitleSession(
                 }
             } finally {
                 mailbox.cancel()
+                mediaOrigins.clear()
                 active?.close()
                 output.value = state.value.copy(status = SessionStatus.CLOSED)
             }
@@ -95,6 +96,52 @@ public class TitleSession(
 
     public fun intent(intent: Intent) {
         mailbox.trySend { handle(intent) }
+    }
+
+    /**
+     * Submit a mounted control against its original publication. The callback runs on the session
+     * dispatcher, and only a committed reply can carry words. A first tap can just finish typing.
+     */
+    public fun playFrom(
+        expected: SessionState,
+        input: Input,
+        completed: (Boolean, String?) -> Unit,
+    ) {
+        val queued =
+            mailbox.trySend {
+                val screen = loop.state.value
+                when {
+                    !state.value.allows(expected, screen, input) -> {
+                        completed(false, null)
+                    }
+
+                    input == Input.Send -> {
+                        completed(tapMounted(expected.director), null)
+                    }
+
+                    else -> {
+                        val before = world
+                        apply(input)
+                        val accepted = before !== world
+                        val line =
+                            if (accepted && input is Input.Choose) {
+                                before.replyLine(episode, input.interaction, input.option)
+                            } else {
+                                null
+                            }
+                        completed(accepted, line)
+                    }
+                }
+            }
+        if (queued.isFailure) completed(false, null)
+    }
+
+    private suspend fun tapMounted(expected: DirectorState): Boolean {
+        if (!loop.tapMounted(expected)) return false
+        loop.sync()
+        if (expected.ready != null) return commitSend()
+        publish(accepted = true)
+        return true
     }
 
     private suspend fun begin(
@@ -134,6 +181,7 @@ public class TitleSession(
         }
         opening = world
         val step = Vm.run(episode, world)
+        mediaOrigins.begin(state.value.playback.inc(), step)
         world = step.world
         director.onStep(step)
         director.sync()
@@ -144,6 +192,10 @@ public class TitleSession(
         when (intent) {
             is Intent.Play -> {
                 play(intent.input)
+            }
+
+            is Intent.View -> {
+                output.value = state.value.withReadMark(intent, loop.state.value)
             }
 
             is Intent.StartEpisode -> {
@@ -170,6 +222,7 @@ public class TitleSession(
         }
         val gate = loop.state.value.gate
         val nextCarry = if (n == episode.header.episode.inc()) world.result?.carry else null
+        mediaOrigins.clear()
         active?.close()
         episode = pack
         world = World.start(title, pack, nextCarry ?: carry, seed)
@@ -217,6 +270,7 @@ public class TitleSession(
 
             is Outcome.Ok -> {
                 val step = result.value
+                mediaOrigins.append(step)
                 journal = journal.append(input, before, step)
                 world = step.world
                 if (world !== before) {
@@ -237,60 +291,8 @@ public class TitleSession(
         restart: Boolean = false,
         accepted: Boolean = false,
     ) {
-        val previous = state.value
         val screen = loop.state.value
         val visible = if (screen.gate == null) world else opening
-        val view =
-            previous.view.takeIf { it.raw === visible && it.revealed == screen.revealed }
-                ?: RevealedWorld(visible, screen.revealed, episode)
-        val status = status(screen)
-        val thread = screen.focus as? OpContext.InThread
-        val read = if (restart) persistentMapOf() else previous.readThrough
-        val markers =
-            if (!screen.locked && thread != null) {
-                view.items(thread).lastOrNull()?.let { read.putting(thread.id, it.seq) } ?: read
-            } else {
-                read
-            }
-        output.value =
-            SessionState(view, screen, status, markers, previous.lastRejection.takeUnless { accepted || restart })
-    }
-
-    private fun status(screen: DirectorState): SessionStatus =
-        when {
-            world.status == Status.FAULTED -> SessionStatus.FAULTED
-            screen.mode == DirectorMode.ENDED -> SessionStatus.EPISODE_ENDED
-            else -> SessionStatus.PLAYING
-        }
-}
-
-private class ActiveEpisode(
-    val scope: CoroutineScope,
-    val loop: RevealLoop,
-    val sends: Channel<Unit>,
-) {
-    fun close() {
-        loop.close()
-        scope.cancel()
-        sends.cancel()
-    }
-}
-
-private fun DirectorState.accepts(
-    input: Input,
-    seq: Int,
-): Boolean =
-    !locked && gate == null && mode == DirectorMode.IDLE && revealed == seq && (input != Input.Send || ready != null)
-
-private fun RevealLoop.navigate(intent: Intent) {
-    when (intent) {
-        is Intent.Focus -> focus(intent.ctx)
-        is Intent.Unlock -> unlock(intent.notice)
-        is Intent.SetPace -> setPace(intent.pace)
-        Intent.Hurry -> hurry()
-        Intent.Resume -> resume()
-        Intent.Pause -> pause()
-        Intent.ClearGate -> clearGate()
-        else -> error("Expected a playback command")
+        output.value = state.value.next(screen, visible, episode, restart, accepted)
     }
 }

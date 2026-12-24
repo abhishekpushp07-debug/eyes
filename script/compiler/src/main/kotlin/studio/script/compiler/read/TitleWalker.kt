@@ -10,10 +10,12 @@ import kotlin.io.path.invariantSeparatorsPathString
 
 /** The compiler and packager share a deterministic allow-list. Directory links are never followed. */
 public object TitleWalker {
-    private val manifests = setOf("title.toml", "cast.toml", "rules.toml", "clues.toml", "lexicon.toml", "files.toml")
+    private val manifests =
+        setOf("title.toml", "cast.toml", "rules.toml", "clues.toml", "lexicon.toml", "seeds.toml", "files.toml")
     private val episode = Regex("""seasons/[^/]+/[^/]+\.(?:txt|story|bind\.toml)""")
     private val picture = Regex("""assets/img/e[0-9]+/[^/]+\.webp""")
     private val sound = Regex("""assets/audio/(?:cue|voice/e[0-9]+)/[^/]+\.ogg""")
+    private val waveform = Regex("""assets/audio/voice/e[0-9]+/[^/]+\.peaks\.json""")
     private val model = Regex("""assets/model/[^/]+\.glb""")
     private val document = Regex("""assets/doc/[^/]+\.toml""")
 
@@ -57,5 +59,5 @@ public object TitleWalker {
 
     private fun allowed(path: String): Boolean =
         path in manifests || episode.matches(path) || picture.matches(path) ||
-            sound.matches(path) || model.matches(path) || document.matches(path)
+            sound.matches(path) || waveform.matches(path) || model.matches(path) || document.matches(path)
 }

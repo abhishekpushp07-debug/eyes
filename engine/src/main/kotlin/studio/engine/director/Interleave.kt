@@ -20,15 +20,17 @@ internal fun TitlePack.banners(
     if (event.kind != "banners") return emptyList()
     val list = event.fields["list"] ?: return emptyList()
     val separators = if (strongSeparator.containsMatchIn(list)) strongSeparator else comma
-    return list.split(separators).mapNotNull { part ->
+    return list.split(separators).mapIndexedNotNull { index, part ->
         val line = part.trim()
-        if (line.isEmpty()) null else banner(context, line)
+        if (line.isEmpty()) null else banner(context, line, item.seq, index)
     }
 }
 
 private fun TitlePack.banner(
     context: Ctx,
     line: String,
+    seq: Int,
+    part: Int,
 ): Notice {
     val label = line.substringBefore(':').trim()
     val sender = cast.resolve(label)
@@ -40,7 +42,7 @@ private fun TitlePack.banner(
             thread != null || sender != null -> NoticeKind.MESSAGE
             else -> NoticeKind.SYSTEM
         }
-    return Notice(destination, sender?.id, Graphemes.take(line, PREVIEW), kind)
+    return Notice(destination, sender?.id, Graphemes.take(line, PREVIEW), kind, seq, part)
 }
 
 private fun TitlePack.bannerThread(

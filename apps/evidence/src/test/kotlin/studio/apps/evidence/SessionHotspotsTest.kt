@@ -176,6 +176,56 @@ internal class SessionHotspotsTest {
         }
     }
 
+    @Test
+    fun queuedReplayRejectsTheOldSubmissionEvenAfterUnlockingTheSameQuestion() {
+        session().use { run ->
+            val session = run.director
+            val receipts = mutableListOf<Boolean>()
+            val bridge = SessionHotspots(session, TOOL, model, regions, receipts::add)
+            val before = session.state.value
+            val first = requireNotNull(bridge.bind(before))
+            session.intent(Intent.StartEpisode(OPENING))
+            session.intent(Intent.Unlock())
+            bridge.confirm(first, model, "front")
+            run.advanceUntilIdle()
+            val replay = session.state.value
+            assertTrue(replay.playback > before.playback)
+            assertEquals(before.interaction, replay.interaction)
+            assertEquals(listOf(false), receipts)
+            assertNull(replay.lastRejection)
+            val current = requireNotNull(bridge.bind(replay))
+            bridge.confirm(current, model, "front")
+            bridge.confirm(current, model, "front")
+            run.advanceUntilIdle()
+            assertEquals(listOf(false, true), receipts)
+            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
+        }
+    }
+
+    @Test
+    fun pauseQueuedBeforeSubmissionReturnsARejectionAndResumeAllowsAFreshPick() {
+        session().use { run ->
+            val session = run.director
+            val receipts = mutableListOf<Boolean>()
+            val bridge = SessionHotspots(session, TOOL, model, regions, receipts::add)
+            val original = requireNotNull(bridge.bind(session.state.value))
+            session.intent(Intent.Pause)
+            bridge.confirm(original, model, "front")
+            run.advanceUntilIdle()
+            assertNull(bridge.bind(session.state.value))
+            assertEquals(listOf(false), receipts)
+            assertNull(session.state.value.lastRejection)
+            session.intent(Intent.Resume)
+            run.advanceUntilIdle()
+            val current = requireNotNull(bridge.bind(session.state.value))
+            bridge.confirm(original, model, "front")
+            bridge.confirm(current, model, "front")
+            run.advanceUntilIdle()
+            assertEquals(listOf(false, true), receipts)
+            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
+        }
+    }
+
     private fun session(): VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
             { scope, clock ->

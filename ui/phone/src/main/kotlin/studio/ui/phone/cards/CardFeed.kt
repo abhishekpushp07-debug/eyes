@@ -39,20 +39,27 @@ internal class CardFeed(
     fun update(
         state: SessionState,
         deliver: CardDelivery,
+    ) = updateWhile(state, { true }, deliver)
+
+    /** A synchronous callback may pause or replace its playback before the next queued item. */
+    fun updateWhile(
+        state: SessionState,
+        ready: () -> Boolean,
+        deliver: CardDelivery,
     ) {
         if (!accepts(state)) return
         if (state.view.revealed > through) collect(state, deliver)
         if (draining || pending.isEmpty()) return
         draining = true
         try {
-            while (pending.isNotEmpty()) {
+            while (pending.isNotEmpty() && ready()) {
                 val next = pending.removeFirst()
                 (next.deliver ?: deliver)(next.card, next.moment)
             }
         } finally {
             draining = false
-            // A failed callback consumed its own card. Keep the tail for the next valid frame
-            // without retaining a callback owned by the failed screen.
+            // A failure or interruption leaves the unconsumed tail for the next valid frame.
+            // Never retain a callback owned by a detached screen.
             for (item in pending) item.deliver = null
         }
     }

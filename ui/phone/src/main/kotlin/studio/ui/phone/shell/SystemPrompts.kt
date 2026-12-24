@@ -1,0 +1,79 @@
+package studio.ui.phone.shell
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+
+public data class PromptStyle(
+    val background: Color,
+    val title: TextStyle,
+    val body: TextStyle,
+    val action: TextStyle,
+)
+
+public class SystemPrompt(
+    public val appName: String,
+    public val question: String,
+    options: List<String>,
+) {
+    public val actions: List<String> = buildList { addAll(options) }
+}
+
+private const val CORNER_DP = 22
+private const val PADDING_DP = 20
+private const val ACTION_DP = 48
+private const val FLEX = 1f
+
+/** Modal presentation and Back ownership live in the overlay host. */
+@Composable
+public fun systemPrompt(
+    prompt: SystemPrompt,
+    style: PromptStyle,
+    icon: @Composable () -> Unit,
+    choose: (Int) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .semantics { paneTitle = prompt.appName }
+            .background(style.background, RoundedCornerShape(CORNER_DP.dp))
+            .padding(PADDING_DP.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            icon()
+            BasicText(prompt.appName, Modifier.semantics { heading() }, style = style.title)
+        }
+        Column(Modifier.weight(FLEX, fill = false).verticalScroll(rememberScrollState())) {
+            BasicText(prompt.question, Modifier.padding(vertical = PADDING_DP.dp), style = style.body)
+            prompt.actions.forEachIndexed { index, label ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = ACTION_DP.dp)
+                        .clickable(role = Role.Button) { choose(index) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(label, style = style.action)
+                }
+            }
+        }
+    }
+}

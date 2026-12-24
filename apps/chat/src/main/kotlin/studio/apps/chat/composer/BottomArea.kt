@@ -1,0 +1,94 @@
+package studio.apps.chat.composer
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import studio.kernel.ThreadId
+
+private const val RESIZE_MS = 150
+private const val FILL = 1f
+private const val INSET = 12
+private const val SINGLE = 1
+
+internal enum class BottomKind { ACTIONS, OPTIONS, PROOF, TOOL, COMPOSER, READ_ONLY }
+
+internal enum class PendingKind { REPLY, PROOF, TOOL, CARD }
+
+internal data class PendingArea(
+    val thread: ThreadId,
+    val kind: PendingKind,
+    val revealed: Boolean,
+)
+
+internal data class BottomRequest(
+    val thread: ThreadId,
+    val selected: Boolean = false,
+    val interaction: PendingArea? = null,
+    val proofHints: Boolean = true,
+    val readOnly: Boolean = false,
+) {
+    fun resolve(): BottomKind {
+        if (selected) return BottomKind.ACTIONS
+        val current = interaction?.takeIf { it.thread == thread && it.revealed }
+        val fallback = if (readOnly) BottomKind.READ_ONLY else BottomKind.COMPOSER
+        return when (current?.kind) {
+            PendingKind.REPLY -> BottomKind.OPTIONS
+            PendingKind.PROOF -> if (proofHints) BottomKind.PROOF else fallback
+            PendingKind.TOOL, PendingKind.CARD -> BottomKind.TOOL
+            null -> fallback
+        }
+    }
+}
+
+/** The height is consumed by the same column that measures the list. No frame-late padding state. */
+@Composable
+internal fun bottomArea(
+    request: BottomRequest,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+    timeline: @Composable () -> Unit,
+    content: @Composable (BottomKind) -> Unit,
+) {
+    val kind = request.resolve()
+    val resize = if (reduceMotion) Modifier else Modifier.animateContentSize(tween(RESIZE_MS))
+    Column(modifier.fillMaxSize()) {
+        Box(Modifier.weight(FILL).fillMaxWidth()) { timeline() }
+        Box(Modifier.fillMaxWidth().then(resize)) {
+            key(kind) { content(kind) }
+        }
+    }
+}
+
+@Composable
+internal fun storyStrip(
+    label: String,
+    style: TextStyle,
+    open: (() -> Unit)? = null,
+) {
+    val button = if (open != null) Modifier.clickable(role = Role.Button, onClick = open) else Modifier
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = CHAT_TARGET_DP.dp)
+            .then(button)
+            .padding(horizontal = INSET.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        BasicText(label, style = style, maxLines = SINGLE, overflow = TextOverflow.Ellipsis)
+    }
+}

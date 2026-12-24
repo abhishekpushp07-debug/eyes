@@ -9,6 +9,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
 
 public class TargetBinding(
@@ -104,6 +105,10 @@ public class TargetBinding(
                 PinId(arg).takeIf { it in anchors.tree.pins.pins }?.let(Target::Pin)
             }
 
+            "info" -> {
+                infoTarget(file, arg)
+            }
+
             "thread" -> {
                 ThreadId(arg).takeIf { it in anchors.tree.resolved.threads.threads }?.let(Target::Thread)
             }
@@ -192,4 +197,16 @@ public class TargetBinding(
         const val ROOT = 0
         const val MAX_DEPTH = 16
     }
+}
+
+/** Targets are scoped to a single explicitly authored row of one page in this episode. */
+internal fun infoTarget(
+    file: BindingFile,
+    argument: String,
+): InfoTarget? {
+    val thread = argument.substringBefore(',').trim()
+    val row = argument.substringAfter(',', "").trim()
+    val page = file.blocks("info").singleOrNull { it["thread"] == thread } ?: return null
+    if (row !in InfoPages.rows(page)) return null
+    return ThreadId.of(thread).getOrNull()?.let { InfoTarget(it, row) }
 }

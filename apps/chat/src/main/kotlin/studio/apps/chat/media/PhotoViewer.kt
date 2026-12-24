@@ -1,0 +1,204 @@
+package studio.apps.chat.media
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import studio.script.model.LexKeys
+import studio.script.model.ir.PictureMetadata
+
+internal data class ViewerDetails(
+    val sender: String,
+    val time: String,
+    val info: String,
+    val origin: PhotoBounds? = null,
+    val picture: PictureMetadata? = null,
+)
+
+internal data class ViewerActions(
+    val close: () -> Unit,
+    val save: () -> Unit,
+    val tap: (Offset) -> Unit = {},
+    val onRegionTap: ((String) -> Unit)? = null,
+)
+
+private const val CHOICES_HEIGHT = 180
+private const val OPEN = 1f
+private const val CLOSED = 0f
+private const val HALF = 0.5f
+private const val TRANSITION_MS = 210
+private const val BAR_ALPHA = 0.65f
+
+@Composable
+internal fun photoViewer(
+    state: ZoomState,
+    details: ViewerDetails,
+    actions: ViewerActions,
+    showInfo: Boolean = false,
+    image: @Composable () -> Unit,
+) = key(state) {
+    val opening = remember { Animatable(if (details.origin == null) OPEN else CLOSED) }
+    val closing = remember { mutableStateOf(false) }
+    val info = remember { mutableStateOf(showInfo) }
+    val dismiss = remember { { closing.value = true } }
+    val density = LocalDensity.current.density
+    val comparison =
+        remember(actions, details.picture, density) {
+            ViewerComparison(state, details.picture, actions, density)
+        }
+    LaunchedEffect(closing.value) {
+        val destination = if (closing.value) CLOSED else OPEN
+        opening.animateTo(destination, tween(TRANSITION_MS))
+        if (destination == CLOSED) actions.close()
+    }
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = state.layer.opacity * opening.value }
+                .background(Color.Black),
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .photoDescription(details.picture?.alt, details.sender, details.time)
+                .photoGestures(state, dismiss, comparison.tap)
+                .graphicsLayer { viewerTransform(state, details.origin, opening.value) },
+            contentAlignment = Alignment.Center,
+        ) { image() }
+        viewerToolbar(details, dismiss, actions.save) { info.value = !info.value }
+        val bottom = Modifier.align(Alignment.BottomStart).fillMaxWidth()
+        if (info.value) {
+            mediaText(details.info, bottom.background(Color.Black).padding(MediaTokens.inset), color = Color.White)
+        } else {
+            regionChoices(comparison.regions, actions.onRegionTap, bottom.heightIn(max = CHOICES_HEIGHT.dp))
+        }
+    }
+}
+
+internal class ViewerComparison(
+    state: ZoomState,
+    picture: PictureMetadata?,
+    actions: ViewerActions,
+    density: Float,
+) {
+    val regions = picture?.activeRegions(actions.onRegionTap != null).orEmpty()
+    private val mapping = Regions(state.geometry, density)
+    val tap: (Offset) -> Unit = { point ->
+        if (actions.onRegionTap == null) {
+            actions.tap(point)
+        } else {
+            mapping.tap(ImagePoint(point.x, point.y), regions, actions.onRegionTap)
+        }
+    }
+}
+
+@Composable
+internal fun PhotoActions.forPicture(details: ViewerDetails): PhotoActions =
+    copy(
+        description = MediaA11y.photo(details.picture?.alt, details.sender, details.time, LocalMediaWords.current),
+    )
+
+private fun GraphicsLayerScope.viewerTransform(
+    state: ZoomState,
+    origin: PhotoBounds?,
+    progress: Float,
+) {
+    val layer = state.layer
+    val fitted = state.geometry.fitted
+    val center = state.geometry.center
+    if (origin == null || fitted.x <= CLOSED || fitted.y <= CLOSED) {
+        translationX = layer.offset.x
+        translationY = layer.offset.y
+        scaleX = layer.scale
+        scaleY = layer.scale
+        alpha = progress
+        return
+    }
+    val startX = origin.left + origin.width * HALF - center.x
+    val startY = origin.top + origin.height * HALF - center.y
+    val initialX = origin.width / fitted.x
+    val initialY = origin.height / fitted.y
+    translationX = startX * (OPEN - progress) + layer.offset.x * progress
+    translationY = startY * (OPEN - progress) + layer.offset.y * progress
+    scaleX = initialX * (OPEN - progress) + layer.scale * progress
+    scaleY = initialY * (OPEN - progress) + layer.scale * progress
+    alpha = OPEN
+}
+
+@Composable
+private fun viewerToolbar(
+    details: ViewerDetails,
+    dismiss: () -> Unit,
+    save: () -> Unit,
+    info: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = BAR_ALPHA))) {
+        mediaText(
+            LocalMediaWords.current.text(
+                LexKeys.MEDIA_BY_TIME,
+                "sender" to details.sender,
+                "time" to details.time,
+            ),
+            Modifier.padding(MediaTokens.inset),
+            MediaTokens.title,
+            Color.White,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            viewerAction("Close", dismiss)
+            viewerAction(LocalMediaWords.current.text(LexKeys.MEDIA_SAVE), save)
+            viewerAction("Info", info)
+        }
+    }
+}
+
+@Composable
+private fun viewerAction(
+    label: String,
+    action: () -> Unit,
+) {
+    mediaText(label, Modifier.mediaAction(action = action).padding(MediaTokens.inset), MediaTokens.detail, Color.White)
+}
+
+/** Read overlay visibility in this restartable scope, never in the lazy conversation or its row. */
+internal class PhotoOverlayState {
+    private val bounds = mutableStateOf<PhotoBounds?>(null)
+    val origin: PhotoBounds? get() = bounds.value
+
+    fun open(origin: PhotoBounds) {
+        bounds.value = origin
+    }
+
+    fun close() {
+        bounds.value = null
+    }
+}
+
+@Composable
+internal fun photoOverlay(
+    overlay: PhotoOverlayState,
+    viewer: @Composable (PhotoBounds) -> Unit,
+) {
+    val origin = overlay.origin
+    if (origin != null) viewer(origin)
+}

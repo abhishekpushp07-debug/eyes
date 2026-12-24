@@ -1,0 +1,57 @@
+package studio.ui.phone.shell
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+
+private const val TOUCH_DP = 48
+private const val PILL_WIDTH_DP = 96
+private const val PILL_HEIGHT_DP = 4
+
+@Composable
+internal fun homePill(
+    label: String,
+    color: Color,
+    home: () -> Unit,
+) {
+    val inset = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(inset)
+            .height(TOUCH_DP.dp)
+            .clickable(onClickLabel = label, onClick = home)
+            .pointerInput(home) {
+                var movement = Offset.Zero
+                detectDragGestures(
+                    onDragStart = { movement = Offset.Zero },
+                    onDragEnd = {
+                        if (homeGesture(movement.x, movement.y, viewConfiguration.touchSlop) != null) home()
+                    },
+                ) { change, amount ->
+                    change.consume()
+                    movement += amount
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(PILL_WIDTH_DP.dp, PILL_HEIGHT_DP.dp).background(color, CircleShape))
+    }
+}

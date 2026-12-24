@@ -1,5 +1,8 @@
 package studio.apps.chat.proof
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
 import studio.engine.query.AnchorView
@@ -13,6 +16,8 @@ import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+
+private const val NO_RECEIPTS = 0L
 
 /** The UI owner shares this controller between the inline picker and evidence detail. */
 internal class ProofAttachment private constructor(
@@ -37,25 +42,36 @@ internal class ProofAttachment private constructor(
         private val session: TitleSession,
         private val pins: () -> Pins,
     ) {
-        private data class Queued(
-            val before: SessionState,
+        // Session callbacks never mutate UI state. Each receipt belongs to exactly one tap.
+        private class Queued(
+            val index: Int,
             val key: String,
-        )
+        ) {
+            @Volatile var accepted: Boolean? = null
+        }
+
+        private val changes = MutableStateFlow(NO_RECEIPTS)
+
+        // Observe with session.state. A publication may reach the UI before its receipt.
+        val receipts = changes.asStateFlow()
 
         private var queued: Queued? = null
         private var current: ProofAttachment? = null
+        private var playback: Long? = null
         private var closed = false
         private val sent = mutableMapOf<Int, MutableSet<String>>()
 
         fun open(): ProofAttachment? {
+            if (closed || !settled()) return null
             val state = session.state.value
-            if (closed || !state.readyForProof()) return null
+            if (!state.readyForProof()) return null
+            if (playback == null) playback = state.playback
+            if (state.playback != playback) return null
             val question = state.interaction?.takeIf { it.present == Presentation.PROOF } ?: return null
             val target = question.anchor ?: return null
             val existing = current
             if (existing != null && existing.source === state.view) {
-                if (!existing.retired) return existing
-                if (!rejected(state, existing.index)) return null
+                return existing.takeUnless { it.retired }
             }
             return bind(state.view, target, question.index)
         }
@@ -65,7 +81,6 @@ internal class ProofAttachment private constructor(
             target: AnchorView,
             index: Int,
         ): ProofAttachment? {
-            queued = null
             current?.retire()
             if (!view.hasAnchor(target)) return null
             return ProofAttachment(this, view, target, index, ::enqueue).also { current = it }
@@ -74,16 +89,14 @@ internal class ProofAttachment private constructor(
         private fun RevealedWorld.hasAnchor(target: AnchorView): Boolean =
             items(OpContext.InThread(target.thread)).any { it.seq == target.seq && it is Item.Bubble }
 
-        // Rejection keeps the revealed world. A distinct publication must confirm it before
-        // another controller can try the same pin. A late callback still owns the retired one.
-        private fun rejected(
-            state: SessionState,
-            index: Int,
-        ): Boolean {
-            val posted = queued ?: return false
-            val rejection = state.lastRejection ?: return false
-            if (posted.before.lastRejection === rejection) return false
-            sent[index]?.remove(posted.key)
+        private fun settled(): Boolean {
+            val posted = queued ?: return true
+            val accepted = posted.accepted ?: return false
+            if (!accepted) {
+                sent[posted.index]?.remove(posted.key)
+                current = null
+            }
+            queued = null
             return true
         }
 
@@ -98,7 +111,7 @@ internal class ProofAttachment private constructor(
         fun active(controller: ProofAttachment): SessionState? {
             if (closed || current !== controller || controller.retired) return null
             val state = session.state.value
-            return state.takeIf { it.view === controller.source && it.readyForProof() }
+            return state.takeIf { it.playback == playback && it.view === controller.source && it.readyForProof() }
         }
 
         fun focus(controller: ProofAttachment) {
@@ -131,9 +144,14 @@ internal class ProofAttachment private constructor(
             // The inventory callback can synchronously retire the owner or navigate away.
             if (active(controller) !== control || controller.stage !is ProofStage.Idle) return false
             if (!sent.getOrPut(controller.index) { mutableSetOf() }.add(key)) return false
-            queued = Queued(control, key)
+            val receipt = Queued(controller.index, key)
+            queued = receipt
             controller.retire()
-            session.intent(Intent.Play(input))
+            val notifications = changes
+            session.playFrom(control, input) { accepted, _ ->
+                receipt.accepted = accepted
+                notifications.update { it.inc() }
+            }
             return true
         }
     }

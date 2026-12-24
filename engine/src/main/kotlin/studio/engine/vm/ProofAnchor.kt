@@ -1,9 +1,9 @@
 package studio.engine.vm
 
+import studio.engine.world.AnchorLookup
 import studio.engine.world.Item
 import studio.engine.world.ProofAnchor
 import studio.engine.world.World
-import studio.kernel.Fold
 import studio.script.model.Lexicons
 import studio.script.model.ir.Anchor
 import studio.script.model.ir.Body
@@ -12,24 +12,12 @@ import studio.script.model.ir.OpContext
 
 /** Bind once at Ask. Later messages, including previous brush-offs, cannot move the anchor. */
 internal fun World.proofAnchor(anchor: Anchor?): ProofAnchor? {
-    val thread =
-        when (anchor) {
-            is Anchor.ByText -> anchor.thread
-            is Anchor.LastFromContact -> anchor.thread
-            null -> (context as? OpContext.InThread)?.id ?: return null
-        }
-    val state = threads[thread] ?: return null
-    val fragment = (anchor as? Anchor.ByText)?.fragment?.let(Fold::normalize)
-    val line =
-        state.items.lastOrNull {
-            it is Item.Bubble && it.from != player && it.matchesAnchor(fragment)
-        } as? Item.Bubble
-    val sender = line?.from ?: state.members.singleOrNull { it != player } ?: return null
-    return ProofAnchor(thread, line?.seq, sender)
+    val target = anchor ?: Anchor.LastFromContact((context as? OpContext.InThread)?.id ?: return null)
+    val query = AnchorLookup.parse(target) ?: return null
+    val line = query.latest(this, seq, contactsOnly = true)
+    val sender = line?.from ?: threads[query.thread]?.members?.singleOrNull { it != player } ?: return null
+    return ProofAnchor(query.thread, line?.seq, sender)
 }
-
-private fun Item.Bubble.matchesAnchor(fragment: String?): Boolean =
-    fragment == null || fragment in Fold.normalize(searchableText())
 
 internal fun Item.Bubble.searchableText(): String =
     when (val data = body) {

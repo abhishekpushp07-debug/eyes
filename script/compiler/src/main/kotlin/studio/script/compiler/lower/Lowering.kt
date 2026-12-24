@@ -7,6 +7,7 @@ import studio.kernel.SourceRef
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.ast.Option
+import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
@@ -22,9 +23,9 @@ import studio.script.compiler.sem.ProofAnchor
 import studio.script.compiler.sem.ResolveMode
 import studio.script.compiler.sem.SayMode
 import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Anchor
 import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.MeterChange
 import studio.script.model.ir.Op
@@ -33,27 +34,27 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PageDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.script.compiler.sem.Anchor as SemanticAnchor
-
-public data class OpSourceMap(
-    val refs: List<SourceRef>,
-)
-
-public data class LoweredEpisode(
-    val pack: EpisodePack,
-    val sources: OpSourceMap,
-)
 
 public object Lowering {
     public fun lower(
         source: TitleSource,
         season: SeasonTree,
         episode: SeasonEpisode,
+    ): Outcome<LoweredEpisode> =
+        SeedBinding.compileTitle(source, listOf(season)).flatMap { lower(source, season, episode, it) }
+
+    internal fun lower(
+        source: TitleSource,
+        season: SeasonTree,
+        episode: SeasonEpisode,
+        history: SeedHistory?,
     ): Outcome<LoweredEpisode> {
         val ast = episode.ast ?: return Outcome.Err(episode.problems)
-        return LoweringRun(source, season, episode, ast).run()
+        return LoweringRun(source, season, episode, ast, history).run()
     }
 }
 
@@ -62,6 +63,7 @@ private class LoweringRun(
     private val season: SeasonTree,
     private val episode: SeasonEpisode,
     private val ast: EpisodeAst,
+    private val history: SeedHistory?,
 ) {
     private val overrides = episode.bindings.overrides
     private val ops = mutableListOf<Op>()
@@ -86,7 +88,7 @@ private class LoweringRun(
 
     fun run(): Outcome<LoweredEpisode> {
         problems.addAll(Endings.check(ast, season, grammar, episode.entry.file))
-        val result = ProofAnchor.resolve(ast, contexts, beats)
+        val result = ProofAnchor.resolve(ast, contexts, beats, history, player)
         problems.addAll(result.problemsOrEmpty())
         val anchors = result.getOrNull().orEmpty()
         var index = ast.items.indices.first
@@ -192,6 +194,9 @@ private class LoweringRun(
     }
 
     private fun message(item: Item.Message): List<Op> {
+        val id = (contexts[item.ref] as? Context.InThread)?.id
+        val thread = season.resolved.threads.threads[id]
+        if (thread?.kind == ThreadKind.ARCHIVE) return emptyList()
         val resolved = season.resolved.speakers[item.ref] ?: player
         val from = if (source.cast.contacts.any { it.id == resolved }) resolved else player
         return lowerMessage(item, from, episode.media[item.ref], season.resolved.times[item.ref])
@@ -287,10 +292,3 @@ private class LoweringRun(
         val clockPrefix = Regex("""^\d{1,2}:\d{2} · """)
     }
 }
-
-private fun Context.toIr(): OpContext =
-    when (this) {
-        is Context.InThread -> OpContext.InThread(id)
-        is Context.InApp -> OpContext.InApp(id)
-        Context.InScene -> OpContext.InScene
-    }

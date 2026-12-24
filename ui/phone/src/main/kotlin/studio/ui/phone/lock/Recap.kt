@@ -1,0 +1,43 @@
+package studio.ui.phone.lock
+
+import studio.kernel.StoryInstant
+import studio.ui.phone.notify.Arrival
+
+private const val SIX_HOURS_MS = 21_600_000L
+private const val HISTORY = 3
+
+internal data class RecapRow<C : Any>(
+    val row: Arrival<C>,
+    val earlier: Boolean,
+)
+
+internal data class Recap<C : Any>(
+    val minute: StoryInstant,
+    val rows: List<RecapRow<C>>,
+) {
+    companion object {
+        /** The caller owns the previous route and resumes it unchanged after unlocking. */
+        fun <C : Any> after(
+            awayMs: Long,
+            minute: StoryInstant,
+            seen: List<Arrival<C>>,
+            outstanding: Arrival<C>?,
+        ): Recap<C>? {
+            if (awayMs <= SIX_HOURS_MS) return null
+            val earlier =
+                seen
+                    .asSequence()
+                    .filterNot { it.seq == outstanding?.seq }
+                    .sortedByDescending { it.seq }
+                    .distinctBy { it.seq }
+                    .take(HISTORY)
+                    .map { RecapRow(it, earlier = true) }
+            val rows =
+                buildList {
+                    if (outstanding != null) add(RecapRow(outstanding, earlier = false))
+                    addAll(earlier)
+                }
+            return Recap(minute, rows)
+        }
+    }
+}

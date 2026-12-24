@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.vm.actTargets
 import studio.engine.vm.dismissible
 import studio.engine.vm.offerOptions
@@ -61,7 +62,7 @@ public fun World.interactionView(
         patienceLeft = contact?.let { patience[it] },
         dismissible = def.dismissible && !attempt.dismissed,
         hints = attempt.hints,
-        actTargets = pack.actTargets(index, attempt.tried),
+        actTargets = pack.actTargets(index, attempt.tried).filter { allowsInfo(pack, it) }.toPersistentSet(),
     )
 }
 

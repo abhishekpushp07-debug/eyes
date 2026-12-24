@@ -72,6 +72,17 @@ internal class InterleaveTest {
     }
 
     @Test
+    fun equalBannerTextHasStableOccurrenceAndSourceIdentity() {
+        val fields = mapOf("list" to "Desk: repeat · Desk: repeat")
+        val pill = Item.Pill(ONE, null, SysEvent("banners", fields))
+        val batch = title.banners(b, pill)
+        assertEquals(listOf(NONE, ONE), batch.map { it.part })
+        assertTrue(batch.all { it.seq == ONE })
+        assertTrue(batch.first() != batch.last())
+        assertTrue(batch.first() != title.banners(b, pill.copy(seq = ONE.inc())).first())
+    }
+
+    @Test
     fun bannersFormOneBatchEvenWhenPartsIncludeCommas() {
         val fields = mapOf("list" to "Desk: one, two · Room: three")
         val pill = Item.Pill(ONE, null, SysEvent("banners", fields))

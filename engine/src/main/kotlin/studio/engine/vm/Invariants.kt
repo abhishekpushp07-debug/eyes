@@ -6,6 +6,9 @@ import studio.engine.world.Item
 import studio.engine.world.OutcomeFrame
 import studio.engine.world.Status
 import studio.engine.world.World
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 
@@ -45,8 +48,26 @@ public object Invariants {
 
     private fun validSequence(world: World): Boolean {
         val seen = mutableSetOf<Int>()
-        val contexts = world.threads.values.map { it.items } + world.timelines.values
-        return contexts.all { items -> ordered(items, seen, world.seq) }
+        if (world.seq < NONE) return false
+        return world.threads.all { (id, state) ->
+            ordered(state.items, seen, world.seq) && world.validHistory(id, state.items)
+        } &&
+            world.timelines.values.all { items ->
+                items.all { it.seq > NONE } && ordered(items, seen, world.seq)
+            }
+    }
+
+    private fun World.validHistory(
+        id: ThreadId,
+        items: List<Item>,
+    ): Boolean {
+        if (items.isEmpty() || items.first().seq > NONE) return true
+        val thread = cast.threads.firstOrNull { it.id == id } ?: return false
+        if (!thread.preexisting && thread.kind != ThreadKind.ARCHIVE) return false
+        return items.asSequence().takeWhile { it.seq < NONE }.all { item ->
+            item is Item.Bubble && item.body is Body.Text && item.at != null &&
+                cast.contacts.any { it.id == item.from }
+        }
     }
 
     private fun ordered(
@@ -54,9 +75,10 @@ public object Invariants {
         seen: MutableSet<Int>,
         last: Int,
     ): Boolean {
-        var previous = NONE
+        var previous: Int? = null
         for (item in items) {
-            if (item.seq <= previous || item.seq > last || !seen.add(item.seq)) return false
+            if (item.seq == NONE || item.seq > last || !seen.add(item.seq)) return false
+            if (previous != null && item.seq <= previous) return false
             previous = item.seq
         }
         return true

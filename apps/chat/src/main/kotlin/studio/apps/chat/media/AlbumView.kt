@@ -1,0 +1,107 @@
+package studio.apps.chat.media
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+
+private const val NO_PAGES = 0
+private const val LAST_OFFSET = 1
+private const val PAIR_SIZE = 2
+private const val PAIR_RATIO = 2f
+private const val SQUARE = 1f
+private const val OVERLAY_ALPHA = 0.56f
+private const val DIM = 0.44f
+
+@Composable
+internal fun albumGrid(
+    count: Int,
+    open: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    tile: @Composable (Int) -> Unit,
+) {
+    if (count <= NO_PAGES) return
+    val ratio = if (count == PAIR_SIZE) PAIR_RATIO else SQUARE
+    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(ratio).clip(MediaTokens.rounded)) {
+        for (item in Album.tiles(count)) {
+            val frame = item.bounds
+            Box(
+                Modifier
+                    .offset(maxWidth * frame.left, maxHeight * frame.top)
+                    .size(maxWidth * frame.width, maxHeight * frame.height)
+                    .padding(MediaTokens.small)
+                    .clip(MediaTokens.badge)
+                    .clickable { open(item.index) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { tile(item.index) }
+                if (item.hiddenCount > NO_PAGES) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = OVERLAY_ALPHA)))
+                    mediaText("+${item.hiddenCount}", style = MediaTokens.title, color = Color.White)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun albumViewer(
+    count: Int,
+    initialPage: Int,
+    kind: AlbumKind,
+    modifier: Modifier = Modifier,
+    image: @Composable (Int) -> Unit,
+) {
+    if (count <= NO_PAGES) return
+    val pager = rememberPagerState(initialPage.coerceIn(NO_PAGES, count - LAST_OFFSET)) { count }
+    Box(modifier.fillMaxSize().background(Color.Black)) {
+        HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val treatment =
+                    when (kind) {
+                        AlbumKind.PHOTO -> {
+                            Modifier
+                        }
+
+                        AlbumKind.SCREENSHOT -> {
+                            Modifier.clip(MediaTokens.rounded)
+                        }
+
+                        AlbumKind.SCAN -> {
+                            Modifier
+                                .shadow(MediaTokens.small)
+                                .background(LocalMediaPalette.current.paper)
+                                .padding(MediaTokens.inset)
+                        }
+                    }
+                Box(treatment) { image(page) }
+            }
+        }
+        Row(
+            Modifier.align(Alignment.BottomCenter).padding(MediaTokens.inset),
+            horizontalArrangement = Arrangement.spacedBy(MediaTokens.small),
+        ) {
+            repeat(count) { page ->
+                val shade = if (page == pager.currentPage) Color.White else Color.White.copy(alpha = DIM)
+                Box(Modifier.size(MediaTokens.gap).background(shade, CircleShape))
+            }
+        }
+    }
+}

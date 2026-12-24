@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":script:compiler"))
+    implementation(project(":sim"))
 }
 
 application {
@@ -17,10 +18,47 @@ tasks.named<JavaExec>("run") {
 }
 
 tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
     inputs.files(
         rootProject.fileTree("titles") {
             include("_fixtures/mini/**", "_template/**")
             exclude("**/builders/**")
         },
     )
+}
+
+// Generate real, test-only title directories. No compiler code or book data enters a shipping source set.
+val testPackRoot = layout.buildDirectory.dir("generated/testPackAssets/titles")
+val fixtureFolders =
+    providers
+        .fileContents(rootProject.layout.projectDirectory.file("script/model/src/test/fixtures/catalog-ids.txt"))
+        .asText
+        .get()
+        .lineSequence()
+        .filter(String::isNotBlank)
+        .associateWith { id -> if (id == "mini") "_fixtures/mini" else id }
+val testPackTasks =
+    fixtureFolders.map { (id, folder) ->
+        tasks.register<JavaExec>("compileTestPack" + id.replaceFirstChar { it.uppercase() }) {
+            workingDir(rootProject.projectDir)
+            classpath = sourceSets.main.get().runtimeClasspath
+            mainClass.set(application.mainClass)
+            args("compile", id, "--out", testPackRoot.get().asFile.absolutePath)
+            inputs
+                .files(rootProject.fileTree("titles/$folder") { exclude("**/builders/**") })
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+            outputs.dir(testPackRoot.map { it.dir(id) })
+        }
+    }
+
+tasks.register("preparePackTestAssets") {
+    val ids = fixtureFolders.keys.sorted()
+    val catalog = testPackRoot.map { it.file("catalog") }
+    dependsOn(testPackTasks)
+    inputs.property("titleIds", ids)
+    outputs.file(catalog)
+    doLast {
+        catalog.get().asFile.writeText(ids.joinToString("\n", postfix = "\n"))
+    }
 }

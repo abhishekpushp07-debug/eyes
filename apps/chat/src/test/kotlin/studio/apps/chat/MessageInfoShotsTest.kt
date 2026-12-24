@@ -1,0 +1,51 @@
+package studio.apps.chat
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.TextStyle
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.chat.gesture.MessageTarget
+import studio.apps.chat.live.FileInfo
+import studio.apps.chat.live.MessageInfo
+import studio.apps.chat.live.ReceiptTimes
+import studio.apps.chat.live.messageInfo
+import studio.kernel.Lexicon
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+// Distinct story minutes exercise the typed, sent, delivered, read and photo timestamps.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+@Suppress("MagicNumber")
+class MessageInfoShotsTest {
+    private val words =
+        Lexicon(
+            listOf("sent", "delivered", "read", "typed", "taken", "fileSent").associate {
+                "chat.info.$it" to "$it {time}"
+            } + ("chat.info.device" to "{device}"),
+        )
+
+    @Test
+    fun metadataChangesDoNotRepeatTheOpenAct() {
+        val target = MessageTarget(ThreadId("here"), 6)
+        val plain = MessageInfo("Guest", ReceiptTimes(StoryInstant(20), StoryInstant(21), StoryInstant(22)), false)
+        val delayed = plain.copy(typed = StoryInstant(12))
+        val photo = plain.copy(file = FileInfo(StoryInstant(7), StoryInstant(19), "Device"))
+        assertEquals(listOf("sent 00:20"), plain.lines(words))
+        assertEquals(listOf("typed 00:12", "sent 00:20"), delayed.lines(words))
+        assertEquals(3, plain.copy(outgoing = true).lines(words).size)
+        assertEquals(listOf("sent 00:20", "taken 00:07", "fileSent 00:19", "Device"), photo.lines(words))
+        val events = mutableListOf<MessageTarget>()
+        val data = mutableStateOf(plain)
+        withConversation(content = { messageInfo(target, data.value, words, TextStyle.Default, events::add) }) { view ->
+            for (info in listOf(delayed, photo, photo.copy(sender = "Guest 2"))) {
+                data.value = info
+                view.layoutChat()
+            }
+            assertEquals(listOf(target), events)
+        }
+    }
+}

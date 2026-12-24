@@ -8,7 +8,7 @@ public fun interface Sleeper {
 }
 
 /** Keep a sequence of waits on its monotonic schedule. A long suspension starts a new schedule. */
-public class ClockSleeper(
+internal class ClockSleeper(
     private val clock: WallClock,
     private val wait: suspend (Long) -> Unit = { delay(it) },
 ) : Sleeper {

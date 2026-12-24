@@ -43,11 +43,7 @@ public data class AssetManifest(
             val problems = mutableListOf<Problem>()
             val refs = references(source, problems)
             val dir = source.titleDir
-            val files =
-                TitleWalker.files(dir).filter { it.startsWith(dir.resolve("assets")) }.mapNotNull { file ->
-                    val path = dir.relativize(file).invariantSeparatorsPathString
-                    readAsset(file, path, problems)
-                }
+            val files = collectFiles(dir, problems)
             val missing = refs.filterTo(sortedSetOf()) { name -> files.none { it.matches(name) } }
             missing.forEach { problems.add(Problem(ProblemCode.ASSET_MISSING, Severity.WARNING, "Missing asset: $it")) }
             val hashes = mutableSetOf<String>()
@@ -76,6 +72,29 @@ public data class AssetManifest(
             return AssetManifest(files, missing, problems)
         }
     }
+}
+
+private fun collectFiles(
+    dir: Path,
+    problems: MutableList<Problem>,
+): List<AssetFile> {
+    val entries = TitleWalker.files(dir).filter { it.startsWith(dir.resolve("assets")) }
+    val (sidecars, assets) = entries.partition { it.fileName.toString().endsWith(".peaks.json") }
+    val pending = sidecars.toMutableSet()
+    val files =
+        assets.mapNotNull { file ->
+            val path = dir.relativize(file).invariantSeparatorsPathString
+            val asset = readAsset(file, path, problems) ?: return@mapNotNull null
+            if (asset.kind != "voice") return@mapNotNull asset
+            val sidecar = file.resolveSibling(file.fileName.toString().removeSuffix(".ogg") + ".peaks.json")
+            if (!pending.remove(sidecar)) return@mapNotNull asset
+            attachWaveform(asset, sidecar, problems)
+        }
+    for (unused in pending) {
+        val ref = SourceRef(dir.relativize(unused).invariantSeparatorsPathString, FIRST)
+        problems.add(Problem(ProblemCode.ASSET_UNUSED, Severity.WARNING, "No matching voice clip", ref))
+    }
+    return files
 }
 
 private fun references(

@@ -1,0 +1,48 @@
+package studio.surfaces
+
+import studio.engine.query.InteractionView
+import studio.kernel.Registry
+import studio.surfaces.card.DecisionPrompt
+import studio.surfaces.card.DecisionRow
+import studio.ui.phone.plugin.SurfaceHost
+import java.util.Collections
+
+/** Only visible labels leave the query. The shell translates positions into script indices. */
+internal class MountedCard private constructor(
+    val prompt: DecisionPrompt,
+    val rows: List<DecisionRow<Int>>,
+    private val host: SurfaceHost<*>,
+) {
+    // The session layer owns single-flight delivery, dismissal and retry on a rejected press.
+    fun choose(position: Int) {
+        if (rows.getOrNull(position)?.enabled == true) host.choose(position)
+    }
+
+    companion object {
+        fun bind(
+            view: InteractionView,
+            host: SurfaceHost<*>,
+            keywords: Set<String>,
+        ): MountedCard? {
+            if (view.options.isEmpty()) return null
+            val prompt = DecisionPrompt.parse(view.prompt, keywords)
+            val rows =
+                view.options.mapIndexed { position, option ->
+                    DecisionRow(position, option.label, !option.tried)
+                }
+            return MountedCard(prompt, Collections.unmodifiableList(rows), host)
+        }
+    }
+}
+
+internal fun interface CardRenderer {
+    fun mount(
+        view: InteractionView,
+        host: SurfaceHost<*>,
+    ): MountedCard?
+}
+
+internal fun Registry.Builder<String, CardRenderer>.installCard(toolKeywords: Set<String>) {
+    val keywords = toolKeywords.toSet()
+    register("card", CardRenderer { view, host -> MountedCard.bind(view, host, keywords) })
+}

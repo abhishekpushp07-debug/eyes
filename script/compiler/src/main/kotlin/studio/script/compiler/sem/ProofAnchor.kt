@@ -1,5 +1,6 @@
 package studio.script.compiler.sem
 
+import studio.kernel.ContactId
 import studio.kernel.Fold
 import studio.kernel.Outcome
 import studio.kernel.Problem
@@ -11,6 +12,7 @@ import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.parse.OptionKind
 import studio.script.compiler.resolve.Context
+import studio.script.model.ir.SeedHistory
 
 public sealed interface Anchor {
     public val thread: ThreadId
@@ -30,9 +32,18 @@ public object ProofAnchor {
         episode: EpisodeAst,
         contexts: Map<SourceRef, Context>,
         beats: Beats,
+    ): Outcome<Map<SourceRef, Anchor>> = resolve(episode, contexts, beats, null, null)
+
+    internal fun resolve(
+        episode: EpisodeAst,
+        contexts: Map<SourceRef, Context>,
+        beats: Beats,
+        seeds: SeedHistory?,
+        player: ContactId?,
     ): Outcome<Map<SourceRef, Anchor>> {
         val choices = ChoiceContext.resolve(episode, contexts)
-        val history = AnchorHistory(beats)
+        val previous = seeds?.entries.orEmpty().map { Candidate(it.thread, it.text, it.sender == player) }
+        val history = AnchorHistory(beats, previous)
         for (item in episode.items) {
             when {
                 item is Item.BranchOpen -> history.enter()
@@ -53,8 +64,9 @@ private data class Candidate(
 
 private class AnchorHistory(
     private val beats: Beats,
+    previous: List<Candidate>,
 ) {
-    private val main = mutableListOf<Candidate>()
+    private val main = previous.toMutableList()
     private var current = main
     private val problems = mutableListOf<Problem>()
     private val anchors = mutableMapOf<SourceRef, Anchor>()

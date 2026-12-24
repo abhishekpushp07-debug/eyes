@@ -70,6 +70,52 @@ internal class CueRouterTest {
         assertEquals(listOf("?"), calls)
     }
 
+    @Test
+    fun soundCallbackCanPauseOrRestoreBeforeThePairedHaptic() {
+        var interrupt: (() -> Unit)? = null
+        val output =
+            object : CueTarget by target {
+                override fun sound(id: String) {
+                    target.sound(id)
+                    interrupt?.invoke()
+                }
+            }
+        val active = CueRouter<Int>({ _, _ -> CuePair("tone", "pulse") }, output)
+        interrupt = { active.paused = true }
+        active.cue("a", FIRST, false)
+        active.paused = false
+        active.cue("a", FIRST, false)
+        interrupt = { active.restoring = true }
+        active.cue("a", SECOND, false)
+        active.restoring = false
+        interrupt = null
+        active.cue("a", SECOND, false)
+        assertEquals(listOf("tone", "tone"), calls)
+        active.cue("a", null, false)
+        assertEquals(listOf("tone", "tone", "tone", "pulse"), calls)
+    }
+
+    @Test
+    fun restorationDuringResolutionSuppressesBothOutputsAndConsumesTheItem() {
+        var interrupt: (() -> Unit)? = null
+        val active =
+            CueRouter<Int>(
+                resolve = { _, _ ->
+                    interrupt?.invoke()
+                    CuePair("tone", "pulse")
+                },
+                output = target,
+            )
+        interrupt = { active.restoring = true }
+        active.cue("a", FIRST, false)
+        active.restoring = false
+        interrupt = null
+        active.cue("a", FIRST, false)
+        assertTrue(calls.isEmpty())
+        active.cue("a", SECOND, false)
+        assertEquals(listOf("tone", "pulse"), calls)
+    }
+
     private companion object {
         const val COUNT = 200
         const val FIRST = 0

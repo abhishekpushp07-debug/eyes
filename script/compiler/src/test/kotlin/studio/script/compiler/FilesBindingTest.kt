@@ -25,7 +25,6 @@ import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -78,7 +77,7 @@ internal class FilesBindingTest {
                 .any { it["source"] == JsonPrimitive("file(paper)") },
         )
         assertFalse(CanonicalJson.encode(TitlePack.serializer(), title).decodeToString().contains(PAYLOAD))
-        assertContentEquals(result.files.getValue("title.pack"), title.copy().encode())
+        assertTrue(result.files.getValue("title.pack").contentEquals(title.copy().encode()))
     }
 
     @Test
@@ -233,9 +232,15 @@ internal class FilesBindingTest {
         val original = with(title) { TitlePack(manifest, cast, lexicon, catalog, places, assets, release, contentHash) }
         val json = CanonicalJson.encode(TitlePack.serializer(), original).decodeToString()
         assertFalse("files" in Json.parseToJsonElement(json).jsonObject)
-        val encoded = result.files.getValue("title.pack")
-        assertContentEquals(encoded, original.copy().encode())
-        assertContentEquals(encoded, assertNotNull(TitlePack.decode(encoded).getOrNull()).encode())
+        val emitted = result.files.getValue("title.pack")
+        assertTrue(emitted.contentEquals(title.copy().encode()))
+        // Archive declarations may populate history even without an explicit seed table.
+        val legacy = title.copy(seeds = null).encode()
+        assertTrue(legacy.contentEquals(original.copy().encode()))
+        val decoded = assertNotNull(TitlePack.decode(legacy).getOrNull())
+        assertNull(decoded.seeds)
+        assertNull(decoded.files)
+        assertTrue(legacy.contentEquals(decoded.encode()))
     }
 
     private fun title(result: PreparedTitle): TitlePack {

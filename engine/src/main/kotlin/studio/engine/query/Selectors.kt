@@ -7,17 +7,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import studio.engine.director.ItemsPrefix
 import studio.engine.director.LockState
 import studio.engine.director.Notice
 import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
-import studio.engine.world.Item
-import studio.kernel.Graphemes
 import studio.kernel.StoryInstant
-import studio.script.model.ir.Body
+import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.VisibleInfo
 
 public val TitleSession.selectors: Selectors get() = Selectors(state)
 
@@ -25,7 +24,9 @@ public val TitleSession.selectors: Selectors get() = Selectors(state)
 public class Selectors(
     private val states: StateFlow<SessionState>,
 ) {
-    public val threadRows: Flow<PersistentList<ThreadRow>> = select { it.rows() }
+    public val conversationRows: Flow<PersistentList<ConversationRow>> = states.conversationRows()
+    public val threadRows: Flow<PersistentList<ThreadRow>> =
+        conversationRows.map { rows -> rows.map { it.row }.toPersistentList() }.distinctUntilChanged()
     public val notices: Flow<PersistentList<Notice>> = select { it.director.notices }
     public val interaction: Flow<InteractionView?> = select { it.interaction }
     public val storyClock: Flow<StoryInstant?> = select { it.view.storyClock }
@@ -36,6 +37,19 @@ public class Selectors(
             LockState(state.locked, state.lockText, state.ending)
         }
 
+    /** Typed, revealed rows only. A later VM publication cannot expose a grant ahead of the director. */
+    public fun groupInfo(thread: ThreadId): Flow<VisibleInfo?> =
+        states
+            .distinctUntilChanged { previous, next ->
+                previous.view.raw === next.view.raw && previous.view.pack === next.view.pack &&
+                    previous.view.revealed == next.view.revealed && previous.status == next.status &&
+                    previous.playback == next.playback
+            }.map { state ->
+                val view = state.view
+                val active = state.status == SessionStatus.PLAYING || state.status == SessionStatus.EPISODE_ENDED
+                view.pack?.takeIf { active }?.let { view.raw.infoAt(it, thread, view.revealed) }
+            }.distinctUntilChanged(::sameGroupInfo)
+
     public fun timeline(ctx: Ctx): Flow<Timeline> =
         states.map { it.timeline(ctx) }.distinctUntilChanged { old, next ->
             // Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
@@ -45,6 +59,15 @@ public class Selectors(
         }
 
     private fun <T> select(project: (SessionState) -> T): Flow<T> = states.map { project(it) }.distinctUntilChanged()
+}
+
+private fun sameGroupInfo(
+    previous: VisibleInfo?,
+    next: VisibleInfo?,
+): Boolean {
+    if (previous == null || next == null) return previous === next
+    return previous.page === next.page && previous.members == next.members &&
+        previous.previous == next.previous && previous.changes == next.changes
 }
 
 private fun SessionState.timeline(ctx: Ctx): Timeline =
@@ -71,52 +94,4 @@ private fun SessionState.visiblePins(): Pins {
     return Pins(visible.keys.toPersistentSet(), view.offers.keys.toPersistentSet(), saved)
 }
 
-private fun SessionState.rows(): PersistentList<ThreadRow> {
-    val world = view.raw
-    val rows = mutableListOf<Pair<Int, ThreadRow>>()
-    for (thread in world.cast.threads) {
-        val source = world.threads[thread.id] ?: continue
-        val context = OpContext.InThread(thread.id)
-        val items = view.items(context)
-        val last = items.lastOrNull() ?: continue
-        val read = readThrough[thread.id]?.coerceAtMost(view.revealed)
-        val unread = if (read == null) items.size else items.size - ItemsPrefix(source.items, read).size
-        val sent = items.lastOrNull { it is Item.Bubble && it.from == world.player }
-        val row =
-            ThreadRow(
-                thread.id,
-                thread.title,
-                thread.kind,
-                Graphemes.take(last.preview(), PREVIEW),
-                unread,
-                last.at,
-                context in director.typing,
-                sent?.let { director.receipts[it.seq] },
-            )
-        rows.add(last.seq to row)
-    }
-    return rows.sortedByDescending { it.first }.map { it.second }.toPersistentList()
-}
-
-private fun Item.preview(): String =
-    when (this) {
-        is Item.Bubble -> body.preview()
-        is Item.CardEarned -> text
-        is Item.Narration -> beats.firstOrNull().orEmpty()
-        is Item.PlayerAction -> label
-        is Item.Pill -> event.fields["text"] ?: event.kind
-        is Item.PinDrop -> pin.value
-        is Item.SceneHeader -> place.value
-        is Item.Deleted -> ""
-    }
-
-private fun Body.preview(): String =
-    when (this) {
-        is Body.Text -> text
-        is Body.Media -> caption.ifEmpty { kind }
-        is Body.Doc -> name
-        is Body.Forward -> what
-    }
-
 private const val START = 0
-private const val PREVIEW = 80

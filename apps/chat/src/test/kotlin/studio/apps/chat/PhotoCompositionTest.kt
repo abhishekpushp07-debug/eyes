@@ -1,0 +1,94 @@
+package studio.apps.chat
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import studio.apps.chat.media.PhotoActions
+import studio.apps.chat.media.PhotoBubble
+import studio.apps.chat.media.PhotoOverlayState
+import studio.apps.chat.media.ViewerActions
+import studio.apps.chat.media.ViewerDetails
+import studio.apps.chat.media.ZoomState
+import studio.apps.chat.media.photoBubbleView
+import studio.apps.chat.media.photoOverlay
+import studio.apps.chat.media.photoViewer
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Suppress("MagicNumber") // Pixel coordinates and frame counts are gesture fixtures.
+class PhotoCompositionTest {
+    @Test
+    fun nativeViewerGestureMutatesTheLayerWithoutComposingItsImage() {
+        val state = ZoomState(IntSize(640, 480), IntSize(360, 640))
+        val actions = ViewerActions({}, {})
+        var draws = 0
+        withConversation(content = {
+            photoViewer(state, ViewerDetails("A", "12.30", "64 × 48"), actions, showInfo = true) {
+                SideEffect { draws++ }
+                Box(Modifier.fillMaxSize().background(Color.Blue))
+            }
+        }) { view ->
+            assertTrue("64 × 48" in view.mediaLabels())
+            val initial = draws
+            repeat(120) {
+                state.onGesture(Offset(180f, 320f), Offset.Zero, 1.01f)
+                view.settleChat(1)
+            }
+            state.finish(state.settle(Velocity.Zero))
+            view.captureChat()
+            assertEquals(3f, state.layer.scale)
+            assertEquals(initial, draws)
+            state.doubleTap(Offset(100f, 200f))
+            assertEquals(1f, state.layer.scale)
+        }
+    }
+
+    @Test
+    fun openingAndClosingASiblingOverlayLeavesTheBubbleComposedOnce() {
+        val overlay = PhotoOverlayState()
+        val actions = PhotoActions(overlay::open, {})
+        val state = ZoomState(IntSize(640, 480), IntSize(360, 640))
+        var calls = 0
+        withConversation(content = {
+            Box {
+                photoBubbleView(PhotoBubble("12.30", false, "Caption", true), DpSize(240.dp, 180.dp), actions) {
+                    SideEffect { calls++ }
+                    Box(Modifier.fillMaxSize().background(Color.Blue))
+                }
+            }
+            photoOverlay(overlay) { origin ->
+                val close = ViewerActions(overlay::close, {})
+                val detail = ViewerDetails("A", "12.30", "Info", origin)
+                photoViewer(state, detail, close) { Box(Modifier.fillMaxSize()) }
+            }
+        }) { view ->
+            assertTrue("Caption" in view.mediaLabels())
+            val start = calls
+            val click = view.mediaNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+            assertTrue(click())
+            view.layoutChat()
+            assertTrue("Save as evidence" in view.mediaLabels())
+            overlay.close()
+            view.layoutChat()
+            assertEquals(start, calls)
+        }
+    }
+}

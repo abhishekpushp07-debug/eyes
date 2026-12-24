@@ -141,6 +141,7 @@ class StudioTitlePackPlugin : Plugin<Project> {
                 "cast.toml",
                 "lexicon.toml",
                 "files.toml",
+                "seeds.toml",
                 "rules.toml",
                 "clues.toml",
                 "seasons/*/*.txt",
@@ -149,6 +150,7 @@ class StudioTitlePackPlugin : Plugin<Project> {
                 "assets/img/e*/*.webp",
                 "assets/audio/cue/*.ogg",
                 "assets/audio/voice/e*/*.ogg",
+                "assets/audio/voice/e*/*.peaks.json",
                 "assets/model/*.glb",
                 "assets/doc/*.toml",
             )

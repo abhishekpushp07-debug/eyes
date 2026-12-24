@@ -20,7 +20,7 @@ external = [
 ]
 
 [":script:cli"]
-projects = [":script:compiler"]
+projects = [":script:compiler", ":sim"]
 external = ["org.jetbrains.kotlin:kotlin-stdlib"]
 
 [":engine"]
@@ -98,8 +98,10 @@ external = [
 ]
 
 [":ui:phone"]
-projects = [":ui:kit", ":engine"]
+projects = [":ui:kit", ":engine", ":kernel"]
 external = [
+    "androidx.activity:activity-compose",
+    "org.jetbrains.kotlinx:kotlinx-collections-immutable",
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
     "androidx.compose.runtime:runtime",
@@ -120,7 +122,7 @@ external = [
 ]
 
 [":apps:chat"]
-projects = [":ui:kit", ":ui:phone", ":engine", ":media", ":render:fx", ":render:scene3d"]
+projects = [":ui:kit", ":ui:phone", ":engine", ":script:model", ":media", ":render:fx", ":render:scene3d"]
 external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",
@@ -128,6 +130,7 @@ external = [
     "androidx.compose.ui:ui",
     "androidx.compose.foundation:foundation",
     "androidx.compose.animation:animation",
+    "androidx.emoji2:emoji2",
 ]
 
 [":apps:evidence"]

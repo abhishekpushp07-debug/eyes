@@ -11,7 +11,7 @@ class BindingsReferenceTest {
     @Test
     fun writerGuideCoversEveryAcceptedBindingKeyAndDiagnostic() {
         val text = Fixtures.read("docs/bindings.md")
-        val row = Regex("""\| `([a-z.]+)` \| `([A-Za-z]+)` \|.+""")
+        val row = Regex("""\| `([A-Za-z.]+)` \| `([A-Za-z]+)` \|.+""")
         val guide =
             text
                 .lineSequence()

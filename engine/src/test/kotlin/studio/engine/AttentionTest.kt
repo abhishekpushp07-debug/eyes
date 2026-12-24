@@ -54,7 +54,7 @@ internal class AttentionTest {
         val place = PlaceId("desk")
         val scene = Item.SceneHeader(FIRST, null, place)
         val start = title.attention(OpContext.InScene, scene, null)
-        assertEquals(SceneStarts(place), start.scene)
+        assertEquals(SceneStarts(place, FIRST), start.scene)
         assertFalse(start.notify)
         assertFalse(start.waitForFocus)
     }

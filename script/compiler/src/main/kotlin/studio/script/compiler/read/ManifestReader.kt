@@ -26,6 +26,7 @@ public class TitleSource internal constructor(
     files: List<Path>,
 ) {
     public val scripts: List<Path> = files.filter { it.endsIn(".txt") || it.endsIn(".story") }
+    internal val seeds: Path? = files.firstOrNull { it == titleDir.resolve("seeds.toml") }
     public val bindings: List<Path> = files.filter { it.endsIn(".bind.toml") }
 
     /** Keep all seasons of one compilation on the same validated directory snapshot. */

@@ -96,6 +96,13 @@ public class RevealLoop(
         }
     }
 
+    /** Check in this mailbox too. A timer can finish typing between a UI tap and delivery. */
+    internal suspend fun tapMounted(expected: DirectorState): Boolean {
+        val result = CompletableDeferred<Boolean>(reader)
+        mailbox.send { result.complete(tapIfCurrent(expected)) }
+        return result.await()
+    }
+
     public fun tapSend() {
         mailbox.trySend { this.tapSend() }
     }
@@ -197,6 +204,7 @@ internal class Playback(
 
     fun enqueueItem(event: Emit.ItemAdded) {
         val (ctx, item) = event
+        enqueueSceneExit(ctx, item)
         queue.add { attend(event) }
         event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
         queue.add {
@@ -210,12 +218,19 @@ internal class Playback(
             dots.active[ctx]?.let { receipts.typing(ctx, it.contact) }
             current = current.copy(typing = dots.active, receipts = receipts.states)
         }
+        enqueueSceneBeats(ctx, item)
         queue.add {
             check(item.seq == current.revealed.inc())
             typingMs = ZERO_MS
             dots.reveal(ctx, item)
             receipts.reveal(ctx, item, current.pace)
-            current = current.copy(revealed = item.seq, typing = dots.active, receipts = receipts.states)
+            current =
+                current.copy(
+                    revealed = item.seq,
+                    typing = dots.active,
+                    receipts = receipts.states,
+                    scene = current.scene?.completeBeats(),
+                )
             previous = item
             watching = null
             target = null

@@ -1,0 +1,34 @@
+name: Nightly campaign determinism
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  campaign:
+    name: Campaign on ${{ matrix.os }} with JDK ${{ matrix.java }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        java: [17, 21]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - name: Verify the 400-season hash
+        run: >-
+          ./gradlew --no-daemon :sim:test
+          --tests studio.sim.CrossJvmTest
+          -Pstudio.testJvm=${{ matrix.java }}

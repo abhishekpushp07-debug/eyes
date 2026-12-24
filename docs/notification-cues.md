@@ -1,0 +1,35 @@
+# Arrival cues
+
+Each cell gives the sound followed by the vibration. A dash means quiet. The two-note chime belongs to reminders.
+The second message tone distinguishes group activity when the player is away from that conversation.
+
+| Arrival | In the open conversation | Elsewhere on the phone | Locked |
+| --- | --- | --- | --- |
+| Direct message | Tick / — | Notify / Soft | Notify / Long soft |
+| Group message | Tick / — | Group / Soft | Group / Long soft |
+| Reminder | Chime / Pair | Chime / Pair | Chime / Pair |
+| Missed call | Missed / Knock | Missed / Knock | Missed / Knock |
+| Dialing | Dial / — | Dial / — | Dial / — |
+| Ended call | End / Soft | End / Soft | End / Soft |
+| App | Tick / — | App / Soft | App / Long soft |
+| Group removal | Thud / Thud | Thud / Thud | Thud / Thud |
+| Burst line | Tick / — | Tick / — | Tick / — |
+
+A title may replace one cell. Device settings apply last. Vibrate mode removes all sounds and keeps the selected
+vibration. Silent mode suppresses both. Test the balance at ordinary listening volume on a phone before approval.
+
+These names describe the phone UI mapping. Audio asset and vibration playback still need verification against
+the media ports.
+
+## Conversation controls
+
+| Event | Sound | Haptic |
+| --- | --- | --- |
+| Send | `ui.send` | `confirm` |
+| Receive in focus | `ui.receive` | — |
+| Save a pin | `ui.pin` | `confirm` |
+| Choose a reply | — | `tick` |
+| Arm a swipe | — | `tick` |
+| Select by long press | — | `tick` |
+
+The phone profile selects the sound and haptic sets. An item binding replaces both defaults for its event, including an explicitly quiet channel. Only the active conversation requests the in-focus receive token. Background notifications own their own playback. Receipts and idle reminders are silent. Evidence outcomes belong to the evidence controls.

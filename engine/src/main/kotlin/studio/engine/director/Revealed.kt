@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import studio.engine.query.InteractionView
+import studio.engine.query.collectIncomingMessages
 import studio.engine.query.interactionView
 import studio.engine.world.Ctx
 import studio.engine.world.Item
@@ -66,6 +67,8 @@ public class RevealedWorld(
         get() = if (revealed == raw.seq) raw.pending.offers else persistentMapOf()
 
     public val ended: Boolean get() = revealed == raw.seq && raw.status == Status.ENDED
+
+    internal val incoming by lazy { collectIncomingMessages() }
 
     private val time by lazy { clockView() }
 

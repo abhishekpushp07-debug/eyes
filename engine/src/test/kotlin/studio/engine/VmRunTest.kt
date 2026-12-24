@@ -46,9 +46,10 @@ internal class VmRunTest {
     }
 
     private companion object {
-        const val ITEMS = 46
+        // Both archive bubbles are already visible and consume no live operation or sequence.
+        const val ITEMS = 44
         const val ACTIONS = 5
         const val CHOICES = 6
-        const val FIRST_SEND = 48
+        const val FIRST_SEND = 46
     }
 }

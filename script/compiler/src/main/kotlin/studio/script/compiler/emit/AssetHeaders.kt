@@ -6,9 +6,11 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import studio.script.model.ir.VoicePeaks
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+@OptIn(ExperimentalVersionOverloading::class)
 @Suppress("LongParameterList")
 public data class AssetFacts(
     val width: Int = 0,
@@ -17,6 +19,8 @@ public data class AssetFacts(
     val durationMs: Long = 0,
     val channels: Int = 0,
     val triangles: Int = 0,
+    @IntroducedAt("1.1")
+    val waveform: VoicePeaks? = null,
 )
 
 @Suppress("MagicNumber") // Offsets, bit masks and clocks from the RIFF, Opus and glTF wire formats.

@@ -1,0 +1,81 @@
+package studio.engine.session
+
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentHashMapOf
+import studio.engine.director.RevealedWorld
+import studio.engine.vm.Emit
+import studio.engine.vm.MediaOrigin
+import studio.engine.vm.Step
+import studio.engine.world.Item
+import studio.kernel.ThreadId
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+
+/** Only the session owner writes. Snapshots hold operation addresses, never a world or a message body. */
+internal class SessionMediaIndex {
+    @Volatile
+    private var published: Index? = null
+
+    fun begin(
+        playback: Long,
+        step: Step,
+    ) {
+        published = Index(playback).record(step)
+    }
+
+    fun append(step: Step) {
+        val active = published ?: return
+        published = active.record(step)
+    }
+
+    fun clear() {
+        published = null
+    }
+
+    fun visible(
+        session: TitleSession,
+        thread: ThreadId,
+        item: Item,
+    ): MediaOrigin? {
+        val snapshot = session.state.value
+        val index = published ?: return null
+        val director = snapshot.director
+        if (snapshot.status != SessionStatus.PLAYING || director.locked || director.gate != null) return null
+        if (index.playback != snapshot.playback || director.revealed != snapshot.view.revealed) return null
+        val origin = index.lookup(snapshot.view, thread, item) ?: return null
+        // A restart can race a read even when all authored values and sequence numbers are identical.
+        return origin.takeIf { session.state.value === snapshot && published === index }
+    }
+
+    private class Index(
+        val playback: Long,
+        private val addresses: PersistentMap<Int, MediaOrigin> = persistentHashMapOf(),
+    ) {
+        fun record(step: Step): Index {
+            var next = addresses
+            for (event in step.emits) {
+                if (event !is Emit.ItemAdded || event.context !is OpContext.InThread) continue
+                val origin = event.mediaOrigin ?: continue
+                if (origin.operation == event.pc && origin.episode == step.world.episode) {
+                    next = next.putting(event.item.seq, origin)
+                }
+            }
+            return if (next === addresses) this else Index(playback, next)
+        }
+
+        fun lookup(
+            view: RevealedWorld,
+            thread: ThreadId,
+            item: Item,
+        ): MediaOrigin? {
+            if (item !is Item.Bubble || item.seq > view.revealed) return null
+            val items = view.items(OpContext.InThread(thread))
+            if (items.getOrNull(items.binarySearchBy(item.seq) { it.seq }) !== item) return null
+            val origin = addresses[item.seq] ?: return null
+            val pack = view.pack ?: return null
+            if (origin.episode != view.raw.episode || origin.contentHash != pack.header.contentHash) return null
+            val op = pack.ops.getOrNull(origin.operation) as? Op.Say ?: return null
+            return origin.takeIf { op.from == item.from && op.body === item.body }
+        }
+    }
+}

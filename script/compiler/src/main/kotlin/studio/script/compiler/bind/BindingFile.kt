@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -37,6 +38,8 @@ public class BindingFile private constructor(
     public fun blocks(kind: String): List<BindingBlock> = entries[kind].orEmpty()
 
     public companion object {
+        private const val INITIAL_REVEAL = 0L
+
         public val keys: Map<String, Set<String>> =
             mapOf(
                 "choice" to
@@ -62,19 +65,44 @@ public class BindingFile private constructor(
                 "art.regions" to setOf("id", "shape", "coords", "altLabel"),
                 "stage" to setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient"),
                 "doc" to setOf("id", "template", "pages", "pin"),
-                "info" to setOf("thread", "created", "pinned", "members", "pin", "text"),
-                "info.members" to setOf("name", "removed"),
+                "info" to
+                    setOf(
+                        "thread",
+                        "created",
+                        "pinned",
+                        "members",
+                        "pin",
+                        "text",
+                        "createdBy",
+                        "createdOn",
+                        "description",
+                        "visibleFrom",
+                        "pinnedEntries",
+                        "pastMembers",
+                    ),
+                "info.members" to setOf("row", "name", "added", "removed"),
+                "info.pinnedEntries" to setOf("row", "text", "pin"),
+                "info.pastMembers" to setOf("row", "member", "added", "removed"),
                 "log" to setOf("id", "rows"),
                 "log.rows" to setOf("time", "text"),
                 "page" to setOf("index", "bank"),
             )
 
-        public fun read(path: Path): Outcome<BindingFile> =
+        public fun read(path: Path): Outcome<BindingFile> = read(path, false)
+
+        /** The standalone page reader accepts files that contain unrelated tables. */
+        internal fun infoBlocks(path: Path): Outcome<List<BindingBlock>> = read(path, true).map { it.blocks("info") }
+
+        private fun read(
+            path: Path,
+            infoOnly: Boolean,
+        ): Outcome<BindingFile> =
             TomlSource.read(path).flatMap { source ->
                 val name = path.fileName.toString()
                 val problems = mutableListOf<Problem>()
+                val tables = if (infoOnly) source.data.filterKeys { it == "info" } else source.data
                 val entries =
-                    source.data.mapValues { (kind, value) ->
+                    tables.mapValues { (kind, value) ->
                         val ref = SourceRef(name, source.line(kind))
                         if (kind !in keys || value !is JsonArray || value.any { it !is JsonObject }) {
                             problems.add(invalid(ref, "Expected a known array of binding blocks for $kind"))
@@ -115,6 +143,14 @@ public class BindingFile private constructor(
             raw: JsonElement,
         ): Boolean =
             when (key) {
+                "visibleFrom" -> {
+                    revealIndex(raw)
+                }
+
+                "description" -> {
+                    raw is JsonPrimitive && raw.isString
+                }
+
                 "onTimeout" -> {
                     boolean(raw)
                 }
@@ -162,6 +198,9 @@ public class BindingFile private constructor(
                     text(raw)
                 }
             }
+
+        private fun revealIndex(raw: JsonElement): Boolean =
+            raw is JsonPrimitive && !raw.isString && raw.longOrNull?.let { it >= INITIAL_REVEAL } == true
 
         private const val ZERO = 0
 

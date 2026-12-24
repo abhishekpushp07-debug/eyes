@@ -13,6 +13,15 @@ public data class DocBinding(
     val id: String,
     val block: BindingBlock,
 ) {
+    /** Bind syntax here, then resolve contact ids against the title cast at emission. */
+    internal val info = if (kind == "info") block.infoLayout() else null
+
+    internal fun validInfo(threads: Set<ThreadId>): Boolean {
+        if (id != block["thread"] || ThreadId(id) !in threads) return false
+        if (block.typedInfo()) return info != null
+        return block.children("members").all { it["name"] != null && it["removed"] != null }
+    }
+
     public companion object {
         private fun validLog(block: BindingBlock): Boolean =
             block.children("rows").isNotEmpty() &&
@@ -22,14 +31,13 @@ public data class DocBinding(
 
         private fun valid(
             anchors: Anchors,
-            kind: String,
-            id: String,
-            block: BindingBlock,
-        ): Boolean =
-            when (kind) {
+            document: DocBinding,
+        ): Boolean {
+            val block = document.block
+            return when (document.kind) {
                 "doc" -> {
-                    !block["template"].isNullOrBlank() &&
-                        (block.strings("pages").isNotEmpty() || anchors.directory?.documents?.contains(id) == true)
+                    val file = anchors.directory?.documents?.contains(document.id) == true
+                    !block["template"].isNullOrBlank() && (block.strings("pages").isNotEmpty() || file)
                 }
 
                 "log" -> {
@@ -37,16 +45,14 @@ public data class DocBinding(
                 }
 
                 "info" -> {
-                    ThreadId(id) in anchors.tree.resolved.threads.threads &&
-                        block.children("members").all {
-                            it["name"] != null && it["removed"] != null
-                        }
+                    document.validInfo(anchors.tree.resolved.threads.threads.keys)
                 }
 
                 else -> {
                     false
                 }
             }
+        }
 
         public fun read(
             anchors: Anchors,
@@ -55,18 +61,16 @@ public data class DocBinding(
         ): Outcome<DocBinding> {
             val name = if (kind == "info") "thread" else "id"
             val id = block[name].orEmpty()
-            if (id.isEmpty() ||
-                !valid(anchors, kind, id, block)
-            ) {
+            val result = DocBinding(kind, id, block)
+            if (id.isBlank() || !valid(anchors, result)) {
                 return Outcome.Err(listOf(invalid(block.ref, "Invalid $kind entry")))
             }
-            val result = DocBinding(kind, id, block)
             val key = block["pin"] ?: return Outcome.Ok(result)
             val pin =
                 anchors.tree.pins.pins[PinId(key)]
                     ?.pin
                     ?: return Outcome.Err(listOf(invalid(block.ref, "Missing document pin $key")))
-            val text = block["text"] ?: block.strings("pages").joinToString("\n")
+            val text = block["text"] ?: block["description"] ?: block.strings("pages").joinToString("\n")
             if (text.isEmpty() || text == pin.description) return Outcome.Ok(result)
             val code = ProblemCode.BIND_DOCUMENT_MISMATCH
             return Outcome.Ok(result, listOf(Problem(code, Severity.WARNING, "Check text against pin $key", block.ref)))

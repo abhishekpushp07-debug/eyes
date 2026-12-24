@@ -1,7 +1,6 @@
 package studio.apps.evidence.objectviewer
 
 import studio.engine.director.DirectorMode
-import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -12,12 +11,15 @@ import studio.script.model.ir.Presentation
  * UI-thread owner for one viewer. Bind full session publications, since replay can reuse
  * an identical interaction. Close before queuing an episode change or discarding the viewer.
  * The host supplies the tool key and every selectable region, including misses.
+ * Receipts can outlive close and may run inline on enqueue failure. Marshal to the UI
+ * and check the original owner before updating its views.
  */
 internal class SessionHotspots(
     private val session: TitleSession,
     private val tool: String,
     private val model: AssetId,
     regions: Set<String>,
+    private val receipt: (Boolean) -> Unit = {},
 ) : AutoCloseable {
     private val offered = regions.toSet()
     private var publication: SessionState? = null
@@ -47,9 +49,11 @@ internal class SessionHotspots(
         region: String,
     ) {
         val input = question.submission(active, asset, region) ?: return
-        if (publication !== session.state.value) return
+        val expected = publication ?: return
+        if (expected !== session.state.value) return
         active = null
-        session.intent(Intent.Play(input))
+        val report = receipt
+        session.playFrom(expected, input) { accepted, _ -> report(accepted) }
     }
 
     override fun close() {

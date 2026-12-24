@@ -2,6 +2,7 @@ package studio.engine.vm
 
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.toPersistentSet
+import studio.engine.query.allowsInfo
 import studio.engine.world.World
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -10,7 +11,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 
 internal fun Execution.act(target: Target): String? {
-    val selected = world.selection(target) ?: return null
+    val selected = availableSelection(target) ?: return null
     for (index in world.actCandidates()) {
         val def = pack.interactions.getOrNull(index) ?: continue
         if (!def.acceptsActs()) continue
@@ -21,11 +22,12 @@ internal fun Execution.act(target: Target): String? {
 }
 
 /** Only events currently useful to the VM need to be reported by the phone. */
-public fun World.actTargets(pack: EpisodePack): PersistentSet<Target> =
+internal fun World.actTargets(pack: EpisodePack): PersistentSet<Target> =
     actCandidates()
         .flatMap { index ->
             pack.actTargets(index, pending.attempt(index).tried)
-        }.toPersistentSet()
+        }.filter { allowsInfo(pack, it) }
+        .toPersistentSet()
 
 internal fun EpisodePack.actTargets(
     index: Int,

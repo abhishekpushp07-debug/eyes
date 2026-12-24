@@ -414,11 +414,14 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field BIND_DUPLICATE_KEY Lstudio/kernel/ProblemCode;
 	public static final field BIND_FILE_TARGET_MISSING Lstudio/kernel/ProblemCode;
 	public static final field BIND_HOLD_TOO_LONG Lstudio/kernel/ProblemCode;
+	public static final field BIND_INFO_PIN_MISMATCH Lstudio/kernel/ProblemCode;
 	public static final field BIND_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_OPTION_NOT_FOUND Lstudio/kernel/ProblemCode;
 	public static final field BIND_PIN_SOURCE_UNREACHABLE Lstudio/kernel/ProblemCode;
 	public static final field BIND_REGION_BOUNDS Lstudio/kernel/ProblemCode;
 	public static final field BIND_REGION_OVERLAP Lstudio/kernel/ProblemCode;
+	public static final field BIND_SEED_INVALID Lstudio/kernel/ProblemCode;
+	public static final field BIND_SEED_THREAD_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field BIND_TARGET_SHARED Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_BACKWARD_JUMP Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INPUT_INVALID Lstudio/kernel/ProblemCode;

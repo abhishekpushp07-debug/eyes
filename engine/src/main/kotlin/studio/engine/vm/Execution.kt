@@ -5,6 +5,7 @@ import studio.engine.world.Item
 import studio.engine.world.World
 import studio.engine.world.append
 import studio.kernel.PinId
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 
@@ -19,14 +20,26 @@ internal class Execution(
     var block: Block? = null
     var origin: Int? = null
 
-    fun item(value: Item) {
+    fun item(
+        value: Item,
+        mediaOrigin: MediaOrigin? = null,
+    ) {
         world = world.append(value)
-        emits.add(Emit.ItemAdded(world.context, value, origin))
+        emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin))
     }
 
     fun bubble(op: Op.Say) {
         if (op.at != null) world = world.copy(clock = op.at)
-        item(Item.Bubble(world.nextSeq, op.at ?: world.clock, op.from, op.body, op.meta))
+        val message = Item.Bubble(world.nextSeq, op.at ?: world.clock, op.from, op.body, op.meta)
+        item(message, mediaOrigin(op))
+    }
+
+    /** A reply outcome has its own cursor. Its parent operation cannot name the reply's artwork. */
+    private fun mediaOrigin(op: Op.Say): MediaOrigin? {
+        val cursor = world.cursor
+        if (op.body !is Body.Media || cursor.frame != null || pack.header.contentHash.isBlank()) return null
+        if (pack.ops.getOrNull(cursor.pc) !== op) return null
+        return MediaOrigin(world.episode, cursor.pc, pack.header.contentHash)
     }
 
     fun attempt(

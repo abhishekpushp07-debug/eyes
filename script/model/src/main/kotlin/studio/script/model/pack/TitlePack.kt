@@ -10,8 +10,9 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.TitleManifest
 import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.SeedHistory
 
-@OptIn(ExperimentalSerializationApi::class)
+@OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @Serializable
 @Suppress("LongParameterList")
 public data class TitlePack(
@@ -22,11 +23,16 @@ public data class TitlePack(
     val places: Map<String, String>,
     val assets: Map<String, String>,
     val release: Boolean,
-    val contentHash: String,
+    val contentHash: String = "",
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val seeds: SeedHistory? = null,
+    @IntroducedAt("1.2")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val files: FileDirectory? = null,
 ) {
-    /** Keep the earlier source and JVM constructor, including its default content hash. */
+    /** Retain the JVM constructor compiled with a directory before seed history was available. */
+    @Deprecated("Binary compatibility with the directory-only constructor", level = DeprecationLevel.HIDDEN)
     public constructor(
         manifest: TitleManifest,
         cast: Cast,
@@ -35,10 +41,11 @@ public data class TitlePack(
         places: Map<String, String>,
         assets: Map<String, String>,
         release: Boolean,
-        contentHash: String = "",
-    ) : this(manifest, cast, lexicon, catalog, places, assets, release, contentHash, null)
+        contentHash: String,
+        files: FileDirectory? = null,
+    ) : this(manifest, cast, lexicon, catalog, places, assets, release, contentHash, null, files)
 
-    /** Binary bridge for callers compiled against the original data class, including copy with defaults. */
+    @Deprecated("Binary compatibility with directory-only copies", level = DeprecationLevel.HIDDEN)
     public fun copy(
         manifest: TitleManifest = this.manifest,
         cast: Cast = this.cast,
@@ -48,7 +55,13 @@ public data class TitlePack(
         assets: Map<String, String> = this.assets,
         release: Boolean = this.release,
         contentHash: String = this.contentHash,
-    ): TitlePack = TitlePack(manifest, cast, lexicon, catalog, places, assets, release, contentHash, files)
+        files: FileDirectory? = this.files,
+    ): TitlePack = TitlePack(manifest, cast, lexicon, catalog, places, assets, release, contentHash, seeds, files)
+
+    /** Legacy JVM callers destructure the ninth value as a directory. New source sees history here. */
+    @Deprecated("Binary compatibility with directory-only destructuring", level = DeprecationLevel.HIDDEN)
+    @JvmName("component9")
+    public fun directoryComponent(): FileDirectory? = files
 
     private fun json(): ByteArray = CanonicalJson.encode(serializer(), this)
 

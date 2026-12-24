@@ -1,6 +1,8 @@
 # Engine API version zero
 
-Start a world, run the VM to the next stop and present its interaction view. Submit one input and append it to the journal only after acceptance. Record at the episode boundary using the returned result. See ADR 0010 for the versioning decision.
+Android code sends intents to `TitleSession` and observes `SessionState`, selectors and cues. Read items through `RevealedWorld` to respect the current reveal boundary. The pack cache, execution frames and individual evidence assessments belong to the engine.
+
+The simulator and writer tools still use the VM directly for coverage, diagnostics and replay. Those entry points remain in this provisional inventory while the version 1 boundary is under review. See ADR 0010 for the versioning decision.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
@@ -10,6 +12,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.InteractionView` | Describes an open question without revealing grades. |
 | `studio.engine.query.InteractionViewKt` | Builds a presentation model from the current world and pack. |
 | `studio.engine.query.OptionView` | Shows a permitted label and prior selection state. |
+| `studio.engine.query.ReplyLineKt` | Reads the selected spoken words of an open, untried reply without exposing its outcome. |
 | `studio.engine.vm.Block` | Explains why execution paused. |
 | `studio.engine.vm.Block$Ended` | The episode reached its final lock. |
 | `studio.engine.vm.Block$Faulted` | Execution stopped on a content or engine fault. |
@@ -26,7 +29,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.vm.Emit$FlagSet` | Records the first acquisition of a flag. |
 | `studio.engine.vm.Emit$Held` | Delays presentation by a span of story time. |
 | `studio.engine.vm.Emit$HintRevealed` | Supplies one requested hint for an open interaction. |
-| `studio.engine.vm.Emit$ItemAdded` | Appends an item in its originating context. |
+| `studio.engine.vm.Emit$ItemAdded` | Appends an item in its originating context with an optional main-stream media address. |
 | `studio.engine.vm.Emit$Locked` | Shows a lock message and whether it ends the episode. |
 | `studio.engine.vm.Emit$MeterChanged` | Reports the previous and new meter readings. |
 | `studio.engine.vm.Emit$Opened` | Announces an available question by index. |
@@ -74,11 +77,11 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.vm.Input$Timeout$Companion` | Provides the serialization entry point for Input.Timeout. |
 | `studio.engine.vm.Invariants` | Checks cursor, timeline and inventory consistency for diagnostics. |
 | `studio.engine.vm.Journal` | Holds accepted inputs in replay order. |
+| `studio.engine.vm.MediaOrigin` | Identifies the episode, operation and pack hash of a media line. A separate reveal is required before display. |
 | `studio.engine.vm.ReplayResult` | Identifies the outcome of applying a journal. |
 | `studio.engine.vm.ReplayResult$Finished` | Carries the step reached after all inputs were accepted. |
 | `studio.engine.vm.ReplayResult$Rejected` | Locates the first invalid entry with the last accepted step. |
 | `studio.engine.vm.Replayer` | Applies saved inputs to the supplied initial state. |
-| `studio.engine.vm.ResolveActKt` | Lists the phone actions the current session accepts. |
 | `studio.engine.vm.Step` | Returns a snapshot, ordered events, visited operations and the reason for pausing. |
 | `studio.engine.vm.Vm` | Starts or resumes a compiled episode and validates individual inputs. |
 | `studio.engine.vm.WorldHash` | Computes a stable digest for replay comparison. |
@@ -86,8 +89,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.world.AttemptState` | Describes whether a question remains open or how it finished. |
 | `studio.engine.world.CardKey` | Identifies one numbered card within its series. |
 | `studio.engine.world.Carry` | Preserves only the state that crosses an episode boundary. |
-| `studio.engine.world.CarryKt` | Reads collected pins and aggregate counts from a carry or result. |
-| `studio.engine.world.Cursor` | Identifies the main operation and any active outcome. |
+| `studio.engine.world.Cursor` | Identifies the current main operation. |
 | `studio.engine.world.EngineFault` | Records a safe explanation, code and instruction address. |
 | `studio.engine.world.EpisodeKey` | Identifies an episode within its season and title. |
 | `studio.engine.world.EpisodeResult` | Stores carry, local statistics and the interaction history. |
@@ -102,14 +104,11 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.world.Item$PinDrop` | Marks where evidence entered the inventory. |
 | `studio.engine.world.Item$PlayerAction` | Shows a nonverbal selection in its context. |
 | `studio.engine.world.Item$SceneHeader` | Introduces a scene with its location. |
-| `studio.engine.world.OutcomeFrame` | Tracks the current operation in a selected response. |
-| `studio.engine.world.PageResult` | Preserves bank selections and the aggregate page score. |
 | `studio.engine.world.Pending` | Tracks blocking and optional interactions, offers and their histories. |
 | `studio.engine.world.PinOffer` | Describes how long a manual pickup remains available. |
-| `studio.engine.world.PinState` | Stores when evidence was granted, its source and use history. |
-| `studio.engine.world.PinUse` | Identifies an interaction where a pin was presented. |
+| `studio.engine.world.PinState` | Lists the grant sequence and source of an evidence pin. |
 | `studio.engine.world.PlayerPin` | Links a player bookmark to a thread and sequence number. |
-| `studio.engine.world.ProofAnchor` | Locates a message and the contact assessing evidence. |
+| `studio.engine.world.ProofAnchorKt` | Finds a contact or quoted message in a displayed thread prefix, including seeded history. |
 | `studio.engine.world.SeasonState` | Accumulates completed episode results. |
 | `studio.engine.world.Stats` | Counts accepted actions and attempts locally. |
 | `studio.engine.world.Status` | Distinguishes running, ended and faulted episodes. |
@@ -140,7 +139,6 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.Typing` | Identifies the speaker whose dots are visible in a context. |
 | `studio.engine.director.ItemsPrefix` | Provides indexed access limited to the revealed items of one context. |
 | `studio.engine.director.RevealedWorld` | Provides the visible portion of story state at a particular sequence. |
-| `studio.engine.director.ClockSleeper` | Corrects oversleep against a monotonic clock. |
 | `studio.engine.director.RevealLoop` | Publishes ordered state changes while serializing timed work and player controls. |
 | `studio.engine.director.Sleeper` | Suspends the director for the requested elapsed duration. |
 | `studio.engine.director.DirectorSnapshot` | Captures the durable part of presentation progress. |
@@ -159,7 +157,14 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.SessionStatus` | Identifies the lifecycle of a title session. |
 | `studio.engine.session.TitleSession` | Serializes player intents for one active story. |
 | `studio.engine.query.Pins` | Lists the pin offers and ownership that are visible at the reveal boundary. |
-| `studio.engine.query.Selectors` | Provides distinct flows for the visible part of each screen. |
+| `studio.engine.query.Selectors` | Provides distinct screen flows, including groupInfo for displayed evidence and membership history. |
 | `studio.engine.query.SelectorsKt` | Supplies the selectors extension for a title session. |
 | `studio.engine.query.ThreadRow` | Describes one visible conversation and its unread count. |
 | `studio.engine.query.Timeline` | Describes a revealed item prefix with the active typing and composer. |
+| `studio.engine.query.ConversationRow` | Adds preview ownership, avatar, speaker, glyph, time and receipt to the visible conversation row. |
+| `studio.engine.query.MediaPreview` | Provides the localized preview and glyph for one visible media item. |
+| `studio.engine.query.MediaPreviewQueryKt` | Reads an exact revealed item before formatting its preview or resolving its active playback address. |
+| `studio.engine.query.RevealedMessagesKt` | Projects incoming message sequences by conversation from the current revealed prefix. |
+| `studio.engine.session.Intent$View` | Advances a displayed row mark only for its original playback and focused thread. |
+| `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
+| `studio.engine.session.PackSourceKt` | Loads catalog metadata through the pack source without decoding an episode. |

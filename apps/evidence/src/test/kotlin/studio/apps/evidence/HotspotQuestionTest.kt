@@ -11,6 +11,7 @@ import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
+import studio.engine.world.AttemptState
 import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -110,12 +111,11 @@ internal class HotspotQuestionTest {
             val hit = pick(current, !use3d, "front")
             val finished = requireNotNull(Vm.apply(pack, waiting.world, hit).getOrNull())
             assertEquals(Block.Ended, finished.block)
-            assertEquals(
-                SELECTED,
-                finished.world.pending
-                    .attempt(QUESTION)
-                    .settled,
-            )
+            val record = requireNotNull(finished.world.result).attempts.single()
+            assertEquals(QUESTION, record.index)
+            assertEquals(AttemptState.RESOLVED, record.state)
+            assertEquals(SELECTED, record.settled)
+            assertNull(finished.world.pending.interaction)
         }
     }
 

@@ -3,6 +3,7 @@ package studio.engine.vm
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import studio.engine.query.allowsInfo
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.Fold
@@ -19,10 +20,11 @@ internal fun Execution.submit(input: Input.Submit): String? {
     val target = input.target
     if (input.saved && !holdsMessage(input)) return "Message is not saved"
     if (target is Target.Pick) {
-        val option = def.numberedOption(target.index) ?: return "Target index is out of range"
+        val option =
+            def.numberedOption(target.index) { world.allowsInfo(pack, it) } ?: return "Target index is out of range"
         return pick(Input.Choose(index, option))
     }
-    val selected = world.selection(target, input.seq)
+    val selected = availableSelection(target, input.seq)
     val option = selected?.let { def.matchingOption(it) }
     if (option != null) return pick(Input.Choose(index, option))
     val pending = world.pending
@@ -35,10 +37,13 @@ internal fun Execution.submit(input: Input.Submit): String? {
 }
 
 /** Preserve the original flattened numeric references in older journals. */
-private fun InteractionDef.numberedOption(index: Int): Int? {
+private inline fun InteractionDef.numberedOption(
+    index: Int,
+    allowed: (Target) -> Boolean,
+): Int? {
     var relative = index
     for ((option, entry) in options.withIndex()) {
-        if (relative in entry.targets.indices) return option
+        if (relative in entry.targets.indices) return option.takeIf { allowed(entry.targets[relative]) }
         relative -= entry.targets.size
     }
     return null
@@ -60,6 +65,11 @@ internal fun EpisodePack.offerOptions(
 
 internal fun InteractionDef.matchingOption(target: Target): Int? =
     options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
+
+internal fun Execution.availableSelection(
+    target: Target,
+    seq: Int? = null,
+): Target? = if (world.allowsInfo(pack, target)) world.selection(target, seq) else null
 
 internal fun World.selection(
     target: Target,

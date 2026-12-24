@@ -10,13 +10,23 @@ import studio.engine.world.World
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.Rng
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 internal class WorldTest {
     @Test fun startsFromDeclaredDefaults() {
-        val (title, pack) = sample()
+        val (sampleTitle, pack) = sample()
+        startsFromDeclaredDefaults(sampleTitle, pack)
+        startsFromDeclaredDefaults(sampleTitle.copy(seeds = null), pack)
+    }
+
+    private fun startsFromDeclaredDefaults(
+        title: TitlePack,
+        pack: EpisodePack,
+    ) {
         val world = World.start(title, pack, seed = SEED)
         assertEquals(Status.RUNNING, world.status)
         assertTrue(world.flags.isEmpty())
@@ -27,7 +37,13 @@ internal class WorldTest {
         for (def in known) {
             val state = world.threads.getValue(def.id)
             assertEquals(def.members.toSet(), state.members)
-            assertTrue(state.items.isEmpty())
+            val history =
+                title.seeds
+                    ?.entries
+                    .orEmpty()
+                    .filter { it.thread == def.id }
+            assertEquals(history.map { it.seq }, state.items.map { it.seq.toLong() })
+            if (history.isEmpty()) assertTrue(state.items.isEmpty())
         }
     }
 

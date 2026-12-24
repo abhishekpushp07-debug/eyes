@@ -7,12 +7,15 @@ import studio.kernel.Severity
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
-import studio.script.compiler.checkSeason
+import studio.script.compiler.bindSeason
+import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
 import studio.script.model.CatalogEntry
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.SeedHistory
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import java.io.IOException
@@ -49,10 +52,13 @@ public object Emitter {
         assets: AssetManifest = AssetManifest.collect(source),
         authorRules: Path? = null,
     ): PreparedTitle {
-        val seasons = source.manifest.seasons.map { checkSeason(source, it, options.strict) }
+        val trees = source.manifest.seasons.map { bindSeason(source, it, options.strict) }
+        val seeds = SeedBinding.compileTitle(source, trees)
+        val seasons = trees.map { checkBoundSeason(source, it, seeds) }
         val lexicon = LexiconReader.read(source.titleDir)
         val problems = seasons.flatMap { it.problems }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty())
+        problems.addAll(seeds.problemsOrEmpty())
         val episodes =
             seasons.flatMap {
                 val result = Placeholders.resolve(source, it, assets, options.release)
@@ -65,7 +71,8 @@ public object Emitter {
         val files = linkedMapOf<String, ByteArray>()
         if (problems.none { it.severity == Severity.ERROR }) {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()
-            val title = titlePack(source, words, episodes, assets, options)
+            val history = seeds.getOrNull()?.takeUnless { it.entries.isEmpty() && it.earlier.isEmpty() }
+            val title = titlePack(source, words, episodes, assets, options.release, history)
             files["title.pack"] = title.copy(files = directory.getOrNull()).encode()
             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
         }
@@ -95,12 +102,14 @@ public object Emitter {
         }
     }
 
+    @Suppress("LongParameterList")
     private fun titlePack(
         source: TitleSource,
         words: Map<String, String>,
         episodes: List<EpisodePack>,
         assets: AssetManifest,
-        options: CompileOptions,
+        release: Boolean,
+        seeds: SeedHistory?,
     ): TitlePack {
         val places = episodes.flatMap { pack -> pack.places.map { (id, name) -> id.value to name } }.toMap()
         val media = assets.files.associate { it.id to it.sha256 }
@@ -111,7 +120,8 @@ public object Emitter {
             CatalogEntry.from(source.manifest),
             places,
             media,
-            options.release,
+            release,
+            seeds = seeds,
         )
     }
 

@@ -14,6 +14,7 @@ import studio.engine.world.save
 import studio.engine.world.wrongAttempts
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.pack.TitlePack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -22,7 +23,15 @@ import kotlin.test.assertTrue
 
 internal class CarryTest {
     @Test fun theFirstEndingEnablesTheSecondEpisodesBranch() {
-        val (title, first) = sample()
+        val (sampleTitle, first) = sample()
+        theFirstEndingEnablesTheSecondEpisodesBranch(sampleTitle, first)
+        theFirstEndingEnablesTheSecondEpisodesBranch(sampleTitle.copy(seeds = null), first)
+    }
+
+    private fun theFirstEndingEnablesTheSecondEpisodesBranch(
+        title: TitlePack,
+        first: EpisodePack,
+    ) {
         val empty = SeasonState()
         val start = World.start(title, first, empty.carryFor(FIRST))
         val ended = playFirstRight(first, start).world
@@ -40,7 +49,8 @@ internal class CarryTest {
         assertEquals(ended.flags, next.flags)
         assertEquals(ended.meters, next.meters)
         assertEquals(ended.cards, next.cards)
-        assertTrue(next.threads.values.all { it.items.isEmpty() })
+        assertEquals(start.threads.mapValues { it.value.items }, next.threads.mapValues { it.value.items })
+        if (title.seeds == null) assertTrue(next.threads.values.all { it.items.isEmpty() })
         assertTrue(next.patience.values.all { it == title.manifest.proof.patience })
         val gate =
             second.ops.indexOfFirst { op ->
