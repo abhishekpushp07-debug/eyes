@@ -18,6 +18,7 @@ import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Resolution
@@ -212,3 +213,6 @@ private fun InteractionDef.fileAnswers(attempt: Attempt): InteractionView.FileAn
         message = targets.any { it is Target.Message },
     )
 }
+
+/** An active manual offer can replace a personal save only on its own visible group page. */
+public fun SessionState.infoGrant(target: InfoTarget): PinId? = matchingInfoGrant(target)

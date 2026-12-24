@@ -19,6 +19,7 @@ import studio.engine.save.SavedMap
 import studio.engine.save.SavedThreadId
 import studio.engine.world.EpisodeKey
 import studio.kernel.ThreadId
+import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
 
 @Serializable
@@ -92,7 +93,7 @@ public class ViewState(
     override fun toString(): String = "ViewState(route=$route, threads=${readThrough.size}, searches=${searches.size})"
 
     @Serializable
-    @OptIn(ExperimentalSerializationApi::class)
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     public data class Player(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
@@ -105,12 +106,17 @@ public class ViewState(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
         val linePins: PersistentList<Target.Line> = persistentListOf(),
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val infoPins: PersistentList<InfoTarget> = persistentListOf(),
     )
 
     public val coached: PersistentList<String> get() = player.coached
     public val draft: Draft? get() = player.draft
     public val pagePins: PersistentList<PagePin> get() = player.pagePins
     public val linePins: PersistentList<Target.Line> get() = player.linePins
+    public val infoPins: PersistentList<InfoTarget> get() = player.infoPins
 
     /** A save belongs to one title. The season and episode disambiguate reused page numbers. */
     @Serializable
