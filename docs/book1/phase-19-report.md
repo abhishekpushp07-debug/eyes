@@ -118,6 +118,11 @@ The filename alone authorizes no preview. A full document viewer belongs
 to the later Files phase. The practice episode has no typed attachment
 for this path, so the installed test supplies its own two-page document.
 
+The card displayed the page count. The reviewer then opened the
+installed sheet and checked the 360 × 133 px preview with the Files
+renderer. Exactly two lines appeared. The third line and the second
+page remained absent.
+
 Both the contact and group pages lead to the shared gallery. The
 photo, voice and file viewers offer “Show in chat”. Before jumping,
 the gallery checks that the selected row still belongs to the active
@@ -147,7 +152,7 @@ That envelope belongs only to the one-second test fixture.
 
 Kotlin names omit the file extension. The changed files cover this
 integration and include shared code when two pockets depend on it.
-Across the focused runs, 198 distinct test methods passed in 87 suites.
+Across the focused runs, 201 distinct test methods passed in 88 suites.
 A method can cover several scenarios or images. Suites shared by two
 pockets count once in the total. The last column gives the passing
 method count and an observation from that pocket. The phase gate
@@ -167,8 +172,8 @@ and final reference comparisons are recorded separately.
 | P19.10 | No source change | `VoiceWaveformTest`, `PackedWaveformTest` | 3 passed. 2 missing-peak forms returned the same waveform. A different clip or duration changed it. |
 | P19.11 | `Transcript`, `TranscriptView`, `TranscriptShotsTest` | `TranscriptShotsTest`, `TranscriptTest` | 3 passed. 2 images cover the 3-line transcript and its disabled state. Matched outer quotes disappeared while inner quotes remained. |
 | P19.12 | `ForwardCard`, `ForwardCardShotsTest`, `ForwardCardTest`, `LiveAttachment`, `LiveForward`, `LiveForwardTest` | `ForwardCardShotsTest`, `ForwardCardTest`, `ForwardReplacementTest`, `LiveForwardTest` | 8 passed. 3 images cover both directions and a 2-item bundle. The installed bundle showed 2 earlier lines and opened the latest revealed message. A retained tap after focus left opened 0 routes. |
-| P19.13 | `DocCard`, `DocCardView`, `EventRow`, `LiveAttachment`, `Revealed`, `MediaPreviewQuery`, `ChatServices`, `InstalledDocumentPreviewTest`, `DocCardShotsTest` | `DocCardShotsTest`, `DocCardTest`, `DocumentReplacementTest` | 5 passed. 3 images cover the typed preview, both directions and a long name. |
-| P19.14 | `TypedPage`, `TypedPageView`, `TypedPagePreview`, `PlayPhone`, `TypedPageShotsTest`, `TypedPageTest` | `TypedPageShotsTest`, `TypedPageSemanticsTest`, `TypedPageTest`, `TypedPageReplacementTest` | 7 passed. 4 images cover 2 templates at 1× and 2×. Caller edits could not alter the displayed lines. |
+| P19.13 | `DocCard`, `DocCardView`, `EventRow`, `LiveAttachment`, `Revealed`, `MediaPreviewQuery`, `ChatServices`, `InstalledDocumentPreviewTest`, `DocCardShotsTest` | `DocCardShotsTest`, `DocCardTest`, `DocumentReplacementTest`, `InstalledDocumentPreviewTest` | 8 passed. 3 images cover the typed preview, both directions and a long name. The installed sheet received 2 lines after a tap. Stale rows and a matching filename alone revealed 0 lines. |
+| P19.14 | `TypedPage`, `TypedPageView`, `TypedPagePreview`, `PlayPhone`, `TypedPageShotsTest`, `TypedPageTest` | `TypedPageShotsTest`, `TypedPageSemanticsTest`, `TypedPageTest`, `TypedPageReplacementTest`, `InstalledDocumentPreviewTest` | 10 passed. 4 images cover 2 templates at 1× and 2×. Caller edits could not alter the displayed lines. |
 | P19.15 | `LocationCard`, `LocationCardShotsTest` | `LocationCardShotsTest`, `LocationCardTest` | 3 passed. 3 images cover 2 generated labels and a supplied image. |
 | P19.16 | `RevealedRides`, `RideCard`, `RideCardView`, `RideCardShotsTest`, `RideCardTest` | `RideCardShotsTest`, `RideCardTest`, `RideCompositionTest`, `MediaReplacementTest` | 8 passed. 3 images follow the initial share and 2 updates. A sibling row registered 0 extra compositions. |
 | P19.17 | `ChatLoopAssets`, `SessionLoops`, `LoopClip`, `LoopMetadata`, `LoopClipView`, `LoopSessionTest`, `LoopMetadataTest`, `LoopRuntimeReplacementTest` | `LoopClipTest`, `LoopSessionTest`, `LoopMetadataTest`, `LoopRuntimeReplacementTest` | 11 passed. API 27 used a still frame. Among 2 visible loops, at most 1 played. |
