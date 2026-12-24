@@ -1,15 +1,14 @@
 # Session D
 
-Follow ORDERS.md and orders/D.md, edition 6. Use only the practice story. Stay off story/ and check/ branches.
-D owns 20, 21 and 22, then 25 after E. C through 06971d70 includes B. Keep build credentials, builders and LFS outside the branch.
+Follow ORDERS.md and orders/D.md, editions 7 and 2. Use only the practice story. Stay off story/ and check/ branches.
+D owns 20, 21 and 22, then 25 after E. C through ea20a5c9 includes B. Keep build credentials, builders and LFS outside the branch.
 Verified all 114 original paths against main and preserved the 475 inherited rows of the 625-row ledger.
-P20 passed 46 focused cases after the evidence renderer was retained between grants. The following join also checks that only held pins can resolve an origin.
-The first two E1 paths are identical across all 36 actions and intermediate hashes. Ignoring either the offer or the optional choice breaks the test.
-The previous 22-module graph passed after app-level Back handling moved behind the existing phone boundary.
-Only the owner’s physical play and device performance checks require a device. Merge into main only at the end of Phase 25.
-The earlier marks are P20.24 and P21.10. Subsequent marks require both prior dependencies and reviewed checks.
+Checkpoint 1f5ed4c5 passed 93 feature tests and 41 more focused checks after the C shell images were aligned.
+Both Episode 1 replays end together after 36 inputs. Ignoring the open offer or optional choice fails the replay.
+Ledger and phase reports hold reviewed counts. Waiting rows replace dated pre-integration findings without claiming a pass.
+P20.24 5 language checks. P21.10 20 directory cases. These two results predate the four-worker review ring.
 
-## Edition 6 plan
+## Edition 7 plan
 
 Goals are to let a player choose and send proof in Phase 20, solve questions using revealed information in Phase 21,
 then compare, question and sign the day's notebook in Phase 22. Phase 25 follows E and has its own plan then.
