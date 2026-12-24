@@ -1,6 +1,6 @@
 # Chapter check
 
-6 chapters, 2 problems
+6 chapters, 10 problems
 
 ## Chapter 01
 
@@ -14,6 +14,8 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
+| `LOOSE_SPEAKER_MISSING` | 21 | Name the speaker before the opening quote in this reply. |
+| `LOOSE_SPEAKER_MISSING` | 88 | Name the speaker before the opening quote in this reply. |
 | `SEMANTIC_EMOJI_VERSION` | 167 | Newer emoji may appear blank. Choose an older equivalent or include a fallback. |
 
 ## Chapter 02
@@ -41,6 +43,7 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
+| `LOOSE_SPEAKER_MISSING` | 21 | Name the speaker before the opening quote in this reply. |
 
 ## Chapter 04
 
@@ -54,6 +57,7 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
+| `LOOSE_SPEAKER_MISSING` | 131 | Name the speaker before the opening quote in this reply. |
 
 ## Chapter 05
 
@@ -67,6 +71,9 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
+| `LOOSE_SPEAKER_MISSING` | 16 | Name the speaker before the opening quote in this reply. |
+| `LOOSE_SPEAKER_MISSING` | 20 | Name the speaker before the opening quote in this reply. |
+| `LOOSE_SPEAKER_MISSING` | 21 | Name the speaker before the opening quote in this reply. |
 | `SEMANTIC_EMOJI_VERSION` | 81 | Newer emoji may appear blank. Choose an older equivalent or include a fallback. |
 
 ## Chapter 06
@@ -81,3 +88,4 @@
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
+| `LOOSE_SPEAKER_MISSING` | 109 | Name the speaker before the opening quote in this reply. |
