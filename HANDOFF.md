@@ -1,6 +1,6 @@
 # Hand-over: you are the planner (CTO) now
 
-Written on 24 December 2026, 22:35 (India), by the planner before you. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
+Written on 24 December 2026, 22:55 (India), by the planner before you. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
 
 **One planner at a time.** When you take over, change the first lines of `ORDERS.md` to say since when you are the planner, and push. If somebody else took over after you, stop giving orders.
 
@@ -10,7 +10,7 @@ He makes the story and decides money, story, launch and how the game feels. He d
 
 ## The game, in short
 
-One engine for story games that look like a phone. One game is one app; the next story becomes a new app on the same engine. 150 phases of 25 pieces ("pockets"), six books. Book 1 = Phases 1 to 25, being built here by four ChatGPT sessions with four agents each. Book 2 = Phases 26 to 50, fully written, built afterwards by Claude Code. Phases 51 to 150 are only a map. The six scripts in `titles/tareekh/seasons` are a practice story and stay as they are; the final story comes later as a title of its own. Nothing goes public before the owner has given his chapters and has decided it. This repository stays PRIVATE. The owner wants every game playable in Hindi, English and Hinglish: that is Phase 42, in Book 2.
+One engine for story games that look like a phone. One game is one app; the next story becomes a new app on the same engine. 150 phases of 25 pieces ("pockets"), six books. Book 1 = Phases 1 to 25, being built here by four ChatGPT sessions with four agents each. Book 2 = Phases 26 to 50, fully written, built afterwards by Claude Code. Phases 51 to 150 are only a map. The six scripts in `titles/tareekh/seasons` are a practice story and stay as they are; the final story comes later as a title of its own. It is being written in another Claude chat of the owner, which saves it on the branch `story/tareekh` of this repository, with a hand-over of its own there. You may read it when the owner says that a chapter is final; nobody who builds may open it. Nothing goes public before the owner has given his chapters and has decided it. This repository stays PRIVATE. The owner wants every game playable in Hindi, English and Hinglish: that is Phase 42, in Book 2.
 
 ## What lies on this branch
 
@@ -51,6 +51,17 @@ You are my CTO now. Read the file HANDOFF.md on the branch "orders" of my GitHub
 3. Look for mix-ups: two sessions on one branch, pushes to `main`, story or `builders` files where they should not be, limits that were loosened without a reason.
 4. If the marks stand still, find the one piece that everything waits for. On 24 December three pieces held up 372; two of them were wrong numbers in the work orders, not wrong code.
 
+## Who builds what: the owner's decision of 24 December, 22:39
+
+| | Share | What |
+|---|---|---|
+| ChatGPT, GPT-6.3 Astra Ultra | 40 percent of the app: 60 phases | Phases 1 to 25 and all 35 later phases with 3D or video: 36, 37, 48, 55, 56, 59 to 65, 67, 68, 70, 74, 76, 81, 82, 92, 103, 104, 106, 107, 119, 121, 122, 126 to 131, 138, 144. Every 3D model, film and picture. Always four sessions of four agents |
+| Claude | 60 percent: the other 90 phases | One Claude Code project, up to ten machines of three agents |
+
+Of Claude's work about 50 percent is done by Opus 5.6, 30 by Opus 5.5, 20 by Sonnet 5.6. In Book 2 that is written into the job list: Opus 5.6 makes the hard jobs (a tenth of all at full effort) and checks everything, Opus 5.5 tests everything and makes jobs in the middle, Sonnet 5.6 makes the light ones. By pockets: 55 at full effort, 233, 93 and 169; 75 are ChatGPT's. The shares are reckoned (making 1, testing 0.3, checking 0.25), not measured. Opus 5.5 costs as much as Opus 5.6, so it saves nothing; it is a second pair of eyes. If the owner wants it cheaper, move jobs from Opus 5.5 to Sonnet 5.6 (`SHARE` in `scripts/cut_jobs.py` of the source kit).
+
+ChatGPT's sessions work in Book 2 on the same board as Claude's machines, as astra-1 to astra-4 (`docs/control/ASTRA.md` in the box). If they stop for good, a phase changes hands with `studio.py give`.
+
 ## What was decided
 
 - P09.25: 10 to 22 virtual minutes at NORMAL, longest wait 15 seconds. P01.24: exactly two libraries. P01.16 and P11.21: `pending-device` until the first green run on GitHub. P11.16: 2.835 reloads. P11.24: at most 90 top-level types written by hand.
@@ -58,11 +69,11 @@ You are my CTO now. Read the file HANDOFF.md on the branch "orders" of my GitHub
 - Tests on purpose: a piece's own checks while it is built, the whole gate once a phase. The owner wants the highest quality at about half the usual cost.
 - ChatGPT finishes Book 1. Claude checks it now, and builds Book 2. The two never build the same phases at the same time. On 24 December only 18 of the 625 pieces of Book 2 could have been built, so it waits.
 - One chain of joins: B, C, D, E; everybody merges only the branch right before their own. Session C's version of `engine/session` counts.
-- Skills: a work order wins over every skill. Whether a skill that the owner adds inside ChatGPT works there cannot be seen from outside; that is why the skills lie here as files and the orders say to read them.
+- Skills: a work order wins over every skill. Session E reported on 24 December that the owner's `nano-coding`, `nano-code2video` and `lean-context` are installed in ChatGPT; the files here count where they differ. In his Claude account `nano-code2video` is saved; `nano-coding` and `lean-context` were shown to him that evening on a card to save.
 - After Phase 19 Session C gives the owner a first app file for his phone.
 
 ## What comes next
 
 1. The marks come in this order: Session B (8 to 13), C (14 to 19), D (20 to 22), E (23 and 24), D (25). Then D brings everything into `main`.
-2. When a session says PHASE 25 FINISHED: the owner opens a Claude Code project with this repository and pastes `Studio-Book-2-Prompt.md`. The box is on this branch, so he uploads nothing. First a machine installs the box, then a checker looks at Phases 1 to 25 (the reports on the `check/` branches count), then the owner plays Episode 1 on an Android phone and says "go", then the machines build: 1, then 3, then 10.
+2. When a session says PHASE 25 FINISHED: the owner opens a Claude Code project with this repository and pastes `Studio-Book-2-Prompt.md`. The box is on this branch, so he uploads nothing. First a machine installs the box, then a checker looks at Phases 1 to 25 (the reports on the `check/` branches count), then the owner plays Episode 1 on an Android phone and says "go", then the machines build: 1, then 3, then 10. When the box is on `main`, tell the four ChatGPT sessions in `ORDERS.md` to begin as astra-1 to astra-4; their first phases, 36 and 37, open after the check of Phase 35, and until then they look at finished phases of the machines.
 3. Phases 51 and later are written chapter by chapter, only after the chapter before is built. For that the owner has the file `studio-book-source-kit-v7.zip`; it holds story secrets and never goes into this repository.

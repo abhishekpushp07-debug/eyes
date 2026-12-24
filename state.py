@@ -18,7 +18,7 @@ OK = ("done", "pending-device", "pending-live")
 code = lambda n: [f for p in P.values() if p["phase"] == n for f in p["files"] if not f.startswith("docs/") and not f.endswith(".md")]
 best = collections.Counter()
 for b in git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin").split():
-    if b in ("HEAD", "orders"):
+    if b in ("HEAD", "orders") or b.startswith("story/"):
         continue
     last = git("log", "-1", "--date=format-local:%d %H:%M", "--format=%cd | %s", f"origin/{b}").strip()[:110]
     rows = {r[0]: r[1].strip().lower() for r in csv.reader(io.StringIO(git("show", f"origin/{b}:docs/ledger.csv"))) if len(r) > 1 and re.match(r"P\d\d\.\d\d$", r[0])}

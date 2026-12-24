@@ -1,8 +1,8 @@
 # ORDERS
 
-Edition 3, 24 December 2026, 22:55 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
+Edition 4, 24 December 2026, 23:00 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
 
-New in this edition: what comes after Phase 25, and answers to B and E at the end. The pages of the sessions have not changed; go on with what you are doing.
+New since edition 2: what comes after Phase 25, answers to B and E at the end, and a closed branch (first rule for all). The pages of the sessions have not changed; go on with what you are doing.
 
 **Read it** with `git fetch origin orders && git show FETCH_HEAD:ORDERS.md`: now, after every finished phase, and at the hourly check. At the hourly check look at `git ls-remote origin orders` first: if the number is the same as last time, there is nothing new to read.
 
@@ -50,6 +50,7 @@ B, then C, then D, then E. Everybody merges only the branch right before their o
 
 ## Rules for all
 
+- **Closed:** branches that begin with `story/`. Do not open, quote, merge or copy from them, not even to look. They belong to the writer. The app is built on the practice story in `titles/tareekh/seasons` and on nothing else, and this repository stays PRIVATE.
 - Never touch `main` or another session's branch, except where your page says so. No force push. Push after every few pockets.
 - **Waiting is not "blocked".** If a pocket only waits for the mark of an earlier one, build it and test it now, and set the mark as soon as the earlier ones are set. Many marks may go into one commit that begins with `chore: marks`.
 - "Blocked" is only for a pocket whose own check still fails after three honest tries. Write what, why and two options into `docs/blockers/`, and go on with the rest.
