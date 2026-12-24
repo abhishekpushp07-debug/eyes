@@ -59,11 +59,7 @@ internal fun liveConversation(
     scrollToBottom: () -> Unit = {},
     timeline: @Composable () -> Unit,
 ) {
-    val playback = host.chatPlayback()
-    if (playback == null) {
-        timeline()
-        return
-    }
+    val playback = host.chatPlayback() ?: return timeline()
     val controls = rememberSessionControls(playback)
     val frame = playback.session.state.collectAsState()
     val viewer = LocalViewerCoverage.current ?: remember(host, thread) { ViewerCoverage() }
@@ -82,7 +78,13 @@ internal fun liveConversation(
             size = it
         }
     val media = rememberChatMedia(host, thread, size)
-    CompositionLocalProvider(LocalFlight provides bounds, LocalViewerCoverage provides viewer, media) {
+    val words = remember(host) { SpeakerWords(host.title.cast, host.lex) }
+    CompositionLocalProvider(
+        LocalFlight provides bounds,
+        LocalViewerCoverage provides viewer,
+        LocalSpeakerWords provides words,
+        media,
+    ) {
         mediaTheme(words = host.lex) {
             Box(watch.resetIdleOnTouch(actions.service.idle)) {
                 val body = Modifier.fillMaxSize().conversationBodyTap(frame, controls, thread)
