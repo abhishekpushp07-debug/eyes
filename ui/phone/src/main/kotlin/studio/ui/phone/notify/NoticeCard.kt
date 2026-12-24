@@ -70,7 +70,6 @@ internal fun <C : Any> noticeCard(
     val row = group.newest
     val palette = style.palette
     val description = style.description(row)
-    val shape = RoundedCornerShape(CARD_RADIUS.dp)
     // Hiding semantics does not revoke an action already held by an accessibility service.
     val floating = announce && onTap != null
     val canTap = rememberTapGuard(row.seq, floating)
@@ -84,7 +83,7 @@ internal fun <C : Any> noticeCard(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = MIN_HEIGHT.dp)
-            .clip(shape)
+            .clip(RoundedCornerShape(CARD_RADIUS.dp))
             .background(palette.surface)
             .clearAndSetSemantics {
                 contentDescription = description
