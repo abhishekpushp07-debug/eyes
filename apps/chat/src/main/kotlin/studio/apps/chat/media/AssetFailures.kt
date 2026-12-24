@@ -42,14 +42,23 @@ internal class AssetFailures(
     private val failed = mutableMapOf<AssetId, AssetFault>()
     val count: Int get() = synchronized(failed) { failed.size }
 
+    fun known(id: AssetId): AssetFault? = synchronized(failed) { failed[id] }
+
+    /** Streaming players can fail after their controls are already on screen. */
+    fun record(
+        id: AssetId,
+        reason: AssetFault,
+    ): AssetFault {
+        val prior = synchronized(failed) { failed.putIfAbsent(id, reason) }
+        if (prior == null) diagnostic(id, reason)
+        return prior ?: reason
+    }
+
     fun <Size : Any> unavailable(
         request: AttachmentRequest<Size>,
         reason: AssetFault,
-    ): AssetResult.Unavailable<Size> {
-        val prior = synchronized(failed) { failed.putIfAbsent(request.assetId, reason) }
-        if (prior == null) diagnostic(request.assetId, reason)
-        return AssetResult.Unavailable(request.kind, request.reserved, prior ?: reason)
-    }
+    ): AssetResult.Unavailable<Size> =
+        AssetResult.Unavailable(request.kind, request.reserved, record(request.assetId, reason))
 
     /** For already bounded buffers. Streaming decoders report errors through unavailable directly. */
     fun <T : Any, Size : Any> load(
@@ -57,7 +66,7 @@ internal class AssetFailures(
         read: () -> ByteArray?,
         decode: (ByteArray) -> T?,
     ): AssetResult<T, Size> {
-        val prior = synchronized(failed) { failed[request.assetId] }
+        val prior = known(request.assetId)
         if (prior != null) return unavailable(request, prior)
         return try {
             val bytes = read() ?: return unavailable(request, AssetFault.MISSING)

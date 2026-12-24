@@ -1,7 +1,10 @@
 package studio.apps.chat
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -11,7 +14,9 @@ import studio.apps.chat.composer.ComposerState
 import studio.apps.chat.composer.ReplyOption
 import studio.apps.chat.composer.composer
 import studio.apps.chat.composer.replyChips
+import studio.apps.chat.timeline.RowKind
 import studio.kernel.AppId
+import studio.kernel.ContactId
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import kotlin.test.Test
@@ -23,6 +28,11 @@ import kotlin.test.assertFailsWith
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber")
 class E1ChatFlowTest {
+    private fun samplePoint(): UiCheckpoint {
+        val rows = List(3) { VisibleMessage(RowKind.BUBBLE, ContactId("sender")) }
+        return UiCheckpoint(ThreadId("fixture"), rows, BottomKind.COMPOSER, StoryClock(10), emptyMap())
+    }
+
     @Test
     fun semanticDriverInvokesOnlyAvailableControls() {
         val style = sampleComposer(false)
@@ -46,8 +56,55 @@ class E1ChatFlowTest {
     }
 
     @Test
+    fun aNavigationActionCanUseItsSpokenClickLabel() {
+        var taps = 0
+        withConversation(content = {
+            BasicText("⌂", Modifier.clickable(onClickLabel = "Navigate home") { taps++ })
+        }) { view ->
+            val driver = SemanticDriver(view)
+            driver.tap("Navigate home")
+            assertEquals(1, taps)
+            assertEquals(1, driver.actions)
+        }
+    }
+
+    @Test
+    fun openingRequiresThreeRowsAndTheFullSetOfSemanticActions() {
+        val point = samplePoint()
+        val exchange = EpisodeProof(List(10) { point }, "earlier", 12, 97)
+        val coverage = SemanticCoverage((1..12).toSet(), 0, 20, 1000)
+        assertEquals(FlowCounts(20, 1000, 10), compareOpening(exchange, exchange, coverage))
+        val incomplete = exchange.copy(checkpoints = List(10) { point.copy(tail = point.tail.drop(1)) })
+        assertFailsWith<IllegalStateException> { compareOpening(incomplete, incomplete, coverage) }
+        val missing = coverage.copy(committedByTap = coverage.committedByTap - 12)
+        assertFailsWith<IllegalStateException> { compareOpening(exchange, exchange, missing) }
+        assertFailsWith<IllegalStateException> { compareOpening(exchange, exchange, coverage.copy(directRoutes = 1)) }
+    }
+
+    @Test
+    fun bothBoundariesAndEveryMountedInputAreRequired() {
+        val point = samplePoint()
+        val exchange = EpisodeProof(List(10) { point }, "earlier", 12, 97)
+        val walk = ObservedWalk(exchange, InputPrefix(40, "later"))
+        val coverage = SemanticCoverage((1..40).toSet(), 0, 46, 1000)
+        assertEquals(FlowCounts(46, 1000, 10), compareWalk(walk, walk, coverage))
+        val failures =
+            listOf(
+                walk.copy(exchange = exchange.copy(worldHash = "later")),
+                walk.copy(exchange = exchange.copy(journalSize = 11)),
+                walk.copy(exchange = exchange.copy(lastLine = 98)),
+                walk.copy(prefix = InputPrefix(39, "later")),
+                walk.copy(prefix = InputPrefix(40, "earlier")),
+            )
+        for (wrong in failures) assertFailsWith<IllegalStateException> { compareWalk(walk, wrong, coverage) }
+        val missing = coverage.copy(committedByTap = coverage.committedByTap - 7 + 41)
+        assertFailsWith<IllegalStateException> { compareWalk(walk, walk, missing) }
+        assertFailsWith<IllegalStateException> { compareWalk(walk, walk, coverage.copy(directRoutes = 1)) }
+    }
+
+    @Test
     fun comparatorRejectsMissingEvidenceBadgeDriftAndDifferentWorlds() {
-        val point = UiCheckpoint(ThreadId("fixture"), emptyList(), BottomKind.COMPOSER, StoryClock(10), emptyMap())
+        val point = samplePoint()
         val trace = EpisodeProof(List(10) { point }, "synthetic", 40, 97)
         val wrong =
             listOf(

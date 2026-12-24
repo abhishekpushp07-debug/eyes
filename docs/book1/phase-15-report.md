@@ -51,3 +51,7 @@ P15.17 is resolved. The default platform binding uses the inert notifier and the
 ## P10 integration
 
 Four mounted notice tests exercise the opening, persistent pill, banner swipe, empty lock and seven-hour return. The lock tap also passed through the real session navigator. Overlay styling, reference frames and persisted read marks remain outstanding.
+
+## P11 integration
+
+The P11.14 bot and mounted lock, banner and home controls passed six private checkpoints. Six notice taps, two home visits, two sends and two first choices yielded the same accepted inputs and final world hash as the independent engine run. Dwell advanced 32 marks. Read persistence and approved overlay references remain open.

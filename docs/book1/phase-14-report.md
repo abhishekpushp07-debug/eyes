@@ -54,3 +54,9 @@ The session supplies scene beats, a final readable beat interval and the active 
 ## P10 integration
 
 The graph can mount a session host with a fresh stack per playback. Restart retires the old controls, releases title services once and fences late focus reports. The registered app root and view persistence still depend on P13 and P10.11.
+
+## P11 integration
+
+The mounted decision uses the drawn world and rechecks owner identity before delivery. Only the acknowledged request may dismiss its own overlay. Two mounted decisions, six earlier surface cases and three mailbox regression cases passed. Five navigation tests included a predictive back preview that stayed below RESUMED. Final registration, hub transitions and installed device behavior remain open.
+
+The page scope now retires its own overlay on cancellation. The third mounted test confirms that an old callback cannot commit an answer or reopen the page. The two earlier scenarios remain green.

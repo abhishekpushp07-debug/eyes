@@ -3,8 +3,11 @@ package studio.apps.chat.info
 import studio.apps.chat.list.ThreadLabel
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
+import studio.script.model.Contact
+import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.ir.VisibleInfo
+import studio.ui.phone.plugin.maskedNumber
 
 /** Localize at the projection boundary so a language change rebuilds the whole page consistently. */
 internal interface GroupWords {
@@ -29,9 +32,11 @@ internal interface GroupWords {
 
 internal class GroupProjection(
     private val words: GroupWords,
-    private val name: (ContactId) -> String,
+    contacts: List<Contact>,
     private val player: ContactId,
 ) {
+    private val speakers = contacts.associateBy { it.id }
+
     fun render(
         group: ThreadLabel,
         info: VisibleInfo,
@@ -65,5 +70,9 @@ internal class GroupProjection(
         )
     }
 
-    private fun label(member: ContactId): String = if (member == player) words.you else name(member)
+    private fun label(member: ContactId): String {
+        if (member == player) return words.you
+        val contact = speakers[member] ?: return maskedNumber("")
+        return if (contact.kind == ContactKind.UNKNOWN_NUMBER) maskedNumber(contact.name) else contact.name
+    }
 }

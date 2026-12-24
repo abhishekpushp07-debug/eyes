@@ -10,10 +10,14 @@ import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
 import studio.script.model.Lexicons
+import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.plugin.isAnonymousNumber
+import studio.ui.phone.plugin.maskedNumber
 import studio.engine.director.NoticeKind as SourceKind
 
 internal sealed interface NoticeTarget {
@@ -66,7 +70,8 @@ internal class DirectorNotices(
     title: TitlePack,
 ) {
     private val words = Lexicon.layered(Lexicons.defaults, Lexicon(title.lexicon))
-    private val contacts = title.cast.contacts.associate { it.id to it.name }
+    private val contacts = title.cast.contacts.associateBy { it.id }
+    private val anonymous = contacts.filterValues { it.kind == ContactKind.UNKNOWN_NUMBER }.keys
     private val threads = title.cast.threads.associateBy { it.id }
     private val apps = title.manifest.apps.associate { it.id to it.label }
     private val contexts =
@@ -110,6 +115,27 @@ internal class DirectorNotices(
         )
     }
 
+    private fun ThreadDef.hidden(notice: Notice): Boolean =
+        isAnonymousNumber(anonymous) ||
+            (kind != ThreadKind.GROUP && kind != ThreadKind.APP && notice.sender?.let(anonymous::contains) == true)
+
+    private fun Notice.displaySender(hidden: Boolean): String? =
+        contacts[sender]?.takeUnless { hidden || it.kind == ContactKind.UNKNOWN_NUMBER }?.name
+
+    private fun Notice.label(
+        thread: ThreadDef?,
+        senderName: String?,
+        hidden: Boolean,
+    ): String? {
+        val app = (context as? OpContext.InApp)?.id ?: thread?.host?.takeIf { kind == SourceKind.APP }
+        return when {
+            app != null -> apps[app]
+            thread != null && hidden -> maskedNumber(thread.title)
+            kind == SourceKind.GROUP -> thread?.title
+            else -> senderName ?: thread?.title
+        }
+    }
+
     /** Director previews can precede disclosure. A sequence is an ordering key, never permission to inspect a line. */
     internal fun arrival(
         notice: Notice,
@@ -119,14 +145,9 @@ internal class DirectorNotices(
         val id = notice.occurrence(revealed) ?: return null
         if (notice.kind == SourceKind.REMINDER) return null
         val thread = (notice.context as? OpContext.InThread)?.id?.let(threads::get)
-        val app = (notice.context as? OpContext.InApp)?.id ?: thread?.host?.takeIf { notice.kind == SourceKind.APP }
-        val sender = contacts[notice.sender]
-        val label =
-            when {
-                app != null -> apps[app]
-                thread?.kind == ThreadKind.UNKNOWN_NUMBER || notice.kind == SourceKind.GROUP -> thread?.title
-                else -> sender ?: thread?.title
-            } ?: return null
+        val hidden = thread?.hidden(notice) == true
+        val sender = notice.displaySender(hidden)
+        val label = notice.label(thread, sender, hidden) ?: return null
         val source =
             PreviewSource(
                 notice.preview,

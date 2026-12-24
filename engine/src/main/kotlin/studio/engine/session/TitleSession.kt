@@ -119,16 +119,17 @@ public class TitleSession(
                         completed(tapMounted(expected.director), null)
                     }
 
-                    input is Input.Choose -> {
+                    else -> {
                         val before = world
                         apply(input)
                         val accepted = before !== world
-                        val line = if (accepted) before.replyLine(episode, input.interaction, input.option) else null
+                        val line =
+                            if (accepted && input is Input.Choose) {
+                                before.replyLine(episode, input.interaction, input.option)
+                            } else {
+                                null
+                            }
                         completed(accepted, line)
-                    }
-
-                    else -> {
-                        completed(false, null)
                     }
                 }
             }

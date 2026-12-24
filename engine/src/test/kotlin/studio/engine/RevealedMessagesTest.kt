@@ -2,14 +2,17 @@ package studio.engine
 
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
+import studio.engine.query.ThreadRowData
 import studio.engine.query.incomingMessages
 import studio.engine.query.threadRows
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.world.World
+import studio.kernel.AssetId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.Cast
+import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
@@ -55,6 +58,39 @@ class RevealedMessagesTest {
             assertEquals(Block.NeedsSend, first.block)
             validStep(episode, first.world, Input.Send).world
         }
+
+    @Test
+    fun anonymousThreadOrContactWithholdsTheSenderAndAvatarEvenInAGroup() {
+        val portrait = AssetId("portrait")
+
+        fun row(
+            kind: ThreadKind,
+            speaker: ContactKind,
+        ): ThreadRowData {
+            val peer = Contact(sender, "Speaker", kind = speaker, avatar = portrait)
+            val members = cast.contacts.map { if (it.id == sender) peer else it }
+            val thread = ThreadDef(target, "Active", kind, "Active", archive.host, listOf(player, sender))
+            val source = title.copy(cast = Cast(members, cast.threads + thread))
+            val frame = CheckedVm.run(episode, World.start(source, episode))
+            return RevealedWorld(frame.world, 1)
+                .threadRows(source, DirectorState(revealed = 1), emptyMap())
+                .single { it.id == target }
+        }
+        val visible = row(ThreadKind.CHAT, ContactKind.PERSON)
+        assertEquals("Speaker", visible.activity.preview?.sender)
+        assertEquals(portrait, visible.avatar)
+        val anonymous =
+            listOf(
+                row(ThreadKind.CHAT, ContactKind.UNKNOWN_NUMBER),
+                row(ThreadKind.GROUP, ContactKind.UNKNOWN_NUMBER),
+                row(ThreadKind.UNKNOWN_NUMBER, ContactKind.PERSON),
+            )
+        anonymous.forEach {
+            assertEquals("First", it.activity.preview?.text)
+            assertEquals(null, it.activity.preview?.sender)
+            assertEquals(null, it.avatar)
+        }
+    }
 
     @Test
     fun futureRowsAndIdentifiersAreAbsentEvenWhenTheVmHasFinished() {

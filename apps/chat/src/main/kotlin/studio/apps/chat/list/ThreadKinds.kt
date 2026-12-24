@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import studio.script.model.ThreadKind
+import studio.ui.phone.plugin.maskedNumber
 
 private const val NONE = 0
 private const val SMS_CORNER = 8
@@ -36,7 +37,7 @@ internal class ThreadKinds(
             }
 
             ThreadKind.UNKNOWN_NUMBER -> {
-                row.copy(label = row.label.copy(avatar = null))
+                row.copy(label = row.label.copy(title = maskedNumber(row.label.title), avatar = null))
             }
 
             ThreadKind.ARCHIVE -> {

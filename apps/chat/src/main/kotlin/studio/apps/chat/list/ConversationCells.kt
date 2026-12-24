@@ -7,12 +7,14 @@ import studio.engine.query.ConversationRow
 import studio.engine.query.selectors
 import studio.engine.session.TitleSession
 import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
 import studio.engine.director.Receipt as Delivery
 
 /** One owner per mounted app. Reordering reuses cells, and a typing change only updates its preview. */
 internal class ConversationCells(
     private val plugin: ChatPlugin,
     private val kinds: ThreadKinds,
+    private val anonymous: Set<ThreadId> = emptySet(),
 ) {
     private val active = mutableMapOf<ThreadId, Entry>()
     private val visible = mutableStateOf<List<ThreadCell>>(emptyList())
@@ -29,15 +31,17 @@ internal class ConversationCells(
             selected.map { item ->
                 val id = item.row.id
                 val data = item.display()
-                val entry = active.getOrPut(id) { Entry(data, item.row.typing) }
+                val typing = item.row.typing && data.label.kind != ThreadKind.UNKNOWN_NUMBER
+                val entry = active.getOrPut(id) { Entry(data, typing) }
                 entry.data.value = data
-                entry.typing.value = item.row.typing
+                entry.typing.value = typing
                 entry.cell
             }
     }
 
     private fun ConversationRow.display(): ThreadRowData {
-        val label = ThreadLabel(row.id, row.kind, row.title, avatar)
+        val kind = if (row.id in anonymous) ThreadKind.UNKNOWN_NUMBER else row.kind
+        val label = ThreadLabel(row.id, kind, row.title, avatar)
         val ticks =
             when (previewReceipt) {
                 Delivery.SENT -> Receipt.SENT

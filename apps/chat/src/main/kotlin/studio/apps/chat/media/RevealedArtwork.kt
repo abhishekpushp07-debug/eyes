@@ -68,16 +68,11 @@ internal class RevealedArtwork private constructor(
     ): PackArtwork? {
         val origin = event.mediaOrigin ?: return null
         if (event.pc != null && event.pc != origin.operation) return null
-        val bubble = current(event) ?: return null
-        if (origin.episode != world.episode) return null
-        return pack.artwork(origin, bubble, world.cast, page)
-    }
-
-    private fun current(event: Emit.ItemAdded): Item.Bubble? {
         val thread = (event.context as? OpContext.InThread)?.id ?: return null
-        val key = ArtworkKey(world.episode, thread, event.item)
-        if (!revealed(key)) return null
-        return event.item as? Item.Bubble
+        val bubble = event.item as? Item.Bubble ?: return null
+        if (!revealed(ArtworkKey(world.episode, thread, bubble))) return null
+        if (origin.episode != world.episode) return null
+        return pack.artwork(origin, thread, bubble, world.cast, page)
     }
 }
 
@@ -94,12 +89,13 @@ internal class SessionArtwork(
     ): PackArtwork? {
         if (item !is Item.Bubble) return null
         val origin = session.mediaOrigin(thread, item) ?: return null
-        return pack.artwork(origin, item, cast, page)
+        return pack.artwork(origin, thread, item, cast, page)
     }
 }
 
 private fun EpisodePack.artwork(
     origin: MediaOrigin,
+    thread: ThreadId,
     bubble: Item.Bubble,
     cast: Cast,
     page: Int,
@@ -110,13 +106,13 @@ private fun EpisodePack.artwork(
     if (message.from != bubble.from || media !== bubble.body) return null
     // A missing loaded page would shift the remaining placeholder indices.
     if (header.assetRefs.count { it.op == origin.operation && it.kind == "image" } != media.count) return null
-    val sender = cast.contacts.firstOrNull { it.id == bubble.from } ?: return null
+    val sender = cast.mediaSender(thread, bubble.from) ?: return null
     val time =
         bubble.at
             ?.clock
             ?.format()
             .orEmpty()
-    return PackArtwork.resolve(this, origin.operation, page, sender.name, time)
+    return PackArtwork.resolve(this, origin.operation, page, sender, time)
 }
 
 private fun EpisodePack.allowsPlaceholder(origin: MediaOrigin): Boolean =

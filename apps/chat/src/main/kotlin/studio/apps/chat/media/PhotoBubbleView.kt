@@ -10,7 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,9 +23,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import studio.apps.chat.LocalChatSkin
+import studio.apps.chat.live.Receipts
+import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.TickLayer
 import studio.apps.chat.timeline.TickStyle
 import studio.apps.chat.timeline.receiptTicks
@@ -31,6 +39,7 @@ internal data class PhotoActions(
     val select: () -> Unit,
     val ticks: TickLayer? = null,
     val description: String? = null,
+    val current: () -> Boolean = { true },
 )
 
 private class BubbleOrigin {
@@ -49,14 +58,7 @@ internal fun photoBubbleView(
 ) {
     val origin = remember { BubbleOrigin() }
     val palette = LocalMediaPalette.current
-    val tap =
-        Modifier
-            .semantics {
-                actions.description?.let { contentDescription = it }
-            }.combinedClickable(
-                onClick = { origin.bounds?.let(actions.open) },
-                onLongClick = actions.select,
-            )
+    val tap = photoGestures(origin, actions)
     Column(modifier.clip(MediaTokens.rounded).background(palette.surface).then(tap)) {
         if (bubble.forwarded) {
             mediaText("Forwarded", Modifier.padding(MediaTokens.gap), MediaTokens.detail, palette.muted)
@@ -83,6 +85,55 @@ internal fun photoBubbleView(
             mediaText(it, Modifier.padding(MediaTokens.gap))
         }
     }
+}
+
+@Composable
+private fun photoGestures(
+    origin: BubbleOrigin,
+    actions: PhotoActions,
+): Modifier {
+    val open =
+        rememberControlAction {
+            val bounds = origin.bounds
+            if (bounds != null && actions.current()) {
+                actions.open(bounds)
+                true
+            } else {
+                false
+            }
+        }
+    val select =
+        rememberControlAction {
+            val active = actions.current()
+            if (active) actions.select()
+            active
+        }
+    return Modifier
+        .semantics {
+            actions.description?.let { contentDescription = it }
+            onClick(action = open)
+            onLongClick(action = select)
+        }.combinedClickable(
+            onClick = { if (!open()) return@combinedClickable },
+            onLongClick = { if (!select()) return@combinedClickable },
+        )
+}
+
+/** Attach only a registered outgoing row. Never infer a timestamp from the presence of ticks. */
+@Composable
+internal fun rememberPhotoTicks(
+    receipts: Receipts?,
+    sequence: Long,
+    outgoing: Boolean,
+): TickLayer? {
+    if (!outgoing || receipts == null || !LocalChatSkin.current.ticks) return null
+    var layer by remember(receipts, sequence) { mutableStateOf<TickLayer?>(null) }
+    DisposableEffect(receipts, sequence) {
+        val attached = receipts.attach(sequence)
+        layer = attached
+        onDispose { if (attached != null) receipts.detach(sequence) }
+    }
+    return layer
 }
 
 @Composable

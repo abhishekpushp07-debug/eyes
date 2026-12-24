@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
@@ -12,14 +13,20 @@ import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.media.MediaLines
 import studio.apps.chat.media.PhotoPage
+import studio.apps.chat.media.SessionArtwork
 import studio.apps.chat.media.SessionPhotos
 import studio.apps.chat.media.albumGrid
+import studio.apps.chat.media.mediaSender
 import studio.apps.chat.media.sessionPhotos
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
 import studio.script.model.ir.AssetRef
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
@@ -56,6 +63,43 @@ class SessionPhotosTest {
             }
             host.close()
             assertNull(host.sessionPhotos(time.director, episode.pack))
+        }
+    }
+
+    @Test
+    fun detachingAnOtherwiseLiveSessionClearsTheAlbumAndCancelsViewerWork() {
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val services =
+                object : PhotoServices {
+                    override val images: PhotoSlot = slot
+                }
+            val host = SessionPhoneHost(time.director, episode.title, NoNavigation, services) {}
+            val photos = assertNotNull(host.sessionPhotos(time.director, episode.pack))
+            slot.suspendViewer = true
+            time.scope.launch { photos.observe(episode.thread, window) { window } }
+            time.advanceUntilIdle()
+            val old = first(time)
+            withConversation(content = {
+                albumGrid(2, {}) { page ->
+                    photos.thumbnail(PhotoPage(episode.thread, old, page), window)
+                }
+            }) { view ->
+                assertTrue("real" in view.mediaLabels())
+                assertTrue("PLACEHOLDER" in view.mediaLabels())
+                assertEquals(listOf("real"), slot.viewers)
+                host.close()
+                view.layoutChat()
+                time.advanceUntilIdle()
+                assertEquals(1, slot.cancelled)
+                assertFalse("real" in view.mediaLabels())
+                assertFalse("PLACEHOLDER" in view.mediaLabels())
+                time.director.intent(Intent.Play(Input.Send))
+                time.advanceUntilIdle()
+                view.layoutChat()
+                assertEquals(listOf("real"), slot.viewers)
+                assertEquals(1, slot.prefetched.size)
+            }
         }
     }
 
@@ -141,6 +185,39 @@ class SessionPhotosTest {
         }
     }
 
+    @Test
+    fun unknownSenderStaysMaskedInSpokenPhotoFallbackPlaceholderAndQuote() {
+        val hidden = MediaSessionFixture(mixedAlbum = true, unknown = true)
+        hidden.playing().use { time ->
+            hidden.unlock(time)
+            val view = time.director.state.value.view
+            val item = view.items(hidden.context).single()
+            val images = RecordingImages(speakLabel = true)
+            val photos = SessionPhotos(time.director, hidden.pack, hidden.cast, images)
+            val artwork = SessionArtwork(time.director, hidden.pack, hidden.cast)
+            val lines = MediaLines(view, hidden.cast, hidden.words)
+            assertEquals("•• 42", artwork.resolve(hidden.thread, item, 1)?.card?.sender)
+            assertEquals("•• 42", lines.quote(hidden.thread, item, Color.Blue)?.model?.sender)
+            withConversation(content = {
+                photos.thumbnail(PhotoPage(hidden.thread, item, 0), window)
+            }) { mounted ->
+                mounted.layoutChat()
+                val labels = mounted.mediaLabels()
+                assertTrue(labels.any { "•• 42" in it })
+                assertFalse(labels.any { "Artist" in it })
+            }
+        }
+    }
+
+    @Test
+    fun unknownContactInOrdinaryThreadCannotExposeRawName() {
+        val sender = episode.cast.contacts.single { it.kind != ContactKind.ME }
+        val unknown = Contact(sender.id, sender.name, kind = ContactKind.UNKNOWN_NUMBER)
+        val cast = Cast(listOf(unknown), episode.cast.threads)
+        assertEquals("••••", cast.mediaSender(episode.thread, sender.id))
+        assertEquals(sender.name, episode.cast.mediaSender(episode.thread, sender.id))
+    }
+
     private fun first(time: MediaSession): Item =
         time.director.state.value.view
             .items(episode.context)
@@ -148,7 +225,9 @@ class SessionPhotosTest {
 
     private fun photos(time: MediaSession) = SessionPhotos(time.director, episode.pack, episode.cast, slot)
 
-    private class RecordingImages : PhotoSlot {
+    private class RecordingImages(
+        private val speakLabel: Boolean = false,
+    ) : PhotoSlot {
         val viewers = mutableListOf<String>()
         val prefetched = mutableListOf<Pair<String, IntSize>>()
         var suspendViewer = false
@@ -191,7 +270,8 @@ class SessionPhotosTest {
             contentDescription: String?,
         ) {
             assertTrue(!contentDescription.isNullOrBlank())
-            Box(modifier.semantics { this.contentDescription = asset.id })
+            val label = if (speakLabel) checkNotNull(contentDescription) else asset.id
+            Box(modifier.semantics { this.contentDescription = label })
         }
     }
 }

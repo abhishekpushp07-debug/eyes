@@ -1,6 +1,10 @@
 package studio.ui.phone.shell
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import studio.engine.query.InteractionView
+import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
@@ -17,6 +21,33 @@ internal fun SurfaceRequest<InteractionView>.interactionSurface(
     SurfaceLayer(copy(required = required || !view.dismissible), view.options.size, active, dispatch) { result ->
         view.input(result)?.let { accept(view, it) } ?: false
     }
+
+/** Bind a request to the revealed world it was drawn from. Return acknowledgements on the UI scope. */
+internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurface(
+    owner: TitleSession,
+    request: SurfaceRequest<InteractionView>,
+    ui: CoroutineScope,
+): SurfaceLayer<Target, InteractionView>? {
+    val original = owner.state.value
+    val prompt = original.interaction ?: return null
+    if (!ui.isActive || !host.attachedTo(owner) || prompt != request.view) return null
+    return SurfaceLayer.awaiting<Target, InteractionView>(
+        request.copy(required = request.required || !prompt.dismissible),
+        prompt.options.size,
+        controller,
+        ui,
+    ) { result, complete ->
+        val current = owner.state.value
+        val input = prompt.input(result)
+        if (!ui.isActive || !host.attachedTo(owner) || current.view !== original.view || input == null) {
+            complete(false)
+        } else {
+            owner.playFrom(current, input) { accepted, _ ->
+                ui.launch { complete(accepted) }
+            }
+        }
+    }
+}
 
 private fun InteractionView.input(result: SurfaceResult<Target>): Input? =
     when (result) {

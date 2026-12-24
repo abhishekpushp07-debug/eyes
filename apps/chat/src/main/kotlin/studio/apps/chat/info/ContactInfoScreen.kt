@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
 import studio.kernel.ThreadId
+import studio.ui.phone.plugin.maskedNumber
 
 private const val SIDE = 20
 private const val GAP = 12
@@ -48,7 +49,7 @@ internal fun contactInfoScreen(
     Column(body, Arrangement.spacedBy(GAP.dp)) {
         when (page) {
             is ContactInfo.Unknown -> {
-                sectionHeading(page.number, style)
+                sectionHeading(maskedNumber(page.number), style)
                 BasicText(page.unavailable, style = style.palette.detail)
             }
 

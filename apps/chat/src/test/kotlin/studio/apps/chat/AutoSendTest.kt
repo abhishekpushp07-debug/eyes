@@ -1,9 +1,20 @@
 package studio.apps.chat
 
 import studio.apps.chat.composer.AutoSend
+import studio.apps.chat.composer.BodyAction
 import studio.apps.chat.composer.ComposerState
+import studio.apps.chat.composer.bodyAction
 import studio.apps.chat.composer.conversationTap
 import studio.apps.chat.composer.pacedDuration
+import studio.engine.director.Composing
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.director.DraftGhost
+import studio.engine.director.DraftPhase
+import studio.engine.director.Gate
+import studio.engine.director.ReadyToSend
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -28,6 +39,30 @@ class AutoSendTest {
         timer.ready(1300, 0, false)
         timer.advance(2000)
         assertEquals(2, sends)
+    }
+
+    @Test
+    fun bodyTapFinishesOnlyTheActiveComposerAndNeverSendsReadyText() {
+        val owner = OpContext.InThread(ThreadId("here"))
+        val other = OpContext.InThread(ThreadId("other"))
+        val live = DirectorState(mode = DirectorMode.REVEALING, locked = false, focus = owner)
+        val typing = live.copy(composing = Composing(owner, "Sample", 1))
+        assertEquals(BodyAction.HURRY, live.bodyAction(owner, false))
+        assertEquals(BodyAction.HURRY, live.copy(mode = DirectorMode.HOLDING).bodyAction(owner, false))
+        assertEquals(BodyAction.FINISH, typing.bodyAction(owner, false))
+        assertEquals(null, typing.bodyAction(owner, true))
+        val excluded =
+            listOf(
+                typing.copy(focus = other),
+                typing.copy(composing = Composing(other, "Sample", 1)),
+                typing.copy(locked = true),
+                typing.copy(gate = Gate(10, "Wait")),
+                typing.copy(mode = DirectorMode.PAUSED),
+                live.copy(mode = DirectorMode.IDLE),
+                live.copy(ready = ReadyToSend(owner, "Sample")),
+                live.copy(draft = DraftGhost(owner, "Sample", DraftPhase.TYPE, 1)),
+            )
+        for (state in excluded) assertEquals(null, state.bodyAction(owner, false))
     }
 
     @Test

@@ -61,6 +61,14 @@ internal class TypingPresence(
         return state.typing[owner]?.takeIf { it.context == owner }?.contact
     }
 
+    /** An external frame may still contain an unknown caller. Rebuild its subtitle from the visible speaker. */
+    fun visibleFrame(anonymous: Set<ContactId>): TypingFrame {
+        val frame = current.value
+        if (frame.speakers.none { it.id in anonymous }) return frame
+        val visible = frame.speakers.filterNot { it.id in anonymous }
+        return TypingFrame(visible, visible.singleOrNull()?.let(::description))
+    }
+
     fun description(speaker: TypingSpeaker): String =
         if (group) words.text(LexKeys.LIVE_TYPING_ONE, "name" to speaker.name) else words.text(LexKeys.CHAT_TYPING)
 

@@ -22,7 +22,7 @@ internal fun Execution.act(target: Target): String? {
 }
 
 /** Only events currently useful to the VM need to be reported by the phone. */
-public fun World.actTargets(pack: EpisodePack): PersistentSet<Target> =
+internal fun World.actTargets(pack: EpisodePack): PersistentSet<Target> =
     actCandidates()
         .flatMap { index ->
             pack.actTargets(index, pending.attempt(index).tried)

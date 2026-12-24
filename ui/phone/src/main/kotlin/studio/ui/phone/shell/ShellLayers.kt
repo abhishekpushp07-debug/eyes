@@ -4,6 +4,7 @@ import android.os.Trace
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import studio.engine.session.SessionState
 import studio.kernel.PlaceId
 import studio.ui.phone.scene.withDirector
@@ -35,11 +42,11 @@ internal fun <R> shellLayers(
     slots: ShellSlots<R>,
     commit: (BackTarget) -> Unit,
 ) {
-    var behind by remember { mutableStateOf<PhoneUiState<R>?>(null) }
-    val drag = remember { mutableFloatStateOf(REST) }
+    var behind by remember(state) { mutableStateOf<PhoneUiState<R>?>(null) }
+    val drag = remember(state) { mutableFloatStateOf(REST) }
     shellBackHandler(state, { behind = it }, { drag.floatValue = it }, commit)
     Box(Modifier.fillMaxSize().clipToBounds()) {
-        behind?.let { shellPage(it, slots) }
+        behind?.let { shellPreview(it, slots) }
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 val scale = NORMAL - drag.floatValue * BACK_SHRINK
@@ -48,6 +55,31 @@ internal fun <R> shellLayers(
             },
         ) {
             shellPage(state, slots)
+        }
+    }
+}
+
+/** A destination behind a drag may draw but cannot mark rows read or accept actions. */
+@Composable
+private fun <R> shellPreview(
+    destination: PhoneUiState<R>,
+    slots: ShellSlots<R>,
+) {
+    val owner = rememberLifecycleOwner(Lifecycle.State.CREATED)
+    CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clearAndSetSemantics {}
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                        }
+                    }
+                },
+        ) {
+            shellPage(destination, slots)
         }
     }
 }

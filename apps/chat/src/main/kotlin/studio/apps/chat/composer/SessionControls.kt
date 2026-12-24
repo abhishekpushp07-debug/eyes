@@ -11,10 +11,27 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.apps.chat.live.ChatPlayback
 import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
+
+internal enum class BodyAction { FINISH, HURRY }
+
+internal fun DirectorState.bodyAction(
+    owner: OpContext.InThread,
+    onControl: Boolean,
+): BodyAction? {
+    if (onControl || !allowsControls(owner) || ready != null || draft != null) return null
+    val active = composing
+    return when {
+        active != null -> BodyAction.FINISH.takeIf { mode == DirectorMode.REVEALING && active.context == owner }
+        mode == DirectorMode.REVEALING || mode == DirectorMode.HOLDING -> BodyAction.HURRY
+        else -> null
+    }
+}
 
 /** Keep the exact publication used to draw a control. The session checks it again in its mailbox. */
 internal class SessionControls(
@@ -24,6 +41,30 @@ internal class SessionControls(
     private val nowMs: () -> Long,
 ) {
     private val session = playback.session
+
+    /** Hurry only shortens arrival waits. A composing tap must finish against the same publication. */
+    fun bodyTap(
+        expected: SessionState,
+        thread: ThreadId,
+        onControl: Boolean,
+    ): Boolean {
+        val owner = OpContext.InThread(thread)
+        if (expected !== session.state.value || !available(expected, owner)) return false
+        return when (expected.director.bodyAction(owner, onControl)) {
+            BodyAction.FINISH -> {
+                send(expected, thread) {}
+            }
+
+            BodyAction.HURRY -> {
+                session.intent(Intent.Hurry)
+                true
+            }
+
+            null -> {
+                false
+            }
+        }
+    }
 
     fun send(
         expected: SessionState,

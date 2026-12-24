@@ -73,3 +73,11 @@ The full phone route and the 40-input criterion are still open.
 ## P09 integration
 
 Mounted controls and an independent replay agreed on 36 public states across 35 inputs, with 22 semantic actions and 13 direct engine actions. The 40-input proof remains open. Input confirmation rechecks the active publication, focused context and untried option. Finishing composition cannot send the same line on a stale tap.
+
+## P11 integration
+
+The P11 opening reached the first exchange in 147,400 virtual ms. Ten notice taps, two home taps, seven sends, one reply and four decision choices matched 12 accepted commands. The independent longer trial compared 41 accepted commands and 42 states in 599,500 virtual ms. It used 33 control-driven inputs, eight direct policy inputs and one direct route. The first 40 commands therefore do not meet the UI-only requirement. A separate send-first traversal reached the first page on 84,480 paths at depths 23 to 31. This result covers the tested priority policy. It makes no claim about arbitrary input orders.
+
+A live guard test replayed 500 events with 133 stale presses, 75 resize invalidations and 56 competing taps. All 12 accepted actions reached the journal exactly once. An independent engine agreed at each prefix. The version adapter in this private trial still needs a home in the installed player.
+
+Three pace cases, four real director deadline cases and two mounted gesture cases passed. Tapping the conversation outside a control can shorten an arrival or finish composition. It cannot send an already ready line. The gesture ignores scrolling, long presses, competing pointers and a replaced publication.

@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     implementation(project(":script:compiler"))
+    implementation(project(":sim"))
 }
 
 application {
@@ -17,6 +18,8 @@ tasks.named<JavaExec>("run") {
 }
 
 tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
     inputs.files(
         rootProject.fileTree("titles") {
             include("_fixtures/mini/**", "_template/**")

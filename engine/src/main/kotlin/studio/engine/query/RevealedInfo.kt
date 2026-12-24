@@ -1,15 +1,19 @@
 package studio.engine.query
 
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.ContactId
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Membership
+import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
 import studio.script.model.ir.reveal
@@ -27,7 +31,7 @@ internal fun World.infoAt(
     if (episode != EpisodeKey(header.title, header.season, header.episode)) return null
     val page = pack.infoPages.singleOrNull { it.thread == thread } ?: return null
     val bound = minOf(seq, through)
-    if (bound < page.visibleFrom) return null
+    if (bound < page.visibleFrom || !pageEvidenceVisible(pack, thread, bound)) return null
     val rows = threads[thread]?.items ?: return null
     val history = MemberHistory(thread, cast)
     for (row in rows) {
@@ -35,6 +39,37 @@ internal fun World.infoAt(
         if (row is Item.Pill) history.record(row)
     }
     return page.reveal(bound.toLong(), history.initial, history.events)
+}
+
+/**
+ * Retry outcomes can shift an automatic drop beyond the earliest possible sequence.
+ * Only a reciprocal page and automatic pin link binds the two reveal times. A manual
+ * pin may be collected from the page itself, so awaiting that grant would deadlock.
+ */
+private fun World.pageEvidenceVisible(
+    pack: EpisodePack,
+    thread: ThreadId,
+    through: Int,
+): Boolean {
+    val key = pack.direction["info.${thread.value}"]?.get("pin") ?: return true
+    val id = (key as? JsonPrimitive)?.content?.let { PinId.of(it).getOrNull() } ?: return false
+    val pc = pack.ops.indexOfFirst { it is Op.Grant && it.pin == id && it.mode == GrantMode.AUTO }
+    if (pc !in pack.ops.indices) return true
+    val source = pack.direction["pin.$pc"]?.get("source") as? JsonPrimitive
+    if (source?.content != "info(${thread.value})") return true
+    return displayedGrant(thread, id, through)
+}
+
+private fun World.displayedGrant(
+    thread: ThreadId,
+    id: PinId,
+    through: Int,
+): Boolean {
+    val grant = inventory.pins[id] ?: return false
+    if (grant.grantedSeq > through) return false
+    val rows = threads[thread]?.items ?: return false
+    val index = rows.binarySearchBy(grant.grantedSeq) { it.seq }
+    return (rows.getOrNull(index) as? Item.PinDrop)?.pin == id
 }
 
 /** The VM sets the upper bound. The phone must also restrict actions to its displayed prefix. */

@@ -5,6 +5,7 @@ import studio.engine.director.Receipt
 import studio.engine.director.RevealedWorld
 import studio.engine.world.Item
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
 import studio.script.model.ThreadKind
@@ -34,13 +35,13 @@ internal fun RevealedWorld.threadRows(
                             is Item.Bubble, is Item.Pill -> media?.invoke(thread.id, item)
                             else -> null
                         }
-                    preview(item, state.receipts[item.seq], attachment)
+                    preview(item, state.receipts[item.seq], attachment, thread.kind)
                 }
             val peer = thread.members.firstOrNull { it != raw.player }
             val avatar =
                 when (thread.kind) {
                     ThreadKind.GROUP, ThreadKind.UNKNOWN_NUMBER -> null
-                    else -> contacts[peer]?.avatar
+                    else -> contacts[peer]?.takeUnless { it.kind == ContactKind.UNKNOWN_NUMBER }?.avatar
                 }
             ThreadSelection(
                 thread,
@@ -72,6 +73,7 @@ private fun RevealedWorld.preview(
     item: Item,
     receipt: Receipt?,
     attachment: MediaPreview?,
+    threadKind: ThreadKind,
 ): ThreadPreview? =
     when (item) {
         is Item.Bubble -> {
@@ -83,6 +85,7 @@ private fun RevealedWorld.preview(
             val sender =
                 raw.cast.contacts
                     .firstOrNull { it.id == item.from }
+                    ?.takeUnless { threadKind == ThreadKind.UNKNOWN_NUMBER || it.kind == ContactKind.UNKNOWN_NUMBER }
                     ?.name
             ThreadPreview(kind, text, sender, ticks, attachment?.glyph, mine)
         }

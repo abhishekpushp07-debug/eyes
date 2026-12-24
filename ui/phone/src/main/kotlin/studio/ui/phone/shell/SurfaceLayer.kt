@@ -1,5 +1,12 @@
 package studio.ui.phone.shell
 
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import studio.kernel.Registry
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceStyle
@@ -30,24 +37,49 @@ internal fun <V : Any> Registry<String, V>.renderer(
 ): V = this[kind] ?: this["card"] ?: card
 
 /** Each callback is bound to a single request, including callbacks retained across a transition. */
-internal class SurfaceLayer<T, V>(
+internal class SurfaceLayer<T, V> private constructor(
     private val request: SurfaceRequest<V>,
     private val options: Int,
     private val active: () -> Overlay?,
     private val dispatch: (PhoneAction<Nothing>) -> Unit,
-    private val respond: (SurfaceResult<T>) -> Boolean,
+    private val deliver: (SurfaceResult<T>, (Boolean) -> Unit) -> Unit,
 ) : SurfaceHost<T> {
+    constructor(
+        request: SurfaceRequest<V>,
+        options: Int,
+        active: () -> Overlay?,
+        dispatch: (PhoneAction<Nothing>) -> Unit,
+        respond: (SurfaceResult<T>) -> Boolean,
+    ) : this(request, options, active, dispatch, { result, done -> done(respond(result)) })
+
     private val owner = OverlayOwner()
     private var finished = false
+    private var ui: CoroutineScope? = null
+    private var lifetime: Job? = null
 
     fun present() {
         val overlay = Overlay(request.key, request.required, request.style == SurfaceStyle.Full, owner = owner)
-        if (!finished) dispatch(PhoneAction.ShowOverlay(overlay))
+        val scope = ui
+        if (finished || scope?.isActive == false) return
+        dispatch(PhoneAction.ShowOverlay(overlay))
+        if (scope != null && lifetime?.isActive != true) lifetime = watchOwner(scope)
     }
+
+    // The UI dispatcher also owns disposal. A replacement must survive the previous scope's cancellation.
+    private fun watchOwner(scope: CoroutineScope): Job =
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                snapshotFlow { active()?.owner }.first { it !== owner }
+            } finally {
+                if (!isActive) dispatch(PhoneAction.HideOverlay(request.key, owner))
+            }
+        }
+
+    private fun readyToPin(): Boolean = request.canPin && !finished && ui?.isActive != false
 
     fun pin(pinned: Boolean) {
         val overlay = active() ?: return
-        if (request.canPin && !finished && overlay.owner === owner) {
+        if (readyToPin() && overlay.owner === owner) {
             dispatch(PhoneAction.ShowOverlay(overlay.copy(pinned = pinned)))
         }
     }
@@ -66,11 +98,27 @@ internal class SurfaceLayer<T, V>(
         if (finished || active()?.owner !== owner) return
         finished = true
         // Claim before the callback, which can synchronously publish the next request.
-        if (respond(result)) {
-            dispatch(PhoneAction.HideOverlay(request.key, owner))
-        } else {
-            finished = false
+        deliver(result) { accepted ->
+            if (accepted) {
+                dispatch(PhoneAction.HideOverlay(request.key, owner))
+            } else {
+                finished = false
+            }
         }
+    }
+
+    companion object {
+        fun <T, V> awaiting(
+            request: SurfaceRequest<V>,
+            options: Int,
+            controller: ShellController<*>,
+            ui: CoroutineScope,
+            deliver: (SurfaceResult<T>, (Boolean) -> Unit) -> Unit,
+        ): SurfaceLayer<T, V> =
+            SurfaceLayer(request, options, { controller.state.overlay }, controller::dispatch, deliver).also {
+                it.ui =
+                    ui
+            }
     }
 }
 

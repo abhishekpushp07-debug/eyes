@@ -23,6 +23,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
@@ -75,8 +78,11 @@ internal fun groupInfoScreen(
     actions: InfoActions,
 ) {
     val read by rememberUpdatedState(actions.read)
-    LaunchedEffect(page.group.id, scroll) {
-        snapshotFlow { scroll.maxValue != Int.MAX_VALUE && scroll.value == scroll.maxValue }.first { it }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(page.group.id, scroll, lifecycle) {
+        snapshotFlow { scroll.maxValue != Int.MAX_VALUE && scroll.value == scroll.maxValue }
+            .combine(lifecycle.currentStateFlow) { bottom, state -> bottom && state == Lifecycle.State.RESUMED }
+            .first { it }
         read()
     }
     val body = Modifier.fillMaxWidth().verticalScroll(scroll).padding(INSET.dp)

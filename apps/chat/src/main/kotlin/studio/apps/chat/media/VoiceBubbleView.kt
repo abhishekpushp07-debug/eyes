@@ -41,6 +41,7 @@ internal data class VoiceNote(
     val playable: Boolean,
     val rate: VoiceRate,
     val bars: List<Float>,
+    val current: () -> Boolean = { true },
 )
 
 internal data class VoiceControls(
@@ -111,7 +112,7 @@ private fun voiceRow(
                 if (note.playing) "Ⅱ" else "▶",
                 touch
                     .semantics { contentDescription = description }
-                    .mediaAction(note.playable, actions.toggle)
+                    .mediaAction(note.playable, note.current, actions.toggle)
                     .padding(MediaTokens.inset),
                 MediaTokens.title,
                 palette.accent,
@@ -120,7 +121,7 @@ private fun voiceRow(
             mediaText(
                 note.rate.label,
                 touch
-                    .mediaAction(note.playable) { actions.rate(note.rate.next()) }
+                    .mediaAction(note.playable, note.current) { actions.rate(note.rate.next()) }
                     .padding(MediaTokens.gap),
                 MediaTokens.detail,
                 palette.accent,
@@ -145,7 +146,7 @@ private fun waveform(
         while (advancing) withFrameNanos { pulse.longValue = it }
     }
     val labelWidth = timeSize.width + with(LocalDensity.current) { MediaTokens.gap.toPx() }
-    val actions = if (note.playable) Modifier.seek(head, labelWidth) else Modifier
+    val actions = if (note.playable) Modifier.seek(head, labelWidth, note.current) else Modifier
     Canvas(modifier.height(MediaTokens.touch).then(actions)) {
         // Read the frame only in draw, keeping both the time and bars out of composition.
         if (pulse.longValue >= START_FRAME) {
@@ -161,6 +162,7 @@ private fun waveform(
 private fun Modifier.seek(
     head: VoicePlayhead,
     labelWidth: Float,
+    current: () -> Boolean,
 ): Modifier {
     val target = remember(head) { mutableStateOf<VoicePlayhead?>(head) }
     DisposableEffect(target) {
@@ -169,7 +171,7 @@ private fun Modifier.seek(
     return semantics {
         contentDescription = "Seek"
         progressBarRangeInfo = ProgressBarRangeInfo(head.fraction, START..FULL)
-        setProgress { target.value?.seek(it, FULL) ?: false }
+        setProgress { current() && target.value?.seek(it, FULL) == true }
     }.pointerInput(head, labelWidth) {
         detectTapGestures { head.seek(it.x, size.width - labelWidth) }
     }.pointerInput(head, labelWidth) {

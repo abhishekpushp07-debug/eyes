@@ -63,3 +63,9 @@ stable for the loaded title.
 ## P09 integration
 
 P16.02 is resolved. The selector matched the first 20 mini reveals and a single typing change. Rewinds and a value-equal replay are isolated by playback and source identity. Chat registration and approved episode frames remain open.
+
+## P11 integration
+
+The earlier hidden P16.10 candidate is superseded. The private Episode 1 binding passed compilation, pack reading and all 24 choice prefixes up to the evidence drop. Twelve paths reached it at the earlier sequence and twelve after a retry. The selector checks the displayed grant and revealed membership before exposing any rows. Eight engine and five group projection and UI tests passed. Three private list observations contained 6, 7 and 16 rows. The independent accepted journal and world hash match. The first group has no explicit creation event in this edition. Six viewport profiles included 174 accessible rows. The header handled fifty live messages without an extra header composition. References and installed routing remain open.
+
+Anonymous thread or contact metadata now suppresses the preview sender and avatar. Both visible and former group members use a typed contact lookup before labels are built. Mounted trials covered anonymous direct conversations, group rosters, shared typing and notices. Public implementation tests use synthetic identities.

@@ -6,6 +6,8 @@ import studio.apps.chat.info.InfoTarget
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.Contact
+import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.ir.InfoPage
 import studio.script.model.ir.Membership
@@ -47,7 +49,7 @@ internal class GroupProjectionTest {
 
             override fun removed(at: StoryInstant): String = "-${at.epochMinute}"
         }
-    private val projection = GroupProjection(words, { it.value }, player)
+    private val projection = GroupProjection(words, listOf(Contact(guest, guest.value)), player)
 
     private fun visible(through: Long) =
         assertNotNull(page.reveal(through, mapOf(player to first), listOf(joined, left)))
@@ -74,6 +76,22 @@ internal class GroupProjectionTest {
                 .last()
                 .rows
                 .isEmpty(),
+        )
+    }
+
+    @Test
+    fun anonymousNamesStayHiddenForAdminsAndFormerMembers() {
+        val hidden = Contact(guest, "Guest", kind = ContactKind.UNKNOWN_NUMBER)
+        val safe = GroupProjection(words, listOf(hidden), player)
+        val roster = assertNotNull(safe.render(label, visible(2), setOf(guest)))
+        val history = assertNotNull(safe.render(label, visible(3), emptySet()))
+        assertEquals(listOf("You", "•••• (admin)"), roster.sections[1].rows.map { it.text })
+        assertEquals(
+            listOf("••••"),
+            history.sections
+                .last()
+                .rows
+                .map { it.text },
         )
     }
 

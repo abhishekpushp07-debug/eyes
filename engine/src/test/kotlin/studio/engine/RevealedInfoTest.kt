@@ -1,14 +1,26 @@
 package studio.engine
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import studio.engine.director.DirectorState
+import studio.engine.director.RevealedWorld
+import studio.engine.query.Selectors
 import studio.engine.query.infoAt
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
 import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InfoPage
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PinDef
 import studio.script.model.ir.SysEvent
+import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -80,5 +92,63 @@ internal class RevealedInfoTest {
         val after = checkNotNull(world.infoAt(pack, group, Int.MAX_VALUE))
         assertTrue(other.id !in after.members)
         assertTrue(after.previous.isEmpty())
+    }
+
+    @Test
+    fun onlyTheDisplayedAutomaticGrantRevealsItsLinkedPage() {
+        val pack = linkedPage(GrantMode.AUTO)
+        val world = CheckedVm.run(pack, World.start(title, pack)).world
+        assertNull(world.infoAt(pack, group, 1))
+        assertNull(world.infoAt(pack, group, 2))
+        assertEquals(info, world.infoAt(pack, group, 3)?.page)
+        assertNull(world.infoAt(pack, group, 2))
+    }
+
+    @Test
+    fun aManualPinCanBeCollectedFromAnAlreadyVisiblePage() {
+        val pack = linkedPage(GrantMode.MANUAL)
+        val world = CheckedVm.run(pack, World.start(title, pack)).world
+        assertEquals(info, world.infoAt(pack, group, 1)?.page)
+    }
+
+    @Test
+    fun selectorPublishesOnlyVisibleChangesAndClearsOnRewindOrClose() {
+        val pack = linkedPage(GrantMode.AUTO)
+        val world = CheckedVm.run(pack, World.start(title, pack)).world
+
+        fun frame(through: Int) =
+            SessionState(
+                RevealedWorld(world, through, pack),
+                DirectorState(revealed = through),
+                SessionStatus.PLAYING,
+            )
+        val states = MutableStateFlow(frame(0))
+        VirtualDirector({ _, _ -> states }, { it }).use { time ->
+            val seen = mutableListOf<InfoPage?>()
+            time.observe(Selectors(states).groupInfo(group)) { seen.add(it?.page) }
+            states.value = frame(2)
+            states.value = frame(3)
+            states.value = frame(3).copy(playback = 1)
+            states.value = frame(2)
+            states.value = frame(3)
+            states.value = frame(3).copy(status = SessionStatus.CLOSED)
+            assertEquals(listOf(null, info, null, info, null), seen)
+        }
+    }
+
+    private fun linkedPage(mode: GrantMode): EpisodePack {
+        val pin = PinId("evidence")
+        val sequence = listOf(start, Op.Sys(created), Op.Sys(add), Op.Grant(pin, mode), stop)
+        return EpisodePack(
+            header,
+            sequence,
+            pins = listOf(PinDef(pin, "Page", "Group")),
+            infoPages = listOf(info),
+            direction =
+                mapOf(
+                    "info.${group.value}" to buildJsonObject { put("pin", pin.value) },
+                    "pin.3" to buildJsonObject { put("source", "info(${group.value})") },
+                ),
+        )
     }
 }

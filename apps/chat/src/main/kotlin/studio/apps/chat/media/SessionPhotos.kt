@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -8,12 +9,16 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import studio.apps.chat.live.Receipts
+import studio.engine.director.DirectorMode
 import studio.engine.query.mediaOrigin
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
@@ -23,6 +28,7 @@ import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.Cast
+import studio.script.model.ContactKind
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -31,6 +37,10 @@ import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
+
+/** A director pause may leave both the Android lifecycle and the same playback active. */
+internal fun SessionState.allowsMedia(): Boolean =
+    status == SessionStatus.PLAYING && !director.locked && director.gate == null && director.mode != DirectorMode.PAUSED
 
 internal class PhotoPage(
     val thread: ThreadId,
@@ -44,7 +54,7 @@ internal fun SessionPhoneHost<*, *, PhotoServices>.sessionPhotos(
     pack: EpisodePack,
 ): SessionPhotos? {
     if (!attachedTo(owner) || pack.header.title != title.manifest.id) return null
-    return SessionPhotos(owner, pack, title.cast, services.images)
+    return SessionPhotos(owner, pack, title.cast, services.images) { attachedTo(owner) }
 }
 
 /** Single UI owner for the active pack. The VM addresses each page. Only the slot touches loaded images. */
@@ -53,8 +63,10 @@ internal class SessionPhotos(
     private val pack: EpisodePack,
     private val cast: Cast,
     private val slot: PhotoSlot,
+    private val attached: () -> Boolean = { true },
 ) {
     private val episode = with(pack.header) { EpisodeKey(title, season, this.episode) }
+    private val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME }?.id
     private val artwork = SessionArtwork(session, pack, cast)
     private val thumbnails = mutableSetOf<String>()
     private var playback: Long? = null
@@ -66,7 +78,8 @@ internal class SessionPhotos(
         source: (AssetRef) -> IntSize?,
     ) {
         val context = OpContext.InThread(thread)
-        session.state.map { it.visiblePlayback() }.distinctUntilChanged().collectLatest { run ->
+        val visible = snapshotFlow { attached() }.combine(session.state) { _, state -> state.visiblePlayback() }
+        visible.distinctUntilChanged().collectLatest { run ->
             if (run == null) return@collectLatest
             val warmed = mutableSetOf<String>()
             var seen = START
@@ -76,7 +89,7 @@ internal class SessionPhotos(
                     for (asset in pages(thread, item)) {
                         if (session.state.value.visiblePlayback() != run) return@collect
                         val size = warmSize(asset, warmed, window, source) ?: continue
-                        if (session.mediaOrigin(thread, item) != null && warmed.add(asset.id)) {
+                        if (current(thread, item, run) && warmed.add(asset.id)) {
                             slot.prefetchViewer(asset, size)
                         }
                     }
@@ -85,6 +98,12 @@ internal class SessionPhotos(
             }
         }
     }
+
+    private fun current(
+        thread: ThreadId,
+        item: Item,
+        run: Long,
+    ): Boolean = session.state.value.visiblePlayback() == run && session.mediaOrigin(thread, item) != null
 
     private fun warmSize(
         asset: AssetRef,
@@ -105,35 +124,90 @@ internal class SessionPhotos(
         modifier: Modifier = Modifier,
     ) {
         val id = ArtworkKey(episode, target.thread, target.item)
+        val run = visible(target, id) ?: return
+        val asset = pages(target.thread, target.item).getOrNull(target.page) ?: return
+        val size = slot.thumbnailSize(bounds) ?: return
+        val frame = with(LocalDensity.current) { modifier.size(size.width.toDp(), size.height.toDp()) }
+        key(this, run, id, target.page) { draw(target, run, asset, size, frame) }
+    }
+
+    @Composable
+    private fun visible(
+        target: PhotoPage,
+        id: ArtworkKey,
+    ): Long? {
         val state = session.state.collectAsState()
         val run by remember(this, id) {
             derivedStateOf {
                 state.value.visiblePlayback()?.takeIf { session.mediaOrigin(target.thread, target.item) != null }
             }
         }
-        val current = run ?: return
-        val asset = pages(target.thread, target.item).getOrNull(target.page) ?: return
+        return run
+    }
+
+    /** Use the same pixel reservation for the thumbnail, its gradient and the viewer's opening bounds. */
+    @Composable
+    fun bubble(
+        target: PhotoPage,
+        bounds: IntSize,
+        actions: PhotoActions,
+        receipts: Receipts? = null,
+        modifier: Modifier = Modifier,
+    ) {
+        val id = ArtworkKey(episode, target.thread, target.item)
+        val run = visible(target, id) ?: return
+        val item = target.item as? Item.Bubble ?: return
+        if (target.page != START || item.body.rendererKey() != "photo") return
+        val asset = pages(target.thread, item).singleOrNull() ?: return
         val size = slot.thumbnailSize(bounds) ?: return
-        val frame = with(LocalDensity.current) { modifier.size(size.width.toDp(), size.height.toDp()) }
-        key(this, current, id, target.page) {
-            if (asset.placeholder) {
-                artwork.resolve(target.thread, target.item, target.page)?.draw(frame)
-            } else {
-                SideEffect { enterWindow(target, current, asset, size) }
-                val sender = (target.item as? Item.Bubble)?.from
-                val name =
-                    cast.contacts
-                        .firstOrNull { it.id == sender }
-                        ?.name
-                        .orEmpty()
-                val time =
-                    target.item.at
-                        ?.clock
-                        ?.format()
-                        .orEmpty()
-                val label = MediaA11y.photo(asset.picture?.alt, name, time, LocalMediaWords.current)
-                slot.Image(asset, size, frame, label)
+        key(this, run, id) {
+            val bubble = remember { describe(item) }
+            val layer = rememberPhotoTicks(receipts, item.seq.toLong(), bubble.outgoing)
+            val guarded =
+                actions.copy(
+                    ticks = layer,
+                    current = { current(target.thread, item, run) && actions.current() },
+                )
+            val reserved = with(LocalDensity.current) { DpSize(size.width.toDp(), size.height.toDp()) }
+            photoBubbleView(bubble, reserved, guarded, modifier) {
+                draw(target, run, asset, size, Modifier.fillMaxSize())
             }
+        }
+    }
+
+    private fun describe(item: Item.Bubble) =
+        PhotoBubble(
+            time =
+                item.at
+                    ?.clock
+                    ?.format()
+                    .orEmpty(),
+            outgoing = item.from == player,
+            caption = (item.body as? Body.Media)?.caption,
+            forwarded = item.meta.forwarded,
+        )
+
+    @Composable
+    private fun draw(
+        target: PhotoPage,
+        current: Long,
+        asset: AssetRef,
+        size: IntSize,
+        frame: Modifier,
+    ) {
+        if (asset.placeholder) {
+            artwork.resolve(target.thread, target.item, target.page)?.draw(frame)
+        } else {
+            SideEffect { enterWindow(target, current, asset, size) }
+            val sender = (target.item as? Item.Bubble)?.from
+            val name = cast.mediaSender(target.thread, sender).orEmpty()
+            val time =
+                target.item.at
+                    ?.clock
+                    ?.format()
+                    .orEmpty()
+            val label = MediaA11y.photo(asset.picture?.alt, name, time, LocalMediaWords.current)
+            slot.Image(asset, size, frame, label)
         }
     }
 
@@ -143,11 +217,7 @@ internal class SessionPhotos(
         asset: AssetRef,
         size: IntSize,
     ) {
-        if (session.state.value.visiblePlayback() != run ||
-            session.mediaOrigin(target.thread, target.item) == null
-        ) {
-            return
-        }
+        if (!current(target.thread, target.item, run)) return
         if (run != playback) {
             thumbnails.clear()
             playback = run
@@ -176,8 +246,7 @@ internal class SessionPhotos(
         return body.takeIf { item is Item.Bubble && body === item.body && body.kind in STILL }
     }
 
-    private fun SessionState.visiblePlayback(): Long? =
-        playback.takeIf { status == SessionStatus.PLAYING && !director.locked && director.gate == null }
+    private fun SessionState.visiblePlayback(): Long? = playback.takeIf { attached() && allowsMedia() }
 
     private companion object {
         const val START = 0

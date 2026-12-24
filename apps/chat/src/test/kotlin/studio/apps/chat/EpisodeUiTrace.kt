@@ -43,19 +43,76 @@ internal data class FlowCounts(
     val checkpoints: Int,
 )
 
-/** The private integration run supplies an independently reviewed trace and an engine-only terminal hash. */
+internal data class InputPrefix<H : Any>(
+    val count: Int,
+    val hash: H,
+)
+
+internal data class ObservedWalk<H : Any>(
+    val exchange: EpisodeProof<H>,
+    val prefix: InputPrefix<H>,
+)
+
+/** Each committed ordinal is recorded at most once and only after a mounted action succeeds. */
+internal data class SemanticCoverage(
+    val committedByTap: Set<Int>,
+    val directRoutes: Int,
+    val actions: Int,
+    val elapsedMs: Long,
+)
+
+/** The last exchange instruction and the fortieth accepted command can occur in different VM steps. */
+internal fun <H : Any> compareWalk(
+    expected: ObservedWalk<H>,
+    actual: ObservedWalk<H>,
+    coverage: SemanticCoverage,
+): FlowCounts {
+    check(expected.prefix.count == INPUTS && actual.prefix.count == INPUTS)
+    check(expected.prefix.hash == actual.prefix.hash) { "Input prefix mismatch" }
+    coverage.requireInputs(maxOf(INPUTS, expected.exchange.journalSize))
+    return compareExchange(expected.exchange, actual.exchange, coverage.actions, coverage.elapsedMs)
+}
+
+/** The cold-open check ends at the exchange itself, before any later proof choices. */
+internal fun <H : Any> compareOpening(
+    expected: EpisodeProof<H>,
+    actual: EpisodeProof<H>,
+    coverage: SemanticCoverage,
+): FlowCounts {
+    coverage.requireInputs(expected.journalSize)
+    return compareExchange(expected, actual, coverage.actions, coverage.elapsedMs)
+}
+
+private fun SemanticCoverage.requireInputs(required: Int) {
+    check(actions >= required && actions >= committedByTap.size)
+    check(directRoutes == FIRST)
+    check((FIRST.inc()..required).all { it in committedByTap }) { "Missing semantic input" }
+}
+
+/** Retain the stricter single-boundary comparator for runs in which the two events coincide. */
 internal fun <H : Any> compareEpisode(
     expected: EpisodeProof<H>,
     actual: EpisodeProof<H>,
     actions: Int,
     elapsedMs: Long,
 ): FlowCounts {
-    check(expected.checkpoints.size == CHECKPOINTS && actual.checkpoints.size == CHECKPOINTS)
     check(actual.journalSize == INPUTS && expected.journalSize == INPUTS)
+    return compareExchange(expected, actual, actions, elapsedMs)
+}
+
+/** The private integration run supplies an independently reviewed trace and an engine-only terminal hash. */
+private fun <H : Any> compareExchange(
+    expected: EpisodeProof<H>,
+    actual: EpisodeProof<H>,
+    actions: Int,
+    elapsedMs: Long,
+): FlowCounts {
+    check(expected.checkpoints.size == CHECKPOINTS && actual.checkpoints.size == CHECKPOINTS)
+    check(expected.journalSize > FIRST && expected.journalSize == actual.journalSize)
     check(expected.lastLine == LAST_LINE && actual.lastLine == LAST_LINE)
     check(actions > FIRST && elapsedMs >= FIRST)
     expected.checkpoints.forEachIndexed { index, point ->
-        check(point.tail.size <= TAIL)
+        check(point.tail.size == TAIL)
         check(point == actual.checkpoints[index]) { "Checkpoint mismatch at index $index" }
     }
     check(expected.worldHash == actual.worldHash) { "World hash mismatch" }
@@ -74,11 +131,12 @@ internal class SemanticDriver(
             view.chatNodes().filter { node ->
                 val config = node.config
                 val textMatch = config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
-                val clickable = config.getOrNull(SemanticsActions.OnClick)?.action != null
+                val click = config.getOrNull(SemanticsActions.OnClick) ?: return@filter false
                 val enabled = config.getOrNull(SemanticsProperties.Disabled) == null
                 val bounds = node.boundsInRoot
                 val visible = bounds.width > FIRST && bounds.height > FIRST
-                visible && clickable && enabled && (node.chatLabel() == label || textMatch)
+                visible && click.action != null && enabled &&
+                    (node.chatLabel() == label || textMatch || click.label == label)
             }
         val target = checkNotNull(matches.singleOrNull()) { "Expected one visible enabled action" }
         check(target.config[SemanticsActions.OnClick].action?.invoke() == true)

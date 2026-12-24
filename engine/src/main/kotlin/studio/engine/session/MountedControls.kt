@@ -2,9 +2,11 @@ package studio.engine.session
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.query.InteractionView
 import studio.engine.vm.Input
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
 
 /** Read marks are UI state. Never journal them as story actions, or infer them from navigation. */
 internal fun SessionState.withReadMark(
@@ -26,9 +28,8 @@ internal fun SessionState.allows(
 ): Boolean {
     if (!matches(expected, screen)) return false
     return when (input) {
-        Input.Send -> expected.director.sendContextMatches() && screen.sendContextMatches()
-        is Input.Choose -> screen.mode == DirectorMode.IDLE && allowsReply(input)
-        else -> false
+        Input.Send -> screen.focus != null && expected.director.sendContextMatches() && screen.sendContextMatches()
+        else -> screen.mode == DirectorMode.IDLE && allowsDecision(input)
     }
 }
 
@@ -37,7 +38,7 @@ private fun SessionState.matches(
     screen: DirectorState,
 ): Boolean {
     if (status != SessionStatus.PLAYING || expected.playback != playback || view !== expected.view) return false
-    if (!expected.director.interactive() || !screen.interactive() || screen.focus == null ||
+    if (!expected.director.interactive() || !screen.interactive() ||
         screen.focus != expected.director.focus
     ) {
         return false
@@ -46,12 +47,42 @@ private fun SessionState.matches(
     return true
 }
 
-private fun SessionState.allowsReply(input: Input.Choose): Boolean {
-    if (director.focus != view.raw.context) return false
+/** A full-screen sheet temporarily clears thread focus. Replies still belong to their original thread. */
+private fun SessionState.allowsDecision(input: Input): Boolean {
     val prompt = interaction ?: return false
-    return prompt.index == input.interaction && prompt.present == Presentation.REPLY &&
-        prompt.options.any { it.index == input.option && !it.tried }
+    return when (input) {
+        is Input.Choose -> {
+            prompt.offers(input, director.focus == view.raw.context)
+        }
+
+        is Input.Present -> {
+            prompt.present == Presentation.PROOF && prompt.index == input.interaction
+        }
+
+        is Input.Submit -> {
+            prompt.acceptsTarget(input)
+        }
+
+        is Input.Dismiss -> {
+            prompt.dismissible && prompt.index == input.interaction
+        }
+
+        else -> {
+            false
+        }
+    }
 }
+
+private fun InteractionView.offers(
+    input: Input.Choose,
+    focused: Boolean,
+): Boolean =
+    (present != Presentation.REPLY || focused) && index == input.interaction &&
+        options.any { it.index == input.option && !it.tried }
+
+private fun InteractionView.acceptsTarget(input: Input.Submit): Boolean =
+    index == input.interaction && input.target !is Target.Pick &&
+        (present == Presentation.TOOL || present == Presentation.ACTION)
 
 private fun DirectorState.interactive(): Boolean =
     !locked && gate == null && mode != DirectorMode.PAUSED && mode != DirectorMode.ENDED

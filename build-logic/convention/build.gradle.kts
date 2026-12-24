@@ -19,6 +19,10 @@ gradlePlugin {
             id = "studio.titlepack"
             implementationClass = "StudioTitlePackPlugin"
         }
+        register("sim") {
+            id = "studio.sim"
+            implementationClass = "StudioSimPlugin"
+        }
         register("jvm") {
             id = "studio.kotlin.jvm"
             implementationClass = "StudioKotlinJvmPlugin"

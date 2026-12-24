@@ -32,7 +32,7 @@ internal class MediaLines(
         accent: Color,
     ): WithMediaGlyph<QuotedLine>? {
         val media = view.mediaPreview(thread, item, words) ?: return null
-        val quote = QuotedLine(item.seq.toLong(), sender(item).orEmpty(), media.text, accent)
+        val quote = QuotedLine(item.seq.toLong(), sender(thread, item).orEmpty(), media.text, accent)
         return WithMediaGlyph(media.glyph, quote)
     }
 
@@ -45,7 +45,7 @@ internal class MediaLines(
             val media = view.mediaPreview(thread, item, words)
             if (media != null) {
                 val row = base.copy(preview = media.text)
-                val decorated = kinds.decorate(row, sender(item))
+                val decorated = kinds.decorate(row, sender(thread, item))
                 return WithMediaGlyph(media.glyph, decorated)
             }
             if (hasOrdinaryPreview(item)) return null
@@ -53,22 +53,28 @@ internal class MediaLines(
         return null
     }
 
-    private fun sender(item: Item): String? =
-        when (item) {
-            is Item.Bubble -> {
-                cast.contacts.firstOrNull { it.id == item.from }?.name
-            }
+    private fun sender(
+        thread: ThreadId,
+        item: Item,
+    ): String? {
+        val id =
+            when (item) {
+                is Item.Bubble -> {
+                    item.from
+                }
 
-            is Item.Pill -> {
-                item.event.fields["who"]
-                    ?.let(cast::resolve)
-                    ?.name
-            }
+                is Item.Pill -> {
+                    item.event.fields["who"]
+                        ?.let(cast::resolve)
+                        ?.id
+                }
 
-            else -> {
-                null
+                else -> {
+                    null
+                }
             }
-        }
+        return cast.mediaSender(thread, id)
+    }
 
     private fun hasOrdinaryPreview(item: Item): Boolean =
         when (item) {

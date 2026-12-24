@@ -20,10 +20,9 @@ import studio.apps.chat.list.ThreadLabel
 import studio.apps.chat.thread.HeaderState
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.ui.phone.plugin.maskedNumber
 
 private const val PADDING = 12
-private const val MAX_VISIBLE = 4
-private const val MASK = "••••"
 
 internal data class UnknownLabels(
     val notice: String,
@@ -35,13 +34,7 @@ internal data class UnknownLabels(
 internal fun unknownHeader(
     thread: ThreadId,
     masked: String,
-): HeaderState {
-    val safe =
-        masked.any { it == '•' || it == '*' } &&
-            masked.count(Char::isDigit) <= MAX_VISIBLE && masked.none(Char::isLetter)
-    val title = if (safe) masked else MASK
-    return HeaderState(ThreadLabel(thread, ThreadKind.UNKNOWN_NUMBER, title))
-}
+): HeaderState = HeaderState(ThreadLabel(thread, ThreadKind.UNKNOWN_NUMBER, maskedNumber(masked)))
 
 /** Put in the oldest lazy item so it leaves with the history. */
 @Composable

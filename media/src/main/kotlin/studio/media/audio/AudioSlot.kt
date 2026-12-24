@@ -3,7 +3,7 @@ package studio.media.audio
 import kotlinx.coroutines.flow.StateFlow
 import studio.media.image.PackKey
 
-internal enum class ClipPhase { IDLE, LOADING, PLAYING, PAUSED, ENDED, ERROR }
+public enum class ClipPhase { IDLE, LOADING, PLAYING, PAUSED, ENDED, ERROR }
 
 private const val NORMAL_RATE = 1f
 private const val QUICK_RATE = 1.5f

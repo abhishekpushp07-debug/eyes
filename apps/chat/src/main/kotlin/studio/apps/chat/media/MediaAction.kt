@@ -12,11 +12,13 @@ import studio.apps.chat.rememberControlAction
 @Composable
 internal fun Modifier.mediaAction(
     enabled: Boolean = true,
+    current: () -> Boolean = { true },
     action: () -> Unit,
 ): Modifier {
     if (!enabled) return semantics { disabled() }
     val active =
         rememberControlAction {
+            if (!current()) return@rememberControlAction false
             action()
             true
         }

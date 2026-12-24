@@ -91,3 +91,9 @@ P19.18 is resolved. All four delivered preview surfaces agree on caption and lea
 ## P10 integration
 
 The app image adapter shares one lazy loader and binds slots by title. Three local pack cases and four session photo cases cover replacement, sizing and reveal limits. Three clip-source cases cover independent ranges, unknown lengths and stale editions. The focused media suite passed 23 cases including the three image and three clip cases. Final app installation, P18.25 and phone playback are pending.
+
+## P11 integration
+
+The P11 media overlay passed 30 chat cases and two private app probes. The earlier 23 media cases remain separate evidence. One probe verified native avatar requests at 96 and 80 pixels and the other verified session-bound audio authorization. Mounted controls use recording services. Physical playback, application installation, approved references, default transcript preferences and the debug menu remain unverified.
+
+A later combined check covered seven session photo cases, three mounted photo bubble cases, five mounted voice cases and the app audio probe. These counts overlap the earlier runs. Media sender labels now respect anonymous callers. Pause disables retained controls and the same active owner works again on resume.

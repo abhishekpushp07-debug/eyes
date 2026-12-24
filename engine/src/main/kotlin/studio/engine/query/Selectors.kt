@@ -10,10 +10,13 @@ import kotlinx.coroutines.flow.map
 import studio.engine.director.LockState
 import studio.engine.director.Notice
 import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.VisibleInfo
 
 public val TitleSession.selectors: Selectors get() = Selectors(state)
 
@@ -34,6 +37,19 @@ public class Selectors(
             LockState(state.locked, state.lockText, state.ending)
         }
 
+    /** Typed, revealed rows only. A later VM publication cannot expose a grant ahead of the director. */
+    public fun groupInfo(thread: ThreadId): Flow<VisibleInfo?> =
+        states
+            .distinctUntilChanged { previous, next ->
+                previous.view.raw === next.view.raw && previous.view.pack === next.view.pack &&
+                    previous.view.revealed == next.view.revealed && previous.status == next.status &&
+                    previous.playback == next.playback
+            }.map { state ->
+                val view = state.view
+                val active = state.status == SessionStatus.PLAYING || state.status == SessionStatus.EPISODE_ENDED
+                view.pack?.takeIf { active }?.let { view.raw.infoAt(it, thread, view.revealed) }
+            }.distinctUntilChanged(::sameGroupInfo)
+
     public fun timeline(ctx: Ctx): Flow<Timeline> =
         states.map { it.timeline(ctx) }.distinctUntilChanged { old, next ->
             // Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
@@ -43,6 +59,15 @@ public class Selectors(
         }
 
     private fun <T> select(project: (SessionState) -> T): Flow<T> = states.map { project(it) }.distinctUntilChanged()
+}
+
+private fun sameGroupInfo(
+    previous: VisibleInfo?,
+    next: VisibleInfo?,
+): Boolean {
+    if (previous == null || next == null) return previous === next
+    return previous.page === next.page && previous.members == next.members &&
+        previous.previous == next.previous && previous.changes == next.changes
 }
 
 private fun SessionState.timeline(ctx: Ctx): Timeline =
