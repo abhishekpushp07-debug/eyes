@@ -26,10 +26,11 @@ internal fun TitlePack.attention(
             context == OpContext.InScene && activeScene == null -> SceneStarts(PlaceId("scene"), item.seq)
             else -> null
         }
-    // Reminders and external notices are dismissed in place. Like banner batches, they must never force navigation.
-    val passive =
-        item is Item.Pill &&
-            (item.event.kind == "banners" || item.event.kind == "reminder" || item.event.kind == "app.notice")
-    val elsewhere = !passive && context != OpContext.InScene && focus != context
+    val elsewhere = !item.isPassiveNotice() && context != OpContext.InScene && focus != context
     return Attention(elsewhere && manifest.attention == AttentionMode.FOLLOW, elsewhere, scene)
 }
+
+// Reminders, external alerts and banner batches can be dismissed without navigating.
+private fun Item.isPassiveNotice(): Boolean =
+    this is Item.Pill &&
+        (event.kind == "banners" || event.kind == "reminder" || event.kind == "app.notice")
