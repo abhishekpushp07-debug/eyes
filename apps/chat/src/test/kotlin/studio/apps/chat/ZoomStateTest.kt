@@ -26,6 +26,32 @@ class ZoomStateTest {
     }
 
     @Test
+    fun pinchDuringDismissalKeepsTheVisiblePointUnderTheMovingFingers() {
+        val state = ZoomGeometry(frame, frame)
+        state.onGesture(state.center, ImagePoint(0f, 40f), 1f)
+        val anchor = ImagePoint(220f, 180f)
+        val imagePoint = anchor - state.center - state.translation
+        val pan = ImagePoint(5f, 10f)
+        state.onGesture(anchor, pan, 2f)
+        assertEquals(anchor + pan, state.center + state.translation + imagePoint * state.scale)
+        assertEquals(0f, state.dismissal)
+        assertEquals(1f, state.backdropAlpha)
+        assertFalse(state.settle(origin).dismiss)
+    }
+
+    @Test
+    fun pinchFromARubberBandUsesTheDisplayedPositionOnce() {
+        val state = ZoomGeometry(frame, frame)
+        state.onGesture(state.center, origin, 2f)
+        state.onGesture(state.center, ImagePoint(218f, 0f), 1f)
+        val before = state.translation
+        assertTrue(before.x > state.offset.x)
+        state.onGesture(state.center, origin, 1.5f)
+        assertEquals(before * 1.5f, state.offset)
+        assertEquals(state.offset, state.translation)
+    }
+
+    @Test
     fun fitClampsPanAndFlingIncludingLetterboxing() {
         for (zoom in listOf(1f, 2f, 3f)) {
             val state = ZoomGeometry(ImagePoint(800f, 400f), frame)
