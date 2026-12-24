@@ -1,6 +1,7 @@
 package studio.engine.files
 
 import studio.engine.sample
+import studio.engine.search.FileSearch
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
@@ -111,6 +112,30 @@ internal class RevealedFilesTest {
         assertSame(before, restored.at(grant.world.seq.dec()))
         val skipped = FileTimeline(title).record(first).record(branch(pack, ONE))
         assertEquals(baseline.visible, skipped.at(grant.world.seq).visible)
+    }
+
+    @Test
+    fun nameAndLineSearchNeverReadHiddenFilesAndDoNotRetainASkippedBranch() {
+        val step = branch(program(), ZERO)
+        val revealed = baseline.reveal(step, setOf(NARRATION), step.world.seq)
+        val reads = mutableListOf<AssetId>()
+        fun index(directory: FileDirectory) =
+            FileSearch(directory) { file ->
+                reads.add(file.id)
+                if (file.id == hidden) listOf("Dispatch record", "Dispatch office") else emptyList()
+            }
+        val unopened = index(baseline.visible)
+        assertEquals(listOf(fromStart), reads)
+        assertTrue(unopened.find("dispatch").isEmpty())
+        assertTrue(unopened.find(hidden.value).isEmpty())
+        val visible = index(revealed.visible)
+        assertEquals(listOf(hidden), visible.find("DISPat"))
+        assertEquals(listOf(hidden), visible.find("hidden"))
+        assertFalse(gated in reads)
+        val other = branch(program(), ONE)
+        val skipped = baseline.reveal(other, setOf(NARRATION), other.world.seq)
+        assertTrue(index(skipped.visible).find("dispatch").isEmpty())
+        assertTrue(unopened.find("dispatch").isEmpty())
     }
 
     @Test
