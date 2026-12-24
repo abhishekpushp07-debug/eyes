@@ -1,212 +1,245 @@
-# Tareekh: Chapter 1 ka plan (100-line DNA), doosra roop
+# Tareekh: Chapter 1 ka plan (100-line DNA), teesra roop
 
 Yeh plan kahani ka hal kholta hai. Kisi test reader ko mat dikhana.
 
-- Haalat, 25 December 2026, 01.30 IST: owner ne pehle roop ko 01.03 par "Kamjor hai. 40/100" kaha. Yeh doosra roop hai; uski raay ka intezaar hai. Uski haan se pehle `e01.txt` shuru nahi hoga.
-- Line 1 se 100 wahi hain jo owner apne doc "Tareekh: Chapter 1 DNA" me padhta hai (rev 45). Ek badle to doosra bhi badalna hai. Sabse neeche ka hissa "For the writer" sirf yahan hai.
-- Pehla roop (69 beats, 150 line) commit `ba61729` me hai.
-- Jaanch: `python3 chapters/e01/plan_check.py chapters/e01/plan.md` (100 line, 14 suraag, 3 flag, 28 pakki lines, har phone par waqt aage). Aaj: FAULTS 0.
+- Haalat, 25 December 2026, 02.25 IST: owner ne pehle roop ko 01.03 par "Kamjor hai . 40/100" kaha, aur doosre ko 01.33 par "Nhi yaar. You are rushing depth me nahi ja rhe ho engaging banao na", phir 01.36 par "Suspense mat ghata dena. User must feel ki aur jan na hai aur deep jana hai". Yeh teesra roop hai; uski raay ka intezaar hai. Uski haan se pehle `e01.txt` shuru nahi hoga.
+- Line 1 se 100 wahi hain jo owner apne doc "Tareekh: Chapter 1 DNA" me padhta hai (rev 54). Ek badle to doosra bhi badalna hai. Sabse neeche ka hissa "For the writer" sirf yahan hai.
+- Pehla roop (69 beats) commit `ba61729` me hai, doosra (logon par bana, 100 line) commit `becb430` me.
+- Jaanch: `python3 chapters/e01/plan_check.py chapters/e01/plan.md` (100 line, 12 drishya ghadi ke kram me, 14 suraag, 3 flag, kitaab ki 35 pakki lines aur plan ki apni 12, aur woh shabd jo baad ke chapter ke hain aur yahan nahi aa sakte). Aaj: FAULTS 0.
 
-Doosra roop. Pehle wale me purana chapter bas teen phone me baant diya gaya tha. Yeh wala teen logon ke gird dobara bana hai: pehle unse pyaar, phir un par khatra. Poore 100 line hain; jo line kamjor lage, uska number bata dijiye. Isme kahani ka hal hai: kisi test reader ko mat dikhana.
+Teesra roop. Is baar chapter barah drishyon me hai, aur har drishya neeche tak khola hai. Har drishya me chhe cheezein hain: Parda (kya khulta hai), Khel (player kya karta hai), Dil (kis par pyaar aata hai), Gehrai (neeche kya chhupa hai), Jhatka (kya palatta hai) aur Khula sawaal (kya atka reh jaata hai). Chapter sirf ek sawaal band karta hai; baaki sab aur gehre ho kar aage jaate hain. Poore 100 line. Isme kahani ka hal hai: kisi test reader ko mat dikhana.
 
-## Ek saans me
+## Yeh chapter player ke saath kya karta hai
 
-- **01** · Ek din, teen phone, ek shaadi. Subah advocate Mysa ke phone par ek list aati hai: chhe naam, chhe tareekh. Pehla naam ek superstar ka hai aur uski tareekh aaj hai. Chhatha naam uska apna hai.
-- **02** · Player din bhar teeno ban kar us star ko bachata hai. Mysa ban kar saboot nikalta hai, Abhishek ban kar shaadi ke camera padhta hai, Inspector ban kar ek sipahi khada karta hai. Sipahi sahi jagah khada hota hai. Star phir bhi marta hai.
-- **03** · Chapter ki reedh ek hi baat hai: jo likha gaya aur bheja nahi gaya. Aaj teeno ne ek sachchi line likhi aur nahi bheji. Raat ko adalat un me se ek chhaap deti hai.
+- **01** · Subah ek list aati hai: chhe naam, chhe tareekh. Pehli tareekh aaj hai aur ek superstar ki hai. Chhathi line advocate Mysa ki apni hai. Player din bhar teen phone me rehta hai, sahi jagah pehra lagwata hai, aur star phir bhi mar jaata hai.
+- **02** · Teeno phone me ek-ek baat hai jo likhi gayi aur bheji nahi gayi: Mysa ki mitayi hui line, Abhishek ka draft, Inspector ki kati hui chauthi line. Raat ko adalat in me se ek chhaap deti hai, woh jo player ne bhi nahi dekhi thi. Baaki do ab bhi wahin pade hain.
+- **03** · Chapter ek hi sawaal band karta hai: kya yeh list sach hai. Baaki sab khula chhodta hai. Player phone rakhta hai to mann me do baatein atki hoti hain: 2016 me aisa kya hua tha, aur ab us line ka kya hoga.
 
-## In logon se pyaar kyun hoga
+## Gehrai kaise banti hai
 
-Har line me woh pal hai jo isi chapter me player ke haath se guzarta hai.
+- **04** · Har screen ke peeche ek kamra hai. Upar jo dikhta hai, woh sabko dikhta hai. Jo player ruk kar kholta hai, upar tak scroll karta hai ya ek shabd dhoondhta hai, use neeche kuch aur milta hai, aur woh upar wali cheez ka matlab badal deta hai.
+- **05** · Khel us par ungli nahi rakhta. Jo player ne khud dhoondha, wahi use raat ko yaad aata hai. Jo nahi dhoondha, woh kisi agle chapter me use peeche se pakadta hai.
+- **06** · Har jawab ke neeche ek bada sawaal hai. Is chapter me koi cheez poori nahi khulti: ek naam kaali patti ke neeche hai, ek folder par taala hai, ek kaaran ka khaana khaali hai.
+- **07** · Har apna aadmi pyaara bhi hai aur shak ke layak bhi. Abhishek ki thali, aur uska taale wala folder. Inspector ki beti, aur uska khaali khaana. Aur khud Mysa: player din bhar jiske phone me raha, usne bhi us se ek baat chhupayi.
 
-- **04** · **Mysa, 44.** Court Room 6 me kabhi nahi haari, aur kabhi nahi poochha ki sach kya tha: "Main sach nahi poochhti. Main saboot poochhti hoon." Full stop, koi emoji nahi, aur jab chot lage to ek hi shabd: "Noted."
-- **05** · Uski hansi uske contacts me hai: "Abhishek (bill mat dena)", "Kadam, Unit 9 (teen line)", "Kunal (raat ko mat uthana)", "RB (fees)". Aur ek naam jis par hansi ruk jaati hai: "Revaa (W-1)".
-- **06** · Uska narm kona ek hi chat me hai: "Papa". Terah saal se har raat ek line, har line par do grey tick. Aur jo woh sabse chhupati hai: use darr lagta hai. 10.08 par apna naam chhapne ke baad woh kisi ko kuch nahi likhti; bas Maa ko 41 second ka phone karti hai.
-- **07** · **Abhishek, 41.** Lamba likhta hai, garam likhta hai, har cheez ko paanch me se star deta hai. Jisse milta hai, pehle poochhta hai: "Khaya?" Aur: "Main hamesha galat theory pehle bolta hoon. Jo use kaat de, woh sach ke paas hota hai."
-- **08** · Roz do baje apni thali ki photo use bhejta hai. Woh kabhi rating nahi deti. Aaj caption player chunta hai, aur ant har baar wahi hai: "Tumne khaya, Vakeel sahiba?"
-- **09** · Jo woh chhupata hai: 18.28 par likhi line, "Aaj raat tumhe akela nahi chhod sakta." Bhejta nahi; Drafts me rakh deta hai. Aur gallery me ek folder jis par taala hai: "2016".
-- **10** · **Inspector Vikrant Kadam, 47.** Waqt pehle, phir teen line. Teen isliye ki 2019 me isi vakeel ne katghare me uski report ki chauthi line zor se padh di thi aur use "laparwaah afsar" kaha tha.
-- **11** · Phir bhi uske phone me ek note hai, "Sahay: cross": nau saal se Mysa ke sabse achhe sawaal, apne haath se utare hue. Aur beti Sai, 15: uska phone chheen kar chhe sticker bhej deti hai, capital me likhti hai, aur woh keh deti hai jo woh nahi kehta.
-- **12** · Jo woh chhupata hai: aaj subah se Mysa ke ghar ke neeche ek sipahi khada hai. Duty sheet me har posting ka kaaran likha hai. Is ek ka khaana khaali hai.
-- **13** · **Ira, 34, junior.** Roz das baje se pehle: "Ma'am" / "Pen bhar diya. Cap baayin taraf hai." Kabhi jhooth nahi bolti; achhi baat kehni ho to pehle use sach banati hai: "Aunty ka phone aayega to mujhe sach bolna hai."
-- **14** · Abhishek ki thali ko rating sirf wahi deti hai: "Teen star. Namak kam." Is chapter me uski ek hi meherbani hai, aadha sandwich, aur us par shak ki ek bhi wajah nahi. Bas woh hamesha paas hoti hai.
-- **15** · **Daksh Raizada, 46, superstar.** Ek saal se sharab se door. Apni umar par khud hansta hai: "Chhiyalis ka hoon aur sangeet mein nachta hoon. EMI badi cheez hai." Har show se pehle ek peda todta hai aur pehla aadha kamre ke sabse naye aadmi ko deta hai. Maa aaj bhi uska dabba bhejti hain.
-- **16** · Woh bura aadmi tha aur theek hona chahta hai. Player use pasand nahi karna chahega, aur kar baithega. Isiliye raat ko uska jaana chubhega.
-- **17** · **Tikona.** Pehle hi din khada ho jaata hai, aur sirf player ko dikhta hai: Abhishek ka draft, Inspector ka khaali khaana, aur Sai ka sawaal. Mysa ko teeno ka pata nahi.
-- **18** · Dono mard 18.30 par pehli baar takraate hain. Abhishek Inspector ke jawab ko rating deta hai: "Teen line. Dhai star. Climax phir kamzor." Inspector: "Review nahi. Report." Yeh jhagda poore season me chalega.
-- **19** · **Aadatein**, jo aaj shuru hoti hain taaki jis din tootein us din chubhein: 06.00 ka forward, das baje bhara hua pen, do baje ki thali, 21.00 ka "Tablet", aur raat ko Papa ko ek line.
+## Drishya 1 · Shuruaat · teen lock screen
 
-## Suspense ki seedhi
+- **08** · **Parda.** Slate: TAREEKH aur तारीख़. "Scene 1, Take 1". Teen take, teen bhasha, ek hi line: "Teen phone, ek tareekh." Ek tap, clap girta hai.
+- **09** · **Jhatka.** 9 March, 20.57. Teen lock screen, ek-ek second, aur das second tak koi touch kaam nahi karta: player sirf dekh sakta hai. Mysa ka phone peetal par: "Tablet · 21.00". Abhishek ka: "Drafts (16)". Inspector ka: "Sai: BABA TV PAR AAP HAIN". Phir: "Solah din pehle."
+- **10** · **Gehrai.** Opening film, do minute, skip ho sakti hai: Court Room 6 ki teen jeet ki cuttings, "Chaudah Tareekh" ka poster, ek panne par kaali patti ke neeche ek naam, aur ek typewriter jo khaali kamre me ek tareekh chhaapta hai. Lock screen ki teeno cheezein aaj hi ke din chupchaap phir milti hain: 21.00 ka "Tablet", 18.28 par "Drafts (1)", 18.55 par Sai.
+- **11** · **Khula sawaal.** 9 March ki raat nau baje kya hota hai?
 
-Har paayedaan par player ke mann me ek hi sawaal hai.
+## Drishya 2 · 06.00 · Chhathi line · Mysa ka phone
 
-- **20** · Poore chapter ka sawaal: kya yeh list sach hai? Inspector subah ise thagi kehta hai. Jawab 21.41 par milta hai.
-- **21** · 07.50 · Adalat ek chhupe hue group me do minute me kaise aa gayi?
-- **22** · 08.20 · Is group ke do purane member usi minute hataye gaye jis minute mare. Daksh ke paas kitne ghante hain?
-- **23** · 19.33 · Khatra ek jagah hai, sipahi ek hai. Kahan?
-- **24** · 21.15 · Daksh ka voice note pehle hi suna ja chuka hai. 20.40 par kisne suna, aur phir kya kiya?
-- **25** · 22.28 aur 22.29 · Mitayi hui line adalat tak kaise pahunchi? Aur ab Inspector uska kya karega?
+- **12** · **Parda.** Do notification ek saath. Judge Sahab ka roz ka forward: "Suprabhat. Har subah ek nayi tareekh le kar aati hai." Aur: ~Khata ne use ek group me jod diya hai, "Court Room 6".
+- **13** · **Khel.** Player roznama kholta hai: Daksh Raizada 22 February, Kunal Sethi 25 February, Lata Pawar 29 February, Narmada Salunke 4 March, Ratan Bhatia 9 March, aur "6. Bachav paksh — 9 March". Phir: "Bachav paksh ka swagat hai, Ms. Sahay. Aapki kursi aath saal se khaali thi." Pehla chhota faisla, khel ke pehle 45 second ke andar: chup rah kar screenshot le, ya likhe "Galat number." Likha to jawab: "Number sahi hai, Ms. Sahay. Kursi bhi." Uska usool: "Main sach nahi poochhti. Main saboot poochhti hoon."
+- **14** · **Dil.** Uski subah chalti rehti hai, aur wahi use pyaara banati hai. Maa, saat second ka voice note, peeche cooker ki seeti: "Judge Sahab se mera good morning achha hai. Unka phool murjhaya hua tha." Phir ek purani cutting, beti lectern par, haath lamp ke switch par: "Kal papa ki barsi hai. Aath baje mandir." "Nahi bhoolungi, Maa." "Pichhle saal bhi yahi likha tha." Philomena, solah saal se cabin ke bahar: "kal raat aapne phir tablet nahi li. — P" "Main 44 ki hoon. 74 ki nahi." "BP ko umar nahi pata hoti, ma'am. — P"
+- **15** · **Gehrai.** Contacts kholo to list ke naam wahin milte hain, uske apne rakhe hue naam se: "Daksh R. (client)", "Kunal (raat ko mat uthana)", "RB (fees)". Yeh list uski apni client list se bani hai. Aur usi jagah uski hansi bhi hai: "Abhishek (bill mat dena)", "Kadam, Unit 9 (teen line)", "Judge Sahab (forward)".
+- **16** · **Jhatka.** "Papa" kholo: terah saal se har raat ek line. Kal raat ki: "Aaj bhi jeet gayi. Aap hote toh poochhte, kisse." Har line par do grey tick: pahunchi sab, padhi ek bhi nahi. Shehar ki sabse sakht vakeel roz raat ek mare hue aadmi ko hisaab deti hai, aur uska phone aaj bhi kahin chalu hai.
+- **17** · **Khula sawaal.** Main chhathi kyun hoon, aur 9 March hi kyun? "Aath saal se khaali kursi": yeh log mujhe kab se dekh rahe hain? Aur Papa ka phone kiske paas chalu hai?
 
-## Shuruaat
+## Drishya 3 · 07.14 · Pehli haan · Mysa ka phone
 
-- **26** · Slate: TAREEKH aur तारीख़. "Scene 1, Take 1". Teen take, teen bhasha, ek hi line: "Teen phone, ek tareekh." Ek tap, clap girta hai.
-- **27** · 9 March, 20.57. Teen lock screen, ek-ek second; koi touch kaam nahi karta. Mysa ka phone peetal par: "Tablet · 21.00". Abhishek ka: "Drafts (16)". Inspector ka: "Sai: BABA TV PAR AAP HAIN". Phir: "Solah din pehle."
-- **28** · Opening film, do minute, skip ho sakti hai: Court Room 6 ki teen jeet ki cuttings, "Chaudah Tareekh" ka poster, gawahi ke panne par ek naam par kaali patti, aur 2013 ke ek set par ek baayan haath jo steel ka glass badhata hai.
+- **18** · **Parda.** Office IT: "Khata" naam ka naya keyboard draft save karne ki ijazat maangta hai. "Abhi nahi" kaho to chhe minute me daftar ke niyam ke saath laut aata hai.
+- **19** · **Khel.** Player haan kehta hai. Khel me uski pehli haan usi cheez ko milti hai jo use padhegi. Ab woh jahan bhi likhti hai, keyboard ki patti par ek chhota sa naam rehta hai: Khata. Player din bhar usi par likhta hai.
+- **20** · **Dil.** 07.31 · Group jaagta hai, aur darr me bhi hansi hai. Kunal: "tareekh?? yeh toh mera gaana hai." Revaa: "Who is Narmada?" phir "That is my passport name. Who has my passport?" Daksh: "22 February. Woh toh aaj hai." Revaa group chhodti hai; agle hi pal use wapas jod diya jaata hai: "Is adalat se koi uth kar nahi jaata. Aur tareekh badalti nahi." 07.42 · Pehla faisla: pehle kise bataye, Abhishek ko ya us Inspector ko jise usne 2019 me katghare me neecha dikhaya tha. Jise baad me bataya, uski pehli line me yeh chubhta hai.
+- **21** · **Gehrai.** 07.45 · Group ke admin ka naam bhi Khata hai, aur uska number kahin save nahi. Player ne dono naam saath dekh liye. Philomena hans kar taal deti hai: "Naam mein kya rakha hai, ma'am. Fort ki har doosri dukaan mein ek khata hota hai. — P" Player bhi maan leta hai.
+- **22** · **Jhatka.** 07.50 · Kunal ka chhupa group, "CR6 minus psycho". Link sirf paanch logon ko gaya tha. Do minute me Khata andar: "Is adalat ki koi appeal nahi hoti." Chhe log ek doosre ko dekhte hain: link kisne diya? Mysa: "Aap kaun hain?" Khata: "Yeh pehla sawaal hai jiska jawab aapko pehle se nahi pata. Darj."
+- **23** · **Khula sawaal.** Khata kaun hai? Chhupe group ka link use kisne diya? Aur use kaise pata ki Mysa adalat me sirf wahi sawaal poochhti hai jiska jawab use pehle se pata ho?
 
-## Mysa ka phone: subah, 06.00 se 12.00
+## Drishya 4 · 08.00 · Teen file, do maut · Mysa ka phone
 
-Is hisse me player ek hi kaam karta hai: saboot jodta hai ki yeh mazaak nahi hai.
+- **24** · **Parda.** 08.00 · Police ise thagi kehti hai. Inspector, waqt pehle, teen line: yeh "digital arrest" hai, kisi ko ek rupaya mat bhejne dijiye. Aur alag se: "2019. Katghara. 'Laparwaah afsar.' Mujhe yaad hai." Phir usi number se chhe sticker, aur: "Sai thi. Dhyan mat dijiye." To woh wahi karti hai jo use aata hai: kaagaz.
+- **25** · **Khel.** 08.10 · Paanch naam, par uske daftar me file teen ki hi hai. Do kyun nahi? Ek gawah thi, ek fees deta tha: jawab uske apne rakhe naamon me tha, "Revaa (W-1)" aur "RB (fees)". Teeno file ka aakhri panna ek jaisa: wahi kamra, wahi judge, wahi sarkari vakeel, wahi bachav ki vakeel, "Acquitted". 08.20 · Group ki history, do maut ki cuttings ke saath: Rohit Sanghvi aur Yash Bhatia, dono apni tareekh se teen din pehle jode gaye, dono usi minute hataye gaye jis minute mare.
+- **26** · **Gehrai.** Teeno file par judge ek hi hai, V. S. Rege: uske phone me yeh "Judge Sahab (forward)" hain, subah 06.00 wale. 2016 wali file me teen aaropi the: Daksh, Rohit, Yash. Do mar chuke, teesre ki tareekh aaj hai. Aur us file ki gawah ka naam har panne par kaali patti ke neeche hai.
+- **27** · **Dil.** 08.36 · Inspector history dekhte hi: "Thamba." Chaar minute. Phir: do band file dobara khulengi, do sipahi Juhu jayenge. "Yeh hamari kami hai." Jo aadmi apni galti teen line me maan le, us par bharosa hone lagta hai. 09.55 · Ira: "Ma'am" / "Pen bhar diya. Cap baayin taraf hai."
+- **28** · **Jhatka.** Rohit aur Yash ko teen din mile the. Daksh ko aaj subah joda gaya aur uski tareekh aaj hi hai: kisi ko jaldi hai. 10.08 · Khata: "Bachav paksh ne roznama padh liya hai." Chhathi line badal jaati hai: "6. Mysa Sahay — 9 March." Woh kisi ko kuch nahi likhti. Bas Maa ko 41 second ka phone karti hai.
+- **29** · **Khula sawaal.** Kaali patti ke neeche kiska naam hai? Adalat ko maut ka minute kaise pata hota hai? Aur Daksh ko teen din kyun nahi mile: kise jaldi hai?
 
-- **29** · 06.00 · Do notification ek saath. Judge Sahab ka roz ka forward: "Har subah ek nayi tareekh le kar aati hai." Aur: ~Khata ne use ek group me jod diya hai, "Court Room 6". Player group kholta hai.
-- **30** · Roznama: Daksh Raizada 22 February, Kunal Sethi 25 February, Lata Pawar 29 February, Narmada Salunke 4 March, Ratan Bhatia 9 March, aur "6. Bachav paksh — 9 March". Phir: "Bachav paksh ka swagat hai, Ms. Sahay. Aapki kursi aath saal se khaali thi." Woh jawab nahi deti. Screenshot leti hai.
-- **31** · 06.41 · Maa ka forward, aur cooker ki seeti wala voice note: "Judge Sahab se mera good morning achha hai. Unka phool murjhaya hua tha." Phir ek purani cutting: beti lectern par, haath lamp ke switch par. "Kal papa ki barsi hai. Aath baje mandir." "Nahi bhoolungi, Maa." "Pichhle saal bhi yahi likha tha."
-- **32** · 06.45 · Player "Papa" kholta hai. Terah saal ki ek-ek line, sab par do grey tick. Ek purani line: "Aaj bhi jeet gayi. Aap hote toh poochhte, kisse."
-- **33** · 07.12 · Philomena, solah saal se cabin ke bahar: din ki diary, aur "kal raat aapne phir tablet nahi li. — P" Mysa: "Main 44 ki hoon. 74 ki nahi." "BP ko umar nahi pata hoti, ma'am. — P"
-- **34** · 07.14 · Office IT: "Khata" naam ka naya keyboard draft save karne ki ijazat maangta hai. Player haan kehta hai. Khel me player ki pehli haan usi cheez ko milti hai jo use padhegi.
-- **35** · 07.31 · Group jaagta hai. Kunal: "tareekh?? yeh toh mera gaana hai." Revaa: "Who is Narmada?" phir "That is my passport name. Who has my passport?" Daksh: "22 February. Woh toh aaj hai." Revaa group chhodti hai; agle hi pal wapas: "Is adalat se koi uth kar nahi jaata. Aur tareekh badalti nahi."
-- **36** · 07.42 · Faisla: pehle kise bataye. Abhishek ko, ya us Inspector ko jise usne 2019 me neecha dikhaya tha. Jise baad me bataya, uski pehli line me yeh chubhta hai.
-- **37** · 07.45 · Group ke admin ka naam Khata hai. Naye keyboard ka naam bhi Khata hai. Philomena: "Naam mein kya rakha hai, ma'am. Fort ki har doosri dukaan mein ek khata hota hai. — P"
-- **38** · 07.50 · Kunal ka chhupa group, "CR6 minus psycho". Do minute me Khata andar: "Is adalat ki koi appeal nahi hoti." Mysa: "Aap kaun hain?" Khata: "Yeh pehla sawaal hai jiska jawab aapko pehle se nahi pata. Darj."
-- **39** · 08.00 · Inspector, waqt pehle, teen line: yeh "digital arrest" ki thagi hai, kisi ko ek rupaya mat bhejne dijiye. Alag se: "2019. Katghara. 'Laparwaah afsar.' Mujhe yaad hai." Phir usi number se chhe sticker. Phir: "Sai thi. Dhyan mat dijiye."
-- **40** · 08.10 · Paanch naam, par file teen ki hi khulti hai. Player dhoondhta hai kyun: ek gawah thi, ek fees deta tha. Teeno file ka aakhri panna ek jaisa: wahi kamra, wahi judge, wahi vakeel, "Acquitted". Pehli file me teen aaropi the. Do ab nahi rahe.
-- **41** · 08.20 · Group ki history. 14 March 2020 ko bana. Rohit Sanghvi aur Yash Bhatia: dono apni tareekh se teen din pehle jode gaye, dono usi minute hataye gaye jis minute mare. Player ghadi milata hai: Daksh ko teen din nahi mile. Ghante mile hain.
-- **42** · 08.30 · Abhishek do purane "haadse" aamne-saamne rakhta hai aur pehle galat theory bolta hai. Mysa kaat deti hai. 08.36 · Inspector history dekhte hi: "Thamba." Chaar minute. Phir: do band file dobara khulengi, do sipahi Juhu jayenge. "Yeh hamari kami hai." Ab woh ise thagi nahi kehta.
-- **43** · 09.55 · Ira: "Ma'am" / "Pen bhar diya. Cap baayin taraf hai." 10.08 · Khata: "Bachav paksh ne roznama padh liya hai." Chhathi line badal jaati hai: "6. Mysa Sahay — 9 March." Woh kisi ko kuch nahi likhti. Maa ko 41 second ka phone.
-- **44** · 10.20 · Ratan Bhatia: "Beta. Past members dekho. Mera beta." Mysa ke apne phone me Yash ka aakhri message ab bhi pada hai, 7 August 2026: "…Papa ko mat batana, hansenge." Padha tha. Jawab nahi diya tha. Do din baad Yash nahi raha. Ratan: "'Mujhe mat batao.' Yaad hai?"
-- **45** · 11.20 · Daksh, vanity van se: sheeshe me SoberUp ka "1 saal" sikka. Mysa ke teen sawaal: kahan ho, kiske saath ho, kya kha rahe ho. Faisla: use ghar bheje, ya bheed me rakhe aur sirf seal-band bottle pine de. Ghar woh nahi jaata. Band paani uski apni crate me hai, "DR ONLY": yeh usi rider me likha hai jo Mysa ke daftar ka kaagaz hai.
-- **46** · 11.32 · Ira: "Ma'am" / "Aadha sandwich aapki mez par hai. Aunty ka phone aayega to mujhe sach bolna hai." Faisla: khaye ya nahi. 11.41 · Daksh ka voice note: "Is saal phir 29 February hai… 1 March ko mujhe aapse ek kaam hai. Aaj ke baad batata hoon."
-- **47** · 12.00 · Woh Abhishek ko likhti hai: "Juhu. Mujhe us jagah ki har woh cheez chahiye jise woh apne haath se chhoota hai. Bill bhejna." Message nikalta hai, aur player wahan pahunch jaata hai jahan woh padha gaya.
+## Drishya 5 · 10.20 · Jiska jawab nahi gaya · Mysa ka phone
 
-## Abhishek ka phone: dopahar, 12.00 se 18.30
+- **30** · **Parda.** 10.20 · Ratan Bhatia: "Beta. Past members dekho. Mera beta." Player uske apne phone me "Yash Bhatia" dhoondhta hai. Aakhri message, 7 August 2026, 10.58: "…kisi ne mujhe ek ajeeb group mein daal kar tareekh bheji hai. '9 August.' Legal notice ban sakta hai kya? Papa ko mat batana, hansenge." Padha gaya: 11.02. Jawab: koi nahi. Do din baad Yash nahi raha.
+- **31** · **Khel.** Faisla: Ratan ko yeh dikhaye, ya pehle poochhe. Ratan dukh me bhi dhamki deta hai: "Agar meri 2016 ki file khuli, toh akela main nahi doobunga. 'Mujhe mat batao.' Yaad hai? Maine bataya nahi tha. Par tum jaanti thi."
+- **32** · **Gehrai.** Jo player yeh teen shabd apni chats me dhoondhta hai, use ek hi nateeja milta hai: 24 February 2016, uski apni line. Us se upar ki chat is phone me hai hi nahi. 10.41 · Sister Lata ka voice note, local train se, peeche pheriwala: "us raat NICU mein main akeli nahi thi. court mein nahi bola, kyunki aapne kaha tha jitna poochha jaye utna hi bolna." Teen log, ek hi aadat: usne sunne se mana kiya tha.
+- **33** · **Dil.** 11.20 · Daksh, vanity van se: sheeshe me SoberUp ka "1 saal" sikka. "Chhiyalis ka hoon aur sangeet mein nachta hoon. EMI badi cheez hai." Rohit ka naam sunte hi uski typing rukti hai. Faisla: use ghar bheje, ya bheed me rakhe aur sirf seal-band bottle pine de. Ghar woh nahi jaata. 11.32 · Ira: "Ma'am" / "Aadha sandwich aapki mez par hai. Aunty ka phone aayega to mujhe sach bolna hai." Faisla: khaye ya nahi.
+- **34** · **Jhatka.** 11.41 · Daksh ka voice note: "Is saal phir 29 February hai. Jis saal yeh tareekh aati hai, main February bhar theek se nahi sota. Aapko pata hai kyun. … Chhodo. 1 March ko mujhe aapse ek kaam hai. Aaj ke baad batata hoon." Rohit 29 February ko mara tha.
+- **35** · **Khula sawaal.** Ratan use kya batane wala tha, jo usne sunne se mana kar diya? Us raat NICU me Lata ke saath kaun tha? Daksh ko 29 February se kya darr hai, aur 1 March ko use kya kaam hai? Aur 2016 me aisa kya hua tha?
 
-Is hisse me player ek hi cheez dhoondhta hai: woh kya hai jise star apne haath se chhoota hai.
+## Drishya 6 · 12.00 · Vakeel sahiba · Abhishek ka phone
 
-- **48** · 12.00 · Abhishek ka phone. Yahan Mysa ka naam "Vakeel sahiba" hai. Ek note: "Bill · Vakeel sahiba". Total: shunya rupaye. Maa: "Ravivar ko mera operation hai. Yaad hai na?" "Yaad hai, Maa."
-- **49** · 12.10 · Juhu. Shaadi ki film banane wale ladke uske purane chele hain. Pehla sawaal: "Khaya?" Phir unki mez: chhe camera, ek ghadi. 13.10 · Player "DR ONLY" crate ko gate 2 se tent ki mez tak, ek camera se doosre me, follow karta hai. Poori jagah yaad ho jaati hai: stage, wings, tent, suite 214, lawn, gate 2.
-- **50** · Uski pehli theory, galat wali: paani. Khud hi kaat deta hai: seal-band hai, sirf uska hai, aur us par ek sipahi ki duty hai. "Do star. Bahut seedhi theory."
-- **51** · 14.00 · Thali. Player caption chunta hai. Ek minute me Ira: "Teen star. Namak kam." "Aapne khaya, Ira ji?" Ira sach batati hai. Aur agar subah Mysa ne sandwich khaya tha, to pehli baar uska jawab aata hai: "Sandwich aadha khaya hai. Ira se keh dena, ab sach bol sakti hai." Rating phir bhi nahi.
-- **52** · 15.30 · Mysa: "Kuch mila?" Woh das line likhta hai. Mysa: "Agla."
-- **53** · 16.05 · Camera 2 se ek still: taiyaar stage, baayen kone me lights ka console, us par lights wala Datta. Gallery me save karte waqt folder dikhte hain: Shaadiyan, Sets, Thali, aur "2016". Us par taala hai.
-- **54** · 16.30 · Teen purane show ke clip. Niyam 1: "Jo cheez pichhle shot mein thi aur is shot mein nahi hai, wahi kahani hai." Aur: "Continuity kabhi jhooth nahi bolti. Log bolte hain."
-- **55** · Player dhoondhta hai: stage par aisa kya hai jise har show me sirf Daksh chhoota hai? Console ka pehla fader. Ek clip me uski awaaz: "Batti main khud jalata hoon." Rider ka clause 6 bhi yahi kehta hai.
-- **56** · Teeno clip ke kinare ek cheez aur har baar hai: wahi crate, aur show se pehle aadha-aadha peda. Abhishek use dekhta hai aur aage badh jaata hai. Player bhi.
-- **57** · 17.30 · Mysa: "Kuch mila?" "Console. Chaar star. Paanchvan tab, jab woh stage se utar aaye."
-- **58** · 17.59 · Camera 4 par achanak genda hi genda: kisi ne tent ke camera ke aage phoolon ka parda taang diya hai. Mini: "sir bolenge continuity. main bol rahi hoon metadata." Woh rukna chahta hai, par Inspector pahunch gaya hai.
-- **59** · 18.28 · Woh Vakeel sahiba ko likhta hai: "Aaj raat tumhe akela nahi chhod sakta." Send par ungli rukti hai. Drafts (1). 18.30 · Inspector ko jaata hai: stage ki photo, aur aadat.
+- **36** · **Parda.** 12.00 · Mysa ki line nikalti hai: "Juhu. Mujhe us jagah ki har woh cheez chahiye jise woh apne haath se chhoota hai. Bill bhejna." Player wahan pahunchta hai jahan woh padhi gayi. Is phone me uska naam hai: "Vakeel sahiba".
+- **37** · **Khel.** Player is aadmi ko uske phone se pehchanta hai. Lambi, garam line; har cheez ko paanch me se star; jisse mile, pehle "Khaya?" Uski maa: "Ravivar ko mera operation hai. Yaad hai na?" Mini: "sir bride ne bola uncle 40% kam karo" Ek note: "Niyam", pandrah number, sirf pehla bhara hua.
+- **38** · **Dil.** 14.00 · Thali. Caption player chunta hai; ant har baar wahi: "Tumne khaya, Vakeel sahiba?" Ek minute me Ira ka jawab: "Teen star. Namak kam." Aur agar subah Mysa ne sandwich khaya tha, to pehli baar uska apna jawab aata hai: "Sandwich aadha khaya hai. Ira se keh dena, ab sach bol sakti hai." Rating phir bhi nahi.
+- **39** · **Gehrai.** Ek note: "Bill · Vakeel sahiba". Har kaam ke aage rakam likhi hai; total ke aage shunya. Chat me upar jao: har din do baje ek thali, neeche wahi sawaal, aur uske jawab mahino me ek baar: "Noted." "Bill bhejo." Yeh aadmi hisaab likhta hai aur bhejta nahi.
+- **40** · **Jhatka.** Gallery me folder: Shaadiyan, Sets, Thali, aur "2016", jis par taala hai. Is khel ka sabse garam aadmi, aur usi ke phone me ek band folder, jiska naam wahi saal hai jo subah baar-baar aaya.
+- **41** · **Khula sawaal.** "2016" me kya hai? Jo aurat mahino me ek baar "Noted." likhti hai, use yeh roz thali kyun bhejta hai, aur bill kyun nahi? Aur yeh us se kab kahega?
 
-## Inspector ka phone: shaam, 18.30 se 21.15
+## Drishya 7 · 14.20 · Chhe camera · Abhishek ka phone
 
-Is hisse me player ke paas ek hi sipahi hai, aur ek aadmi jo jitna dekhta hai utna likhta nahi.
+- **42** · **Parda.** 14.20 · Shaadi ki film banane wale ladke uske purane chele hain. Unki mez: chhe camera, ek ghadi. Mysa ka ek hi sawaal, din me teen baar: "Kuch mila?"
+- **43** · **Khel.** Player "DR ONLY" crate ko gate 2 se tent ki mez tak, ek camera se doosre me, follow karta hai; poori jagah yaad ho jaati hai. Phir teen purane show ke clip, aur niyam 1: "Jo cheez pichhle shot mein thi aur is shot mein nahi hai, wahi kahani hai." Player woh dhoondhta hai jo har show me hai: console ka pehla fader, jise sirf Daksh chhoota hai. "Batti main khud jalata hoon."
+- **44** · **Dil.** "Main hamesha galat theory pehle bolta hoon. Jo use kaat de, woh sach ke paas hota hai." Pehli theory: paani. Khud kaat deta hai: seal-band hai, sirf uska hai, us par ek sipahi ki duty hai. "Do star." Doosri: console. "Chaar star. Paanchvan tab, jab woh stage se utar aaye."
+- **45** · **Gehrai.** Rider Mysa ke apne daftar ka kaagaz hai, aur usme teen hi cheezein hain: band paani ki crate, suite 214, aur pehli batti apne haath se. Teeno clip ke kinare do cheezein aur har baar hain: wahi crate, aur show se pehle ek peda, jiska pehla aadha woh kamre ke sabse naye aadmi ko deta hai. Abhishek unhe dekhta hai aur aage badh jaata hai. Player bhi.
+- **46** · **Jhatka.** 16.05 · Woh stage ki photo leta hai; console par ek electrician jhuka hai. 17.59 · Camera 4 par achanak genda hi genda: kisi ne tent ke camera ke aage phoolon ka parda taang diya hai. Mini: "sir bolenge continuity. main bol rahi hoon metadata." 18.28 · Woh Vakeel sahiba ko likhta hai: "Aaj raat tumhe akela nahi chhod sakta." Send par ungli rukti hai. Drafts (1). Bill ki tarah yeh baat bhi likhi gayi aur bheji nahi gayi.
+- **47** · **Khula sawaal.** Parda kisne taanga, aur un minuton me tent me kya hua? Shuruaat me "Drafts (16)" tha: kya woh solah din tak ek bhi nahi bhejega?
 
-- **60** · 18.30 · Inspector ka phone. Sabse upar Notes: aaj ki report, Unit 9 ki duty sheet, aur ek note jiska naam hai "Sahay: cross".
-- **61** · Player use kholta hai. Nau saal ki tareekhein, har tareekh ke aage Mysa ka ek sawaal. Pehla, 2019 ka, usi se poochha gaya tha: "Yeh chauthi line aapne dekh kar likhi thi, ya soch kar?" Sabse naya, pichhle mahine ka: "Aapne dekha, ya aapko bataya gaya?"
-- **62** · 18.31 · Abhishek ka lamba message: photo, aadat, theory. Inspector: "Kaagaz jo kehta hai, wahi hua hai." Abhishek: "Teen line. Dhai star. Climax phir kamzor." Inspector: "Review nahi. Report."
-- **63** · 18.40 · Duty sheet. Shinde stage par. Gawde star ke khane-paani par. Tambe khaali. Aur ek line: "Dadar, Sahay ke ghar ke neeche, subah se." Munshi: "Saheb, kaaran?" "Khaali rakho."
-- **64** · 18.55 · Sai: "BABA AAP DAKSH RAIZADA KE SAATH HO?? AUTOGRAPH. PLEASE." Phir: "BABA, AAP US VAKEEL AUNTY KO PASAND KARTE HO NA?" Player ke paas ek hi jawab hai: "Sai. Homework."
-- **65** · 19.30 · Gawde report kabhi likh kar nahi bhejti; photo bhejti hai aur phone karti hai. Photo: crate upar se, barah khaane, chautha khaali, barahvi bottle par kaali lakeer. Phone par: "Gyarah seal-band, saheb. Chautha khaali. Likh liya."
-- **66** · 19.33 · Adv. Sahay se doosri photo: wahi stage, saadhe teen ghante baad. Player dono milata hai. Chaar cheezein badli hain; sipahi ek hai. Sahi jawab: console ke panel me ek naya chamakta screw. Galat jawab bhi pakka ho jaata hai.
-- **67** · 19.46 · Datta, haath jode: "console sealed rehta hai saheb 🙏" Player dono photo uske saamne rakhta hai. "ek screw dheela tha saheb. chhe baje maine kas diya. bas 🙏" Woh sach bol raha hai. Aur raat bhar usi console ke paas khada rahega.
-- **68** · Hotel ka manager show nahi rokega; electrician console nahi kholega. Inspector wahi karta hai jo ho sakta hai: Tambe console par, pehli batti aaj laptop se, aur Mysa ko teen line.
-- **69** · 20.31 · Shinde: dulhe ke mama ka bhashan khatam nahi ho raha. Entry 21.30 ke baad.
-- **70** · 20.40 · Phone ya chehra. Phone par Sai: "BABA AAPNE KHAYA?" Lawn ke us paar Mysa. Chehra chuna to: phone uske kaan par, bees second, chehra badal jaata hai; woh kuch likhti hai, mitati hai, phone purse me rakh deti hai. Inspector report me chauthi line likhta hai, phir kaat deta hai. Player ko abhi nahi pata ki usne kya dekha.
-- **71** · 20.57 · Gawde, phone par: "Ritual ho gaya, saheb. Ek peda, paanch log. Crate mein gyarah. Ginti wahi."
-- **72** · 21.11 · Tambe ki photo: console ke dono taraf police, upar haath se likha "SAFE", neeche lakeer. Inspector use Mysa aur Daksh ko bhejta hai. Daksh apni maa ko.
+## Drishya 8 · 18.30 · Teen line · Inspector ka phone
 
-## Mysa ka phone: raat, 21.15 se 22.28
+- **48** · **Parda.** 18.30 · Stage ki photo aur star ki aadat Inspector ke phone par pahunchti hai, aur player bhi. 18.31 · Dono mard aamne-saamne. Inspector: "Kaagaz jo kehta hai, wahi hua hai." Abhishek: "Teen line. Dhai star. Climax phir kamzor." Inspector: "Review nahi. Report." Yeh "phir" kahan se aaya? Abhishek tent ke parde ki baat uthata hai. Inspector: "Tent par Gawde hai."
+- **49** · **Khel.** Sabse upar Notes hai. Aaj ki report: waqt pehle, phir teen line. Purani reports: har ek me ek chauthi line hai, kati hui. Duty sheet: Shinde stage par, Gawde star ke khane-paani par, Tambe khaali; har posting ke aage kaaran likha hai.
+- **50** · **Jhatka.** Ek posting ke aage kaaran nahi hai: "Dadar, Sahay ke ghar ke neeche, subah se." Munshi: "Saheb, kaaran?" "Khaali rakho." Jis aadmi ne subah ise thagi kaha tha, usi ne subah se uske ghar ke neeche sipahi khada kar rakha hai.
+- **51** · **Dil.** 18.55 · Sai, 15, capital me: "BABA AAP DAKSH RAIZADA KE SAATH HO?? AUTOGRAPH. PLEASE." "REVAA MA'AM BHI AAYENGI KYA??" "Sai. Homework." Jo aadmi kisi ko teen line se zyada nahi deta, woh beti ke har message ka jawab deta hai.
+- **52** · **Gehrai.** Ek note: "Sahay: cross". Nau saal ki tareekhein, har ek ke aage Mysa ka ek sawaal, uske haath se utara hua. Pehla, 2019 ka, usi se poochha gaya tha: "Yeh chauthi line aapne dekh kar likhi thi, ya soch kar?" Tab se woh teen hi line likhta hai, aur chauthi kaat deta hai. Player tay nahi kar pata ki yeh izzat hai, ya ek purana hisaab.
+- **53** · **Khula sawaal.** Uske ghar ke neeche sipahi kyun hai, aur kaaran khaali kyun? Nau saal ke sawaal: izzat, ya hisaab? Aur Sai jis heroine ki fan hai, woh us list me chauthe number par hai: baap beti ko kya batayega?
 
-Saat minute asli ghadi par. Har koi usse kuch maang raha hai, aur ek cheez aisi hai jise player rok nahi sakta.
+## Drishya 9 · 19.30 · Ek sipahi · Inspector ka phone
 
-- **73** · 21.15 · Mysa ka phone, nau ghante baad. Daksh ki maa wahi photo bhejti hain, ek sipahi ke joote par laal gola bana kar: "Yeh apne hi hain na, beta?" "Ji."
-- **74** · Jo is beech aaya: Ira ki ghante-ghante ki do line, aur 18.04 ki ek photo: suite 214, Daksh contract padh raha hai, peeche deewar ki ghadi. Daksh, 19.55: "Unnees saal mein pehli baar main apni batti khud nahi jalaunga." Group me Revaa: "Name your price. One number." Khata: "Rishwat ki peshkash. Darj." 19.58 par: "Bachav paksh ne console par pehra bitha diya hai. Darj."
-- **75** · 21.00 ka reminder chhoota pada hai: "Tablet". Maa ka voice note, peeche cooker: "Mysu… Tablet li?"
-- **76** · 21.16 · Daksh ki chat. 20.39 ka voice note; us par likha hai "suna ja chuka, 20.40". Player use chalata hai: 1 March ko woh sarkari vakeel Nandini Bhave ke paas ja kar sach likh kar dega. "Aur aapko yeh pata hai."
-- **77** · Uske neeche 20.56 ki do photo, jo abhi tak kholi nahi gayi: tent me peda ka ritual. "Ek peda. Paanch daavedaar." "Mysa-ji, daantna mat." Unme crate par rakha kapde ka jhola hai, Ira ke baayen haath me aadha peda, aur kinare par film banata ek mehmaan. Khel un par ungli nahi rakhta.
-- **78** · 21.17 · Faisla: use kya jawab de. "Theek kar do, Daksh. Jo hoga, dekha jayega." Ya "Kal subah baat karenge." Ya "Daksh, yeh mat karna." Pehle jawab par: "Barah saal se main isi message ka intezaar kar raha tha, Mysa-ji."
-- **79** · Phir woh apni partner Zarine ko 48 second ka phone karti hai. Zarine, likh kar: "If he signs anything tonight, I read it before the ink is dry." Inspector: "Lawn par rahiye." Sab hukm de rahe hain.
-- **80** · 21.20 · Daksh ki maa: "Toh ab main so jaaun? Kal subah uska dabba dena hai." Faisla: "So jaiye." ya "Main phone karti hoon."
-- **81** · 21.20 · Sirf ek aadmi hukm nahi deta. Abhishek: "Jo bhi ho, aaj raat akeli ghar mat jaana. Gate 2 par hoon. Chai thandi ho rahi hai." "Noted." "'Noted' matlab aa rahi ho, ya 'Noted' matlab bura laga?" "Bill bhejna." "Likh lo. Ek chai: das rupaye. Intezaar: muft." Woh muskurati hai. Ira paas khadi hai.
-- **82** · 21.21 · Faisla: Daksh lawn par chalis kadam door hai, haath me apni crate ki bottle. Khud uske paas jaye, ya Inspector ko phone kare.
-- **83** · Gayi to: "Mysa-ji, aap mehmaan hain." "Yeh kholiye na, haath khaali nahi hai." Player dhakkan khud ghumata hai. Woh bina kisi awaaz ke khul jaata hai.
-- **84** · 21.22 · Dono raaston par wahi line: "Aajkal dhakkan bade aaram se khul jaate hain." Woh peeta hai. Yahan koi sawaal nahi aata; khel rokne ka jhootha mauka nahi deta.
-- **85** · 21.38 · Host awaaz deta hai. Uski film ka gaana "Tareekh Pe Aana" bajta hai. 21.40 · Inspector: "Batti laptop se jali. Console ko kisi ne nahi chhua." Spotlight khaali darwaze par ruki hai. Mehmaan taali bajate hain; unhe lagta hai yeh entry ka hissa hai.
-- **86** · 21.41 · Ira: "Ma'am" / "Daksh sir gir gaye" / "wings mein. dono constable ke saamne" / "saans nahi le rahe". Console ke dono sipahi ab bhi apni jagah khade hain. 21.45 · Subah use ghar bhejne ko kaha tha to: Abhishek, gate 2 se: "Daksh ki bulayi cab aa gayi hai. Driver poochh raha hai, sahab kab aayenge."
-- **87** · 21.47 · Inspector: ambulance Cooper ke liye nikli. "Aaj usne kya khaya, kya piya?" Player ritual ki photo lagata hai. "Peda. Tray seal." Lawn wali bottle bhi seal hoti hai. Par dono photo me crate ka khaali khaana jagah badal chuka hai, aur us par kisi ki nazar nahi.
-- **88** · 22.20 · Inspector: "Cooper casualty. Doctor ne 22.12 par mrit ghoshit kiya." 22.21 · Yeh message phone par aaye ek minute hua hai, aur Khata Daksh ko group se hata deta hai: "1. Daksh Raizada — 22 February. Taameel. Darj."
-- **89** · 22.24 · Uski maa. "So jaiye" kaha tha to phone bajta rehta hai, koi nahi uthata. "Main phone karti hoon" kaha tha to pehli ghanti par: "Haan beta. Main jaag rahi thi." 22.25 · Abhishek: "Gate 2. Abhi bhi."
-- **90** · 22.28 · Court Room 6. Khata: "Ek sandesh jo bachav paksh ne aaj 20.41 par likha, aur bheja nahi." Phir: "Daksh, tum yeh nahi karoge. Tumhe andaza hai mera kya hoga" Kunal: "bro??" Revaa: "Counsel." Ratan: "Beta." Aakhri kaam: Papa ko aaj ki line, usi keyboard par jiska naam Khata hai. Do grey tick.
+- **54** · **Parda.** 19.30 · Gawde report kabhi likh kar nahi bhejti. Ek photo: crate upar se, barah khaane, chautha khaali, barahvi bottle par kaali lakeer. Phir phone: "Gyarah seal-band, saheb. Chautha khaali. Likh liya."
+- **55** · **Khel.** 19.33 · Adv. Sahay se doosri photo: wahi stage, saadhe teen ghante baad. Player dono milata hai. Chaar cheezein badli hain; sipahi ek hai. Sahi jawab: console ke panel me ek naya chamakta screw. Galat jawab bhi pakka ho jaata hai. Hotel show nahi rokega, electrician console nahi kholega; to Tambe console par, aur pehli batti aaj laptop se.
+- **56** · **Jhatka.** 19.46 · Datta, haath jode: "console sealed rehta hai saheb 🙏" Player dono photo saamne rakhta hai. "ek screw dheela tha saheb. chhe baje maine kas diya. bas 🙏" Uske message me koi ghabrahat nahi. Aur raat bhar woh usi console ke paas khada rehta hai, do sipahiyon ke beech.
+- **57** · **Dil.** 20.40 · Phone ya chehra. Phone par Sai: "BABA AAPNE KHAYA?" Bheed ke us paar Mysa. Chehra chuna to player dekhta hai: phone uske kaan par, bees second, aur chehra badal jaata hai. Dono raaston par woh report me chauthi line likhta hai, "20.40. Sahay. Phone kaan par. Chehra badal gaya.", aur kaat deta hai. Phir Sai ko: "Ho."
+- **58** · **Gehrai.** 20.57 · Gawde, phir phone par: "Ritual ho gaya. Crate mein gyarah. Ginti wahi." Ginti wahi hai. Doosri photo abhi player ke paas nahi hai. 21.11 · Tambe ki photo: console ke dono taraf police, upar haath se likha "SAFE", neeche lakeer.
+- **59** · **Khula sawaal.** 20.40 par usne phone par kya suna? Aur jis aadmi ke console me naya screw mila, woh itna shaant kyun hai?
 
-## Aakhri screen
+## Drishya 10 · 21.15 · Saat minute · Mysa ka phone
 
-- **91** · 22.29 · Inspector ka phone, Cooper ke bahar. Sai, 22.05, bina padha: "BABA AUTOGRAPH MILA??" Notes me aaj ki report khuli hai: teen line, aur neeche wahi kati hui chauthi.
-- **92** · Lock screen: "Unknown number · 1 forwarded message · 'Mera kya hoga.'" Ab use pata hai ki 20.40 par usne kya dekha tha. Jo aadmi uski hifazat karta hai, usi ke paas uski sabse buri line hai.
+- **60** · **Parda.** 21.15 · Phone nau ghante baad Mysa ke haath me. Sabse upar wahi "SAFE" wali photo, Daksh ki maa ki bheji hui: "Yeh apne hi hain na, beta?" "Ji." Phir: "Ab main so jaaun? Kal subah uska dabba dena hai." Player jawab deta hai: "So jaiye." ya "Main phone karti hoon." Agle saat minute asli ghadi par chalte hain: har minute me kuch aata hai, aur har faisla player ka intezaar karta hai.
+- **61** · **Khel.** Nau ghante ka dher: Ira ki ghante-ghante ki do line, aur 18.04 ki photo, suite 214 me Daksh contract padh raha hai. Thali, padhi hui, bina rating. Group me Revaa: "Name your price. One number." Khata: "Rishwat ki peshkash. Darj." 19.58 par: "Bachav paksh ne console par pehra bitha diya hai. Darj." Adalat ko player ki chaal pata hai, aur use koi ghabrahat nahi. 21.00 ka "Tablet" chhoota pada hai.
+- **62** · **Gehrai.** 21.16 · Daksh ki chat. 20.39 ka voice note; us par likha hai "suna ja chuka, 20.40". Player use ab sunta hai: 1 March ko woh sarkari vakeel Nandini Bhave ke paas ja kar sach likh kar dega. "Aur aapko yeh pata hai." Bhave wahi naam hai jo subah teeno file par tha. Jiske phone me player poora din raha, usne yeh baat chhattis minute pehle sun li thi.
+- **63** · **Gehrai.** Neeche 20.56 ki do photo, ankhuli: "Ek peda. Paanch daavedaar." "Mysa-ji, daantna mat." Player unhe ab kholta hai: crate par rakha kapde ka jhola, Ira ke baayen haath me aadha peda, kinare par film banata ek mehmaan, aur ek sipahi jo mithai ko dekh rahi hai.
+- **64** · **Khel.** 21.17 · Faisla: use kya jawab de. "Theek kar do, Daksh. Jo hoga, dekha jayega." ya "Kal subah baat karenge." ya "Daksh, yeh mat karna." 21.18 · Woh Zarine ko phone karti hai. Zarine: "If he signs anything tonight, I read it before the ink is dry." Inspector: "Lawn par rahiye." Sabko usse kuch chahiye. 21.19 · Daksh ka aakhri voice note, jo usi jawab se badalta hai. Haan kahi thi to: "Barah saal se main isi message ka intezaar kar raha tha, Mysa-ji."
+- **65** · **Dil.** 21.20 · Ek aadmi kuch nahi maangta. Abhishek: "Jo bhi ho, aaj raat akeli ghar mat jaana. Gate 2 par hoon. Chai thandi ho rahi hai." "Noted." "'Noted' matlab aa rahi ho, ya 'Noted' matlab bura laga?" "Bill bhejna." "Likh lo. Ek chai: das rupaye. Intezaar: muft." Paas khadi Ira: "Ma'am" / "Aap muskura rahi hain."
+- **66** · **Jhatka.** 21.21 · Faisla: Daksh lawn par chalis kadam door hai, haath me apni crate ki bottle. Khud uske paas jaye, ya Inspector ko phone kare. Gayi to: "Yeh kholiye na, haath khaali nahi hai." Player dhakkan khud ghumata hai; woh bina awaaz ke khul jaata hai. 21.22 · Dono raaston par: "Aajkal dhakkan bade aaram se khul jaate hain." Woh peeta hai. Khel rokne ka jhootha mauka nahi deta.
+- **67** · **Khula sawaal.** Note 20.40 par suna ja chuka tha. Phir chhattis minute tak usne kya kiya, aur player se kyun chhupaya? Aur Daksh jo sach likhne wala hai, usme Mysa ko kya "pata" hai?
+
+## Drishya 11 · 21.38 · Khaali darwaza · Mysa ka phone
+
+- **68** · **Parda.** 21.38 · Host awaaz deta hai. Uski film ka gaana "Tareekh Pe Aana" bajta hai. 21.40 · Inspector: "Batti laptop se jali. Console ko kisi ne nahi chhua." Jeet ka ek minute. Spotlight khaali darwaze par ruki hai. Mehmaan taali bajate hain; unhe lagta hai yeh entry ka hissa hai.
+- **69** · **Jhatka.** 21.41 · Ira: "Ma'am" / "Daksh sir gir gaye" / "wings mein. dono constable ke saamne" / "saans nahi le rahe". Console ke dono sipahi ab bhi apni jagah khade hain. 21.45 · Subah use ghar bhejne ko kaha tha to Abhishek, gate 2 se: "Daksh ki bulayi cab aa gayi hai. Driver poochh raha hai, sahab kab aayenge."
+- **70** · **Khel.** 21.47 · Inspector: ambulance Cooper ke liye nikli. "Aaj usne kya khaya, kya piya?" Player ritual ki photo lagata hai. "Peda. Tray seal." Lawn wali bottle bhi seal hoti hai. Crate ki ginti: gyarah. Poori. Sab mithai ko dekh rahe hain.
+- **71** · **Gehrai.** 22.20 · Inspector: "Cooper casualty. Doctor ne 22.12 par mrit ghoshit kiya." 22.21 · Group me: "1. Daksh Raizada — 22 February. Taameel. Darj." Aur uska naam hata diya jaata hai. Rohit aur Yash usi minute hate the jis minute mare. Daksh nau minute baad hata, aur Inspector ka message is phone par aaye theek ek minute hua tha.
+- **72** · **Dil.** 22.24 · Ab Daksh ki maa ko phone karna hai, aur call ka button player dabata hai. "So jaiye" kaha tha to ghanti bajti rehti hai, koi nahi uthata. "Main phone karti hoon" kaha tha to pehli ghanti par: "Haan beta. Main jaag rahi thi." 22.25 · Abhishek: "Gate 2. Abhi bhi."
+- **73** · **Khula sawaal.** Console par pehra tha aur ginti poori thi, phir woh kaise gira? Aur adalat ko is baar khabar nau minute der se kyun mili?
+
+## Drishya 12 · 22.28 · Jo bheja nahi gaya · Mysa, phir Inspector
+
+- **74** · **Parda.** 22.28 · Court Room 6. Khata: "Ek sandesh jo bachav paksh ne aaj 20.41 par likha, aur bheja nahi." Phir: "Daksh, tum yeh nahi karoge. Tumhe andaza hai mera kya hoga" Kunal: "bro??" Revaa: "Counsel." Ratan: "Beta."
+- **75** · **Khel.** Aakhri kaam: Papa ko aaj ki line. Player teen me se ek chunta hai: "Aaj haar gayi." ya "Aaj ek aadmi mara. Uski vakeel main thi." ya "Aaj kisi ne woh padh liya jo maine bheja nahi tha." Jo bhi chune, ungli usi keyboard par hai jiski patti par subah se likha hai: Khata. Do grey tick.
+- **76** · **Dil.** 22.29 · Inspector ka phone, Cooper ke bahar. Sai, 22.05, bina padha: "BABA AUTOGRAPH MILA??"
+- **77** · **Gehrai.** Notes me aaj ki report khuli hai: teen line, aur neeche wahi kati hui chauthi. Ab us line ka matlab badal gaya hai: jis pal ke baad yeh sandesh likha aur mitaya gaya, woh pal usne apni aankhon se dekha tha.
+- **78** · **Jhatka.** Lock screen: "Unknown number · 1 forwarded message · 'Mera kya hoga.'" Yeh line ab us aadmi ke phone me hai jo nau saal se uske sawaal utaar raha hai, jisne uske ghar ke neeche sipahi khada kiya hai, aur jise 2019 yaad hai.
+- **79** · **Khula sawaal.** Yeh line kisne nikali, aur kaise? Unknown number kiska hai? Aur ab yeh aadmi is line ka kya karega?
+
+## Khule sawaalon ka khaata
+
+Chapter ke ant me player ke haath me yeh sab hai.
+
+- **80** · Band hua, sirf ek: kya yeh list sach hai? Haan. 21.41 par.
+- **81** · Aaj raat ka: console par pehra tha aur bottle seal-band thi, phir woh kaise mara?
+- **82** · Aaj raat ka: mitayi hui line adalat tak kaise pahunchi, aur unknown number kiska hai?
+- **83** · Aaj raat ka: Inspector ab us line ka kya karega?
+- **84** · Season ka: Khata kaun hai, aur use Mysa ki adalat wali aadatein kaise pata hain?
+- **85** · Season ka: 2016 me kya hua tha? Ratan ki file, Daksh ka 29 February, Abhishek ka folder, aur Mysa ki apni "Mujhe mat batao".
+- **86** · Season ka: chhathi line par Mysa kyun, aur 9 March hi kyun? Kaali patti ke neeche kiska naam hai?
+- **87** · Season ka: Inspector ka khaali khaana aur "Sahay: cross". Rakhwala, ya mukadma?
+- **88** · Season ka: Abhishek ke taale ke peeche kya hai, aur woh kab bolega?
+- **89** · Dheeme jalne wale: Papa ka phone kiske paas chalu hai. Us raat NICU me Lata ke saath kaun tha. Tent ke camera par parda kisne taanga. Chhupe group ka link kisne diya. Aur 20.40 se 21.16 tak Mysa ne kya kiya.
+
+## Khel yahan chup rehta hai
+
+Suspense isi chuppi se bachta hai.
+
+- **90** · Keyboard aur admin ka ek hi naam player ek baar dekhta hai, aur Philomena ki hansi me bhool jaata hai. Raat ko jab mitayi hui line chhapti hai, khel dono ko jodta nahi. Player ne khud haan kaha tha.
+- **91** · Do photo me crate ka khaali khaana chauthe se barahve par ja chuka hai. Poora jawab unhi do photo me hai, aur chapter un par ek shabd nahi kehta.
+- **92** · Inspector ka kaaran khaali hi rehta hai, aur Sai bhi kuch nahi kholti. Player yeh tay kiye bina sota hai ki yeh aadmi uska rakhwala hai ya uska mukadma. Jawab agle chapter me milta hai, uski pehli chauthi line me.
+- **93** · Abhishek ka folder nahi khulta, aur uska draft Mysa tak nahi pahunchta. Uske phone me junior ka naam "Ira ji" save hai; is par khel chhathe chapter tak kuch nahi kehta.
+- **94** · Jo log uske sabse paas hain, un par shak ki roshni ek baar bhi nahi padti. Ira har jagah hai, aur sabse buri khabar wahi deti hai. Philomena roz tablet poochhti hai. Judge Sahab roz phool bhejte hain. Player in teeno se sirf apnapan le kar jaata hai.
 
 ## Player ke haath me
 
-- **93** · Teen faisle aage ke chapter tak jaate hain: sipahi console par gaya ya nahi; Mysa ne Daksh ko haan kahi ya nahi; woh khud lawn par gayi ya nahi. Gayi to dhakkan par uski ungliyon ke nishaan hain.
-- **94** · Sipahi kahin aur gaya ho to: "SAFE" wali photo banti hi nahi, maa poochhti hain "Pahuncha koi?", batti jalti nahi aur gaana andhere me bajta hai. Star dono raaston par wings me girta hai.
-- **95** · Ek jeet pakki hai. Console sach me taiyaar tha; jisne wahan pehra lagwaya, usne ek maut roki. Agle chapter ki pehli line yahi batati hai.
-- **96** · Aur ek sach jo sharp player aaj hi pakad sakta hai: adalat ke paas aaj jo bhi tha, sab Mysa ki mez aur Mysa ke phone se aaya tha, likha hua: uska rider, uski salah, uska keyboard, uski mitayi hui line. Jo bola ya suna gaya, woh adalat tak nahi pahuncha.
-- **97** · Paheliyan saat hain: file kyun nahi khulti, group ki ghadi, camera ki deewar, teen purane show, ek stage ki do photo, Datta ke jawab par sahi cheez, aur "usne kya khaya". Har ek shabdon ki seedhi list se bhi hal hoti hai.
-- **98** · Lambai: ek raaste par 45 se 50 minute. Photo 14, awaaz 4, camera 6, chhote clip 3, aur opening film. Kisi asli insaan ka chehra nahi; maut dikhai nahi jaati; bottle me kya tha, iska naam kahin nahi.
+- **95** · Haath kabhi khaali nahi rehta: scroll, ek shabd dhoondhna, do photo milana, chhe camera me peechha, awaaz sunna, shabd chunna, ek dhakkan ghumana, ek call lagana. Har paheli ka ek seedha raasta bhi hai, taaki koi atke nahi.
+- **96** · Teen faisle aage ke chapter tak jaate hain: sipahi console par gaya ya nahi; Mysa ne Daksh ko haan kahi ya nahi; woh khud lawn par gayi ya nahi. Gayi to dhakkan par uski ungliyon ke nishaan hain.
+- **97** · Ek jeet pakki hai, aur player ko agle chapter ki pehli line me milti hai: console sach me taiyaar tha. Usne ek maut roki thi. Doosri kisi aur raaste se aayi.
+- **98** · Sipahi kahin aur gaya ho to: "SAFE" wali photo banti hi nahi, maa poochhti hain "Pahuncha koi?", batti jalti nahi aur gaana andhere me bajta hai. Star dono raaston par wings me girta hai. Lambai: ek raaste par 50 se 55 minute.
 
 ## Kitaab se alag, aur kyun
 
-- **99** · Kitaab do jagah khud se takraati thi; maine yeh chuna. Ek: Mysa note 20.40 par akele sun leti hai aur 20.41 par jawab likh kar mita deti hai; wahi pal player Inspector ki aankh se dekhta hai. Do: subah list me "6. Bachav paksh" likha hai, aur 10.08 par wahan uska naam aata hai.
-- **100** · Purane chapter se hata: Sister Lata ki akele wali baat (Chapter 5 me jayegi) aur Daksh ka maut ke baad pahuncha message. Naya juda: "Sahay: cross", Sai ka sawaal, taale wala folder, phone ya chehra, asli ghadi wale saat minute, khud ghumaya hua dhakkan, aur khaali darwaze par spotlight.
+- **99** · Do jagah maine kitaab se thoda alag chuna. Ek: Mysa Daksh ka note 20.40 par akele sun leti hai aur 20.41 par jawab likh kar mita deti hai; player us pal ka sirf chehra dekhta hai, Inspector ke phone se, aur note 21.16 par khud sunta hai. Do: subah list me "6. Bachav paksh" likha hai, aur 10.08 par wahan uska naam aata hai.
+- **100** · Jo joda, kitaab aur purane draft ke andar se hi joda: Ratan ki dhamki, Sister Lata ki awaaz, Yash ka message, tent ka parda, aur teeno ka likha jo bheja nahi gaya. Jo roka, taaki aage ka suspense na ghate: Sai ka woh sawaal jo Inspector ka dil khol deta, thali kiska khayal thi, aur 9 March ki raat nau baje ka raaz.
 
 ## For the writer: what stands behind the 100 lines
 
 This part is not in the owner's doc. It is written in English, like the handoff note.
 
-**What the owner measures a chapter by** (his standing words, from his own notes): flow "like butter", logic, suspense and mystery, and, most important to him, characters the player loves, each with a personality. He wants 90 out of 100 on each. By love he means the player's attachment to the three whose phones are held, the love story of Mysa and Abhishek, and a triangle in which Vikrant loves her too. His measures for the level: Memories of Murder, Andhadhun, Oldboy, Seven, Zodiac, Drishyam, Kahaani, The Departed, Samay, Shutter Island, The Guilty; as inspiration for what fits, never copied.
+**What the owner measures a chapter by** (his standing words, from his own notes): flow "like butter", logic, suspense and mystery, and, most important to him, characters the player loves, each with a personality. He wants 90 out of 100 on each. By love he means the player's attachment to the three whose phones are held, the love story of Mysa and Abhishek, and a triangle in which Vikrant loves her too. His measures for the level, as inspiration and never to be copied: Memories of Murder, Andhadhun, Oldboy, Seven, Zodiac, Drishyam, Kahaani, The Departed, Samay, Shutter Island, The Guilty.
 
-**Why the first form got 40.** It was the old one-phone chapter cut into three phones: 69 beats with codes, a ledger. It left out what the book itself gives each phone: the note "Sahay: cross" and the struck fourth lines on the Inspector's, the locked folder and the bill on the detective's, the habits at fixed minutes, the names each person has for her, the rule of one kindness, "phone or face". Lesson: the owner's doc tells the chapter as people and moments, in numbered lines, with no clue numbers and no flag names.
+**Why the first form got 40** (01:03, "Kamjor hai . 40/100"). It was the old one-phone chapter cut into three phones: 69 beats with codes, written without the people pages.
 
-**Phones.** Lines 29 to 47: Mysa, 06:00 to 12:00. 48 to 59: Abhishek, 12:00 to 18:30. 60 to 72: Vikrant, 18:30 to 21:15. 73 to 90: Mysa, 21:15 to 22:28. 91 and 92: Vikrant, 22:29.
+**Why the second form was turned down** (01:33, "Nhi yaar. You are rushing depth me nahi ja rhe ho engaging banao na"; 01:36, "Suspense mat ghata dena. User must feel ki aur jan na hai aur deep jana hai"). It was made quickly and still listed one beat a line, on the surface. And it spent suspense early in four places: the daughter's question told the Inspector's heart on the first day; the plan (and the chat's reply to the owner) said that the court's limits are plain from day one; the Inspector's phone showed her typing and deleting, before the shock of 22.28; the nurse's private line was cut. Lessons: do not hurry; take each scene down to what lies under it; never close a question early; give no marks to your own work; write to him in a few plain words.
 
-**Seams.** 47 to 48: her brief (`# SAME`). 59 to 60: the stage still and the habit (`# SAME`). 72 to 73: the picture marked SAFE, through the star's mother. 90 to 91: the forwarded draft.
+**How the third form is built.** Twelve scenes. Each is told in six kinds of line: Parda (what opens), Khel (what the player does), Dil (whom the player comes to love, and by what small thing), Gehrai (what lies underneath for a player who stops, scrolls up or searches), Jhatka (what turns), Khula sawaal (what stays open). The chapter answers one question (is the list real?) and opens the rest: lines 80 to 89 are that ledger. Lines 90 to 94 say where the game must keep silent. One thread runs through the three phones (line 2): each lead writes a true thing today and does not send it (her deleted draft of 20.41, his draft of 18.28, the Inspector's struck fourth line of 20.40), and the court prints one.
 
-**Real time.** 21:15 to 21:22 (lines 73 to 84), and 21:38 to 21:42 (85 and 86).
+**Lines.** 1 to 3 what the chapter does; 4 to 7 how depth is made; scene 1 lines 8 to 11; scene 2, 12 to 17; scene 3, 18 to 23; scene 4, 24 to 29; scene 5, 30 to 35; scene 6, 36 to 41; scene 7, 42 to 47; scene 8, 48 to 53; scene 9, 54 to 59; scene 10, 60 to 67; scene 11, 68 to 73; scene 12, 74 to 79; open questions 80 to 89; silences 90 to 94; the player's hands 95 to 98; differences from the book 99 and 100.
+
+**Phones.** Mysa 06:00 to 12:00, lines 12 to 35. Abhishek 12:00 to 18:30, lines 36 to 47. Vikrant 18:30 to 21:15, lines 48 to 59. Mysa 21:15 to 22:28, lines 60 to 75. Vikrant 22:29, lines 76 to 79.
+
+**Seams.** 35 to 36: her brief leaves her phone at 12:00 (`# SAME`). 47 to 48: the stage still and the habit reach the Inspector at 18:30 (`# SAME`). 59 to 60: the picture marked SAFE, through the star's mother, 21:15. 75 to 76: the forwarded draft, 22:29.
+
+**Real time.** 21:15 to 21:22, lines 60 to 66. The planner's rule (WRITER.md, answer to Q11): messages come at their minute, every question waits for its answer, and a minute that holds nothing makes the player wait. So every minute holds something: 21:15 the mother and the player's answer; 21:16 the voice note and the two pictures; 21:17 her reply; 21:18 the call to Zarine and the Inspector's order; 21:19 his last voice note; 21:20 the tea; 21:21 the decision; 21:22 the cap, and he drinks.
 
 **The fourteen clues of Episode 1 (book, Part 07), and the line that plants each.**
 
 | Clue | Line | What |
 |---|---|---|
-| C01 | 34 | the keyboard asks permission at 07.14 |
-| C02 | 37 | the admin and the keyboard are both called Khata |
-| C03 | 90 | the deleted draft is printed |
-| C04 | 41 | two past members, each removed at the minute he died |
-| C05 | 55 | "Batti main khud jalata hoon", and clause 6 of the rider |
-| C06 | 77 | a cloth tote on the crate, a guest filming from the aisle |
-| C07 | 77 | half a peda in a left hand |
-| C08 | 83, 84 | the cap came off very easily |
-| C09 | 76, 79 | the voice note of 20.39, played at 21.16; she calls Zarine |
-| C10 | 46 | half a sandwich |
-| C11 | 31, 32, 75 | the lamp switch, the chat called Papa, the reminder "Tablet" |
-| C12 | 33 | the diary signed "— P", and the tablet |
-| C13 | 63 | Tambe awaits a posting; Gawde is on the star's food |
-| C95 | 65 | twelve wells at 19.30, the fourth empty, a black slash on the twelfth bottle |
+| C01 | 18 | the keyboard asks permission at 07.14 |
+| C02 | 21 | the admin and the keyboard are both called Khata; Philomena laughs it away |
+| C03 | 74 | the deleted draft is printed |
+| C04 | 25 | two past members, each removed at the minute he died (group history beside the cuttings) |
+| C05 | 43 | "Batti main khud jalata hoon" |
+| C06 | 63 | a cloth tote on the crate, a guest filming from the aisle |
+| C07 | 63 | half a peda in a left hand; a constable watching the sweet |
+| C08 | 66 | the cap came off very easily |
+| C09 | 62, 64 | the voice note of 20.39, played by the player at 21.16; she calls Zarine |
+| C10 | 33 | half a sandwich |
+| C11 | 14, 16, 61 | the lamp switch, the chat called Papa, the reminder "Tablet" |
+| C12 | 14 | the diary signed "— P", and the tablet |
+| C13 | 49 | Tambe awaits a posting; Gawde is on the star's food |
+| C95 | 54 | twelve wells at 19.30, the fourth empty, a black slash on the twelfth bottle |
 
-**Decisions.** They travel: RIG (66), BLESSED (78), WENT (82). Inside the chapter only: whom she told first (36); home, or the crowd and sealed bottles (45, felt at 86); the sandwich (46, felt at 51); the caption (51, seen again at 74); phone or face at 20.40 (70, felt at 91); the mother's sleep (80, felt at 89); tonight's line to Papa (90).
+**Decisions.** They travel: RIG (55), BLESSED (64), WENT (66). Inside the chapter only: the first small choice inside 45 seconds, silence and a screenshot or "Galat number." (13); whom she told first (20); show Ratan the message or ask first (31); home, or the crowd and sealed bottles (33, felt at 69); the sandwich (33, felt at 38); the caption of the thali (38); phone or face at 20.40 (57, felt at 77; the struck line is written on both roads); the mother's sleep (60, felt at 72 when the player presses the call); tonight's line to Papa (75).
 
-**What the court knew today, and the written line it came through.** This is the limit of the villain, line 96. The hidden group: Kunal's invite link, sent to her in writing (38). "Roznama padh liya": her pin to the Inspector at 08.36 (42, then 43). The guard at the console: the Inspector's three lines to her at 19.41 (68, then 74). The death: the Inspector's message at 22.20 (88). The draft: the keyboard (34, then 90). Nothing came through a voice note or a call: 46, 76, 79.
+**What a later chapter pays for, and so may not be spent here.** Found by checking each new idea against the book on 25 December; `plan_check.py` refuses the words.
 
-**Planted here for later chapters.** The lamp switch and the tablet (31, 33, 75: Chapters 14 and 15). Grey ticks (32: Chapter 12). "Sach ke paas" (7 and 42: Chapter 11). The mother's operation on Sunday (48: Chapter 6). The locked folder "2016" (53: Chapter 3). The marigold curtain and the nine minutes (58: Chapters 2 and 3). The fifth star held back (57: Chapters 13 and 14). "Review nahi." (62: Chapters 11 and 13). The constable under her window "since 22 February" (63: Chapter 13). Gawde rings and never types (65: Chapter 7). The left hand (28, 43, 77: Chapter 12). Ira's photograph of 18.04 (74: Chapter 2). Zarine's line (79: Chapters 9 and 13). The bill (48: the endings).
+- "Jeet gayi. Teeno bari." is the line of Episode 14 in the book's ledger of lines, and truth T19 (her hour is the minute of her own message) is paid there. The chat "Papa" shows last night's line and the grey ticks. It is never scrolled back to 2016.
+- Clue C21, "Recharge successful", is Chapter 2. No reminder about a recharge stands in Chapter 1. Who keeps the dead man's phone alive stays an open question tonight.
+- Who first asked for the photograph at two (C32, "Yeh ma'am ko bhi bhejiye") and what is in the folder "2016" are the turn of Chapter 3. The thali chat is not scrolled back to July 2026. The folder is seen locked.
+- The past of the two men (C33, "chaar shabd" and "nau din"; the rocks) is Chapter 3. In Chapter 1 there is only the word "phir".
+- "Ira ji" (C48) is Chapter 6. Here it is a saved name on his phone and nothing stops on it.
+- The dates of the old wrongs (9 August 2013, 29 February 2016, 9 March 2016) are not on the pages of the files the player opens: last pages, names and the year only. The black bar is seen; the name under it is Chapter 12.
+- Philomena (T17), the retired judge and the junior (T09, T10): no light of suspicion falls on them in Chapter 1 (line 94). The plan gives Khata no verb with a gender. The Judge only forwards; the first time he types is kept for a later chapter.
+- The daughter's question about the "vakeel aunty" waits for a later chapter. In Chapter 1 the Inspector cannot be read: guard or grudge (lines 52, 53, 87, 92). The answer comes with his first sent fourth line in Chapter 2.
+
+**Planted here for later chapters.** The lamp switch and the tablet (14, 61: Chapters 14 and 15). Grey ticks, and a phone that is on somewhere (16: Chapters 2 and 12). The saved names "Revaa (W-1)" and "RB (fees)" (25). The same judge and the same prosecutor on three files (26, 62). The black bar (10, 26: Chapters 7 and 12). "Mujhe mat batao" of 24 February 2016 (31, 32). The nurse was not alone (32: Chapter 7). 29 February (34: Chapter 7). The mother's operation on Sunday (37: Chapter 6). The fifteen rules (37). The locked folder "2016" (40: Chapter 3). The crate and the peda at the edge of every old clip (45: Chapter 9). The marigold curtain (46: Chapters 2 and 3). Drafts (46: one a day until the hook of Chapter 15). "Tent par Gawde hai" and a constable who never types a posting (48, 54, 58: Chapter 8). "Sahay: cross" (52). Sai and Revaa (51: Chapter 10). The electrician who tightened a screw (46, 56: Chapters 2 and 3). The picture of 18.04 in suite 214 (61: it clears the junior in Chapter 2). The two ritual pictures (63: Chapter 9). The count of eleven (58, 70: Chapter 9). Her prints on the cap (66, 96). The removal nine minutes late and one minute after a written message (71: Chapters 2 and 7).
 
 **Rationed by the book, and not spent here.** The detective never says or types "Mysa". The Inspector sends no fourth line: the one of 20.40 is struck out in his notes. Ira writes nothing by hand. One kindness each: Ira the sandwich, Abhishek the tea at gate 2, Vikrant the constable, Philomena the tablet, Maa the cutting. No joke within three messages of the death.
 
+**Whose words.** `plan_check.py` holds two lists. FIXED: 35 lines that stand in the book, its Sawaal or the people pages letter for letter. OWN: 12 lines that are this plan's, or kept from the older draft with the names changed, and that later lines lean on. Everything else in quotation marks is a sample for the chapter and may still change when the chapter is written.
+
 **Where this plan decides something the book leaves open, or adds to it.** Tell the owner if one of these is changed.
 
-1. She hears the voice note at 20.40 and deletes her answer at 20.41 (the book has both "typed while the player held another phone" and "played at 21.16"). The player can see that minute from the Inspector's phone, as the chapter's "phone or face" (70). The old plan had "phone or face" at 20.56 on her phone, where the player no longer is.
+1. She hears the voice note at 20.40 and deletes her answer at 20.41 (the book has both "typed while the player held another phone" and "played at 21.16"; the older draft gives 20.41). The player sees only her face in that minute, from the Inspector's phone, as the chapter's "phone or face" (57), and plays the note himself at 21.16, marked as heard (62; `# SEEN: 20:40`, WRITER.md, answer to Q8). The planner warns that a small sign alone must not carry a clue: lines 67, 74 and 77 make it findable.
 2. The sixth line reads "6. Bachav paksh" at 06.00 and gets her name at 10.08.
-3. The first stage picture goes to the Inspector at 18.30, the second at 19.33.
-4. Sai's question ("…PASAND KARTE HO NA?") is asked in this chapter. The book gives the line and no chapter.
-5. The note "Sahay: cross" is opened in this chapter. Its two questions are new.
-6. On the road where she goes to him, the player turns the cap (83).
+3. The mother's question "Ab main so jaaun?" stands at 21.15, on the picture (the book's "At the cut"), and the player answers while SAFE is still believed. The book elsewhere counts twenty-one minutes from her question to the fall; here it is twenty-six. Her first line and "Kal subah uska dabba dena hai." are the plan's.
+4. The first stage picture goes to the Inspector at 18.30, the second at 19.33. Abhishek takes the first at 16.05.
+5. The note "Sahay: cross" is opened in this chapter. Its first entry, the question of 2019, is new, and it is the reason for the struck fourth lines.
+6. On the road where she goes to him, the player turns the cap (66). The planner has said yes (Q12).
 7. A third constable, Shinde. The book names two.
 8. The star himself sends the two ritual pictures at 20.56.
-9. The court removes him at 22.21, one minute after the Inspector's message.
-10. Zarine's line stands at 21.18, after the call.
-11. Sister Lata's private line moves to Chapter 5. The star's message after his death is cut.
-12. Maa has no voice note at 22.30 here: the book starts that habit in Chapter 2.
-13. A note "Bill · Vakeel sahiba" on the detective's phone, and the folder names in his gallery, are new.
+9. The court removes him at 22.21, nine minutes after the death and one minute after the Inspector's written message.
+10. Zarine's line stands at 21.18, after the call. The star's last voice note comes at 21.19 and changes with her answer (book: "The message she can answer changes his last recording").
+11. Kept from the older draft of Chapter 1, with the names changed: Yash's message of 7 August 2026 (30), Ratan's threat (31), Sister Lata's private line, now a voice note from a local train (32), the morning voice note about 29 February (34), the hidden group (22).
+12. New in the third form: the first small choice and the court's answer "Number sahi hai, Ms. Sahay. Kursi bhi." (13); the list read against her own saved names (15, 25); the search that finds her own line of 24 February 2016 and nothing above it (32); the note "Bill · Vakeel sahiba" and the line that he writes and does not send (39, 46); "Tent par Gawde hai." (48); the blank reason as the turn of scene 8 (50); Sai's question about Revaa (51); the struck line on both roads (57); Ira's "Aap muskura rahi hain." (65); the player presses the call to the mother (72); the three lines offered for Papa (75).
+13. The opening film shows a typewriter and a black bar (the older plan's media list). The second form's left hand with a steel glass is taken out: it pointed at the junior.
+14. Maa has no voice note at 22.30 here: the book starts that habit in Chapter 2. Her morning message is a voice note with the cooker behind it.
+
+**What the planner's page settles for writing this chapter** (WRITER.md, edition 5, 25 December 02:08; all fourteen questions are answered). The ten seconds of 9 March go into `chapters/e01/open.txt`; the choice of language into `chapters/TITLE.md`; what repeats every day into `chapters/RULES.md`; the people into `chapters/CAST.md`. A kept draft is `# DRAFT: D01` and a `* Draft, saved at ...` line. A message already heard is `# SEEN:`. Spoken words on a call are a chat `@ CALL · Name`. A locked thing is `# LOCKED: G0101, opens in chapter 3`. Group history is a paper with `# HOW: group info`. An old line may carry a date in place of a time. A sticker is a picture with `# HOW: sticker`. In an answer the speaker is named; after a `* ` line that leaves a chat, the chat is named again. Three bars for a first chapter: a choice of the player's own inside the first 45 seconds (line 13); every question also answerable in words; nothing essential in sound, colour or real time alone.
