@@ -148,7 +148,9 @@ internal fun WindowEffects(
                         metrics.detached()
                     }
 
-                    else -> return@LifecycleEventObserver
+                    else -> {
+                        return@LifecycleEventObserver
+                    }
                 }
             }
         activity.lifecycle.addObserver(observer)
