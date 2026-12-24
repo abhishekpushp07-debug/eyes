@@ -94,12 +94,18 @@ internal class GroupOriginTest {
         checkSource(player = false, visible = false)
     }
 
+    @Test
+    fun aRevealedPageCannotStandInForTheGrantsMissingTopic() {
+        checkSource(player = false, topic = ThreadId("depot"))
+    }
+
     private fun checkSource(
         player: Boolean,
         visible: Boolean = true,
+        topic: ThreadId = chat.id,
     ) {
         val title = title()
-        val pack = episode(player, visible)
+        val pack = episode(player, visible, topic)
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
@@ -126,7 +132,7 @@ internal class GroupOriginTest {
             val prompt = assertNotNull(session.state.value.interaction)
             val before = session.state.value
             SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
-                inspect(session, host, player, visible)
+                inspect(session, host, player, visible && topic == chat.id)
             }
             run.advanceUntilIdle()
             assertEquals(prompt, session.state.value.interaction)
@@ -194,6 +200,7 @@ internal class GroupOriginTest {
     private fun episode(
         player: Boolean,
         visible: Boolean,
+        topic: ThreadId,
     ): EpisodePack {
         val header = PackHeader(id, SeasonId("s1"), FIRST, LABEL, date, "")
         val at = StoryInstant(date, StoryClock(INDEX))
@@ -203,7 +210,7 @@ internal class GroupOriginTest {
         ops += listOf(Op.Ask(INDEX), Op.Lock("End", true))
         val page = InfoPage(chat.id, sender, at, ABOUT, emptyList(), emptyList(), if (visible) EARLY else FUTURE)
         val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Which?", null, listOf(OptionDef("OK")))
-        val source = buildJsonObject { put("source", "info(${chat.id.value})") }
+        val source = buildJsonObject { put("source", "info(${topic.value})") }
         return EpisodePack(
             header,
             ops,
