@@ -102,13 +102,7 @@ internal class InstalledChatPluginTest {
         val labels = view.chatTexts()
         assertTrue(labels.any { it.startsWith("Save as") })
         assertFalse(labels.any { it.contains("Use as answer") })
-        val info =
-            view.chatNodes().first {
-                it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { text ->
-                    text.text == "Message info"
-                } == true
-            }
-        assertTrue(info.config[SemanticsActions.OnClick].action?.invoke() == true)
+        SemanticDriver(view).tap("Message info")
         view.layoutChat()
         assertTrue(view.chatTexts().any { it.startsWith("Sent ") })
     }
