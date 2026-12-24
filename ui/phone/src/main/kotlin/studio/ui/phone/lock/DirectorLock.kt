@@ -3,9 +3,7 @@ package studio.ui.phone.lock
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
-import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
-import studio.engine.world.Ctx
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.NoticeSelection
 import studio.ui.phone.notify.NoticeTarget
@@ -26,31 +24,6 @@ internal fun DirectorState.opening(
             ?.context as? NoticeTarget.Open
     val nudged = first != null && nudge?.context == first.context
     return ColdOpen(minute, center.lockStack.toPersistentList(), nudged)
-}
-
-/** Revalidate a pressed row against the latest director state before unlocking or navigating. */
-internal fun RevealLoop.tapLock(
-    target: NoticeTarget,
-    open: (Ctx) -> Unit,
-    dismiss: (Long) -> Unit,
-) {
-    val current = state.value
-    if (!current.locked || current.ending != null || current.mode == DirectorMode.PAUSED) return
-    when (target) {
-        is NoticeTarget.Open -> {
-            val notice = current.notices.lastOrNull { it.context == target.context } ?: return
-            unlock(notice)
-            open(target.context)
-        }
-
-        is NoticeTarget.Reminder -> {
-            dismiss(target.row.seq)
-        }
-
-        is NoticeTarget.External -> {
-            dismiss(target.seq)
-        }
-    }
 }
 
 /** Start the UI sequence once, on the frame where the director completes its own end hold. */
