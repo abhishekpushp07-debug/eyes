@@ -91,12 +91,7 @@ internal fun PlayPhone(
             val loaded = loadedEpisode(graph, frame, title, wallpaper, leave)
             val pack = loaded?.pack
             if (pack != null) {
-                val dock =
-                    remember(pack) {
-                        PlaybackDock(owner, title.manifest) { id ->
-                            pack.pins.singleOrNull { it.id == id }?.title ?: id.value
-                        }
-                    }
+                val dock = remember(pack) { source.evidenceDock(pack) }
                 val phone =
                     remember(pack, lifecycle, images) {
                         val audio = AppAudio(context, lifecycle, graph.packs, images)
@@ -109,6 +104,11 @@ internal fun PlayPhone(
         }
     }
 }
+
+private fun PhonePlayback.evidenceDock(pack: EpisodePack) =
+    PlaybackDock(owner, title.manifest) { id ->
+        pack.pins.singleOrNull { it.id == id }?.title ?: id.value
+    }
 
 @Composable
 private fun loadedEpisode(
@@ -150,7 +150,8 @@ private fun RootHost.installPhone(
     val details = ProofLinks(owner, links::openEvidence)
     val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, details = details)
     val plugins = PluginWiring.install(title, pack, owner, tools)
-    val phoneTools = PhoneTools(graph.clock, links, feedback.choices) { PlaybackEvidenceDock(it, dock) }
+    val phoneTools =
+        PhoneTools(graph.clock, links, feedback.choices) { PlaybackEvidenceDock(it, dock) { tools.recent } }
     val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
     return PhoneInstallation(owner, title, plugins, phoneTools) {
         val media = audio.forSession(owner, title, pack)

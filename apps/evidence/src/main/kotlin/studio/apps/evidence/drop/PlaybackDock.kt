@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.apps.evidence.picker.EvidenceRecents
 import studio.apps.evidence.picker.handle
 import studio.engine.query.NotebookReader
 import studio.engine.query.Pins
@@ -110,7 +111,9 @@ private class DockLayer(
         next: DockItems,
         lift: Float,
         motion: MotionTokens,
+        recent: EvidenceRecents?,
     ) {
+        recent?.observe(next.pins)
         val grants = (next.pins.held - previous.held).mapNotNull(installation::arrival).sortedBy { it.row.seq }
         val bookmark = (next.pins.saved - previous.saved).singleOrNull()
         previous = next.pins
@@ -148,6 +151,15 @@ public fun BoxScope.PlaybackEvidenceDock(
     host: AppPluginHost,
     installation: PlaybackDock,
 ) {
+    PlaybackEvidenceDock(host, installation, null)
+}
+
+@Composable
+public fun BoxScope.PlaybackEvidenceDock(
+    host: AppPluginHost,
+    installation: PlaybackDock,
+    recent: (() -> EvidenceRecents)?,
+) {
     val app = installation.app ?: return
     val latest by installation.changes.collectAsState(initial = null)
     val current = latest ?: return
@@ -176,7 +188,7 @@ public fun BoxScope.PlaybackEvidenceDock(
     val state = DockBehaviour(installation.side, tucked, current.count)
     val motion = Studio.motion
     val lift = with(density) { Studio.dimens.space32.toPx() }
-    LaunchedEffect(layer, current) { layer.publish(current, lift, motion) }
+    LaunchedEffect(layer, current, recent) { layer.publish(current, lift, motion, recent?.invoke()) }
     val mine = host.lex.text(LexKeys.EVIDENCE_MINE)
     Box(Modifier.matchParentSize().onPlaced { layer.frame = it }) {
         val label: (PinId) -> String = { pin -> if (pin in current.pins.held) installation.title(pin) else mine }
