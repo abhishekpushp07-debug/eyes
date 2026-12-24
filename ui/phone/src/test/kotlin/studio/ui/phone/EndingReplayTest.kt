@@ -21,6 +21,7 @@ import studio.ui.phone.lock.LockStyle
 import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.sessionEnding
 import studio.ui.phone.notify.NoticeStyle
+import studio.ui.phone.shell.PhoneSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -39,8 +40,9 @@ internal class EndingReplayTest {
                 val returns = mutableListOf<Long>()
                 val display = presentation()
                 val previous = finish(time)
+                val phone = PhoneSession(actor)
                 withShell({
-                    sessionEnding(actor, display, cues::add, { returns.add(actor.state.value.playback) }) {}
+                    sessionEnding(phone, display, cues::add, { returns.add(actor.state.value.playback) }) {}
                 }) { view ->
                     val stale = view.continuation()
                     assertEquals(stages, cues)
