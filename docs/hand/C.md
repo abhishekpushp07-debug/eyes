@@ -1,5 +1,5 @@
 # Session C · Book 1
-Orders edition 6. Merge only B into studio/c-14-19. Joined B through 309e7443, including P13.10 and P13.16.
+Orders edition 6. Merge only B into studio/c-14-19. Joined B through 64e40855, including P13.10 and P13.16.
 Next check revised launcher, transitions, gesture exclusions and dependent images. Full gate at phase exit only.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
 Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. Only the owner receives the post-P19 APK.
@@ -32,3 +32,4 @@ P14.18 · 4/4 JVM · 2 checked, 3 watched
 P14.19 · 2/2 JVM · 2 checked
 P14.20 · 4/4 JVM · 2 checked, 3 watched
 P14.23 · 3/3 JVM · 2 checked, 3 watched
+P18.19 · 6 events, 8 channels, 2 overrides, 1 mutation caught. Checker 1. No audio files changed.
