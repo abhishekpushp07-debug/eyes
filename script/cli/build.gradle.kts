@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":script:compiler"))
     implementation(project(":sim"))
     implementation(project(":engine"))
+    implementation(libs.tomlj)
 }
 
 application {

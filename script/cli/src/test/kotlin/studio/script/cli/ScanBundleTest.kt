@@ -1,0 +1,107 @@
+package studio.script.cli
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
+import studio.script.model.pack.PackCodec
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+internal class ScanBundleTest {
+    @get:Rule val work = TemporaryFolder()
+
+    @Test
+    fun locationsOnlyAcrossAssetsResourcesAndCode() {
+        val folder = work.newFolder("titles", "fixture", "builders")
+        folder.resolve("case.txt").writeText(SECRET)
+        verify("classes2.dex", "abc\t${SECRET.uppercase()}".encodeToByteArray(), CONTENT_ERROR, "classes2.dex byte 4")
+        verify("resources.arsc", SECRET.toByteArray(Charsets.UTF_16LE), CONTENT_ERROR, "resources.arsc byte 0")
+        verify(SECRET, byteArrayOf(), CONTENT_ERROR, "entry-0 byte 0")
+        verify("assets/image.webp", "An ordinary caption".encodeToByteArray(), SUCCESS, "passed")
+    }
+
+    @Test
+    fun releaseNotesCannotHideInsideCompressedEpisodes() {
+        val chapter = work.newFolder("titles", "fixture", "seasons", "s1")
+        chapter.resolve("e1.txt").writeText("# ART: $SECRET")
+        verify("base/assets/titles/fixture/s1/e01.pack", pack(SECRET), CONTENT_ERROR, "decoded byte")
+        verify("assets/renamed", pack(SECRET), CONTENT_ERROR, "decoded byte")
+        verify("assets/clean.pack", pack("Done"), SUCCESS, "passed")
+        verify("assets/invalid.pack", byteArrayOf(), CONTENT_ERROR, "Cannot verify")
+    }
+
+    @Test
+    fun regionDescriptionsStayPublicWhileLabelsAndBriefsDoNot() {
+        val source = work.newFolder("titles", "fixture", "seasons", "s1")
+        source.resolve("e1.bind.toml").writeText("[[art.regions]]\nid='area'\nlabel='$SECRET'\naltLabel='$PUBLIC'")
+        verify("assets/index", PUBLIC.encodeToByteArray(), SUCCESS, "passed")
+        verify("assets/index", SECRET.encodeToByteArray(), CONTENT_ERROR, "byte 0")
+        val docs = work.newFolder("docs")
+        docs.resolve("model-brief.md").writeText(PRIVATE)
+        verify("classes.dex", PRIVATE.encodeToByteArray(), CONTENT_ERROR, "byte 0")
+        assertTrue(selectorBoundary())
+        assertFalse(selectorBoundary(UnsafeOption::class.java))
+    }
+
+    @Test
+    fun privateFieldsRemainProtectedThroughCsvAndJsonQuoting() {
+        val docs = work.newFolder("docs")
+        val quotation = "Pause at the \"door\" and then start again"
+        val csv = quotation.replace("\"", "\"\"")
+        docs.resolve("voice-brief.csv").writeText("\"transcript\",\"direction\"\n\"$PUBLIC\",\"$csv\"")
+        verify("asset", pack(PUBLIC), SUCCESS, "passed")
+        verify("asset", pack(quotation), CONTENT_ERROR, "decoded byte")
+    }
+
+    private fun verify(
+        name: String,
+        data: ByteArray,
+        expected: Int,
+        location: String,
+    ) {
+        val bundle = work.newFile()
+        ZipOutputStream(bundle.outputStream()).use {
+            it.putNextEntry(ZipEntry(name))
+            it.write(data)
+            it.closeEntry()
+        }
+        val bytes = ByteArrayOutputStream()
+        val result = runCli(arrayOf("scan-bundle", bundle.name), work.root.toPath(), PrintStream(bytes))
+        val report = bytes.toString(Charsets.UTF_8)
+        assertEquals(expected, result)
+        assertTrue(report.contains(location))
+        assertFalse(report.contains(SECRET, ignoreCase = true))
+        assertFalse(report.contains(PRIVATE, ignoreCase = true))
+    }
+
+    private fun pack(text: String): ByteArray {
+        val head = PackHeader(TitleId("fixture"), SeasonId("s1"), FIRST, "Demo", StoryDate(YEAR, FIRST, FIRST), "")
+        return PackCodec.V1.encode(EpisodePack(head, listOf(Op.Lock(text, true))))
+    }
+
+    private class UnsafeOption(
+        val index: Int,
+        val label: String,
+        val tried: Boolean,
+        val correct: Boolean,
+    )
+
+    private companion object {
+        const val SECRET = "Private explanation for the lower shelf"
+        const val PRIVATE = "The second paragraph is for the sculptor"
+        const val PUBLIC = "A closed envelope resting on a shelf"
+        const val YEAR = 2026
+        const val FIRST = 1
+    }
+}
