@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.PackSource
 import studio.render.fx.Effects
 import studio.render.fx.depth.DepthParams
 import studio.render.fx.depth.ImageSurface
@@ -32,8 +33,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+/** Use the compiled test title on the same clock as the five-frame motion assertions. */
+internal class MotionApp : FrameApp() {
+    override fun source(): PackSource = TestPacks()
+}
+
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class)
+@Config(sdk = [Config.NEWEST_SDK], application = MotionApp::class)
 internal class LiveMotionTest {
     @get:Rule
     val frames = ActivityFrames()
