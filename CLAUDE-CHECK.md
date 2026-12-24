@@ -1,6 +1,6 @@
 # For Claude Code: check what ChatGPT has built
 
-Four ChatGPT sessions are building Phases 1 to 25 of the owner's game in this repository. Phases 1 to 9 and 11 are marked as done. You check them now, while the others go on building. You are the boss: you open the machines below, keep them working, and tell the owner the result. The owner does not read code: at most three short lines of simple Hinglish, no technical words.
+Four ChatGPT sessions are building Phases 1 to 25 of the owner's game in this repository. Phases 1 to 13 are marked as done. You check them, while the others go on building. **State on 25 December, 02:08: parts 1 to 4 are finished** (reports for the gate and for Phases 1 to 9 and 11: 35 faults, all passed on; thank you, they were exactly what was needed). **Go on with part 5.** You are the boss: you open the machines below, keep them working, and tell the owner the result. The owner does not read code: at most three short lines of simple Hinglish, no technical words.
 
 **Limits.** Change no code, no test, no ledger row, and no branch but your own `check/...`. No pull requests. Do not open `titles/tareekh/builders/`, nor any branch that begins with `story/`. Never copy a line of the story into a report. Check exactly what is listed here, not more: the owner wants the highest quality at half the usual cost. How to read and print little stands in `.agents/skills/studio-lean/SKILL.md` on the branch `orders`; it holds for you and for every machine.
 
@@ -42,3 +42,23 @@ Write `docs/checks/phase-NN.md` and push it on the branch `check/phase-NN`. Firs
 ## 4. At the end
 
 When all reports are pushed, tell the owner in three lines: how many phases were checked, how many faults were found, and that the planner passes them on to ChatGPT. Then stop.
+
+## 5. The second round
+
+Three checkers again, by part 3, with the same limits. The code is on `origin/studio/b-08-13` for Phases 10 and 13, and on `origin/studio/e-23-24` (the most complete branch) for everything that has a screen.
+
+| Checker | Phase | Look at these first |
+|---|---|---|
+| 1 | 10, saves | P10.04, P10.05, P10.08, P10.09, P10.13, P10.19, P10.24 |
+| 2 | 12, the kit | P12.02, P12.05, P12.09, P12.12, P12.16, P12.21, P12.22 |
+| 3 | 13, shell and hub | P13.02, P13.06, P13.09, P13.10, P13.14, P13.15, P13.23 |
+
+Your computer cannot build the Android modules. For a phase with screens two things take the place of running it, and both found real faults tonight:
+
+**A. Is it mounted?** `git show origin/orders:mounted.py > /tmp/mounted.py && python3 -I /tmp/mounted.py origin/studio/e-23-24` names main files that no other main file names: only their own tests call them. For every file of your phase on the list, read the work order and say what it is: a part of the pocket that the player never meets (a fault, also when the pocket is marked done), an old variant beside the code that is really shown (say which), or a tool that tests drive (no fault).
+
+**B. Look at the pictures.** The reference images are in the repository: `git ls-tree -r --name-only origin/studio/e-23-24 | grep 'src/test/snapshots/.*png'`. For each SHOT pocket you check, write its images to `/tmp` with `git show` and look at them, at the smallest size with the largest text (`w360dp-h640dp`, `1.3` or `1.5`) and in `night` first. Then read the test that records them. Three questions: does the image show what "done" in the work order names; is it the real component with the styles of the kit, or something the test draws by itself; would a player take it for a real phone (cut or overlapping text, something out of line, weak contrast, a placeholder where the order asks for the real thing)? One entry for each fault, with the name of the image. An image holds lines of the practice story: never copy them into a report.
+
+**C. After the repairs.** Session B is repairing faults 11 to 39 (`orders/B.md` on the branch `orders`). When its hand note `docs/hand/B.md` says that they are pushed, one checker repeats, for every fault of your own reports, the break that showed it. `docs/checks/recheck-1.md` on the branch `check/recheck-1`: one line for each: repaired, or still open and why.
+
+Phases 14 to 24 come when they are marked; this file will say so. At the end again three lines for the owner, then stop.

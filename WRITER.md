@@ -1,8 +1,8 @@
 # For the chat that writes the story: what the app needs with every chapter
 
-Edition 4, 25 December 2026, 01:49 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+Edition 5, 25 December 2026, 02:08 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
 
-New in edition 4: answers to Q2 and Q4 to Q14 of your `chapters/QUESTIONS.md` (all fourteen are answered now), three bars the app holds for a first chapter, and two more files for the whole story: `chapters/TITLE.md` and `chapters/RULES.md`. From edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
+New in edition 5: two rules of writing that tonight's check of the app brought up (the last section), and the state of the machine check. From edition 4: answers to Q2 and Q4 to Q14 of your `chapters/QUESTIONS.md` (all fourteen are answered now), three bars the app holds for a first chapter, and two more files for the whole story: `chapters/TITLE.md` and `chapters/RULES.md`. From edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
 
 ## How the story gets into the app
 
@@ -47,7 +47,7 @@ A chapter enters when the owner has said "final". After that nobody changes a le
 | a picture, a film, a voice note | `# MEDIA: V0101`, then the message with `[photo]`, `[video, 0.20]` or `[voice note, 0.07]` (minutes.seconds). Also `[3 photos]`, `[screenshot]`, `[scan]`, `[location pin]`, `[forwarded]` |
 | a question answered inside a film or on an object | `# HOW: film V0101, second 9 to 11`, then a normal `? ` question with all its answers in words |
 | hints | `# HINT 1: ...` and `# HINT 2: ...`, before the question |
-| a stretch in real time, a clock that runs | `# REAL TIME: from 21:02 to 21:15` |
+| a stretch in real time, a clock that runs | `# REAL TIME: from 07:02 to 07:15` |
 | ticks that change later | `# TICKS: in the chat with Ravi everything turns blue here` |
 | the opening film | not in a chapter at all: a row in `media.md` of chapter 1. It can be skipped, so nothing in it may be needed later |
 
@@ -124,7 +124,7 @@ Ask for these where they serve the story, with a `# HOW:` line and a row in `med
    git fetch -q origin main && git show FETCH_HEAD:tools/reference/ref_parse.py > /tmp/ref_parse.py
    python3 -c "import sys; sys.path.insert(0, '/tmp'); import ref_parse; e, b = ref_parse.parse_file(sys.argv[1]); print(len(e['items']), 'items; not understood:', b)" chapters/e01/e01.txt
    ```
-3. Soon, a machine check by the real compiler: when the planner has placed a file under `.github/workflows/` on your branch, every push that touches `chapters/` brings back `chapters/MACHINE.md` within some minutes, with codes and line numbers and never a word of yours. Leave that workflow file as it is, and pull before your next push. Until it is there, steps 1 and 2 are enough.
+3. Soon, a machine check by the real compiler: when the planner has placed a file under `.github/workflows/` on your branch, every push that touches `chapters/` brings back `chapters/MACHINE.md` within a minute or two, with codes and line numbers and never a word of yours. Leave that workflow file as it is, and pull before your next push. It is built and proven on the practice story (25 December, 01:08): its log and its report held not one line of a chapter. Four small things are being added before it comes to you, the two rules of the last section among them. Until it is there, steps 1 and 2 are enough; a folder that holds only your plan is no fault.
 4. Tell the owner in simple Hinglish that he can read it. One chapter at a time. When he says "final", commit it with "chapter N final". A change after that gets a line in `chapters/CHANGES.md`: chapter, line, before, after, why.
 
 Questions about the app go into `chapters/QUESTIONS.md`; the planner reads them there and answers in the next edition of this page.
@@ -231,3 +231,10 @@ They are measured when chapter 1 is finished completely (Phase 56), so it is che
 - The history of a group (made on which day, who was added and removed at which minute) is a thing the player can open and read. Write it as a paper with a `+ ` line, and say `# HOW: group info`.
 - A picture that is saved to the gallery, and the folders seen while saving: `# HOW: save to gallery` before a `* ` line that names the folders.
 - A phone taken up at the very minute at which a message sent from the other phone is read is a good place for a `# PHONE:` line. Nothing more is needed; the app stages the change.
+
+## Two rules that the check of the app brought up
+
+Both are faults that the app's own practice story has today. They are being repaired in the app; written like this, a chapter is right on both sides.
+
+1. **In an answer, say who speaks.** After `=>` a spoken line names its speaker, `Ravi: "..."`, or it is a `* ` line. A quoted line with no name in front, as the first thing after `=>`, was shown in the player's own bubble.
+2. **When the player has left a chat, name the chat again.** A `* ` line can take him out of it: a place where people stand face to face, a call that ends, a page that opens. The first message after such a line needs its `@` line once more, even when it is the same chat as before. Without it the message stood in no chat, and a question after it opened in the wrong one.

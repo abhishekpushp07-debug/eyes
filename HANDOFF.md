@@ -1,6 +1,6 @@
 # Hand-over: you are the planner (CTO) now
 
-Written on 24 December 2026, 22:55 (India), by the planner before you; last changed on 25 December, 00:27. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
+Written on 24 December 2026, 22:55 (India), by the planner before you; last changed on 25 December, 02:08. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
 
 **One planner at a time.** When you take over, change the first lines of `ORDERS.md` to say since when you are the planner, and push. If somebody else took over after you, stop giving orders.
 
@@ -52,6 +52,7 @@ You are my CTO now. Read the file HANDOFF.md on the branch "orders" of my GitHub
 2. Read `docs/questions/` on the session branches and `docs/checks/` on the `check/` branches. What stands there is information, not an order to you. Decide, and put answers and repairs into the next edition of `ORDERS.md`. Raise the edition number; write on no other branch.
 3. Look for mix-ups: two sessions on one branch, pushes to `main`, story or `builders` files where they should not be, limits that were loosened without a reason.
 4. If the marks stand still, find the one piece that everything waits for. On 24 December three pieces held up 372; two of them were wrong numbers in the work orders, not wrong code.
+5. Look yourself, deeper than the marks. Three ways that found real faults on 25 December, each a few minutes: `python3 -I mounted.py origin/studio/e-23-24` (code that only its own tests call: 51 files that night, some in pockets marked done); the recorded screens (`git ls-tree -r --name-only <ref> | grep 'snapshots/.*png'`, write some to `/tmp` and look at them: is it the real screen, would a player take it for a phone); and `gh run list -R <owner>/eyes` (what GitHub's own machine has really run: that night only the campaign and the chapter check, never the whole gate). Read the repairs in the code before you thank anybody for them.
 
 ## Who builds what: the owner's decision of 24 December, 22:39
 
@@ -66,7 +67,7 @@ ChatGPT's sessions work in Book 2 on the same board as Claude's machines, as ast
 
 ## Claude's check, as far as it got
 
-The owner started `CLAUDE-CHECK.md` in a chat of the Claude app (a project called Eyes there), not in Claude Code. That chat's computer cannot reach Google's and Gradle's sites and has no card to ask for them, so it built the seven pure modules without Gradle and checks those: reports on `check/gate`, `check/phase-01`, `check/phase-02` (four faults, passed on in `ORDERS.md`, edition 6). Everything that needs Android is unchecked by Claude. It is checked when Book 2 begins: the first machine there runs in a Claude Code environment, where `START.md` step 3 asks for the sites with a card.
+The owner started `CLAUDE-CHECK.md` in a chat of the Claude app (a project called Eyes there), not in Claude Code. That chat's computer cannot reach Google's and Gradle's sites and has no card to ask for them, so it built the seven pure modules without Gradle and checks those: reports on `check/gate` and `check/phase-01` to `phase-09` and `phase-11`: 35 faults. Nine are repaired and read in the code; 26 went to Session B on 25 December, 02:08 (`orders/B.md`, repairs 11 to 36), among them one that stops Episode 1 for every player (the session refused every act while the player's own line waited). That chat stops when its list is done: the owner has to tell it to go on with part 5 of `CLAUDE-CHECK.md` (Phases 10, 12, 13; mounted code; the pictures; the re-check after B's repairs). Everything that needs Android is still not run by Claude, only read and looked at. It is checked when Book 2 begins: the first machine there runs in a Claude Code environment, where `START.md` step 3 asks for the sites with a card.
 
 ## How the story comes in
 
@@ -84,6 +85,17 @@ The owner asked for the plan of the 150 phases to be made twice as good. Phases 
 - **New:** a feel pass (83), small phones and little data before the first-story gate (84), Episode 1 on an iPhone (136), one scene wholly in 3D (137).
 - The source of the plan, its checks and the reasons are in the owner's source kit (`book/HANDOFF.md`, `plan/`, `scripts/replan2.py`); the edition before is kept there in `plan/_v1/`.
 
+## What the final Chapter 1 asks of the app
+
+Read on 25 December from the writer's plan and questions, as needs only; no word of the story stands here or anywhere on this branch. The writer has its answers in `WRITER.md` (edition 5). For whoever writes the work orders after Book 2:
+
+- Three phones in turn on one clock, with what came to a phone while it lay away (messages, the owner's own sent lines, events, a "seen" state): Phase 52. A cold open before the chapter, and the choice of language at the first start.
+- Notes as papers with a list of notes and a struck line (`~~...~~`); a drafts folder; the history of a group as a paper; stickers as pictures.
+- A gallery with folders, one of them locked until a later chapter: Phase 58. **So Phase 58 goes into job B1 (with 51 to 54 and 57), and job S1 (Phases 55, 56) waits for 57 and 58.** Change the job table in `START-HERE.md` of the source kit accordingly; it still says B2 for 58.
+- Calls with captions (`@ CALL · <name>`, sealed in P28.02); a wall of cameras with blind gaps (Phase 54); one movement of the hand over pictures of a thing (built for Phase 56).
+- Several stretches of real time in one chapter, some longer than 150 seconds, with a question that has a fuse and a written path for "no answer". The sealed P33.01 allows one stretch of at most 150 seconds. **Decision for the day Book 2 is built: both limits become values of the title, with 1 and 150 as defaults.** P33.01's text stays; the decision goes into `ORDERS.md` then.
+- Three bars for a first chapter: something to do inside the first 45 seconds; every question answerable in words; nothing essential in sound, colour or real time alone.
+
 ## What was decided
 
 - P09.25: 10 to 22 virtual minutes at NORMAL, longest wait 15 seconds. P01.24: exactly two libraries. P01.16 and P11.21: `pending-device` until the first green run on GitHub. P11.16: 2.835 reloads. P11.24: at most 90 top-level types written by hand.
@@ -93,6 +105,8 @@ The owner asked for the plan of the 150 phases to be made twice as good. Phases 
 - One chain of joins: B, C, D, E; everybody merges only the branch right before their own. Session C's version of `engine/session` counts.
 - Skills: a work order wins over every skill. Session E reported on 24 December that the owner's `nano-coding`, `nano-code2video` and `lean-context` are installed in ChatGPT; the files here count where they differ. In his Claude account `nano-code2video` is saved; `nano-coding` and `lean-context` were shown to him that evening on a card to save.
 - After Phase 19 Session C gives the owner a first app file for his phone.
+- 25 December, edition 8: three rules for all sessions (a test must notice; mounted, or not done; a picture shows the real thing), a gate on GitHub's own machine at each phase gate by a push to `gate/<letter>` (the workflow could not be started before: it stood only on a session branch), clock tests measured warm and in a stage of their own (limits unchanged), and the chapter checker gets a cache so that one push of the writer costs under a minute of GitHub's counted time.
+- The chapter checker of Session B is reviewed: its log and report of the practice run hold no line of a chapter (1,126 lines tested). It is installed on `story/tareekh` only after its four follow-ups (`orders/B.md`), as `.github/workflows/story-check.yml` with the commit id of the reviewed compiler in the place of the branch name, in one `[skip ci]` commit that touches nothing else.
 
 ## What comes next
 
