@@ -61,6 +61,7 @@ internal fun checkSharedName(
     withShell({
         StudioTheme { if (shown.value) plugin.Screen(route, host) }
     }) { view ->
+        view.activateLabel(host.lex.text(LexKeys.EVIDENCE_MINE))
         val tile = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
         assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
         view.settleShell()
@@ -79,7 +80,7 @@ internal fun checkSharedName(
     val visible = runBlocking { host.session.pins.first() }
     val labels = recent.namesFor(visible)
     val picker = revealedProofPins(visible, "Episode", "Mine", labels) { null }
-    assertEquals(SAVED_LABEL, picker.single().title)
+    assertEquals(SAVED_LABEL, picker.single { it.player }.title)
 }
 
 private fun ComposeView.activateLabel(label: String) {
