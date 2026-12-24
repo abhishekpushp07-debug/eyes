@@ -171,6 +171,10 @@ public object LexKeys {
     public const val COMPARE_DETAILS: String = "compare.details"
     public const val COMPARE_SWAP: String = "compare.swap"
     public const val COMPARE_TEMPLATE: String = "compare.template"
+    public const val GUIDE_DIVIDER: String = "guide.divider"
+    public const val GUIDE_CHIP: String = "guide.chip"
+    public const val GUIDE_RING: String = "guide.ring"
+    public const val GUIDE_SEARCH: String = "guide.search"
     public const val COMPARE_HOLD: String = "compare.hold"
     public const val COMPARE_DIVIDER: String = "compare.divider"
     public const val COMPARE_EARLIER: String = "compare.earlier"
@@ -367,6 +371,10 @@ public object Lexicons {
             LexKeys.COMPARE_DETAILS to "Details",
             LexKeys.COMPARE_SWAP to "Swap",
             LexKeys.COMPARE_TEMPLATE to "Template",
+            LexKeys.GUIDE_DIVIDER to "Drag the divider to compare.",
+            LexKeys.GUIDE_CHIP to "Attach evidence to a slot.",
+            LexKeys.GUIDE_RING to "Tap a mark on the clock.",
+            LexKeys.GUIDE_SEARCH to "Type a word to search.",
             LexKeys.COMPARE_HOLD to "Hold for earlier",
             LexKeys.COMPARE_DIVIDER to "Picture divider",
             LexKeys.COMPARE_EARLIER to "Earlier",
