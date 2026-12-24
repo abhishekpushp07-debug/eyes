@@ -186,7 +186,8 @@ private class ExchangeWalk(
     ) {
         val count = current.committedInputs
         val input = (route?.requests ?: plan.inputs)[count]
-        System.out.appendLine("Mounted q=${current.view.revealed} position=${count + 1} action=${input::class.simpleName}")
+        val position = "Mounted q=${current.view.revealed} position=${count + 1}"
+        System.out.appendLine("$position action=${input::class.simpleName}")
         view.layoutChat()
         when (input) {
             Input.Send -> {

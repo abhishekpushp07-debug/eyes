@@ -57,10 +57,10 @@ internal class PracticeControls(
                 open()
                 driver.tap(pack.pins.single { it.id == input.pin }.title)
             }
-            is Input.PinIt -> driver.tap("Keep ${pack.pins.single { it.id == input.pin }.title}")
+            is Input.PinIt -> driver.tap(PracticePanel.keepLabel(pack.pins.single { it.id == input.pin }.title))
             is Input.Submit -> submit(input.target)
             is Input.Fill -> {
-                input.values.forEach { driver.tap("Bank $it ${pack.pages[input.page].bank[it]}") }
+                input.values.forEach { driver.tap(PracticePanel.bankLabel(it, pack.pages[input.page].bank[it])) }
                 view.layoutChat()
                 driver.tap(PracticePanel.FILL)
             }
@@ -71,7 +71,10 @@ internal class PracticeControls(
 
     private fun submit(target: Target) {
         when (target) {
-            is Target.Thread -> driver.tap("Visit ${plan.title.cast.threads.single { it.id == target.id }.title}")
+            is Target.Thread -> {
+                val title = plan.title.cast.threads.single { it.id == target.id }.title
+                driver.tap(PracticePanel.visitLabel(title))
+            }
             is Target.Hotspot -> {
                 open()
                 driver.tap(visibleRegions(state.view, plan.title, plan.pack).single { it.first == target }.second)
@@ -80,7 +83,7 @@ internal class PracticeControls(
                 open()
                 val rows = searchRows(state.view, plan.title)
                 val index = rows.indexOfFirst { it.first == target }
-                check(index >= 0)
+                check(index in rows.indices)
                 repeat(index / PracticePanel.ROWS) {
                     driver.tap(PracticePanel.MORE)
                     view.layoutChat()

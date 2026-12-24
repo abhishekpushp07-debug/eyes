@@ -45,12 +45,12 @@ internal class PracticePanel(
         Column(Modifier.background(Color.White)) {
             view.offers.keys.forEach { offered ->
                 val label = pack.pins.single { it.id == offered }.title
-                button("Keep $label") { session.intent(Intent.Play(Input.PinIt(offered))) }
+                button(keepLabel(label)) { session.intent(Intent.Play(Input.PinIt(offered))) }
             }
             if (prompt?.present == Presentation.ACTION) {
                 prompt.actTargets.filterIsInstance<Target.Thread>().forEach { target ->
                     val label = title.cast.threads.single { it.id == target.id }.title
-                    button("Visit $label") { session.intent(Intent.Play(Input.Submit(prompt.index, target))) }
+                    button(visitLabel(label)) { session.intent(Intent.Play(Input.Submit(prompt.index, target))) }
                 }
             }
             if (view.revealed == page.revealed && prompt == null && state.director.ready == null) {
@@ -63,7 +63,7 @@ internal class PracticePanel(
     private fun pageBank() {
         var filled by remember { mutableStateOf(emptyList<Int>()) }
         page.bank.forEachIndexed { index, word ->
-            button("Bank $index $word") {
+            button(bankLabel(index, word)) {
                 if (filled.size < page.blanks) filled = filled + index
             }
         }
@@ -108,7 +108,7 @@ internal class PracticePanel(
     @Composable
     private fun search(host: SurfaceHost<Target>) {
         val rows = searchRows(session.state.value.view, title)
-        var offset by remember(host) { mutableStateOf(0) }
+        var offset by remember(host) { mutableStateOf(FIRST) }
         Column {
             rows.drop(offset).take(ROWS).forEach { result ->
                 button(result.second) { host.submit(result.first) }
@@ -126,7 +126,14 @@ internal class PracticePanel(
         const val FILL = "Submit page"
         const val MORE = "Earlier messages"
         const val ROWS = 8
+        private const val FIRST = 0
         private const val SPACE = 6
         private const val LINES = 2
+
+        fun visitLabel(title: String) = "Visit $title"
+
+        fun keepLabel(title: String) = "Keep $title"
+
+        fun bankLabel(index: Int, word: String) = "Bank $index $word"
     }
 }

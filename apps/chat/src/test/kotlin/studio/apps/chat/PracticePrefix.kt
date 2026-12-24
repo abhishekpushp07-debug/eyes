@@ -82,7 +82,7 @@ internal class PracticePrefix(plan: ExchangePlan) {
         val question = pack.interactions[index]
         val options = question.options
         val right = options.indexOfFirst { it.result == ChoiceResult.RIGHT }
-        check(right >= 0)
+        check(right in options.indices)
         return when (question.present) {
             Presentation.PROOF -> {
                 val held = world.inventory.pins
