@@ -26,10 +26,13 @@ public sealed interface AnchorRef {
     ) : AnchorRef
 }
 
-public class Anchors(
+public class Anchors internal constructor(
     internal val tree: SeasonTree,
     internal val episode: SeasonEpisode,
+    internal val directory: FileDeclarations?,
 ) {
+    public constructor(tree: SeasonTree, episode: SeasonEpisode) : this(tree, episode, null)
+
     internal val items = episode.ast?.items.orEmpty()
 
     public fun resolve(

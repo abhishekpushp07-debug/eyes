@@ -5,6 +5,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TitleWalker
 import java.io.IOException
@@ -115,6 +116,11 @@ private fun references(
         }
         source.cast.contacts.mapNotNullTo(this) { it.avatar?.value }
         title.apps.mapNotNullTo(this) { it.icon?.value }
+        val directory = source.fileDeclarations()
+        problems.addAll(directory.problemsOrEmpty())
+        for (file in directory.getOrNull()?.files.orEmpty()) {
+            if (file.link.key == "image") add(file.link.value)
+        }
         for (path in source.bindings) {
             val result = BindingFile.read(path)
             problems.addAll(result.problemsOrEmpty())

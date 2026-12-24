@@ -1,0 +1,170 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from ledger_audit import IDS, audit, main, measured, pending_ids, report_path, resolved
+
+
+class LedgerAuditTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.index = [{"id": p, "checks": [{"kind": "JVM"}]} for p in IDS]
+        self.commits = {f"{i:040x}": p + ": Example" for i, p in enumerate(IDS)}
+        self.rows = [dict(id=p, status="done", commit=":/^" + p + ":", checks="tests=1", notes="") for p in IDS]
+
+    def errors(self):
+        return audit(self.root, self.rows, self.index, self.commits)[0]
+
+    def test_complete_then_missing_measurement(self):
+        self.assertEqual([], self.errors())
+        self.rows[-1]["checks"] = "ok"
+        self.assertIn("P25.25 lacks measured JVM evidence", self.errors())
+        self.assertFalse(measured("see P25.25", self.root))
+
+    def test_duplicate_and_gap_and_bad_commit(self):
+        self.rows[0] = self.rows[1].copy()
+        self.rows[2]["commit"] = self.rows[3]["commit"]
+        self.assertEqual(3, len(self.errors()))
+
+    def test_separate_checks_and_device(self):
+        self.index[0]["checks"] += [{"kind": "JVM"}, {"kind": "DEV"}]
+        self.rows[0]["checks"] = "JVM#1=2; JVM#2=ok"
+        self.assertEqual(2, len(self.errors()))
+        self.rows[0].update(checks="JVM#1=2; JVM#2=3", status="pending-device")
+        self.assertEqual(1, len(self.errors()))
+        file = self.root / "docs/book1/pending-device.md"
+        file.parent.mkdir(parents=True)
+        file.write_text("| P01.01 | pending |", encoding="utf-8")
+        self.assertEqual([], self.errors())
+
+    def test_blocker_resolution_must_exist(self):
+        self.rows[0]["status"] = "blocked"
+        note = self.root / "docs/blockers/P01.01.md"
+        note.parent.mkdir(parents=True)
+        note.write_text("Resolved: deadbeef", encoding="utf-8")
+        self.assertEqual(1, len(self.errors()))
+        note.write_text("Resolved: " + next(iter(self.commits)), encoding="utf-8")
+        self.assertEqual([], self.errors())
+
+    def test_unmeasured_placeholders_and_artifacts(self):
+        for item in ("JVM#1=ok", "v1.2.3", "missing/42.xml", "deadbeef", "sha=1234567", "P01.17"):
+            self.assertFalse(measured(item, self.root), item)
+        result = self.root / "actual.xml"
+        result.write_text("<testsuite/>", encoding="utf-8")
+        self.assertTrue(measured("actual.xml", self.root))
+        self.assertTrue(measured("JVM#1=19.45ms", self.root))
+        self.assertTrue(measured("bytes=9628979", self.root))
+
+    def test_unresolved_dependency_ambiguous_commit_and_placeholder(self):
+        self.index[1]["deps"] = ["P01.01"]
+        self.rows[0]["status"] = "blocked"
+        self.commits["a" * 40] = "P01.01: Another"
+        note = self.root / "docs/blockers/P01.01.md"
+        note.parent.mkdir(parents=True)
+        note.write_text("Owner acknowledgement: pending", encoding="utf-8")
+        failures = self.errors()
+        self.assertIn("P01.02 requires P01.01", failures)
+        self.assertIn("P01.01 missing or mismatched reachable commit", failures)
+        self.assertIn("P01.01 unresolved or unacknowledged blocker", failures)
+
+    def test_an_explicit_check_cannot_borrow_unrelated_numbers(self):
+        self.index[0]["checks"].append({"kind": "DEV"})
+        for value in ("JVM#1=ok | skipped=0", "device=Phone 8", "date=2026-04-08", "DOC#1=3", "ok"):
+            self.rows[0]["checks"] = value + " | device=Phone 8"
+            self.assertTrue(self.errors(), value)
+        self.rows[0]["checks"] = "JVM#1=1 | JVM#1=2 | device=Phone 8"
+        self.assertIn("P01.01 duplicate check label", self.errors())
+
+    def test_blocker_acknowledgement_does_not_replace_a_result(self):
+        note = self.root / "docs/blockers/P01.01.md"
+        note.parent.mkdir(parents=True)
+        self.rows[0].update(status="blocked", checks="ok")
+        note.write_text("Owner acknowledgement: false", encoding="utf-8")
+        self.assertEqual(2, len(self.errors()))
+        note.write_text("Owner acknowledgement: accepted risk", encoding="utf-8")
+        self.assertEqual(["P01.01 lacks measured JVM evidence"], self.errors())
+
+    def test_device_name_cannot_be_a_placeholder(self):
+        self.index[0]["checks"].append({"kind": "DEV"})
+        self.rows[0]["checks"] = "tests=2; device=pending-device"
+        self.assertIn("P01.01 device not named", self.errors())
+        self.rows[0]["checks"] = "tests=2 | device=pending-device | skipped=0"
+        self.assertIn("P01.01 device not named", self.errors())
+        self.rows[0]["checks"] = "tests=2; device=Example handset"
+        self.assertEqual([], self.errors())
+
+    def test_only_an_exact_regular_artifact_in_the_root_is_evidence(self):
+        artifact = self.root / "actual.md"
+        artifact.write_text("result", encoding="utf-8")
+        folder = self.root / "BuiLders"
+        folder.mkdir()
+        (folder / "actual.md").write_text("excluded", encoding="utf-8")
+        self.assertTrue(measured("report=actual.md", self.root))
+        for name in ("actual.md.invalid", "/actual.md", "../actual.md", "BuiLders/actual.md", "actual.md/other"):
+            self.assertFalse(measured(name, self.root), name)
+        self.assertIsNone(report_path(self.root, artifact))
+
+    def test_links_and_link_loops_never_resolve_as_evidence(self):
+        artifact = self.root / "actual.md"
+        artifact.write_text("result", encoding="utf-8")
+        (self.root / "alias.md").symlink_to(artifact)
+        loop = self.root / "loop.log"
+        loop.symlink_to(loop)
+        self.assertFalse(measured("alias.md", self.root))
+        self.assertFalse(measured("loop.log", self.root))
+        blocker = self.root / "docs/blockers/P01.01.md"
+        blocker.parent.mkdir(parents=True)
+        artifact.write_text("Owner acknowledgement: accepted", encoding="utf-8")
+        blocker.symlink_to(artifact)
+        self.assertIn("invalid blocker path", self.errors())
+
+    def test_device_cross_references_and_completed_rows_do_not_count_as_pending(self):
+        path = self.root / "status.md"
+        path.write_text(
+            "| P01.01 | done |\n| P01.02 | needs P01.01 | pending-device |\n"
+            "| P01.03 | pending |\nP01.04 relates to P01.02\n", encoding="utf-8",
+        )
+        self.assertEqual({"P01.02", "P01.03"}, pending_ids(path))
+
+    def test_pending_device_is_not_owner_consent_or_a_handset_name(self):
+        note = self.root / "docs/blockers/P01.01.md"
+        note.parent.mkdir(parents=True)
+        note.write_text("Owner acknowledgement: pending-device", encoding="utf-8")
+        self.index[1]["checks"].append({"kind": "DEV"})
+        self.rows[1]["checks"] = "tests=2 | device=false"
+        errors = self.errors()
+        self.assertIn("P01.01 unresolved or unacknowledged blocker", errors)
+        self.assertIn("P01.02 device not named", errors)
+
+    def test_deviation_list_includes_only_the_explicit_reason(self):
+        self.rows[0]["notes"] = "other field | Deviation: smaller component\nunrelated line"
+        self.rows[1]["notes"] = "Different approach: pending"
+        errors, _, reasons = audit(self.root, self.rows, self.index, self.commits)
+        self.assertEqual([("P01.01", "smaller component")], reasons)
+        self.assertIn("P01.02 missing deviation reason", errors)
+
+    def test_resolution_requires_a_local_same_line_marker_and_valid_input_paths(self):
+        commit = next(iter(self.commits))
+        self.assertFalse(resolved("Resolved:\n" + commit, self.commits))
+        self.assertTrue(resolved("Resolved: " + commit, self.commits))
+        ledger = self.root / "docs/ledger.csv"
+        index = self.root / "docs/book1/pockets.json"
+        index.parent.mkdir(parents=True)
+        ledger.write_text("synthetic", encoding="utf-8")
+        index.symlink_to(ledger)
+        with patch("sys.argv", ["ledger_audit.py", "--root", str(self.root)]):
+            with self.assertRaisesRegex(SystemExit, "Expected regular ledger"):
+                main()
+            index.unlink()
+            index.write_text("[]", encoding="utf-8")
+            ledger.unlink()
+            ledger.symlink_to(index)
+            with self.assertRaisesRegex(SystemExit, "Expected regular ledger"):
+                main()
+
+
+if __name__ == "__main__":
+    unittest.main()

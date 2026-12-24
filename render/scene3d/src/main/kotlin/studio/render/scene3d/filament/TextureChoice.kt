@@ -1,0 +1,98 @@
+package studio.render.scene3d.filament
+
+private const val BLOCK_SIDE = 4
+private const val TEXEL = 1
+private const val RGB_BLOCK_BYTES = 8
+private const val RGBA_BLOCK_BYTES = 16
+private const val RGBA_BYTES = 4
+
+internal enum class TextureFormat(
+    val side: Int,
+    val blockBytes: Int,
+) {
+    ASTC_4X4(BLOCK_SIDE, RGBA_BLOCK_BYTES),
+    ETC2_RGB(BLOCK_SIDE, RGB_BLOCK_BYTES),
+    ETC2_RGBA(BLOCK_SIDE, RGBA_BLOCK_BYTES),
+    RGBA8(TEXEL, RGBA_BYTES),
+}
+
+internal data class TextureCaps(
+    val astc: Boolean,
+    val etc2: Boolean,
+    val maxAnisotropy: Int,
+)
+
+internal data class TextureSpec(
+    val width: Int,
+    val height: Int,
+    val levels: Int,
+    val alpha: Boolean,
+)
+
+internal data class TexturePlan(
+    val formats: List<TextureFormat>,
+    val bytes: Long,
+    val anisotropy: Int,
+)
+
+internal object TextureChoice {
+    const val CAP_BYTES = 48_000_000L
+    private const val NO_ALLOCATION = 0L
+    private const val MAX_SIDE = 1024
+    private const val MAX_RAW_SIDE = 256
+    private const val BASE_LEVEL = 1
+    private const val MIP_DIVISOR = 2
+    private const val ANISOTROPY_OFF = 1
+    private const val MAX_ANISOTROPY = 4
+
+    /** Validate all allocations before invoking a transcoder. Never synthesize mip levels. */
+    fun plan(
+        caps: TextureCaps,
+        reference: Boolean,
+        textures: List<TextureSpec>,
+    ): TexturePlan? {
+        val formats = mutableListOf<TextureFormat>()
+        var total = NO_ALLOCATION
+        for (spec in textures) {
+            val format = choose(caps, spec) ?: return null
+            total += mipBytes(spec, format)
+            if (total > CAP_BYTES) return null
+            formats.add(format)
+        }
+        val filtering = if (reference) caps.maxAnisotropy.coerceIn(ANISOTROPY_OFF, MAX_ANISOTROPY) else ANISOTROPY_OFF
+        return TexturePlan(formats, total, filtering)
+    }
+
+    private fun choose(
+        caps: TextureCaps,
+        spec: TextureSpec,
+    ): TextureFormat? {
+        val side = maxOf(spec.width, spec.height)
+        if (minOf(spec.width, spec.height) < TEXEL || side > MAX_SIDE) return null
+        if (spec.levels !in BASE_LEVEL..(Int.SIZE_BITS - side.countLeadingZeroBits())) return null
+        return when {
+            caps.astc -> TextureFormat.ASTC_4X4
+            caps.etc2 && spec.alpha -> TextureFormat.ETC2_RGBA
+            caps.etc2 -> TextureFormat.ETC2_RGB
+            side <= MAX_RAW_SIDE -> TextureFormat.RGBA8
+            else -> null
+        }
+    }
+
+    private fun mipBytes(
+        spec: TextureSpec,
+        format: TextureFormat,
+    ): Long {
+        var bytes = NO_ALLOCATION
+        var width = spec.width
+        var height = spec.height
+        repeat(spec.levels) {
+            val x = (width + format.side - TEXEL) / format.side
+            val y = (height + format.side - TEXEL) / format.side
+            bytes += x.toLong() * y * format.blockBytes
+            width = maxOf(TEXEL, width / MIP_DIVISOR)
+            height = maxOf(TEXEL, height / MIP_DIVISOR)
+        }
+        return bytes
+    }
+}

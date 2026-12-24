@@ -105,6 +105,7 @@ public enum class ProblemCode {
     BIND_SEED_THREAD_UNKNOWN,
     BIND_SEED_INVALID,
     BIND_INFO_PIN_MISMATCH,
+    BIND_FILE_TARGET_MISSING,
 }
 
 public enum class Severity {

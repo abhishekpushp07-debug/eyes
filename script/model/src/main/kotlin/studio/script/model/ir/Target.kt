@@ -63,6 +63,14 @@ public sealed interface Target {
         val id: AssetId,
     ) : Target
 
+    /** One-based line across all pages. The file ID is the directory entry, not the document block ID. */
+    @Serializable
+    @SerialName("line")
+    public data class Line(
+        val file: AssetId,
+        val number: Int,
+    ) : Target
+
     @Serializable
     @SerialName("thread")
     public data class Thread(

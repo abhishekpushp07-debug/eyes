@@ -8,6 +8,7 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.bind.SeedBinding
+import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.bindSeason
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.read.LexiconReader
@@ -65,12 +66,14 @@ public object Emitter {
                 result.getOrNull().orEmpty()
             }
         problems.addAll(assetProblems(assets, options, problems))
+        val directory = source.bindFiles(seasons, assets, options.release)
+        problems.addAll(directory.problemsOrEmpty())
         val files = linkedMapOf<String, ByteArray>()
         if (problems.none { it.severity == Severity.ERROR }) {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()
             val history = seeds.getOrNull()?.takeUnless { it.entries.isEmpty() && it.earlier.isEmpty() }
             val title = titlePack(source, words, episodes, assets, options.release, history)
-            files["title.pack"] = title.encode()
+            files["title.pack"] = title.copy(files = directory.getOrNull()).encode()
             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
         }
         if (files.isNotEmpty()) {

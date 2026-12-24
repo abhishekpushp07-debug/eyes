@@ -29,6 +29,12 @@ public class TitleSource internal constructor(
     internal val seeds: Path? = files.firstOrNull { it == titleDir.resolve("seeds.toml") }
     public val bindings: List<Path> = files.filter { it.endsIn(".bind.toml") }
 
+    /** Keep all seasons of one compilation on the same validated directory snapshot. */
+    internal val fileManifest: Outcome<TomlSource?> by lazy {
+        val path = files.singleOrNull { it == titleDir.resolve("files.toml") }
+        if (path == null) Outcome.Ok(null) else TomlSource.read(path)
+    }
+
     internal fun ref(field: String): SourceRef = refs.getValue(field)
 
     private fun Path.endsIn(suffix: String): Boolean = fileName.toString().endsWith(suffix)

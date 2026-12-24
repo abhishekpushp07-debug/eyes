@@ -118,18 +118,40 @@ public class TargetBinding(
             }
 
             "file" -> {
-                AssetId(arg)
-                    .takeIf {
-                        (file.blocks("doc") + file.blocks("log")).any { b ->
-                            b["id"] == arg
-                        }
-                    }?.let(Target::File)
+                val directory = anchors.directory
+                if (directory != null) {
+                    AssetId
+                        .of(arg)
+                        .getOrNull()
+                        ?.takeIf { it in directory.byId }
+                        ?.let(Target::File)
+                } else {
+                    AssetId(arg)
+                        .takeIf {
+                            (file.blocks("doc") + file.blocks("log")).any { b -> b["id"] == arg }
+                        }?.let(Target::File)
+                }
+            }
+
+            "line" -> {
+                line(arg)
             }
 
             else -> {
                 null
             }
         }
+
+    private fun line(arg: String): Target.Line? {
+        val id = AssetId.of(arg.substringBefore(',').trim()).getOrNull() ?: return null
+        val raw = arg.substringAfter(',', "").trim()
+        if (raw.any { it !in '0'..'9' }) return null
+        val number = raw.toIntOrNull() ?: return null
+        val entry = anchors.directory?.byId?.get(id) ?: return null
+        if (number < FIRST_LINE || entry.link.key != "doc") return null
+        // The document can belong to a different episode. Its upper bound is checked after all seasons bind.
+        return Target.Line(id, number)
+    }
 
     private fun hotspot(arg: String): Target? {
         val asset = arg.substringBefore(',').trim()
@@ -171,6 +193,7 @@ public class TargetBinding(
     }
 
     private companion object {
+        const val FIRST_LINE = 1
         const val ROOT = 0
         const val MAX_DEPTH = 16
     }

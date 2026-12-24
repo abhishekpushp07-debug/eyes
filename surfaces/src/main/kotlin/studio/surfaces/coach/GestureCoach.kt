@@ -1,0 +1,80 @@
+package studio.surfaces.coach
+
+import java.util.Collections
+
+private const val LEFT = 0.27f
+private const val RIGHT = 0.73f
+private const val MIDDLE = 0.5f
+private const val TOP = 0.17f
+private const val BOTTOM = 0.83f
+
+internal data class Finger(
+    val x: Float,
+    val y: Float,
+)
+
+internal enum class Gesture(
+    val from: Finger,
+    val to: Finger,
+) {
+    DIVIDER(Finger(LEFT, MIDDLE), Finger(RIGHT, MIDDLE)),
+    RING(Finger(MIDDLE, MIDDLE), Finger(MIDDLE, MIDDLE)),
+    CHIP(Finger(LEFT, BOTTOM), Finger(RIGHT, MIDDLE)),
+    SEARCH(Finger(LEFT, TOP), Finger(MIDDLE, TOP)),
+}
+
+internal sealed interface CoachHint {
+    data class Caption(
+        val text: String,
+    ) : CoachHint
+
+    data class Demo(
+        val gesture: Gesture,
+    ) : CoachHint {
+        fun position(elapsedMs: Long): Finger = Finger(x(elapsedMs), y(elapsedMs))
+
+        fun x(timeMs: Long): Float = interpolate(gesture.from.x, gesture.to.x, timeMs)
+
+        fun y(timeMs: Long): Float = interpolate(gesture.from.y, gesture.to.y, timeMs)
+
+        private fun interpolate(
+            from: Float,
+            to: Float,
+            timeMs: Long,
+        ): Float {
+            val t = (timeMs.toFloat() / MOVE_MS).coerceIn(START, END)
+            return from + (to - from) * t
+        }
+
+        fun opacity(elapsedMs: Long): Float =
+            ((DURATION_MS - elapsedMs.toFloat()) / (DURATION_MS - MOVE_MS)).coerceIn(START, END) * ALPHA
+
+        private companion object {
+            const val START = 0f
+            const val END = 1f
+            const val MOVE_MS = 950f
+            const val DURATION_MS = 1200f
+            const val ALPHA = 0.6f
+        }
+    }
+}
+
+/** One instance per title. Persist seen in that title's view state. */
+internal class GestureCoach<Surface : Any>(
+    restored: Set<Surface> = emptySet(),
+) {
+    var seen: Set<Surface> = Collections.unmodifiableSet(restored.toSet())
+        private set
+
+    fun open(
+        surface: Surface,
+        gesture: Gesture,
+        enabled: Boolean,
+        reduceMotion: Boolean,
+        caption: String,
+    ): CoachHint? {
+        if (!enabled || surface in seen) return null
+        seen = Collections.unmodifiableSet(seen + surface)
+        return if (reduceMotion) CoachHint.Caption(caption) else CoachHint.Demo(gesture)
+    }
+}

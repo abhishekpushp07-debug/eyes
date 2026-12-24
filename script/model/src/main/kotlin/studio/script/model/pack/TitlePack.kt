@@ -9,6 +9,7 @@ import studio.script.model.CanonicalJson
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.TitleManifest
+import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.SeedHistory
 
 @OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
@@ -26,7 +27,42 @@ public data class TitlePack(
     @IntroducedAt("1.1")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val seeds: SeedHistory? = null,
+    @IntroducedAt("1.2")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val files: FileDirectory? = null,
 ) {
+    /** Retain the JVM constructor compiled with a directory before seed history was available. */
+    @Deprecated("Binary compatibility with the directory-only constructor", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        manifest: TitleManifest,
+        cast: Cast,
+        lexicon: Map<String, String>,
+        catalog: CatalogEntry,
+        places: Map<String, String>,
+        assets: Map<String, String>,
+        release: Boolean,
+        contentHash: String,
+        files: FileDirectory? = null,
+    ) : this(manifest, cast, lexicon, catalog, places, assets, release, contentHash, null, files)
+
+    @Deprecated("Binary compatibility with directory-only copies", level = DeprecationLevel.HIDDEN)
+    public fun copy(
+        manifest: TitleManifest = this.manifest,
+        cast: Cast = this.cast,
+        lexicon: Map<String, String> = this.lexicon,
+        catalog: CatalogEntry = this.catalog,
+        places: Map<String, String> = this.places,
+        assets: Map<String, String> = this.assets,
+        release: Boolean = this.release,
+        contentHash: String = this.contentHash,
+        files: FileDirectory? = this.files,
+    ): TitlePack = TitlePack(manifest, cast, lexicon, catalog, places, assets, release, contentHash, seeds, files)
+
+    /** Legacy JVM callers destructure the ninth value as a directory. New source sees history here. */
+    @Deprecated("Binary compatibility with directory-only destructuring", level = DeprecationLevel.HIDDEN)
+    @JvmName("component9")
+    public fun directoryComponent(): FileDirectory? = files
+
     private fun json(): ByteArray = CanonicalJson.encode(serializer(), this)
 
     private fun hash(): String = PackEnvelope.hash(copy(contentHash = "").json())

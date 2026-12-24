@@ -36,7 +36,8 @@ public data class DocBinding(
             val block = document.block
             return when (document.kind) {
                 "doc" -> {
-                    !block["template"].isNullOrBlank() && block.strings("pages").isNotEmpty()
+                    val file = anchors.directory?.documents?.contains(document.id) == true
+                    !block["template"].isNullOrBlank() && (block.strings("pages").isNotEmpty() || file)
                 }
 
                 "log" -> {
