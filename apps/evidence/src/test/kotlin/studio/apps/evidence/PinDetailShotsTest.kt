@@ -24,7 +24,7 @@ internal class PinDetailShotsTest {
     @Test
     fun messageImageHistoryAndPlayerActions() {
         val pin = sampleInventory(SINGLE).single().copy(description = "The north exit is closed after dusk.")
-        val photo = pin.copy(source = pin.source.copy(thumbnail = "cover"))
+        val photo = pin.copy(source = pin.source.copy(thumbnail = AssetRef("cover", "image", false)))
         capture("text", PinDetail(pin, SAVED, emptyList(), null))
         capture("photo", PinDetail(photo, SAVED, emptyList(), null))
         capture("history", PinDetail(pin, SAVED, listOf("Station desk", "Library"), null))
@@ -37,7 +37,7 @@ internal class PinDetailShotsTest {
     ) {
         val image =
             detail.pin.source.thumbnail
-                ?.let { PinThumbnail(AssetRef(it, "image", false), CardPhotos()) }
+                ?.let { PinThumbnail(it, CardPhotos()) }
         val actions = DetailActions(back = {}, showSource = {}, remove = {}, rename = { true })
         val config = ShotConfig.PhoneSmall.copy(dark = image != null || detail.removable)
         Shot.capture("detail-$name", config) {

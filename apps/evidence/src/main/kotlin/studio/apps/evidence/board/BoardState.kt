@@ -1,5 +1,6 @@
 package studio.apps.evidence.board
 
+import studio.script.model.ir.AssetRef
 import java.util.Collections
 
 /** A visible source can be a bubble, a file line, or an info row. No answer metadata crosses here. */
@@ -16,7 +17,7 @@ internal data class PinSource(
     val label: String,
     val thread: String?,
     val episode: String,
-    val thumbnail: String? = null,
+    val thumbnail: AssetRef? = null,
 )
 
 internal data class HeldPin(

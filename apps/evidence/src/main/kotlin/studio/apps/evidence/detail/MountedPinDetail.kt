@@ -5,6 +5,7 @@ import androidx.compose.runtime.key
 import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.card.PinThumbnail
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 import studio.script.model.ir.AssetRef
 import studio.ui.phone.plugin.PhotoSlot
 
@@ -17,7 +18,15 @@ public class EvidenceModels(
 public class EvidenceMedia(
     internal val models: EvidenceModels? = null,
     internal val image: (PinId) -> AssetRef? = { null },
+    internal val openMessage: ((ThreadId, Int) -> Unit)? = null,
 )
+
+private fun HeldPin.messageJump(media: EvidenceMedia?): (() -> Unit)? {
+    val open = media?.openMessage ?: return null
+    val thread = source.thread?.let { ThreadId.of(it).getOrNull() } ?: return null
+    val seq = source.key.toIntOrNull() ?: return null
+    return { open(thread, seq) }
+}
 
 @Composable
 internal fun MountedPinDetail(
@@ -26,13 +35,13 @@ internal fun MountedPinDetail(
     links: EvidenceActions?,
     photos: PhotoSlot?,
 ) {
-    val origin = links?.source?.invoke(pin.key)
+    val origin = links?.source?.invoke(pin.key) ?: pin.messageJump(links?.media)
     val media = links?.media
     val grant = if (pin.player) null else PinId(pin.key)
     val model = grant?.let { media?.models?.lookup?.invoke(it) }?.takeIf { it.isNotBlank() }
-    val photo = grant?.let { media?.image?.invoke(it) }?.takeIf { it.kind == "image" }
+    val photo = pin.source.thumbnail ?: grant?.let { media?.image?.invoke(it) }?.takeIf { it.kind == "image" }
     val image = if (photos != null && photo != null) PinThumbnail(photo, photos) else null
-    val row = if (image == null) pin else pin.copy(source = pin.source.copy(thumbnail = image.asset.id))
+    val row = if (image == null) pin else pin.copy(source = pin.source.copy(thumbnail = image.asset))
     val savedAt = links?.savedAt?.invoke(pin.key)?.takeIf { it.isNotBlank() } ?: pin.source.episode
     val history = links?.shownTo?.invoke(pin.key).orEmpty()
     val detail = PinDetail(row, savedAt, history, model)
