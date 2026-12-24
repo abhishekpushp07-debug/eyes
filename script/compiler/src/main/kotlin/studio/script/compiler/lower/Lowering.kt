@@ -34,7 +34,6 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PageDef
-import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
@@ -221,7 +220,7 @@ private class LoweringRun(
             }
         val interaction =
             InteractionDef(
-                binding?.present ?: presentation(present),
+                binding?.present ?: present.toIr(),
                 binding?.block?.get("tool") ?: (present as? Present.Tool)?.kind,
                 binding?.resolve ?: Resolution.valueOf(resolution.name),
                 item.prompt,
@@ -231,14 +230,6 @@ private class LoweringRun(
         IrVerifier.retryProblem(interaction, item.ref)?.let(problems::add)
         return interaction
     }
-
-    private fun presentation(present: Present): Presentation =
-        when (present) {
-            Present.Card -> Presentation.CARD
-            Present.Reply -> Presentation.REPLY
-            Present.Proof -> Presentation.PROOF
-            is Present.Tool -> Presentation.TOOL
-        }
 
     private fun option(
         option: Option,
