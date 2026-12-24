@@ -10,10 +10,13 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import studio.ui.kit.tokens.MotionTokens
 
 private const val CLOSED = 0f
@@ -43,15 +46,18 @@ internal fun appWindow(
 ) {
     val progress = motion.travel ?: remember { Animatable(CLOSED) }
     var visible by remember { mutableStateOf(open) }
-    LaunchedEffect(open, motion.reduced) {
-        if (!open && !visible) return@LaunchedEffect
-        visible = true
-        progress.animateTo(
-            targetValue = if (open) OPEN else CLOSED,
-            animationSpec = if (motion.reduced) MotionTokens.Reduced.appOpen.spec else motion.spring,
-            initialVelocity = progress.velocity,
-        )
-        visible = open
+    val requested by rememberUpdatedState(open)
+    val spring = if (motion.reduced) MotionTokens.Reduced.appOpen.spec else motion.spring
+    LaunchedEffect(progress, spring) {
+        snapshotFlow { requested }.collect { opening ->
+            if (!opening && !visible) return@collect
+            visible = true
+            // Let Animatable interrupt its own previous run. Cancelling the effect first loses velocity.
+            launch {
+                progress.animateTo(if (opening) OPEN else CLOSED, spring)
+                visible = opening
+            }
+        }
     }
     if (visible || open) windowLayer(motion, { progress.value }, content)
 }
