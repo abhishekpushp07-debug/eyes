@@ -19,7 +19,7 @@ internal class FirstRightInputTest {
     }
 
     private fun play(): List<Pair<Input, String>> {
-        val (title, pack) = sample(referenceId, 1)
+        val (title, pack) = sample(referenceId, FIRST)
         var step = CheckedVm.run(pack, World.start(title, pack))
         val path = mutableListOf<Pair<Input, String>>()
         var tookPin = false
@@ -48,6 +48,7 @@ internal class FirstRightInputTest {
     }
 
     private companion object {
+        const val FIRST = 1
         const val ACTIONS = 36
     }
 }

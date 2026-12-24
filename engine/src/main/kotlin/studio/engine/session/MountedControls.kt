@@ -101,7 +101,7 @@ private fun SessionState.allowsDecision(input: Input): Boolean {
         }
 
         is Input.Hint -> {
-            prompt.index == input.interaction && (decisionInfo(prompt)?.remaining ?: 0) > 0
+            canAsk(prompt, input)
         }
 
         is Input.Dismiss -> {
@@ -113,6 +113,13 @@ private fun SessionState.allowsDecision(input: Input): Boolean {
         }
     }
 }
+
+private fun SessionState.canAsk(
+    prompt: InteractionView,
+    input: Input.Hint,
+): Boolean = prompt.index == input.interaction && (decisionInfo(prompt)?.remaining ?: NO_HINTS) > NO_HINTS
+
+private const val NO_HINTS = 0
 
 private fun InteractionView.offers(
     input: Input.Choose,
