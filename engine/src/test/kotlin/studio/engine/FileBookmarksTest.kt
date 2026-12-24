@@ -143,6 +143,10 @@ internal class FileBookmarksTest {
                     val saved = session.savedLines(now).single()
                     assertEquals(line, saved.line)
                     assertEquals(text, saved.excerpt)
+                    val moved = now.viewState.copy(route = "app/reader/detail")
+                    assertEquals(now.viewState.player, moved.player)
+                    assertFalse(moved == now.viewState)
+                    assertEquals(now.viewState, moved.copy(route = now.viewState.route))
                     val encoded = Json.encodeToString(now.viewState)
                     assertFalse(text in encoded)
                     assertEquals(now.viewState, Json.decodeFromString<ViewState>(encoded))
@@ -153,6 +157,18 @@ internal class FileBookmarksTest {
             assertTrue(job.isCompleted && !job.isCancelled)
             assertTrue(session.journal.inputs.isEmpty())
         }
+    }
+
+    @Test
+    fun theOldShapeRoundTripsWithoutSerializingEmptyPlayerData() {
+        val encoded = """{"route":"files","searches":["desk"]}"""
+        val restored = Json.decodeFromString<ViewState>(encoded)
+        val (_, _, _, route, recent) = restored
+        assertEquals("files", route)
+        assertEquals("desk", recent.single())
+        assertEquals(ViewState.Player(), restored.player)
+        assertEquals(encoded, Json.encodeToString(restored))
+        assertEquals(restored.hashCode(), restored.copy().hashCode())
     }
 
     @Test

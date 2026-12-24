@@ -2,6 +2,8 @@
 
 I can open the supplied nano-coding, nano-code2video and lean-context skills. I can read the pocket specifications in docs/book1 and the repository skills. No separate specs skill is available in this session.
 
-Edition 6. The joined FirstRightInput helper accepts an open pin offer and an optional choice before progressing. Both E1 replays now end together at action 36. The random replay sampler also has to respect the optional input on the added proof route. I preserved the original seeds and tests.
+Edition 7. The joined FirstRightInput helper accepts an open pin offer and an optional choice before progressing. Both E1 replays now end together at action 36. The random replay sampler also has to respect the optional input on the added proof route. I preserved the original seeds and tests.
 
 P20.07. I found E’s held-object lookup and viewer entry. The detail must hide its model action unless a unique held grant resolves. I am checking the connection against the E entry point separately so D can still build before the Phase 25 merge. The app-level owner of the renderer must supply the live scene at that merge.
+
+P22 view state. The previous constructor and copy each have five parameters, the maximum. I retained both signatures, the destructuring operators and the original save keys. The added player data is optional and omitted when empty. Kotlin requires the inherited equals signature to take Any?, which the PublicAny check also reports. I documented an exception on that one override. My recommendation to B is to recognize the exact inherited equality contract centrally with a test while keeping the ban on new untyped functions.
