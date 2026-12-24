@@ -2,6 +2,7 @@ package studio.engine
 
 import kotlinx.collections.immutable.persistentMapOf
 import studio.engine.world.Carry
+import studio.engine.world.PlayerPin
 import studio.engine.world.SeasonState
 import studio.engine.world.Stats
 import studio.engine.world.Status
@@ -63,7 +64,7 @@ internal class CarryTest {
         val used =
             start.copy(
                 patience = persistentMapOf(contact to ZERO),
-                inventory = start.inventory.save(thread, FIRST),
+                inventory = start.inventory.save(PlayerPin(thread, FIRST, FIRST)),
                 stats =
                     Stats(
                         inputs = SECOND,

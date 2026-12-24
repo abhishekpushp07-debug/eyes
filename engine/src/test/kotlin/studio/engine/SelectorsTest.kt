@@ -89,7 +89,11 @@ internal class SelectorsTest {
     @Test
     fun bookmarksRequireARevealedItemInTheirOwnThread() {
         val items = listOf(message(ONE), message(TWO)).toPersistentList()
-        val saved = base.inventory.save(other.id, ONE).save(chat.id, TWO)
+        val saved =
+            base.inventory
+                .save(PlayerPin(other.id, ONE, ONE))
+                .save(PlayerPin(chat.id, ONE, TWO))
+                .save(PlayerPin(chat.id, TWO, ONE))
         val world = base.copy(threads = persistentMapOf(chat.id to ThreadState(items)), seq = TWO, inventory = saved)
         virtual(world).use { v ->
             val pins = mutableListOf<Pins>()
@@ -97,7 +101,7 @@ internal class SelectorsTest {
             v.director.value = state(world, ONE)
             assertTrue(pins.single().saved.isEmpty())
             v.director.value = state(world, TWO)
-            assertEquals(setOf(PlayerPin(chat.id, TWO)), pins.last().saved)
+            assertEquals(setOf(PlayerPin(chat.id, TWO, ONE)), pins.last().saved)
         }
     }
 
@@ -110,8 +114,8 @@ internal class SelectorsTest {
             Carry(
                 inventory =
                     base.inventory
-                        .save(other.id, ONE)
-                        .save(chat.id, THREE)
+                        .save(PlayerPin(other.id, ONE, ONE))
+                        .save(PlayerPin(chat.id, THREE, ONE))
                         .grant(pin, THREE),
             )
         virtual(pack, carry).use { v ->
@@ -125,7 +129,7 @@ internal class SelectorsTest {
             session.intent(Intent.Play(Input.SavePin(chat.id, TWO)))
             v.advance(ZERO.toLong())
             assertEquals(TWO, session.state.value.view.revealed)
-            assertEquals(setOf(PlayerPin(chat.id, TWO)), pins.last().saved)
+            assertEquals(setOf(PlayerPin(chat.id, TWO, ONE)), pins.last().saved)
             session.intent(Intent.StartEpisode(pack.header.episode))
             v.advance(ZERO.toLong())
             assertEquals(ZERO, session.state.value.view.revealed)

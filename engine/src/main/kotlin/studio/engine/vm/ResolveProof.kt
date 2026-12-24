@@ -25,7 +25,7 @@ internal fun Execution.present(input: Input.Present): String? {
     val position = def.options.indices.firstOrNull { pin in def.options[it].pins }
     val result = position?.let { def.options[it].result } ?: ChoiceResult.WRONG
     attempt(index, position, pin)
-    world = world.copy(inventory = world.inventory.use(pin, index, result))
+    world = world.copy(inventory = world.inventory.use(pin, index, result, world.episode.episode))
     recordInput(input, result, proof = true, unlisted = position == null)
     val commit = def.resolve == Resolution.COMMIT
     if (position == null) {

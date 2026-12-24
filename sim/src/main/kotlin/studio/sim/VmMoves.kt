@@ -65,7 +65,8 @@ internal object VmMoves {
         val builder = InteractionMoves(index, definition, attempt.tried)
         when (view.present) {
             Presentation.PROOF -> {
-                val held = world.inventory.pins.keys + world.inventory.playerPins.map { Input.Present(index, it).pin }
+                val saved = world.inventory.playerPins.filter { it.episode == world.episode.episode }
+                val held = world.inventory.pins.keys + saved.map { Input.Present(index, it).pin }
                 val shown = attempt.pins.toSet()
                 val evidence = AvailableEvidence(held.sortedBy { it.value }, shown)
                 val dismiss = Input.Dismiss(index).takeIf { view.dismissible }

@@ -155,15 +155,11 @@ private class WorldEncoding {
     private fun inventory(inventory: Inventory) {
         list(inventory.pins.entries.sortedBy { it.key.value }) { (id, pin) ->
             fields(id.value, pin.grantedSeq.toString(), pin.source)
-            list(pin.usedIn) { fields(it.interaction.toString(), it.result.name) }
+            list(pin.usedIn) { fields(it.episode.toString(), it.interaction.toString(), it.result.name) }
         }
-        list(
-            inventory.playerPins.sortedWith(
-                compareBy({
-                    it.thread.value
-                }, { it.seq }),
-            ),
-        ) { fields(it.thread.value, it.seq.toString()) }
+        list(inventory.playerPins.sortedWith(compareBy({ it.episode }, { it.thread.value }, { it.seq }))) {
+            fields(it.episode.toString(), it.thread.value, it.seq.toString())
+        }
     }
 
     private fun stats(stats: Stats) {

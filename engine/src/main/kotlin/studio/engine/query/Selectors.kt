@@ -65,7 +65,7 @@ private fun SessionState.visiblePins(): Pins {
     // A bookmark can survive an episode change. Its old sequence alone cannot identify a visible item.
     val saved =
         inventory.playerPins.removingAll { pin ->
-            pin.seq > view.revealed ||
+            pin.episode != view.raw.episode.episode || pin.seq > view.revealed ||
                 view.items(OpContext.InThread(pin.thread)).binarySearchBy(pin.seq) { it.seq } < START
         }
     return Pins(visible.keys.toPersistentSet(), view.offers.keys.toPersistentSet(), saved)
