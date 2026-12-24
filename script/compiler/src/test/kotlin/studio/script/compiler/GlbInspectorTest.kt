@@ -6,11 +6,24 @@ import org.junit.Test
 import studio.script.compiler.assets.GlbInspector
 import studio.script.compiler.assets.Inspection
 import studio.script.compiler.assets.TextureInfo
+import studio.testkit.Fixtures
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.Files
 import java.util.HexFormat
 
 internal class GlbInspectorTest {
+    @Test
+    fun committedMiniObjectHasTwoNamedFacesAndTrueMetreBounds() {
+        val path = Fixtures.repoRoot().resolve("titles/_fixtures/mini/assets/models/box.glb")
+        val model = GlbInspector.inspect(Files.readAllBytes(path)) as Inspection.Model
+        assertEquals(TRIANGLES.toLong(), model.mesh.triangles)
+        assertEquals(VERTICES.toLong(), model.mesh.vertices)
+        assertEquals(listOf("box", "front", "back"), model.nodes.names)
+        assertEquals(listOf(-SIDE, -SIDE, -SIDE), model.mesh.minimum)
+        assertEquals(listOf(SIDE, SIDE, SIDE), model.mesh.maximum)
+    }
+
     @Test
     fun indexedBoundsCountsAndTextureHeaders() {
         val bytes = modelBytes()
@@ -75,6 +88,7 @@ internal class GlbInspectorTest {
     }
 
     private companion object {
+        const val SIDE = 0.1
         const val MATERIALS = 1
         const val X = 1.0
         const val Y = 2.0

@@ -165,3 +165,17 @@ internal object GlbInspector {
             null
         }
 }
+
+/** Artist tool entry point. A malformed file exits before an output asset can replace its predecessor. */
+internal fun main(args: Array<String>) {
+    val path =
+        java.nio.file.Path
+            .of(args.single())
+    val report =
+        GlbInspector.inspect(
+            java.nio.file.Files
+                .readAllBytes(path),
+        )
+    check(report is Inspection.Model) { report.toString() }
+    System.out.append(report.toString()).append('\n')
+}
