@@ -38,7 +38,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.IntSize
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.script.model.LexKeys
@@ -52,8 +53,16 @@ internal class DocumentActions(
     val save: ((Target.Line) -> Unit)?,
     val answer: ((Target) -> Unit)? = null,
     val acceptsLine: Boolean = true,
-    val saved: ImmutableList<Target.Line> = persistentListOf(),
+    val saved: ImmutableSet<Int> = persistentSetOf(),
 )
+
+internal fun Iterable<Target.Line>.savedLines(file: AssetId): ImmutableSet<Int> {
+    val numbers = persistentSetOf<Int>().builder()
+    for (line in this) {
+        if (line.file == file) numbers.add(line.number)
+    }
+    return numbers.build()
+}
 
 internal class DocumentLocation(
     val line: Int,
@@ -127,7 +136,7 @@ private fun lineActions(
 ) {
     val line = checkNotNull(viewer.answer(Target::Line, null))
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-        if (line !in actions.saved) {
+        if (line.number !in actions.saved) {
             actions.save?.let { save -> QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { save(line) }) }
         }
         actions.answer?.let { use ->

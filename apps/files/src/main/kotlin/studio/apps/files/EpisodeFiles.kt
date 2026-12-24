@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -26,6 +27,7 @@ import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.DocumentActions
 import studio.apps.files.doc.TypedPage
 import studio.apps.files.doc.documentScreen
+import studio.apps.files.doc.savedLines
 import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
@@ -191,7 +193,11 @@ private class EpisodeFiles(
                 !selectors.canSavePin() -> null
                 else -> { target -> scope.launch { session.setLinePin(frame, target, true) } }
             }
-        val saved = if (pin == null) frame.viewState.linePins else persistentListOf()
+        val pins = frame.viewState.linePins
+        val saved =
+            remember(file.id, pins, pin) {
+                if (pin == null) pins.savedLines(file.id) else persistentSetOf()
+            }
         val actions = DocumentActions(save, submit, line, saved)
         if (pages.isEmpty()) {
             Text(Studio.lexicon.text(LexKeys.FILES_EMPTY))
