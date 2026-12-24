@@ -1,7 +1,9 @@
 package studio.engine.search
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentMap
 import studio.engine.query.Selectors
 import studio.kernel.AssetId
 import studio.script.model.ir.FileDef
@@ -16,12 +18,20 @@ internal class BoundFileSearch(
 ) : FileSearch {
     private val index = build(displayed, lines)
 
-    override fun find(text: String): PersistentList<AssetId> =
-        index
-            .query(Query(text))
-            .map { it.entry.location.context }
-            .distinct()
-            .toPersistentList()
+    override fun find(text: String): PersistentList<AssetId> = firstLines(text).keys.toPersistentList()
+
+    override fun firstLines(text: String): PersistentMap<AssetId, Int> {
+        val positions = linkedMapOf<AssetId, Int>()
+        for (hit in index.query(Query(text))) {
+            val address = hit.entry.location
+            val line = address.seq.toInt()
+            val earlier = positions[address.context]
+            if (earlier == null || earlier == NAME.toInt() || (line > NAME && line < earlier)) {
+                positions[address.context] = line
+            }
+        }
+        return positions.toPersistentMap()
+    }
 
     private fun build(
         directory: FileDirectory,

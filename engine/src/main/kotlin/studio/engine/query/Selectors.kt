@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.flow.Flow
@@ -205,6 +206,9 @@ public class Selectors(
 
     public interface FileSearch {
         public fun find(text: String): PersistentList<AssetId>
+
+        /** One-based first content match for each file, or zero for a name-only match. */
+        public fun firstLines(text: String): PersistentMap<AssetId, Int>
 
         public companion object {
             public operator fun invoke(
