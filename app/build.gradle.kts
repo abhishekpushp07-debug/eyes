@@ -62,3 +62,19 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
     inputs.file(rootProject.file("titles/_template/title.toml"))
 }
+
+androidComponents {
+    val executable = sdkComponents.aapt2.flatMap { it.executable }
+    val destination = rootProject.layout.buildDirectory.file("reports/size.md")
+    onVariants(selector().withBuildType("release")) { variant ->
+        val releaseBundle = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.BUNDLE)
+        tasks.register<SizeReportTask>("sizeReport") {
+            group = "reporting"
+            description = "Measure the release bundle on both ARM devices."
+            dependsOn("bundleRelease")
+            bundle.set(releaseBundle)
+            aapt2.set(executable)
+            report.set(destination)
+        }
+    }
+}

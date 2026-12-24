@@ -6,6 +6,7 @@ dependencies {
     implementation(libs.kotlin.gradle.plugin)
     implementation(libs.serialization.plugin)
     implementation(libs.agp)
+    compileOnly(libs.bundletool) { isTransitive = false }
     implementation(libs.compose.compiler)
     implementation(libs.kover.gradle.plugin)
     runtimeOnly(libs.binary.validator)
