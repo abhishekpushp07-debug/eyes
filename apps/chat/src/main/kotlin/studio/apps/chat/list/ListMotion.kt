@@ -1,7 +1,8 @@
 package studio.apps.chat.list
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,25 +12,30 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import studio.ui.kit.tokens.MotionTokens
 
 private const val ENTER_MS = 200
 private const val START = 0f
-private const val BADGE_SMALL = 0.82f
 private const val SHOWN = 1f
-private const val CENTER = 0.5f
 
 @Stable
 internal class ListMotion(
-    private val reducedMotion: Boolean,
-    private val sheetUp: FiniteAnimationSpec<IntOffset>,
-    private val press: FiniteAnimationSpec<Float>,
+    motion: MotionTokens,
+    surface: Color,
 ) {
+    private val reducedMotion = motion.reduced
+    private val press = if (reducedMotion) motion.pillIn.spec else motion.press.spec
+    private val initialBadge = if (reducedMotion) START else motion.press.fromScale
+    private val sheetUp =
+        (motion.sheetUp.spec as? SpringSpec<Float>)?.let { SpringSpec<IntOffset>(it.dampingRatio, it.stiffness) }
+
     val movement: LazyItemScope.() -> Modifier = {
-        if (reducedMotion) Modifier else Modifier.animateItem(null, sheetUp, null)
+        if (reducedMotion) Modifier else Modifier.animateItem(null, sheetUp, null).background(surface)
     }
 
     @Composable
@@ -40,7 +46,7 @@ internal class ListMotion(
             val rise = count > before
             before = count
             if (rise) {
-                amount.snapTo(if (reducedMotion) START else BADGE_SMALL)
+                amount.snapTo(initialBadge)
                 amount.animateTo(SHOWN, press)
             } else {
                 amount.snapTo(SHOWN)
@@ -58,12 +64,13 @@ internal class ListMotion(
 
     @Composable
     fun appear(newThread: Boolean): Modifier {
-        val amount = remember { Animatable(if (newThread) START else SHOWN) }
-        LaunchedEffect(Unit) { if (newThread) amount.animateTo(SHOWN, MotionTokens.timed(ENTER_MS)) }
-        return Modifier.graphicsLayer {
-            alpha = amount.value
-            transformOrigin = TransformOrigin(CENTER, START)
-            if (!reducedMotion) scaleY = amount.value
+        if (!newThread) return Modifier
+        val amount = remember { Animatable(START) }
+        LaunchedEffect(amount) { amount.animateTo(SHOWN, MotionTokens.timed(ENTER_MS)) }
+        val fade = Modifier.graphicsLayer { alpha = amount.value }
+        if (reducedMotion) return fade
+        return fade.drawWithContent {
+            clipRect(bottom = size.height * amount.value) { this@drawWithContent.drawContent() }
         }
     }
 }

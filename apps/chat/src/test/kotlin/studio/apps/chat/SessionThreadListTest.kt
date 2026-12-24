@@ -1,7 +1,6 @@
 package studio.apps.chat
 
 import androidx.activity.ComponentActivity
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
@@ -25,6 +24,7 @@ import studio.script.model.Cast
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.testkit.VirtualDirector
+import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
@@ -46,7 +46,7 @@ internal class SessionThreadListTest {
             fixture.cast.threads,
         )
     private val scroll = LazyListState()
-    private val style = SessionListStyle(sampleStyle(), Color.Blue, ListMotion(true, snap(), snap()))
+    private val style = SessionListStyle(sampleStyle(), Color.Blue, ListMotion(MotionTokens.Reduced, Color.White))
     private val actions = Routes()
 
     @Test

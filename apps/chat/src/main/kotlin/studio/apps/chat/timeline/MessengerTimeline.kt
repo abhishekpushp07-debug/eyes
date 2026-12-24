@@ -1,12 +1,10 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -23,9 +21,11 @@ import studio.apps.chat.composer.liveConversation
 import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.rememberChatCues
+import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.thread.unreadDivider
 import studio.engine.world.Item
+import studio.kernel.ContactId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -55,12 +55,9 @@ internal fun messengerTimeline(
     val data = remember(host, thread) { host.session.timeline(OpContext.InThread(thread)) }
     val timeline by data.collectAsStateWithLifecycle(initialValue = null)
     val current = timeline ?: return
-    val definition =
-        host.title.cast.threads
-            .firstOrNull { it.id == thread } ?: return
-    val player =
-        host.title.cast.contacts
-            .singleOrNull { it.kind == ContactKind.ME } ?: return
+    val cast = host.title.cast
+    val definition = cast.threads.firstOrNull { it.id == thread } ?: return
+    val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
     val playback = host.chatPlayback()
     val swap =
@@ -69,22 +66,21 @@ internal fun messengerTimeline(
         } else {
             null
         }
-    val visit = remember(playback, route, swap) { ConversationVisit(route, playback, swap) }
+    val visit = remember(playback, route, swap, state) { ConversationVisit(route, playback, swap, state) }
     val cues = rememberChatCues(host)
-    val selection = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
-    liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
-        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Studio.dimens.space12)) {
-            val width = constraints.maxWidth
-            val graphics = rememberMessageGraphics(host, definition, width, player.id, selection)
-            val gestures = rememberQuoteGestures(cues)
-            val display =
-                remember(host, graphics, width, selection, visit) {
-                    Display(host, graphics, width, selection, visit)
-                }
-            val messages = remember(current.items) { RevealedRows(current) }
-            messageActions(host, selection, graphics, messages) { modal ->
-                visit.publish(messages, state, player.id, covered || modal) { batch ->
-                    display.body(current, messages, state, gestures, batch)
+    val selected = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
+    conversationViewport { width, content ->
+        val painter = rememberMessageGraphics(host, definition, width, player.id, selected)
+        val messages = remember(current.items) { RevealedRows(current) }
+        val display = remember(host, painter, width, selected, visit) { Display(host, painter, width, selected, visit) }
+        messageActions(host, selected, painter, messages) { modal ->
+            liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
+                val gestures = rememberQuoteGestures(cues)
+                val obscured = covered || modal || LocalViewerCoverage.current?.open == true
+                Box(content) {
+                    visit.publish(messages, player.id, obscured) { batch ->
+                        display.body(current, messages, gestures, batch, obscured)
+                    }
                 }
             }
         }
@@ -110,11 +106,12 @@ private class Display(
     fun body(
         frame: Frame,
         messages: RevealedRows,
-        state: LazyListState,
         gestures: QuoteGestures,
         batch: ArrivalBatch,
+        covered: Boolean,
     ) {
-        val speaker = if (swap == null && LocalChatSkin.current.typing) speaker(frame) else null
+        val state = visit.state
+        val speaker = speaker(frame, LocalChatSkin.current.typing)
         val dots = swap?.showsSlot ?: (speaker != null)
         val rows =
             remember(graphics, messages, dots) {
@@ -122,33 +119,36 @@ private class Display(
                 Timeline(Stream(messages, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
             }
         jumpTarget(visit.route.at, rows, state, selection.jump, Studio.reduceMotion)
-        val follow = rememberFollowLatest(state, rows, graphics.cast.player)
+        val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
         val day = clock?.date
+        val draw: @Composable (Item?) -> Unit =
+            remember(this, messages, day, gestures, batch, speaker) {
+                { item ->
+                    if (item == null) {
+                        typing(speaker?.name)
+                    } else {
+                        val index = messages.items.binarySearchBy(item.seq) { it.seq }
+                        if (index >= BOTTOM) row(messages, index, day, gestures, batch)
+                    }
+                }
+            }
         Box(Modifier.fillMaxSize()) {
             val watch = follow.watch()
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
-            conversationTimeline(rows, state, placement, follow.followBottom) { item ->
-                if (item == null) {
-                    typing(speaker?.name)
-                } else {
-                    val index = frame.items.binarySearchBy(item.seq) { it.seq }
-                    if (index >= BOTTOM) row(messages, index, day, gestures, batch)
-                }
-            }
-            follow.chip(words, Modifier.align(Alignment.BottomCenter))
-            floatingDateChip(state, { seq ->
-                frame.items
-                    .forSeq(seq)
-                    ?.at
-                    ?.date
-            }, Modifier.align(Alignment.TopCenter)) {
+            conversationTimeline(rows, state, placement, !covered && follow.followBottom, draw)
+            if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
+            floatingDateChip(state, frame.items::dateFor, Modifier.align(Alignment.TopCenter)) {
                 Pill(dateLabel(it, day))
             }
         }
     }
 
-    private fun speaker(frame: Frame): Contact? {
+    private fun speaker(
+        frame: Frame,
+        enabled: Boolean,
+    ): Contact? {
+        if (swap != null || !enabled) return null
         if (thread.kind != ThreadKind.CHAT && thread.kind != ThreadKind.GROUP) return null
         val id = frame.typing?.contact ?: return null
         return host.title.cast.contacts.firstOrNull {
@@ -198,10 +198,11 @@ private class Display(
         val item = items[index]
         val previous = items.getOrNull(index.dec())
         val next = items.getOrNull(index.inc())
+        if (item.endsCall(previous, thread.id)) return
         val outgoing = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == graphics.cast.player
         val from = (item as? Item.Bubble)?.from
-        val first = from == null || (previous as? Item.Bubble)?.from != from
-        val last = from == null || (next as? Item.Bubble)?.from != from
+        val first = differentSender(from, previous)
+        val last = differentSender(from, next)
         val gap = if (last) Studio.dimens.space8 + Studio.dimens.space2 else Studio.dimens.space2
         Column(
             Modifier.fillMaxWidth().padding(bottom = gap),
@@ -217,10 +218,12 @@ private class Display(
             if (divider != null && item.seq.toLong() == divider.first) {
                 unreadDivider(divider, words::divider, Studio.type.label.copy(color = Studio.colors.accent))
             }
-            if (item is Item.Bubble) {
-                gestures.bubble(item, outgoing) { enter(item, first, last, batch) }
-            } else {
-                eventRow(item, host, events, thread.id)
+            visibleReplacement(item, outgoing) { shown ->
+                if (shown is Item.Bubble) {
+                    gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                } else {
+                    eventRow(shown.replacedByCall(next, thread.id), host, events, thread.id)
+                }
             }
         }
     }
@@ -231,6 +234,7 @@ private class Display(
         first: Boolean,
         last: Boolean,
         batch: ArrivalBatch,
+        typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
         val replacesDots = remember(swap, key) { swap?.exit?.row == key }
@@ -238,9 +242,9 @@ private class Display(
             val label = Studio.type.label.copy(color = Studio.colors.accent)
             val pill = PillStyle(Studio.colors.bubbleIn, label)
             val style = TypingStyle(pill, Studio.colors.accent, words.typing)
-            typingArrival(swap, key, style) { bubble(item, first, last, it) }
+            typingArrival(swap, key, style) { bubble(item, first, last, it, typed) }
         } else {
-            arrivalLayer(batch, key, DisplayClock::monotonicMs) { bubble(item, first, last, it) }
+            arrivalLayer(batch, key, DisplayClock::monotonicMs) { bubble(item, first, last, it, typed) }
         }
     }
 
@@ -250,6 +254,7 @@ private class Display(
         first: Boolean,
         last: Boolean,
         layer: Modifier,
+        typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
         if (item.meta.forwarded) {
@@ -261,14 +266,23 @@ private class Display(
         }
         if (item.body is Body.Text) {
             val modifier = layer.selectMessage(key, selection.state, menu)
-            graphics.drawMessage(item, first, last, modifier, selection)
+            val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
+            graphics.drawMessage(item, input, last, modifier, selection)
         } else {
             Box(layer) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
         }
     }
 }
 
-private fun List<Item>.forSeq(seq: Long): Item? = getOrNull(binarySearchBy(seq) { it.seq.toLong() })
+private fun List<Item>.dateFor(seq: Long): StoryDate? {
+    val row = getOrNull(binarySearchBy(seq) { it.seq.toLong() })
+    return row?.at?.date
+}
+
+private fun differentSender(
+    from: ContactId?,
+    neighbour: Item?,
+): Boolean = from == null || (neighbour as? Item.Bubble)?.from != from
 
 private fun kind(item: Item?): RowKind =
     when (item) {

@@ -68,7 +68,7 @@ internal class SessionNoticeSurfacesTest {
         val gap = program.title.manifest.pacing.bubbleGapMs
         private val sample = lockStyle(false)
         private val card = NoticeStyle<NoticeTarget>(sample.card.palette, {}, { it.preview })
-        private val style = LockStyle(card, sample.clock, sample.date, sample.insertionMs, sample.wallpaper)
+        private val style = LockStyle(card, sample.heading, sample.insertionMs, sample.wallpaper)
 
         private fun open(context: Ctx) {
             routes.add(context)

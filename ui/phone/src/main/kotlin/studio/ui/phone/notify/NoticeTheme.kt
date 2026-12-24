@@ -20,6 +20,7 @@ import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.kit.tokens.MotionTokens
 import studio.ui.kit.tokens.TypeTokens
+import studio.ui.phone.lock.LockHeading
 import studio.ui.phone.lock.LockStyle
 import studio.ui.phone.shell.PhoneTitle
 
@@ -70,20 +71,12 @@ internal class NoticeTheme(
     val pill = AlertLabel(words["notice.new"] ?: "1 new", labels::pill)
     val alert = NoticeStyle(palette, card.icon, labels::banner)
     val motion = BannerMotion(movement.bannerIn.durationMs ?: OPEN_TIME_MS, movement.reduced, movement.bannerIn.spec)
-    val lock =
-        LockStyle(
-            card,
-            clock,
-            date,
-            motion.durationMs,
-            wallpaper,
-            words["lock.unlock"]?.takeIf { it.isNotBlank() } ?: "Unlock",
-        )
+    private val heading = LockHeading(clock, date, words["lock.unlock"]?.takeIf { it.isNotBlank() } ?: "Unlock")
+    val lock = LockStyle(card, heading, motion.durationMs, wallpaper)
     val ending =
         LockStyle(
             NoticeStyle<Unit>(palette, { Icon(Icons.Lock, null, Modifier.size(ICON_DP.dp)) }, labels::banner),
-            clock,
-            date,
+            heading,
             motion.durationMs,
             wallpaper,
         )

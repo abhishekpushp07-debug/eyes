@@ -1,6 +1,12 @@
 # Vibration review on a phone
 
-This check is pending-device. It needs the owner's hand and a debug build.
+This check is pending-device. It needs the owner's hand and the private audition build.
+
+For the team preparing the phone, build with
+`./gradlew -Pstudio.hapticAudition=true :app:assembleDebug`.
+Only this debug package ends in `.audition` and requests the vibration permission.
+It installs separately so the owner's game and saves stay untouched.
+The ordinary hub and the release build request no permissions.
 
 1. Note the build revision, phone model and Android version. Keep device identifiers private.
 2. Turn on **Haptics** in the game settings and set the phone to vibrate.

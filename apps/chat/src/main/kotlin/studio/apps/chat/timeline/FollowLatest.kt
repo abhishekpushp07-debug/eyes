@@ -42,9 +42,10 @@ internal class FollowLatest(
     private var rows = initial
     private var pending by mutableStateOf<NewRows?>(null)
     private var holding by mutableStateOf(false)
+    private var awaitingReturn = false
     private var measuredKey: Any? = null
     private var measuredOffsets = IntArray(AT_BOTTOM)
-    val followBottom get() = !holding
+    val followBottom get() = !holding && pending == null
 
     private fun distancePx(): Float {
         if (!list.canScrollBackward) return NO_DISTANCE
@@ -57,13 +58,17 @@ internal class FollowLatest(
         return measuredOffsets[index] + offset
     }
 
+    private fun followDistance(covered: Boolean): Float =
+        if (covered || awaitingReturn) Float.POSITIVE_INFINITY else distancePx() / density
+
     fun published(
         next: Timeline<Item?>,
         player: ContactId,
+        covered: Boolean,
     ) {
         if (rows === next) return
         val before = rows
-        val distance = distancePx() / density
+        val distance = followDistance(covered)
         rows = next
         val count = next.messageCount() - before.messageCount()
         val typing = next.hasTyping()
@@ -76,7 +81,7 @@ internal class FollowLatest(
         if (typing && !before.hasTyping() && request == ScrollRequest.Stay) {
             request = motion.reveal(next.key(AT_BOTTOM), ArrivalKind.TYPING, distance)
         }
-        issue(request)
+        issue(request, covered)
     }
 
     /** Short messages can disappear entirely within the 120 dp follow range. Keep only measured offsets. */
@@ -85,12 +90,19 @@ internal class FollowLatest(
         measuredKey = visible.firstOrNull()?.key
         if (measuredOffsets.size != visible.size) measuredOffsets = IntArray(visible.size)
         visible.forEachIndexed { index, item -> measuredOffsets[index] = item.offset }
+        // A short thread still fits beneath the overlay. It has not been read until the player returns.
+        if (awaitingReturn && !list.isScrollInProgress) return
+        awaitingReturn = false
         motion.reachedBottom()
         pending = null
     }
 
-    private fun issue(request: ScrollRequest) {
+    private fun issue(
+        request: ScrollRequest,
+        covered: Boolean = false,
+    ) {
         pending = motion.chip
+        awaitingReturn = pending != null && (covered || awaitingReturn)
         if (request == ScrollRequest.Stay) return
         scope.launch {
             if (reduced && request == ScrollRequest.SpringToBottom) {
@@ -102,7 +114,9 @@ internal class FollowLatest(
     }
 
     /** Watch without consuming any input. The lazy list owns scrolling and the row owns the click. */
-    fun watch(): Modifier =
+    fun watch(): Modifier = pointer
+
+    private val pointer =
         Modifier.pointerInput(this) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -114,7 +128,7 @@ internal class FollowLatest(
                     } while (event.changes.any { it.pressed })
                 } finally {
                     holding = false
-                    issue(motion.release(distancePx() / density))
+                    issue(motion.release(followDistance(covered = false)))
                 }
             }
         }
@@ -139,12 +153,13 @@ internal fun rememberFollowLatest(
     state: LazyListState,
     rows: Timeline<Item?>,
     player: ContactId,
+    covered: Boolean = false,
 ): FollowLatest {
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
     val reduced = Studio.reduceMotion
     val follow = remember(state, density, reduced) { FollowLatest(state, scope, density, reduced, rows) }
-    SideEffect { follow.published(rows, player) }
+    SideEffect { follow.published(rows, player, covered) }
     LaunchedEffect(follow) {
         snapshotFlow { if (state.canScrollBackward) null else state.layoutInfo }.collect { layout ->
             if (layout != null) follow.reachedBottom(layout)

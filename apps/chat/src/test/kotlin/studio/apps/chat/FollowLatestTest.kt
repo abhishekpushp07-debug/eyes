@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -36,6 +39,8 @@ class FollowLatestTest {
     private val other = ContactId("another")
     private val words = ChatStrings(Lexicons.defaults)
     private val state = LazyListState()
+    private val covered = mutableStateOf(false)
+    private var compositions = 0
     private val feed = mutableStateOf(rows(24))
 
     private fun rows(
@@ -59,15 +64,73 @@ class FollowLatestTest {
         withConversation(content = {
             StudioTheme(reduceMotion = true) {
                 val rows = feed.value
-                val follow = rememberFollowLatest(state, rows, player)
-                Box(Modifier.fillMaxSize()) {
-                    conversationTimeline(rows, state, follow.watch(), follow.followBottom) {
-                        Box(Modifier.fillMaxWidth().height(80.dp))
+                val blocked = covered.value
+                val follow = rememberFollowLatest(state, rows, player, blocked)
+                val draw: @Composable (Item?) -> Unit =
+                    remember(rows) {
+                        {
+                            SideEffect { compositions++ }
+                            Box(Modifier.fillMaxWidth().height(80.dp))
+                        }
                     }
-                    follow.chip(words, Modifier.align(Alignment.BottomCenter))
+                Box(Modifier.fillMaxSize()) {
+                    conversationTimeline(rows, state, follow.watch(), !blocked && follow.followBottom, draw)
+                    if (!blocked) follow.chip(words, Modifier.align(Alignment.BottomCenter))
                 }
             }
         }, check = check)
+    }
+
+    @Test
+    fun openingAnOverlayKeepsTheCurrentPageAndCountsArrivalsUntilReturn() {
+        conversation { view ->
+            val before = compositions
+            covered.value = true
+            view.layoutChat()
+            assertEquals(before, compositions)
+            covered.value = false
+            view.layoutChat()
+            assertEquals(before, compositions)
+            covered.value = true
+            view.layoutChat()
+            assertEquals(before, compositions)
+            feed.value = rows(25)
+            view.layoutChat()
+            assertEquals(24L, key())
+            assertTrue(view.chatTexts().isEmpty())
+            covered.value = false
+            view.layoutChat()
+            assertEquals(24L, key())
+            assertTrue(view.chatTexts().single().contains(words.divider(1)))
+            tapChip(view)
+            assertEquals(25L, key())
+        }
+    }
+
+    @Test
+    fun coveredShortHistoryStillShowsItsChipWhenEverythingFits() {
+        feed.value = rows(1)
+        conversation { view ->
+            covered.value = true
+            view.layoutChat()
+            feed.value = rows(3)
+            view.layoutChat()
+            covered.value = false
+            view.layoutChat()
+            assertTrue(view.chatTexts().single().contains(words.divider(2)))
+            tapChip(view)
+            feed.value = rows(4)
+            view.layoutChat()
+            assertTrue(view.chatTexts().isEmpty())
+            assertEquals(4L, key())
+        }
+    }
+
+    private fun tapChip(view: ComposeView) {
+        val click = view.chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+        assertTrue(click())
+        view.layoutChat()
+        assertTrue(view.chatTexts().isEmpty())
     }
 
     @Test
@@ -100,11 +163,8 @@ class FollowLatestTest {
             view.layoutChat()
             assertEquals(anchor, key())
             assertTrue(view.chatTexts().single().contains(words.divider(2)))
-            val click = view.chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
-            assertTrue(click())
-            view.layoutChat()
+            tapChip(view)
             assertEquals(25L, key())
-            assertTrue(view.chatTexts().isEmpty())
             state.requestScrollToItem(10)
             view.layoutChat()
             feed.value = rows(27, mine = true)

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,14 +48,19 @@ private const val NO_TRAVEL = 0f
 private const val SINGLE_COLUMN = 1
 private const val EMPTY_WEIGHT = 1f
 
+@Immutable
+internal class LockHeading(
+    val clock: TextStyle,
+    val date: TextStyle,
+    val unlockLabel: String = "Unlock",
+)
+
 @Stable
 internal class LockStyle<C : Any>(
     val card: NoticeStyle<C>,
-    val clock: TextStyle,
-    val date: TextStyle,
+    val heading: LockHeading,
     val insertionMs: Int,
     val wallpaper: @Composable () -> Unit,
-    val unlockLabel: String = "Unlock",
 )
 
 @Composable
@@ -77,14 +83,14 @@ internal fun <C : Any> lockSurface(
         Column(content, horizontalAlignment = Alignment.CenterHorizontally) {
             if (screen.minute == null) {
                 BasicText(
-                    style.unlockLabel,
+                    style.heading.unlockLabel,
                     Modifier.clickable(role = Role.Button, onClick = home).padding(Studio.dimens.space16),
-                    style = style.date,
+                    style = style.heading.date,
                 )
             }
-            screen.clock?.let { BasicText(it, style = style.clock) }
-            screen.date?.let { BasicText(it, style = style.date) }
-            screen.lockText?.let { BasicText(it, style = style.date) }
+            screen.clock?.let { BasicText(it, style = style.heading.clock) }
+            screen.date?.let { BasicText(it, style = style.heading.date) }
+            screen.lockText?.let { BasicText(it, style = style.heading.date) }
             Box(Modifier.weight(EMPTY_WEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 unlockArea(Modifier.matchParentSize(), home)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.PictureMetadata
 import studio.ui.kit.Studio
@@ -44,6 +45,7 @@ internal data class ViewerActions(
     val save: () -> Unit,
     val tap: (Offset) -> Unit = {},
     val onRegionTap: ((String) -> Unit)? = null,
+    val readInfo: () -> Unit = {},
 )
 
 private const val CHOICES_HEIGHT = 180
@@ -59,43 +61,53 @@ internal fun photoViewer(
     actions: ViewerActions,
     showInfo: Boolean = false,
     image: @Composable () -> Unit,
-) = key(state) {
-    val transition = Studio.motion.sendFly
-    val origin = details.origin.takeUnless { transition.fade }
-    val opening = remember { Animatable(if (origin == null) OPEN else CLOSED) }
-    val closing = remember { mutableStateOf(false) }
-    val info = remember { mutableStateOf(showInfo) }
-    val dismiss = remember { { closing.value = true } }
-    val comparison = rememberComparison(state, details, actions)
-    LaunchedEffect(closing.value, transition) {
-        val destination = if (closing.value) CLOSED else OPEN
-        opening.animateTo(destination, transition.spec)
-        if (destination == CLOSED) actions.close()
-    }
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = state.layer.opacity * opening.value }
-                .background(Color.Black),
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .photoDescription(details.picture?.alt, details.sender, details.time)
-                .photoGestures(state, dismiss, comparison.tap)
-                .graphicsLayer { viewerTransform(state, origin, opening.value) },
-            contentAlignment = Alignment.Center,
-        ) { image() }
-        viewerToolbar(details, dismiss, actions.save) { info.value = !info.value }
-        val bottom = Modifier.align(Alignment.BottomStart).fillMaxWidth()
-        if (info.value) {
-            mediaText(details.info, bottom.background(Color.Black).padding(MediaTokens.inset), color = Color.White)
-        } else {
-            regionChoices(comparison.regions, actions.onRegionTap, bottom.heightIn(max = CHOICES_HEIGHT.dp))
+) {
+    // The dialog may resize after accepting the file action. Keep its panel until the file changes.
+    val info = remember(details) { mutableStateOf(showInfo) }
+    key(state) {
+        val transition = Studio.motion.sendFly
+        val origin = details.origin.takeUnless { transition.fade }
+        val opening = remember { Animatable(if (origin == null) OPEN else CLOSED) }
+        val closing = remember { mutableStateOf(false) }
+        val dismiss = remember { { closing.value = true } }
+        val comparison = rememberComparison(state, details, actions)
+        LaunchedEffect(closing.value, transition) {
+            val destination = if (closing.value) CLOSED else OPEN
+            opening.animateTo(destination, transition.spec)
+            if (destination == CLOSED) actions.close()
+        }
+        Box(Modifier.fillMaxSize()) {
+            Box(viewerBackdrop(state) { opening.value })
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .photoDescription(details.picture?.alt, details.sender, details.time)
+                    .photoGestures(state, dismiss, comparison.tap)
+                    .graphicsLayer { viewerTransform(state, origin, opening.value) },
+                contentAlignment = Alignment.Center,
+            ) { image() }
+            viewerToolbar(details, dismiss, actions.save) {
+                info.value = !info.value
+                if (info.value) actions.readInfo()
+            }
+            val bottom = Modifier.align(Alignment.BottomStart).fillMaxWidth()
+            if (info.value) {
+                mediaText(details.info, bottom.background(Color.Black).padding(MediaTokens.inset), color = Color.White)
+            } else {
+                regionChoices(comparison.regions, actions.onRegionTap, bottom.heightIn(max = CHOICES_HEIGHT.dp))
+            }
         }
     }
 }
+
+private fun viewerBackdrop(
+    state: ZoomState,
+    progress: () -> Float,
+): Modifier =
+    Modifier
+        .fillMaxSize()
+        .graphicsLayer { alpha = state.layer.opacity * progress() }
+        .background(Color.Black)
 
 @Composable
 private fun rememberComparison(
@@ -160,23 +172,17 @@ private fun GraphicsLayerScope.viewerTransform(
 }
 
 @Composable
-private fun viewerToolbar(
+internal fun viewerToolbar(
     details: ViewerDetails,
     dismiss: () -> Unit,
     save: () -> Unit,
     info: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = BAR_ALPHA))) {
-        mediaText(
-            LocalMediaWords.current.text(
-                LexKeys.MEDIA_BY_TIME,
-                "sender" to details.sender,
-                "time" to details.time,
-            ),
-            Modifier.padding(MediaTokens.inset),
-            MediaTokens.title,
-            Color.White,
-        )
+        val byline = LocalMediaWords.current.mediaByline(details.sender, details.time)
+        if (byline.isNotBlank()) {
+            mediaText(byline, Modifier.padding(MediaTokens.inset), MediaTokens.title, Color.White)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             viewerAction("Close", dismiss)
             viewerAction(LocalMediaWords.current.text(LexKeys.MEDIA_SAVE), save)
@@ -220,3 +226,13 @@ internal fun photoOverlay(
     val origin = overlay.origin
     if (origin != null) viewer(origin)
 }
+
+internal fun Lexicon.mediaByline(
+    sender: String,
+    time: String,
+): String =
+    when {
+        time.isBlank() -> sender
+        sender.isBlank() -> time
+        else -> text(LexKeys.MEDIA_BY_TIME, "sender" to sender, "time" to time)
+    }

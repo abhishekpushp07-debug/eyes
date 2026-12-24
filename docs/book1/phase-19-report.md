@@ -80,8 +80,15 @@ the revised images and 63 extra motion samples across opening, closing,
 voice, pulse and ride changes. The slot boundary carries the frozen
 picture metadata in a `PhoneImage`. Sizing, prefetch and the pack reader
 still use the asset reference. The correction changed five photo cards and twelve
-conversation views. The recording tests passed. The revised pictures
-still require an independent comparison against the stored references.
+conversation views. A fresh comparison on the joined build matched all five
+photo cards and all 22 conversation views, including the 17 revisions.
+
+In the installed album, the first picture did not match the offered
+file. After a swipe, opening the second picture’s details reported one
+read. The watcher reviewed 13 swipe frames and the final page. The
+initial panel left part of the placeholder badge exposed. Moving the
+details above the page dots kept the badge and both panels legible.
+All six album and page comparisons matched with zero changed pixels.
 
 The image draw call takes the same frozen metadata as the image slot.
 Polygon targets copy their coordinates into a persistent list. The
@@ -104,7 +111,7 @@ That envelope belongs only to the one-second test fixture.
 
 Kotlin names omit the file extension. The changed files cover this
 integration and include shared code when two pockets depend on it.
-Across the focused runs, 188 distinct test methods passed in 82 suites.
+Across the focused runs, 190 distinct test methods passed in 83 suites.
 A method can cover several scenarios or images. Suites shared by two
 pockets count once in the total. The last column gives the passing
 method count and an observation from that pocket. The phase gate
@@ -116,8 +123,8 @@ and final reference comparisons are recorded separately.
 | P19.02 | No source change | `SizingTest`, `WebpBoundsTest` | 6 passed. 2 thumbnail requests used 1 bucket at 320 × 224. The 36 dp avatar requested 72 × 72. |
 | P19.03 | `ArtPlaceholder`, `ArtPlaceholderView`, `PackArtwork`, `RevealedArtwork`, `PlaceholderPhoto`, `ArtPlaceholderGoldenTest` | `ArtPlaceholderShotsTest`, `ArtPlaceholderGoldenTest`, `ArtPlaceholderCompositionTest`, `SessionArtworkTest`, `ArtPlaceholderTest`, `PackArtworkTest`, `RetryArtworkTest`, `RevealedArtworkTest` | 21 passed. 4 images cover 2 aspect ratios and 2 themes. The release path composes 0 brief labels. |
 | P19.04 | `PhotoBubble`, `PhotoBubbleView`, `SessionPhotos`, `PhotoBubbleShotsTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest` | `PhotoBubbleShotsTest`, `PhotoBubbleTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest`, `PhotoReceiptTest`, `PhotoLateReceiptTest` | 17 passed. 5 images cover loaded and pending photos. The corrected time backing measured 7.81 to 1. |
-| P19.05 | `PhotoViewer`, `ViewerGestures`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | `ZoomStateTest`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | 9 passed. 3 viewer images. Opening and closing the overlay caused 0 extra bubble compositions. |
-| P19.06 | `AlbumView`, `AlbumShotsTest` | `AlbumShotsTest`, `AlbumTest` | 3 passed. 6 images cover 2, 3, 4 and 6 tiles plus a scan and a screenshot. |
+| P19.05 | `PhotoViewer`, `ViewerGestures`, `ViewerCoverage`, `LiveAttachment`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | `ZoomStateTest`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | 10 passed. 3 viewer images. Opening and closing the overlay caused 0 extra bubble compositions. Replacing a viewer kept the conversation covered until the last viewer closed. |
+| P19.06 | `AlbumView`, `AlbumControls`, `LiveAttachment`, `PictureRead`, `AlbumShotsTest`, `AlbumDetailsTest` | `AlbumShotsTest`, `AlbumTest`, `AlbumDetailsTest` | 4 passed. 6 images cover 2, 3, 4 and 6 tiles plus a scan and a screenshot. In a 2-page album, only the second page matched the offered file. A retained tap after a swipe made 0 changes. |
 | P19.07 | `Regions`, `RegionOverlay`, `RegionsTest` | `RegionsTest`, `PackedRegionsTest` | 6 passed. 3 shapes at 1× and 2.5× zoom. The inverse transform stayed within 0.5 px. Clearing the source left the displayed polygon unchanged. |
 | P19.08 | `SessionVoice` | `ClipPlayerTest`, `ClipLifecycleTest`, `PackDataSourceTest`, `PackSourceClipTest` | 16 passed. 6 transport, 3 lifecycle, 4 data source and 3 pack source checks. |
 | P19.09 | `VoiceBubble`, `VoiceBubbleView`, `VoiceBubbleShotsTest`, `SessionVoiceTest` | `VoiceBubbleTest`, `VoiceBubbleShotsTest`, `VoiceCompositionTest`, `ReservedVoiceTest`, `SessionVoiceTest` | 11 passed. 4 images. 60 position updates caused 0 extra content compositions. A 40% seek on 38 seconds reached 15.2 seconds. |
@@ -132,18 +139,17 @@ and final reference comparisons are recorded separately.
 | P19.18 | No source change | `MediaPreviewsTest`, `MediaLinesTest`, `SessionMediaLinesTest` | 5 passed. 13 preview cases include a 38-second voice note. Captions survived without template expansion. |
 | P19.19 | `MediaGrid`, `MediaGridView`, `LiveMediaGrid`, `MediaGridShotsTest`, `MediaGridCompositionTest` | `MediaGridShotsTest`, `MediaGridTest`, `MediaGridCompositionTest`, `MediaLayoutTest` | 9 passed. 3 images cover 7 photos, 2 files and the empty tab. |
 | P19.20 | `BodyRenderers`, `RegisteredBody`, `MediaBodyServices`, `LiveAttachment`, `MediaReservation` | `BodyRenderersTest`, `RegistryCompositionTest`, `MediaSlotCaptionTest`, `MediaReservationTest` | 7 passed. 9 registered kinds, 1 unknown fallback and 1 rejected duplicate. |
-| P19.21 | No source change | `ImageMemoryTest`, `NativeImageBudgetTest` | 5 passed. 200 opens. The measured cache peak was 491,520 bytes against a 503,316-byte limit. |
+| P19.21 | `NativeImageBudgetTest` | `ImageMemoryTest`, `NativeImageBudgetTest` | 5 passed. 200 opens. The measured cache peak was 491,520 bytes against a 503,316-byte limit. |
 | P19.22 | `AssetUnavailableView`, `ChatImageErrors`, `AssetFailureCompositionTest`, `ImageFailureCallbackTest` | `AssetFailuresTest`, `AssetFailureCompositionTest`, `ImageFailureCallbackTest` | 4 passed. 9 kinds × 3 faults produced 27 reserved cards with 1 diagnostic each. |
 | P19.23 | `MediaAccessibilityView`, `MediaA11yCompositionTest` | `MediaA11yTest`, `MediaA11yCompositionTest`, `PackedPhotoAccessibilityTest`, `MediaWordsCompositionTest` | 7 passed. 1 named active region was selectable. Its hidden and inactive counterparts produced 0 labels. |
 | P19.24 | `MediaSessionFixture`, `MediaShotFixture`, `MediaTokens`, `MediaShotsTest` | `MediaShotsTest`, `ReleaseGalleryTest` | 3 passed. 22 images include all 6 episode picture slots and 1 voice note. |
 | P19.25 | `docs/book1/phase-19-report.md` | Phase gate | Awaiting gate |
 
-## Earlier checks
+## Earlier component measurements
 
-The entries below preserve the measurements and open issues at each earlier
-revision. The integrated review above gives the current inventory and tests.
-
-### Earlier isolated measurements
+The earlier isolated harness produced these measurements. Some checks
+overlap the integrated tests above. The earlier memory test tracked
+allocated arrays, including the full viewer buffer.
 
 | Check | Result | Scope |
 | --- | --- | --- |
@@ -158,87 +164,32 @@ revision. The integrated review above gives the current inventory and tests.
 | Typed pages | 6 original lines × 2 templates × 2 zooms | 7 tests, 24 index and text pairs, 4 matched references and a source mutation check |
 | Mini images | 2 lossless WebP files at 64 × 48 | Only the lower-right 8 × 8 mark moved |
 | Mini voice | 1,000 ms, 64 peaks | Mono Opus, 48 kHz, target 32 kbps |
-| Synthetic comparisons | 49 local captures, 13 shot tests | 45 chat and 4 typed-page images, no approved title baseline |
+| Synthetic comparisons | 49 local captures, 13 shot tests | 45 chat and 4 typed-page images from the isolated harness |
 | Placeholder slot | Eight additional private captures | Two aspect ratios, light and dark, with and without development guidance |
 | Timeline voice controls | 48 dp minimum height | 56 dp reservation at 1.3× font scale, with caption below |
 | Compiled mini assets | 3 media files, 64 waveform levels | Both WebPs and the mono Ogg were read. The optional JSON stayed outside the packaged media. |
 | Synthetic release metadata | 3 resolved references | A local synthetic operation sequence passed the compiler resolver, codec and reader with no placeholder or development brief. |
-| Verified conversation goldens | 0 | Awaiting integrated host and reviewed baselines |
 
-### Private inventory
+Four checks covered the preview reader and replay boundary. The reader
+selected a revealed item by episode, thread and sequence. Artwork also
+required the operation and page. A nested reply could not borrow the
+address of a photograph later in the same step.
 
-The compiler and reader accepted all six development packs. The generated
-briefs account for every message image and voice reference. All seven image
-references and three voice references currently use placeholders. Six
-additional art brief rows describe missing pin cards. They are counted
-separately from message images. The private handoff contains the episode
-totals without descriptions, dialogue or asset names.
+Seventeen playback, range and image cases covered bounded reads,
+replacement and cancellation. A late callback could not resume a
+replaced clip. A separate app probe verified native avatar requests at
+96 and 80 pixels. Another verified session-bound audio authorization.
 
-The preview query now looks up the revealed item by episode, thread and sequence.
-Four checks cover the reader and replay boundary. A media asset still requires
-its own instruction and page mapping. A sequence is an item identifier.
+The earlier 61-case run across 32 suites included all 49 synthetic
+comparisons. Four retained forwarding and document actions failed
+against the previous revision and passed with replacement guards.
+Three checks exercised loop ownership. Eight photo checks covered
+late receipt registration, rewind, status replacement and close.
 
-The VM supplies an origin only for a media line in the main instruction stream.
-It carries the episode, operation index and content hash independently from
-the saved world. An accepted player send has an origin. A nested reply cannot
-borrow a later photo's address. Rendering checks the active episode, selected
-thread, revealed sequence, item identity, page and verified pack. One typed
-provider supplies the same registry entry for reservation and drawing. A
-minimum height leaves room for the transcript below the control at large type.
+## Device checks
 
-### Work still required
-
-The live phone host still needs the media slots, query adapters and shared
-renderer registry. Verify actual memory, decoder failures and row
-composition there, then compare approved conversation baselines before
-closing the phase. Physical playback needs a device receipt for play,
-pause, seek, replacement and all three speeds. The fixture README gives
-the procedure.
-
-### Fresh-clone gate
-
-The mandatory gate ran 758 tasks in 107 seconds with 346 executed and 412
-restored from cache. The reports record 760 passes out of 763 tests and
-zero skips. All 87 engine tests passed. Three of 192 compiler tests still
-require the private Episode 1 binding absent from the supplied inputs.
-The ledger check reported the same P06.09 failure. No test was excluded.
-Restore the authoring file in a private checkout and repeat the gate
-before acceptance.
-
-### P08 integration
-
-A rewind can reuse the same thread, sequence and content. The artwork,
-preview and gallery checks bind the exact currently revealed item. An old
-accessibility action cannot open or jump to a replacement. Two tests used
-a real release pack, a replay and a carried bookmark. Reply outcome photos
-remain unaddressable even when a main photo follows in the same step.
-
-Seventeen focused playback, range and image tests passed, including six new
-cases. Bounded reads stop at the declared clip end. Late player callbacks
-cannot resume a replaced clip and direct image decodes are cancelled when
-the owner closes. Device audio and integrated presentation still need
-verification. The gate figures above are for the earlier P19.25 checkpoint.
-
-Mounted replacement checks cover a ride status transition, voice
-controls, a retained evidence action and a comparison choice. All passed.
-The synthetic comparison harness reproduced all 49 prior images.
-
-### P09 integration
-
-P19.18 is resolved. All four delivered preview surfaces agree on caption and leading glyph. Only the restricted director phrase is available before reveal. The session keeps operation addresses separate from the world and drops them on restart or close. Image loading through the final app service graph remains open.
-
-### P10 integration
-
-The app image adapter shares one lazy loader and binds slots by title. Three local pack cases and four session photo cases cover replacement, sizing and reveal limits. Three clip-source cases cover independent ranges, unknown lengths and stale editions. The focused media suite passed 23 cases including the three image and three clip cases. Final app installation, P18.25 and phone playback are pending.
-
-### P11 integration
-
-The P11 media overlay passed 30 chat cases and two private app probes. The earlier 23 media cases remain separate evidence. One probe verified native avatar requests at 96 and 80 pixels and the other verified session-bound audio authorization. Mounted controls use recording services. Physical playback, application installation, approved references, default transcript preferences and the debug menu remain unverified.
-
-A later combined check covered seven session photo cases, three mounted photo bubble cases, five mounted voice cases and the app audio probe. These counts overlap the earlier runs. Media sender labels now respect anonymous callers. Pause disables retained controls and the same active owner works again on resume.
-
-### Additional verification after P12.25
-
-The scoped run passed 61 cases across 32 suites, including all 49 synthetic frame comparisons. Four stale forward and document actions failed against the previous branch and passed with the replacement guards. Three cases covered loop ownership. The page tests measured A4 layout, scale, duplicate lines and template changes. A separate eight-case photo run checked late receipt registration, rewind, status replacement and close. That run overlaps one conversation case.
-
-The actual Coil cache peaked at 491,520 of 503,316 bytes with 20 memory hits during 200 actions. The test simulated a small memory class and triggered retention directly. All 64 opened streams closed. These numbers exclude decoder temporaries. The viewer lifecycle, device playback, approved references and the title binding required by the gate remain outstanding.
+Physical playback remains pending-device. Use the
+[fixture clip and listening procedure](../../titles/_fixtures/mini/assets/README.md)
+on a phone. Check play, pause, seek, replacement and pitch at 1×, 1.5×
+and 2×. Record focus loss, headphone removal and background playback
+separately, with the phone model and Android version.
