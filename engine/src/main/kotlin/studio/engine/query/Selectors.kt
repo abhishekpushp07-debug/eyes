@@ -11,6 +11,8 @@ import studio.engine.director.LockState
 import studio.engine.director.Notice
 import studio.engine.search.BoundFileSearch
 import studio.engine.search.BoundPhoneSearch
+import studio.engine.search.allowedSearchOptions
+import studio.engine.search.submitSearchOption
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -205,3 +207,16 @@ private fun SessionState.visiblePins(): Pins {
 private const val START = 0
 
 public fun TitleSession.argumentFiles(frame: SessionState): PersistentList<ArgumentFile> = visibleArgumentFiles(frame)
+
+/** Only choices supported by a message already on this playback can be confirmed. */
+public fun TitleSession.searchOptions(
+    frame: SessionState,
+    misses: Int,
+): PersistentList<OptionView> = allowedSearchOptions(frame, misses)
+
+public fun TitleSession.confirmSearchOption(
+    frame: SessionState,
+    option: OptionView,
+    misses: Int,
+    completed: (Boolean) -> Unit,
+): Boolean = submitSearchOption(frame, option, misses, completed)
