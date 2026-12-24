@@ -26,8 +26,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.board.BoardTab
-import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.board.BookmarkDetail
+import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.board.PinFilter
 import studio.apps.evidence.board.PinSource
 import studio.apps.evidence.board.isReadOnlyBookmark
