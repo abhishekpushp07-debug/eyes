@@ -2,6 +2,7 @@ package studio.ui.phone.notify
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.director.Notice
 
 /** A nudge belongs to the outstanding request, never to another entry in a banner bundle. */
 internal fun Leading<NoticeTarget>.follow(
@@ -11,13 +12,24 @@ internal fun Leading<NoticeTarget>.follow(
     scrollingHistory: Boolean,
 ): Leading<NoticeTarget> {
     val source = state.notices.lastOrNull()
-    val id = source?.occurrence(state.revealed)
     val waiting =
-        if (!state.locked && state.mode == DirectorMode.WAITING_FOCUS) {
-            selection.notices.lastOrNull { it.seq == id && it.context is NoticeTarget.Open }
+        if (source != null && !state.locked && state.mode == DirectorMode.WAITING_FOCUS) {
+            selection.waitingFor(source, state.revealed)
         } else {
             null
         }
     val nudge = waiting?.seq?.takeIf { it != banner?.seq && state.nudge?.context == source?.context }
     return advance(waiting, selection.focus, banner, scrollingHistory, nudge)
+}
+
+// An input request shares the newest message card for its chat. Keep that route after its banner expires.
+private fun NoticeSelection<NoticeTarget>.waitingFor(
+    source: Notice,
+    revealed: Int,
+): Arrival<NoticeTarget>? {
+    val id = source.occurrence(revealed) ?: return null
+    return notices.lastOrNull {
+        val target = it.context as? NoticeTarget.Open
+        target != null && (it.seq == id || (source.seq == null && target.context == source.context))
+    }
 }
