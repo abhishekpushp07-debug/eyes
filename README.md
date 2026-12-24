@@ -20,7 +20,9 @@ Everything on this branch gives away the solution of the season.
 
 The owner, 24 December 2026, 22:46 IST: "ab books likhi jayengi chapter wise."
 
-From now on the books are written chapter by chapter.
+From now on the books are written chapter by chapter. He means the books of the story (23:00 the same night).
+
+What exists so far is the DNA of the season: the plan, the rules, the evidence, the endings and some sample scenes. The game itself, chapter by chapter, with its exact dialogue, steps and everything else, is still to be written. No chapter exists yet.
 
 The game is to be playable in Hindi, in English and in Hinglish (the owner, the same evening, 21:48).
 
