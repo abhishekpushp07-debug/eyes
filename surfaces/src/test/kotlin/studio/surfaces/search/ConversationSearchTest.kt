@@ -32,6 +32,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.tokens.ColorTokens
@@ -198,21 +199,48 @@ internal class ConversationSearchTest {
         }
     }
 
+    @Test
+    fun confirmationIsTheOnlyWriteAndAMissLeavesTheCurrentPublicationIntact() {
+        val title = title()
+        playing(title, bind = true).use { run ->
+            val session = run.director
+            PhoneSearch(session, title).use { index ->
+                val frame = session.state.value
+                val items = frame.view.items(context)
+                check(index.acceptsMessages(frame))
+                var misses = FIRST
+                val completed = mutableListOf<Boolean>()
+                check(index.confirm(frame, chat.id, items.last().seq, { misses++ }, completed::add))
+                run.advanceUntilIdle()
+                check(frame === session.state.value && misses == ONE && completed.isEmpty())
+                check(index.confirm(frame, chat.id, items.first().seq, { misses++ }, completed::add))
+                run.advanceUntilIdle()
+                check(completed.single() && session.state.value.view.ended && misses == ONE)
+                check(!index.confirm(frame, chat.id, items.first().seq, { misses++ }, completed::add))
+            }
+        }
+    }
+
     private fun title(): TitlePack {
         val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
         val cast = Cast(listOf(player, sender), listOf(chat))
         return TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
     }
 
-    private fun playing(title: TitlePack = title()): VirtualDirector<TitleSession, SessionState> {
+    private fun playing(
+        title: TitlePack = title(),
+        bind: Boolean = false,
+    ): VirtualDirector<TitleSession, SessionState> {
         val header = PackHeader(title.manifest.id, SeasonId("s"), ONE, "", date, "")
-        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "A", null, listOf(OptionDef("B")))
+        val targets = if (bind) listOf(Target.Message(chat.id, TERM)) else emptyList()
+        val option = OptionDef("B", targets = targets)
+        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "A", null, listOf(option))
         val ops =
             listOf(
                 Op.Enter(context),
                 Op.Say(sender.id, Body.Text(TERM), at),
                 Op.Say(sender.id, Body.Media("audio", transcript = TERM), at),
-                Op.Say(sender.id, Body.Doc(TERM), at),
+                Op.Say(sender.id, Body.Doc(if (bind) "receipt" else TERM), at),
                 Op.Ask(FIRST),
                 Op.Lock("", true),
             )
