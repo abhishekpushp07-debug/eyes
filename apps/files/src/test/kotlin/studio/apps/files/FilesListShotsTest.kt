@@ -1,11 +1,14 @@
 package studio.apps.files
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.files.list.FileCatalog
+import studio.apps.files.list.FileListingState
 import studio.apps.files.list.FileQueries
+import studio.apps.files.list.catalogScreen
 import studio.apps.files.list.fileListing
 import studio.kernel.AssetId
 import studio.kernel.SeasonId
@@ -42,7 +45,10 @@ internal class FilesListShotsTest {
     @Test
     fun groupedSearchAndNarration() {
         fileFrames("files-folders") { fileListing(FileCatalog(directory), queries, { true }) }
-        fileFrames("files-query") { fileListing(FileCatalog(directory), queries, { true }, "register") }
+        val results = FileListingState(directory, queries, "register")
+        runBlocking { results.refresh() }
+        check(results.ready && !results.empty)
+        fileFrames("files-query") { catalogScreen(FileCatalog(directory), results, { true }) }
         fileFrames("files-narration") {
             fileListing(FileCatalog(directory, persistentListOf("Five files are ready.")), queries, { true })
         }
