@@ -68,6 +68,9 @@ internal class SessionPhoneHostTest {
                 assertEquals(Pace.FAST, session.state.value.director.pace)
                 assertEquals(listOf("Image"), cues)
                 assertEquals(listOf("details"), surfaces)
+                routes.open(OpContext.InApp(app))
+                view.settleShell()
+                assertEquals(PhoneRoute.Home, controller.state.current)
                 session.intent(Intent.StartEpisode(fixture.episode.header.episode))
                 time.advance(START)
                 host.intent(Intent.SetPace(Pace.INSTANT))
@@ -110,6 +113,9 @@ internal class SessionPhoneHostTest {
                     session.state.value.readThrough
                         .isEmpty(),
                 )
+                routes.open(OpContext.InApp(app))
+                view.settleShell()
+                assertEquals(PhoneRoute.Home, controller.state.current)
                 session.intent(Intent.StartEpisode(fixture.episode.header.episode))
                 time.advance(START)
                 view.settleShell()
