@@ -29,14 +29,22 @@ The instrumentation generator compiled. Shell parsing and the dry run passed.
 The harness rejected a missing player trace, nine cold samples and an unsuccessful
 device query. The initial 17 baseline and 7 startup rules are seeds. Regenerate on
 hardware before reporting generated counts or the two ten-launch medians.
-A nonempty packaged release profile remains unverified.
+The unsigned trial below checks packaging only. Device-generated profiles remain open.
 
 ## P25.09 · Size budgets
 
-Five release budget tests passed. A control that summed the two ABIs changed
-the measured result and failed the guard. Strict Tareekh staging failed before
-bundling with 20 missing-asset diagnostics. The earlier paired native measurements
-in `docs/size.md` exclude episode packs and cannot pass this check.
+Six release budget tests passed. Changing an archive size or substituting
+an equal-length pack failed the guard. Initially, strict staging stopped at
+20 missing assets. Isolated review staging later supplied 16 stand-ins and
+six episode packs. The earlier paired native measurements in
+[the size report](../size.md) exclude packs. Final size remains open.
+
+## P25.10 · Release contents
+
+Six audit rules passed on fixtures, covering both hosts and secondary DEX
+files. The earlier diagnostic inputs had zero manifest, shrinker or APK
+findings. The disk-read listener caught the deliberate read in one test.
+The strict journey and the final release inspection still need the joined app.
 
 ## P25.13 · Screen review
 
@@ -62,7 +70,7 @@ sequence only with the signed build on a dedicated device.
 
 ### Profile packaging check
 
-The first unsigned review archives both contained a 11,416-byte version 010
+The first unsigned review archives both contained an 11,416-byte version 010
 baseline profile. All 17 seed rules appeared in the merged profile. The startup
 merge was initially empty. Moving the startup file to the input directory
 consumed by the Android plugin produced 7/7 startup matches. Rebuild with the
@@ -94,7 +102,8 @@ The 16 suites for the shared app, chat, evidence and phone paths passed 52/52
 with zero skips. Compiler tests passed 34/35 initially. The combined guide was
 missing the lock preview option. Restoring the row made the single failing
 reference check pass. The wiring scan reported 11 of 1,071 files, down from 31.
-Ten belong to the phone and chat. E still needs the bundle scanner.
+Ten belonged to the phone and chat. The eleventh was E’s bundle scanner,
+connected below in P25.11.
 
 ## Player and display checks
 
@@ -204,3 +213,27 @@ demo and three afterwards, counting Mini in both. With Tareekh selected
 alone the result contained exactly one title. Removing the root ID line
 from the scratch manifest failed discovery. Restoration matched the joined
 catalog. This checks selection, leaving the actual solo archive to inspect.
+
+## P25.01 · Supporting tests and measurements
+
+All 16 declared suites resolved to unique sources. The seven reader tests
+passed. A disabled guard admitted 14 impossible zero readings on the two
+phone tiers. Zero jank and zero return delta remain valid. Six more cases
+reproduced false passes for zero or fractional base size, maximum pack size
+and elapsed campaign time. The reader now requires positive integers for
+those three values. The earlier 77 facts refer to the original slice only.
+
+## P25.16 and P25.17 · Handbook
+
+Four [how-to pages](../handbook/add-a-title.md) cover title, episode, tool
+and app setup. The starter layout was checked separately. Seven commands
+ran on the demo. Two omitted inputs each stopped the compiler. Both registry
+examples passed their checks and both failed when unregistered.
+
+All 20 links across the six pages resolved. The [writer’s guide](../handbook/writers-guide.md)
+matches 12 fixture lines. After installing the distribution, all six commands
+ran in order from the project root. Mini ended 8/8 runs in both episodes,
+with no faults, soft locks or failed rules. The current writing list has 59
+items across four categories. The [owner’s guide](../handbook/owner-guide-hinglish.md)
+explains that only the test copy offers playtest export. A scratch check
+rejected omissions on all six pages. Owner feedback remains outstanding.

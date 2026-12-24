@@ -13,7 +13,7 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P23.24 · pending-device · benchmark_compiles=2, audition_tests=1, scripted_checks=25 · check 3 · watch 4
 - P24.23 · pending-device · android_test_suites=2, expected_methods=4, host_script_cases=4 · check 1 · watch 2
 - P24.24 · pending-device · benchmark_compiles=1, host_script_cases=9, phones=0 · check 1 · watch 2
-- P25.01 · waiting · facts=77, met=26, reader_tests=5 · missing evidence keeps the slice red · builder 1
+- P25.01 · waiting · reader_tests=7, suites=16, bad_readings_caught=20 · final evidence due · builder 1
 - P25.02 · waiting · setup_inputs=32, stages=8, confirmations=3 · checkpoint only · builder 2
 - P25.03 · waiting · plans=2, choices=82/108, endings_each=6 · model only · builder 2
 - P25.04 · waiting · mini_seasons=3, impossible_rules_caught=3, release_runs=0 · builder 4
@@ -26,8 +26,10 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P25.11 · waiting · scanner=4, fold=4, command=3 · final release due · builder 4
 - P25.12 · waiting · inputs=13, nodes=291, truncations=5 · bounded probe · builder 4
 - P25.13 · waiting · preview=60, pairs=6, modules=11 · final captures due · builder 4
-- P25.14 · waiting · episodes=2, states=128/25948, continuation_tests=1 · builder 4
+- P25.14 · waiting · episodes=2, data_files=6, paired_kotlin=0 · joined journey due · builder 4
 - P25.15 · waiting · reference_changes=0, files=667, review_tests=12 · earlier review · builder 1
+- P25.16 · waiting · pages=4, links=12, skipped_steps_caught=4 · builder 4
+- P25.17 · waiting · commands=6, line_kinds=12, endings=16 · builder 4
 - P25.18 · waiting · apk_bytes=16359651, bundle_bytes=15995739, stand_ins=16 · unsigned trial · builder 3
 - P25.19 · pending-device · inventory=36, DEV=33, omissions=0 · builder 3
 - P25.20 · waiting · scripted_log=2, listener=1, mutations_caught=2 · release proof due · builder 4
@@ -35,4 +37,4 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P25.22 · waiting · events=29, bodies=4, missing=7 · with C · builder 2
 - P25.23 · waiting · contracts=20, sources=38, APIs=3 · builder 1
 - P25.24 · waiting · rows=625, audit_tests=20, bad_row_caught=1 · audit red · builder 1
-- P25.25 · waiting · links=17, owner_runs=0, tags=0 · interim reports only · builder 1
+- P25.25 · waiting · links=21, owner_runs=0, tags=0 · interim reports only · builder 1
