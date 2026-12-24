@@ -16,6 +16,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+private const val PLAYBACK = 1L
+
 internal class InstalledRoutesTest {
     private val app = AppId("inbox")
     private val other = AppId("archive")
@@ -29,7 +31,7 @@ internal class InstalledRoutesTest {
         val thread = PhoneReducer.reduce(list, PhoneAction.Push(AppRoute(app, id)))
         val direct = PhoneReducer.reduce(home, PhoneAction.OpenApp(app, AppRoute(app, id)))
         for (screen in listOf(home, list, thread, direct)) {
-            val route = screen.snapshot().route(1L)
+            val route = screen.snapshot().route(PLAYBACK)
             val saved = ViewState(route = route.route, openThread = route.thread)
             val restored = routes.restore(saved, locked = false)
             assertEquals(screen, restored)

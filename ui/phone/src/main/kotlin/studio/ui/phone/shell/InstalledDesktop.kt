@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,7 +47,8 @@ internal class InstalledDesktop(
     var origin = Offset.Zero
 }
 
-private val symbol = 32.dp
+private const val SYMBOL_DP = 32
+private val symbol = SYMBOL_DP.dp
 
 @Composable
 internal fun rememberDesktop(
@@ -99,7 +100,7 @@ internal fun InstalledDesktop.desktop(
     LaunchedEffect(route) { if (route != null) previous = route }
     val current = route ?: previous
     val covered = if (route == null) Modifier else Modifier.clearAndSetSemantics {}
-    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+    Box(Modifier.fillMaxSize().onPlaced { origin = it.positionInRoot() }) {
         Box(covered.fillMaxSize()) {
             homeScreen(layout, Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh), {
                 host.nav.open(it, AppRoute(it))

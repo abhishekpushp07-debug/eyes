@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import studio.apps.chat.ChatServices
+import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.script.model.pack.TitlePack
@@ -26,31 +27,20 @@ import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
 
+private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
+
 /** The loader owns the verified episode. A cache eviction can trigger a fresh read, never a second writer. */
 @Composable
 internal fun PlayPhone(
     host: RootHost,
     owner: TitleSession,
     title: TitlePack,
-    preferences: PhonePreferences,
     wallpaper: ImageBitmap?,
     leave: () -> Unit,
 ) {
     val graph = host.graph
-    val updates =
-        remember(owner) {
-            owner.state
-                .map {
-                    it.playback.takeUnless { _ ->
-                        it.status == SessionStatus.BOOTING
-                    }
-                }.distinctUntilChanged()
-        }
-    val playback by updates.collectAsState(
-        owner.state.value.run {
-            playback.takeUnless { status == SessionStatus.BOOTING }
-        },
-    )
+    val updates = remember(owner) { owner.state.map { it.visiblePlayback() }.distinctUntilChanged() }
+    val playback by updates.collectAsState(owner.state.value.visiblePlayback())
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val images =
@@ -81,7 +71,7 @@ internal fun PlayPhone(
                 val audio = AppAudio(context, lifecycle, graph.packs, images)
                 PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
                     val media = audio.forSession(owner, title, pack)
-                    ChatServices(owner, pack, media, media, preferences.autoSend)
+                    ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
                 }
             }
         StoryPhone(phone, wallpaper, rememberSignals(), leave)

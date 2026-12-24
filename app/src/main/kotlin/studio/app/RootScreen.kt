@@ -92,7 +92,7 @@ private fun TitleLayer(
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
                 val title = pack
                 if (route is RootState.InTitle && title != null && route.titleId == title.manifest.id) {
-                    PlayPhone(host, route.session, title, preferences, wallpaper) {
+                    PlayPhone(host, route.session, title, wallpaper) {
                         host.exit { if (soloTitle != null) finish() }
                     }
                 } else {

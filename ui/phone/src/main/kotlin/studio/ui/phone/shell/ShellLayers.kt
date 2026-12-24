@@ -25,12 +25,18 @@ import studio.ui.phone.scene.withDirector
 
 internal class ShellSlots<R>(
     val lock: @Composable () -> Unit,
-    val home: @Composable () -> Unit,
-    val app: @Composable (PhoneRoute.App<R>) -> Unit,
+    val desktop: @Composable (PhoneRoute.App<R>?) -> Unit,
     val scene: @Composable (PlaceId) -> Unit,
     val overlay: @Composable (Overlay) -> Unit,
-    val desktop: (@Composable (PhoneRoute.App<R>?) -> Unit)? = null,
-)
+) {
+    constructor(
+        lock: @Composable () -> Unit,
+        home: @Composable () -> Unit,
+        app: @Composable (PhoneRoute.App<R>) -> Unit,
+        scene: @Composable (PlaceId) -> Unit,
+        overlay: @Composable (Overlay) -> Unit,
+    ) : this(lock, { route -> if (route == null) home() else app(route) }, scene, overlay)
+}
 
 private const val REST = 0f
 private const val NORMAL = 1f
@@ -96,13 +102,7 @@ private fun <R> shellPage(
         return
     }
     if (state.modal?.coversContext != true) {
-        val current = state.current
-        when {
-            state.scene != null -> slots.scene(state.scene)
-            slots.desktop != null -> slots.desktop.invoke(current as? PhoneRoute.App)
-            current is PhoneRoute.App -> slots.app(current)
-            else -> slots.home()
-        }
+        if (state.scene != null) slots.scene(state.scene) else slots.desktop(state.current as? PhoneRoute.App)
     }
     state.overlay?.let { slots.overlay(it) }
 }
@@ -115,6 +115,8 @@ internal class ShellController<R>(
 ) {
     var state by mutableStateOf(initial)
         private set
+
+    fun leave() = leaveTitle()
 
     fun back(target: BackTarget = PhoneReducer.backTarget(state)) {
         if (target != PhoneReducer.backTarget(state)) return

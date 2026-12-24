@@ -12,8 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,7 +35,8 @@ internal class IconContent(
     val background: Color,
     val draw: @Composable (AssetId?) -> Unit,
 ) {
-    var bounds: Rect = Rect.Zero
+    var placed: LayoutCoordinates? = null
+    val bounds: Rect get() = placed?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero
 }
 
 private const val ICON_DP = 56
@@ -58,8 +60,8 @@ internal fun appIcon(
                 Box(
                     Modifier
                         .size(iconSize)
-                        .onGloballyPositioned {
-                            content.bounds = it.boundsInRoot()
+                        .onPlaced {
+                            content.placed = it
                         }.background(content.background, iconShape),
                     contentAlignment = Alignment.Center,
                 ) {

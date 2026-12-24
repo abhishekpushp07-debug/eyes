@@ -11,6 +11,7 @@ import studio.ui.phone.plugin.AppRoute
 
 private const val APP = "app/"
 private const val DIRECT = "direct/"
+private const val DIRECT_DEPTH = 2
 private const val HOME = "home"
 
 /** Only routes registered for this title can be restored or opened by a notice. */
@@ -55,6 +56,6 @@ internal class InstalledRoutes(
 internal fun SavedPhone<AppRoute>.route(playback: Long): Intent.Route {
     val top = routes.lastOrNull() as? PhoneRoute.App ?: return Intent.Route(HOME, null, playback)
     val thread = top.route.thread
-    val prefix = if (thread != null && routes.dropLast(1).lastOrNull() == PhoneRoute.Home) DIRECT else APP
+    val prefix = if (thread != null && routes.size == DIRECT_DEPTH) DIRECT else APP
     return Intent.Route(prefix + top.app.value, thread, playback)
 }
