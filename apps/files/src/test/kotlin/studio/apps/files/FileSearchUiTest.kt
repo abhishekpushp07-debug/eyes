@@ -115,6 +115,7 @@ internal class FileSearchUiTest {
                 val line = view.nodes().named(HIT)
                 assertTrue(line.config[SemanticsActions.OnLongClick].action?.invoke() == true)
                 view.nodes().named(label).click()
+                shadowOf(Looper.getMainLooper()).idle()
                 run.advanceUntilIdle()
                 val saved = session.state.value.viewState.linePins
                 assertEquals(listOf(Target.Line(id, THIRD)), saved.toList())
