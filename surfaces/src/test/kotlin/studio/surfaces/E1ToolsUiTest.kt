@@ -19,6 +19,9 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.PagePart
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.surfaces.card.DecisionPrompt
+import studio.surfaces.card.DecisionRow
+import studio.surfaces.card.DecisionSheet
 import studio.surfaces.clock.ClockQuestion
 import studio.surfaces.clock.ClockRequest
 import studio.surfaces.clock.ClockSource
@@ -118,12 +121,12 @@ internal fun ToolSession.toSearch() {
                     }
 
                     choice.tool == "clock" -> {
-                        useTool(clock = true)
+                        readClock()
                         clock = true
                     }
 
                     choice.tool == "compare" -> {
-                        useTool(clock = false)
+                        compareFallback()
                         compared = true
                     }
 
@@ -145,22 +148,34 @@ private fun ToolSession.openFiles(page: FilesPage) {
     check(page.directory == null)
 }
 
-private fun ToolSession.useTool(clock: Boolean) {
+private fun ToolSession.readClock() {
     val owner = checkNotNull(MountedTool.open(session, time.scope) { _, accepted -> check(accepted) })
     owner.start()
     val host = checkNotNull(owner.present())
     play(Input.Choose(index, ZERO)) {
-        if (clock) {
-            val group = pack.infoPages.single().thread
-            val source = ClockSource.Info(group) { id -> id.value }
-            val page = checkNotNull(runBlocking { ClockQuestion.open(ClockRequest(session, host, source)) })
-            check(page.statements.isNotEmpty() && page.choose(ZERO))
-        } else {
-            check(showOptions(true, ZERO, 0L))
-            host.choose(ZERO)
-        }
+        val group = pack.infoPages.single().thread
+        val source = ClockSource.Info(group) { id -> id.value }
+        val page = checkNotNull(runBlocking { ClockQuestion.open(ClockRequest(session, host, source)) })
+        check(page.statements.isNotEmpty() && page.choose(ZERO))
     }
     owner.retire()
+}
+
+/** Phase 21 deliberately omits the comparison renderer. Exercise the decision-sheet fallback. */
+private fun ToolSession.compareFallback() {
+    val frame = state
+    val prompt = checkNotNull(frame.interaction)
+    check(prompt.index == index && showOptions(hasBoundTargets = false, misses = ZERO, elapsedMs = 0L))
+    val rows = choice.options.mapIndexed { position, option -> DecisionRow(position, option.label) }
+    val sheet = DecisionSheet(DecisionPrompt.parse(prompt.prompt, emptySet()), rows)
+    val first = sheet.rows.first().id
+    play(Input.Choose(index, first)) {
+        val selected =
+            sheet.choose(first) { position ->
+                session.playFrom(frame, Input.Choose(prompt.index, position)) { allowed, _ -> check(allowed) }
+            }
+        check(selected && !sheet.visible)
+    }
 }
 
 private fun ToolSession.fill(page: Int) {
