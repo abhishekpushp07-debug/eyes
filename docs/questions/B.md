@@ -19,3 +19,5 @@ The B-only scan still reports three kit files. Their first production consumers 
 ## Edition 9 · Hosted Android setup
 
 The first [gate/b job](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51672047945) on Ubuntu 26.04 stopped after 7 seconds during setup. The shell could not find `sdkmanager` (exit 127). Gradle never started. Use the Ubuntu 24.04 image and the SDK installation's own command-line tools. Keep Android 37.2 and Build Tools 37.0.0, with 36.0.0 for the Android plugin default. No changes to checks or limits.
+
+[The corrected job](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51672422477) passed the gate and release scan in 14 min 41 s. No setup issue remains.
