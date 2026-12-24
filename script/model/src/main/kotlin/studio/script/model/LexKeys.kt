@@ -11,6 +11,7 @@ public object LexKeys {
     public const val LIVE_PLACEHOLDER: String = "chat.composer.placeholder"
     public const val LIVE_SEND: String = "chat.composer.send"
     public const val LIVE_FINISH: String = "chat.composer.finish"
+    public const val SCENE_ADVANCE: String = "scene.advance"
     public const val LIVE_MESSAGE: String = "chat.composer.message"
     public const val LIVE_REPLY_ACTION: String = "chat.a11y.reply"
     public const val LIVE_BLOCK: String = "chat.unknown.block"

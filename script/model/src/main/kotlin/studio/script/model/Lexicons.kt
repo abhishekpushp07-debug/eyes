@@ -58,6 +58,7 @@ public object Lexicons {
             LexKeys.LIVE_PLACEHOLDER to "Message",
             LexKeys.LIVE_SEND to "Send",
             LexKeys.LIVE_FINISH to "Complete",
+            LexKeys.SCENE_ADVANCE to "Continue",
             LexKeys.LIVE_MESSAGE to "Your message, {body}",
             LexKeys.LIVE_REPLY_ACTION to "Reply to this message",
             LexKeys.LIVE_BLOCK to "Block",

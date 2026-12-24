@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import studio.engine.session.TitleSession
 import studio.kernel.StoryInstant
 import studio.kernel.WallClock
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -245,7 +247,7 @@ private fun installedScene(installation: PhoneInstallation) {
         SceneText(
             Studio.type.header.copy(color = ink),
             Studio.type.body.copy(color = ink),
-            title.lexicon["scene.advance"] ?: "Continue",
+            title.lexicon[LexKeys.SCENE_ADVANCE] ?: Lexicons.defaults.text(LexKeys.SCENE_ADVANCE),
         )
     installation.session.sceneLayer(
         { title.places[it.value] ?: it.value },
