@@ -12,6 +12,7 @@ import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.notify.Leading
+import studio.ui.phone.notify.NoticeFrame
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.NotificationCenter
 import studio.ui.phone.notify.SessionNotices
@@ -48,18 +49,10 @@ internal class DirectorNoticesTest {
             assertFalse(arrival.nudged)
             time.advanceUntilIdle()
             val frame = notices.state.value
-            val opening = assertNotNull(frame.opening)
             val before = owner.state.value
             assertEquals(DirectorMode.WAITING_FOCUS, before.director.mode)
-            assertEquals("06:00", opening.screen.clock)
-            assertTrue(opening.nudged)
             assertTrue(before.view.items(chat).isEmpty())
-            assertTrue(frame.center.badges.threads.isEmpty())
-            assertNull(frame.center.banner)
-            val notice = opening.rows.single().newest
-            assertEquals("Image", notice.preview)
-            assertEquals(NoticeTarget.Open(chat), notice.context)
-            val target = assertNotNull(opening.tap(notice.seq).routeAndFocus)
+            val target = openingTarget(frame)
             var taps = 0
             notices.tap(frame.playback, target) {
                 assertEquals(chat, it)
@@ -79,6 +72,19 @@ internal class DirectorNoticesTest {
             val read = notices.state.value.center
             assertEquals(0, read.badges.apps[app])
         }
+    }
+
+    private fun openingTarget(frame: NoticeFrame): NoticeTarget {
+        val opening = assertNotNull(frame.opening)
+        assertEquals("06:00", opening.screen.clock)
+        assertTrue(opening.nudged)
+        val badges = frame.center.badges
+        assertTrue(badges.threads.isEmpty())
+        assertNull(frame.center.banner)
+        val notice = opening.rows.single().newest
+        assertEquals("Image", notice.preview)
+        assertEquals(NoticeTarget.Open(chat), notice.context)
+        return assertNotNull(opening.tap(notice.seq).routeAndFocus)
     }
 
     @Test
