@@ -5,6 +5,7 @@ plugins {
 android {
     namespace = "studio.benchmark"
     defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    defaultConfig.manifestPlaceholders["chatTarget"] = providers.gradleProperty("studio.applicationId").get()
 }
 
 dependencies {
