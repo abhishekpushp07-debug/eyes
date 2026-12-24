@@ -21,3 +21,7 @@ files still held 99.98% of its old generation after 125 full collections. C ende
 that stalled attempt and gave only the type-resolving process a 2 GiB ceiling.
 The formatter remains at 1 GiB. All rules, source inputs, timing limits, test
 JVM settings and application memory settings are unchanged.
+
+P14.04 · B’s saved-message finding reproduced. Reopening the same pinned sheet
+now refreshes its binding and keeps the draft. Both installed return paths passed.
+The 2 GiB analysis worker also finished all 1,493 files without changing the rules.

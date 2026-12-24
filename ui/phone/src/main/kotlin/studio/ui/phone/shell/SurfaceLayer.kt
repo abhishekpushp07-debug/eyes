@@ -56,6 +56,11 @@ internal class SurfaceLayer<T, V> private constructor(
     private var finished = false
     private var ui: CoroutineScope? = null
     private var lifetime: Job? = null
+    private var revalidate: (() -> Boolean)? = null
+
+    fun onReopen(check: () -> Boolean) {
+        revalidate = check
+    }
 
     fun present() {
         val overlay = Overlay(request.key, request.required, request.style == SurfaceStyle.Full, owner = owner)
@@ -79,9 +84,9 @@ internal class SurfaceLayer<T, V> private constructor(
 
     fun pin(pinned: Boolean) {
         val overlay = active() ?: return
-        if (readyToPin() && overlay.owner === owner) {
-            dispatch(PhoneAction.ShowOverlay(overlay.copy(pinned = pinned)))
-        }
+        if (!readyToPin() || overlay.owner !== owner || overlay.pinned == pinned) return
+        if (!pinned && revalidate?.invoke() == false) return
+        dispatch(PhoneAction.ShowOverlay(overlay.copy(pinned = pinned)))
     }
 
     override fun submit(target: T) = finish(SurfaceResult.Submit(target))

@@ -83,7 +83,7 @@ live in the phone unit-test tree, with the integrated captures in `InstalledShel
 | 14.01 | shell/PhoneUiState.kt, shell/PhoneReducer.kt |
 | 14.02 | shell/BackHandling.kt, shell/ShellLayers.kt |
 | 14.03 | plugin/PhoneHost.kt, plugin/SessionPhoneHost.kt, shell/StoryPhone.kt, app/PlayPhone.kt |
-| 14.04 | shell/SurfaceLayer.kt, shell/InstalledSurfaces.kt, shell/PinnedPrompt.kt, plugin/SurfacePlugin.kt |
+| 14.04 | shell/SurfaceLayer.kt, shell/InteractionSurface.kt, shell/InstalledSurfaces.kt, shell/PinnedPrompt.kt, plugin/SurfacePlugin.kt |
 | 14.05 | shell/StatusBar.kt, shell/StoryMinutes.kt, engine/director/Revealed.kt |
 | 14.06 | shell/InstalledDesktop.kt, shell/AppIcon.kt, shell/HomeScreen.kt |
 | 14.07 | shell/AppTransitions.kt, shell/InstalledDesktop.kt |
@@ -212,3 +212,17 @@ passed in 7 min 13 s, with none skipped. The 4 model and 10 compiler checks cove
 lexicon defaults and duplicate document diagnostics. Eleven engine and 21 phone
 checks cover pending actions, scene cuts, headerless visits, single notice targets
 and preventing an overlay tap from reaching the chat behind it.
+
+## Pinned tool after a saved message
+
+Saving a message changed the revealed inventory while a tool was minimized.
+The original sheet then refused its still valid answer. Both the direct check
+and the regression in SessionSurfaceTest caught the failure. The active sheet
+now accepts a new view only when reopened for the same playback, episode,
+revealed position and question. A retained tap cannot refresh its own view.
+
+Worker 2 verified 12 cases. Both the prompt bar and a second request kept the
+draft, saved one pin and dismissed the sheet after the accepted choice. The
+replacement owner, detached host and restarted episode rejected stale callbacks.
+The screen check also found one unstable progress parameter. Passing only the
+reading pace restored zero unstable parameters in the phone, chat and app.
