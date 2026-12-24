@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import studio.apps.chat.proof.rememberConversationProof
 import studio.apps.evidence.picker.ProofPicker
 import studio.apps.evidence.picker.ProofPin
+import studio.engine.query.AnchorView
 import studio.engine.query.selectors
 import studio.engine.session.HistoryItem
 import studio.engine.session.Intent
@@ -26,16 +27,7 @@ internal fun ToolSession.presentProof(
     submit: (() -> Unit) -> Unit,
 ) {
     val line = checkNotNull(state.interaction?.anchor)
-    val context = OpContext.InThread(line.thread)
-    if (state.director.focus != context) {
-        session.intent(Intent.Focus(context))
-        settle()
-    }
-    lateinit var anchor: HistoryItem
-    time.scope.launch {
-        anchor = session.history(line.thread).single { !it.history && it.seq == line.seq }
-    }
-    time.advanceUntilIdle()
+    val anchor = currentAnchor(line)
     val inventory = runBlocking { session.selectors.pins.first() }
     val pins = pack.pins.filter { it.id in inventory.held }.map { ProofPin(it.id.value, it.title, "", it.description) }
     val shown = pins.single { it.key == id.value }
@@ -48,12 +40,12 @@ internal fun ToolSession.presentProof(
             val picker =
                 remember(proof) {
                     ProofPicker(pins, proof.shown, emptyList(), proof::picking) { selected ->
-                        check(proof.choose(selected) { error("Unrelated line") })
+                        check(proof.choose(selected) { error(UNRELATED) })
                     }
                 }
             picker.Layer(proof.picking(), proof::dismiss, { BasicText(quote) }) {
                 with(proof) {
-                    context.id.Bubble(rememberUpdatedState(anchor), false, { false }, {}) {
+                    line.thread.Bubble(rememberUpdatedState(anchor), false, { false }, {}) {
                         BasicText(quote)
                     }
                 }
@@ -73,5 +65,20 @@ internal fun ToolSession.presentProof(
     }
 }
 
+private fun ToolSession.currentAnchor(line: AnchorView): HistoryItem {
+    val context = OpContext.InThread(line.thread)
+    if (state.director.focus != context) {
+        session.intent(Intent.Focus(context))
+        settle()
+    }
+    lateinit var anchor: HistoryItem
+    time.scope.launch {
+        anchor = session.history(line.thread).single { !it.history && it.seq == line.seq }
+    }
+    time.advanceUntilIdle()
+    return anchor
+}
+
+private const val UNRELATED = "Unrelated line"
 private const val ATTACH_MS = 120L
 private const val FINISH_MS = 220L

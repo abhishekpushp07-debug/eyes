@@ -14,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CoroutineScope
 import studio.apps.chat.ChatHost
 import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
@@ -22,6 +23,7 @@ import studio.apps.chat.RouteHost
 import studio.apps.chat.anonymousContacts
 import studio.apps.chat.chatContent
 import studio.apps.chat.sessionAvatarStyle
+import studio.engine.query.InteractionView
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.ui.phone.plugin.isAnonymousNumber
@@ -78,20 +80,7 @@ internal fun ChatPlugin.sessionThreadList(
             source.session.interaction
                 .collectAsStateWithLifecycle(initialValue = null)
                 .value
-        val actions =
-            remember(source, page, menu, prompt, ui) {
-                RowActions(
-                    open = { id ->
-                        if (source is RouteHost) {
-                            source.openThread(id, prompt, ui)
-                        } else {
-                            source.nav.push(ChatRoute.Thread(id))
-                        }
-                    },
-                    menu = menu,
-                    active = page::interactive,
-                )
-            }
+        val actions = remember(source, page, menu, prompt, ui) { page.rowActions(source, menu, prompt, ui) }
         val listStyle =
             remember(this, source, style) {
                 SessionListStyle(sessionAvatarStyle(source, style.row), style.messagesAccent, style.motion)
@@ -100,6 +89,24 @@ internal fun ChatPlugin.sessionThreadList(
         if (page.published.value) page.content(scroll, listStyle, actions)
     }
 }
+
+private fun ListPage.rowActions(
+    source: ChatHost,
+    menu: ((ThreadId) -> Unit)?,
+    prompt: InteractionView?,
+    ui: CoroutineScope,
+): RowActions =
+    RowActions(
+        open = { id ->
+            if (source is RouteHost) {
+                source.openThread(id, prompt, ui)
+            } else {
+                source.nav.push(ChatRoute.Thread(id))
+            }
+        },
+        menu = menu,
+        active = this::interactive,
+    )
 
 @Composable
 private fun ListPage.content(
