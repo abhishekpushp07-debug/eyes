@@ -87,3 +87,7 @@ Compared with the earlier run, the three Episode 1 routes take an extra 1,050, 7
 E now has P14.13, P14.22 and P14.24. The 38 dependent rows still lead back to P14.25, and 37 of those also lead to the reopened P21.09. I will take the next marks through D. The held pin still uses in-memory selection. The approved restore check remains ready for D's change. The GitHub workflow still selects main only, so no gate branch has been pushed.
 
 The staged Kotlin check at 816cd58c reported 37 formatting findings in five files. Each of the five matches D byte for byte. I kept those files as received for D to repair, checked the E resolutions separately and recorded the joined check as red. Counts were FileArgumentUiTest.kt 12, FileSearchUiTest.kt 1, ToolsA11y.kt 9, MountedReasonSearchTest.kt 11, ToolSemanticsTest.kt 4.
+
+## D at 7b53faca · Dismissed introduction returns
+
+The saved board selection is now available. On the joined viewer trial, dismiss the introduction, open a held clue, select a part, recreate the activity and close the restored viewer. The old introduction dims the detail again and hides its controls. A first tap dismisses it and the second opens the viewer. This adds one action with no change to the pin, question or world. In `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt`, the dismissed index is held only by `remember(installation)`. D could save dismissal under the active playback and interaction, invalidating it on a different question or replay. Keep it separate from the saved viewer.
