@@ -7,7 +7,7 @@ State: 25 December 2026. The chapter is written and frozen in its story by the o
 | Check | What it is | Result |
 |---|---|---|
 | The app's own reader | `tools/reference/ref_parse.py` from the branch `main`, run as `WRITER.md` says | 639 items; not understood: none |
-| The planner's machine | the real compiler in its loose form, run by the workflow on every push that touches `chapters/`; its report is `chapters/MACHINE.md` | `1 chapters, 0 problems` on the present file (788 lines, 229 messages, 24 questions, 5 films), 25 December, 04:01 |
+| The planner's machine | the real compiler in its loose form, run by the workflow on every push that touches `chapters/`; its report is `chapters/MACHINE.md` | `1 chapters, 0 problems` on the present file (788 lines, 229 messages, 24 questions, 5 films), 25 December, 04:26, after the one spoken age at 07:13 changed |
 | The writer's check | `python3 chapters/e01/chapter_check.py chapters/e01/e01.txt /tmp/ref_parse.py` | FAULTS 0 |
 | The plan's check | `python3 chapters/e01/plan_check.py chapters/e01/plan.md` | FAULTS 0 |
 

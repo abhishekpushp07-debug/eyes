@@ -24,7 +24,7 @@ What that means for every picture and film of this story:
 2. **Dark, with one warm light.** A dark frame and one warm source in it: a brass lamp, a row of bulbs, the glow of a phone, marigold lit from below. Shadows keep their detail. No flat flash, except where a block says that a constable took the picture.
 3. **Five colours.** Ink black and the deep blue of night; brass and old gold; marigold; the cream of old paper; and oxblood red, which belongs to the court alone (a seal, a ribbon on a file, the edge of its messages). Skin is true to life. Nothing is neon.
 4. **People as a friend's phone catches them.** A little off centre, in the middle of a movement, never posed like an advertisement. Clothes of this city in February: cotton and linen by day, silk at the wedding.
-5. **A phone picture stays a phone picture.** Each block says who took it and how well. A constable's photograph is plain and sharp. A star's is vain. An old woman's is slightly tilted.
+5. **A phone picture stays a phone picture.** Each block says who took it and how well. A constable's photograph is plain and sharp. A star's is vain. A mother's is slightly tilted.
 6. **Camera films** (the hotel's cameras) are in colour, a little soft, seen from above, with a small clock in the lower right corner. Never green, never "found footage".
 7. **Never shown, anywhere in this story:** blood, a body, a fall, a blow, or anything being put into anything. What is inside a bottle, a glass or a tablet is never named and never has a colour of its own.
 
@@ -45,7 +45,7 @@ What that means for every picture and film of this story:
 ### P0101 · the cutting from the album
 
 - **Line**: 06:42, Mysa's phone, chat "Maa".
-- **Kind**: one photograph, upright, taken by an old woman in her kitchen; slightly tilted, a thumb's shadow in one corner.
+- **Kind**: one photograph, upright, taken by a mother in her kitchen; slightly tilted, a thumb's shadow in one corner.
 - **Shows**: a page of a photograph album lying on a steel kitchen counter, the foot of a pressure cooker at the edge of the frame. On the page one yellowed newspaper cutting, held by black paper corners. In the cutting's picture a woman advocate of about thirty (Mysa, years younger) stands at a wooden lectern at an evening function, in a black coat and white bands, speaking. A small brass reading lamp is fixed to the lectern, and her right hand rests on its switch.
 - **To be found**: her hand on the switch of the lamp, lower right of the cutting. Nothing is asked.
 - **Never**: a date, a headline, the name of any case; another face; any other cutting of the album.
