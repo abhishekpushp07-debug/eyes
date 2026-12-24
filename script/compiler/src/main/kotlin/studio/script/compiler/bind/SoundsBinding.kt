@@ -109,7 +109,7 @@ private class SoundReader(
         }
         val cues = defaults + entries(data, "cue", Channel.CUE)
         val beds = entries(data, "bed", Channel.BED)
-        val tension = data["tension"]?.let { asset(table(data, "tension"), Channel.TENSION) }
+        val tension = data["tension"]?.let { pressure(table(data, "tension")) }
         val contacts =
             table(data, "contact").mapValues { (_, v) ->
                 val name = v as? JsonPrimitive
@@ -117,6 +117,18 @@ private class SoundReader(
                 name?.content.orEmpty()
             }
         return SoundMap(cues, beds, tension, contacts)
+    }
+
+    private fun pressure(row: JsonObject): SoundAsset? {
+        if ("rampMs" in row) {
+            val value = row["rampMs"] as? JsonPrimitive
+            val duration = value?.longOrNull
+            if (value?.isString != false || duration == null || duration !in START_MS..Int.MAX_VALUE.toLong()) {
+                reject("Expected a non-negative integer for tension rampMs")
+            }
+            if (row.size == ONE) return null
+        }
+        return asset(row, Channel.TENSION)
     }
 
     private fun table(

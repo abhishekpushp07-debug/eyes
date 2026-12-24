@@ -86,18 +86,33 @@ internal class SoundsBindingTest {
         }
 
     @Test
-    fun heartbeatWithoutAnAudioOverrideReachesTheVerifiedEpisode() =
+    fun effectsWithoutAudioFilesReachTheVerifiedEpisode() =
         temporary { root ->
             val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
             check(mini.toFile().copyRecursively(root.toFile()))
-            Files.writeString(root.resolve("sounds.toml"), "[heartbeat]\nmode = 'bound'\n")
+            Files.writeString(root.resolve("sounds.toml"), "[heartbeat]\nmode = 'bound'\n[tension]\nrampMs = 900\n")
             val title = assertNotNull(ManifestReader.read(root).getOrNull())
             val season = title.manifest.seasons.first()
             val expected = PackExpectation(title.manifest.id, season.id, season.episodes.first().number, title.cast)
             val result = Emitter.prepare(title, CompileOptions())
             val bytes = assertNotNull(result.files["s1/e01.pack"])
             val episode = assertNotNull(PackReader.read(bytes, expected).getOrNull())
-            assertEquals("""{"mode":"bound"}""", episode.direction["sounds"]?.get("heartbeat").toString())
+            val sounds = assertNotNull(episode.direction["sounds"])
+            assertEquals("""{"mode":"bound"}""", sounds["heartbeat"].toString())
+            assertEquals("""{"rampMs":900}""", sounds["tension"].toString())
+        }
+
+    @Test
+    fun tensionRampMustFitAnIntegerDuration() =
+        temporary { root ->
+            val file = root.resolve("sounds.toml")
+            Files.writeString(file, "[tension]\nrampMs = 0\n")
+            assertNotNull(SoundsBinding.read(root).getOrNull())
+            for (invalid in listOf("-1", "0.5", "'800'", "2147483648")) {
+                Files.writeString(file, "[tension]\nrampMs = $invalid\n")
+                val errors = SoundsBinding.read(root).problemsOrEmpty()
+                assertEquals(ProblemCode.ASSET_INVALID, errors.single().code)
+            }
         }
 
     private fun temporary(check: (Path) -> Unit) {

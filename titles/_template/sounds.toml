@@ -11,6 +11,7 @@
 # overlapMs = 2000
 #
 # [tension]
+# rampMs = 900  # optional even without a sound file, otherwise rise 4s and fall 8s
 # file = "audio/pressure.ogg"
 # gain = 0.25
 #
