@@ -15,6 +15,7 @@ import studio.engine.session.SaveHealth
 import studio.kernel.TitleId
 import studio.platform.Settings
 import studio.script.model.pack.TitlePack
+import java.io.IOException
 
 @Immutable
 internal data class PhonePreferences(
@@ -47,6 +48,7 @@ internal class RootHost(
     val state: StateFlow<RootState> = current.asStateFlow()
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
     val title: StateFlow<TitlePack?> = display.asStateFlow()
+    val resetPrompt = MutableStateFlow<RootState.Hub?>(null)
     val detail = MutableStateFlow<TitleId?>(null)
     var library: LibraryOwner? = null
         private set
@@ -109,14 +111,43 @@ internal class RootHost(
 
     fun open(id: TitleId) {
         if (current.value !is RootState.Hub || exiting) return
+        resetPrompt.value = null
         current.value = current.value.next(RootEvent.Open(id))
         boot(id)
     }
 
-    private fun boot(id: TitleId) {
+    // Compose may retain an equal failure from before a retry. Bind consent to the current attempt.
+    fun requestReset(failure: RootState.Hub) {
+        val active = current.value as? RootState.Hub ?: return
+        if (active == failure) resetPrompt.value = active
+    }
+
+    fun startOver(failure: RootState.Hub) {
+        val id = failure.failedTitle ?: return
+        if (exiting || current.value !== failure || failure.message != BootResult.Failure.SaveDamaged.message) return
+        current.value = RootState.Booting(id)
+        boot(id, clear = true)
+    }
+
+    private suspend fun clearSave(id: TitleId): Boolean =
+        try {
+            holder.reset(id)
+        } catch (_: IOException) {
+            false
+        }
+
+    private fun boot(
+        id: TitleId,
+        clear: Boolean = false,
+    ) {
         graph.recovery.enter(id)
         scope.launch {
-            val result = holder.open(id) { display.value = it }
+            val result =
+                if (clear && !clearSave(id)) {
+                    BootResult.Failure.SaveDamaged
+                } else {
+                    holder.open(id) { display.value = it }
+                }
             if (exiting) return@launch
             when (result) {
                 is BootResult.Failure -> {

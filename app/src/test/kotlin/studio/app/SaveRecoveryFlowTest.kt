@@ -10,11 +10,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.engine.save.AtomicStore
+import studio.engine.save.SaveCodec
+import studio.engine.save.SaveFile
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
 import java.time.Duration
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -59,6 +63,51 @@ internal class SaveRecoveryFlowTest {
         }
     }
 
+    @Test
+    fun unreadableSavesNeedConfirmationAndCancelKeepsBothFiles() {
+        val slot = app.fixture.files(MINI_ID)
+        val bad = "Unreadable".encodeToByteArray()
+        slot.writeTemp(AtomicStore.MAIN, bad)
+        slot.writeTemp(AtomicStore.BACKUP, bad)
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val activity = owner.get()
+            val host = checkNotNull(activity.host)
+            await { host.startup.value != null }
+            if (soloTitle == null) host.open(MINI_ID)
+            await { activity.shows("Your saved progress couldn’t be read.") }
+            activity.tap("Try again")
+            await { activity.shows("Start over") && host.state.value is RootState.Hub }
+            activity.tap("Start over")
+            await { activity.shows("Reset all progress?") }
+            activity.tap("Cancel")
+            await { activity.shows("Start over") }
+            assertContentEquals(bad, slot.read(AtomicStore.MAIN))
+            assertContentEquals(bad, slot.read(AtomicStore.BACKUP))
+            activity.tap("Start over")
+            await { activity.shows("Reset all progress?") }
+            activity.tap("Reset")
+            await { host.state.value is RootState.InTitle && !activity.shows("Start over") }
+            assertFalse(bad.contentEquals(slot.read(AtomicStore.MAIN)))
+            assertFalse(bad.contentEquals(slot.read(AtomicStore.BACKUP)))
+        }
+    }
+
+    @Test
+    fun anotherTitlesSaveIsNotMisreportedAsABrokenPack() {
+        val slot = app.fixture.files(MINI_ID)
+        val foreign = SaveCodec.encode(SaveFile(referenceId(), VERSION))
+        slot.writeTemp(AtomicStore.MAIN, foreign)
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val activity = owner.get()
+            val host = checkNotNull(activity.host)
+            await { host.startup.value != null }
+            if (soloTitle == null) host.open(MINI_ID)
+            await { activity.shows("Start over") }
+            assertEquals(BootResult.Failure.SaveDamaged.message, assertIs<RootState.Hub>(host.state.value).message)
+            assertContentEquals(foreign, slot.read(AtomicStore.MAIN))
+        }
+    }
+
     private fun withTitle(check: (StudioActivity, TitleSession) -> Unit) {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             val activity = owner.get()
@@ -91,6 +140,7 @@ internal class SaveFlowApp : FrameApp() {
     override fun createGraph(): AppGraph = fixture.graph
 }
 
+private const val VERSION = 1
 private const val WARNING = "Progress isn’t saving"
 private const val MAX_FRAMES = 200
 private const val BEFORE_WARNING_MS = 29_000L
