@@ -129,16 +129,27 @@ class RetryArtworkTest {
             session.intent(Intent.Unlock())
             session.intent(Intent.Focus(context))
             time.advanceUntilIdle()
-            assertTrue(session.state.value.view.items(context).isEmpty())
+            assertTrue(
+                session.state.value.view
+                    .items(context)
+                    .isEmpty(),
+            )
 
             session.intent(Intent.Play(wrong))
             time.advanceUntilIdle()
-            val wrongReply = session.state.value.view.items(context).filterIsInstance<Item.Bubble>().single()
+            val wrongReply =
+                session.state.value.view
+                    .items(context)
+                    .filterIsInstance<Item.Bubble>()
+                    .single()
             assertNull(artwork.resolve(fixture.thread, wrongReply, 0))
 
             session.intent(Intent.Play(correct))
             time.advanceUntilIdle()
-            val (retainedReply, main) = session.state.value.view.items(context).filterIsInstance<Item.Bubble>()
+            val (retainedReply, main) =
+                session.state.value.view
+                    .items(context)
+                    .filterIsInstance<Item.Bubble>()
             assertSame(wrongReply, retainedReply)
             assertNull(artwork.resolve(fixture.thread, retainedReply, 0))
             assertEquals(2, session.mediaOrigin(fixture.thread, main)?.operation)
