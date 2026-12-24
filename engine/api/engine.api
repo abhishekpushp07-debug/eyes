@@ -629,6 +629,7 @@ public abstract interface class studio/engine/query/InteractionView$ComparisonFe
 
 public final class studio/engine/query/InteractionView$ComparisonFeedback$Companion {
 	public final fun invoke (Lstudio/engine/session/TitleSession;)Lstudio/engine/query/InteractionView$ComparisonFeedback;
+	public final fun unavailableArt (Lstudio/engine/session/TitleSession;Z)Lstudio/engine/query/InteractionView$ComparisonFeedback;
 }
 
 public final class studio/engine/query/InteractionView$ComparisonFeedback$DefaultImpls {
@@ -718,7 +719,9 @@ public final class studio/engine/query/Selectors {
 	public final fun clueScope ()Ljava/lang/String;
 	public final fun comparisonSource ()Lstudio/engine/query/AnchorView;
 	public final fun conversation-mP-wPq8 (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+	public final fun currentConversation-mP-wPq8 (Ljava/lang/String;)Lstudio/engine/query/Selectors$Conversation;
 	public final fun getConversationRows ()Lkotlinx/coroutines/flow/Flow;
+	public final fun getCurrentClock-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getInteraction ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getLock ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getNotices ()Lkotlinx/coroutines/flow/Flow;
