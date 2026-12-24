@@ -1,23 +1,31 @@
 package studio.surfaces
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.search.PhoneSearch
+import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.Fold
+import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.surfaces.search.SearchFeedback
+import studio.surfaces.search.SearchResults
+import studio.surfaces.search.SearchScope
+import studio.surfaces.search.SearchState
+import studio.surfaces.search.SearchSurface
 import studio.surfaces.search.displayText
+import studio.surfaces.search.lookup
 import kotlin.test.Test
 
 internal class SearchFeedbackTest {
     @Test
     fun confirmedMissesExposeOnlyTheCurrentQuestionsRevealedChoices() {
-        ToolSession(::withFallback).use { route ->
+        ToolSession { withFallback(it, "missLimit", JsonPrimitive(LIMIT)) }.use { route ->
             route.toSearch()
             val frame = route.state
             val feedback = SearchFeedback(route.session)
@@ -45,13 +53,89 @@ internal class SearchFeedbackTest {
         }
     }
 
-    private fun withFallback(pack: EpisodePack): EpisodePack {
+    @Test
+    fun delaySurvivesMinimizeRestoreAndJumpButAnExpiredRowCannotSubmit() {
+        ToolSession { withFallback(it, "optionDelayMs", JsonPrimitive(DELAY_MS)) }.use { route ->
+            route.toSearch()
+            val feedback = SearchFeedback(route.session)
+            val original = route.state
+            feedback.elapsed(original, DELAY_MS.dec())
+            check(feedback.options(original).isEmpty())
+            val target = route.choice.options.first().targets.filterIsInstance<Target.Message>().first()
+            val seq = route.jumpToAnswer(target, feedback)
+            val current = route.state
+            check(feedback.options(current).isNotEmpty())
+            val option = feedback.options(current).single { it.index == ZERO }
+            feedback.elapsed(current, NO_ELAPSED)
+            check(feedback.options(current).single { it.index == ZERO } === option)
+            check(!feedback.confirm(current, option.copy()) { error("Unpublished row") })
+            var accepted = false
+            route.play(Input.Submit(route.index, target.thread, seq)) {
+                check(feedback.confirm(current, option) { accepted = it })
+            }
+            feedback.elapsed(original, PAST_HINT)
+            check(accepted && feedback.options(route.state).isEmpty())
+            check(!feedback.confirm(current, option) { error("Retired row") })
+            route.verify()
+        }
+    }
+
+    private fun ToolSession.jumpToAnswer(
+        target: Target.Message,
+        feedback: SearchFeedback,
+    ): Int {
+        val navigation = SearchSurface<ThreadId> { thread, _ -> session.intent(Intent.Focus(OpContext.InThread(thread))) }
+        val fragment = Fold.normalize(target.fragment)
+        val word = fragment.split(' ').maxBy(String::length)
+        SearchResults(session, navigation).use { page ->
+            page.minimize()
+            check(page.minimized && feedback.options(state).isEmpty())
+            feedback.elapsed(state, DELAY_MS)
+            check(feedback.options(state).isNotEmpty())
+            page.restore()
+            page.change(word, SearchScope(target.thread), NO_ELAPSED)
+            PhoneSearch(session, title).use { index ->
+                check(runBlocking { page.refresh(SearchState.DEBOUNCE_MS) { index.lookup(it, state) } })
+            }
+            val item = page.rows.single { fragment in Fold.normalize(checkNotNull(it.current(state)).body.displayText()) }
+            check(page.open(item) && navigation.minimized)
+            settle()
+            check(state.director.focus == OpContext.InThread(target.thread))
+            page.restore()
+            check(!page.minimized && !navigation.minimized)
+            return item.address.seq.toInt()
+        }
+    }
+
+    @Test
+    fun explicitPolicyOverridesMissCountAndElapsedTime() {
+        for (policy in listOf("always", "never")) {
+            ToolSession { withFallback(it, "optionPolicy", JsonPrimitive(policy)) }.use { route ->
+                route.toSearch()
+                val feedback = SearchFeedback(route.session)
+                val frame = route.state
+                val allowed = policy == "always"
+                check(feedback.options(frame).isNotEmpty() == allowed)
+                repeat(ATTEMPTS) { feedback.record(frame) }
+                feedback.elapsed(frame, PAST_HINT)
+                check(feedback.options(frame).isNotEmpty() == allowed)
+                route.verify()
+            }
+        }
+    }
+
+    private fun withFallback(
+        pack: EpisodePack,
+        field: String,
+        value: JsonPrimitive,
+    ): EpisodePack {
         val source = beforeComparison(pack)
         val index = source.interactions.indexOfFirst { it.tool == "search" }
         val pc = source.ops.indexOfFirst { it is Op.Ask && it.interaction == index }
         check(pc in source.ops.indices)
         val key = "choice.$pc"
-        val policy = JsonObject(source.direction[key].orEmpty() + ("missLimit" to JsonPrimitive(LIMIT)))
+        val current = source.direction[key].orEmpty() - setOf("optionPolicy", "optionDelayMs", "missLimit")
+        val policy = JsonObject(current + (field to value))
         return EpisodePack(
             source.header,
             source.ops,
@@ -67,6 +151,9 @@ internal class SearchFeedbackTest {
 
     private companion object {
         const val LIMIT = 2
+        const val ATTEMPTS = 4
+        const val DELAY_MS = 300L
+        const val NO_ELAPSED = 0L
         const val PAST_HINT = 2_100L
     }
 }
