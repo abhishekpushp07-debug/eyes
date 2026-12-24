@@ -65,7 +65,10 @@ internal class GroupInfoArtifactTest {
             assertTrue(page.description in expected && group.title in expected)
             val row =
                 view.chatNodes().single { node ->
-                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.contains(pin.text) }
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        .orEmpty()
+                        .any { it.text.contains(pin.text) }
                 }
             assertTrue(row.config[SemanticsActions.OnClick].action?.invoke() == true)
         }
