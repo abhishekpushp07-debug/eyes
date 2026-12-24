@@ -138,6 +138,8 @@ tool = "search"
 optionDelayMs = 12000
 ```
 
+Set `showPatience = false` at the top of `title.toml`, before any table header, to hide the patience dots in chat. By default the dots appear after the first lost chance. Hiding them keeps the same budget, replies and haptics.
+
 For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof options are off by default. Enable them with `showOptions = true` and a hint level other than `none`. Only named candidates already held by the player may appear.
 
 ## Targets

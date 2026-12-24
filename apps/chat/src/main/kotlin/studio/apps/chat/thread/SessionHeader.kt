@@ -133,5 +133,6 @@ private fun HeaderHost.proofPips(definition: ThreadDef): PatiencePips? {
     val active = prompt ?: return null
     if (active.present != Presentation.PROOF || active.anchor?.thread != thread) return null
     val remaining = active.patienceLeft ?: return null
-    return PatiencePips.project(title.manifest.proof.patience, remaining, hidden = false, open = true)
+    val manifest = title.manifest
+    return PatiencePips.project(manifest.proof.patience, remaining, hidden = !manifest.showPatience, open = true)
 }

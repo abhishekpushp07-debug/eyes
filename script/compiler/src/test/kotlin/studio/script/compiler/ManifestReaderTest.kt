@@ -174,6 +174,17 @@ class ManifestReaderTest {
     }
 
     @Test
+    fun hidingPatienceDoesNotDisableProofHintsOrChangeTheBudget() {
+        val base = assertNotNull(ManifestReader.readManifest(source()).getOrNull())
+        assertTrue(base.showPatience)
+        val hidden = source("$TITLE\nshowPatience=false")
+        val title = assertNotNull(ManifestReader.readManifest(hidden).getOrNull())
+        assertFalse(title.showPatience)
+        assertEquals(base.proof, title.proof)
+        assertNull(ManifestReader.readManifest(source("$TITLE\nshowPatience='later'")).getOrNull())
+    }
+
+    @Test
     fun proofHintsAndOptionAccessAreIndependentTitleSettings() {
         val plain = assertNotNull(ManifestReader.readManifest(source()).getOrNull()).proof
         assertEquals(ProofRules.Hint.Subtle, plain.hint)
