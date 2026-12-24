@@ -26,6 +26,7 @@ import studio.ui.phone.lock.endingSurface
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.rememberNoticeTheme
+import studio.ui.phone.shell.PhoneTitle
 import studio.ui.phone.shell.WallpaperLayer
 import studio.ui.phone.shell.WallpaperPalette
 import studio.ui.phone.shell.wallpaper
@@ -42,7 +43,7 @@ internal val endingTiming = EndingTiming(0L, sleepSample.sleepMs, sleepSample.ar
 
 @Composable
 internal fun arrivalTheme() =
-    rememberNoticeTheme(arrivalTitle) {
+    rememberNoticeTheme(PhoneTitle(arrivalTitle)) {
         val colors = Studio.colors
         val palette = WallpaperPalette(colors.accent, colors.surface3, Color.Transparent, 0.dp)
         wallpaper(null, palette, WallpaperLayer.Locked)

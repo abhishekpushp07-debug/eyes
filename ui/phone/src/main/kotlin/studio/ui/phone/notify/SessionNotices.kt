@@ -1,5 +1,6 @@
 package studio.ui.phone.notify
 
+import androidx.compose.runtime.Stable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +46,8 @@ internal data class NoticeControls(
     val resume: Long = Long.MIN_VALUE,
 )
 
-/** One collector owns deadlines. A new publication cancels the old wait before replacing its projection. */
+/** Identity and flow handles stay fixed. Every screen observes emissions, never a mutable property. */
+@Stable
 internal class SessionNotices(
     private val session: TitleSession,
     title: TitlePack,
