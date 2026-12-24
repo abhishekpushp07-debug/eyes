@@ -13,6 +13,8 @@ import studio.engine.session.SessionState
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
+import studio.ui.kit.tokens.ColorTokens
+import studio.ui.kit.tokens.TypeTokens
 
 /** Frozen labels and earned quotations only. No title or viewing session outlives the projection. */
 @Immutable
@@ -49,20 +51,26 @@ public fun CardShelf(
     collection: CardCollection,
     modifier: Modifier = Modifier,
 ) {
-    val colors = Studio.colors
-    val style =
-        CardStyles<String>(
-            collection::heading,
-            { "“$it”" },
-            Studio.type.label.copy(color = colors.onPaper),
-            Studio.type.narration.copy(color = colors.onPaper),
-            colors.paper,
-        )
+    val style = cardInk(Studio.colors, Studio.type, collection::heading)
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(GAP.dp)) {
         items(collection.awards, key = { "${it.series}:${it.number}" }) { card ->
             renderCardRow(card, style, animateReveal = false)
         }
     }
+}
+
+internal fun cardInk(
+    colors: ColorTokens,
+    type: TypeTokens,
+    heading: (String, Int) -> String,
+): CardStyles<String> {
+    return CardStyles(
+            heading,
+            { "“$it”" },
+            type.label.copy(color = colors.onPaper),
+            type.narration.copy(color = colors.onPaper),
+            colors.paper,
+        )
 }
 
 private const val GAP = 8

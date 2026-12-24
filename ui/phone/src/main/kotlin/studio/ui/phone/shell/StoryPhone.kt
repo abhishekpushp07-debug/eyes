@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -26,6 +27,8 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.PhoneFrame
+import studio.ui.phone.cards.LocalCardReveals
+import studio.ui.phone.cards.cardReveals
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
@@ -93,8 +96,12 @@ public fun StoryPhone(
                 overlay = { surfaces.draw(it) },
                 desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
             )
-        PhoneFrame(wallpaper = backdrop) {
-            installedPages(surfaces, slots, notices, theme, overrides)
+        val rewards = remember(installation) { installation.cardReveals { signal(it) } }
+        LaunchedEffect(rewards) { rewards?.observe() }
+        CompositionLocalProvider(LocalCardReveals provides rewards) {
+            PhoneFrame(wallpaper = backdrop) {
+                installedPages(surfaces, slots, notices, theme, overrides)
+            }
         }
     }
 }

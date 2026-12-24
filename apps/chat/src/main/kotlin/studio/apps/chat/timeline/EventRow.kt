@@ -28,6 +28,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
+import studio.ui.phone.cards.EarnedCardRow
 import studio.ui.phone.plugin.AppPluginHost
 
 @Composable
@@ -52,7 +53,12 @@ internal fun eventRow(
         }
 
         is Item.CardEarned -> {
-            Pill(item.text)
+            val series = remember(host.title, item.series) { host.title.manifest.cardSeries.firstOrNull { it.id == item.series } }
+            if (series == null) {
+                Pill(item.text)
+            } else {
+                EarnedCardRow(thread, item.series, item.n, item.text, series.label)
+            }
         }
 
         is Item.PinDrop -> {
