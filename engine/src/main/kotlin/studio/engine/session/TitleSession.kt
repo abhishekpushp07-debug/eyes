@@ -49,7 +49,7 @@ public class TitleSession(
     private val carry: Carry = Carry(),
     private val seed: Long = 0L,
     dispatcher: CoroutineDispatcher? = null,
-    private val autoSend: Boolean = false,
+    autoSend: Boolean = false,
     private val gate: Gate? = null,
     private val episodes: (Int) -> EpisodePack? = { n -> pack.takeIf { it.header.episode == n } },
 ) {
@@ -61,6 +61,7 @@ public class TitleSession(
     internal var journal: Journal = Journal()
         private set
 
+    private var automatic = autoSend
     private var opening = world
     private var episode = pack
     private val mailbox = Channel<suspend () -> Unit>(Channel.UNLIMITED)
@@ -97,6 +98,14 @@ public class TitleSession(
         mailbox.trySend { handle(intent) }
     }
 
+    /** Apply a preference through the same mailbox as taps and episode changes. */
+    public fun setAutoSend(enabled: Boolean) {
+        mailbox.trySend {
+            automatic = enabled
+            loop.setAutoSend(enabled)
+        }
+    }
+
     private suspend fun begin(
         scope: CoroutineScope,
         gate: Gate?,
@@ -110,7 +119,7 @@ public class TitleSession(
                 pack = episode,
                 clock = clock,
                 sleeper = sleeper,
-                autoSend = autoSend,
+                autoSend = automatic,
                 gate = gate,
                 send = {
                     sends.trySend(Unit)
@@ -281,16 +290,3 @@ private fun DirectorState.accepts(
     seq: Int,
 ): Boolean =
     !locked && gate == null && mode == DirectorMode.IDLE && revealed == seq && (input != Input.Send || ready != null)
-
-private fun RevealLoop.navigate(intent: Intent) {
-    when (intent) {
-        is Intent.Focus -> focus(intent.ctx)
-        is Intent.Unlock -> unlock(intent.notice)
-        is Intent.SetPace -> setPace(intent.pace)
-        Intent.Hurry -> hurry()
-        Intent.Resume -> resume()
-        Intent.Pause -> pause()
-        Intent.ClearGate -> clearGate()
-        else -> error("Expected a playback command")
-    }
-}
