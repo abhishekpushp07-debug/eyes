@@ -50,17 +50,20 @@ internal class RootHost(
     val preferences: StateFlow<PhonePreferences> = choices.asStateFlow()
 
     fun updatePreferences(next: PhonePreferences) {
-        choices.value = next
+        choices.value = next.restricted()
     }
 
     fun start(link: TitleLink?) {
         scope.launch {
+            val previous = withContext(graph.dispatchers.io) { graph.recovery.load() }
+            if (previous != null) current.value = RootState.Hub()
             val selection = current.value
             val restore = (selection as? RootState.Booting)?.titleId
             val data = Startup(graph).load(restore)
-            // Back may have dismissed this exact selection while the catalog was loading.
+            updatePreferences(preferences.value)
             when {
                 exiting || current.value !== selection -> Unit
+                previous != null -> Unit
                 link != null && soloTitle == null -> selectPage(link)
                 restore != null && data.restored == null -> current.value = RootState.Hub("Title not installed")
                 restore != null -> boot(restore)
@@ -71,6 +74,9 @@ internal class RootHost(
             preferences.collect { applySettings(it) }
         }
     }
+
+    private fun PhonePreferences.restricted(): PhonePreferences =
+        if (graph.recovery.rendering.effectsEnabled) this else copy(reduceMotion = true)
 
     private suspend fun selectPage(link: TitleLink) {
         val installed = withContext(graph.dispatchers.io) { link.id in graph.packs.titles() }
@@ -86,15 +92,16 @@ internal class RootHost(
     }
 
     private fun boot(id: TitleId) {
+        graph.recovery.enter(id)
         scope.launch {
             val result = holder.open(id) { display.value = it }
             if (exiting) return@launch
             when (result) {
                 is BootResult.Failure -> {
+                    graph.recovery.enter(null)
                     display.value = null
                     current.value = current.value.next(RootEvent.Failed(id, result.message))
                 }
-
                 is BootResult.Ready -> {
                     current.value = current.value.next(RootEvent.Ready(id, result.session))
                     applySettings(preferences.value)
@@ -115,6 +122,7 @@ internal class RootHost(
         exiting = true
         scope.launch {
             holder.close()
+            withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
             current.value = current.value.next(RootEvent.Exit)
             display.value = null
             exiting = false
@@ -132,10 +140,11 @@ internal class RootHost(
 
     fun onTrim() = graph.cache.trim()
 
-    fun destroy() {
+    fun destroy(finishing: Boolean = false) {
         exiting = true
         scope.launch {
             holder.close()
+            if (finishing) withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
             scope.cancel()
         }
     }

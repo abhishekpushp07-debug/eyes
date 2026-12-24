@@ -99,8 +99,9 @@ private fun AppGraph.wallpaper(
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         packs.openAsset(id, asset).getOrNull()?.use { BitmapFactory.decodeStream(it, null, bounds) }
         val extent = maxOf(bounds.outHeight, bounds.outWidth)
+        val limit = if (recovery.rendering.lowQuality) MAX_PIXELS / HALF else MAX_PIXELS
         val size = BitmapFactory.Options()
-        while (extent / size.inSampleSize.coerceAtLeast(ONE) > MAX_PIXELS) {
+        while (extent / size.inSampleSize.coerceAtLeast(ONE) > limit) {
             size.inSampleSize = size.inSampleSize.coerceAtLeast(ONE) * HALF
         }
         packs.openAsset(id, asset).getOrNull()?.use {

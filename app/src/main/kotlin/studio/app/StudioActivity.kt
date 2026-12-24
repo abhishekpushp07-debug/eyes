@@ -26,7 +26,9 @@ public class StudioActivity : ComponentActivity() {
         val link = if (savedInstanceState == null) launchLink else null
         traced("content") {
             setContent {
-                RootScreen(root, link, ::reportFullyDrawn, ::finish)
+                RecoveryHost(root, ::finish) {
+                    RootScreen(root, link, ::reportFullyDrawn, ::finish)
+                }
             }
         }
     }
@@ -52,7 +54,7 @@ public class StudioActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        host?.destroy()
+        host?.destroy(isFinishing)
         super.onDestroy()
     }
 
@@ -63,12 +65,7 @@ public class StudioActivity : ComponentActivity() {
 
     private fun updateWindow(configuration: Configuration) {
         val compact = !isInMultiWindowMode && configuration.screenWidthDp < EXPANDED
-        val target =
-            if (compact) {
-                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            }
+        val target = if (compact) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         if (requestedOrientation != target) requestedOrientation = target
     }
 }
