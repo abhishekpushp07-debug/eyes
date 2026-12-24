@@ -36,6 +36,7 @@ public data class SessionState(
 ) {
     public val episode: EpisodeKey get() = view.raw.episode
     public val interaction: InteractionView? get() = view.interaction
+
     /** A hidden or still-revealing prompt must not disclose where the next beat occurs. */
     public val decisionContext: OpContext?
         get() =

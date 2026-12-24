@@ -159,16 +159,19 @@ internal class SessionActor(
             is Intent.Play -> play(intent.input)
             is Intent.StartEpisode -> restart(intent.n)
             is Intent.Slot -> slot(intent)
-            Intent.Close -> {
-                saveAndFlush()
-                closing = true
-            }
-
-            else -> {
-                val next = output.current.viewAfter(intent, loop.state.value, title.manifest)
-                if (next == null) handleDirectorOrRecovery(intent) else update(next)
-            }
+            Intent.Close -> closeSession()
+            else -> updateOrNavigate(intent)
         }
+    }
+
+    private suspend fun closeSession() {
+        saveAndFlush()
+        closing = true
+    }
+
+    private suspend fun updateOrNavigate(intent: Intent) {
+        val next = output.current.viewAfter(intent, loop.state.value, title.manifest)
+        if (next == null) handleDirectorOrRecovery(intent) else update(next)
     }
 
     fun update(view: ViewState) {
