@@ -21,13 +21,14 @@ internal val LocalBoardClue = staticCompositionLocalOf<BoardClue?> { null }
 @Stable
 internal class BoardClue(
     pin: HeldPin,
+    private val active: () -> Boolean = { true },
 ) {
     val key = pin.key
     private val held = !pin.player
     private var viewer: UnconfirmedViewer? = null
 
     /** The viewer must validate the model, active question and selectable region before calling select. */
-    fun pending(model: String): UnconfirmedViewer? = viewer?.takeIf { it.model == model }
+    fun pending(model: String): UnconfirmedViewer? = viewer?.takeIf { it.model == model && active() }
 
     fun preview(
         model: String,
@@ -54,10 +55,11 @@ internal class BoardClue(
         fun restore(
             saved: List<*>?,
             board: BoardState,
+            active: () -> Boolean = { true },
         ): BoardClue? {
             val key = saved?.firstOrNull() as? String ?: return null
             val pin = board[key]?.takeUnless { it.player } ?: return null
-            val clue = BoardClue(pin)
+            val clue = BoardClue(pin, active)
             if (saved.size == VIEWER) {
                 val model = saved[MODEL] as? String ?: return null
                 val region = saved.last() as? String ?: return null
@@ -82,7 +84,8 @@ internal fun rememberBoardClue(
     val choice =
         remember(registry, host, scope) {
             val saved = scope?.let { registry?.consumeRestored(it) as? List<*> }
-            mutableStateOf(BoardClue.restore(saved, board))
+            // A model's images may finish loading after the question has changed.
+            mutableStateOf(BoardClue.restore(saved, board) { host.session.clueScope() == scope })
         }
     DisposableEffect(registry, choice) {
         val entry =

@@ -48,6 +48,18 @@ internal class BoardRestorationTest {
         assertNull(BoardClue.restore(listOf(pin.key, MODEL), board))
     }
 
+    @Test
+    fun lateImageCannotSelectAPartForTheNextQuestion() {
+        val pin = sampleInventory(FIRST).single().copy(player = false)
+        val board = BoardState(listOf(pin))
+        val saved = listOf(pin.key, MODEL, PART)
+        var current = true
+        val clue = assertNotNull(BoardClue.restore(saved, board) { current })
+        assertEquals(PART, clue.pending(MODEL)?.region)
+        current = false
+        assertNull(clue.pending(MODEL))
+    }
+
     private companion object {
         const val FIRST = 1
     }
