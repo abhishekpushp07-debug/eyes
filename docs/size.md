@@ -72,3 +72,26 @@ and save the release bundle. On the Phase 24 revision run the following command.
 To compare two existing bundles with `:app:nativeReport`, also pass
 `-Pstudio.nativeBundle=/path/to/phase24.aab`. Read the download estimates in
 `build/reports/size.md` and the paired measurements in `build/reports/native.txt`.
+
+## Phase 25 release gate
+
+Run `./gradlew :app:sizeBudget` with the approved release identity and title selection.
+To audit a previously built release, set `-Pstudio.nativeBundle=/absolute/path/to/app-release.aab`
+and select the same titles. Use the checkout and profiles that produced the bundle.
+`-Pstudio.baselineBundle=/absolute/path/to/before.aab` supplies a matched pre-3D build.
+Without it, the gate compares against the retained Phase 23 arm64 measurement of 1,979,526 bytes.
+That comparison includes subsequent growth outside the renderer.
+
+The report in `build/reports/size-budget.json` uses bundletool for the base and delta.
+Only arm64 contributes to the compressed native breakdown. Archive entries do not sum
+to transport bytes. The episode maximum excludes title metadata and media.
+The gate cross-checks every staged pack against the bundle and prints its ten largest entries.
+The profile count comes from the checked-in rules. The profile length comes from the actual bundle.
+A missing release profile or an empty episode inventory fails the measurement.
+
+The release variant uses R8 full mode, resource shrinking, ARM-only native libraries, vector
+icons and system fonts. Density and language splits reduce delivery per device. The measured
+arm64 Filament utility library above accounts for 244,244 compressed bytes. Dropping it
+would require replacing its use throughout the loader. Removing all three libraries
+would remove 3,113,779 compressed bytes and disable native 3D. These are upper bounds on
+archive savings. Remeasure transport before making a release decision.

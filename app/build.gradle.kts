@@ -104,7 +104,7 @@ androidComponents {
         val supplied = providers.gradleProperty("studio.nativeBundle").orNull?.let(rootProject::file)
         val baseline = providers.gradleProperty("studio.baselineBundle").orNull?.let(rootProject::file)
         val nativeOutput = rootProject.layout.buildDirectory.file("reports/native.txt")
-        tasks.register<studio.build.NativeReportTask>("nativeReport") {
+        val native = tasks.register<studio.build.NativeReportTask>("nativeReport") {
             group = "reporting"
             description = "Check the signed ARM bundle and measure download growth against the pre-3D release."
             if (supplied != null) {
@@ -116,6 +116,18 @@ androidComponents {
             if (baseline != null) previous.set(baseline)
             aapt2.set(executable)
             report.set(nativeOutput)
+        }
+        val releaseTitles = rootProject.tasks.named<StudioTitleAssets>("stageReleaseTitleAssets")
+        val budgetOutput = rootProject.layout.buildDirectory.file("reports/size-budget.json")
+        tasks.register<studio.build.SizeBudgetTask>("sizeBudget") {
+            group = "verification"
+            description = "Verify the arm64 base, 3D, episode and baseline profile budgets."
+            bundle.set(native.flatMap { it.bundle })
+            nativeReport.set(native.flatMap { it.report })
+            profile.set(layout.projectDirectory.file("src/main/baseline-prof.txt"))
+            staged.set(releaseTitles.flatMap { it.assets })
+            report.set(budgetOutput)
+            outputs.upToDateWhen { false }
         }
         tasks.register<SizeReportTask>("sizeReport") {
             group = "reporting"

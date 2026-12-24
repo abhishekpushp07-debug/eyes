@@ -30,3 +30,10 @@ The harness rejected a missing player trace, nine cold samples and an unsuccessf
 device query. The initial 17 baseline and 7 startup rules are seeds. Regenerate on
 hardware before reporting generated counts or the two ten-launch medians.
 A nonempty packaged release profile remains unverified.
+
+## P25.09 · Size budgets
+
+Five release budget tests passed. A control that summed the two ABIs changed
+the measured result and failed the guard. Strict Tareekh staging failed before
+bundling with 20 missing-asset diagnostics. The earlier paired native measurements
+in `docs/size.md` exclude episode packs and cannot pass this check.

@@ -95,4 +95,16 @@ class SizeBudgetTest {
             SizeBudget.inspect(bundle, atLimit, setOf(pack)) { it.endsWith(".pack") || it == unrelated }
         }
     }
+
+    @Test
+    fun releaseRowsAndProfileInventoryAreMandatory() {
+        val line = "arm64-v8a download bytes before=8500000 after=15000000 delta=6500000"
+        assertEquals(atLimit, arm64Measurement(line))
+        assertThrows(IllegalArgumentException::class.java) { arm64Measurement(line + "0") }
+        val bundle = release(60_000)
+        assertThrows(IllegalArgumentException::class.java) { packagedProfile(bundle) }
+        val result = inspect(bundle, atLimit, setOf(pack))
+        assertThrows(IllegalArgumentException::class.java) { result.facts(atLimit, 0, 10) }
+        assertEquals(60_000L, result.facts(atLimit, 1, 10)["largestEpisodeBytes"])
+    }
 }
