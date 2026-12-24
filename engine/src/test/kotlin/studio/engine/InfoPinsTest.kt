@@ -72,25 +72,29 @@ internal class InfoPinsTest {
             val encoded = CanonicalJson.encode(ViewState.serializer(), saved.viewState)
             assertFalse(label in encoded.decodeToString())
             rig.close(owner)
-            val restored = rig.start()
-            val current = restored.state.value
-            assertEquals(row, restored.savedInfo(current).single().first)
-            assertEquals(
-                label,
-                restored
-                    .savedInfo(current)
-                    .single()
-                    .second.page.description,
-            )
-            val remove = rig.time.scope.launch { assertTrue(restored.setInfoPin(current, row, false)) }
-            rig.time.advanceUntilIdle()
-            assertTrue(remove.isCompleted && !remove.isCancelled)
-            assertTrue(
-                restored.state.value.viewState.infoPins
-                    .isEmpty(),
-            )
-            rig.close(restored)
+            rig.verifyReloadAndRemoval()
         }
+    }
+
+    private fun SaveRig.verifyReloadAndRemoval() {
+        val restored = start()
+        val current = restored.state.value
+        assertEquals(row, restored.savedInfo(current).single().first)
+        assertEquals(
+            label,
+            restored
+                .savedInfo(current)
+                .single()
+                .second.page.description,
+        )
+        val remove = time.scope.launch { assertTrue(restored.setInfoPin(current, row, false)) }
+        time.advanceUntilIdle()
+        assertTrue(remove.isCompleted && !remove.isCancelled)
+        assertTrue(
+            restored.state.value.viewState.infoPins
+                .isEmpty(),
+        )
+        close(restored)
     }
 
     @Test

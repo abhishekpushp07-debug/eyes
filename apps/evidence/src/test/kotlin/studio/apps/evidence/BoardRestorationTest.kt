@@ -3,6 +3,7 @@ package studio.apps.evidence
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -79,14 +80,7 @@ internal fun checkRestoredClue(
                 }
             }) { view ->
                 if (count == INITIAL) {
-                    assertNull(detail)
-                    val tile = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-                    assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
-                    view.settleShell()
-                    assertNotNull(detail).preview(MODEL, PART)
-                    val saved = registry.performSave()
-                    assertTrue(scope in saved)
-                    registry = SaveableStateRegistry(saved) { true }
+                    registry = view.saveDetail(registry, scope) { detail }
                 } else {
                     val held = assertNotNull(detail)
                     assertEquals(pin.id.value, held.key)
@@ -98,6 +92,21 @@ internal fun checkRestoredClue(
     }
     assertTrue(restored)
     assertEquals(before, session.journal)
+}
+
+private fun ComposeView.saveDetail(
+    registry: SaveableStateRegistry,
+    scope: String,
+    selected: () -> BoardClue?,
+): SaveableStateRegistry {
+    assertNull(selected())
+    val tile = shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
+    assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
+    settleShell()
+    assertNotNull(selected()).preview(MODEL, PART)
+    val saved = registry.performSave()
+    assertTrue(scope in saved)
+    return SaveableStateRegistry(saved) { true }
 }
 
 private const val MODEL = "camera"
