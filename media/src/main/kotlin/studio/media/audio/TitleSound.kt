@@ -57,11 +57,7 @@ public class TitleSound(
         val wasOn = enabled
         enabled = settings.soundEnabled
         if (!enabled) voice.pause(false)
-        mixer.setMasterGain(if (enabled) UNITY else SILENT)
-        mixer.setBusGain(Bus.UI, settings.interfaceVolume)
-        mixer.setBusGain(Bus.AMBIENT, settings.ambienceVolume)
-        mixer.setBusGain(Bus.TENSION, settings.ambienceVolume)
-        mixer.setBusGain(Bus.CLIP, settings.voiceVolume)
+        mixer.applyVolumes(settings)
         rampUntil = SystemClock.elapsedRealtime() + MIX_RAMP_MS
         if (enabled && !wasOn) targetBed?.let { bed(it, MIX_RAMP_MS) }
     }

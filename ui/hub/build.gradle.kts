@@ -9,4 +9,5 @@ android {
 dependencies {
     implementation(project(":ui:kit"))
     implementation(project(":engine"))
+    testImplementation(libs.activity.compose)
 }

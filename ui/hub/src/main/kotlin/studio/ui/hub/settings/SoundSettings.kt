@@ -51,24 +51,6 @@ internal fun HubSettings.changedVolume(
     }
 }
 
-internal fun HubSettings.gainsSince(
-    before: HubSettings,
-    setBusGain: (SoundChannel, Float) -> Unit,
-) {
-    fun set(
-        bus: SoundChannel,
-        old: Float,
-        current: Float,
-    ) {
-        val previous = if (before.soundEnabled) old else MUTED
-        val next = if (soundEnabled) current else MUTED
-        if (next != previous) setBusGain(bus, next)
-    }
-    set(SoundChannel.INTERFACE, before.interfaceVolume, interfaceVolume)
-    set(SoundChannel.VOICES, before.voiceVolume, voiceVolume)
-    set(SoundChannel.ATMOSPHERE, before.ambienceVolume, ambienceVolume)
-}
-
 @Composable
 public fun SoundSettings(
     value: HubSettings,

@@ -1,5 +1,7 @@
 package studio.media.audio
 
+import studio.platform.Settings
+
 internal interface AudioEngine {
     fun cue(
         id: String,
@@ -34,8 +36,22 @@ internal class AudioMixer(
     private val gains = Bus.entries.associateWith { GainRamp() }
     private val previous = mutableMapOf<Bus, Float>()
     private var output: AudioEngine? = null
+    private var lastSettings: Settings? = null
     private var paused = false
     private var released = false
+
+    /** A settings change retargets only the affected ramps, including both atmosphere layers. */
+    fun applyVolumes(settings: Settings) {
+        val before = lastSettings
+        if (settings.soundEnabled != before?.soundEnabled) setMasterGain(if (settings.soundEnabled) UNITY else SILENT)
+        if (settings.interfaceVolume != before?.interfaceVolume) setBusGain(Bus.UI, settings.interfaceVolume)
+        if (settings.voiceVolume != before?.voiceVolume) setBusGain(Bus.CLIP, settings.voiceVolume)
+        if (settings.ambienceVolume != before?.ambienceVolume) {
+            setBusGain(Bus.AMBIENT, settings.ambienceVolume)
+            setBusGain(Bus.TENSION, settings.ambienceVolume)
+        }
+        lastSettings = settings
+    }
 
     fun setMasterGain(gain: Float) = adjust(master, gain)
 
