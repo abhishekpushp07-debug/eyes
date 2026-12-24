@@ -58,8 +58,7 @@ internal fun installedQuestion(
             ?.takeIf { it.index != seen && state.modal == null }
             ?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = prompt != null && installation.hasOptions(prompt)
-    val pulse = remember(prompt?.index) { OptionPulse(offer) }
-    pulse.update(offer, state.modal == null && intro == null)
+    val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     OverlayHost(intro, { seen = prompt?.index }) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
@@ -76,6 +75,17 @@ internal fun installedQuestion(
             questionFrame(bar?.takeIf { state.modal == null }, actions = actions, content = content)
         }
     }
+}
+
+@Composable
+private fun rememberOptionPulse(
+    index: Int?,
+    offer: Boolean,
+    visible: Boolean,
+): OptionPulse {
+    val pulse = remember(index) { OptionPulse(offer) }
+    pulse.update(offer, visible)
+    return pulse
 }
 
 /** A newly earned list entry pulses once, when the question bar is actually visible. */

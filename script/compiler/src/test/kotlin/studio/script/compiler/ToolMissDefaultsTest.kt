@@ -19,9 +19,10 @@ internal class ToolMissDefaultsTest {
         val bound = bindingFile("[[choice]]\nat='Look'\nmissLine='Try again'").blocks("choice").single().data
         val early = JsonObject(mapOf("missLimit" to JsonPrimitive(1)))
         val original = mapOf("choice.0" to bound, "choice.1" to early)
-        val questions = listOf("search", "compare", "cross").map {
-            InteractionDef(Presentation.TOOL, it, Resolution.COMMIT, "Look", null, emptyList())
-        }
+        val questions =
+            listOf("search", "compare", "cross").map {
+                InteractionDef(Presentation.TOOL, it, Resolution.COMMIT, "Look", null, emptyList())
+            }
         val timeline = PackTimeline(questions.indices.map { Op.Ask(it) }, questions, emptyList(), original)
         assertSame(original, timeline.missDefaults(ToolMisses()))
         val compare = ToolMisses.Rule("Look closer", 2)
