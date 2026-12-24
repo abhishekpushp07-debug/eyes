@@ -83,14 +83,26 @@ private class EpisodeRoute(
 
     private fun advance(): Boolean {
         when (val block = phone.step.block) {
-            Block.NeedsSend -> dispatch(Input.Send, chat::send)
-            is Block.NeedsPage -> sign(block.page)
-            is Block.NeedsChoice -> decide()
+            Block.NeedsSend -> {
+                dispatch(Input.Send, chat::send)
+            }
+
+            is Block.NeedsPage -> {
+                sign(block.page)
+            }
+
+            is Block.NeedsChoice -> {
+                decide()
+            }
+
             Block.Ended -> {
                 checkEnd()
                 return true
             }
-            else -> error("Unexpected route boundary $block")
+
+            else -> {
+                error("Unexpected route boundary $block")
+            }
         }
         return false
     }

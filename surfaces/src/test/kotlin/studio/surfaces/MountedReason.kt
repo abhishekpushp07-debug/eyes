@@ -70,9 +70,19 @@ internal class MountedReason(
     }
 
     fun voice() {
-        val target = run.choice.options[ONE].targets.single() as Target.Message
-        val flag = run.choice.options.first().flags.single()
-        val rows = run.state.view.items(OpContext.InThread(target.thread)).filterIsInstance<Item.Bubble>()
+        val target =
+            run.choice.options[ONE]
+                .targets
+                .single() as Target.Message
+        val flag =
+            run.choice.options
+                .first()
+                .flags
+                .single()
+        val rows =
+            run.state.view
+                .items(OpContext.InThread(target.thread))
+                .filterIsInstance<Item.Bubble>()
         val note = rows.single { (it.body as? Body.Media)?.kind == "voice" }
         val at = checkNotNull(note.at)
         val scope = SearchScope(target.thread, SearchKind.MEDIA, at, at)
@@ -146,7 +156,10 @@ internal class MountedReason(
     private fun List<SemanticsNode>.result(fragment: String): SemanticsNode =
         single { node ->
             node.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("search.result.") == true &&
-                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { fragment in Fold.normalize(it.text) }
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .any { fragment in Fold.normalize(it.text) }
         }
 
     private fun SemanticsNode.hasText(label: String): Boolean =

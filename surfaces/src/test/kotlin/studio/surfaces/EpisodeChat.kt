@@ -138,7 +138,9 @@ internal class EpisodeChat(
             val page = nodes()
             page.singleOrNull { it.clickable && it.description.startsWith(title) }?.let { return it }
             val scroll = page.firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
-            check(scroll?.invoke(HORIZONTAL, SCROLL) == true) { "Could not reach '$title' from ${page.map { it.description }}" }
+            check(
+                scroll?.invoke(HORIZONTAL, SCROLL) == true,
+            ) { "Could not reach '$title' from ${page.map { it.description }}" }
             advance(SCROLL_MS)
         }
         error("The thread list never reached '$title'")

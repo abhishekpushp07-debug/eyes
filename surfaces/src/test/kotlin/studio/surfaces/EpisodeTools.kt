@@ -49,8 +49,15 @@ internal fun ToolSession.ring(
     val frame = state
     val prompt = checkNotNull(frame.interaction)
     val view = checkNotNull(frame.argumentView(prompt))
-    val layer = view.fields.getValue("tapOn").jsonPrimitive.content
-    val place = view.images.getValue(layer).places().single { it.id == region }
+    val layer =
+        view.fields
+            .getValue("tapOn")
+            .jsonPrimitive.content
+    val place =
+        view.images
+            .getValue(layer)
+            .places()
+            .single { it.id == region }
     val plugin = ComparePlugin(session, SpokenTarget()) { remember(it) { ImageBitmap(WIDTH, HEIGHT) } }
     val request = SurfaceRequest(plugin.kind, prompt)
     withReviewBuild {
