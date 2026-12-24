@@ -25,3 +25,9 @@ JVM settings and application memory settings are unchanged.
 P14.04 · B’s saved-message finding reproduced. Reopening the same pinned sheet
 now refreshes its binding and keeps the draft. Both installed return paths passed.
 The 2 GiB analysis worker also finished all 1,493 files without changing the rules.
+
+P17.13 · The grammar for `msg.deleted` supplies neither a sender nor a sequence
+to replace. C treats that event as a standalone deletion marker. It cannot
+safely remove an adjacent message. A typed `Item.Deleted` at the original
+sequence uses the in-place transition. If a later script needs to remove a
+specific bubble, the event needs an explicit target and a reveal-time guard.

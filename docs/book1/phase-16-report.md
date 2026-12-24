@@ -12,6 +12,10 @@ The three Episode 1 checkpoints come from a 36-input replay on the best route th
 | Second group | 7 | 4 | 0 | 0 | 3 | 355 | 0 |
 | Ending | 16 | 14 | 0 | 1 | 1 | 1263 | 0 |
 
+Both the Phase 14 source (`36128056`) and the joined list (`1c703121`)
+passed the installed three-checkpoint test. The first and final records
+changed. The earlier second record still matched without edits.
+
 In a 40-row list, revealing one message changed one row. Revealing another message and moving the row changed that row once more. All 100 typing changes updated just the preview, with no additional full-row compositions. The Compose performance review checked the lazy item keys and types, state reads, effects, drawing, and modifiers. Each list row now uses its known 48 dp portrait size directly. Header and info portraits keep their 40 dp and 88 dp sizes.
 
 ### Corrections and checks
@@ -60,6 +64,12 @@ The conversation header now offers the same scoped search as the long-press menu
 The first unread item sits 80 px below the top in a 240 px viewport. A short unread suffix stays at the bottom. A fresh arrival leaves a reader who scrolled up on the same row. At 1.5× text size the four 360 px wide list targets start at 0, 84, 168 and 252 px, with the last ending at 336 px. Earlier the first target appeared last in reading order because a stationary row still had extra drawing depth.
 
 The installed list walk follows a synthetic episode with one saved Send. An incoming row rises and shows one unread item. Opening it acknowledges the displayed message. A newly visible thread preserves the list’s measured anchor. A shade tap opens the first unread message in that thread, and Back restores the same list row and pixel position. The decoded atomic save still holds the original one-input journal.
+
+The first mounted test returned to Home after a shade tap. The phone now resolves
+the registered app root before a thread. It publishes both routes in one change,
+so focus and the saved view never report an intermediate visit to the list.
+On `f765dac1` the installed walk and nine phone navigation, restoration and
+lifecycle checks passed. The six-notice opening still passed after the join.
 
 ## Checks by pocket
 
