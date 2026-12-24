@@ -24,4 +24,6 @@ The first duration starts immediately.
 The debug audition checks every primitive on Android 12 and later. Earlier releases and devices missing a
 primitive use the waveform. Without amplitude control, every nonzero segment uses the device default.
 Samples play once. The audition respects the game preference and silent mode and suppresses the button's
-own tap feedback. See the [phone review sheet](../tools/device/haptics-demo.md) for the owner check.
+own tap feedback. Use the [phone review sheet](../tools/device/haptics-demo.md) to rate these patterns.
+During normal play the current host uses Android’s system tick for enabled arrival feedback until the
+pattern player is connected.
