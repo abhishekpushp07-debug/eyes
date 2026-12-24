@@ -47,6 +47,30 @@ internal class InteractionBindingTest {
     }
 
     @Test
+    fun optionAccessAcceptsOneRuleAndIndependentFeedback() {
+        val approved = block("choice", "optionDelayMs=1\nmissLine='Look again'")
+        assertEquals("1", approved["optionDelayMs"])
+        assertEquals("Look again", approved["missLine"])
+        for (mode in listOf("always", "never")) {
+            assertEquals(mode, block("choice", "optionPolicy='$mode'")["optionPolicy"])
+        }
+        val invalid =
+            listOf(
+                "missLimit=2\noptionDelayMs=3",
+                "optionPolicy='never'\nmissLimit=1",
+                "optionDelayMs=1\noptionPolicy='always'",
+                "optionPolicy='sometimes'",
+                "optionDelayMs=0",
+                "optionDelayMs='2'",
+                "missLine=' '",
+            )
+        for (setting in invalid) {
+            val error = readBinding("[[choice]]\n$setting").problemsOrEmpty().single()
+            assertEquals(ProblemCode.BIND_INVALID, error.code, setting)
+        }
+    }
+
+    @Test
     fun timeoutMustIdentifyOneOptionOfATimedChoice() {
         val start = "at=\"Scroll\"\n"
         val option = "[[choice.option]]\nat=\"Leave the dead\"\nonTimeout=true\n"
