@@ -50,3 +50,7 @@ sidecar uses the deterministic waveform. An orphan, a file over 2 KiB, a
 malformed envelope or a duration that disagrees with the Ogg sample count
 produces a warning. The compiler accepts the header duration rounded down to
 the millisecond or the next millisecond to account for sample rounding.
+
+## Interface sounds
+
+The default effects are in `media/src/main/assets/cues`. Regenerate and decode them with `python3 tools/assets/tones.py --check`. Each effect is mono Vorbis, at most 400 ms and 12,000 bytes. Title replacements in `sounds.toml` use asset-relative files and a gain between 0 and 1. Replacements may use 60,000 bytes. Opus beds and tension audio have 700,000 and 500,000 byte limits respectively.
