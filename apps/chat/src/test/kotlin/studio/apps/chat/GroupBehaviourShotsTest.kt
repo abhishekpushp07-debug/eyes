@@ -110,13 +110,18 @@ class GroupBehaviourShotsTest {
             session.intent(Intent.Focus(context))
             time.advanceUntilIdle()
             val frame = session.state.value
-            val first = frame.view.items(context).first().seq
+            val first =
+                frame.view
+                    .items(context)
+                    .first()
+                    .seq
             val graph = InstalledChat(session, title, pack)
             val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
             withConversation(content = {
                 StudioTheme(reduceMotion = true) { plugin.Screen(AppRoute(app), graph.host) }
             }) { view ->
                 view.settleChat(24)
+
                 fun label() = view.chatNodes().mapNotNull { it.chatLabel() }.single { "Studio" in it }
                 assertTrue("@Player" in label())
                 assertTrue("map" in label())

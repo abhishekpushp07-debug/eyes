@@ -49,7 +49,9 @@ internal class GroupMentions(
         if ('@' !in text) return false
         val spans =
             recognizers.getOrPut(thread) {
-                val group = host.title.cast.threads.single { it.id == thread }
+                val group =
+                    host.title.cast.threads
+                        .single { it.id == thread }
                 Spans(group.mentionNames(people), player, true, host.lex.text(LexKeys.CHAT_LINK_DISABLED))
             }
         return spans.collect(text).mentions(player)
