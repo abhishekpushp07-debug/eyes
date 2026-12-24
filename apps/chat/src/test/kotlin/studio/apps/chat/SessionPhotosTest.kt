@@ -24,7 +24,6 @@ import studio.apps.chat.media.sessionPhotos
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
-import studio.kernel.AppId
 import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
@@ -33,7 +32,6 @@ import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
-import studio.ui.phone.shell.PhoneNavigator
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -73,7 +71,7 @@ class SessionPhotosTest {
                 object : PhotoServices {
                     override val images: PhotoSlot = slot
                 }
-            val host = SessionPhoneHost(time.director, episode.title, NoNavigation, services) {}
+            val host = SessionPhoneHost(time.director, episode.title, NoPhotoNavigation, services) {}
             assertNotNull(host.sessionPhotos(time.director, episode.pack))
             episode.playing().use { other ->
                 episode.unlock(other)
@@ -92,7 +90,7 @@ class SessionPhotosTest {
                 object : PhotoServices {
                     override val images: PhotoSlot = slot
                 }
-            val host = SessionPhoneHost(time.director, episode.title, NoNavigation, services) {}
+            val host = SessionPhoneHost(time.director, episode.title, NoPhotoNavigation, services) {}
             val photos = assertNotNull(host.sessionPhotos(time.director, episode.pack))
             slot.suspendViewer = true
             time.scope.launch { photos.observe(episode.thread, window) { window } }
@@ -297,19 +295,4 @@ class SessionPhotosTest {
             Box(modifier.semantics { this.contentDescription = label })
         }
     }
-}
-
-private object NoNavigation : PhoneNavigator<Unit, Unit> {
-    override fun open(
-        app: AppId,
-        route: Unit,
-    ): Unit = error("Unexpected open")
-
-    override fun push(route: Unit): Unit = error("Unexpected push")
-
-    override fun back(): Unit = error("Unexpected back")
-
-    override fun home(): Unit = error("Unexpected home")
-
-    override fun showSurface(request: Unit): Unit = error("Unexpected surface")
 }
