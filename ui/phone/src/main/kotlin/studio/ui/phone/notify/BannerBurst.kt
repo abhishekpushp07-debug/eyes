@@ -1,5 +1,6 @@
 package studio.ui.phone.notify
 
+import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -12,6 +13,7 @@ private const val FULL = 1f
 private const val SHRINK = 0.04f
 private val quotes = Regex("\"([^\"]+)\"")
 
+@Immutable
 internal data class BurstLine(
     val index: Int,
     val text: String,
