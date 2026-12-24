@@ -13,6 +13,8 @@ public object LexKeys {
     public const val LIVE_FINISH: String = "chat.composer.finish"
     public const val LIVE_MESSAGE: String = "chat.composer.message"
     public const val LIVE_REPLY_ACTION: String = "chat.a11y.reply"
+    public const val LIVE_BLOCK: String = "chat.unknown.block"
+    public const val LIVE_ADD: String = "chat.unknown.add"
     public const val LIVE_TRAY_ONE: String = "chat.tray.one"
     public const val LIVE_TRAY_COUNT: String = "chat.tray.count"
     public const val LIVE_DISABLED: String = "chat.tray.disabled"
