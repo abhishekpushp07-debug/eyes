@@ -15,7 +15,6 @@ import studio.engine.director.Gate
 import studio.engine.director.Pace
 import studio.engine.director.ReadyToSend
 import studio.engine.session.Intent
-import studio.engine.vm.Input
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 import kotlin.math.roundToLong
@@ -42,12 +41,12 @@ class AutoSendTest {
             session.setAutoSend(false)
             time.advanceUntilIdle()
             assertEquals(line, session.state.value.director.ready)
-            assertEquals(emptyList<Input>(), session.journal.inputs)
+            assertEquals(0, session.state.value.committedInputs)
             session.setAutoSend(true)
             time.advance(delay - 1)
-            assertEquals(emptyList<Input>(), session.journal.inputs)
+            assertEquals(0, session.state.value.committedInputs)
             time.advance(1)
-            assertEquals(listOf<Input>(Input.Send), session.journal.inputs)
+            assertEquals(1, session.state.value.committedInputs)
         }
     }
 
@@ -80,9 +79,9 @@ class AutoSendTest {
             )
             session.intent(Intent.Resume)
             time.advance(faster - 1)
-            assertEquals(emptyList<Input>(), session.journal.inputs)
+            assertEquals(0, session.state.value.committedInputs)
             time.advance(1)
-            assertEquals(listOf<Input>(Input.Send), session.journal.inputs)
+            assertEquals(1, session.state.value.committedInputs)
         }
     }
 
