@@ -62,9 +62,20 @@ internal class OutcomeRoutingTest {
     ): EpisodePack {
         val where =
             when (place) {
-                Place.THREAD -> source.ops.filterIsInstance<Op.Enter>().first { it.context is OpContext.InThread }.context
-                Place.APP -> OpContext.InApp(AppId("files"))
-                Place.SCENE -> OpContext.InScene
+                Place.THREAD -> {
+                    source.ops
+                        .filterIsInstance<Op.Enter>()
+                        .first { it.context is OpContext.InThread }
+                        .context
+                }
+
+                Place.APP -> {
+                    OpContext.InApp(AppId("files"))
+                }
+
+                Place.SCENE -> {
+                    OpContext.InScene
+                }
             }
         val feedback = listOf(Op.Narrate(listOf("Step back")), Op.Narrate(listOf("Try again")))
         val wrong = OptionDef("First", result = ChoiceResult.WRONG, outcome = feedback)

@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
-import kotlin.test.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -42,6 +41,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ShotConfig
 import studio.ui.testkit.ViewFrames
+import kotlin.test.Test
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -125,7 +125,12 @@ internal class ToolSemanticsTest {
                         "top=${bounds.top} bottom=${bounds.bottom} height=${bounds.height}"
                 check(view.width == small.widthDp && view.height == small.heightDp) { measurement }
                 check(bounds.height >= TOUCH && bounds.bottom <= small.heightDp) { measurement }
-                check(answer.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
+                check(
+                    answer.config
+                        .getOrNull(SemanticsActions.OnClick)
+                        ?.action
+                        ?.invoke() == true,
+                )
                 run.assertOnly(Input.Choose(ZERO, TWO))
             }
         }

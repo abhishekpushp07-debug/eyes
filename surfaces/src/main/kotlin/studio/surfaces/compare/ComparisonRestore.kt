@@ -39,7 +39,11 @@ internal fun ComparisonFrame.spotSaver(question: String) =
 internal fun ComparisonSelection.pickSaver(question: String) =
     mapSaver<ComparisonSelection>(
         save = { selection ->
-            val id = selection.picker.selected?.item?.label()?.id
+            val id =
+                selection.picker.selected
+                    ?.item
+                    ?.label()
+                    ?.id
             if (id == null) emptyMap() else mapOf(OWNER to question, ITEM to id)
         },
         restore = { saved ->

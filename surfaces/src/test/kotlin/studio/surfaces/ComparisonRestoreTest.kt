@@ -34,8 +34,15 @@ internal class ComparisonRestoreTest {
             val before = phone.state
             val prompt = checkNotNull(before.interaction)
             val view = checkNotNull(before.argumentView(prompt))
-            val source = view.fields.getValue("tapOn").jsonPrimitive.content
-            val place = view.images.getValue(source).places().first()
+            val source =
+                view.fields
+                    .getValue("tapOn")
+                    .jsonPrimitive.content
+            val place =
+                view.images
+                    .getValue(source)
+                    .places()
+                    .first()
             val host = SpokenTarget()
             val plugin = ComparePlugin(phone.session, host) { remember(it) { ImageBitmap(WIDTH, HEIGHT) } }
             val request = SurfaceRequest(plugin.kind, prompt)
@@ -78,7 +85,14 @@ internal class ComparisonRestoreTest {
             check(old.picker.pick(right))
             val saved = with(old.pickSaver(key)) { checkNotNull(SaverScope { true }.save(old)) }
             val next = selection(offered)
-            check(next.pickSaver(key).restore(saved)?.picker?.selected?.item == right)
+            check(
+                next
+                    .pickSaver(key)
+                    .restore(saved)
+                    ?.picker
+                    ?.selected
+                    ?.item == right,
+            )
             check(!next.picker.confirm(checkNotNull(old.picker.selected)) { error("Stale pick") })
             check(selection(listOf(left)).pickSaver(key).restore(saved) == null)
             val other = before.copy(playback = before.playback.inc()).comparisonKey(phone.index, view)

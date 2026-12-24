@@ -10,9 +10,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.search.PhoneSearch
 import studio.engine.vm.Input
@@ -33,6 +30,9 @@ import studio.surfaces.search.SearchSurface
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ViewFrames
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Both the focused search journey and whole-episode run use the real field and confirmation controls. */
 internal class MountedReason(

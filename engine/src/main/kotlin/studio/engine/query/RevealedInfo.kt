@@ -161,7 +161,10 @@ internal fun SessionState.acceptsInfoAnswer(
     if (director.focus != OpContext.InThread(thread)) return false
     val pack = view.pack ?: return false
     if (!sameGroupInfo(page, view.raw.infoAt(pack, thread, view.revealed))) return false
-    val tried = view.raw.pending.attempt(prompt.index).tried
+    val tried =
+        view.raw.pending
+            .attempt(prompt.index)
+            .tried
     return pack.interactions[prompt.index].options.withIndex().any { (index, option) ->
         index !in tried && option.targets.any { it is InfoTarget }
     }

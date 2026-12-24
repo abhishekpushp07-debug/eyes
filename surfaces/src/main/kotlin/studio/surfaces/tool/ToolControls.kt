@@ -12,7 +12,8 @@ internal class ToolControls(
     private val initial: SessionState,
     private val receiver: SurfaceHost<Target>,
     private val allow: (Target) -> Boolean,
-) : SurfaceHost<Target>, AutoCloseable {
+) : SurfaceHost<Target>,
+    AutoCloseable {
     private val prompt = checkNotNull(initial.interaction)
     private val flow = ToolFlow(prompt.index).apply { start() }
     private var validating = false

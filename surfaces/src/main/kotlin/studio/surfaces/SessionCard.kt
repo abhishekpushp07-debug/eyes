@@ -46,7 +46,8 @@ private class SessionCard(
         val extra = choices?.takeIf { prompt.options.isEmpty() }?.options(frame)
         val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
-        val sheet = remember(owner, frame.view, origin, prompt) { HintSheet(info?.remaining ?: NO_HINTS, info?.revealed) }
+        val sheet =
+            remember(owner, frame.view, origin, prompt) { HintSheet(info?.remaining ?: NO_HINTS, info?.revealed) }
         val card =
             remember(info, visible, owner, keywords, frame) {
                 val hint: ((SurfaceRequest) -> Unit)? =
