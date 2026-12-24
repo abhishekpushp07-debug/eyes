@@ -4,10 +4,26 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
+import studio.engine.query.withDraft
 import studio.engine.vm.Input
+import studio.script.model.TitleManifest
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+
+internal fun SessionState.viewAfter(
+    intent: Intent,
+    screen: DirectorState,
+    manifest: TitleManifest,
+): ViewState? =
+    when (intent) {
+        is Intent.View -> intent.state.copy(player = viewState.player)
+        is Intent.EditPage -> withDraft(intent, manifest)
+        is Intent.CoachSeen -> withCoachSeen(intent)
+        is Intent.Read -> withReadMark(intent, screen).viewState
+        is Intent.Route -> withRoute(intent)
+        else -> null
+    }
 
 internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
     val prompt = interaction ?: return viewState
@@ -16,7 +32,7 @@ internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
         return viewState
     }
     if (intent.kind in viewState.coached) return viewState
-    return viewState.copy(coached = viewState.coached.adding(intent.kind))
+    return viewState.copy(player = viewState.player.copy(coached = viewState.coached.adding(intent.kind)))
 }
 
 internal fun SessionState.withRoute(intent: Intent.Route): ViewState =

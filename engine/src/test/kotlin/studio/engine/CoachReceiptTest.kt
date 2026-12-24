@@ -31,7 +31,7 @@ internal class CoachReceiptTest {
         val original = json.decodeFromString(ViewState.serializer(), "{}")
         assertEquals(ViewState(), original)
         assertFalse("coached" in json.encodeToString(ViewState.serializer(), original))
-        val after = original.copy(coached = persistentListOf(KIND))
+        val after = original.copy(player = ViewState.Player(coached = persistentListOf(KIND)))
         val encoded = json.encodeToString(ViewState.serializer(), after)
         assertEquals(after, json.decodeFromString(ViewState.serializer(), encoded))
     }
@@ -59,11 +59,11 @@ internal class CoachReceiptTest {
         assertSame(next, state.withCoachSeen(receipt.copy(interaction = INDEX.inc())))
         assertSame(next, state.copy(director = screen.copy(locked = true)).withCoachSeen(receipt))
         val updated = state.withCoachSeen(receipt)
-        assertEquals(next.copy(coached = persistentListOf(KIND)), updated)
+        assertEquals(next.copy(player = ViewState.Player(coached = persistentListOf(KIND))), updated)
         val marked = state.copy(viewState = updated)
         assertSame(updated, marked.withCoachSeen(receipt))
         val restarted = marked.advance(screen, world, pack, restart = true, accepted = false)
-        assertEquals(ViewState(coached = persistentListOf(KIND)), restarted.viewState)
+        assertEquals(ViewState(player = ViewState.Player(coached = persistentListOf(KIND))), restarted.viewState)
         assertSame(restarted.viewState, restarted.withCoachSeen(receipt))
     }
 

@@ -1,6 +1,7 @@
 package studio.engine
 
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import studio.engine.director.Pace
 import studio.engine.query.NotebookReader
@@ -71,8 +72,38 @@ internal class NotebookDraftTest {
             assertNull(session.state.value.viewState.draft)
             val reader = NotebookReader(session, title.manifest)
             assertEquals(words, assertNotNull(reader.signed(session.state.value).single().written).toList())
-            assertEquals(1, session.journal.inputs.size)
+            assertEquals(ONE, session.journal.inputs.size)
             next.close(session)
+        }
+    }
+
+    @Test
+    fun signedPagesAreSearchableAndCanBeBookmarkedWithoutAStoryInput() {
+        rig().use { rig ->
+            val session = rig.enter()
+            val reader = NotebookReader(session, title.manifest)
+            val word = page.bank.first()
+            val input = Input.Fill(FIRST, List(count) { FIRST })
+            session.playFrom(session.state.value, input) { accepted, _ -> assertTrue(accepted) }
+            rig.time.advanceUntilIdle()
+            val signed = session.state.value
+            val note = reader.signed(signed).single()
+            val work =
+                rig.time.scope.launch {
+                    val found = reader.search(signed, word)
+                    assertEquals(note.text, found.single().text)
+                    assertTrue(reader.setBookmark(signed, note, true))
+                    val pinned = session.state.value
+                    assertFalse(reader.setBookmark(signed, note, false))
+                    assertFalse(reader.setBookmark(pinned, note, true))
+                    assertEquals(note.text, reader.bookmarks(pinned).single().text)
+                    assertTrue(reader.setBookmark(pinned, note, false))
+                    assertTrue(reader.bookmarks(session.state.value).isEmpty())
+                }
+            rig.time.advanceUntilIdle()
+            assertTrue(work.isCompleted && !work.isCancelled)
+            assertEquals(ONE, session.journal.inputs.size)
+            rig.close(session)
         }
     }
 
@@ -86,7 +117,7 @@ internal class NotebookDraftTest {
             val edit = Intent.EditPage(active.playback, draft)
             session.intent(edit.copy(playback = active.playback.dec()))
             session.intent(edit.copy(draft = draft.copy(page = FIRST.inc())))
-            session.intent(edit.copy(draft = draft.copy(words = draft.words.drop(1).toPersistentList())))
+            session.intent(edit.copy(draft = draft.copy(words = draft.words.drop(ONE).toPersistentList())))
             session.intent(edit.copy(draft = draft.copy(words = List(count) { "outside-bank" }.toPersistentList())))
             rig.time.advanceUntilIdle()
             assertNull(session.state.value.viewState.draft)
@@ -96,6 +127,7 @@ internal class NotebookDraftTest {
 
     private companion object {
         const val FIRST = 0
+        const val ONE = 1
         const val HALF = 2
     }
 }

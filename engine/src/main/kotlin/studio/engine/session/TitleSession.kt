@@ -119,5 +119,16 @@ public class TitleSession(
         return if (state.value === frame) pages else persistentListOf()
     }
 
+    @JvmSynthetic
+    internal suspend fun savePagePins(
+        frame: SessionState,
+        pins: PersistentList<ViewState.PagePin>,
+    ): Boolean =
+        actor.mailbox.barrier(actor.reader) {
+            if (actor.output.current !== frame) return@barrier false
+            actor.update(frame.viewState.copy(player = frame.viewState.player.copy(pagePins = pins)))
+            true
+        }
+
     public fun debugHash(): String? = if (storage?.debug == true) WorldHash.of(state.value.view.raw) else null
 }

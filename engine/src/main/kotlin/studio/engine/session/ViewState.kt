@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -16,6 +17,7 @@ import studio.engine.director.ItemsPrefix
 import studio.engine.save.SavedList
 import studio.engine.save.SavedMap
 import studio.engine.save.SavedThreadId
+import studio.engine.world.EpisodeKey
 import studio.kernel.ThreadId
 
 @Serializable
@@ -37,19 +39,45 @@ public data class ViewState(
     val searches: PersistentList<String> = persistentListOf(),
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    @Serializable(with = SavedList::class)
-    val coached: PersistentList<String> = persistentListOf(),
-    @OptIn(ExperimentalSerializationApi::class)
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
     @IntroducedAt("1.2")
-    val draft: Draft? = null,
+    val player: Player = Player(),
 ) {
+    @Serializable
+    @OptIn(ExperimentalSerializationApi::class)
+    public data class Player(
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val coached: PersistentList<String> = persistentListOf(),
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val draft: Draft? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val pagePins: PersistentList<PagePin> = persistentListOf(),
+    )
+
+    public val coached: PersistentList<String> get() = player.coached
+    public val draft: Draft? get() = player.draft
+    public val pagePins: PersistentList<PagePin> get() = player.pagePins
+
+    /** A save belongs to one title. The season and episode disambiguate reused page numbers. */
+    @Serializable
+    public data class PagePin(
+        val season: String,
+        val episode: Int,
+        val number: Int,
+    )
+
     @Serializable
     public data class Draft(
         val page: Int,
         @Serializable(with = SavedList::class)
         val words: PersistentList<String?>,
     )
+
+    internal fun starting(key: EpisodeKey): ViewState {
+        val prior = pagePins.filter { it.season == key.season.value && it.episode < key.episode }
+        return ViewState(player = Player(coached, pagePins = prior.distinct().toPersistentList()))
+    }
 
     public fun markRead(
         thread: ThreadId,

@@ -46,12 +46,49 @@ internal class BoundNotebookReader(
         return if (focused(state)) project(state, index) else null
     }
 
-    override fun signed(state: SessionState): PersistentList<NotebookPage> {
-        if (!focused(state)) return persistentListOf()
-        return state.view.raw.pages.keys
+    override fun signed(state: SessionState): PersistentList<NotebookPage> =
+        if (focused(state)) completed(state) else persistentListOf()
+
+    private fun completed(state: SessionState): PersistentList<NotebookPage> =
+        state.view.raw.pages.keys
             .sortedDescending()
             .mapNotNull { project(state, it) }
             .toPersistentList()
+
+    private suspend fun pages(state: SessionState): PersistentList<NotebookPage> {
+        if (state.episode.title != title || !available(state)) return persistentListOf()
+        val previous = session.pastPages(state)
+        if (!available(state)) return persistentListOf()
+        return completed(state).addingAll(previous)
+    }
+
+    override suspend fun bookmarks(state: SessionState): PersistentList<NotebookPage> {
+        if (state.viewState.pagePins.isEmpty()) return persistentListOf()
+        val held = state.viewState.pagePins.toSet()
+        return pages(state).filter { it.address in held }.toPersistentList()
+    }
+
+    override suspend fun setBookmark(
+        state: SessionState,
+        page: NotebookPage,
+        saved: Boolean,
+    ): Boolean {
+        if (saved && !focused(state)) return false
+        val known = pages(state).singleOrNull { it.episode == page.episode && it.number == page.number } ?: return false
+        if (known.written == null || known.written != page.written || known.lines != page.lines) return false
+        val pins = state.viewState.pagePins
+        val key = known.address
+        if (saved == (key in pins) || (saved && !state.hasPinRoom())) return false
+        return session.savePagePins(state, if (saved) pins.adding(key) else pins.removing(key))
+    }
+
+    override suspend fun search(
+        state: SessionState,
+        text: String,
+    ): PersistentList<NotebookPage> {
+        if (!focused(state)) return persistentListOf()
+        val matches = pages(state).searchLines(text)
+        return if (current(state)) matches else persistentListOf()
     }
 
     /** Signed pages from earlier completed episodes, newest first. Nothing from the editor is retained. */
@@ -73,9 +110,12 @@ internal class BoundNotebookReader(
         return fields["label"] ?: fields["text"] ?: fields["acct"]
     }
 
+    private fun available(state: SessionState): Boolean =
+        current(state) && notebook != null && !state.director.locked &&
+            state.director.gate == null && state.director.mode != DirectorMode.PAUSED
+
     private fun focused(state: SessionState): Boolean =
-        current(state) && notebook != null && !state.director.locked && state.director.gate == null &&
-            state.director.mode != DirectorMode.PAUSED && (state.director.focus ?: state.view.raw.context) == notebook
+        available(state) && (state.director.focus ?: state.view.raw.context) == notebook
 
     private fun project(
         state: SessionState,
@@ -115,16 +155,24 @@ internal fun SessionState.withDraft(
     intent: Intent.EditPage,
     manifest: TitleManifest,
 ): ViewState {
-    if (intent.playback != playback || status != SessionStatus.PLAYING || !settled()) return viewState
+    if (!canEdit(intent)) return viewState
     val notebook = manifest.apps.singleOrNull { it.kind == "ledger" } ?: return viewState
     val world = view.raw
     if (manifest.id != episode.title || (director.focus ?: world.context) != OpContext.InApp(notebook.id)) return viewState
     val draft = intent.draft
     if (world.pending.page != draft.page || draft.page in world.pages) return viewState
     val page = view.pack?.pages?.getOrNull(draft.page) ?: return viewState
-    val count = page.lines.sumOf { line -> line.count { it is PagePart.Blank } }
-    if (draft.words.size != count || draft.words.any { it != null && it !in page.bank }) return viewState
-    return viewState.copy(draft = draft.takeIf { it.words.any { word -> word != null } })
+    if (!page.accepts(draft)) return viewState
+    val saved = draft.takeIf { it.words.any { word -> word != null } }
+    return viewState.copy(player = viewState.player.copy(draft = saved))
+}
+
+private fun SessionState.canEdit(intent: Intent.EditPage): Boolean =
+    intent.playback == playback && status == SessionStatus.PLAYING && settled()
+
+private fun PageDef.accepts(draft: ViewState.Draft): Boolean {
+    val count = lines.sumOf { line -> line.count { it is PagePart.Blank } }
+    return draft.words.size == count && draft.words.all { it == null || it in bank }
 }
 
 private fun PageDef.visibleLines(): PersistentList<PersistentList<String?>> =

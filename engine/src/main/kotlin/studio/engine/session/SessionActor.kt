@@ -14,7 +14,7 @@ import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.files.SessionFileIndex
-import studio.engine.query.withDraft
+import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
@@ -158,29 +158,22 @@ internal class SessionActor(
             is Intent.Play -> play(intent.input)
             is Intent.StartEpisode -> restart(intent.n)
             is Intent.Slot -> slot(intent)
-            is Intent.View -> {
-                val latest = output.current.viewState
-                update(intent.state.copy(coached = latest.coached, draft = latest.draft))
+            Intent.Close -> {
+                saveAndFlush()
+                closing = true
             }
 
-            is Intent.EditPage -> update(output.current.withDraft(intent, title.manifest))
-            is Intent.CoachSeen -> update(output.current.withCoachSeen(intent))
-            is Intent.Read -> update(output.current.withReadMark(intent, loop.state.value).viewState)
-            is Intent.Route -> update(output.current.withRoute(intent))
-            Intent.Close -> close()
-            else -> handleDirectorOrRecovery(intent)
+            else -> {
+                val next = output.current.viewAfter(intent, loop.state.value, title.manifest)
+                if (next == null) handleDirectorOrRecovery(intent) else update(next)
+            }
         }
     }
 
-    private fun update(view: ViewState) {
+    fun update(view: ViewState) {
         if (view == output.current.viewState) return
         output.offer(output.current.copy(viewState = view, readThrough = view.readThrough))
         save()
-    }
-
-    private suspend fun close() {
-        saveAndFlush()
-        closing = true
     }
 
     private suspend fun saveAndFlush(): Boolean {
@@ -267,6 +260,7 @@ internal class SessionActor(
     }
 
     suspend fun apply(input: Input) {
+        if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
         val before = world
         val step = output.accepted(Vm.apply(episode, before, input), input, loop) ?: return
         mediaOrigins.append(step)

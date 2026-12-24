@@ -112,6 +112,9 @@ public class Selectors(
         public val episode: EpisodeKey = location.episode
         public val number: Int = location.number
         public val date: StoryDate = location.date
+
+        /** Handwritten entries only. A page still being edited has no searchable text. */
+        public val text: String get() = signedText()
     }
 
     public interface NotebookReader {
@@ -122,6 +125,19 @@ public class Selectors(
         public fun signed(state: SessionState): PersistentList<NotebookPage>
 
         public suspend fun previous(state: SessionState): PersistentList<NotebookPage>
+
+        public suspend fun bookmarks(state: SessionState): PersistentList<NotebookPage>
+
+        public suspend fun setBookmark(
+            state: SessionState,
+            page: NotebookPage,
+            saved: Boolean,
+        ): Boolean
+
+        public suspend fun search(
+            state: SessionState,
+            text: String,
+        ): PersistentList<NotebookPage>
 
         public fun inline(state: SessionState): InteractionView?
 
