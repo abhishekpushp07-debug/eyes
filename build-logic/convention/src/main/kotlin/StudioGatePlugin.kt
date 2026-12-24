@@ -29,7 +29,8 @@ class StudioGatePlugin
                 root.gradle.startParameter.taskNames
                     .map { it.trimStart(':') }
             val fast = requested.singleOrNull() == "gateFast"
-            if (requested.any { it == "gate" || it == "gateFast" }) {
+            val verifying = requested.any { it == "gate" || it == "gateFast" }
+            if (verifying) {
                 val service =
                     root.gradle.sharedServices.registerIfAbsent("gateFailure", GateFailure::class.java) {
                         parameters.root.set(root.layout.projectDirectory)
@@ -45,18 +46,30 @@ class StudioGatePlugin
                     val files = scope.map { it.fileTree("src") { include("**/*.kt", "**/*.kts") } }
                     root.tasks.withType<StudioLintTask>().configureEach { sources.setFrom(files) }
                 }
-                val checks = root.orderedChecks(scope)
+                val checks = root.orderedChecks(scope, verifying)
                 gate.configure { dependsOn(checks) }
                 gateFast.configure { dependsOn(checks) }
             }
         }
 
-        private fun Project.orderedChecks(modules: List<Project>): List<TaskProvider<Task>> {
+        private fun Project.buildLogicCheck(): TaskProvider<Task> {
+            val tests = gradle.includedBuild("build-logic").task(":convention:test")
+            return tasks.register("checkBuildLogic") {
+                group = "verification"
+                dependsOn(tests)
+            }
+        }
+
+        private fun Project.orderedChecks(
+            modules: List<Project>,
+            verifying: Boolean,
+        ): List<TaskProvider<Task>> {
             val stages = linkedMapOf<String, List<TaskProvider<Task>>>()
             for (name in listOf("ktlintCheck", "detekt", "checkModuleGraph", "checkPurity", "checkGenericity")) {
                 stages[name] = listOf(tasks.named(name))
             }
             if ("checkSecrets" in tasks.names) stages["checkSecrets"] = listOf(tasks.named("checkSecrets"))
+            val checkBuildLogic = buildLogicCheck()
             val analysis = stages.getValue("detekt")
             val guard = stages.values.last()
             // Compilation is a prerequisite of tests. Hold it until the source guards
@@ -65,13 +78,17 @@ class StudioGatePlugin
                 module.tasks.configureEach {
                     if (name == "studioModuleEdges") mustRunAfter(analysis)
                     if (this is Test || name.startsWith("compile")) mustRunAfter(guard)
+                    // Android's test task is an aggregate. Gate the actual test workers, too.
+                    if (verifying && this is Test) dependsOn(checkBuildLogic)
                 }
             }
             // Android unit tests consume the generated asset directory. Compile packs before those tests.
             stages["compileTitles"] =
                 if ("compileTitles" in tasks.names) listOf(tasks.named("compileTitles")) else emptyList()
             stages["composeReportCheck"] = listOf(tasks.named("composeReportCheck"))
-            for (name in listOf("apiCheck", "test", "verifyShots", "koverVerify")) {
+            stages["apiCheck"] = modules.filter { "apiCheck" in it.tasks.names }.map { it.tasks.named("apiCheck") }
+            stages["checkBuildLogic"] = listOf(checkBuildLogic)
+            for (name in listOf("test", "verifyShots", "koverVerify")) {
                 stages[name] = modules.filter { name in it.tasks.names }.map { it.tasks.named(name) }
             }
             val screenshots = stages.getValue("verifyShots")
