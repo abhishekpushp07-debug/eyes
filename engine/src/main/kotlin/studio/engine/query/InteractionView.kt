@@ -203,7 +203,10 @@ private fun TitleSession.activeTargets(frame: SessionState): List<Target>? {
         frame.view.pack
             ?.interactions
             ?.getOrNull(question.index) ?: return null
-    val tried = frame.view.raw.pending.attempt(question.index).tried
+    val tried =
+        frame.view.raw.pending
+            .attempt(question.index)
+            .tried
     return definition.options.filterIndexed { index, _ -> index !in tried }.flatMap { it.targets }
 }
 
