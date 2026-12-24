@@ -47,7 +47,11 @@ internal class ManualSourceTest {
             session.intent(Intent.Focus(source.context))
             time.advanceUntilIdle()
             val graph = InstalledChat(session, source.title, pack)
-            val row = session.state.value.view.items(source.context).filterIsInstance<Item.Bubble>().single()
+            val row =
+                session.state.value.view
+                    .items(source.context)
+                    .filterIsInstance<Item.Bubble>()
+                    .single()
             val target = MessageTarget(source.thread, row.seq.toLong())
             val cues =
                 ChatCues(source.title.manifest.phone, emptyMap(), { _, _ -> error("duplicate cue") }) { _, _ ->
@@ -60,7 +64,11 @@ internal class ManualSourceTest {
             val save = time.scope.launch { graph.host.saveMessage(target, cues) }
             time.advanceUntilIdle()
             assertTrue(save.isCompleted && !save.isCancelled)
-            val pins = runBlocking { graph.host.session.pins.first() }
+            val pins =
+                runBlocking {
+                    graph.host.session.pins
+                        .first()
+                }
             assertEquals(listOf(Input.PinIt(pin.id)), session.journal.inputs.drop(count))
             assertEquals(setOf(pin.id), pins.held)
             assertTrue(pins.offered.isEmpty() && pins.saved.isEmpty())
@@ -71,7 +79,10 @@ internal class ManualSourceTest {
 
     private fun offeredPhoto(): EpisodePack {
         val header = source.pack.header
-        val peer = source.pack.ops.filterIsInstance<Op.Say>().first()
+        val peer =
+            source.pack.ops
+                .filterIsInstance<Op.Say>()
+                .first()
         val line = peer.copy(body = Body.Media("photo"), at = StoryInstant(header.date, StoryClock(ZERO)))
         val ops = listOf(Op.Enter(source.context), line, Op.Grant(pin.id, GrantMode.MANUAL), Op.Ask(ZERO))
         val prompt = InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Wait", null, listOf(OptionDef("OK")))
