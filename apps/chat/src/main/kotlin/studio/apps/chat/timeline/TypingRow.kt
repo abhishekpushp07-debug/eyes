@@ -4,7 +4,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
+import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -64,7 +64,7 @@ internal fun typingRow(
             rememberInfiniteTransition(label = "Typing").animateFloat(
                 START,
                 END,
-                infiniteRepeatable(tween(DURATION_MS, easing = LinearEasing)),
+                infiniteRepeatable(MotionTokens.timed(DURATION_MS, easing = LinearEasing)),
                 label = "chat.typingDots",
             )
         }

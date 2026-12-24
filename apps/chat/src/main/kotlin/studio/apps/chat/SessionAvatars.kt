@@ -22,7 +22,6 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.ImageSlot
-import studio.ui.phone.plugin.SessionPhoneHost
 import kotlin.math.roundToInt
 
 private const val AVATAR_SCALE = 2
@@ -59,7 +58,7 @@ private fun ChatPlugin.declaredAvatar(
 
 /** Reuse the title image service for both the row and the smaller header. */
 internal fun ChatPlugin.sessionAvatarStyle(
-    host: SessionPhoneHost<*, *, *>,
+    host: ChatHost,
     base: RowStyle,
 ): RowStyle {
     val images = (host.services as? ImageServices)?.images ?: return base

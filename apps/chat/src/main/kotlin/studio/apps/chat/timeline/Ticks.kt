@@ -1,7 +1,6 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.list.Receipt
+import studio.ui.kit.tokens.MotionTokens
 
 private const val FADE_MS = 150
 private const val FROM = 0f
@@ -59,7 +59,7 @@ internal class TickLayer(
         glyph = transition
         try {
             fade.snapTo(FROM)
-            fade.animateTo(TO, tween(FADE_MS))
+            fade.animateTo(TO, MotionTokens.timed(FADE_MS))
         } finally {
             // A resumed collector can see the same projection. Settle only the fade that still owns this layer.
             if (glyph === transition) reset(next)

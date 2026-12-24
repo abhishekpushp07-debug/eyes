@@ -17,6 +17,14 @@ dependencies {
 
 // The chat motion contract compares the production tokens with the published table.
 tasks.withType<Test>().configureEach {
+    dependsOn(":compileTitles")
+    inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
+    inputs
+        .files(
+            rootProject.fileTree("build/titles") {
+                include("*/title.pack", "*/s1/e01.pack")
+            },
+        ).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs
         .file(layout.projectDirectory.file("../../docs/chat-motion.md"))
         .withPathSensitivity(PathSensitivity.RELATIVE)

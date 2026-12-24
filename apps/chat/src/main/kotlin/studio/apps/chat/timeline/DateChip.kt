@@ -1,7 +1,6 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -19,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.kernel.StoryDate
+import studio.ui.kit.tokens.MotionTokens
 
 private const val HOLD_MS = 800L
 private const val FADE_MS = 150
@@ -71,7 +71,7 @@ internal fun floatingDateChip(
             opacity.snapTo(OPAQUE)
         } else if (opacity.value > CLEAR) {
             delay(HOLD_MS)
-            opacity.animateTo(CLEAR, tween(FADE_MS))
+            opacity.animateTo(CLEAR, MotionTokens.timed(FADE_MS))
         }
     }
     if (day != null) Box(modifier.graphicsLayer { alpha = opacity.value }) { content(day) }
