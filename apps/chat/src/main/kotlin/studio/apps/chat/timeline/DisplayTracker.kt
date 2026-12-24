@@ -3,16 +3,16 @@ package studio.apps.chat.timeline
 import android.os.SystemClock
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.live.ChatPlayback
+import studio.apps.chat.live.ConversationFocus
+import studio.apps.chat.live.VisitViewport
+import studio.apps.chat.live.observeVisitViewport
 import studio.apps.chat.thread.UnreadDivider
 import studio.engine.director.DirectorMode
 import studio.engine.query.incomingMessages
@@ -45,9 +45,9 @@ internal class ConversationVisit(
         content: @Composable (ArrivalBatch) -> Unit,
     ) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        if (playback != null && !covered) {
-            observeViewport(playback, state, route.threadId)
-            announceArrivals(playback, route.threadId, messages, player)
+        if (playback != null) {
+            observeViewport(playback, state, route.threadId, covered)
+            if (!covered) announceArrivals(playback, route.threadId, messages, player)
         }
         val reduced = Studio.reduceMotion
         val batch =
@@ -92,19 +92,20 @@ private fun observeViewport(
     playback: ChatPlayback,
     state: LazyListState,
     thread: ThreadId,
+    covered: Boolean,
 ) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(playback, state, thread, lifecycle) {
-        val frame = playback.session.state.value
-        if (!playback.owns(frame)) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            val visible =
-                snapshotFlow {
-                    state.layoutInfo.visibleItemsInfo.mapNotNullTo(mutableSetOf()) { row ->
-                        (row.key as? Long)?.takeIf { it > ZERO }
-                    }
+    val viewport =
+        remember(playback, state, thread) {
+            VisitViewport(thread) { visible ->
+                val frame = playback.session.state.value
+                if (playback.owns(frame)) {
+                    playback.session.trackReadExposure(thread, frame.playback, DisplayClock, visible)
                 }
-            playback.session.trackReadExposure(thread, frame.playback, DisplayClock, visible)
+            }
+        }
+    observeVisitViewport(viewport, ConversationFocus(thread, covered, 0f)) {
+        state.layoutInfo.visibleItemsInfo.mapNotNullTo(mutableSetOf()) { row ->
+            (row.key as? Long)?.takeIf { it > ZERO }
         }
     }
 }

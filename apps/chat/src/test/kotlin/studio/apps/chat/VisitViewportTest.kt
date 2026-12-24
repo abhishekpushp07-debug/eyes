@@ -7,7 +7,6 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.live.ArrivalRoute
 import studio.apps.chat.live.ArrivalRouting
 import studio.apps.chat.live.ConversationFocus
-import studio.apps.chat.live.VisitRows
 import studio.apps.chat.live.VisitViewport
 import studio.apps.chat.live.observeVisitViewport
 import studio.apps.chat.thread.ReadTracking
@@ -30,31 +29,39 @@ internal class VisitViewportTest {
     private val open = ConversationFocus(owner, false, 0f)
     private val observed = mutableListOf<Pair<Set<Long>, Long>>()
     private var time = 0L
-    private val viewport =
-        VisitViewport(owner, tracking, { time }) { id, rows, now ->
-            assertEquals(owner, id)
-            observed.add(rows to now)
+    private val viewport = VisitViewport(owner) { rows ->
+        try {
+            rows.collect { observed.add(it to time) }
+        } finally {
+            observed.add(emptySet<Long>() to time)
         }
+    }
 
     @Test
     fun closingAnEarlierVisitInvalidatesEvenDelayedReportsForTheSameThread() {
-        val earlier = viewport.Binding()
-        val rows = VisitRows(setOf(7L, 11L), initial)
-        earlier.display(rows)
-        time = 299L
-        earlier.close()
+        val earlier = mutableStateOf(setOf(7L))
+        val departed = mutableStateOf(false)
+        withConversation(content = {
+            if (!departed.value) observeVisitViewport(viewport, open) { earlier.value }
+        }) { view ->
+            time = 299L
+            departed.value = true
+            view.settleChat()
+        }
         time = 300L
-        val reopened = viewport.Binding()
-        reopened.display(VisitRows(setOf(2L), initial))
-        earlier.display(rows)
-        earlier.close()
-        assertEquals(listOf(setOf(7L) to 0L, emptySet<Long>() to 299L, setOf(2L) to 300L), observed)
+        withConversation(content = {
+            observeVisitViewport(viewport, open) { setOf(2L) }
+        }) { view ->
+            earlier.value = setOf(11L)
+            view.settleChat()
+            assertEquals(listOf(setOf(7L) to 0L, emptySet<Long>() to 299L, setOf(2L) to 300L), observed)
+        }
     }
 
     @Test
     fun coveredArrivalsWaitForAnActualDisplayAndDisposalEndsExposure() {
         val focus = mutableStateOf(open)
-        val current = mutableStateOf(VisitRows(setOf(2L), initial))
+        val current = mutableStateOf(setOf(2L))
         val router = ArrivalRouting(owner, AutoScroll()) {}
         withConversation(content = { observeVisitViewport(viewport, focus.value) { current.value } }) { view ->
             assertEquals(listOf(setOf(2L) to 0L), observed)
@@ -63,7 +70,7 @@ internal class VisitViewportTest {
             view.settleChat()
             assertEquals(emptySet<Long>() to 290L, observed.last())
             assertEquals(ArrivalRoute.NewRowsChip, router.route(11L, focus.value))
-            current.value = VisitRows(setOf(11L, 23L), initial + 11L)
+            current.value = setOf(11L)
             time = 500L
             view.settleChat()
             assertEquals(2, observed.size)
@@ -71,7 +78,7 @@ internal class VisitViewportTest {
             view.settleChat()
             assertEquals(setOf(11L) to 500L, observed.last())
             time = 530L
-            current.value = current.value.copy(revealed = initial + 11L + 23L)
+            current.value = setOf(11L, 23L)
             view.settleChat()
             assertEquals(setOf(11L, 23L) to 530L, observed.last())
             assertEquals(UnreadDivider(2L, 2), tracking.divider)
@@ -85,7 +92,7 @@ internal class VisitViewportTest {
     fun scrollingKeepsTheBindingWhileAppAndThreadChangesReleaseIt() {
         val focus = mutableStateOf(open.copy(visibleThread = other))
         withConversation(content = {
-            observeVisitViewport(viewport, focus.value) { VisitRows(initial, initial) }
+            observeVisitViewport(viewport, focus.value) { initial }
         }) { view ->
             assertTrue(observed.isEmpty())
             focus.value = open
