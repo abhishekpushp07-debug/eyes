@@ -98,6 +98,7 @@ public class TitleSession(
         saved: Boolean,
     ): Boolean =
         actor.mailbox.barrier(actor.reader) {
+            if (!canBookmark(frame)) return@barrier false
             if (saved && !actor.files.reading(frame)) return@barrier false
             val files = revealedFiles(frame) ?: return@barrier false
             val next = frame.editLine(files, line, saved) ?: return@barrier false
@@ -159,13 +160,17 @@ public class TitleSession(
         return if (state.value === frame) pages else persistentListOf()
     }
 
+    // StateFlow may retain the published instance after an equal focus update. Reject a different
+    // caller frame and any unpublished change the actor is still committing.
+    private fun canBookmark(frame: SessionState): Boolean = state.value === frame && actor.output.current == frame
+
     @JvmSynthetic
     internal suspend fun savePagePins(
         frame: SessionState,
         pins: PersistentList<ViewState.PagePin>,
     ): Boolean =
         actor.mailbox.barrier(actor.reader) {
-            if (actor.output.current !== frame) return@barrier false
+            if (!canBookmark(frame)) return@barrier false
             actor.update(frame.viewState.copy(player = frame.viewState.player.copy(pagePins = pins)))
             true
         }

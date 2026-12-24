@@ -1,5 +1,6 @@
 package studio.engine
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
@@ -156,6 +157,29 @@ internal class FileBookmarksTest {
             run.advanceUntilIdle()
             assertTrue(job.isCompleted && !job.isCancelled)
             assertTrue(session.journal.inputs.isEmpty())
+        }
+    }
+
+    @Test
+    fun refocusingTheSameAppPreservesThePublishedFrameButAnEqualCopyCannotWrite() {
+        playing().use { run ->
+            val session = run.director
+            val before = session.state.value
+            session.intent(Intent.Focus(OpContext.InApp(files.id)))
+            run.advanceUntilIdle()
+            assertTrue(before === session.state.value)
+            val job =
+                run.scope.launch {
+                    val pins = persistentListOf(ViewState.PagePin(header.season.value, ONE, ONE))
+                    assertFalse(session.savePagePins(before.copy(), pins))
+                    assertFalse(session.setLinePin(before.copy(), line, true))
+                    assertTrue(session.savePagePins(before, pins))
+                    assertEquals(pins, session.state.value.viewState.player.pagePins)
+                    assertFalse(session.savePagePins(before, persistentListOf()))
+                    assertTrue(session.setLinePin(session.state.value, line, true))
+                }
+            run.advanceUntilIdle()
+            assertTrue(job.isCompleted && !job.isCancelled)
         }
     }
 
