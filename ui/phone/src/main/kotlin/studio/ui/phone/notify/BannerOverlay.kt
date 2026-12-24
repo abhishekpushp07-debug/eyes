@@ -6,6 +6,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ private const val DISMISS_DP = 36
 private const val SINGLE = 1
 private const val IMMEDIATE = 0
 
+@Stable
 internal data class BannerMotion(
     val durationMs: Int,
     val reduceMotion: Boolean,
