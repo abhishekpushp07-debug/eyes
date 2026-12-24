@@ -1,5 +1,8 @@
 package studio.ui.phone
 
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.BadgeCounts
 import studio.ui.phone.notify.BannerAction
@@ -10,10 +13,13 @@ import studio.ui.phone.notify.route
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
-class NotifyEdgeTest {
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+internal class NotifyEdgeTest : BannerFixture() {
     private val first = Arrival(10L, "one", "A", "First")
     private val second = Arrival(11L, "two", "B", "Second")
     private val selection = NoticeSelection(listOf(first), BadgeCounts())
@@ -27,6 +33,26 @@ class NotifyEdgeTest {
         assertEquals(first, shown.banner)
         assertEquals(4_800L, shown.queue.deadlineMs())
     }
+
+    @Test
+    fun tapOnExitingBannerWins() =
+        mounted { view ->
+            current.value = null
+            view.settleShell(3)
+            assertTrue(view.tapAction()())
+            assertEquals(listOf<BannerAction<String>>(BannerAction.Open("thread")), actions)
+        }
+
+    @Test
+    fun resizingUsesNewColumnBounds() =
+        mounted { view ->
+            view.gesture(20f, 60f)
+            view.resizeShell(840, 640)
+            view.gesture(20f, 60f)
+            assertEquals(1, actions.size)
+            view.gesture(580f, 60f)
+            assertEquals(2, actions.size)
+        }
 
     @Test
     fun simultaneousArrivalsFollowSequenceDespiteInputOrder() {
