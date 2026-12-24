@@ -73,7 +73,7 @@ internal object PluginWiring {
             applications =
                 ChatPlugins.forTitle(title) +
                     listOfNotNull(
-                        filesApp(owner, title, pack),
+                        filesApp(owner, title, pack, tools.background),
                         LedgerPlugin.forTitle(owner, title),
                         inventory,
                         PlaceholderApp("recorder", "Recorder") { Icons.Mic },

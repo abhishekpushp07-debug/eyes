@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import studio.engine.search.FileSearch
 import studio.kernel.AssetId
 import studio.script.model.LexKeys
 import studio.script.model.ir.FileContent
@@ -49,7 +49,7 @@ internal data class FileCatalog(
 @Composable
 internal fun fileListing(
     catalog: FileCatalog,
-    lines: (FileDef) -> List<String>,
+    queries: FileQueries,
     open: (AssetId) -> Boolean,
     initialQuery: String = "",
 ) {
@@ -58,12 +58,9 @@ internal fun fileListing(
     val query = input.text.toString()
     var obsolete by remember(directory) { mutableStateOf(false) }
     if (obsolete) return
-    val listing = remember(directory) { FilesList.project(directory.files, FileDef::id) { true } }
-    val index = remember(directory, lines) { lazy { FileSearch(directory, lines) } }
-    val groups =
-        remember(query, listing, index) {
-            listing.search(query) { text, _ -> index.value.find(text) }.groupBy { it.details.folder }
-        }
+    val lookup = remember(directory, queries) { queries.forDirectory(directory) }
+    var groups by remember(lookup, query) { mutableStateOf<FileGroups?>(null) }
+    LaunchedEffect(lookup, query) { groups = lookup(query) }
     Column(
         Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16),
         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
@@ -71,18 +68,21 @@ internal fun fileListing(
         Text(Studio.lexicon.text(LexKeys.FILES_TITLE), style = Studio.type.title)
         fileField(input)
         LazyColumn {
-            items(catalog.narration) {
+            items(catalog.narration, contentType = { "narration" }) {
                 Text(it, Modifier.padding(vertical = Studio.dimens.space8), color = Studio.colors.onSurfaceMedium)
             }
+            val displayed = groups ?: return@LazyColumn
             for (folder in directory.folders) {
-                val children = groups[folder.id] ?: continue
-                item { folderHeading(folder.name) }
-                items(children, key = { it.id.value }) { file -> fileRow(file) { obsolete = !open(file.id) } }
+                val children = displayed[folder.id] ?: continue
+                item(key = "folder:${folder.id}", contentType = "folder") { folderHeading(folder.name) }
+                items(children, key = { it.id.value }, contentType = { "entry" }) { file ->
+                    fileRow(file) { obsolete = !open(file.id) }
+                }
             }
-            if (groups.isEmpty() &&
-                query.isNotBlank()
-            ) {
-                item { Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall) }
+            if (displayed.isEmpty() && query.isNotBlank()) {
+                item(contentType = "empty") {
+                    Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall)
+                }
             }
         }
     }

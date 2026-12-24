@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.StateFlow
 import studio.apps.files.list.FileCatalog
+import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
 import studio.apps.files.list.fileListing
 import studio.engine.session.SessionState
@@ -22,21 +23,23 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
+import kotlin.coroutines.CoroutineContext
 
 /** Install a reader for one playback. The host resolves document, image, archive and register viewers. */
 public fun filesApp(
     session: TitleSession,
     labelKey: String,
+    background: CoroutineContext,
     lines: (FileDef) -> List<String>,
     activate: (AppPluginHost, FileDef) -> Unit,
-): AppPlugin = FilesPlugin(labelKey, { null }, activate, lines, session)
+): AppPlugin = FilesPlugin(labelKey, { null }, activate, FileQueries(background, lines), session)
 
 /** The installation supplies the current playback's reveal projection and typed viewer dispatch. */
 internal class FilesPlugin(
     override val labelKey: String,
     private val directory: (AppPluginHost) -> StateFlow<FileDirectory?>?,
     private val activate: (AppPluginHost, FileDef) -> Unit,
-    private val lines: (FileDef) -> List<String> = { emptyList() },
+    private val queries: FileQueries,
     private val owner: TitleSession? = null,
 ) : AppPlugin {
     override val kind = "files"
@@ -61,7 +64,7 @@ internal class FilesPlugin(
             val displayed by flow.collectAsState()
             val current = displayed
             val page = page(route, host, current)
-            if (current != null && page != null) fileListing(FileCatalog(current), lines, page::open)
+            if (current != null && page != null) fileListing(FileCatalog(current), queries, page::open)
         }
     }
 
@@ -91,7 +94,7 @@ internal class FilesPlugin(
                 .filterIsInstance<Item.Narration>()
                 .sortedBy { it.seq }
                 .flatMap { it.beats }
-        fileListing(FileCatalog(directory, narration.toPersistentList()), lines, { id ->
+        fileListing(FileCatalog(directory, narration.toPersistentList()), queries, { id ->
             val file = directory.files.singleOrNull { it.id == id }
             val valid = session.revealedFiles(frame) === directory && file != null
             if (valid) activate(host, checkNotNull(file))

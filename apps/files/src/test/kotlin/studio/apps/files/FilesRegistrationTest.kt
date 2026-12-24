@@ -1,7 +1,11 @@
 package studio.apps.files
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import studio.apps.files.list.FileQueries
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -45,6 +49,8 @@ import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 
 internal class FilesRegistrationTest {
@@ -105,9 +111,42 @@ internal class FilesRegistrationTest {
         }
     }
 
+    @Test
+    fun queriesUseOnlyTheRevealedSnapshotAndCancelQueuedIndexing() =
+        runBlocking {
+            val tasks = ArrayDeque<Runnable>()
+            val queue = object : CoroutineDispatcher() {
+                override fun dispatch(context: CoroutineContext, block: Runnable) {
+                    tasks.add(block)
+                }
+            }
+            val queries = FileQueries(queue) { item ->
+                events.add(item)
+                listOf("receipt")
+            }
+            val lookup = queries.forDirectory(all)
+            val stale = launch(start = CoroutineStart.UNDISPATCHED) { lookup("receipt") }
+            stale.cancel()
+            tasks.removeFirst().run()
+            stale.join()
+            check(stale.isCancelled && events.isEmpty())
+            val current = launch(start = CoroutineStart.UNDISPATCHED) {
+                check(lookup("receipt")["a"] == listOf(file))
+                check(lookup("received").isEmpty())
+                check(queries.forDirectory(hidden)("receipt").isEmpty())
+            }
+            repeat(THREE) {
+                tasks.removeFirst().run()
+                kotlinx.coroutines.yield()
+            }
+            current.join()
+            check(events.single() == file && tasks.isEmpty())
+        }
+
     private fun plugin(session: TitleSession) =
         FilesPlugin(
             labelKey = app.kind,
+            queries = FileQueries(EmptyCoroutineContext) { emptyList() },
             directory = { host: AppPluginHost ->
                 if (host is SessionPhoneHost<*, *, *> && host.attachedTo(session)) visible else null
             },
@@ -149,6 +188,7 @@ internal class FilesRegistrationTest {
     private companion object {
         const val YEAR = 2024
         const val ZERO = 0
+        const val THREE = 3
         const val ONE = 1
     }
 }

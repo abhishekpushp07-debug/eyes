@@ -5,6 +5,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.files.list.FileCatalog
+import studio.apps.files.list.FileQueries
 import studio.apps.files.list.fileListing
 import studio.kernel.AssetId
 import studio.kernel.SeasonId
@@ -16,6 +17,7 @@ import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.FileFolder
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 
 private const val EPISODE = 1
@@ -24,6 +26,7 @@ private const val PAGES = 1
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class FilesListShotsTest {
+    private val queries = FileQueries(EmptyCoroutineContext) { emptyList() }
     private val origin = FileOrigin(SeasonId("s1"), EPISODE)
     private val folder = listOf(FileFolder("work", "Work"), FileFolder("old", "Archive"), FileFolder("media", "Photos"))
     private val files =
@@ -38,10 +41,10 @@ internal class FilesListShotsTest {
 
     @Test
     fun groupedSearchAndNarration() {
-        fileFrames("files-folders") { fileListing(FileCatalog(directory), { emptyList() }, { true }) }
-        fileFrames("files-query") { fileListing(FileCatalog(directory), { emptyList() }, { true }, "register") }
+        fileFrames("files-folders") { fileListing(FileCatalog(directory), queries, { true }) }
+        fileFrames("files-query") { fileListing(FileCatalog(directory), queries, { true }, "register") }
         fileFrames("files-narration") {
-            fileListing(FileCatalog(directory, persistentListOf("Five files are ready.")), { emptyList() }, { true })
+            fileListing(FileCatalog(directory, persistentListOf("Five files are ready.")), queries, { true })
         }
     }
 

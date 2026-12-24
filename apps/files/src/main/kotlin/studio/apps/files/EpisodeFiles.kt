@@ -52,17 +52,20 @@ import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PageBackHandler
+import kotlin.coroutines.CoroutineContext
 
 public fun filesApp(
     session: TitleSession,
     title: TitlePack,
     pack: EpisodePack,
-): AppPlugin = EpisodeFiles(session, title, pack)
+    background: CoroutineContext,
+): AppPlugin = EpisodeFiles(session, title, pack, background)
 
 private class EpisodeFiles(
     val session: TitleSession,
     val title: TitlePack,
     val pack: EpisodePack,
+    val background: CoroutineContext,
 ) : AppPlugin {
     override val kind = "files"
     override val labelKey = "app.files"
@@ -83,9 +86,8 @@ private class EpisodeFiles(
         val file = directory.files.singleOrNull { it.id == selected }
         val plugin =
             remember(frame.playback, route, directory) {
-                filesApp(session, labelKey, { entry -> lines(entry, directory.files) }) { _, entry ->
-                    selected =
-                        entry.id
+                filesApp(session, labelKey, background, { entry -> lines(entry, directory.files) }) { _, entry ->
+                    selected = entry.id
                 }
             }
         if (file == null) {
