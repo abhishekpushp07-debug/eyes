@@ -71,7 +71,10 @@ internal class HintSheetTest {
             val plugin = sessionCard(phone.session, emptySet())
             val host = SpokenTarget()
             spokenScreen({
-                val visible = phone.session.state.collectAsState().value.interaction
+                val visible =
+                    phone.session.state
+                        .collectAsState()
+                        .value.interaction
                 if (visible != null) plugin.Surface(SurfaceRequest(plugin.kind, visible), host)
             }) { verify(phone) }
             phone.verify()
