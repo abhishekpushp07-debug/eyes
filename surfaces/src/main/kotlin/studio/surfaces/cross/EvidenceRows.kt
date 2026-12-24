@@ -1,9 +1,11 @@
 package studio.surfaces.cross
 
+import androidx.compose.runtime.Immutable
 import studio.kernel.ThreadId
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 
+@Immutable
 internal data class EvidenceRow(
     val key: String,
     val target: Target,

@@ -1,5 +1,6 @@
 package studio.surfaces.compare
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -73,6 +74,7 @@ internal class CompareImages(
     val ring: State<ImagePoint?>,
 )
 
+@Immutable
 internal data class CompareLabels(
     val divider: String,
     val holdEarlier: String,

@@ -71,7 +71,7 @@ public class CrossPlugin(
                         val card = Target.File(source.file.id) to name
                         listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
                     }
-                (view.evidence + files).toPersistentList()
+                (view.evidence + files).identified().toPersistentList()
             }
         val current = remember(state.view, board) { BoardEditor(board.apply { retry() }) }
         argumentBoard(request.interaction.prompt, claims, current, evidence) {
@@ -95,12 +95,12 @@ internal fun argumentBoard(
     prompt: String,
     claims: PersistentMap<ClaimId, String>,
     editor: BoardEditor,
-    evidence: PersistentList<Pair<Target, String>>,
+    evidence: PersistentList<EvidenceRow>,
     submit: (Target) -> Unit,
 ) {
     val lex = Studio.lexicon
     val board = editor.current
-    val names = remember(evidence) { evidence.toMap() }
+    val names = remember(evidence) { evidence.associate { it.target to it.label } }
     val labels =
         SlotLabels(lex.text(LexKeys.ORDER_EARLIER), lex.text(LexKeys.ORDER_LATER), lex.text(LexKeys.EVIDENCE_REMOVE))
     val slots =
@@ -205,7 +205,7 @@ internal class BoardEditor(
 private fun chooseEvidence(
     editor: BoardEditor,
     pending: EvidenceRequest,
-    evidence: List<Pair<Target, String>>,
+    evidence: PersistentList<EvidenceRow>,
 ) {
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     val option = Modifier.fillMaxWidth().heightIn(min = HEIGHT.dp)
@@ -214,9 +214,8 @@ private fun chooseEvidence(
         option.clickable(role = Role.Button, onClick = editor::cancel),
         body,
     )
-    val rows = remember(evidence) { evidence.identified() }
     LazyColumn {
-        items(rows, key = { it.key }) { (_, item, label) ->
+        items(evidence, key = { it.key }) { (_, item, label) ->
             BasicText(
                 label,
                 option.clickable(role = Role.Button) { editor.attach(pending, item) },

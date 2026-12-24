@@ -42,10 +42,13 @@ internal fun <T : Any> comparePick(
     Column {
         if (choosing) {
             BasicText(Studio.lexicon.text(LexKeys.CHAT_BACK), action.clickable { choosing = false }, style)
-            val candidates = remember(picker) { picker.candidates.toPersistentList() }
-            chooseItem(candidates, name, action) { item ->
-                if (picker.pick(item)) choosing = false
-            }
+            val rows =
+                remember(picker, name) {
+                    picker.candidates.map { item ->
+                        PickAction(name(item)) { if (picker.pick(item)) choosing = false }
+                    }.distinctBy { it.name.id }.toPersistentList()
+                }
+            chooseItem(rows, action)
         } else {
             BasicText(
                 current?.item?.let(name)?.title ?: empty,
@@ -72,20 +75,22 @@ internal fun <T : Any> comparePick(
     }
 }
 
+private class PickAction(
+    val name: PickLabel,
+    val select: () -> Unit,
+)
+
 @Composable
-private fun <T : Any> chooseItem(
-    candidates: PersistentList<T>,
-    name: (T) -> PickLabel,
+private fun chooseItem(
+    candidates: PersistentList<PickAction>,
     action: Modifier,
-    select: (T) -> Unit,
 ) {
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-    val rows = remember(candidates, name) { candidates.distinctBy { name(it).id } }
     LazyColumn {
-        items(rows, key = { name(it).id }) { item ->
+        items(candidates, key = { it.name.id }) { item ->
             BasicText(
-                name(item).title,
-                action.clickable(role = Role.Button) { select(item) }.padding(PAD.dp),
+                item.name.title,
+                action.clickable(role = Role.Button, onClick = item.select).padding(PAD.dp),
                 style,
             )
         }

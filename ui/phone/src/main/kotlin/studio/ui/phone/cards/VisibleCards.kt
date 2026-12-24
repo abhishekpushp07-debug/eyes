@@ -30,7 +30,7 @@ public class CardCollection(
             val feed = CardFeed(contexts, state.view)
             title.manifest.cardSeries
                 .flatMap { feed.shelf(it.id) }
-                .map { EarnedCard(it.series.value, it.number, it.text) }
+                .map { PrintedCard(it.series.value, it.number, it.text) }
                 .toPersistentList()
         }
 

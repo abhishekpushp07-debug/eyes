@@ -14,6 +14,7 @@ import studio.script.model.ir.Target
 import studio.surfaces.cross.BoardEditor
 import studio.surfaces.cross.CrossState
 import studio.surfaces.cross.argumentBoard
+import studio.surfaces.cross.identified
 import studio.ui.testkit.ShotConfig
 
 @RunWith(RobolectricTestRunner::class)
@@ -52,7 +53,7 @@ internal fun boardSample(mode: BoardMode) {
         }
     val receipt = Target.Pin(PinId("P01"))
     val clock = Target.Pin(PinId("P02"))
-    val evidence = listOf(receipt to ArgumentSample.WARM, clock to ArgumentSample.CLOCK)
+    val evidence = listOf(receipt to ArgumentSample.WARM, clock to ArgumentSample.CLOCK).identified()
     val state =
         remember(mode) {
             val length = if (mode == BoardMode.ORDER) ORDERED else SINGLE

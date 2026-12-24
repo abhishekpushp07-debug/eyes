@@ -1,8 +1,10 @@
 package studio.surfaces.compare
 
+import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
+@Immutable
 internal data class DetailRow(
     val field: String,
     val left: String?,
