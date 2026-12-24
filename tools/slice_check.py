@@ -96,7 +96,11 @@ def budget_checks(root, name, spec):
     for op in OPS:
         for key, limit in spec.get(op, {}).items():
             label = f"{name}.{key}"
-            if spec.get("device") and key not in data and (not path.exists() or data):
+            # Release producers write whole bytes and whole milliseconds for 24,000 runs.
+            if key in ("baseBytes", "largestEpisodeBytes", "elapsedMs") and (
+                    type(data.get(key)) is not int or data[key] <= 0):
+                yield label, False, "expected a positive integer"
+            elif spec.get("device") and key not in data and (not path.exists() or data):
                 yield label, None, f"limit {OPS[op][0]} {limit}"
             elif (spec.get("device") and op == "maximum" and key not in ("jankPercent", "returnMb")
                   and data.get(key) == 0):

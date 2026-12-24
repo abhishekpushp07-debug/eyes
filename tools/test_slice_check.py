@@ -81,6 +81,19 @@ class SliceChecks(unittest.TestCase):
         self.report.write_text('{"ms":89.9}')
         self.assertTrue(outcome())
 
+    def test_release_producers_require_positive_whole_readings(self):
+        spec = tomllib.loads((Path(__file__).parents[1] / "docs/book1/slice.toml").read_text())
+        for name, key, upper in (("release", "baseBytes", 15000000),
+                                 ("release", "largestEpisodeBytes", 60000),
+                                 ("campaign", "elapsedMs", 89999)):
+            budget = dict(spec["budgets"][name], report=self.report.name)
+            for value, expected in ((0, False), (True, False), (1.5, False), (1, True),
+                                    (upper, True), (upper + 1, False)):
+                with self.subTest(key=key, value=value):
+                    self.report.write_text(json.dumps({key: value}))
+                    results = {label: ok for label, ok, _ in budget_checks(self.root, name, budget)}
+                    self.assertIs(results[f"{name}.{key}"], expected)
+
     def test_device_readings_at_zero(self):
         spec = tomllib.loads((Path(__file__).parents[1] / "docs/book1/slice.toml").read_text())
         for tier in ("floor", "reference"):
