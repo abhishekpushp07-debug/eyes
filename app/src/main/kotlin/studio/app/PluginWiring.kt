@@ -51,9 +51,10 @@ internal class PlaybackTools(
     val background: CoroutineContext,
     val feedback: SearchFeedback,
     val images: AppImages? = null,
-    val recent: EvidenceRecents = EvidenceRecents(),
     val details: ProofLinks? = null,
-)
+) {
+    val recent = EvidenceRecents()
+}
 
 internal object PluginWiring {
     val pendingApps: Set<String> = setOf("external")
@@ -69,23 +70,13 @@ internal object PluginWiring {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
         val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)
-        val details = tools.details ?: ProofLinks(owner, tools.links::openEvidence)
-        val evidence =
-            EvidenceActions(
-                answers = details.answers,
-                history = owner.selectors::pinFacts,
-                media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent),
-                bookmarks = EvidenceBookmarks(owner, title.manifest),
-            )
-        val inventory =
-            evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
         return Plugins(
             applications =
                 ChatPlugins.forTitle(title) +
                     listOfNotNull(
                         filesApp(owner, title, pack, tools.background),
                         LedgerPlugin.forTitle(owner, title),
-                        inventory,
+                        inventory(title, pack, owner, tools),
                         PlaceholderApp("recorder", "Recorder") { Icons.Mic },
                     ),
             tools =
@@ -109,6 +100,23 @@ internal object PluginWiring {
                     CrossPlugin(owner, card).coached(owner, coach),
                 ),
         )
+    }
+
+    private fun inventory(
+        title: TitlePack,
+        pack: EpisodePack,
+        owner: TitleSession,
+        tools: PlaybackTools,
+    ): AppPlugin {
+        val details = tools.details ?: ProofLinks(owner, tools.links::openEvidence)
+        val evidence =
+            EvidenceActions(
+                answers = details.answers,
+                history = owner.selectors::pinFacts,
+                media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent),
+                bookmarks = EvidenceBookmarks(owner, title.manifest),
+            )
+        return evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
     }
 
     fun build(title: TitlePack? = null): Plugins =

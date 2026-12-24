@@ -71,11 +71,7 @@ public fun StoryPhone(
         val signal by rememberUpdatedState(emit)
         val surfaces = remember { InstalledSurfaces(installation, scope) }
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
-        DisposableEffect(mount, installation) {
-            val links = installation.tools.links
-            links.attach(installation, mount)
-            onDispose { links.detach(mount) }
-        }
+        bindMessageLinks(installation, mount)
         val notices = remember { SessionNotices(session, title, installation.tools.clock, scope) }
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
@@ -103,6 +99,18 @@ public fun StoryPhone(
                 installedPages(surfaces, slots, notices, theme, overrides)
             }
         }
+    }
+}
+
+@Composable
+private fun bindMessageLinks(
+    installation: PhoneInstallation,
+    mount: InstalledMount,
+) {
+    DisposableEffect(mount, installation) {
+        val links = installation.tools.links
+        links.attach(installation, mount)
+        onDispose { links.detach(mount) }
     }
 }
 
