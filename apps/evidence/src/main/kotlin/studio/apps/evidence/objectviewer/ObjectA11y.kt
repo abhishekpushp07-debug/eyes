@@ -1,5 +1,11 @@
 package studio.apps.evidence.objectviewer
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+
 private const val TURN = 15.0
 private const val TILT = 10.0
 private const val NO_ANGLE = 0.0
@@ -67,3 +73,42 @@ internal class ObjectA11y<R : Any>(
         return true
     }
 }
+
+internal fun defaultLabels(
+    title: String,
+    description: String,
+): ViewerLabels =
+    ViewerLabels(
+        title,
+        description,
+        "Parts you can choose",
+        mapOf(
+            CameraStep.LEFT to "Turn left",
+            CameraStep.RIGHT to "Turn right",
+            CameraStep.UP to "Tilt up",
+            CameraStep.DOWN to "Tilt down",
+            CameraStep.CLOSER to "Closer",
+            CameraStep.FARTHER to "Farther",
+            CameraStep.RESET to "Reset",
+        ),
+        "Somewhere else",
+    )
+
+internal fun Modifier.cameraActions(options: ObjectA11y<String>): Modifier =
+    semantics {
+        contentDescription = listOf(options.labels.title, options.labels.description).joinToString(", ")
+        customActions =
+            options.labels.actions.map { (step, name) -> CustomAccessibilityAction(name) { options.perform(step) } }
+    }
+
+internal fun Modifier.partActions(options: ObjectA11y<String>): Modifier =
+    semantics {
+        contentDescription = options.labels.partsHeading
+        customActions =
+            options.choices.mapIndexed {
+                index,
+                item,
+                ->
+                CustomAccessibilityAction(item.label) { options.choose(index) }
+            }
+    }
