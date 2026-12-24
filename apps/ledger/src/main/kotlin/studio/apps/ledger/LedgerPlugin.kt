@@ -6,13 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.vector.ImageVector
-import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontStyle
+import kotlinx.coroutines.launch
 import studio.apps.ledger.page.LedgerPage
-import studio.apps.ledger.page.PageInk
-import studio.apps.ledger.page.display
 import studio.apps.ledger.page.NoteDraft
 import studio.apps.ledger.page.PageChoice
+import studio.apps.ledger.page.PageInk
+import studio.apps.ledger.page.display
 import studio.apps.ledger.page.editPage
 import studio.apps.ledger.page.readPage
 import studio.engine.query.NotebookReader

@@ -31,10 +31,11 @@ internal class DocPairShotsTest {
 
 @Composable
 internal fun samplePair() {
-    val detail = pairedDetails(
-        mapOf("Paper" to "A4", "Face" to "Serif", "Margin" to "12 mm"),
-        mapOf("Paper" to "A4", "Face" to "Mono", "Margin" to "22 mm"),
-    )
+    val detail =
+        pairedDetails(
+            mapOf("Paper" to "A4", "Face" to "Serif", "Margin" to "12 mm"),
+            mapOf("Paper" to "A4", "Face" to "Mono", "Margin" to "22 mm"),
+        )
     docPair(detail, "Details", "Swap", expanded = true) { samplePaper(it) }
 }
 
@@ -43,7 +44,13 @@ internal fun samplePaper(right: Boolean) {
     val colors = Studio.colors
     val font = if (right) FontFamily.Monospace else FontFamily.Serif
     val inset = if (right) WIDE else NARROW
-    Column(Modifier.fillMaxWidth().aspectRatio(A4).background(colors.paper).padding(inset.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(A4)
+            .background(colors.paper)
+            .padding(inset.dp),
+    ) {
         BasicText("WEST LIBRARY", style = Studio.type.header.copy(color = colors.onPaper, fontFamily = font))
         val body = Studio.type.bodySmall.copy(color = colors.onPaper, fontFamily = font)
         BasicText(if (right) "Service log" else "Return slip", style = body)

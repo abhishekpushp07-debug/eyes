@@ -20,14 +20,21 @@ internal class NotebookShotsTest {
     fun newestPagesAndOneSignedPage() {
         for (config in ledgerProfiles) {
             ledgerShot("notebook-archive", config) { page, ink ->
-            val entries = dates.mapIndexed { id, date -> NotebookPage(id, date, page.runs, answers) }
-            renderNotebook(Notebook(entries), ink, {}) {
-                renderDayPage(page, List(page.blanks) { null }, ink, null, Modifier.padding(bottom = SPACE.dp))
+                val entries = dates.mapIndexed { id, date -> NotebookPage(id, date, page.runs, answers) }
+                renderNotebook(Notebook(entries), ink, {}) {
+                    renderDayPage(page, List(page.blanks) { null }, ink, null, Modifier.padding(bottom = SPACE.dp))
+                }
             }
         }
-        }
         ledgerShot("notebook-read") { page, ink ->
-            val saved = studio.apps.ledger.page.LedgerPage(page.episode, page.number, dates.last(), page.runs, page.bank)
+            val saved =
+                studio.apps.ledger.page.LedgerPage(
+                    page.episode,
+                    page.number,
+                    dates.last(),
+                    page.runs,
+                    page.bank,
+                )
             readPage(saved, answers, ink, "Saved to the archive", null)
         }
     }

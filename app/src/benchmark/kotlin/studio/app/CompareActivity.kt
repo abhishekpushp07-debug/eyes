@@ -30,7 +30,11 @@ public class CompareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val title = TitleId.of(intent.getStringExtra("title").orEmpty()).getOrNull() ?: return finish()
-        if (intent.getIntExtra("imageWidth", ZERO) != WIDTH || intent.getIntExtra("imageHeight", ZERO) != HEIGHT) return finish()
+        if (intent.getIntExtra("imageWidth", ZERO) != WIDTH ||
+            intent.getIntExtra("imageHeight", ZERO) != HEIGHT
+        ) {
+            return finish()
+        }
         val path = "titles/${title.value}/s1/e01.pack"
         if (title.value !in assets.list("titles").orEmpty()) return finish()
         val data = assets.open(path).use { it.readBytes() }
@@ -46,7 +50,11 @@ public class CompareActivity : ComponentActivity() {
         check(bytes <= window * PAIR)
         setContent {
             StudioTheme {
-                val screen = Modifier.fillMaxSize().background(Studio.colors.surface0).semantics { testTagsAsResourceId = true }
+                val screen =
+                    Modifier.fillMaxSize().background(Studio.colors.surface0).semantics {
+                        testTagsAsResourceId =
+                            true
+                    }
                 Column(screen) {
                     BasicText(prompt, style = Studio.type.header.copy(color = Studio.colors.onSurfaceHigh))
                     comparePictures(first.asImageBitmap(), last.asImageBitmap(), prompt)
@@ -56,7 +64,10 @@ public class CompareActivity : ComponentActivity() {
     }
 
     /** A 1600 × 1200 synthetic pair rasterised once, directly at the current window's sampling scale. */
-    private fun layer(later: Boolean, scale: Float): Bitmap {
+    private fun layer(
+        later: Boolean,
+        scale: Float,
+    ): Bitmap {
         val bitmap = Bitmap.createBitmap((WIDTH * scale).toInt(), (HEIGHT * scale).toInt(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.scale(scale, scale)

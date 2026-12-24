@@ -42,7 +42,10 @@ public class CrossPlugin(
     override val kind: String = "cross"
 
     @Composable
-    override fun Surface(request: SurfaceRequest, host: SurfaceHost<Target>) {
+    override fun Surface(
+        request: SurfaceRequest,
+        host: SurfaceHost<Target>,
+    ) {
         val state by session.state.collectAsState()
         val view = remember(state, request) { state.argumentView(request.interaction) }
         if (view == null) {
@@ -50,9 +53,10 @@ public class CrossPlugin(
             return
         }
         val claims = remember(view) { view.claims() }
-        val board = remember(state.playback, request.interaction.index, claims) {
-            CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
-        }
+        val board =
+            remember(state.playback, request.interaction.index, claims) {
+                CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
+            }
         LaunchedEffect(state.view) { board.retry() }
         argumentBoard(request.interaction.prompt, claims, board, view.evidence) {
             if (session.state.value === state) host.submit(it)
@@ -61,12 +65,14 @@ public class CrossPlugin(
 }
 
 private fun ArgumentView.claims(): Map<ClaimId, String> =
-    (fields["claim"] as? JsonArray).orEmpty().mapNotNull { entry ->
-        val claim = entry as? JsonObject ?: return@mapNotNull null
-        val id = claim.label("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
-        val words = claim.label("from").substringAfter('"').substringBeforeLast('"')
-        ClaimId(id) to words
-    }.toMap()
+    (fields["claim"] as? JsonArray)
+        .orEmpty()
+        .mapNotNull { entry ->
+            val claim = entry as? JsonObject ?: return@mapNotNull null
+            val id = claim.label("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val words = claim.label("from").substringAfter('"').substringBeforeLast('"')
+            ClaimId(id) to words
+        }.toMap()
 
 @Composable
 internal fun argumentBoard(
@@ -78,7 +84,8 @@ internal fun argumentBoard(
 ) {
     val lex = Studio.lexicon
     val pick = lex.text(LexKeys.EVIDENCE_ATTACH)
-    val labels = SlotLabels(lex.text(LexKeys.ORDER_EARLIER), lex.text(LexKeys.ORDER_LATER), lex.text(LexKeys.EVIDENCE_REMOVE))
+    val labels =
+        SlotLabels(lex.text(LexKeys.ORDER_EARLIER), lex.text(LexKeys.ORDER_LATER), lex.text(LexKeys.EVIDENCE_REMOVE))
     val palette = Studio.colors
     val body = Studio.type.body.copy(color = palette.onSurfaceHigh)
     val gather = remember(board) { EvidenceGather(board.order) }
@@ -93,23 +100,26 @@ internal fun argumentBoard(
                 SlotLabel("$index", "${index.inc()}. $text", item != null)
             }
         }
-    val actions = SlotActions(
-        { index -> if (gather.find(index)) request = gather.waiting },
-        { from, to -> board.order.move(from, to).also { revision++ } },
-        { index -> board.order.remove(index).also { revision++ } },
-    )
-    val cards = BoardClaims(
-        board.claims,
-        board.selected,
-        { index, id -> "$index. ${claims.getValue(id)}" },
-        { id -> if (board.choose(id)) revision++ },
-    )
+    val actions =
+        SlotActions(
+            { index -> if (gather.find(index)) request = gather.waiting },
+            { from, to -> board.order.move(from, to).also { revision++ } },
+            { index -> board.order.remove(index).also { revision++ } },
+        )
+    val cards =
+        BoardClaims(
+            board.claims,
+            board.selected,
+            { index, id -> "$index. ${claims.getValue(id)}" },
+            { id -> if (board.choose(id)) revision++ },
+        )
     val confirm = lex.text(LexKeys.DECISION_CONFIRM)
     val summary = listOfNotNull(board.selected?.let(claims::get)) + board.order.filled.mapNotNull(names::get)
-    val button = BoardCommit(confirm, board.canCommit, summary.joinToString(" · ")) {
-        board.commit({ Target.Sequence(it) }, Target::Against, submit)
-        revision++
-    }
+    val button =
+        BoardCommit(confirm, board.canCommit, summary.joinToString(" · ")) {
+            board.commit({ Target.Sequence(it) }, Target::Against, submit)
+            revision++
+        }
     Column(Modifier.fillMaxSize().background(palette.surface0).padding(INSET.dp)) {
         BasicText(prompt, style = Studio.type.header.copy(color = palette.onSurfaceHigh))
         val pending = request
@@ -117,7 +127,14 @@ internal fun argumentBoard(
             crossSurface(cards, button, body) { orderSlots(slots, actions, labels, body) }
         } else {
             val option = Modifier.fillMaxWidth().heightIn(min = HEIGHT.dp)
-            BasicText(lex.text(LexKeys.CHAT_BACK), option.clickable { gather.cancel(); request = null }, body)
+            BasicText(
+                lex.text(LexKeys.CHAT_BACK),
+                option.clickable {
+                    gather.cancel()
+                    request = null
+                },
+                body,
+            )
             LazyColumn {
                 items(evidence) { (item, label) ->
                     BasicText(

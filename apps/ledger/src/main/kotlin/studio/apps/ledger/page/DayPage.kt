@@ -75,15 +75,16 @@ internal fun renderDayPage(
         BasicText(page.date, style = ink.prose)
         Layout(
             content = { renderPageRuns(page, words, ink, actions) },
-            modifier = Modifier.fillMaxWidth().drawBehind {
-                val step = TOUCH_DP.dp.toPx()
-                var y = step
-                val tint = ink.prose.color.copy(alpha = RULE_ALPHA)
-                while (y <= size.height) {
-                    drawLine(tint, Offset(EMPTY.toFloat(), y), Offset(size.width, y))
-                    y += step
-                }
-            },
+            modifier =
+                Modifier.fillMaxWidth().drawBehind {
+                    val step = TOUCH_DP.dp.toPx()
+                    var y = step
+                    val tint = ink.prose.color.copy(alpha = RULE_ALPHA)
+                    while (y <= size.height) {
+                        drawLine(tint, Offset(EMPTY.toFloat(), y), Offset(size.width, y))
+                        y += step
+                    }
+                },
         ) { children, constraints ->
             val boxes = metrics.boxes(constraints.maxWidth)
             val runs =
@@ -111,9 +112,23 @@ private fun renderPageRuns(
 ) {
     for ((index, run) in page.runs.withIndex()) {
         when (run) {
-            PageRun.LineBreak -> Unit
-            is PageRun.Text -> BasicText(run.value, style = ink.prose, softWrap = false)
-            is PageRun.Blank -> renderGap(run.position, words, actions, ink, page.runs.getOrNull(index.inc()).closesWord())
+            PageRun.LineBreak -> {
+                Unit
+            }
+
+            is PageRun.Text -> {
+                BasicText(run.value, style = ink.prose, softWrap = false)
+            }
+
+            is PageRun.Blank -> {
+                renderGap(
+                    run.position,
+                    words,
+                    actions,
+                    ink,
+                    page.runs.getOrNull(index.inc()).closesWord(),
+                )
+            }
         }
     }
 }

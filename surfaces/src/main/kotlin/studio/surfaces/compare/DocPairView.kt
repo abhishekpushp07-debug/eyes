@@ -73,7 +73,12 @@ internal fun docPair(
 
 @Composable
 private fun control(tap: () -> Unit): Modifier =
-    Modifier.heightIn(min = TOUCH.dp).background(Studio.colors.surface2).clickable(role = Role.Button, onClick = tap).padding(GAP.dp)
+    Modifier
+        .heightIn(
+            min = TOUCH.dp,
+        ).background(Studio.colors.surface2)
+        .clickable(role = Role.Button, onClick = tap)
+        .padding(GAP.dp)
 
 private const val NARROW = 480
 private const val GAP = 8

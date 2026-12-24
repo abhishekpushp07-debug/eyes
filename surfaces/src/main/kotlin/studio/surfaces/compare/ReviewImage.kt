@@ -26,8 +26,7 @@ internal class Place(
     val center = ImagePoint(bounds.centerX() / WIDTH, bounds.centerY() / HEIGHT)
     private val region = Region().apply { setPath(path, Region(ORIGIN, ORIGIN, WIDTH, HEIGHT)) }
 
-    fun contains(point: ImagePoint): Boolean =
-        region.contains((point.x * WIDTH).toInt(), (point.y * HEIGHT).toInt())
+    fun contains(point: ImagePoint): Boolean = region.contains((point.x * WIDTH).toInt(), (point.y * HEIGHT).toInt())
 }
 
 internal fun JsonObject.places(): List<Place> =
@@ -39,37 +38,51 @@ internal fun JsonObject.places(): List<Place> =
         Place(id, row.label("altLabel").ifBlank { id }, outline)
     }
 
-private fun outline(shape: String, values: List<Float>): Path? {
+private fun outline(
+    shape: String,
+    values: List<Float>,
+): Path? {
     if (values.size < CIRCLE) return null
     val x = values.first() * WIDTH
     val y = values[SECOND] * HEIGHT
     val path = Path()
     when {
-        shape == "circle" && values.size == CIRCLE ->
+        shape == "circle" && values.size == CIRCLE -> {
             path.addCircle(x, y, values.last() * min(WIDTH, HEIGHT), Path.Direction.CW)
+        }
+
         shape == "polygon" && values.size >= POLYGON && values.size % PAIR == ORIGIN -> {
             path.moveTo(x, y)
             for (i in PAIR until values.size step PAIR) path.lineTo(values[i] * WIDTH, values[i.inc()] * HEIGHT)
             path.close()
         }
+
         (shape == "rect" || shape.isEmpty()) && values.size == RECT -> {
             path.addRect(x, y, x + values[PAIR] * WIDTH, y + values.last() * HEIGHT, Path.Direction.CW)
         }
-        else -> return null
+
+        else -> {
+            return null
+        }
     }
     return path
 }
 
-internal fun reviewImage(name: String, art: JsonObject, tapped: Boolean): ImageBitmap {
+internal fun reviewImage(
+    name: String,
+    art: JsonObject,
+    tapped: Boolean,
+): ImageBitmap {
     val image = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(image)
     canvas.drawColor(Color.rgb(SLATE, BLUE, INK))
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textSize = TEXT
-        textAlign = Paint.Align.CENTER
-        strokeWidth = STROKE
-    }
+    val paint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = TEXT
+            textAlign = Paint.Align.CENTER
+            strokeWidth = STROKE
+        }
     canvas.drawText(name, WIDTH / HALF, FOOTER, paint)
     if (tapped) {
         for (place in art.places()) {
