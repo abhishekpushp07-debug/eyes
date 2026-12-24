@@ -219,7 +219,7 @@ class SessionVoiceTest {
             .items(episode.context)
             .single()
 
-    private class RecordingVoice :
+    internal class RecordingVoice :
         AudioServices,
         AudioSlot {
         override val audio: AudioSlot get() = this
