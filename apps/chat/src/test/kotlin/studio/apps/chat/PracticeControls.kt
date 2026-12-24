@@ -95,7 +95,9 @@ internal class PracticeControls(
     }
 
     private fun save(input: Input.SavePin) {
-        val items = state.view.items(OpContext.InThread(input.thread))
+        val owner = OpContext.InThread(input.thread)
+        check(state.director.focus == owner) { "The selected message is outside the current conversation" }
+        val items = state.view.items(owner)
         val row = items.single { it.seq == input.seq } as Item.Bubble
         driver.hold((row.body as Body.Text).text)
         view.layoutChat()

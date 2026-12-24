@@ -46,12 +46,14 @@ internal class PracticePrefix(plan: ExchangePlan) {
     }
 
     private fun saveEvidence(world: World): Input.SavePin {
-        val question = checkNotNull(RevealedWorld(world, world.seq, pack).interaction)
-        val thread = checkNotNull(question.anchor).thread
-        val bubble = checkNotNull(world.threads[thread]).items.last {
-            it is Item.Bubble && it.body is Body.Text && it.from != world.player
-        }
-        return Input.SavePin(thread, bubble.seq)
+        val latest =
+            world.threads
+                .mapNotNull { (thread, data) ->
+                    data.items.lastOrNull { it is Item.Bubble && it.body is Body.Text }?.let {
+                        Input.SavePin(thread, it.seq)
+                    }
+                }.maxBy { it.seq }
+        return latest
     }
 
     private fun continueStory(step: Step): Input {

@@ -131,7 +131,7 @@ internal class SemanticDriver(
             view.chatNodes().single { node ->
                 node.config.contains(SemanticsActions.OnLongClick) &&
                     node.boundsInRoot.height > FIRST && node.boundsInRoot.width > FIRST &&
-                    node.chatLabel()?.contains(message) == true
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { message in it }
             }
         check(entry.config[SemanticsActions.OnLongClick].action?.invoke() == true)
         actions++
