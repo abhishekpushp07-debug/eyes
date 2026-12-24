@@ -1,10 +1,10 @@
 # Session C · Book 1
-Orders edition 8. Merge only B into studio/c-14-19. Joined B through c1f140d8. All P08–13 marks received.
-Review every live path, image and intentional test failure before marking. B repairs 27, 28, 37 and 38 still due.
-At ce4f6013, mounted.py found 25 Session C files without callers. The compiler reported 1 unstable chat input and 0 in phone.
-Waiting again for live checks on P14.14, .18 and P19.14, and for dependencies on P14.22 and .24.
+Edition 10. B through 1a2d73ae joined before the new order. Hold B merges until JOIN FOR C READY, then review merge/b-into-c.
+Phase 14 has 24 reviewed rows. Check both gates on the same tree. Keep device readings separate.
+At fbe7e98f, mounted.py found 0 unmounted files in P14, 12 remaining for P15–19. Compose total/skippable/unstable · chat 175/136/0, phone 69/60/0, app 21/21/0.
+P19.14 typed sheet and P19.18 media quotes await verified live callers. Keep filename fallback for unbound pages.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
-Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. Only the owner receives the post-P19 APK.
+Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. E now delivers the first app.
 ## Plan
 Per phase use every Done when and the exit gate in docs/book1/phase-NN.md, then the After this phase player walk.
 Each row lists builder, independent checker and watcher. The last column defines the edit area.
@@ -17,7 +17,6 @@ Each row lists builder, independent checker and watcher. The last column defines
 | 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
 | 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
 ## Reviewed
-P14.04 · 8/8 JVM · 2 checked, 3 watched
 P14.05 · 3/3 JVM, 8 images · 2 checked, 3 watched
 P14.08 · 6/6 decisions · 2 checked
 P14.10 · 4/4 JVM, 4 images · 2 checked, 3 watched
@@ -35,3 +34,7 @@ P14.06 · 2 tests, 8 images, 1 badge changed, 0 icon redraws · 2 checked, 3 wat
 P14.07 · 4 tests, 22 images and 1 reversal · 2 checked, 3 watched
 P14.21 · 4 counters flat across 18 updates, 10 rules · 2 checked, 3 watched
 P14.13 · 3 tests, 8 images, 2 faults detected · 2 checked, 3 watched
+P14.14 · 2 live prompts, action index caught · 2 checked, 3 watched
+P14.18 · 3 insets, 2 Back actions · 2 checked, 3 watched
+P14.22 · 9 gallery tests, 18 pages and 75 references · 2 checked, 3 watched
+P14.24 · 6 images and 2 taps across 3 windows · 2 checked, 3 watched
