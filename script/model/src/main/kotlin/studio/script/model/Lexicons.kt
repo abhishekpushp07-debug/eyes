@@ -164,6 +164,10 @@ public object LexKeys {
     public const val TOOL_MISS_DEFAULT: String = "tool.miss.default"
     public const val HINT_DEFAULT: String = "hint.default"
     public const val COMPARE_CONFIRM: String = "compare.confirm"
+    public const val COMPARE_CHOOSE: String = "compare.choose"
+    public const val COMPARE_DETAILS: String = "compare.details"
+    public const val COMPARE_SWAP: String = "compare.swap"
+    public const val COMPARE_TEMPLATE: String = "compare.template"
     public const val COMPARE_HOLD: String = "compare.hold"
     public const val COMPARE_DIVIDER: String = "compare.divider"
     public const val COMPARE_EARLIER: String = "compare.earlier"
@@ -174,6 +178,9 @@ public object LexKeys {
     public const val COMPARE_PLACES: String = "compare.places"
     public const val ORDER_EARLIER: String = "order.earlier"
     public const val ORDER_LATER: String = "order.later"
+    public const val NOTEBOOK_PAGES: String = "notebook.pages"
+    public const val NOTEBOOK_CARDS: String = "notebook.cards"
+    public const val NOTEBOOK_EMPTY: String = "notebook.empty"
     public const val LEDGER_COMMIT: String = "ledger.commit"
 }
 
@@ -350,6 +357,10 @@ public object Lexicons {
             LexKeys.TOOL_MISS_DEFAULT to "No matches found.",
             LexKeys.HINT_DEFAULT to "Read the last messages again.",
             LexKeys.COMPARE_CONFIRM to "Answer with this spot?",
+            LexKeys.COMPARE_CHOOSE to "Choose an item",
+            LexKeys.COMPARE_DETAILS to "Details",
+            LexKeys.COMPARE_SWAP to "Swap",
+            LexKeys.COMPARE_TEMPLATE to "Template",
             LexKeys.COMPARE_HOLD to "Hold for earlier",
             LexKeys.COMPARE_DIVIDER to "Picture divider",
             LexKeys.COMPARE_EARLIER to "Earlier",
@@ -360,6 +371,9 @@ public object Lexicons {
             LexKeys.COMPARE_PLACES to "Places you can choose",
             LexKeys.ORDER_EARLIER to "Move earlier",
             LexKeys.ORDER_LATER to "Move later",
+            LexKeys.NOTEBOOK_PAGES to "Pages",
+            LexKeys.NOTEBOOK_CARDS to "Cards",
+            LexKeys.NOTEBOOK_EMPTY to "No signed pages yet.",
             LexKeys.LEDGER_COMMIT to "Commit",
         )
 

@@ -32,6 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.query.ArgumentView
+import studio.engine.query.argumentFiles
 import studio.engine.query.argumentView
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
@@ -58,7 +59,22 @@ public class ComparePlugin(
     ) {
         val state by session.state.collectAsState()
         val view = remember(state, request) { state.argumentView(request.interaction) }
-        if (view == null || view.fields.label("form") != "overlay") {
+        if (view == null) {
+            fallback.Surface(request, host)
+            return
+        }
+        if (view.fields.label("form") == "pick") {
+            val picker = remember(state, view) { view.selection(session.argumentFiles(state)) }
+            if (picker.left == null) {
+                fallback.Surface(request, host)
+            } else {
+                comparisonPicker(picker, request.interaction.prompt, image) { target ->
+                    if (session.state.value === state) host.submit(target)
+                }
+            }
+            return
+        }
+        if (view.fields.label("form") != "overlay") {
             fallback.Surface(request, host)
             return
         }
