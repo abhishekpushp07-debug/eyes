@@ -17,6 +17,7 @@ if [[ -z "$report" ]]; then
     trap 'unlink "$start"' EXIT
     ./gradlew :benchmark:connectedDebugAndroidTest \
         -Pandroid.testInstrumentationRunnerArguments.class=studio.benchmark.EffectsBenchmark \
+        "-Pstudio.applicationId=$EFFECTS_PACKAGE" \
         "-Pandroid.testInstrumentationRunnerArguments.effectsPackage=$EFFECTS_PACKAGE"
     report=$(find benchmark/build/outputs -type f -name '*benchmarkData.json' -newer "$start")
     [[ -n "$report" && "$report" != *$'\n'* ]] || {

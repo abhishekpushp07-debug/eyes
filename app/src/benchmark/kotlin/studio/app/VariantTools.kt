@@ -16,7 +16,7 @@ internal fun VariantTools(
     val intent = LocalActivity.current?.intent
     val scene = intent?.getStringExtra("studio.effects.scene")
     if (intent != null && (scene == "chat" || scene == "photo")) {
-        EffectsWorkload(scene, intent.getBooleanExtra("studio.effects.enabled", false))
+        EffectsWorkload(host, scene, intent.getBooleanExtra("studio.effects.enabled", false))
         return
     }
     val launch = intent?.getStringExtra("studio.debug.title")

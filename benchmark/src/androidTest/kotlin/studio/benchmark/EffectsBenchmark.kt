@@ -53,7 +53,7 @@ class EffectsBenchmark {
             if (scene == PHOTO) {
                 SystemClock.sleep(PHOTO_MS)
             } else {
-                val list = checkNotNull(device.findObject(marker))
+                val list = checkNotNull(device.wait(Until.findObject(By.res(target, "chat_timeline")), TIMEOUT_MS))
                 check(list.isScrollable)
                 for (direction in listOf(Direction.UP, Direction.DOWN)) {
                     repeat(FLINGS) {

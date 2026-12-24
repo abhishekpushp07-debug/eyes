@@ -10,20 +10,16 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -31,7 +27,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import studio.apps.chat.BenchmarkConversation
 import studio.render.fx.Effects
 import studio.render.fx.LocalFxAllowance
 import studio.render.fx.depth.DepthParams
@@ -42,15 +40,13 @@ import studio.render.fx.fx
 import studio.render.fx.grade.GradeParams
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
-import studio.ui.kit.components.LocalHapticPlayer
-import studio.ui.kit.components.Text
-import studio.ui.kit.tokens.Haptics
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** Deterministic fixtures live only in the benchmark variant. */
 @Composable
 internal fun EffectsWorkload(
+    host: RootHost,
     scene: String,
     enabled: Boolean,
 ) {
@@ -59,63 +55,33 @@ internal fun EffectsWorkload(
     SideEffect(allowance, metrics) {
         Log.i("StudioGovernor", "allowance=$allowance reason=${metrics?.governor?.reason}")
     }
-    val haptic = LocalHapticPlayer.current
-    var touching by remember { mutableStateOf(false) }
-    if (enabled && haptic != null) {
-        LaunchedEffect(haptic) {
-            repeat(MAX_BEATS) {
-                if (!touching) haptic(Haptics.heartbeat)
-                delay(BEAT_MS)
+    val startup by host.startup.collectAsState()
+    if (startup == null) return
+    if (enabled) {
+        val player = LocalTitleFeedback.current ?: return
+        LaunchedEffect(host, player) {
+            // Allow the player to finish its initial reset before forcing the measured peak.
+            withFrameNanos { }
+            host.tension.reset(PEAK)
+            player.wake.trySend(Unit)
+            try {
+                awaitCancellation()
+            } finally {
+                host.tension.reset()
+                player.wake.trySend(Unit)
             }
         }
+        if (host.tension.level.floatValue != PEAK) return
     }
     StudioTheme {
         val target = Modifier.fillMaxSize().semantics { contentDescription = "effects-$scene-$enabled" }
-        val frame = if (enabled) Modifier.fx(Effects.GRADE, GradeParams({ PEAK })) else Modifier
+        val grade = GradeParams({ host.tension.level.floatValue })
+        val frame = if (enabled) Modifier.fx(Effects.GRADE, grade) else Modifier
         Box(frame.fillMaxSize().background(Studio.colors.surface0)) {
             if (scene == "chat") {
-                Messages(target) { touching = it }
+                Box(target) { BenchmarkConversation() }
             } else {
                 Photograph(target, enabled)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Messages(
-    target: Modifier,
-    moving: (Boolean) -> Unit,
-) {
-    val position = rememberLazyListState(initialFirstVisibleItemIndex = MESSAGES.dec())
-    LaunchedEffect(position) {
-        androidx.compose.runtime
-            .snapshotFlow { position.isScrollInProgress }
-            .collect { moving(it) }
-    }
-    val colors = Studio.colors
-    val dims = Studio.dimens
-    val card = Studio.shapes.card
-    LazyColumn(target, state = position) {
-        items(count = MESSAGES, key = { it }, contentType = { it % KINDS }) { index ->
-            val kind = index % KINDS
-            val align =
-                when (kind) {
-                    PILL -> Alignment.Center
-                    REPLY -> Alignment.CenterEnd
-                    else -> Alignment.CenterStart
-                }
-            Box(Modifier.fillMaxWidth().padding(dims.space4), contentAlignment = align) {
-                val label =
-                    when (kind) {
-                        PILL -> "Yesterday"
-                        REPLY -> "Thanks 🙂"
-                        PHOTO -> "Photo · 4:3"
-                        else -> "Message $index. " + "Can you check the folder? ".repeat(index % LENGTH)
-                    }
-                val fill = if (kind == REPLY) colors.bubbleOut else colors.bubbleIn
-                val inset = if (kind == PHOTO) dims.space32 else dims.space12
-                Text(label, Modifier.background(fill, card).padding(inset))
             }
         }
     }
@@ -171,15 +137,7 @@ private const val INK = -15853790
 private const val SKY = -4194305
 private const val BLACK = -16777216
 private const val WHITE = -1
-private const val MESSAGES = 2_000
-private const val KINDS = 7
-private const val PILL = 0
-private const val REPLY = 1
-private const val PHOTO = 2
-private const val LENGTH = 4
 private const val PEAK = 1f
 private const val START = 0f
 private const val STEP = 0.08f
 private const val SENSOR_MS = 33L
-private const val BEAT_MS = 750L
-private const val MAX_BEATS = 26
