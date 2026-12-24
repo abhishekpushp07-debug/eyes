@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import studio.engine.query.Pins
 import studio.engine.query.Selectors
+import studio.engine.query.Selectors.PinOrigin
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
@@ -28,7 +29,7 @@ internal fun Selectors.visibleBoards(
         pins.distinctUntilChanged(::sameInventory).collect { visible ->
             val next = linkedMapOf<String, HeldPin>()
             for (id in visible.held) {
-                next[id.value] = rows[id.value] ?: id.held(grant) ?: continue
+                next[id.value] = rows[id.value] ?: id.held(grant)?.identifiedBy(pinOrigin(id)) ?: continue
             }
             val bookmarks = visible.saved.associateBy { it.key() }
             val threads =
@@ -55,6 +56,12 @@ private fun PinId.held(grant: (PinId) -> HeldPin?): HeldPin? =
     grant(this)?.takeIf {
         !it.player && it.key == value && it.title.isNotBlank() && it.source.label.isNotBlank()
     }
+
+private fun HeldPin.identifiedBy(origin: PinOrigin?): HeldPin {
+    if (origin == null) return this
+    val row = PinSource(origin.seq.toString(), origin.label, origin.thread.value, source.episode, origin.image)
+    return copy(source = row)
+}
 
 // Let the VM encode its own bookmark handles. Constructing a value here dispatches no input.
 private fun PlayerPin.key(): String = Input.Present(FIRST_INTERACTION, this).pin.value

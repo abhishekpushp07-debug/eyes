@@ -20,6 +20,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -33,6 +34,7 @@ import studio.apps.evidence.board.visibleBoards
 import studio.apps.evidence.card.CardSize
 import studio.apps.evidence.card.PinCard
 import studio.apps.evidence.card.PinCardData
+import studio.apps.evidence.card.PinThumbnail
 import studio.apps.evidence.detail.DetailActions
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.MountedPinDetail
@@ -54,6 +56,7 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoServices
+import studio.ui.phone.plugin.PhotoSlot
 
 /** Resolve labels only for the revealed inventory. An unbound title can still show a held identifier. */
 public fun evidenceApp(
@@ -101,7 +104,8 @@ internal class EvidencePlugin(
                     host.session.visibleBoards(episode, words.text(LexKeys.EVIDENCE_MINE), grant)
                 }
             val board by stream.collectAsState(initial = null)
-            CompositionLocalProvider(LocalStudioLexicon provides words) {
+            val photos = (host.services as? PhotoServices)?.images
+            CompositionLocalProvider(LocalStudioLexicon provides words, LocalEvidencePhotos provides photos) {
                 board?.let { EvidenceScreen(it, host, tile, actions) }
             }
         }
@@ -144,7 +148,7 @@ private fun EvidenceScreen(
                     }
                 },
             )
-        MountedPinDetail(current, actions, links, (host.services as? PhotoServices)?.images)
+        MountedPinDetail(current, actions, links, LocalEvidencePhotos.current)
     }
 }
 
@@ -212,6 +216,8 @@ private fun BoardState.filters(words: Lexicon): List<BoardTab> =
         }
     }
 
+private val LocalEvidencePhotos = staticCompositionLocalOf<PhotoSlot?> { null }
+
 @Composable
 internal fun EvidenceTile(pin: HeldPin) {
     Column {
@@ -221,6 +227,9 @@ internal fun EvidenceTile(pin: HeldPin) {
                 Text(pin.key, style = meta, color = Studio.colors.onSurfaceMedium)
             }
         }
-        PinCard(PinCardData.from(pin), CardSize.Tile)
+        val slot = LocalEvidencePhotos.current
+        val image = pin.source.thumbnail
+        val preview = if (slot != null && image != null) PinThumbnail(image, slot) else null
+        PinCard(PinCardData.from(pin), CardSize.Tile, thumbnail = preview)
     }
 }

@@ -69,7 +69,7 @@ public class ProofPicker(
             inventory.newest.asReversed().map {
                 val row = it.held()
                 val image = images[row.key]
-                if (image == null) row else row.copy(source = row.source.copy(thumbnail = image.asset.id))
+                if (image == null) row else row.copy(source = row.source.copy(thumbnail = image.asset))
             },
         )
     private var owner by mutableStateOf(prepare())
