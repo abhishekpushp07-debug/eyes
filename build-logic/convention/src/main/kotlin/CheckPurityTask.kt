@@ -123,6 +123,8 @@ private val androidNames =
                 "vm.Replayer",
                 "vm.Step",
                 "vm.Vm",
+                // The independent E1 test compares the mounted outcome to the replay digest.
+                "vm.WorldHash",
                 "world.Carry",
                 "world.EpisodeKey",
                 "world.Inventory",

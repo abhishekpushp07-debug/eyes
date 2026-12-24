@@ -15,6 +15,13 @@ class AndroidEngineBoundaryTest {
     }
 
     @Test
+    fun theConversationDigestIsConfinedToTheOracle() {
+        val digest = "import studio.engine.vm.WorldHash"
+        assertTrue(androidEngineViolations("apps/chat/src/test/kotlin/Plan.kt", digest).isEmpty())
+        assertTrue(androidEngineViolations("apps/chat/src/main/kotlin/Plan.kt", digest).isNotEmpty())
+    }
+
+    @Test
     fun debugReplayDoesNotLeakIntoShippingCode() {
         val code = "import studio.engine.vm.Vm as Machine"
         assertTrue(androidEngineViolations("app/src/debug/kotlin/Probe.kt", code).isEmpty())
