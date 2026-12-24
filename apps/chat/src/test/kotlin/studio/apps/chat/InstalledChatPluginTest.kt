@@ -1,9 +1,14 @@
 package studio.apps.chat
 
+import android.view.ViewGroup
+import android.view.inspector.WindowInspector
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
@@ -14,14 +19,19 @@ import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.script.model.ContactKind
+import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.ArgumentOffers
+import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneNavigator
@@ -128,6 +138,74 @@ internal class InstalledChatPluginTest {
                 }
             }
         }
+
+    @Test
+    fun theArgumentMenuOffersOneRevealedMessageOrItsConversationWithoutAStoryCommit() {
+        playing().use { time ->
+            val session = time.director
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            time.advance(0L)
+            SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
+                val notice = session.state.value.director.notices.single()
+                host.intent(Intent.Unlock(notice))
+                time.advanceUntilIdle()
+                val frame = session.state.value
+                val row = frame.view.items(OpContext.InThread(chat.id)).single()
+                val links = ArgumentSelection()
+                val label = host.lex.text(LexKeys.ARGUMENT_USE)
+                withConversation(content = {
+                    CompositionLocalProvider(LocalArgumentLinks provides links) {
+                        StudioTheme(reduceMotion = true) { plugin.Screen(routes.current.value, host) }
+                    }
+                }) { view ->
+                    val driver = SemanticDriver(view)
+                    driver.hold("Earlier")
+                    view.layoutChat()
+                    pressPopup(label)
+                    assertEquals(listOf<Target>(Target.Thread(chat.id)), links.conversations.toList())
+                    assertTrue(links.messages.isEmpty())
+                    routes.push(AppRoute(chat.host, chat.id))
+                    view.layoutChat()
+                    driver.hold("Earlier")
+                    view.layoutChat()
+                    assertFalse(host.lex.text(LexKeys.LIVE_MENU_USE) in view.labels())
+                    driver.tap(label)
+                    assertEquals(listOf(chat.id to row.seq), links.messages.toList())
+                    assertEquals(1, links.conversations.size)
+                }
+                time.advanceUntilIdle()
+                assertEquals(frame.committedInputs, session.state.value.committedInputs)
+                assertTrue(session.state.value.lastRejection == null)
+            }
+        }
+    }
+
+    private class ArgumentSelection : ArgumentOffers {
+        val conversations = mutableListOf<Target>()
+        val messages = mutableListOf<Pair<ThreadId, Int>>()
+
+        override fun offer(target: Target): () -> Boolean = { conversations.add(target) }
+
+        override fun message(
+            thread: ThreadId,
+            seq: Int,
+        ): () -> Boolean = { messages.add(thread to seq) }
+    }
+
+    /** Compose popups live in their own Android window, outside the list's semantics tree. */
+    private fun pressPopup(label: String) {
+        val actions =
+            WindowInspector.getGlobalWindowViews().filterIsInstance<ViewGroup>().flatMap { window ->
+                val root = window.getChildAt(0) as? RootForTest ?: return@flatMap emptyList()
+                root.measureAndLayoutForTest()
+                root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).mapNotNull { node ->
+                    val text = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                    if (text.none { it.text == label }) return@mapNotNull null
+                    node.config.getOrNull(SemanticsActions.OnClick)?.action
+                }
+            }
+        assertTrue(actions.single().invoke())
+    }
 
     private fun inspectContact(view: ComposeView) {
         val header =
