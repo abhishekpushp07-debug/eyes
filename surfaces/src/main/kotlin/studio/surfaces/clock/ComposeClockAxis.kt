@@ -79,9 +79,9 @@ internal fun clockAxis(
 private class AxisViewport(
     points: List<ClockDot>,
 ) {
-    val events = points.associateWith { it.at.epochMinute }
-    private val from = events.values.min().toDouble() - BORDER
-    private val to = events.values.max().toDouble() + BORDER
+    val events = AxisEvents(points) { it.at.epochMinute }
+    private val from = events.first.toDouble() - BORDER
+    private val to = events.last.toDouble() + BORDER
     private var window by mutableStateOf<TimeAxis?>(null)
     var origin by mutableStateOf<ClockDot?>(null)
     var end by mutableStateOf<ClockDot?>(null)
