@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -104,17 +105,25 @@ internal fun CoverToBoot(
     progress: () -> Float,
     content: @Composable () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
+    val moving = cover?.takeUnless { it.reduced }
+    val surface = if (moving == null) Studio.colors.surface0 else Studio.colors.surface3
+    val hideLibrary = if (moving == null) CENTER else COVER_FADE
+    val showPhone = if (moving == null) CENTER else PHONE_FADE
+    // The surface is opaque before the cover fades. Neither set of labels can bleed through the other.
+    val backdrop =
+        if (cover == null) {
+            Modifier
+        } else {
+            Modifier.drawBehind { drawRect(surface, alpha = fade(progress(), START, hideLibrary)) }
+        }
+    Box(Modifier.fillMaxSize().then(backdrop), contentAlignment = AbsoluteAlignment.TopLeft) {
+        if (moving != null) MovingCover(moving, progress)
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                val t = progress().coerceIn(START, END)
-                alpha = if (cover?.reduced == false) fade(t) else t
+                alpha = if (cover == null) END else fade(progress(), showPhone, END)
             },
         ) {
             content()
-        }
-        if (cover != null && !cover.reduced) {
-            MovingCover(cover, progress)
         }
     }
 }
@@ -150,12 +159,16 @@ private fun MovingCover(
         HubArtwork(
             cover.title,
             cover.asset,
-            dimensions.graphicsLayer { alpha = END - fade(progress()) },
+            dimensions.graphicsLayer { alpha = END - fade(progress(), COVER_FADE, PHONE_FADE) },
         )
     }
 }
 
-private fun fade(progress: Float): Float = ((progress - CROSS_FADE) / (END - CROSS_FADE)).coerceIn(START, END)
+private fun fade(
+    progress: Float,
+    from: Float,
+    to: Float,
+): Float = ((progress - from) / (to - from)).coerceIn(START, END)
 
 internal fun Modifier.revealTrack(reveal: () -> Float): Modifier =
     graphicsLayer {
@@ -166,4 +179,5 @@ internal fun Modifier.revealTrack(reveal: () -> Float): Modifier =
 private const val START = 0f
 private const val END = 1f
 private const val CENTER = 0.5f
-private const val CROSS_FADE = 0.7f
+private const val COVER_FADE = 0.6f
+private const val PHONE_FADE = 0.86f

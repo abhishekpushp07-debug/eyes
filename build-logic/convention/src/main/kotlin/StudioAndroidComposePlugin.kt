@@ -33,10 +33,10 @@ internal fun Project.configureCompose() {
     val reportRoot = layout.buildDirectory.dir("compose-reports")
     tasks.withType<KotlinCompile>().configureEach {
         if (name == "compileDebugKotlin") {
-            // Incremental Kotlin compilation emits reports for the recompiled files only.
-            // Keep Gradle caching, but always rebuild a changed report as a complete unit.
-            incremental = false
-            inputs.property("studio.composeReport", "full-module")
+            // Kotlin resets this flag during task registration. Set it just before compilation
+            // so every changed module emits a complete report and Gradle can still reuse it.
+            doFirst { (this as KotlinCompile).incremental = false }
+            inputs.property("studio.composeReport", "full-module-v2")
             val directory = reportRoot.get().asFile
             val plugin = "plugin:androidx.compose.compiler.plugins.kotlin"
             compilerOptions.freeCompilerArgs.addAll(

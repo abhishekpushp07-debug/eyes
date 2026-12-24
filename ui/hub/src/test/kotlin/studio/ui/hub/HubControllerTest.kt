@@ -1,11 +1,14 @@
 package studio.ui.hub
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import studio.kernel.TitleId
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
@@ -23,6 +26,36 @@ internal class HubControllerTest {
             assertEquals(listOf(id), opens)
             hub.returned()
             testScheduler.runCurrent()
+            hub.open(id)
+            assertEquals(listOf(id, id), opens)
+        }
+
+    @Test
+    fun returningWaitsForPendingWritesAndPublishesOneFreshReadBeforeReopening() =
+        runTest {
+            val source = Shelf()
+            val opens = mutableListOf<TitleId>()
+            val hub = HubController(this, source) { opens.add(it) }
+            testScheduler.runCurrent()
+            val id = source.item.id
+            hub.open(id)
+            val gate = CompletableDeferred<Unit>()
+            var reads = 0
+            source.beforeRead = {
+                reads++
+                gate.await()
+            }
+            hub.reset(id)
+            val returning = launch { hub.returnToLibrary() }
+            testScheduler.runCurrent()
+            assertEquals(1, reads)
+            assertFalse(returning.isCompleted)
+            hub.open(id)
+            assertEquals(listOf(id), opens)
+            gate.complete(Unit)
+            returning.join()
+            assertEquals(2, reads)
+            assertNull(assertIs<HubState.Ready>(hub.state.value).resume)
             hub.open(id)
             assertEquals(listOf(id, id), opens)
         }
@@ -63,10 +96,12 @@ internal class HubControllerTest {
 
     private class Shelf : HubSource {
         var unavailable = false
+        var beforeRead: suspend () -> Unit = {}
         var item = sampleTitle(progress = ongoing)
         val other = sampleTitle("Weather")
 
         override suspend fun load(): HubState {
+            beforeRead()
             if (unavailable) throw IOException()
             return HubState.Ready(persistentListOf(item, other))
         }
