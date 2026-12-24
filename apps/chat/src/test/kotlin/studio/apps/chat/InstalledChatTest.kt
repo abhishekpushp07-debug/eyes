@@ -15,7 +15,12 @@ import studio.apps.chat.live.ChatCues
 import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.media.savePhoto
+import studio.apps.chat.timeline.PillRegistry
+import studio.apps.chat.timeline.eventRow
+import studio.engine.query.mediaPreview
+import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.script.model.ir.EpisodePack
@@ -157,6 +162,28 @@ class InstalledChatTest {
             save(0)
             assertEquals(listOf("ui.pin"), graph.cues)
             assertNull(time.director.state.value.lastRejection)
+        }
+    }
+
+    @Test
+    fun mediaEventsWithOnlyADescriptionUseTheirRevealedPreview() {
+        val photo = MediaSessionFixture(systemPhoto = true)
+        photo.playing().use { time ->
+            photo.unlock(time)
+            val graph = InstalledChat(time.director, photo.title, photo.pack)
+            graph.host.intent(Intent.Play(Input.Send))
+            time.advanceUntilIdle()
+            val frame = time.director.state.value
+            val row = frame.view.items(photo.context).last() as Item.Pill
+            val label = checkNotNull(frame.view.mediaPreview(photo.thread, row, graph.host.lex)).text
+            assertTrue("Evening sky" in label)
+            val registry = PillRegistry.standard(graph.host.lex)
+            withConversation(content = {
+                StudioTheme { eventRow(row, graph.host, registry, photo.thread) }
+            }) { view ->
+                assertTrue(label in view.chatTexts())
+            }
+            graph.host.close()
         }
     }
 

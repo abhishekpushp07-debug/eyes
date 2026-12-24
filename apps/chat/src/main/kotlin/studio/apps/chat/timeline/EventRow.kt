@@ -3,12 +3,15 @@ package studio.apps.chat.timeline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import studio.apps.chat.ChatStrings
+import studio.apps.chat.chatPlayback
 import studio.apps.chat.media.RIDE_SHARE
 import studio.apps.chat.media.liveRide
 import studio.apps.chat.thread.MembershipKind
 import studio.apps.chat.thread.MembershipLine
+import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.world.Item
+import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.Studio
@@ -20,6 +23,7 @@ internal fun eventRow(
     item: Item,
     host: AppPluginHost,
     events: PillRegistry,
+    thread: ThreadId,
 ) {
     val ink = Studio.colors
     val type = Studio.type
@@ -52,18 +56,55 @@ internal fun eventRow(
         }
 
         is Item.Pill -> {
-            if (item.event.kind == RIDE_SHARE) {
-                liveRide(item)
-            } else {
-                val line = remember(item, host) { item.event.message(host, events) }
-                eventLabel(line)
-            }
+            eventPill(item, host, thread, events)
         }
 
         is Item.Bubble -> {
             return
         }
     }
+}
+
+@Composable
+private fun eventPill(
+    item: Item.Pill,
+    host: AppPluginHost,
+    thread: ThreadId,
+    events: PillRegistry,
+) {
+    val event = item.event
+    if (event.kind == RIDE_SHARE) {
+        liveRide(item)
+        return
+    }
+    val line =
+        remember(item, host, thread) {
+            val frame =
+                host
+                    .chatPlayback()
+                    ?.session
+                    ?.state
+                    ?.value
+            val preview = frame?.view?.mediaPreview(thread, item, host.lex)
+            when {
+                preview != null -> {
+                    preview.text
+                }
+
+                event.kind == "msg.media" -> {
+                    event.fields["desc"].orEmpty().ifBlank {
+                        host.lex.text(
+                            LexKeys.MEDIA_ATTACHMENT,
+                        )
+                    }
+                }
+
+                else -> {
+                    event.message(host, events)
+                }
+            }
+        }
+    eventLabel(line)
 }
 
 @Composable
