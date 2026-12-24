@@ -5,7 +5,7 @@ D owns 20, 21 and 22, then 25 after E. C through ce4f6013 includes B. Keep build
 Verified all 114 original paths against main and preserved the 475 inherited rows of the 625-row ledger.
 Edition 8 reopened P21.09 and its three dependents. Seven rows remain done. File visibility checks alone cannot prove the search route.
 The planner's scan went from nine unmounted files for 20–22 at a087abb2 to zero at 38259c81. P25.11 stays for Phase 25.
-The Files app uses PhoneSearch on revealed rows. The unused SaveSearch implementation was removed. Its replacement needs independent verification.
+Files uses FileQueries on the visible directory. PhoneSearch now carries the test for revealed transcripts after removing unused SaveSearch.
 At 816cd58c the compiler found zero unstable parameters in surfaces, files, evidence and ledger across 72 declarations. One chat input needs a fresh check.
 Every phase needs the full gate, the number of unmounted files and the hosted result once the gate workflow arrives.
 Both engine reference replays of Episode 1 end together after 36 inputs. Ignoring the open offer or optional choice fails the replay.
