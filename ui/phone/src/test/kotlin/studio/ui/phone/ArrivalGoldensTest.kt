@@ -33,13 +33,10 @@ import studio.ui.phone.notify.CallRow
 import studio.ui.phone.notify.CallStatus
 import studio.ui.phone.notify.Leading
 import studio.ui.phone.notify.NoticeGroup
-import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.ReminderRow
 import studio.ui.phone.notify.burstSurface
-import studio.ui.phone.notify.callPill
-import studio.ui.phone.notify.callSurface
 import studio.ui.phone.notify.leadingPill
 import studio.ui.phone.notify.noticeCard
 import studio.ui.testkit.Shot
@@ -212,13 +209,21 @@ internal object ArrivalExamples {
     }
 
     @Composable
-    private fun callNotice(
+    fun callNotice(
         status: CallStatus,
         theme: NoticeTheme,
         inThread: Boolean = true,
     ) {
         val row = CallRow(chat.id, direct.sender, StoryClock(480), status)
-        callSurface(7L, row, NoticeStyle(theme.alert.palette, {}) { it.preview }, Studio.colors.danger) {}
-        if (inThread) callPill(row, chat.id, theme.alert.palette)
+        val glyph =
+            when (status) {
+                is CallStatus.Missed -> "call.missed"
+                CallStatus.Dialing -> "call.dialing"
+                is CallStatus.Ended -> "call.ended"
+            }
+        val text = checkNotNull(row.pill(chat.id))
+        val notice = Arrival<NoticeTarget>(7L, NoticeTarget.Open(chat), row.contact, text, glyph)
+        noticeCard(NoticeGroup(notice, 1), theme.alert, announce = true) {}
+        if (inThread) Pill(text, Icons.Phone)
     }
 }
