@@ -36,9 +36,19 @@ public class FilesPage private constructor(
             val frame = session.state.value
             val app =
                 when (val context = frame.director.focus) {
-                    is OpContext.InApp -> context.id
-                    is OpContext.InThread -> title.cast.threads.singleOrNull { it.id == context.id }?.host
-                    else -> null
+                    is OpContext.InApp -> {
+                        context.id
+                    }
+
+                    is OpContext.InThread -> {
+                        title.cast.threads
+                            .singleOrNull { it.id == context.id }
+                            ?.host
+                    }
+
+                    else -> {
+                        null
+                    }
                 }
             if (app == null || title.manifest.apps.none { it.id == app && it.kind == "files" }) return null
             val displayed = session.revealedFiles(frame) ?: return null

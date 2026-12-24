@@ -95,8 +95,14 @@ internal fun ToolSession.toSearch() {
     repeat(LIMIT) {
         if (takeOffer()) return@repeat
         when (val waiting = step.block) {
-            Block.NeedsSend -> play(Input.Send)
-            is Block.NeedsPage -> fill(waiting.page)
+            Block.NeedsSend -> {
+                play(Input.Send)
+            }
+
+            is Block.NeedsPage -> {
+                fill(waiting.page)
+            }
+
             is Block.NeedsChoice -> {
                 if (choice.tool == "search") {
                     check(used == setOf("files", "clock", "compare"))
@@ -105,7 +111,9 @@ internal fun ToolSession.toSearch() {
                 handleQuestion(used)
             }
 
-            else -> error("Search was not reached")
+            else -> {
+                error("Search was not reached")
+            }
         }
     }
     error("Input limit exceeded")
@@ -129,8 +137,13 @@ private fun ToolSession.handleQuestion(used: MutableSet<String>) {
             used.add("compare")
         }
 
-        choice.present == Presentation.PROOF -> prove()
-        else -> play(Input.Choose(index, ZERO))
+        choice.present == Presentation.PROOF -> {
+            prove()
+        }
+
+        else -> {
+            play(Input.Choose(index, ZERO))
+        }
     }
 }
 
@@ -225,7 +238,11 @@ private fun ToolSession.bubbles(thread: ThreadId) =
     state.view.items(OpContext.InThread(thread)).filterIsInstance<Item.Bubble>()
 
 internal fun ToolSession.unrelatedMessage(thread: ThreadId): Item.Bubble {
-    val targets = choice.options.flatMap { it.targets }.filterIsInstance<Target.Message>().filter { it.thread == thread }
+    val targets =
+        choice.options
+            .flatMap { it.targets }
+            .filterIsInstance<Target.Message>()
+            .filter { it.thread == thread }
     return bubbles(thread).first { row ->
         val text = Fold.normalize(row.body.displayText())
         row.body is Body.Text && targets.none { Fold.normalize(it.fragment) in text }
