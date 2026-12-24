@@ -20,7 +20,7 @@ public object IrVerifier {
         return Problem(
             ProblemCode.SEMANTIC_CHOICE_NO_RIGHT,
             Severity.ERROR,
-            "A question that repeats until correct needs a right answer.",
+            "A retry question needs a correct option.",
             ref,
         )
     }
