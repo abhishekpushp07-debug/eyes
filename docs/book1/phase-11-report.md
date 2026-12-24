@@ -1,8 +1,8 @@
 # Phase 11 · Carried season campaign
 
-The restored inputs reproduce the committed 400-season result on Linux with both Java 17 and 21. The first hosted run remains pending. The 4,000-season figures below describe the previous campaign until the integrated gate is recorded.
+The restored inputs reproduce the committed 400-season result on Linux with both Java 17 and 21. The first hosted run remains pending. The Phase 11 gate with `-Pstudio.sim.runs=4000` passed in 44 seconds. It verified both the six-episode campaign below and all 8,000 plays of the two-episode mini fixture.
 
-Session B restored the private Episode 5 rule from the provided script for this measurement. The six episodes reached all 254 options across 90 questions and both sides of all 89 branch sites. The three ending frequencies differ from the earlier draft distribution. Both the seed and the policy mixture matter for this comparison.
+The integrated campaign includes the supplied Episode 5 rule. The six episodes reached all 254 options across 90 questions and both sides of all 89 branch sites. The three ending frequencies differ from the earlier draft distribution. Both the seed and the policy mixture matter for this comparison.
 
 ## Campaign results
 
@@ -36,7 +36,7 @@ Coverage counts each instruction, branch side and option once per episode. Dead 
 
 ## Reading time
 
-| Episode | Fewest words | Median words | Most words | Draft range | Minutes (min / median / max) |
+| Episode | Fewest words | Median words | Most words | Bible range | Minutes (min / median / max) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 | 2,480 | 2,677 | 3,122 | — | 12.40 / 13.39 / 15.61 |
 | 2 | 2,362 | 2,575 | 2,810 | — | 11.81 / 12.88 / 14.05 |
@@ -45,7 +45,7 @@ Coverage counts each instruction, branch side and option once per episode. Dead 
 | 5 | 1,422 | 1,707 | 2,309 | 2,000–2,850 | 7.11 / 8.54 / 11.55 |
 | 6 | 1,963 | 2,155 | 2,575 | 2,750–3,350 | 9.82 / 10.78 / 12.88 |
 
-At 200 words per minute, the measured routes include delivered messages, system items, narration, prompts and the labels and outcomes of selected options. Choices and retries can move a route outside the draft estimates. Those estimates are for comparison only.
+At 200 words per minute, the measured routes include delivered messages, system items, narration, prompts and the labels and outcomes of selected options. Choices and retries can move a route outside the draft estimates. The bible estimates supplied in P11.08 cover episodes 4–6 only. Dashes mean that no estimate was provided for the episode. Minutes use decimal rounding to the nearest hundredth, with halves rounded up.
 
 **Summary hash for 4,000 seasons**
 
@@ -55,7 +55,7 @@ SHA-256 covers the last world hash of each season in seed order, separated by a 
 
 ## Independent checks
 
-The four-worker benchmark completed 24,000 episode plays in 72.991 seconds. The 90-second budget left 17.009 seconds of headroom. Peak sampled heap was 166.8 MiB. Episodes 1 through 6 reached 75, 136, 104, 103, 164, 136 runs per worker-second, respectively.
+The four-worker benchmark completed 24,000 episode plays in 20.482 seconds. The 90-second budget left 69.518 seconds of headroom. Peak sampled heap was 166.1 MiB. Episodes 1 through 6 reached 184, 427, 365, 368, 583, 513 runs per worker-second, respectively.
 
 Exhaustive mini coverage reached 100% across all four measures (90/90 ops, 14/14 branch sides, 18/18 options, 29/29 default events).
 

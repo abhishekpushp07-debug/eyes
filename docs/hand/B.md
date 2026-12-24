@@ -8,4 +8,5 @@
 - The API v1 inventory is 227 JVM entries and 88 hand-written types. Keep per-source-set restrictions. Follow the planner's answer about existing downstream imports.
 - Run device checks on hardware. Release signing and machine-local credentials stay outside the repository.
 - Use distinct output directories for parallel test runs. Run timing checks on a quiet machine.
-- Phase 10 saves and recovery passed on the host. Phone checks remain for P10.06, P10.18 and P10.25. Next run the full Phase 11 campaign with `-Pstudio.sim.runs=4000`.
+- Phase 10 saves and recovery passed on the host. Phone checks remain for P10.06, P10.18 and P10.25. The phase gate passed in 29 seconds.
+- Phase 11 gate passed with `-Pstudio.sim.runs=4000`. All 24,000 plays ended normally. The 400-season digest matched both Linux JVMs. Next verify the Phase 12 kit and Phase 13 startup.
