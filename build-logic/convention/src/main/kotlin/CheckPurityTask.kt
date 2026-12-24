@@ -49,17 +49,7 @@ abstract class CheckPurityTask : DefaultTask() {
         val problems = sortedSetOf<String>()
         for (file in sources.files) {
             val path = file.relativeTo(root.get().asFile).invariantSeparatorsPath
-            val code = kotlinCode(file.readText())
-            for (match in forbiddenImport.findAll(code)) {
-                val prefix = match.groupValues[1].filterNot(Char::isWhitespace)
-                problems.add("$path:${lineAt(code, match)}: forbidden pure-module import $prefix.")
-            }
-            if (path.startsWith("engine/")) {
-                for (match in engineRule(code).findAll(code)) {
-                    val usage = match.value.filterNot(Char::isWhitespace)
-                    problems.add("$path:${lineAt(code, match)}: forbidden in deterministic engine: $usage")
-                }
-            }
+            problems.addAll(purityViolations(path, file.readText()))
         }
         for (file in androidSources.files) {
             val path = file.relativeTo(root.get().asFile).invariantSeparatorsPath
@@ -68,6 +58,24 @@ abstract class CheckPurityTask : DefaultTask() {
         if (problems.isNotEmpty()) throw GradleException(problems.joinToString("\n"))
     }
 }
+
+internal fun purityViolations(
+    path: String,
+    source: String,
+): List<String> =
+    buildList {
+        val code = KotlinCode(source).read()
+        for (match in forbiddenImport.findAll(code)) {
+            val prefix = match.groupValues[1].filterNot(Char::isWhitespace)
+            add("$path:${lineAt(code, match)}: forbidden pure-module import $prefix.")
+        }
+        if (path.startsWith("engine/")) {
+            for (match in engineRule(code).findAll(code)) {
+                val usage = match.value.filterNot(Char::isWhitespace)
+                add("$path:${lineAt(code, match)}: forbidden in deterministic engine: $usage")
+            }
+        }
+    }
 
 private val forbiddenImport = Regex("""\bimport\s+(androidx?|java\s*\.\s*awt|kotlin\s*\.\s*random)\s*\.""")
 private val alias = Regex("""\bimport\s+java\.lang\.(System|Thread)\s+as\s+(\w+)""")
@@ -82,14 +90,93 @@ private fun engineRule(code: String): Regex {
     return Regex("""\b(?:$clock|$sleep|java\s*\.\s*util\s*\.\s*Date)\b""")
 }
 
-// Keep line numbers intact while ignoring comments and non-interpolated string contents.
-private val trivia =
-    Regex(
-        """//[^\n]*|/\*[\s\S]*?\*/|""" + "\"\"\"[^$]*?\"\"\"" + """|"(?:[^"\\$\n]|\\.)*"|'(?:[^'\\\n]|\\.)'""",
-    )
+private val codeToken = Regex("""//[^\r\n]*|/\*|`[^`\r\n]*`|'(?:\\.|[^'\\\r\n])'|\$*(?:"{3}|")|[{}]""")
+private val commentToken = Regex("""/\*|\*/""")
+private val quotedToken = Regex("""\\.|\$+\{|"|[\r\n]""")
+private val rawToken = Regex("""\$+\{|"{3,}""")
 
-private fun kotlinCode(text: String): String =
-    trivia.replace(text) { token -> token.value.map { if (it == '\n') it else ' ' }.joinToString("") }.replace("`", "")
+// Mask only literal text and comments. Each template expression can contain another string or lambda.
+private class KotlinCode(
+    private val source: String,
+) {
+    private val code = source.toCharArray()
+    private var offset = 0
+
+    fun read(): String {
+        expression()
+        return code.concatToString().replace("`", "")
+    }
+
+    private fun expression() {
+        var braces = 0
+        while (true) {
+            val token = next(codeToken) ?: return
+            when (token.value.first()) {
+                '{' -> {
+                    braces++
+                }
+
+                '}' -> {
+                    if (braces-- == 0) return
+                }
+
+                '`' -> {
+                    continue
+                }
+
+                '"', '$' -> {
+                    string(token)
+                }
+
+                else -> {
+                    if (token.value == "/*") blockComment()
+                    mask(token.range.first)
+                }
+            }
+        }
+    }
+
+    private fun string(open: MatchResult) {
+        val tokens = if (open.value.endsWith("\"\"\"")) rawToken else quotedToken
+        val dollars =
+            open.value
+                .takeWhile { it == '$' }
+                .length
+                .coerceAtLeast(1)
+        var start = open.range.first
+        while (true) {
+            val part = next(tokens) ?: break
+            if (part.value.first() == '\\') continue
+            if (part.value.last() != '{') break
+            if (part.value.length > dollars) {
+                mask(start)
+                expression()
+                start = offset - 1
+            }
+        }
+        mask(start)
+    }
+
+    private fun blockComment() {
+        var depth = 1
+        while (depth > 0) {
+            val marker = next(commentToken) ?: return
+            depth += if (marker.value == "/*") 1 else -1
+        }
+    }
+
+    private fun next(tokens: Regex): MatchResult? {
+        val token = tokens.find(source, offset)
+        offset = token?.range?.last?.plus(1) ?: source.length
+        return token
+    }
+
+    private fun mask(start: Int) {
+        for (index in start until offset) {
+            if (code[index] != '\n') code[index] = ' '
+        }
+    }
+}
 
 private fun lineAt(
     text: String,
@@ -115,7 +202,7 @@ internal fun androidEngineViolations(
     path: String,
     source: String,
 ): List<String> {
-    val code = kotlinCode(source)
+    val code = KotlinCode(source).read()
     val scope = path.substringBefore("/src/") + "/src/" + path.substringAfter("/src/").substringBefore('/')
     val allowed = androidNames[scope].orEmpty()
     return engineName
