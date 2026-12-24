@@ -17,7 +17,7 @@ import studio.script.model.ir.InfoTarget as SourceRow
 
 internal class InfoAnswerableTest {
     @Test
-    fun embeddedAndStandaloneActionsKeepTheSourceRowAndRevokeOnRewind() {
+    fun standaloneActionsKeepTheSourceRowAndRevokeOnRewind() {
         val thread = ThreadId("group")
         val pin = PinnedEntry("notice", "Notice")
         val page = InfoPage(thread, ContactId("author"), StoryInstant(ONE), "", listOf(pin), emptyList(), ONE)
@@ -27,16 +27,20 @@ internal class InfoAnswerableTest {
         val selected = mutableListOf<Input.Submit>()
         var reads = QUESTION
         val standalone = answerable.actions({ reads++ }, selected::add)
-        val embedded = answerable.actions({ reads++ }, selected::add)
+        val refreshed = answerable.actions({ reads++ }, selected::add)
         val expected = Input.Submit(QUESTION, SourceRow(thread, pin.row))
-        for (actions in listOf(standalone, embedded)) {
+        for (actions in listOf(standalone, refreshed)) {
             checkNotNull(actions.answer)(InfoTarget(pin.row))
             actions.read()
         }
         assertEquals(listOf(expected, expected), selected)
         assertNull(answerable.answer(InfoTarget("unknown")))
         current = page.reveal(ONE.dec(), emptyMap(), emptyList())
-        embedded.read()
+        for (actions in listOf(standalone, refreshed)) {
+            checkNotNull(actions.answer)(InfoTarget(pin.row))
+            actions.read()
+        }
+        assertEquals(listOf(expected, expected), selected)
         assertNull(answerable.answer(InfoTarget(pin.row)))
         assertEquals(selected.size, reads)
     }
