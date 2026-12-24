@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import studio.engine.director.DirectorMode
@@ -32,6 +34,7 @@ internal data class NoticeFrame(
     val lock: LockScreen<NoticeTarget>? = null,
     val leading: Leading<NoticeTarget> = Leading(),
     val recap: Recap<NoticeTarget>? = null,
+    val burst: BurstFrame? = null,
 )
 
 internal data class NoticeControls(
@@ -53,6 +56,12 @@ internal class SessionNotices(
     private val frames = MutableStateFlow(NoticeFrame(session.state.value.playback))
     val state: StateFlow<NoticeFrame> = frames.asStateFlow()
     val projections = NoticeProjections(state.map { it.center })
+    private val arrivals = ArrivalCues(title)
+    val cues =
+        merge(
+            state.mapNotNull(arrivals::visible),
+            session.cues.mapNotNull { arrivals.focused(it, session.state.value) },
+        )
 
     init {
         scope.launch {

@@ -135,6 +135,7 @@ private class OpeningBot(
 
     fun run(host: ComposeView) {
         view = host
+        notices.waitOnColdLock(timer::advance)
         val bot = SessionBot<Ctx, Input>(::frame, ::advance, ::tap, ::tap, ::play)
         val result = bot.run(Policy { moves, _, _ -> moves.first() }, Rng(4L), 64)
         check(result.stop == Stop.ENDED) { "Stopped after ${result.actions} actions at prefix ${result.revealed}" }

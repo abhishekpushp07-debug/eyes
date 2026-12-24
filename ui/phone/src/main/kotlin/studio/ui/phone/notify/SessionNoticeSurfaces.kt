@@ -1,5 +1,6 @@
 package studio.ui.phone.notify
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +14,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import studio.engine.world.Ctx
 import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.LockScreen
@@ -37,6 +40,7 @@ private data class AlertPanel(
     val playback: Long,
     val banner: Arrival<NoticeTarget>?,
     val leading: Leading<NoticeTarget>,
+    val burst: BurstFrame?,
 )
 
 /** Mount in the full phone column. The caller routes the context and reports screen focus. */
@@ -112,6 +116,9 @@ internal class AlertLabel(
     val description: (Arrival<NoticeTarget>) -> String,
 )
 
+private fun NoticeFrame.alertPanel(): AlertPanel? =
+    if (opening == null && lock == null && recap == null) AlertPanel(playback, center.banner, leading, burst) else null
+
 /** A persistent pill should announce the sender without repeating the banner preview. */
 @Composable
 internal fun sessionAlerts(
@@ -123,33 +130,31 @@ internal fun sessionAlerts(
 ) {
     key(notices) {
         val frame = notices.state.collectAsState()
-        val visible =
-            remember {
-                derivedStateOf {
-                    frame.value.run {
-                        if (opening == null && lock == null && recap == null) {
-                            AlertPanel(playback, center.banner, leading)
-                        } else {
-                            null
-                        }
-                    }
-                }
-            }
+        val visible = remember(frame) { derivedStateOf { frame.value.alertPanel() } }
         val current = visible.value
         if (current != null) {
             val playback = current.playback
             key(playback) {
-                if (current.leading.pill != null && current.banner == null) {
-                    val pill = NoticeStyle(style.palette, style.icon, pillLabel.description)
-                    leadingPill(current.leading, pill, pillLabel.text, motion.reduceMotion) {
-                        notices.tap(playback, it, open)
+                burstSurface(current.burst?.lines.orEmpty(), style.palette, motion)
+                when {
+                    current.burst != null -> {
+                        Unit
                     }
-                } else {
-                    val focus = bannerFocus(notices, playback, current.banner?.seq)
-                    bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
-                        when (action) {
-                            is BannerAction.Open -> notices.tap(playback, action.context, open)
-                            is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
+
+                    current.leading.pill != null && current.banner == null -> {
+                        val pill = NoticeStyle(style.palette, style.icon, pillLabel.description)
+                        leadingPill(current.leading, pill, pillLabel.text, motion.reduceMotion) {
+                            notices.tap(playback, it, open)
+                        }
+                    }
+
+                    else -> {
+                        val focus = bannerFocus(notices, playback, current.banner?.seq)
+                        bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
+                            when (action) {
+                                is BannerAction.Open -> notices.tap(playback, action.context, open)
+                                is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
+                            }
                         }
                     }
                 }
@@ -169,4 +174,22 @@ private fun bannerFocus(
         onDispose { notices.bannerFocus(playback, seq, false) }
     }
     return Modifier.onFocusChanged { notices.bannerFocus(playback, seq, it.hasFocus) }
+}
+
+/** A long pause can end on an unlocked route. Keep it out of focus and the accessibility tree until resume. */
+@Composable
+internal fun sessionRecap(
+    notices: SessionNotices,
+    theme: NoticeTheme,
+    page: @Composable () -> Unit,
+) {
+    val updates = remember(notices) { notices.state.map { it.recap }.distinctUntilChanged() }
+    val recap = updates.collectAsState(notices.state.value.recap).value
+    if (recap == null) {
+        page()
+    } else {
+        val playback = remember(recap) { notices.state.value.playback }
+        BackHandler {}
+        recapSurface(recap, theme.lock, theme.earlier) { notices.leaveRecap(playback) }
+    }
 }

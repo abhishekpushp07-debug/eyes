@@ -39,12 +39,13 @@ internal fun regionOverlay(
     if (!enabled) return
     if (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == NO_DEBUG) return
     val measure = rememberTextMeasurer()
+    val textStyle = MediaTokens.label.copy(color = Color.Yellow)
     Canvas(Modifier.fillMaxSize()) {
         val mapping = Regions(zoom.geometry, density)
         val size = zoom.geometry.fitted * zoom.layer.scale
         for (region in regions) {
             val label = outline(region.shape, mapping, min(size.x, size.y)) ?: continue
-            drawText(measure, region.id, topLeft = label, style = MediaTokens.label.copy(color = Color.Yellow))
+            drawText(measure, region.id, topLeft = label, style = textStyle)
         }
     }
 }

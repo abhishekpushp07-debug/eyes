@@ -126,6 +126,7 @@ private fun Panel(
         QuietButton("Close", { menu.visible = false })
         QuietButton("Frame time · ${menu.frames}", { menu.frames = !menu.frames })
         QuietButton("Trim memory", { host.onTrim() })
+        HapticAudition(host.preferences.value.haptics)
         if (session == null) {
             Text("Open a title for episode controls.")
         } else {

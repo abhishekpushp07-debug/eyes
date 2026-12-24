@@ -8,6 +8,13 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 
+internal fun SessionState.withRoute(intent: Intent.Route): ViewState =
+    if (intent.playback == playback && status == SessionStatus.PLAYING) {
+        viewState.copy(route = intent.route, openThread = intent.thread)
+    } else {
+        viewState
+    }
+
 /** Read marks are UI state. Never journal them as story actions, or infer them from navigation. */
 internal fun SessionState.withReadMark(
     intent: Intent.Read,

@@ -24,6 +24,13 @@ public sealed interface Intent {
         val playback: Long,
     ) : Intent
 
+    /** Update only navigation. A dwell mark or scroll change may already be ahead in the mailbox. */
+    public data class Route(
+        val route: String,
+        val thread: ThreadId?,
+        val playback: Long,
+    ) : Intent
+
     public data class Unlock(
         val notice: Notice? = null,
     ) : Intent

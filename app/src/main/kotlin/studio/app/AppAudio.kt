@@ -13,12 +13,18 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import studio.engine.director.DirectorMode
 import studio.engine.query.mediaOrigin
+import studio.engine.session.PackSource
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.TitleId
 import studio.media.audio.ClipPhase
 import studio.media.audio.ClipPlayback
 import studio.media.audio.PackAudio
@@ -32,12 +38,22 @@ import studio.ui.phone.plugin.AudioSlot
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.VoicePlayback
 import studio.ui.phone.plugin.VoiceTarget
+import java.io.InputStream
+
+/** Voice streams must validate the selected edition, including after an installation update. */
+internal fun PackSource.openVoice(
+    title: TitleId,
+    asset: AssetId,
+    expected: ContentHash,
+): Outcome<InputStream> =
+    (this as? AssetPackSource)?.openAsset(title, asset, expected)
+        ?: Outcome.Err(listOf(Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Verified voice unavailable")))
 
 /** One owner per playback. Images still belong to the application. */
 internal class AppAudio(
     context: Context,
     private val lifecycle: Lifecycle,
-    private val packs: AssetPackSource,
+    private val packs: PackSource,
     private val images: AppImages,
 ) {
     private val app = context.applicationContext
@@ -48,7 +64,7 @@ internal class AppAudio(
         pack: EpisodePack,
     ): SessionMedia {
         val catalog = VoiceCatalog(title, pack)
-        val player = PackAudio(app, lifecycle, title.manifest.id, catalog.clips, packs::openAsset)
+        val player = PackAudio(app, lifecycle, title.manifest.id, catalog.clips, packs::openVoice)
         return SessionMedia(images.forTitle(title), session, lifecycle, catalog, player)
     }
 }

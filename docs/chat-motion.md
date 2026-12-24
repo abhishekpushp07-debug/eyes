@@ -15,9 +15,9 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `SendFlow.PRESS_MS` | 90 ms | Depress the send button on the first frame | Change tint only |
 | `SendFlow.SEND_FLY_MS` | 220 ms | Move text from field to row in one layer, returning on rejection | Pass a zero flight time |
 | `OptionTray.HOLD_MS` | 150 ms | Show the chosen spoken line before flight | Keep the reading interval |
-| `BottomArea.RESIZE_MS` | 150 ms | Raise or collapse the tray while reserving space for the last line | Resize immediately |
-| `Composer.GROW_MS` | 150 ms | Grow the field up to five lines | Resize immediately |
-| `Composer.PULSE_MS` | 170 ms | Scale up once on ready, then back over the same interval | Keep the ready colour |
+| `BottomArea.pillIn` | 150 ms | Raise or collapse the tray while reserving space for the last line | Resize immediately |
+| `Composer.pillIn` | 150 ms | Grow the field up to five lines | Resize immediately |
+| `Composer.ready.pillIn` | 150 ms | Scale up once on ready, then back over the same interval | Keep the ready colour |
 | `TypingRow.DURATION_MS` | 900 ms | Cycle three typing dots while visible | Steady dots |
 | `TypingRow.REPLACE_MS` | 160 ms | Morph typing into a real bubble or withdraw it | Replace in place |
 | `Ticks.FADE_MS` | 150 ms | Reveal a new delivery or read mark | Draw the new state |
@@ -29,7 +29,7 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `JumpTo.FLASH_MS` | 450 ms | Brighten then clear a located message | Steady highlight |
 | `JumpTo.HIGHLIGHT_MS` | 900 ms | End the highlight after two flashes | Clear the steady tint |
 | `NewMessageChip.StiffnessMedium` | spring | Settle a short scroll to the newest row | Scroll directly |
-| `SwipeLayer.spring` | Compose spring | Return to rest after release or cancellation | Reset translation immediately |
+| `SwipeLayer.bubbleIn` | kit spring | Return to rest after release or cancellation | Reset translation immediately |
 | `DraftGhost.perClusterMs` | director | Type complete grapheme clusters with a matching ghost key | Keep text timing, omit key flashes |
 | `DraftGhost.restMs` | director | Leave the full draft legible | Keep the pause |
 | `DraftGhost.DELETE_SPEED` | 3x | Erase from the end at triple speed | Keep the text change and one announcement |
@@ -40,8 +40,8 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `IdleNudge.FIRST_NUDGE_MS` | 20000 ms | Offer one quiet indication after inactivity | Brief steady tint |
 | `IdleNudge.LAST_NUDGE_MS` | 60000 ms | Offer the final indication for this input | Brief steady tint |
 | `IdleNudge.NUDGE_MS` | 800 ms | Pulse send twice, sweep the options once or brighten the proof strip | Steady tint only |
-| `PhotoViewer.TRANSITION_MS` | 210 ms | Move between thumbnail and viewer when an origin exists | Open without travel |
-| `RideCardView.FADE_MS` | 150 ms | Crossfade the current ride status | Replace in place |
+| `PhotoViewer.sendFly` | 220 ms | Move between thumbnail and viewer when an origin exists | Open without travel |
+| `RideCardView.pillIn` | 150 ms | Crossfade the current ride status | Replace in place |
 | `AlbumView.HorizontalPager` | pager snap | Settle a horizontal page drag | Set current page directly |
 | `VoiceBubbleView` | playback clock | Advance the cursor only during playback | Show elapsed time |
 | `LoopClip` | asset timing | Animate a visible loop | Show its still frame |

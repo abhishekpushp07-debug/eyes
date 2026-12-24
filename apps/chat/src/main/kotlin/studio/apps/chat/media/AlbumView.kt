@@ -4,23 +4,25 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 
 private const val NO_PAGES = 0
 private const val LAST_OFFSET = 1
@@ -39,13 +41,11 @@ internal fun albumGrid(
 ) {
     if (count <= NO_PAGES) return
     val ratio = if (count == PAIR_SIZE) PAIR_RATIO else SQUARE
-    BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(ratio).clip(MediaTokens.rounded)) {
-        for (item in Album.tiles(count)) {
-            val frame = item.bounds
+    val tiles = remember(count) { Album.tiles(count) }
+    Layout(modifier = modifier.fillMaxWidth().aspectRatio(ratio).clip(MediaTokens.rounded), content = {
+        for (item in tiles) {
             Box(
                 Modifier
-                    .offset(maxWidth * frame.left, maxHeight * frame.top)
-                    .size(maxWidth * frame.width, maxHeight * frame.height)
                     .padding(MediaTokens.small)
                     .clip(MediaTokens.badge)
                     .clickable { open(item.index) },
@@ -56,6 +56,24 @@ internal fun albumGrid(
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = OVERLAY_ALPHA)))
                     mediaText("+${item.hiddenCount}", style = MediaTokens.title, color = Color.White)
                 }
+            }
+        }
+    }) { children, limits ->
+        val width = limits.maxWidth
+        val height = limits.maxHeight
+        val cells =
+            children.mapIndexed { index, child ->
+                val frame = tiles[index].bounds
+                val right = ((frame.left + frame.width) * width).roundToInt()
+                val bottom = ((frame.top + frame.height) * height).roundToInt()
+                val w = right - (frame.left * width).roundToInt()
+                val h = bottom - (frame.top * height).roundToInt()
+                child.measure(Constraints.fixed(w, h))
+            }
+        layout(width, height) {
+            for (index in cells.indices) {
+                val frame = tiles[index].bounds
+                cells[index].placeRelative((frame.left * width).roundToInt(), (frame.top * height).roundToInt())
             }
         }
     }

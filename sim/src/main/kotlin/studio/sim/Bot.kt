@@ -4,14 +4,6 @@ import studio.kernel.Rng
 import java.util.BitSet
 import java.util.EnumMap
 
-internal fun interface Policy<I : Any> {
-    fun choose(
-        moves: List<Move<I>>,
-        history: List<I>,
-        rng: Rng,
-    ): Move<I>
-}
-
 /** Capture the immutable pack in the supplied VM functions. Only accepted inputs advance the journal. */
 internal class Bot<W : Any, I : Any>(
     private val terminal: (W) -> Stop?,

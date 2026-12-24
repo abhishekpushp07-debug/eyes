@@ -1,7 +1,6 @@
 package studio.ui.phone.shell
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -11,13 +10,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.AppId
 import studio.kernel.AssetId
+import studio.ui.kit.components.Pressable
 
 internal data class HomeApp(
     val id: AppId,
@@ -30,7 +34,10 @@ internal class IconContent(
     val badge: State<Int>,
     val background: Color,
     val draw: @Composable (AssetId?) -> Unit,
-)
+) {
+    var placed: LayoutCoordinates? = null
+    val bounds: Rect get() = placed?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero
+}
 
 private const val ICON_DP = 56
 private const val ROUNDING_PERCENT = 25
@@ -47,22 +54,28 @@ internal fun appIcon(
     open: (AppId) -> Unit,
     badge: @Composable (Int) -> Unit,
 ) {
-    Column(Modifier.clickable { open(app.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(contentAlignment = Alignment.TopEnd) {
-            Box(
-                Modifier.size(iconSize).background(content.background, iconShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                content.draw(app.asset)
+    Pressable(onClick = { open(app.id) }) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(contentAlignment = Alignment.TopEnd) {
+                Box(
+                    Modifier
+                        .size(iconSize)
+                        .onPlaced {
+                            content.placed = it
+                        }.background(content.background, iconShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    content.draw(app.asset)
+                }
+                iconBadge(content.badge, badge)
             }
-            iconBadge(content.badge, badge)
+            BasicText(
+                app.label,
+                maxLines = LABEL_LINES,
+                style = style.copy(textAlign = TextAlign.Center),
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        BasicText(
-            app.label,
-            maxLines = LABEL_LINES,
-            style = style.copy(textAlign = TextAlign.Center),
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

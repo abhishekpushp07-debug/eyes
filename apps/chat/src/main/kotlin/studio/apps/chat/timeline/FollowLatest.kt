@@ -1,0 +1,140 @@
+package studio.apps.chat.timeline
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import studio.apps.chat.ChatStrings
+import studio.engine.world.Item
+import studio.kernel.ContactId
+import studio.ui.kit.Studio
+
+private const val AT_BOTTOM = 0
+private const val NO_DISTANCE = 0f
+private const val DOWN = "↓ "
+
+/** Keep only a cursor and chip. New rows never make this controller walk message history. */
+internal class FollowLatest(
+    private val list: LazyListState,
+    private val scope: CoroutineScope,
+    private val density: Float,
+    private val reduced: Boolean,
+    initial: Timeline<Item?>,
+) {
+    private val motion = AutoScroll()
+    private var rows = initial
+    private var pending by mutableStateOf<NewRows?>(null)
+    private var holding = false
+    val followBottom get() = !holding
+
+    private fun distancePx(): Float {
+        if (!list.canScrollBackward) return NO_DISTANCE
+        val info = list.layoutInfo
+        val newest = info.visibleItemsInfo.firstOrNull { it.index == AT_BOTTOM }
+        return if (newest == null) Float.POSITIVE_INFINITY else list.firstVisibleItemScrollOffset.toFloat()
+    }
+
+    fun published(
+        next: Timeline<Item?>,
+        player: ContactId,
+    ) {
+        if (rows === next) return
+        val before = rows
+        rows = next
+        val distance = distancePx() / density
+        val count = next.messageCount() - before.messageCount()
+        val typing = next.hasTyping()
+        var request: ScrollRequest = ScrollRequest.Stay
+        for (i in count.dec() downTo AT_BOTTOM) {
+            val item = next[if (typing) i.inc() else i] as? Item.Bubble ?: continue
+            val kind = if (item.from == player) ArrivalKind.SENT else ArrivalKind.INCOMING
+            request = motion.reveal(item.seq.toLong(), kind, distance)
+        }
+        if (typing && !before.hasTyping() && request == ScrollRequest.Stay) {
+            request = motion.reveal(next.key(AT_BOTTOM), ArrivalKind.TYPING, distance)
+        }
+        issue(request)
+    }
+
+    fun reachedBottom() {
+        motion.reachedBottom()
+        pending = null
+    }
+
+    private fun issue(request: ScrollRequest) {
+        pending = motion.chip
+        if (request == ScrollRequest.Stay) return
+        scope.launch {
+            if (reduced && request == ScrollRequest.SpringToBottom) {
+                list.scrollToItem(AT_BOTTOM)
+            } else {
+                list.applyScroll(request, rows, distancePx())
+            }
+        }
+    }
+
+    /** Watch without consuming any input. The lazy list owns scrolling and the row owns the click. */
+    fun watch(): Modifier =
+        Modifier.pointerInput(this) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                holding = true
+                motion.touchDown()
+                try {
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                    } while (event.changes.any { it.pressed })
+                } finally {
+                    holding = false
+                    issue(motion.release(distancePx() / density))
+                }
+            }
+        }
+
+    @Composable
+    fun chip(
+        words: ChatStrings,
+        modifier: Modifier,
+    ) {
+        val count = pending?.count ?: return
+        val style = PillStyle(Studio.colors.surface3, Studio.type.label.copy(color = Studio.colors.accent))
+        newMessagesChip(DOWN + words.divider(count), style, { issue(motion.tapChip()) }, modifier)
+    }
+}
+
+private fun Timeline<Item?>.hasTyping(): Boolean = size > AT_BOTTOM && this[AT_BOTTOM] == null
+
+private fun Timeline<Item?>.messageCount(): Int = if (hasTyping()) size.dec() else size
+
+@Composable
+internal fun rememberFollowLatest(
+    state: LazyListState,
+    rows: Timeline<Item?>,
+    player: ContactId,
+): FollowLatest {
+    val density = LocalDensity.current.density
+    val scope = rememberCoroutineScope()
+    val reduced = Studio.reduceMotion
+    val follow = remember(state, density, reduced) { FollowLatest(state, scope, density, reduced, rows) }
+    SideEffect { follow.published(rows, player) }
+    LaunchedEffect(follow) {
+        snapshotFlow { state.canScrollBackward }.collect { canScroll ->
+            if (!canScroll) follow.reachedBottom()
+        }
+    }
+    return follow
+}

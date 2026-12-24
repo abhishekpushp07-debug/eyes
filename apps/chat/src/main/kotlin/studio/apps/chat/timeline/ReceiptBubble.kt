@@ -16,12 +16,14 @@ import androidx.compose.ui.unit.constrainWidth
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.live.Receipts
 
+private const val CLEAR_TINT = 0f
 private const val ORIGIN = 0
 private const val GLYPH = 1
 
 internal class BubbleReceipts(
     val owner: Receipts,
     val style: TickStyle,
+    val tint: (Long) -> Float = { CLEAR_TINT },
 )
 
 /** Reserve tick space in the cached input only for outgoing rows in a receipt-enabled skin. */
@@ -33,18 +35,19 @@ internal fun receiptBubble(
     receipts: BubbleReceipts,
     modifier: Modifier = Modifier,
 ) {
+    val tint = { receipts.tint(prepared.input.key) }
     val reserve = TickBounds.reserve(LocalDensity.current.density)
     val frame = prepared.layout
     val free = frame.size.width - frame.name.x - frame.meta.x - prepared.meta.size.width
     if (!LocalChatSkin.current.ticks || free < reserve.width) {
-        conversationBubble(prepared, style, paths, modifier)
+        conversationBubble(prepared, style, paths, modifier, tint)
         return
     }
     val layer = rememberBubbleLayer(receipts.owner, prepared.input.key)
     val origin = frame.name
     Layout(
         content = {
-            conversationBubble(prepared, style, paths)
+            conversationBubble(prepared, style, paths, tint = tint)
             if (layer != null) receiptTicks(layer, receipts.style, true)
         },
         modifier = modifier,

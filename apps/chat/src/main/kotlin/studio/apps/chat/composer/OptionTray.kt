@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import studio.kernel.ThreadId
 
-private const val HOLD_MS = 150L
+internal const val HOLD_MS = 150L
 private const val START = 0L
 
 internal data class ReplyOption(

@@ -1,6 +1,32 @@
 # Phase 18 · Sending and live conversations
 
-**Status remains blocked.** The isolated chat build compiled release Kotlin and passed 69 tests across 41 named suites in the chat and model modules. It used generated sample messages with an Android host, a controlled frame clock and a local callback recorder. Production replay, approved images and device scores remain open.
+## Integrated review on 24 December
+
+The installed conversation now uses the shell's current playback, the kit
+palette and typography, and the director's revealed input. A held action
+must still belong to the active host, version, thread and control. A reply
+preview can be dismissed without sending anything.
+
+The Compose review moved the travelling message's position queries to its
+drawing layer. Outgoing rows retain placement coordinates and no longer
+subscribe to global movement during every scroll. The gallery measures the
+available width once and keys repeated album entries by sequence, page and
+asset. The layout tests below measure composition counts. Device smoothness
+still needs a release build on a phone.
+
+### Scope of the episode check
+
+The opening exchange at script line 97 ends before the first proof. The
+40th input lies later. Their hashes must be checked at separate boundaries.
+A matching hash at the first proof cannot establish the longer route.
+
+The ten ratings in `tools/device/feel-check-chat.md` remain pending-device.
+An emulator cannot rate the timing of a touch, the comfort of one-handed
+replies or the emotional effect of a disappearing draft.
+
+## Earlier isolated results
+
+The isolated chat build compiled release Kotlin and passed 69 tests across 41 named suites in the chat and model modules. It used generated sample messages with an Android host, a controlled frame clock and a local callback recorder. Production replay, approved images and device scores remain open.
 
 ## Episode proof
 

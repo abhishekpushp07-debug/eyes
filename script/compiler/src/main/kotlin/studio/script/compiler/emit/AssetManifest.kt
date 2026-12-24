@@ -115,6 +115,7 @@ private fun references(
             it.value
         }
         source.cast.contacts.mapNotNullTo(this) { it.avatar?.value }
+        phone.indicators.mapTo(this) { it.icon.value }
         title.apps.mapNotNullTo(this) { it.icon?.value }
         val directory = source.fileDeclarations()
         problems.addAll(directory.problemsOrEmpty())

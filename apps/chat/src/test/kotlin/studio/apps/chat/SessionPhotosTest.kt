@@ -225,7 +225,7 @@ class SessionPhotosTest {
 
     private fun photos(time: MediaSession) = SessionPhotos(time.director, episode.pack, episode.cast, slot)
 
-    private class RecordingImages(
+    internal class RecordingImages(
         private val speakLabel: Boolean = false,
     ) : PhotoSlot {
         val viewers = mutableListOf<String>()

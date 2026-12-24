@@ -1,10 +1,58 @@
 # Phase 19 media checkpoint
 
-**Integration remains blocked.** The title's playability with placeholders
-has not been demonstrated. Final visuals and voice performances will depend on
-commissioned assets. The mini fixtures are synthetic and contain no story data.
+## Integrated review on 24 December
 
-## Independent measurements
+The chat route now obtains its picture and voice slots from the active session.
+Photos and voice controls must refer to an actual revealed message. A saved
+page from another run, a later message or a detached host cannot authorize a
+new request. The episode pack supplies image descriptions and voice metadata.
+
+### Pack inventory
+
+The six compiled development packs contain ten message assets. The table
+counts each asset in an album separately. Every image and voice entry still
+has its placeholder flag. The art briefs also cover six missing pin cards,
+which are separate from the message assets.
+
+| Episode | Images | Voice notes | Placeholder entries | Final files |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 6 | 1 | 7 | 0 |
+| 2 | 0 | 0 | 0 | 0 |
+| 3 | 0 | 1 | 1 | 0 |
+| 4 | 0 | 0 | 0 | 0 |
+| 5 | 1 | 0 | 1 | 0 |
+| 6 | 0 | 1 | 1 | 0 |
+| Total | 7 | 3 | 10 | 0 |
+
+The commissioned artwork and recordings will determine the final appearance
+and sound. The small test images are original corner markers from the media
+fixtures. They live under the chat test resources so release packs and the
+canonical title fixtures stay unchanged.
+
+### Independent checks
+
+The media module passed 40 tests in 12 suites. The file app passed five
+typed-page checks across three suites. Both engine preview tests passed.
+These counts exclude chat tests, reference comparisons and device checks.
+
+| Check | Observation |
+| --- | --- |
+| 200 cache actions with native decoding | 20 immediate reopens hit memory. All 64 opened streams closed. |
+| Coil cache, simulated small memory class | 491,520 bytes at peak against a 503,316-byte limit. Two visible keys and 24,576 bytes remained after trim. |
+| Earlier array budget | 1,327,104 bytes included one full viewer buffer. The Coil counter measures cached objects only and excludes decoder temporaries. |
+| Oversized viewer | A 512 × 512 request above the floor budget opened no stream. |
+| Clip transport | Six player scenarios, three lifecycle scenarios, four data-source checks and three pack-source checks passed. Device playback at all three rates remains pending. |
+| Voice fixture | The peaks tool reproduced the supplied 1,000 ms envelope with 64 matching levels. |
+| Typed pages | Both templates expose line order and text to accessibility services. |
+
+### Changes to earlier measurements
+
+The cache counters use different scopes and cannot be added. Native memory
+figures above come from the current merged code. The three episode voice
+entries are placeholders even though the test envelope has measured peaks.
+That envelope belongs only to the one-second test fixture.
+
+## Earlier isolated measurements
 
 | Check | Result | Scope |
 | --- | --- | --- |

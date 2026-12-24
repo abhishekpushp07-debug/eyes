@@ -1,20 +1,25 @@
-# Phone review for vibration
+# Vibration review on a phone
 
-Status is pending-device. This review needs a debug build with the media audition page and the five notification
-patterns. An emulator cannot provide the owner's judgment.
+This check is pending-device. It needs the owner's hand and a debug build.
 
-1. On the phone, place the ringer in vibrate mode. Confirm vibration is enabled and note the phone model and OS.
-2. Open the debug vibration page. Hold the phone as you would during a conversation.
-3. Play each named pattern once. Leave a short pause between them. Replay the soft pair back to back to judge length.
-4. For each token choose **right**, **too strong**, **too weak** or **wrong character**. Record the output path
-   shown on the page, either primitives or fallback.
-5. Switch to silent and confirm that an ordinary notification is quiet. Restore your earlier settings.
-6. Record the five decisions and the build revision with the phase evidence. Keep device identifiers private.
+1. Note the build revision, phone model and Android version. Keep device identifiers private.
+2. Turn on vibration in the game and set the phone to vibrate.
+3. Hold three fingers on the screen to open Studio tools. Choose **Vibration samples**.
+4. Tap each sample once, pause, then rate it **right**, **too strong**, **too weak** or **wrong character**.
+   Record whether the page reports **Primitives** or **Fallback**. Compare Soft and Long soft back to back.
+5. Switch to silent. Confirm that the page reports **Silent mode** and produces no vibration.
+   Return the phone to its original settings.
+6. Copy the marks and build revision to the ledger after the review.
 
-| Token | Expected character | Path | Owner's mark |
+| Sample | Intended feel | Path | Owner's mark |
 | --- | --- | --- | --- |
-| Soft | Fingertip tap | Pending | Pending |
-| Long soft | Longer tap | Pending | Pending |
+| Tick | Fingertip tap | Pending | Pending |
+| Soft | Light tap | Pending | Pending |
+| Long soft | Light tap with a tail | Pending | Pending |
 | Pair | Two light taps | Pending | Pending |
 | Knock | Firm knock | Pending | Pending |
-| Thud | Low impact | Pending | Pending |
+| Confirm | Decisive click | Pending | Pending |
+| Reject | Sharp double tap | Pending | Pending |
+| Thud | Dull impact | Pending | Pending |
+| Heartbeat | Two unequal beats | Pending | Pending |
+| Ring | Two short swells | Pending | Pending |

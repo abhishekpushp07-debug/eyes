@@ -34,7 +34,7 @@ import studio.ui.phone.notify.noticeCard
 import studio.ui.phone.shell.LocalShadePull
 
 private const val NO_INSERTION = 0
-private const val DIM = 0.44f
+internal const val LOCK_DIM = 0.55f
 private const val SIDE = 18
 private const val TOP = 64
 private const val FOOT = 28
@@ -66,7 +66,7 @@ internal fun <C : Any> lockSurface(
         val content =
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = DIM))
+                .background(Color.Black.copy(alpha = LOCK_DIM))
                 .padding(start = SIDE.dp, end = SIDE.dp, top = TOP.dp, bottom = FOOT.dp)
         Column(content, horizontalAlignment = Alignment.CenterHorizontally) {
             BasicText(screen.clock, style = style.clock)
@@ -132,7 +132,7 @@ private fun <C : Any> lockRows(
                 }
             }
     LazyColumn(list, verticalArrangement = Arrangement.spacedBy(SPACE.dp, Alignment.Bottom)) {
-        items(rows, key = { it.newest.seq }) { group ->
+        items(rows, key = { it.newest.seq }, contentType = { "notice" }) { group ->
             val insertion = Modifier.animateItem(fadeInSpec = insertionSpec, placementSpec = null)
             noticeCard(group, style.card, insertion.then(decorate(group.newest.seq))) { row ->
                 if (latest.rows.any { it.newest.context == row.context }) open(row.context)

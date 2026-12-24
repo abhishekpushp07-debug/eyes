@@ -9,9 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import studio.apps.chat.ChatPlugins
 import studio.engine.session.SessionState
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
@@ -27,17 +29,16 @@ internal object PluginWiring {
     val pendingApps: Set<String> = setOf("external")
     val pendingTools: Set<String> = setOf("clock", "compare", "search", "cross")
 
-    fun build(): Plugins =
+    fun build(title: TitlePack? = null): Plugins =
         Plugins(
             applications =
-                listOf(
-                    PlaceholderApp("chat", "Chats") { Icons.Phone },
-                    PlaceholderApp("messages", "Messages") { Icons.Send },
-                    PlaceholderApp("files", "Files") { Icons.Folder },
-                    PlaceholderApp("ledger", "Ledger") { Icons.File },
-                    PlaceholderApp("evidence", "Evidence") { Icons.Pin },
-                    PlaceholderApp("recorder", "Recorder") { Icons.Mic },
-                ),
+                (title?.let(ChatPlugins::forTitle) ?: listOf(ChatPlugins.chat, ChatPlugins.messages)) +
+                    listOf(
+                        PlaceholderApp("files", "Files") { Icons.Folder },
+                        PlaceholderApp("ledger", "Ledger") { Icons.File },
+                        PlaceholderApp("evidence", "Evidence") { Icons.Pin },
+                        PlaceholderApp("recorder", "Recorder") { Icons.Mic },
+                    ),
             tools = listOf(PlaceholderSurface("card"), PlaceholderSurface("dialog")),
         )
 }
@@ -76,7 +77,7 @@ private class PlaceholderSurface(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Text(prompt.prompt)
             for (option in prompt.options) {
-                QuietButton(option.label, { host.submit(Target.Pick(option.index)) }, enabled = !option.tried)
+                QuietButton(option.label, { host.choose(option.index) }, enabled = !option.tried)
             }
             if (prompt.dismissible || prompt.options.isEmpty()) QuietButton("Close", host::dismiss)
         }

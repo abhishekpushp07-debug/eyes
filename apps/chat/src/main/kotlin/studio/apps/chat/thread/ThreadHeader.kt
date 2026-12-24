@@ -29,7 +29,7 @@ import studio.apps.chat.list.singleLine
 import studio.script.model.ThreadKind
 
 private const val TARGET = 48
-private const val ICON = 40
+internal const val HEADER_AVATAR_DP = 40
 private const val GAP = 10
 private const val WEIGHT = 1f
 
@@ -96,7 +96,7 @@ internal fun threadHeader(
                     }
                 }
         Row(area, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(ICON.dp).clip(style.shape)) { style.avatar(data.label) }
+            Box(Modifier.size(HEADER_AVATAR_DP.dp).clip(style.shape)) { style.avatar(data.label) }
             Column(Modifier.padding(horizontal = GAP.dp)) {
                 singleLine(data.label.title, style.palette.title)
                 if (subtitle.isNotEmpty()) singleLine(subtitle, style.palette.detail)

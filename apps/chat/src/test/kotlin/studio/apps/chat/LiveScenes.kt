@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.composer.BottomKind
 import studio.apps.chat.composer.BottomRequest
@@ -53,6 +52,7 @@ import studio.apps.chat.timeline.rememberRowLayouts
 import studio.apps.chat.timeline.rememberTimelineState
 import studio.apps.chat.timeline.selectionActions
 import studio.apps.chat.timeline.typingRow
+import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.shell.GhostKeys
 
 internal enum class LiveScene {
@@ -79,8 +79,9 @@ internal class LiveScenes(
     private val list = sampleStyle(dark)
     private val bar = sampleComposer(dark)
     private val pill = PillStyle(bar.input, list.palette.detail)
-    private val background = if (dark) Color(0xFF17262D) else Color(0xFFEFF3F1)
-    private val outgoing = if (dark) Color(0xFF125347) else Color(0xFFC8F1D5)
+    private val colors = if (dark) ColorTokens.Dark else ColorTokens.Light
+    private val background = colors.surface0
+    private val outgoing = colors.bubbleOut
     private val words =
         HeaderWords("online", { it }, { it.joinToString() }, { title, status -> listOf(title, status).joinToString() })
     private val navigation = HeaderActions("Back", {}, {}, "Call unavailable", "Video unavailable")
@@ -207,7 +208,7 @@ internal class LiveScenes(
         val text = replies[index]
         val input = BubbleInput(index.toLong(), text, null, "09:0$index")
         val own = index == 1
-        val color = if (own) outgoing else bar.input
+        val color = if (own) outgoing else colors.bubbleIn
         val ink =
             bar.text.color.value
                 .toLong()

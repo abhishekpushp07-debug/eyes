@@ -1,7 +1,5 @@
 package studio.apps.chat.timeline
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -15,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import studio.ui.kit.tokens.MotionTokens
 
 private const val BOTTOM_INDEX = 0
 private const val START = 0f
@@ -56,7 +55,7 @@ internal suspend fun <R> LazyListState.applyScroll(
 
         ScrollRequest.SpringToBottom -> {
             if (distancePx > START && distancePx <= layoutInfo.viewportSize.height) {
-                animateScrollBy(-distancePx, spring(stiffness = Spring.StiffnessMedium))
+                animateScrollBy(-distancePx, MotionTokens.returning())
             }
             if (canScrollBackward) scrollToItem(BOTTOM_INDEX)
         }

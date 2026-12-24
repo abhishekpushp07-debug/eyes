@@ -46,7 +46,7 @@ internal class OpeningRoutes(
 
     @Composable
     fun content() {
-        bindNavigation(session, controller, navigation, { _, ctx -> (ctx as? OpContext.InThread)?.id }, { 1f })
+        bindNavigation(session, controller, navigation, { _, ctx -> (ctx as? OpContext.InThread)?.id }, { SETTLED })
         val current = controller.state
         if (!current.locked && current.scene == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -70,3 +70,5 @@ internal class OpeningRoutes(
 
     override fun close() = host.close()
 }
+
+private const val SETTLED = 1f
