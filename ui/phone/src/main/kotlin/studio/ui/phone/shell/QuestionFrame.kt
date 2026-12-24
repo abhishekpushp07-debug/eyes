@@ -55,6 +55,16 @@ internal fun questionIndicator() {
     if (LocalQuestion.current) Icon(Icons.PinFilled, null, Modifier.size(Studio.dimens.space16), Studio.colors.accent)
 }
 
+/** For a tool already displaying a visible prompt, reserve the same space as the installed phone. */
+@Composable
+public fun questionFrame(
+    prompt: String,
+    tool: String,
+    content: @Composable () -> Unit,
+) {
+    questionFrame(QuestionBar.visible(prompt, tool, locked = false), content = content)
+}
+
 /** Collect only changes of prompt or visibility. Navigation and IME changes preserve expansion. */
 @Composable
 internal fun questionFrame(
