@@ -1,6 +1,9 @@
 package studio.app.cues
 
 import android.media.AudioManager
+import studio.render.fx.VisibleCue
+import studio.render.fx.visualForCue
+import studio.ui.kit.tokens.Sounds
 import studio.ui.phone.notify.DirectedOverride
 
 internal enum class Delivery { BOTH, VIBRATE, SILENT }
@@ -132,32 +135,34 @@ internal fun resolveCue(
     id: String,
     focused: Boolean,
 ): CuePair? {
-    val tokens = studio.ui.kit.tokens.Sounds
     val sound =
         when (id) {
             "none", "fx.glitch" -> return CuePair(null, null)
-            "fx.shake", "sting.removed" -> tokens.removed
-            "message.elsewhere", "message.incoming" -> if (focused) tokens.receive else tokens.notify
-            else -> tokens.forCue(id) ?: return null
+            "fx.shake", "sting.removed" -> Sounds.removed
+            "message.elsewhere", "message.incoming" -> if (focused) Sounds.receive else Sounds.notify
+            else -> Sounds.forCue(id) ?: return null
         }
     return resolvedDefaults[sound]
 }
 
-private val resolvedDefaults =
-    with(studio.ui.kit.tokens.Sounds) {
-        mapOf(
-            receive to CuePair(receive, null),
-            right to CuePair(right, "confirm"),
-            pin to CuePair(pin, "confirm"),
-            send to CuePair(send, "confirm"),
-            card to CuePair(card, "confirm"),
-            unlock to CuePair(unlock, "confirm"),
-            notify to CuePair(notify, "soft"),
-            receiveOther to CuePair(receiveOther, "soft"),
-            lock to CuePair(lock, "soft"),
-            removed to CuePair(removed, "thud"),
-            wrong to CuePair(wrong, "reject"),
-            reminder to CuePair(reminder, "heartbeat"),
-            call to CuePair(call, "ring"),
-        )
+private val resolvedDefaults = Sounds.all.associateWith { CuePair(it, defaultTouch(it)) }
+
+/** The visible event determines its reinforcement. A focused arrival needs no vibration. */
+private fun defaultTouch(sound: String): String? =
+    when (visualForCue(sound)) {
+        VisibleCue.BUBBLE -> if (sound == Sounds.send) "confirm" else null
+        VisibleCue.BANNER -> "soft"
+        VisibleCue.REMOVAL_ROW -> "thud"
+        VisibleCue.PIN_CARD -> "confirm"
+        VisibleCue.REMINDER_ROW -> "heartbeat"
+        VisibleCue.CALL_ROW -> "ring"
+        null -> actionTouch(sound)
+    }
+
+private fun actionTouch(sound: String): String? =
+    when (sound) {
+        Sounds.right, Sounds.card, Sounds.unlock -> "confirm"
+        Sounds.lock -> "soft"
+        Sounds.wrong -> "reject"
+        else -> null
     }

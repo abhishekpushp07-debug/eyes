@@ -125,6 +125,17 @@ internal class CueRouterTest {
     }
 
     @Test
+    fun liveVisualEventsKeepTheirDistinctTouchesWhenTheRingerOnlyVibrates() {
+        val live = CueRouter<Int>(::resolveCue, target)
+        val events = listOf("message.incoming", "message.elsewhere", "member.removed", "pin.saved", "reminder", "call")
+        for (id in events) {
+            val delivery = deliveryFor(id) { AudioManager.RINGER_MODE_VIBRATE }
+            live.live(id, id == "message.incoming", delivery)
+        }
+        assertEquals(listOf("soft", "thud", Sounds.pin, "confirm", "heartbeat", "ring"), calls)
+    }
+
+    @Test
     fun aSinglePublishedFrameCanContainSeveralIndependentReveals() {
         val live = CueRouter<Int>(::resolveCue, target)
         live.live("message.incoming", true, Delivery.BOTH)
