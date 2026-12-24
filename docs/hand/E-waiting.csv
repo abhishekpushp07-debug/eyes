@@ -20,7 +20,7 @@ P23.18,P23.13,fault_tests=3; timing_checks=10; delayed_ms=1040,"rate limit, redu
 P23.19,P13.03,frame_tests=2; ring_slots=600; ADR0009=1,activity frame tags and sliding window
 P23.20,P23.13 P23.19 P23.12,governor_tests=4; deterioration_ms=3000,"thermal pressure, jank and recovery"
 P23.21,P23.13,rate_tests=2,refresh hints across API levels
-P23.22,P23.14 P23.16 P23.18 P23.08,safety_tests=3,"luminance, motion choices and render safety"
+P23.22,P23.14 P23.16 P23.18 P23.08,safety_tests=3; live_motion_tests=2; startup_frames=17; reduced_tilt_reads=0; paused_tilt_subscriptions=0,"luminance, motion choices and render safety"
 P23.23,P23.11 P23.14 P22.21,staging_tests=1; paths=3; hash_changes=0; added_ms=5300; staged_ms=667961/639247/674461,three deterministic routes through the practice episode
 P23.25,P23.22 P23.23 gate,gate_exit=1; tasks=776; tests=1517; passed=1504; failed=13; skipped=0; phones=0; bytes=220090; cues_shader_download=17303; all_asset_download=176357,Shared gate failures are listed in the phase report. Phone benchmark and feel sheet remain pending-device.
 P24.01,P23.25,ADR0010=1; guide=1; alternatives=3,Filament isolated to the renderer
@@ -39,10 +39,10 @@ P24.13,P24.02,orbit_tests=5,"friction, clamp and reset"
 P24.14,P24.13 P24.05,gesture_tests=5,includes edge gestures
 P24.15,P24.13 P24.09,hotspot_tests=4,"center, edge and overlap resolution"
 P24.16,P24.05 P23.20,quality_tests=2,tier and allowance transitions
-P24.17,P24.02 P24.14 P20.07,viewer_tests=5; viewer_state_tests=4; binding_tests=2; scope_tests=2; shot_tests=5; captures=3; robot_routes=5; saved_hash_differences=0,"Media resolution, question ownership and held-grant checks. Robot uses a temporary D adapter."
+P24.17,P24.02 P24.14 P20.07,viewer_tests=5; viewer_state_tests=4; binding_tests=2; scope_tests=2; shot_tests=5; captures=3; robot_routes=5; saved_hash_differences=0; stale_input_cases=6; stale_submissions=0,"Media resolution, question ownership and held-grant checks. Robot uses a temporary D adapter."
 P24.18,P24.17 P19.07,stills_tests=2; swipe_tests=3; session_tests=7; saved_setting_tests=3; setting_captures=4,"Same answer regions in photos, optional 3D and old preferences"
 P24.19,P24.09 P24.10 P24.03,accounting_tests=6; cycles=50,release to baseline
 P24.20,P24.03 P24.09 P24.18,fault_tests=4; injected_faults=10,one terminal reason and a recoverable still
 P24.21,P24.03 P01.24 P13.22,native_checks=6; packaged=8; minimum_alignment=16384; arm64_delta=3181883; arm32_delta=2877676; arm64_room=3318117,"paired release trial, see docs/size.md"
-P24.22,P24.17 P24.18,accessibility_tests=2; actions=7,named actions and parts
+P24.22,P24.17 P24.18,accessibility_tests=2; actions=7; feedback_tests=2; current_ticks_per_press=1; stale_ticks=0,named actions and parts
 P24.25,P24.20 P24.21 P24.22 gate,gate_exit=1; tasks=774; failed_tasks=13; tests=1789; passed=1765; failed=24; skipped=0; candidates=9; phones=0,Full run and subsequent targeted repairs reported separately. Rendering and benchmark pending-device.

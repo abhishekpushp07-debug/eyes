@@ -28,12 +28,12 @@ The [Phase 23 report](../book1/phase-23-report.md#results-by-pocket) retains all
 - P24.14 · waiting · gesture_tests=5 · check 1 · watch 2
 - P24.15 · waiting · hotspot_tests=4 · check 1 · watch 2
 - P24.16 · waiting · quality_tests=2 · check 1 · watch —
-- P24.17 · waiting · viewer_tests=5, viewer_state_tests=4, binding_tests=2, scope_tests=2, shot_tests=5, captures=3, robot_routes=5, saved_hash_differences=0 · check 1 · watch 2
+- P24.17 · waiting · viewer_tests=5, viewer_state_tests=4, binding_tests=2, scope_tests=2, shot_tests=5, captures=3, robot_routes=5, saved_hash_differences=0, stale_input_cases=6, stale_submissions=0 · check 1 · watch 2
 - P24.18 · waiting · stills_tests=2, swipe_tests=3, session_tests=7, saved_setting_tests=3, setting_captures=4 · check 1 · watch 2
 - P24.19 · waiting · accounting_tests=6, cycles=50 · check 1 · watch —
 - P24.20 · waiting · fault_tests=4, injected_faults=10 · check 1 · watch —
 - P24.21 · waiting · native_checks=6, packaged=8, minimum_alignment=16384, arm64_delta=3181883, arm32_delta=2877676, arm64_room=3318117 · check 1 · watch —
-- P24.22 · waiting · accessibility_tests=2, actions=7 · check 1 · watch 2
+- P24.22 · waiting · accessibility_tests=2, actions=7, feedback_tests=2, current_ticks_per_press=1, stale_ticks=0 · check 1 · watch 2
 - P24.23 · pending-device · android_test_suites=2, expected_methods=4, host_script_cases=4, phones=0 · check 1 · watch 2
 - P24.24 · pending-device · benchmark_compiles=1, host_script_cases=9, phones=0 · check 1 · watch 2
 - P24.25 · waiting · gate_exit=1, tasks=774, failed_tasks=13, tests=1789, passed=1765, failed=24, skipped=0, candidates=9, phones=0 · check 2 · watch 3
