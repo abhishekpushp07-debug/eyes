@@ -7,6 +7,7 @@ import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -15,20 +16,26 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import studio.apps.chat.ChatMedia
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
+import studio.apps.chat.gesture.MessageTarget
+import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.Receipts
+import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.rememberDirectorReceipts
 import studio.apps.chat.timeline.PixelSize
+import studio.apps.chat.timeline.saveMessage
 import studio.engine.query.mediaPreview
-import studio.engine.session.Intent
-import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
+import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
 
 private const val START = 0
@@ -40,6 +47,7 @@ private const val DEFAULT_H = 3
 private class MediaOwner(
     val media: ChatMedia,
     val receipts: Receipts,
+    val rides: RevealedRides = RevealedRides(),
 )
 
 private val LocalMedia = staticCompositionLocalOf<MediaOwner?> { null }
@@ -65,10 +73,24 @@ internal fun rememberChatMedia(
         remember(host, active, receipts) {
             (host.services as? ChatServices)?.media(host)?.let { MediaOwner(it, receipts) }
         }
+    LaunchedEffect(owner, thread) {
+        val rides = owner?.rides ?: return@LaunchedEffect
+        val context = OpContext.InThread(thread)
+        active.session.state.collect { state ->
+            if (active.owns(state)) rides.consume(state.view.items(context))
+        }
+    }
     LaunchedEffect(owner, thread, window) {
         if (window != IntSize.Zero) owner?.media?.photos?.observe(thread, window, AssetRef::displaySize)
     }
     return LocalMedia provides owner
+}
+
+@Composable
+internal fun liveRide(item: Item.Pill) {
+    val name = item.event.fields["who"] ?: return
+    val ride = LocalMedia.current?.rides?.card(item) ?: return
+    rideCardView(name, ride)
 }
 
 private class Attachment(
@@ -105,6 +127,7 @@ private val attachmentRenderers by lazy {
             .build(fallback, standard = { kind ->
                 when (kind) {
                     "photo", "album" -> entry { mountedPicture(it) }
+                    "loop" -> entry { sessionLoop(it.media, it.page, it.size, Studio.reduceMotion) }
                     "voice" -> entry { mountedVoice(it) }
                     "forward" -> entry { mountedForward(it) }
                     "doc" -> entry { mountedFile(it) }
@@ -175,6 +198,8 @@ internal fun openedPicture(
     val assets = photos.pages(target.thread, target.item)
     val asset = assets.getOrNull(target.page) ?: return
     val item = target.item as? Item.Bubble ?: return
+    val scope = rememberCoroutineScope()
+    val cues = rememberChatCues(host)
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     Dialog(close, properties) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -195,7 +220,10 @@ internal fun openedPicture(
                         ?.format()
                         .orEmpty()
                 val details = ViewerDetails(sender, time, asset.aspect, page.origin, asset.picture)
-                val actions = ViewerActions(close, { pin(host, photos, target) })
+                val actions =
+                    ViewerActions(close, {
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, target, cues) }
+                    })
                 photoViewer(zoom, details, actions) {
                     photos.fullImage(target, window, Modifier.fillMaxSize())
                 }
@@ -211,19 +239,15 @@ private fun Item.Bubble.albumKind() =
         else -> AlbumKind.PHOTO
     }
 
-private fun pin(
-    host: AppPluginHost,
+internal suspend fun AppPluginHost.savePhoto(
     photos: SessionPhotos,
     target: PhotoPage,
+    cues: ChatCues,
 ) {
-    val state =
-        host
-            .chatPlayback()
-            ?.session
-            ?.state
-            ?.value ?: return
+    val active = chatPlayback() ?: return
+    val state = active.session.state.value
     if (!state.allowsMedia() || photos.pages(target.thread, target.item).getOrNull(target.page) == null) return
-    host.intent(Intent.Play(Input.SavePin(target.thread, target.item.seq)))
+    saveMessage(MessageTarget(target.thread, target.item.seq.toLong()), cues)
 }
 
 @Composable
@@ -239,7 +263,7 @@ private fun mountedVoice(row: Attachment) {
 @Composable
 private fun mountedFile(row: Attachment) {
     val file = row.body as? Body.Doc ?: return unavailable(row)
-    docCardView(DocCard(file.name, FIRST, row.host.lex.text(LexKeys.CHAT_DOCUMENT)))
+    messageDocument(file, row.host.lex)
 }
 
 @Composable
@@ -252,7 +276,10 @@ private fun mountedForward(row: Attachment) {
 private fun mountedLocation(row: Attachment) {
     val body = row.body as? Body.Media ?: return unavailable(row)
     val label = body.caption.ifBlank { row.host.lex.text(LexKeys.CHAT_LOCATION) }
-    locationCardView(label, LocationCard.tile(label, null)) {}
+    val photos = row.media.photos
+    val asset = photos.pages(row.thread, row.item).firstOrNull()?.takeUnless { it.placeholder }
+    val tile = remember(label, asset) { LocationCard.tile(label, asset?.id) }
+    locationCardView(label, tile) { photos.thumbnail(row.page, row.size) }
 }
 
 @Composable

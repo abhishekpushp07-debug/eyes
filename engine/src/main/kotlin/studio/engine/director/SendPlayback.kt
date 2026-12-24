@@ -1,6 +1,7 @@
 package studio.engine.director
 
 import studio.engine.vm.Step
+import studio.engine.world.World
 import studio.engine.world.current
 import studio.script.model.ir.Op
 
@@ -28,6 +29,15 @@ internal fun Playback.resetComposer() {
     composer.active = null
     target = null
     current = current.copy(composing = null, ready = null)
+}
+
+/** A failed send remains ready. Do not schedule another automatic attempt at a broken step. */
+internal fun Playback.restoreComposer(before: World) {
+    val op = before.cursor.current(pack) as? Op.Say ?: return
+    val line = title.composer(before.context, op)
+    composer.active = line
+    composer.typed = line.count
+    current = current.copy(composing = null, ready = line.ready)
 }
 
 /** Invalidate just the pending send. A paused composer is rescheduled only when playback resumes. */

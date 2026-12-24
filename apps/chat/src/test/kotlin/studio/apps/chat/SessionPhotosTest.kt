@@ -225,9 +225,11 @@ class SessionPhotosTest {
 
     private fun photos(time: MediaSession) = SessionPhotos(time.director, episode.pack, episode.cast, slot)
 
-    internal class RecordingImages(
+    internal open class RecordingImages(
         private val speakLabel: Boolean = false,
-    ) : PhotoSlot {
+    ) : PhotoSlot,
+        ChatImageErrors {
+        override var onImageUnavailable: ((AssetRef) -> Unit)? = null
         val viewers = mutableListOf<String>()
         val prefetched = mutableListOf<Pair<String, IntSize>>()
         var suspendViewer = false

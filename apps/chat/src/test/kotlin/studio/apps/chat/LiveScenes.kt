@@ -120,7 +120,11 @@ internal class LiveScenes(
         }
 
     @Composable
-    fun show(scene: LiveScene) {
+    fun show(
+        scene: LiveScene,
+        control: (@Composable () -> Unit)? = null,
+        passage: (@Composable () -> Unit)? = null,
+    ) {
         val header =
             if (scene == LiveScene.UNKNOWN) {
                 unknownHeader(id, mask)
@@ -129,8 +133,16 @@ internal class LiveScenes(
             }
         Column(Modifier.fillMaxSize().background(bar.surface)) {
             threadHeader(remember { mutableStateOf(header) }, list, words, navigation)
-            bottomArea(request(scene), reduceMotion = true, timeline = { history(scene) }) { kind ->
-                controls(kind, scene)
+            bottomArea(request(scene), reduceMotion = true, timeline = {
+                if (passage ==
+                    null
+                ) {
+                    history(scene)
+                } else {
+                    passage()
+                }
+            }) { kind ->
+                if (control == null) controls(kind, scene) else control()
             }
         }
     }

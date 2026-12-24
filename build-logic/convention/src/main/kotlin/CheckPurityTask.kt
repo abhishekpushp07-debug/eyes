@@ -17,10 +17,15 @@ class StudioPurityPlugin : Plugin<Project> {
             group = "verification"
             description = "Keep Android, desktop APIs and unseeded randomness out of pure code."
             root.set(project.layout.projectDirectory)
+            project.subprojects.filterNot { it.path in pureModules }.forEach { module ->
+                androidSources.from(module.fileTree("src").matching { include("**/*.kt", "**/*.kts", "**/*.java") })
+            }
             pureModules.forEach { path ->
-                sources.from(project.project(path).fileTree("src").matching {
-                    include("**/*.kt", "**/*.kts")
-                })
+                sources.from(
+                    project.project(path).fileTree("src").matching {
+                        include("**/*.kt", "**/*.kts")
+                    },
+                )
             }
         }
     }
@@ -34,6 +39,10 @@ abstract class CheckPurityTask : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val androidSources: ConfigurableFileCollection
 
     @TaskAction
     fun verify() {
@@ -52,6 +61,10 @@ abstract class CheckPurityTask : DefaultTask() {
                 }
             }
         }
+        for (file in androidSources.files) {
+            val path = file.relativeTo(root.get().asFile).invariantSeparatorsPath
+            problems.addAll(androidEngineViolations(path, file.readText()))
+        }
         if (problems.isNotEmpty()) throw GradleException(problems.joinToString("\n"))
     }
 }
@@ -61,6 +74,7 @@ private val alias = Regex("""\bimport\s+java\.lang\.(System|Thread)\s+as\s+(\w+)
 
 private fun engineRule(code: String): Regex {
     val names = alias.findAll(code).groupBy({ it.groupValues[1] }, { it.groupValues[2] })
+
     fun type(name: String) = (listOf(name) + names[name].orEmpty()).joinToString("|", "(?:", ")")
     val access = """\s*(?:\.|::)\s*"""
     val clock = """${type("System")}$access(?:currentTimeMillis|nanoTime)"""
@@ -69,11 +83,139 @@ private fun engineRule(code: String): Regex {
 }
 
 // Keep line numbers intact while ignoring comments and non-interpolated string contents.
-private val trivia = Regex(
-    """//[^\n]*|/\*[\s\S]*?\*/|""" + "\"\"\"[^$]*?\"\"\"" + """|"(?:[^"\\$\n]|\\.)*"|'(?:[^'\\\n]|\\.)'""",
-)
+private val trivia =
+    Regex(
+        """//[^\n]*|/\*[\s\S]*?\*/|""" + "\"\"\"[^$]*?\"\"\"" + """|"(?:[^"\\$\n]|\\.)*"|'(?:[^'\\\n]|\\.)'""",
+    )
 
 private fun kotlinCode(text: String): String =
     trivia.replace(text) { token -> token.value.map { if (it == '\n') it else ' ' }.joinToString("") }.replace("`", "")
 
-private fun lineAt(text: String, match: MatchResult): Int = text.take(match.range.first).count { it == '\n' } + 1
+private fun lineAt(
+    text: String,
+    match: MatchResult,
+): Int = text.take(match.range.first).count { it == '\n' } + 1
+
+// Freeze the Android side of API v1. Debug replay tools must not expand the shipping surface.
+private val engineName = Regex("""\bstudio\s*\.\s*engine\s*\.\s*(vm|world)\s*\.\s*(\w+|\*)""")
+private val packKey = setOf("world.EpisodeKey")
+private val replay = packKey + setOf("vm.Block", "vm.Input", "vm.Step", "vm.Vm", "vm.WorldHash", "world.World")
+private val androidNames =
+    mapOf(
+        // Only revealed rows and verified media reach the phone. Raw replay stays in test fixtures.
+        "apps/chat/src/main" to
+            setOf(
+                "vm.Emit",
+                "vm.Input",
+                "vm.MediaOrigin",
+                "world.EpisodeKey",
+                "world.Item",
+                "world.PlayerPin",
+                "world.World",
+            ),
+        "apps/chat/src/test" to
+            setOf(
+                "vm.Block",
+                "vm.Emit",
+                "vm.Input",
+                "vm.Journal",
+                "vm.ReplayResult",
+                "vm.Replayer",
+                "vm.Step",
+                "vm.Vm",
+                // The independent E1 test compares the mounted outcome to the replay digest.
+                "vm.WorldHash",
+                "world.Carry",
+                "world.EpisodeKey",
+                "world.Inventory",
+                "world.Item",
+                "world.PlayerPin",
+                "world.World",
+            ),
+        "ui/phone/src/main" to setOf("vm.Input", "world.Ctx", "world.EpisodeKey", "world.Item"),
+        "ui/phone/src/test" to
+            setOf(
+                "vm.Block",
+                "vm.Emit",
+                "vm.Input",
+                "vm.Journal",
+                "vm.ReplayResult",
+                "vm.Replayer",
+                "vm.Vm",
+                "vm.WorldHash",
+                "world.Ctx",
+                "world.EpisodeKey",
+                "world.Item",
+                "world.World",
+            ),
+        // Only saved messages and held pin identifiers may produce a proof selection.
+        "apps/evidence/src/main" to setOf("vm.Input", "world.Item", "world.PlayerPin"),
+        // Proof fixtures replay grants and compare the resulting visible inventory.
+        "apps/evidence/src/test" to
+            setOf(
+                "vm.Block",
+                "vm.Emit",
+                "vm.Input",
+                "vm.Vm",
+                "world.AttemptState",
+                "world.Item",
+                "world.PlayerPin",
+                "world.World",
+            ),
+        // Files can submit selections and display only the revealed archive rows.
+        "apps/files/src/main" to setOf("vm.Input", "world.Item"),
+        // File binding tests check the exact selected input.
+        "apps/files/src/test" to setOf("vm.Input"),
+        // A visible notebook page signs once and belongs to a single episode.
+        "apps/ledger/src/main" to setOf("vm.Input", "world.EpisodeKey"),
+        // Notebook fixtures check the episode and submitted fill.
+        "apps/ledger/src/test" to setOf("vm.Input", "world.EpisodeKey"),
+        // The benchmark scrolls synthetic revealed rows only.
+        "surfaces/src/benchmark" to setOf("world.Item"),
+        // Tools submit an input against a visible context and its revealed items.
+        "surfaces/src/main" to setOf("vm.Input", "world.Ctx", "world.Item"),
+        // End-to-end tests compare the visible route with the journal, world and replay digest.
+        "surfaces/src/test" to
+            setOf(
+                "vm.Block",
+                "vm.Emit",
+                "vm.Input",
+                "vm.Journal",
+                "vm.ReplayResult",
+                "vm.Replayer",
+                "vm.Step",
+                "vm.Vm",
+                "vm.WorldHash",
+                "world.CardKey",
+                "world.Carry",
+                "world.EpisodeKey",
+                "world.Item",
+                "world.World",
+            ),
+        "platform/src/main" to packKey,
+        "platform/src/test" to packKey,
+        "app/src/main" to packKey,
+        "app/src/hubTest" to packKey,
+        "app/src/debug" to replay + setOf("vm.Replayer", "vm.ReplayResult", "world.Carry"),
+        "app/src/test" to replay + "vm.Journal",
+        "app/src/testDebug" to packKey + setOf("vm.Vm", "world.World", "world.Status"),
+    )
+
+internal fun androidEngineViolations(
+    path: String,
+    source: String,
+): List<String> {
+    val code = kotlinCode(source)
+    val scope = path.substringBefore("/src/") + "/src/" + path.substringAfter("/src/").substringBefore('/')
+    val allowed = androidNames[scope].orEmpty()
+    return engineName
+        .findAll(code)
+        .mapNotNull { match ->
+            val name = match.groupValues[1] + "." + match.groupValues[2]
+            if (name in allowed) {
+                null
+            } else {
+                "$path:${lineAt(code, match)}: engine API v1 does not allow studio.engine.$name"
+            }
+        }.toList()
+}

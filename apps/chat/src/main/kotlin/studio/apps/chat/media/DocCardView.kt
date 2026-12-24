@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -18,13 +20,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
+import studio.script.model.ir.Body
 
 private const val CARD_WIDTH = 276
 private const val ONE_PAGE = 1
 private const val SINGLE_LINE = 1
 private const val SNIPPET = 2
 private const val FAINT = 0.78f
+
+@Composable
+internal fun messageDocument(
+    document: Body.Doc,
+    words: Lexicon,
+) {
+    val kind = words.text(LexKeys.CHAT_DOCUMENT)
+    docCardView(DocCard(document.name.ifBlank { kind }, ONE_PAGE, kind))
+}
 
 @Composable
 internal fun docCardView(
@@ -70,12 +83,21 @@ private fun mountedDocument(
             )
         }
     }
-    sheet?.let { name ->
+    if (sheet != null) {
         Dialog(onDismissRequest = { sheet = null }) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                val panel = Modifier.fillMaxWidth().background(palette.surface, MediaTokens.rounded)
-                mediaText(name, panel.padding(MediaTokens.inset))
-            }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { documentPanel(document) }
+        }
+    }
+}
+
+@Composable
+internal fun documentPanel(document: DocCard) {
+    val palette = LocalMediaPalette.current
+    val panel = Modifier.fillMaxWidth().background(palette.surface, MediaTokens.rounded)
+    Column(panel.verticalScroll(rememberScrollState()).padding(MediaTokens.inset)) {
+        mediaText(document.fileName, style = MediaTokens.title)
+        document.typedPreview?.takeIf { it.isNotBlank() }?.let { text ->
+            mediaText(text, Modifier.padding(top = MediaTokens.inset))
         }
     }
 }

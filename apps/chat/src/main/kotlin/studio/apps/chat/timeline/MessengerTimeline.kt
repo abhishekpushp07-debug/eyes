@@ -218,7 +218,7 @@ private class Display(
             if (item is Item.Bubble) {
                 gestures.bubble(item, outgoing) { bubble(item, first, last) }
             } else {
-                eventRow(item, host, events)
+                eventRow(item, host, events, thread.id)
             }
         }
     }

@@ -31,11 +31,13 @@ internal class StoryClockViewTest {
         val sent = validStep(pack, opening.world, Input.Send).world
         val clocks = listOf("06:00", "06:41", "06:41", "06:42", "06:44")
         var previous = RevealedWorld(sent, NONE)
+        assertNull(previous.firstStoryTime)
         assertNull(previous.storyClock)
         assertNull(previous.storyDate)
         for ((index, clock) in clocks.withIndex()) {
             val view = RevealedWorld(sent, index.inc())
             assertEquals(clock, previous.nextTimed?.clock?.format())
+            assertEquals(clocks.first(), view.firstStoryTime?.clock?.format())
             assertEquals(clock, view.storyClock?.clock?.format())
             assertEquals(pack.header.date, view.storyDate)
             previous = view
@@ -66,6 +68,7 @@ internal class StoryClockViewTest {
         val world = CheckedVm.run(episode, World.start(title.copy(cast = cast), episode)).world
         for (seq in FIRST until world.seq) {
             val shown = RevealedWorld(world, seq)
+            assertEquals(first, shown.firstStoryTime)
             assertEquals(first, shown.storyClock)
             assertEquals(next, shown.nextTimed)
         }

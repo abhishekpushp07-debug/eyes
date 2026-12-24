@@ -15,6 +15,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ensureActive
+import studio.apps.chat.ChatImageErrors
+import studio.apps.chat.ChatLoopAssets
 import studio.engine.session.PackSource
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
@@ -27,17 +30,20 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
+import java.io.DataInputStream
+import java.io.IOException
+import java.io.InputStream
 
 /** One lazy loader for the graph. A title switch only binds a new slot. */
 internal class AppImages(
     context: Context,
-    packs: PackSource,
-    worker: CoroutineDispatcher,
+    private val packs: PackSource,
+    private val worker: CoroutineDispatcher,
     floorTier: Boolean,
 ) : AutoCloseable {
     private val store = PackImageStore(context, packs::openAsset, worker, floorTier)
 
-    fun forTitle(title: TitlePack): PhotoServices = BoundImages(store, title)
+    fun forTitle(title: TitlePack): PhotoServices = BoundImages(store, title, packs, worker)
 
     /** Both comparison layers use the same viewport, verified title hash and bounded image cache. */
     @Composable
@@ -69,8 +75,25 @@ internal class AppImages(
 private class BoundImages(
     private val store: PackImageStore,
     private val title: TitlePack,
+    private val packs: PackSource,
+    override val loopWorker: CoroutineDispatcher,
 ) : PhotoServices,
+    ChatImageErrors,
+    ChatLoopAssets,
     PhotoSlot {
+    private val frames = PackImageStore.FrameOwner()
+    override var onImageUnavailable: ((AssetRef) -> Unit)? = null
+
+    override fun reserveLoop(bytes: Long): Boolean = store.reserveFrames(frames, bytes)
+
+    override fun releaseLoop(bytes: Long) = store.releaseFrames(frames, bytes)
+
+    override fun readLoop(asset: AssetRef): ByteArray? {
+        val image = title.resolve(asset) ?: return null
+        val input = packs.openVerifiedMedia(image.title, image.asset, image.hash).getOrNull() ?: return null
+        return input.readBoundedLoop()
+    }
+
     override val images: PhotoSlot get() = this
 
     override fun thumbnailSize(bounds: IntSize): IntSize? = Sizing.thumbnail(bounds.pixels())?.size()
@@ -96,9 +119,13 @@ private class BoundImages(
         contentDescription: String?,
     ) {
         val image = title.resolve(asset)
-        key(store, image, sizePx) {
+        key(this, asset, sizePx) {
             val loaded by produceState<Bitmap?>(null) {
-                if (image != null) value = store.load(image, sizePx.width, sizePx.height)
+                if (asset.placeholder) return@produceState
+                val frame = image?.let { store.load(it, sizePx.width, sizePx.height) }
+                ensureActive()
+                if (frame == null) onImageUnavailable?.invoke(asset)
+                value = frame
             }
             val bitmap = loaded
             if (bitmap == null) Box(modifier) else Image(bitmap.asImageBitmap(), contentDescription, modifier)
@@ -129,3 +156,23 @@ internal fun TitlePack.resolve(asset: AssetRef): PackedImage? {
 private fun IntSize.pixels(): Pixels = Pixels(width, height)
 
 private fun Pixels.size(): IntSize = IntSize(width, height)
+
+private const val MIN_MEDIA_BYTES = 1
+private const val MAX_LOOP_BYTES = 2_000_000
+private const val END_OF_STREAM = -1
+
+/** Verified pack streams report their exact size. Reject a short or unexpectedly longer replacement. */
+internal fun InputStream.readBoundedLoop(): ByteArray? = readPackBytes(MAX_LOOP_BYTES)
+
+internal fun InputStream.readPackBytes(limit: Int): ByteArray? =
+    try {
+        DataInputStream(this).use { input ->
+            val size = input.available()
+            if (size !in MIN_MEDIA_BYTES..limit) return@use null
+            val bytes = ByteArray(size)
+            input.readFully(bytes)
+            bytes.takeIf { input.read() == END_OF_STREAM }
+        }
+    } catch (_: IOException) {
+        null
+    }

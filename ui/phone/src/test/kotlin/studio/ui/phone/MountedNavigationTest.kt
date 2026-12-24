@@ -59,6 +59,7 @@ internal class MountedNavigationTest {
         assertEquals(15, observations.size)
         val first = observations.first()
         observations.forEach {
+            assertEquals(first.committedInputs, it.committedInputs)
             assertSame(first.view, it.view)
             assertEquals(first.playback, it.playback)
             assertEquals(first.readThrough, it.readThrough)

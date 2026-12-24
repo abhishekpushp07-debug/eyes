@@ -53,13 +53,15 @@ public class AtomicStore(
             errorResult(ProblemCode.SAVE_WRITE_FAILED, "Unable to encode the automatic save")
         }
 
-    public fun load(): Outcome<SaveFile> =
+    public fun load(): Outcome<SaveFile> = load {}
+
+    internal fun load(onBackup: () -> Unit): Outcome<SaveFile> =
         try {
             val current = read(MAIN)
             if (current is Outcome.Ok || current?.newer() != null) {
                 checkNotNull(current)
             } else {
-                recover(current)
+                recover(current).also { if (it is Outcome.Ok) onBackup() }
             }
         } catch (_: IOException) {
             errorResult(ProblemCode.SAVE_UNRECOVERABLE, "Unable to read the automatic save")

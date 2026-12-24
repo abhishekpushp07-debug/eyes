@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import studio.apps.chat.chatPlayback
+import studio.apps.chat.chatSheetBody
 import studio.apps.chat.gesture.MessageActions
 import studio.apps.chat.gesture.MessageMenu
 import studio.apps.chat.gesture.MessageTarget
@@ -52,7 +53,7 @@ internal fun messageActions(
         row?.let { item ->
             BottomSheet(host.lex.text(LexKeys.LIVE_MENU_INFO)) {
                 if (info != null) {
-                    graphics.details(host, info, item)
+                    chatSheetBody { graphics.details(host, info, item) }
                 } else {
                     selection.options(host, graphics, save = { target ->
                         scope.launch(start = CoroutineStart.UNDISPATCHED) { host.saveMessage(target, cues) }

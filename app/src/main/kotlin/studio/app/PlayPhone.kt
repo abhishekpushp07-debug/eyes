@@ -8,8 +8,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -36,8 +38,16 @@ import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
+import studio.ui.phone.shell.ShellCueOverrides
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
+
+private const val INITIAL_ATTEMPT = 0
+
+private data class LoadedEpisode(
+    val pack: EpisodePack?,
+    val overrides: ShellCueOverrides,
+)
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
 
@@ -63,39 +73,47 @@ internal fun PlayPhone(
     DisposableEffect(images) { onDispose(images::close) }
     key(owner, playback, title) {
         val frame = remember { owner.state.value }
-        val pack =
-            if (frame.visiblePlayback() == playback &&
-                playback != null
-            ) {
-                graph.loadEpisode(frame, title)
-            } else {
-                null
-            }
-        if (pack == null) {
+        if (frame.playback != playback || frame.status == SessionStatus.BOOTING) {
             PhonePreview(title.manifest.name, true, { wallpaper }, leave)
         } else {
-            val phone =
-                remember(pack, lifecycle, images) {
-                    val audio = AppAudio(context, lifecycle, graph.packs, images)
-                    host.installPhone(owner, title, pack, audio, images)
-                }
-            StoryPhone(phone, wallpaper, rememberSignals(), leave)
+            val loaded = loadedEpisode(graph, frame, title, wallpaper, leave)
+            val pack = loaded?.pack
+            if (pack != null) {
+                val phone =
+                    remember(pack, lifecycle, images) {
+                        val audio = AppAudio(context, lifecycle, graph.packs, images)
+                        host.installPhone(owner, title, pack, audio, images)
+                    }
+                StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
+            }
         }
     }
 }
 
 @Composable
-private fun AppGraph.loadEpisode(
+private fun loadedEpisode(
+    graph: AppGraph,
     frame: SessionState,
     title: TitlePack,
-): EpisodePack? {
-    val cached = remember { cache.find(frame.episode, title) }
-    val episode by produceState(cached) {
-        if (cached == null) {
-            value = withContext(dispatchers.io) { packs.episode(frame.episode).getOrNull() }
+    wallpaper: ImageBitmap?,
+    leave: () -> Unit,
+): LoadedEpisode? {
+    var attempt by remember { mutableIntStateOf(INITIAL_ATTEMPT) }
+    return key(attempt) {
+        val result by produceState<LoadedEpisode?>(null) {
+            value =
+                withContext(graph.dispatchers.io) {
+                    LoadedEpisode(graph.cache.find(frame.episode, title), graph.packs.shellOverrides(title))
+                }
         }
+        val pack = result?.pack
+        if (result == null) {
+            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
+        } else if (pack == null) {
+            StoryProblem("PACK", { attempt++ }, leave)
+        }
+        result
     }
-    return episode
 }
 
 private fun RootHost.installPhone(
@@ -132,6 +150,8 @@ private fun rememberSignals(): (String) -> Unit {
                 when (token) {
                     "tick" -> haptics.tick
                     "soft" -> haptics.soft
+                    "confirm" -> haptics.confirm
+                    "reject" -> haptics.reject
                     "thud" -> haptics.thud
                     else -> null
                 }

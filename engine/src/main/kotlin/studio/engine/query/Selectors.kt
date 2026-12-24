@@ -58,6 +58,15 @@ public class Selectors(
                 old.ready == next.ready && old.draft == next.draft
         }
 
+    /** Localized text and the skin's glyph name for an already revealed attachment. */
+    @ConsistentCopyVisibility
+    public data class MediaPreview internal constructor(
+        public val glyph: String,
+        public val text: String,
+    ) {
+        override fun toString(): String = "MediaPreview(glyph=$glyph)"
+    }
+
     private fun <T> select(project: (SessionState) -> T): Flow<T> = states.map { project(it) }.distinctUntilChanged()
 }
 

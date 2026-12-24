@@ -43,10 +43,35 @@ internal class EngineApiTest {
                 .filter { it.startsWith("| `studio.engine.") }
                 .map { it.substringAfter('`').substringBefore('`') }
                 .toList()
+        val decision =
+            Fixtures
+                .read("docs/decisions/ADR-0006-engine-api-v1.md")
+                .lineSequence()
+                .filter { it.startsWith("- `studio.engine.") }
+                .map { it.substringAfter('`').substringBefore('`') }
+                .toList()
         assertTrue(classes.isNotEmpty())
+        assertEquals(classes.sorted(), decision.sorted())
+        // The dump also includes nested classes, generated serializers and Kotlin file facades.
+        val facades =
+            setOf(
+                "studio.engine.query.InteractionViewKt",
+                "studio.engine.query.MediaPreviewQueryKt",
+                "studio.engine.query.ReplyLineKt",
+                "studio.engine.query.RevealedMessagesKt",
+                "studio.engine.query.SelectorsKt",
+                "studio.engine.world.ProofAnchorKt",
+                "studio.engine.session.PackSourceKt",
+            )
+        val handwritten = classes.filterNot { '$' in it || it in facades }
+        assertTrue(handwritten.size <= MAX_TYPES, "Public top-level types ${handwritten.size} exceed $MAX_TYPES")
         assertEquals(classes.sorted(), documented.sorted())
         assertTrue("Lstudio/script/model/ir/ChoiceResult;" !in dump)
         val mutable = Regex("""\)Ljava/util/(List|Map|Set|Collection|ArrayList|HashSet|HashMap);""")
         assertTrue(dump.lineSequence().none(mutable::containsMatchIn))
+    }
+
+    private companion object {
+        const val MAX_TYPES = 90
     }
 }

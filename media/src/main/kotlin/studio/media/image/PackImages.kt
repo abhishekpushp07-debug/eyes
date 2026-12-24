@@ -105,6 +105,34 @@ internal class PackImages(
         ImageSetup.cacheBytes(memory, floorTier)
     }
 
+    private var frameOwner: PackImageStore.FrameOwner? = null
+
+    @Volatile private var frameBytes = NO_FRAMES
+
+    /** Resize the real cache, including entries already resident. Never retain the requesting screen. */
+    @Synchronized
+    fun reserveFrames(
+        token: PackImageStore.FrameOwner,
+        bytes: Long,
+    ): Boolean {
+        if (closed || frameOwner != null || bytes <= NO_FRAMES || bytes >= budget) return false
+        instance?.memoryCache?.maxSize = budget - bytes
+        frameBytes = bytes
+        frameOwner = token
+        return true
+    }
+
+    @Synchronized
+    fun releaseFrames(
+        token: PackImageStore.FrameOwner,
+        bytes: Long,
+    ) {
+        if (frameOwner !== token || frameBytes != bytes) return
+        instance?.memoryCache?.maxSize = budget
+        frameOwner = null
+        frameBytes = NO_FRAMES
+    }
+
     val memory: MemoryCache? get() = synchronized(this) { instance?.memoryCache }
     val hasDiskCache: Boolean get() = synchronized(this) { instance?.diskCache != null }
 
@@ -136,7 +164,7 @@ internal class PackImages(
         heightPx: Int,
         expected: ContentHash,
     ) {
-        if (!ImageSetup.fitsViewer(widthPx, heightPx, budget)) return
+        if (!ImageSetup.fitsViewer(widthPx, heightPx, budget - frameBytes)) return
         warmups.withPermit {
             yield()
             synchronized(this) { active.toList() }.joinAll()
@@ -173,7 +201,7 @@ internal class PackImages(
             .memoryCache {
                 MemoryCache
                     .Builder()
-                    .maxSizeBytes(budget)
+                    .maxSizeBytes(budget - frameBytes)
                     .weakReferencesEnabled(false)
                     .build()
             }.diskCache(null)
@@ -209,6 +237,8 @@ internal class PackImages(
         synchronized(this) {
             if (closed) return
             closed = true
+            frameOwner = null
+            frameBytes = NO_FRAMES
             owned = instance
             instance = null
             pending = active.toList()
@@ -219,6 +249,7 @@ internal class PackImages(
     }
 
     private companion object {
+        const val NO_FRAMES = 0L
         const val MAX_VIEWERS = 1
         const val MIN_PIXEL = 1
         const val MAX_SIDE = 4096

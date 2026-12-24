@@ -28,6 +28,8 @@ public class PackImageStore(
     worker: CoroutineDispatcher,
     floorTier: Boolean,
 ) : AutoCloseable {
+    public class FrameOwner
+
     private data class Target(
         val image: PackedImage,
         val width: Int,
@@ -70,6 +72,17 @@ public class PackImageStore(
     ) {
         images.prefetchViewer(image.uri, widthPx, heightPx, image.hash)
     }
+
+    /** A caller owns a single reservation, identified by a private token and its exact byte count. */
+    public fun reserveFrames(
+        token: FrameOwner,
+        bytes: Long,
+    ): Boolean = images.reserveFrames(token, bytes)
+
+    public fun releaseFrames(
+        token: FrameOwner,
+        bytes: Long,
+    ): Unit = images.releaseFrames(token, bytes)
 
     override fun close() {
         images.close()

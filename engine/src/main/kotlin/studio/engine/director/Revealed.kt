@@ -72,6 +72,11 @@ public class RevealedWorld(
 
     private val time by lazy { clockView() }
 
+    /** The first non-archive minute of this run, including a restored run. Never expose a future item. */
+    public val firstStoryTime: StoryInstant? by lazy {
+        if (time.clock == null) null else RevealedWorld(raw, START).nextTimed
+    }
+
     public val storyClock: StoryInstant? get() = time.clock
     public val storyDate: StoryDate? get() = time.clock?.date
     public val nextTimed: StoryInstant? get() = time.nextTimed

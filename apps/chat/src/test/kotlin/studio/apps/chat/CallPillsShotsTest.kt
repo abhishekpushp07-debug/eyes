@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
@@ -34,7 +35,7 @@ class CallPillsShotsTest {
         val style = PillStyle(Color.Gray, TextStyle.Default)
         val ink = NarrationInk(style.text, style.text, Color.White, Color.LightGray)
         var glyphs = 0
-        withConversation(content = {
+        val passageFrame: @Composable () -> Unit = {
             Column {
                 for (row in cases) {
                     callPill(row, style, ink) {
@@ -44,9 +45,11 @@ class CallPillsShotsTest {
                     }
                 }
             }
-        }) {
+        }
+        withConversation(content = passageFrame) {
             assertEquals(4, glyphs)
             assertEquals(cases.map { it.notificationText }, cases.map { it.content.text })
         }
+        cardShot("live-callpills", content = passageFrame)
     }
 }

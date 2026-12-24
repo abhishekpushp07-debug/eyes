@@ -12,10 +12,30 @@ class CheckNativeLibsTaskTest {
     val temporary = TemporaryFolder()
 
     @Test
-    fun rejectsFourKilobytesEvenOnLaterLoadSegment() {
-        val failure = assertThrows(IllegalArgumentException::class.java) {
-            checkNativeElf(elf(true, 16384, 4096), "arm64-v8a")
+    fun requiresExactlyOnePathLibraryForEachArmAbi() {
+        val arm64 = "arm64-v8a/libandroidx.graphics.path.so"
+        val arm32 = "armeabi-v7a/libandroidx.graphics.path.so"
+        val pair = listOf(arm64, arm32)
+        assertTrue(nativeInventoryProblems(pair.reversed()).isEmpty())
+        for (invalid in listOf(
+            emptyList(),
+            listOf(arm64),
+            listOf(arm32),
+            listOf(arm64, arm64),
+            pair + arm32,
+            pair + "x86/libandroidx.graphics.path.so",
+            pair + "arm64-v8a/libother.so",
+        )) {
+            assertTrue(invalid.toString(), nativeInventoryProblems(invalid).isNotEmpty())
         }
+    }
+
+    @Test
+    fun rejectsFourKilobytesEvenOnLaterLoadSegment() {
+        val failure =
+            assertThrows(IllegalArgumentException::class.java) {
+                checkNativeElf(elf(true, 16384, 4096), "arm64-v8a")
+            }
         assertTrue(failure.message.orEmpty().contains("LOAD alignment 4096"))
     }
 
@@ -33,7 +53,10 @@ class CheckNativeLibsTaskTest {
         assertThrows(IllegalArgumentException::class.java) { checkNativeElf(elf(true), "arm64-v8a") }
     }
 
-    private fun elf(wide: Boolean, vararg alignments: Int): File {
+    private fun elf(
+        wide: Boolean,
+        vararg alignments: Int,
+    ): File {
         val start = if (wide) 64 else 52
         val size = if (wide) 56 else 32
         val bytes = ByteBuffer.allocate(start + size * alignments.size).order(ByteOrder.LITTLE_ENDIAN)

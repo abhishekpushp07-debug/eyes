@@ -423,6 +423,7 @@ public final class studio/engine/director/RevealedWorld {
 	public fun <init> (Lstudio/engine/world/World;ILstudio/script/model/ir/EpisodePack;)V
 	public synthetic fun <init> (Lstudio/engine/world/World;ILstudio/script/model/ir/EpisodePack;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getEnded ()Z
+	public final fun getFirstStoryTime-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getInteraction ()Lstudio/engine/query/InteractionView;
 	public final fun getNextTimed-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getOffers ()Lkotlinx/collections/immutable/PersistentMap;
@@ -593,19 +594,9 @@ public final class studio/engine/query/InteractionViewKt {
 	public static final fun interactionView (Lstudio/engine/world/World;Lstudio/script/model/ir/EpisodePack;I)Lstudio/engine/query/InteractionView;
 }
 
-public final class studio/engine/query/MediaPreview {
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getGlyph ()Ljava/lang/String;
-	public final fun getText ()Ljava/lang/String;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class studio/engine/query/MediaPreviewQueryKt {
 	public static final fun mediaOrigin-7umsI-o (Lstudio/engine/session/TitleSession;Ljava/lang/String;Lstudio/engine/world/Item;)Lstudio/engine/vm/MediaOrigin;
-	public static final fun mediaPreview-gHG4pm8 (Lstudio/engine/director/RevealedWorld;Ljava/lang/String;Lstudio/engine/world/Item;Lstudio/kernel/Lexicon;)Lstudio/engine/query/MediaPreview;
+	public static final fun mediaPreview-gHG4pm8 (Lstudio/engine/director/RevealedWorld;Ljava/lang/String;Lstudio/engine/world/Item;Lstudio/kernel/Lexicon;)Lstudio/engine/query/Selectors$MediaPreview;
 }
 
 public final class studio/engine/query/OptionView {
@@ -657,6 +648,16 @@ public final class studio/engine/query/Selectors {
 	public final fun getThreadRows ()Lkotlinx/coroutines/flow/Flow;
 	public final fun groupInfo-mP-wPq8 (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
 	public final fun timeline (Lstudio/script/model/ir/OpContext;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class studio/engine/query/Selectors$MediaPreview {
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGlyph ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class studio/engine/query/SelectorsKt {
@@ -985,6 +986,13 @@ public final class studio/engine/session/Intent$Resume : studio/engine/session/I
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/session/Intent$RetryStep : studio/engine/session/Intent {
+	public static final field INSTANCE Lstudio/engine/session/Intent$RetryStep;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/session/Intent$Route : studio/engine/session/Intent {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -1068,7 +1076,9 @@ public abstract interface class studio/engine/session/PackSource {
 }
 
 public final class studio/engine/session/PackSourceKt {
+	public static final fun cached (Lstudio/engine/session/PackSource;Lkotlinx/coroutines/CoroutineScope;Lstudio/kernel/AppDispatchers;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;)Lstudio/engine/session/PackSource;
 	public static final fun catalog (Lstudio/engine/session/PackSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun trimCache (Lstudio/engine/session/PackSource;)V
 }
 
 public final class studio/engine/session/Progress {
@@ -1153,6 +1163,7 @@ public final class studio/engine/session/ScrollAnchor$Companion {
 
 public final class studio/engine/session/SessionNotice : java/lang/Enum {
 	public static final field EPISODE_RESTARTED_BY_UPDATE Lstudio/engine/session/SessionNotice;
+	public static final field RESTORED_FROM_BACKUP Lstudio/engine/session/SessionNotice;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/session/SessionNotice;
 	public static fun values ()[Lstudio/engine/session/SessionNotice;

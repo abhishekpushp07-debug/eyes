@@ -13,7 +13,11 @@ import studio.engine.world.World
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 
-public enum class SessionNotice { EPISODE_RESTARTED_BY_UPDATE }
+public enum class SessionNotice { EPISODE_RESTARTED_BY_UPDATE, RESTORED_FROM_BACKUP }
+
+/** A changed episode takes precedence when a backup also needs to be migrated. */
+internal fun Restored.withRecoveryNotice(fromBackup: Boolean): Restored =
+    if (fromBackup && notice == null) copy(notice = SessionNotice.RESTORED_FROM_BACKUP) else this
 
 internal enum class Update { SAME, TEXT, RESTART }
 

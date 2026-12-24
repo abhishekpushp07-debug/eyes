@@ -1,0 +1,229 @@
+// Poll the virtual clock at 50 ms, stopping on the ten reveal boundaries before the first proof.
+@file:Suppress("MagicNumber")
+
+package studio.apps.chat
+
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import studio.apps.chat.composer.BottomKind
+import studio.apps.chat.timeline.RowKind
+import studio.engine.director.DirectorMode
+import studio.engine.director.Notice
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.world.Item
+import studio.script.model.LexKeys
+import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.Plugins
+import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.StoryPhone
+
+internal fun installedExchange(): FlowCounts {
+    val plan = ExchangePlan()
+    return ExchangeSlot(plan).use { slot ->
+        val session = slot.open()
+        try {
+            ExchangeWalk(plan, slot, session).walk()
+        } finally {
+            slot.release(session)
+        }
+    }
+}
+
+private class ExchangeWalk(
+    private val plan: ExchangePlan,
+    private val slot: ExchangeSlot,
+    private val session: TitleSession,
+) {
+    private val time = slot.timer
+    private val title = plan.title
+    private val frame get() = session.state.value
+    private val graph = InstalledChat(session, title, plan.pack)
+    private val plugins = Plugins(ChatPlugins.forTitle(title) + ExchangeFiles, listOf(ExchangeSheet))
+    private val phone = PhoneInstallation(session, title, plugins, time.clock) { graph.services }
+    private val expected = mutableListOf<UiCheckpoint>()
+    private val observed = mutableListOf<UiCheckpoint>()
+    private val accepted = linkedSetOf<Int>()
+    private var waitingForFocus = 0
+
+    fun walk(): FlowCounts {
+        var result: FlowCounts? = null
+        withConversation(ChatViewport(412, 915), content = {
+            StudioTheme(title.manifest.phone, reduceMotion = true) { StoryPhone(phone, null, {}) {} }
+        }) { view ->
+            val driver = SemanticDriver(view)
+            while (time.nowMs < 600_000L && observed.size < plan.samples.size) {
+                val current = frame
+                val display = current.director
+                check(current.lastRejection == null) { "Rejected action at ${current.committedInputs}" }
+                when {
+                    checkpoint(current) -> verify(view, current)
+                    display.mode == DirectorMode.WAITING_FOCUS -> follow(view, driver)
+                    display.mode == DirectorMode.IDLE -> press(view, driver, current)
+                    else -> time.advance(50L)
+                }
+            }
+            val coverage = SemanticCoverage(accepted, 0, driver.actions, time.nowMs)
+            val goal = EpisodeProof(expected, plan.hash, plan.inputs.size, 97)
+            val seen = EpisodeProof(observed, checkNotNull(session.debugHash()), frame.committedInputs, 97)
+            result = compareOpening(goal, seen, coverage)
+            System.out.appendLine("Exchange journalSize=${seen.journalSize} worldHash=${seen.worldHash}")
+        }
+        return checkNotNull(result)
+    }
+
+    private fun checkpoint(state: SessionState): Boolean {
+        val q = state.view.revealed
+        val target = plan.samples.elementAtOrNull(observed.size)
+        if (q != target || state.director.focus !is OpContext.InThread) return false
+        return (q != 42 && q != 62) || state.director.mode == DirectorMode.IDLE
+    }
+
+    private fun follow(
+        view: ComposeView,
+        driver: SemanticDriver,
+    ) {
+        waitingForFocus++
+        check(waitingForFocus <= 20) { "No notice route at ${frame.view.revealed}" }
+        time.advance(500L)
+        view.layoutChat()
+        val pending = frame.director.notices.lastOrNull() ?: return
+        val label = view.noticeLabel(pending)
+        if (label == null) {
+            time.advance(500L)
+            return
+        }
+        driver.tap(label)
+        time.advance(0L)
+        view.layoutChat()
+        time.advance(0L)
+        if (frame.director.mode != DirectorMode.WAITING_FOCUS) waitingForFocus = 0
+    }
+
+    private fun ComposeView.noticeLabel(notice: Notice): String? {
+        val sender =
+            title.cast.contacts
+                .firstOrNull { it.id == notice.sender }
+                ?.name
+        val from = title.lexicon["notice.from"] ?: "New message from {sender}"
+        val threadId = (notice.context as? OpContext.InThread)?.id
+        val thread = title.cast.threads.firstOrNull { it.id == threadId }
+        val names = listOfNotNull(sender, thread?.title, notice.preview.takeIf { it.isNotBlank() })
+        val pills = names.map { from.replace("{sender}", it) }
+        return chatNodes().firstNotNullOfOrNull { node ->
+            val action = node.config.getOrNull(SemanticsActions.OnClick)
+            node.chatLabel()?.takeIf { label ->
+                val summary = notice.preview.isNotBlank() && label.contains(notice.preview)
+                val arrival = names.any { label.startsWith("$it, ") }
+                action != null && (summary || arrival || label in pills || label == thread?.title)
+            }
+        }
+    }
+
+    private fun press(
+        view: ComposeView,
+        driver: SemanticDriver,
+        current: SessionState,
+    ) {
+        val count = current.committedInputs
+        val input = plan.inputs.getOrNull(count) ?: error("Reached first proof after ${observed.size} checkpoints")
+        view.layoutChat()
+        when (input) {
+            Input.Send -> {
+                driver.tap(plan.words.text(LexKeys.LIVE_SEND))
+            }
+
+            is Input.Choose -> {
+                val options = checkNotNull(current.interaction).options
+                driver.tap(options.single { it.index == input.option }.label)
+            }
+
+            is Input.Submit -> {
+                driver.tap(checkNotNull(current.interaction).prompt)
+                view.layoutChat()
+                val target = input.target as Target.Time
+                target.from.format().filter(Char::isDigit).forEach { driver.tap(it.toString()) }
+                driver.tap(ExchangeSheet.CONFIRM)
+            }
+
+            else -> {
+                error("Unexpected input at $count")
+            }
+        }
+        val committed = slot.committed(session)
+        check(committed == plan.inputs.take(count + 1)) { "Unexpected saved journal at $count" }
+        check(frame.committedInputs == count + 1) { "Expected a single published commit at $count" }
+        accepted.add(count + 1)
+        view.layoutChat()
+    }
+
+    private fun verify(
+        view: ComposeView,
+        state: SessionState,
+    ) {
+        view.layoutChat()
+        val goal = plan.checkpoint(state)
+        val labels = view.visibleLabels()
+        val focus = state.director.focus as OpContext.InThread
+        val typing = ChatStrings(plan.words).typing in labels
+        val messages = state.view.items(focus).takeLast(if (typing) 2 else 3)
+        val tail =
+            messages
+                .map { item ->
+                    check(item is Item.Bubble)
+                    item.visibleMessage(labels)
+                }.toMutableList()
+        if (typing) tail.add(VisibleMessage(RowKind.TYPING, state.director.typing[focus]?.contact))
+        val clock = checkNotNull(state.storyClock).clock
+        check(clock.format() in view.chatTexts())
+        val badges =
+            plugins.launcher(title.manifest.apps).associate { app ->
+                app.id to checkNotNull(plugins.app(app.kind)).badge(state)
+            }
+        val bottom = visibleControl(state, labels)
+        expected.add(goal)
+        observed.add(UiCheckpoint(focus.id, tail, bottom, clock, badges))
+    }
+
+    private fun visibleControl(
+        state: SessionState,
+        labels: List<String>,
+    ): BottomKind {
+        val prompt = state.interaction
+        return when {
+            prompt?.options?.any { it.label in labels } == true -> BottomKind.OPTIONS
+            prompt?.present == Presentation.PROOF && prompt.prompt in labels -> BottomKind.PROOF
+            plan.words.text(LexKeys.LIVE_SEND) in labels -> BottomKind.COMPOSER
+            plan.words.text(LexKeys.LIVE_FINISH) in labels -> BottomKind.COMPOSER
+            else -> error("No visible input at ${state.view.revealed}")
+        }
+    }
+
+    private fun ComposeView.visibleLabels(): List<String> =
+        chatNodes()
+            .filter { it.boundsInRoot.height > 0 }
+            .flatMap { node ->
+                val descriptions = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+                descriptions + texts
+            }
+
+    private fun Item.Bubble.visibleMessage(labels: List<String>): VisibleMessage {
+        val value =
+            when (val message = body) {
+                is Body.Text -> message.text
+                is Body.Forward -> message.what
+                is Body.Media -> message.caption.ifBlank { "PLACEHOLDER" }
+                is Body.Doc -> message.name
+            }
+        check(labels.any { it.contains(value) }) { "Missing visible message at $seq" }
+        return VisibleMessage(if (body is Body.Text) RowKind.BUBBLE else RowKind.MEDIA, from)
+    }
+}

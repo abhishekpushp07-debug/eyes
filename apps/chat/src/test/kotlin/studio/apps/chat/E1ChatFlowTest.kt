@@ -23,11 +23,18 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** Driver and rejection-path tests only. The private production episode has no substitute in this test. */
+/** Drive the installed practice episode, then exercise the comparator with deliberately broken traces. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber")
 class E1ChatFlowTest {
+    @Test
+    fun coldOpenToTheFirstProofThroughInstalledControls() {
+        val counts = installedExchange()
+        assertEquals(10, counts.checkpoints)
+        System.out.appendLine("Exchange actions=${counts.actions} virtualMs=${counts.elapsedMs}")
+    }
+
     private fun samplePoint(): UiCheckpoint {
         val rows = List(3) { VisibleMessage(RowKind.BUBBLE, ContactId("sender")) }
         return UiCheckpoint(ThreadId("fixture"), rows, BottomKind.COMPOSER, StoryClock(10), emptyMap())

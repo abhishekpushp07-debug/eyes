@@ -3,6 +3,7 @@ package studio.apps.chat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
@@ -35,7 +36,7 @@ class DelayedMessageShotsTest {
         assertEquals(row.copy(meta = "23:59"), delayed.bubble())
         assertEquals(delayed.typed, delayed.info("Guest", false).typed)
         assertEquals(delayed.sent, delayed.info("Guest", false).times.sent)
-        withConversation(content = {
+        val passageFrame: @Composable () -> Unit = {
             Column {
                 systemPill(pill, PillStyle(Color.Gray, TextStyle.Default))
                 Row {
@@ -44,6 +45,8 @@ class DelayedMessageShotsTest {
                     BasicText(delayed.bubble().meta)
                 }
             }
-        }) { view -> assertEquals(360, view.captureChat().width) }
+        }
+        withConversation(content = passageFrame) { view -> assertEquals(360, view.captureChat().width) }
+        cardShot("live-delayedmessage", content = passageFrame)
     }
 }

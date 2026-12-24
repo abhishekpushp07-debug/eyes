@@ -73,6 +73,8 @@ public sealed interface Intent {
 
     public data object AcknowledgeNotice : Intent
 
+    public data object RetryStep : Intent
+
     public sealed interface Slot : Intent
 
     public data object RestartEpisode : Slot

@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.live.MountedIdle
 import studio.apps.chat.media.AssetFailures
+import studio.apps.chat.media.SessionLoops
 import studio.apps.chat.media.SessionPhotos
 import studio.apps.chat.media.SessionVoice
 import studio.apps.chat.media.sessionPhotos
@@ -21,6 +22,7 @@ import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AudioServices
 import studio.ui.phone.plugin.PhotoServices
+import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
 
 public class ChatTools(
@@ -34,9 +36,9 @@ public class ChatServices(
     private val owner: TitleSession,
     private val pack: EpisodePack,
     photos: PhotoServices,
-    voices: AudioServices,
+    private val voices: AudioServices,
     tools: ChatTools = ChatTools(),
-) : PhotoServices by photos,
+) : PhotoServices,
     AudioServices by voices {
     internal val autoSend = tools.autoSend
     internal val proof = tools.proof
@@ -46,7 +48,18 @@ public class ChatServices(
     internal val idle = MountedIdle()
     private val active = ChatPlayback(owner, owner.state.value.playback)
     private val failures = AssetFailures()
+    private val pictures =
+        SessionImages(photos.images, failures) { asset ->
+            active.owns(owner.state.value) && asset.kind == "image" && asset in pack.header.assetRefs
+        }
+    internal val loops = (photos.images as? ChatLoopAssets)?.let { SessionLoops(it, pictures) }
+    override val images: PhotoSlot get() = pictures
     public val unavailableAssets: Int get() = failures.count
+
+    override fun close() {
+        pictures.detach()
+        voices.close()
+    }
 
     internal fun playback(host: AppPluginHost): ChatPlayback? =
         active.takeIf {
@@ -89,6 +102,7 @@ internal class ChatMedia(
     val voice: SessionVoice,
     private val service: ChatServices,
 ) {
+    val loops: SessionLoops? get() = service.loops
     val transcripts: Boolean get() = service.transcripts
 }
 

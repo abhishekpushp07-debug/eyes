@@ -9,22 +9,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.CancellationException
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
 import studio.script.model.Lexicons
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.layout.safeBottom
+import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.HapticSpec
 
 @Composable
@@ -90,16 +97,59 @@ private fun TitleLayer(
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(LocalStudioLexicon provides lexicon) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
+                val active = route as? RootState.InTitle
                 val title = pack
-                if (route is RootState.InTitle && title != null && route.titleId == title.manifest.id) {
-                    PlayPhone(host, route.session, title, wallpaper) {
-                        host.exit { if (soloTitle != null) finish() }
-                    }
-                } else {
-                    PhonePreview(title?.manifest?.name.orEmpty(), true, { wallpaper }) {
-                        host.settingsVisible.value = true
+                val leave = { host.exit { if (soloTitle != null) finish() } }
+                SessionContent(active?.session, leave) {
+                    if (active != null && title != null && active.titleId == title.manifest.id) {
+                        PlayPhone(host, active.session, title, wallpaper, leave)
+                    } else {
+                        PhonePreview(title?.manifest?.name.orEmpty(), true, { wallpaper }) {
+                            host.settingsVisible.value = true
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Read only the two presentation signals. Ordinary director updates do not recompose the phone. */
+@Composable
+private fun SessionContent(
+    session: TitleSession?,
+    leave: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (session == null) {
+        content()
+        return
+    }
+    val state = session.state.collectAsState()
+    val fault by remember(session) {
+        derivedStateOf {
+            val frame = state.value
+            if (frame.status == SessionStatus.FAULTED) {
+                frame.lastRejection
+                    ?.code
+                    ?.name
+                    ?.removePrefix("ENGINE_") ?: "STORY"
+            } else {
+                null
+            }
+        }
+    }
+    val notice by remember(session) { derivedStateOf { state.value.notice } }
+    val code = fault
+    if (code != null) {
+        Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
+            StoryProblem(code, { session.intent(Intent.RetryStep) }, leave)
+        }
+    } else {
+        content()
+        notice?.let {
+            Box(Modifier.fillMaxSize().safeBottom(), contentAlignment = Alignment.BottomCenter) {
+                RecoveryMessage(it) { session.intent(Intent.AcknowledgeNotice) }
             }
         }
     }

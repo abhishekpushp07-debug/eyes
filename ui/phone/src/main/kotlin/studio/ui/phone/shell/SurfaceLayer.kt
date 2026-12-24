@@ -95,7 +95,8 @@ internal class SurfaceLayer<T, V> private constructor(
     }
 
     private fun finish(result: SurfaceResult<T>) {
-        if (finished || active()?.owner !== owner) return
+        val overlay = active() ?: return
+        if (finished || overlay.pinned || overlay.owner !== owner) return
         finished = true
         // Claim before the callback, which can synchronously publish the next request.
         deliver(result) { accepted ->

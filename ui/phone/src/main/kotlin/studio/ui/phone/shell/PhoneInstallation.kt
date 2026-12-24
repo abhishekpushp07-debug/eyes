@@ -3,6 +3,7 @@ package studio.ui.phone.shell
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import studio.engine.session.TitleSession
+import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.AppPluginHost
@@ -31,6 +32,9 @@ public class PhoneInstallation(
         services: () -> PlaybackServices,
     ) : this(owner, title, plugins, PhoneTools(clock), services)
 
+    internal val start =
+        owner.state.value.view
+            .let { it.firstStoryTime ?: it.nextTimed ?: StoryInstant(EPOCH) }
     internal val apps =
         title.manifest.apps
             .mapNotNull { app -> plugins.app(app.kind)?.let { app to it } }
@@ -44,3 +48,5 @@ public class PhoneInstallation(
             },
         )
 }
+
+private const val EPOCH = 0L

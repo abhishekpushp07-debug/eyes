@@ -28,6 +28,7 @@ internal sealed interface BootResult {
         PackDamaged("This title could not be read."),
         AlreadyOpen("This story is already open. Close it before trying again."),
         NeedsNewerApp("This title needs a newer version of the app."),
+        Storage("There’s too little space to save this story."),
     }
 }
 
@@ -88,8 +89,16 @@ internal class TitleBoot(
     private fun failure(result: Outcome<*>): BootResult.Failure =
         when (result.problemsOrEmpty().firstOrNull()?.code) {
             ProblemCode.SAVE_SESSION_OPEN -> BootResult.Failure.AlreadyOpen
+
             ProblemCode.ASSET_MISSING, ProblemCode.PACK_WRONG_EPISODE -> BootResult.Failure.PackMissing
-            ProblemCode.PACK_ENGINE_TOO_OLD, ProblemCode.PACK_FORMAT_TOO_NEW -> BootResult.Failure.NeedsNewerApp
+
+            ProblemCode.SAVE_WRITE_FAILED -> BootResult.Failure.Storage
+
+            ProblemCode.PACK_ENGINE_TOO_OLD,
+            ProblemCode.PACK_FORMAT_TOO_NEW,
+            ProblemCode.SAVE_FORMAT_TOO_NEW,
+            -> BootResult.Failure.NeedsNewerApp
+
             else -> BootResult.Failure.PackDamaged
         }
 }

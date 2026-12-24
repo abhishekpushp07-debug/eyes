@@ -83,10 +83,20 @@ internal class ListsTest {
             }
             advance()
             assertTrue(list.layoutInfo.reverseLayout)
-            assertEquals(COUNT.toLong(), list.layoutInfo.visibleItemsInfo.first().key)
+            assertEquals(
+                COUNT.toLong(),
+                list.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
             list.requestScrollToItem(SCROLL)
             advance()
-            assertEquals((COUNT - SCROLL).toLong(), list.layoutInfo.visibleItemsInfo.first().key)
+            assertEquals(
+                (COUNT - SCROLL).toLong(),
+                list.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
         }
     }
 

@@ -145,7 +145,7 @@ private class PlaceholderSurface(
             for (option in prompt.options) {
                 QuietButton(option.label, { host.choose(option.index) }, enabled = !option.tried)
             }
-            if (prompt.dismissible || prompt.options.isEmpty()) QuietButton("Close", host::dismiss)
+            if (prompt.dismissible) QuietButton("Close", host::dismiss)
         }
     }
 }
