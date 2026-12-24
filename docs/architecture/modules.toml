@@ -20,7 +20,7 @@ external = [
 ]
 
 [":script:cli"]
-projects = [":script:compiler", ":sim"]
+projects = [":script:compiler", ":sim", ":engine"]
 external = ["org.jetbrains.kotlin:kotlin-stdlib"]
 
 [":engine"]

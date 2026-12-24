@@ -12,6 +12,7 @@ import studio.script.model.ir.Op
 internal class Execution(
     val pack: EpisodePack,
     val start: World,
+    val publish: Boolean = true,
 ) {
     var world = start
     val emits = mutableListOf<Emit>()
@@ -21,11 +22,10 @@ internal class Execution(
 
     fun item(value: Item) {
         world = world.append(value)
-        emits.add(Emit.ItemAdded(world.context, value, origin))
+        if (publish) emits.add(Emit.ItemAdded(world.context, value, origin))
     }
 
     fun bubble(op: Op.Say) {
-        if (op.at != null) world = world.copy(clock = op.at)
         item(Item.Bubble(world.nextSeq, op.at ?: world.clock, op.from, op.body, op.meta))
     }
 

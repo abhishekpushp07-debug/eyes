@@ -1,9 +1,11 @@
 package studio.engine.session
 
+import kotlinx.coroutines.CompletableDeferred
 import studio.engine.director.Notice
 import studio.engine.director.Pace
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
+import studio.kernel.Outcome
 
 public sealed interface Intent {
     public data class Play(
@@ -33,6 +35,30 @@ public sealed interface Intent {
     public data class StartEpisode(
         val n: Int,
     ) : Intent
+
+    public data class View(
+        val state: ViewState,
+    ) : Intent
+
+    public data object AcknowledgeNotice : Intent
+
+    public sealed interface Slot : Intent
+
+    public data object RestartEpisode : Slot
+
+    public data class ResetTitle(
+        val confirmed: Boolean,
+    ) : Slot
+
+    public data class ExportSave(
+        val reply: CompletableDeferred<Outcome<ByteArray>>,
+    ) : Slot
+
+    public class ImportSave(
+        bytes: ByteArray,
+    ) : Slot {
+        @get:JvmSynthetic internal val contents: ByteArray = bytes.copyOf()
+    }
 
     public data object Close : Intent
 }

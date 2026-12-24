@@ -1129,6 +1129,7 @@ public final class studio/script/model/ir/EpisodePack {
 	public fun toString ()Ljava/lang/String;
 	public final fun withAssets (ZLjava/util/List;)Lstudio/script/model/ir/EpisodePack;
 	public final fun withContentHash (Ljava/lang/String;)Lstudio/script/model/ir/EpisodePack;
+	public final fun withHashes ()Lstudio/script/model/ir/EpisodePack;
 }
 
 public final synthetic class studio/script/model/ir/EpisodePack$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
@@ -1700,11 +1701,12 @@ public final class studio/script/model/ir/OptionDef$Companion {
 
 public final class studio/script/model/ir/PackHeader {
 	public static final field Companion Lstudio/script/model/ir/PackHeader$Companion;
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ZLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ZLjava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ZLjava/util/List;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-XXinGRI ()Ljava/lang/String;
 	public final fun component10 ()Z
 	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ljava/lang/String;
 	public final fun component2-OYqAojU ()Ljava/lang/String;
 	public final fun component3 ()I
 	public final fun component4 ()Ljava/lang/String;
@@ -1713,8 +1715,8 @@ public final class studio/script/model/ir/PackHeader {
 	public final fun component7 ()I
 	public final fun component8 ()I
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy-8CC9C-g (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ZLjava/util/List;)Lstudio/script/model/ir/PackHeader;
-	public static synthetic fun copy-8CC9C-g$default (Lstudio/script/model/ir/PackHeader;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ZLjava/util/List;ILjava/lang/Object;)Lstudio/script/model/ir/PackHeader;
+	public final fun copy-JEuMvk8 (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ZLjava/util/List;Ljava/lang/String;)Lstudio/script/model/ir/PackHeader;
+	public static synthetic fun copy-JEuMvk8$default (Lstudio/script/model/ir/PackHeader;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Lstudio/kernel/StoryDate;Ljava/lang/String;IILjava/lang/String;ZLjava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/ir/PackHeader;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAssetRefs ()Ljava/util/List;
 	public final fun getContentHash ()Ljava/lang/String;
@@ -1726,6 +1728,7 @@ public final class studio/script/model/ir/PackHeader {
 	public final fun getName ()Ljava/lang/String;
 	public final fun getRelease ()Z
 	public final fun getSeason-OYqAojU ()Ljava/lang/String;
+	public final fun getStructureHash ()Ljava/lang/String;
 	public final fun getTitle-XXinGRI ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -2275,6 +2278,11 @@ public final class studio/script/model/pack/PackReader {
 	public final fun read ([BLstudio/script/model/pack/PackExpectation;)Lstudio/kernel/Outcome;
 	public final fun readTitle-2k7f-04 ([BLjava/lang/String;Z)Lstudio/kernel/Outcome;
 	public static synthetic fun readTitle-2k7f-04$default (Lstudio/script/model/pack/PackReader;[BLjava/lang/String;ZILjava/lang/Object;)Lstudio/kernel/Outcome;
+}
+
+public final class studio/script/model/pack/StructureHash {
+	public static final field INSTANCE Lstudio/script/model/pack/StructureHash;
+	public final fun of (Lstudio/script/model/ir/EpisodePack;)Ljava/lang/String;
 }
 
 public final class studio/script/model/pack/TitlePack {

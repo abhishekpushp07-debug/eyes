@@ -2,10 +2,15 @@ package studio.engine.vm
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.Serializable
+import studio.engine.save.SavedList
 import studio.engine.world.World
+import studio.script.model.ir.Target
 
 /** An accepted input extends a journal. Older versions remain valid replay points. */
+@Serializable
 public data class Journal(
+    @Serializable(with = SavedList::class)
     val inputs: PersistentList<Input> = persistentListOf(),
 ) {
     public fun append(input: Input): Journal = Journal(inputs.adding(input))
@@ -15,5 +20,33 @@ public data class Journal(
         input: Input,
         before: World,
         after: Step,
-    ): Journal = if (before === after.world) this else append(input)
+    ): Journal = if (before === after.world) this else append(input.asReference(before, after.world))
 }
+
+/** A successful selection is the option it chose, regardless of the words in the original target. */
+private fun Input.asReference(
+    before: World,
+    after: World,
+): Input {
+    val target =
+        when (this) {
+            is Input.Submit -> target
+            is Input.Act -> target
+            else -> return this
+        }
+    if (!target.hasText()) return this
+    for ((index, attempt) in after.pending.attempts) {
+        val old = before.pending.attempt(index)
+        val added = attempt.tried.firstOrNull { it !in old.tried }
+        if (added != null) return Input.Choose(index, added)
+    }
+    return this
+}
+
+internal fun Target.hasText(): Boolean =
+    when (this) {
+        is Target.Text -> true
+        is Target.Message -> fragment.isNotEmpty()
+        is Target.Sequence -> items.any { it.hasText() }
+        else -> false
+    }

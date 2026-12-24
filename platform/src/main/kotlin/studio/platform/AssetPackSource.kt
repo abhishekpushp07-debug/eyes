@@ -8,12 +8,15 @@ import studio.engine.world.EpisodeKey
 import studio.kernel.AppDispatchers
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
+import studio.kernel.EpisodeId
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
 import studio.kernel.Severity
+import studio.kernel.StoryDate
 import studio.kernel.TitleId
+import studio.script.model.CatalogEntry
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
@@ -21,7 +24,9 @@ import studio.script.model.pack.TitlePack
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.lang.ref.WeakReference
 import java.security.MessageDigest
+import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 
 /** Select a complete title directory. Never mix a downloaded episode with a bundled title or asset. */
@@ -31,6 +36,7 @@ public class AssetPackSource(
     private val release: Boolean,
 ) : PackSource {
     private val app = context.applicationContext
+    private val calendars = ConcurrentHashMap<TitleId, Calendar>()
     private val verified = ConcurrentHashMap<AssetVersion, Boolean>()
 
     override suspend fun titles(): List<TitleId> =
@@ -67,7 +73,32 @@ public class AssetPackSource(
         }
 
     override suspend fun title(id: TitleId): Outcome<TitlePack> =
-        withContext(dispatchers.io) { select(id).map { it.title } }
+        withContext(dispatchers.io) {
+            select(id).map { source ->
+                val entry = source.title.catalog
+                val count = entry.seasons.sumOf { it.episodes.size }
+                val days = checked { Outcome.Ok(source.index.catalogDays(count, source.open)) }.getOrNull().orEmpty()
+                calendars[id] = Calendar(entry, days)
+                source.title
+            }
+        }
+
+    /** Only expose reached dates from the exact catalog selected on the IO dispatcher. */
+    public fun episodeDates(
+        entry: CatalogEntry,
+        through: Int,
+    ): Map<EpisodeId, String> {
+        val calendar = calendars[entry.id] ?: return emptyMap()
+        if (calendar.entry.get() !== entry || calendar.days.isEmpty()) return emptyMap()
+        val episodes = entry.seasons.flatMap { it.episodes }
+        if (episodes.distinctBy { it.id }.size != episodes.size) return emptyMap()
+        return buildMap {
+            episodes.take(through.coerceAtLeast(ZERO)).forEachIndexed { index, episode ->
+                val date = calendar.days[index]
+                put(episode.id, StoryDate(date.year, date.monthValue, date.dayOfMonth).format())
+            }
+        }
+    }
 
     /** Index digests refer to the exact compressed bytes in the selected directory. No episodes are opened. */
     public suspend fun digests(id: TitleId): Outcome<Map<EpisodeKey, ContentHash>> =
@@ -191,6 +222,13 @@ public class AssetPackSource(
         Outcome.Err(listOf(Problem(ProblemCode.PACK_HASH_MISMATCH, Severity.ERROR, "Pack changed during load")))
 
     private fun missing() = Outcome.Err(listOf(Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Asset unavailable")))
+
+    private class Calendar(
+        entry: CatalogEntry,
+        val days: List<LocalDate>,
+    ) {
+        val entry = WeakReference(entry)
+    }
 
     private class Source(
         val title: TitlePack,

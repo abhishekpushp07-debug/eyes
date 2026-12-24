@@ -41,6 +41,7 @@ private fun runCompiler(
             "Usage: studioc <check|compile|stats|art-brief|voice-brief|writing-brief|explain|doctor> <title|code>",
         )
         output.appendLine("Usage: studioc diff <old-title-dir> <new-title-dir>")
+        output.appendLine("Usage: studioc save <file> [--against <compiled-title-dir>]")
         output.appendLine("Usage: studioc sim <title> [--runs N] [--seed S] [--episode E]")
         output.appendLine("Usage: studioc step <title> <episode> [--journal file]")
         return USAGE

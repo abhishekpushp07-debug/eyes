@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.kernel.TitleId
+import studio.platform.Settings
 import studio.script.model.pack.TitlePack
 
 @Immutable
@@ -47,12 +48,7 @@ internal class RootHost(
     val title: StateFlow<TitlePack?> = display.asStateFlow()
     val detail = MutableStateFlow<TitleId?>(null)
     val settingsVisible = MutableStateFlow(false)
-    private val choices = MutableStateFlow(PhonePreferences())
-    val preferences: StateFlow<PhonePreferences> = choices.asStateFlow()
-
-    fun updatePreferences(next: PhonePreferences) {
-        choices.value = next.restricted()
-    }
+    val preferences = MutableStateFlow(PhonePreferences())
 
     fun start(link: TitleLink?) {
         scope.launch {
@@ -62,7 +58,13 @@ internal class RootHost(
             val restore = (selection as? RootState.Booting)?.titleId
             val data = Startup(graph).load(restore)
             systemReducedMotion = withContext(graph.dispatchers.io) { graph.device?.reduceMotion == true }
-            updatePreferences(preferences.value)
+            preferences.value =
+                graph.settings.state.value
+                    .phone()
+                    .restricted()
+            scope.launch {
+                graph.settings.state.collect { preferences.value = it.phone().restricted() }
+            }
             if (!exiting && current.value === selection && previous == null) {
                 routeStartup(link, data, restore)
             }
@@ -93,7 +95,7 @@ internal class RootHost(
         link: TitleLink,
         startup: StartupData,
     ) {
-        val installed = startup.catalog.getOrNull()?.map { it.id }
+        val installed = startup.catalog.getOrNull()?.map { it.entry.id }
         val destination = installed?.let { link.resolve(it) }
         detail.value = (destination as? LinkDestination.TitleScreen)?.link?.id
         current.value = RootState.Hub((destination as? LinkDestination.Hub)?.message)
@@ -121,6 +123,7 @@ internal class RootHost(
                 is BootResult.Ready -> {
                     current.value = current.value.next(RootEvent.Ready(id, result.session))
                     applySettings(preferences.value)
+                    graph.settings.update { it.copy(lastTitle = id) }
                     android.util.Log.i("Studio", "title ready")
                 }
             }
@@ -145,6 +148,10 @@ internal class RootHost(
             after()
         }
     }
+
+    suspend fun reset(id: TitleId): Boolean = current.value is RootState.Hub && !exiting && holder.reset(id)
+
+    suspend fun restart(id: TitleId): Boolean = current.value is RootState.Hub && !exiting && holder.restart(id)
 
     fun onStart() {
         scope.launch { holder.start() }
@@ -172,3 +179,6 @@ private const val EXTRA = 2
 private const val STANDARD_SCALE = 1f
 private const val LARGE_SCALE = 1.3f
 private const val EXTRA_SCALE = 1.5f
+
+private fun Settings.phone(): PhonePreferences =
+    PhonePreferences(pace == Pace.FAST, autoSend, haptics, reduceMotion, textSizeStep)

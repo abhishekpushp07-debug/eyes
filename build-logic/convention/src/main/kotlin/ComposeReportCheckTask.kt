@@ -107,6 +107,7 @@ private data class Component(
 private val composableDeclaration = Regex("""@Composable\s+(?:[\w@.<>]+\s+)*fun\s+""")
 private const val DECLARATION_FLAGS = 1
 private val declaration = Regex("""(?m)^([^\n]*?\bfun\s+)([\w.<>-]+)\(""")
+
 // Kotlin 2.5 can omit the stability label for unresolved collection stability.
 // A bare parameter needs review just like a parameter explicitly marked unstable.
 private val parameter = Regex("""(?m)^[ \t]+(?:unused +)?(?:(?:unstable|runtime|uncertain) +)?([\w$<>-]+) *:""")

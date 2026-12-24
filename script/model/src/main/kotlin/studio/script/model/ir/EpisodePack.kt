@@ -34,6 +34,8 @@ import studio.script.model.SeasonIdSerializer
 import studio.script.model.TitleIdSerializer
 import studio.script.model.frozenList
 import studio.script.model.frozenMap
+import studio.script.model.pack.PackEnvelope
+import studio.script.model.pack.StructureHash
 import java.nio.charset.CharacterCodingException
 
 @Serializable
@@ -51,6 +53,9 @@ public data class PackHeader(
     val release: Boolean = false,
     @Serializable(with = FrozenListSerializer::class)
     val assetRefs: List<AssetRef> = emptyList(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val structureHash: String = "",
 )
 
 @Serializable public data class PinDef(
@@ -105,6 +110,12 @@ public data class EpisodePack private constructor(
     ): EpisodePack = copy(header = header.copy(release = release, assetRefs = refs.frozenList(), contentHash = ""))
 
     public fun withContentHash(hash: String): EpisodePack = copy(header = header.copy(contentHash = hash))
+
+    /** Compute both values from the IR even when the caller supplied a stale header. */
+    public fun withHashes(): EpisodePack {
+        val current = copy(header = header.copy(contentHash = "", structureHash = StructureHash.of(this)))
+        return current.withContentHash(PackEnvelope.hash(current.encode()))
+    }
 
     public fun encode(): ByteArray = CanonicalJson.encode(serializer(), this)
 

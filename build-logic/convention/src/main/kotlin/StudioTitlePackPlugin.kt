@@ -265,5 +265,18 @@ abstract class StudioTitleAssets : DefaultTask() {
             into(assets)
             from(compiled) { into("titles") }
         }
+        // APK archives may omit directory entries, so publish the exact selected title IDs explicitly.
+        val root = assets.get().dir("titles").asFile
+        val ids =
+            root
+                .listFiles()
+                .orEmpty()
+                .filter { it.resolve("index.json").isFile && it.resolve("title.pack").isFile }
+                .map { it.name }
+                .sorted()
+        if (ids.isEmpty()) return
+        root.resolve("catalog").bufferedWriter().use { output ->
+            for (id in ids) output.append(id).append('\n')
+        }
     }
 }

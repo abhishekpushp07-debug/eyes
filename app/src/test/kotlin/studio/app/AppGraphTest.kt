@@ -2,7 +2,6 @@ package studio.app
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
-import studio.engine.session.catalog
 import studio.testkit.TestDispatchers
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -16,18 +15,21 @@ internal class AppGraphTest {
             val graph = fixture.graph
             assertEquals(ZERO, fixture.accesses.get())
             assertEquals(ZERO, fixture.sources.get())
-            assertSame(graph.cache, graph.cache)
-            assertSame(graph.packs, graph.packs)
+            assertSame(graph.catalog, graph.catalog)
             assertEquals(ONE, fixture.sources.get())
+            assertEquals(ZERO, fixture.accesses.get())
             assertEquals(
                 MINI_ID,
-                graph.packs
-                    .catalog()
+                graph.catalog
+                    .load()
                     .getOrNull()
                     ?.single()
+                    ?.entry
                     ?.id,
             )
             assertTrue(fixture.accesses.get() > ZERO)
+            assertSame(graph.loadSettings(), graph.loadSettings())
+            assertSame(graph.loadSettings(), graph.settings)
         }
 }
 

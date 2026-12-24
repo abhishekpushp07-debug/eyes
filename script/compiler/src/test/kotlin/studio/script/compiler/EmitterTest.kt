@@ -56,6 +56,16 @@ internal class EmitterTest {
                 path to hash
             }
         assertTrue("title.pack" in hashes)
+        assertTrue("catalog.days" in hashes)
+        val dayBytes = title.manifest.seasons.sumOf { it.episodes.size } * Int.SIZE_BYTES
+        assertEquals(dayBytes.toLong(), Files.size(root.resolve("catalog.days")))
+        val dayRecord =
+            records.single {
+                it.jsonObject
+                    .getValue("path")
+                    .jsonPrimitive.content == "catalog.days"
+            }
+        assertEquals(DAY_RECORD_BYTES + dayBytes.toString().length, dayRecord.toString().length)
         assertEquals(
             title.manifest.seasons.sumOf { it.episodes.size },
             hashes.keys.count {
@@ -64,5 +74,10 @@ internal class EmitterTest {
             },
         )
         return hashes + ("index.json" to digest(index))
+    }
+
+    private companion object {
+        // Fixed canonical JSON record length excluding the decimal size and separating comma.
+        const val DAY_RECORD_BYTES = 107
     }
 }

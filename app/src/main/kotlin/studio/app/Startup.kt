@@ -2,18 +2,20 @@ package studio.app
 
 import android.os.Build
 import android.os.Trace
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import studio.engine.session.catalog
+import studio.engine.save.SaveFile
+import studio.engine.session.CatalogItem
 import studio.kernel.Outcome
 import studio.kernel.TitleId
-import studio.script.model.CatalogEntry
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
+import java.io.IOException
 
 internal class StartupData(
-    val catalog: Outcome<List<CatalogEntry>>,
+    val catalog: Outcome<PersistentList<CatalogItem>>,
     val restored: TitleId?,
 )
 
@@ -23,19 +25,34 @@ internal class Startup(
     suspend fun load(restored: TitleId?): StartupData =
         withContext(graph.dispatchers.io) {
             coroutineScope {
-                val catalog = async { stage("catalog") { graph.packs.catalog() } }
+                val settings = async { stage("settings") { graph.loadSettings() } }
+                val catalog = async { stage("catalog") { graph.catalog.load() } }
                 val reader =
                     async {
                         traced("serializers") {
                             TitlePack.serializer()
                             EpisodePack.serializer()
+                            SaveFile.serializer()
                         }
                     }
+                val slot = async { restored?.let { traced("slot") { preload(it) } } }
                 reader.await()
+                settings.await()
+                slot.await()
                 val entries = catalog.await()
-                StartupData(entries, restored?.takeIf { id -> entries.getOrNull()?.any { it.id == id } == true })
+                StartupData(entries, restored?.takeIf { id -> entries.getOrNull()?.any { it.entry.id == id } == true })
             }
         }
+
+    private fun preload(id: TitleId) {
+        try {
+            val store = graph.store(id)
+            if (store.exists()) store.load()
+        } catch (_: IOException) {
+            // Loader rechecks the slot at the ownership boundary and returns the typed error.
+            return
+        }
+    }
 }
 
 internal inline fun <T> traced(
