@@ -41,7 +41,7 @@ internal class MissPolicy(
         index: Int,
         count: Int,
     ) {
-        rates.getOrPut(index) { frame.toolMissCost(index) }
+        if (index !in rates) rates[index] = frame.toolMissCost(index)
         local[index] = count
     }
 
