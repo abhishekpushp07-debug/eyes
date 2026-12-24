@@ -18,6 +18,7 @@ import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.PacingProfile
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
 internal const val ZERO_MS = 0L
@@ -211,12 +212,14 @@ internal class Playback(
 
     fun enqueueItem(event: Emit.ItemAdded) {
         val (ctx, item) = event
-        queue.add { attend(event) }
+        if (ctx != OpContext.InScene) queue.add { attend(event) }
         event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
         queue.add {
             current = current.copy(mode = DirectorMode.REVEALING)
             waitMs = pacing.gapBefore(item, previous, current.pace)
         }
+        // Let the previous line stay on its own screen for the gap before a scene cut.
+        if (ctx == OpContext.InScene) queue.add { attend(event) }
         enqueueDraft(ctx, item)
         queue.add {
             waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)

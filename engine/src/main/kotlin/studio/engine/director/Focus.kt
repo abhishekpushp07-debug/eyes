@@ -34,7 +34,7 @@ internal fun Playback.requireFocus(
 internal fun Playback.attend(event: Emit.ItemAdded) {
     val (ctx, item) = event
     target = null
-    val attention = title.attention(ctx, item, current.focus)
+    val attention = title.attention(ctx, item, current.focus, current.scene)
     watching = event
     if (attention.scene != null) {
         current = current.copy(scene = attention.scene, focus = ctx, locked = false)
@@ -52,9 +52,9 @@ private fun Playback.checkAttention() {
     val event = watching ?: return
     if (current.mode == DirectorMode.WAITING_FOCUS) return
     val (ctx, item) = event
-    if (title.attention(ctx, item, current.focus).waitForFocus) {
-        requireFocus(ctx, title.notice(ctx, item))
-    }
+    val attention = title.attention(ctx, item, current.focus, current.scene)
+    if (attention.waitForFocus) requireFocus(ctx, title.notice(ctx, item))
+    if (attention.scene != null) current = current.copy(scene = attention.scene, focus = ctx, locked = false)
 }
 
 internal fun Playback.nextWait(): Long =
