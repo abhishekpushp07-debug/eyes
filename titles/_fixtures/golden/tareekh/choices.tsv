@@ -1,0 +1,91 @@
+ep	line	context	present	resolve	options	say	prompt
+1	20	Philomena	card	commit	2	none/none	Allow?
+1	48	Philomena	card	commit	3	none/none/none	The admin's name is ~Khata. Do you do anything about that?
+1	63	GROUP · CR6 minus psycho	reply	commit	2	label/label	Five people are waiting to see what their lawyer says.
+1	75	Files	card	retry	2	none/none	D'Mello and Kripalani have no file. Why?
+1	85	GROUP · Court Room 6	tool:GHADI	retry	3	none/none/none	GHADI · Read the group's own info again. What does it tell you about t
+1	98	Insp. Meera Kamat	proof	patience	2	none/none	Swipe on Meera's "Abhi tak nahi maange." and attach a pin.
+1	106	Yash Bhatia	card	retry	2	none/none	Scroll to his chat?
+1	133	Ratan Bhatia	card	commit	2	quoted/none	You are holding his son's last message to you. What do you do first?
+1	137	Ratan Bhatia	proof	patience	2	none/none	Swipe on "Yash mujhse kuch nahi chhupata tha" and attach a pin.
+1	150	Sister Lata	reply	commit	2	label/label	Reply
+1	165	Rhea D'Mello	reply	commit	2	label/label	What do you tell her?
+1	175	Ira Deshmukh	reply	commit	2	label/label	Your junior is Rhea's flatmate. She will be beside her all evening.
+1	219	Insp. Meera Kamat	tool:COMPARE	commit	4	none/none/none/none	COMPARE · The stage at 16.02 and at 19.31. Four things have changed. T
+1	232	Insp. Meera Kamat	tool:TALAASH	commit	3	none/none/none	TALAASH · Meera wants a reason. Why would a console matter to a planne
+1	239	Datta (lights)	proof	patience	2	none/none	Swipe on his answer and attach a pin.
+1	251	Rhea D'Mello	reply	commit	3	label/label/label	She says the cue is hers. Do you hear what she has just told you?
+1	280	Rhea D'Mello	reply	commit	3	label/label/label	Reply
+1	299	Jay Daruwala	card	commit	2	none/label	21.20 · You are forty metres from the stage, with a glass in your hand
+2	33	Ira Deshmukh	reply	commit	2	label/label	Reply
+2	41	Advait Kulkarni	reply	commit	2	label/label	Reply
+2	50	Maa	reply	commit	2	label/label	Reply
+2	60	Recorder · Crime Branch	reply	retry	2	label/label	She has not shown you anything yet. Answer.
+2	64	Recorder · Crime Branch	reply	retry	2	label/label	Answer.
+2	81	Recorder · Crime Branch	tool:TALAASH	retry	4	none/none/none/none	TALAASH · What on this phone can read a message you never sent?
+2	101	GROUP · Court Room 6	reply	commit	2	label/label	Four people are reading your own words from 2016.
+2	118	GROUP · Court Room 6	card	retry	3	label/none/label	Are they right? Read rule two again. Which words matter?
+2	133	Sister Lata	reply	commit	2	label/label	Reply
+2	143	Jay Daruwala	tool:COMPARE	retry	3	none/none/none	COMPARE · A typed page with no author. Somebody was taught to type lik
+2	147	Jay Daruwala	tool:GHADI	retry	3	none/none/none	GHADI · The page was made at 22.19. Read its last line again, and put 
+2	152	Jay Daruwala	tool:TALAASH	retry	3	none/none/none	TALAASH · So who was at Cooper between 22.12 and 22.19? Last night is 
+2	182	Datta (lights)	reply	commit	3	label/label/label	One question before he is gone.
+2	194	Insp. Meera Kamat	tool:GHADI	retry	4	none/none/none/none	GHADI · This is every entry the camera made. Somewhere in it the camer
+3	5	Ira Deshmukh	reply	commit	2	label/label	She is waiting for an answer.
+3	12	Insp. Meera Kamat	tool:JIRAH	retry	5	none/none/none/none/none	JIRAH · Which ground do you go for first, and with what?
+3	20	Insp. Meera Kamat	tool:JIRAH	retry	4	none/none/none/none	JIRAH · Ground 2 rests on Ira's word alone: the bride's room, 18.02 to
+3	26	Insp. Meera Kamat	card	retry	3	none/none/none	She is right. What turns a sent time into a taken time?
+3	33	Insp. Meera Kamat	card	retry	4	none/none/quoted/none	Who, or what, can speak for that room from outside it?
+3	48	Insp. Meera Kamat	reply	commit	3	label/label/label	At 11.20 she wrote that those nine minutes were "ek hi samay". Were th
+3	67	Anaya	proof	patience	3	none/none/none	Swipe on her message and attach a pin.
+3	75	Mrs D'Mello	reply	commit	2	label/label	Reply
+3	82	Mrs D'Mello	reply	commit	2	label/label	Reply
+3	88	Mrs D'Mello	card	commit	2	label/none	You opened that bottle for her daughter. Do you tell her?
+3	95	Kunal Sethi	proof	patience	3	none/none/none	Swipe on his message and attach a pin.
+3	114	Insp. Meera Kamat	tool:TALAASH	retry	3	none/none/none	TALAASH · A typist who sat outside a court. Where on this phone is tha
+3	138	Jay Daruwala	reply	commit	3	label/label/label	Which way are you leaning? You can change your mind until the 25th.
+3	154	Zarine Engineer	proof	patience	3	none/none/none	Swipe on "I left before the music" and attach a pin.
+3	162	Maa	reply	commit	2	label/label	Reply
+3	172	Khata	card	commit	2	none/none	One last line on tonight's page. Nobody but the app will see it.
+4	12		tool:COMPARE	retry	4	none/none/none/none	COMPARE · Their photograph and yours, one desk. Tap the thing that tel
+4	19		tool:GHADI	retry	4	none/none/none/none	GHADI · A newspaper, a basket, and this page. When was their photograp
+4	28		card	commit	4	none/none/none/none	"Chaar chaabiyon mein se teen kal shaam is register mein hain, Mr. Kap
+4	45	+91 ••••• ••001	card	commit	3	label/none/none	05.40. Twenty minutes left. Do you send them anything?
+4	77	Philomena	proof	patience	3	none/none/none	Swipe on her message and attach a pin.
+4	89	Advait Kulkarni	proof	patience	3	none/none/none	Swipe on his answer and attach a pin.
+4	111	Ira Deshmukh	card	commit	3	label/label/none	She has asked you once. She will not ask again.
+4	123	Jay Daruwala	card	retry	4	none/none/none/none	Jay says the caterer. Lay the three lists side by side. Which name is 
+4	130	Jay Daruwala	card	commit	3	none/none/none	What do you send Inspector Kamat?
+4	147	Insp. Meera Kamat	proof	patience	3	none/none/none	Swipe on the board and attach a pin.
+4	152	Insp. Meera Kamat	tool:GHADI	commit	4	none/none/none/none	GHADI · Somebody else was at that crate. Who did not need to go into t
+4	171	Insp. Meera Kamat	reply	commit	3	label/label/label	Her question from yesterday. His date is tomorrow.
+4	206	Maa	reply	commit	2	label/label	Reply
+4	237	+91 ••••• ••001	tool:TALAASH	commit	3	none/none/none	TALAASH · Where on this phone is 21.15, from before the court ever sai
+4	243	+91 ••••• ••001	reply	commit	3	label/label/label	One true answer. What do you ask?
+5	14	Kunal Sethi	card	commit	3	label/label/none	Ten minutes that nobody will read. What do you use them for?
+5	19	Kunal Sethi	reply	commit	2	label/label	"Aur agar likh dun to? Kitne saal, bro? Sach bol."
+5	42	Tanvi (SoberUp)	card	commit	4	none/none/none/none	The winch is clean. Then what did Kale come to this hall for on the ni
+5	55	Kunal Sethi	reply	commit	4	label/label/label/label	He wants a yes or a no.
+5	83	Tanvi (SoberUp)	card	commit	3	quoted/none/none	Is there anything in the thread?
+5	92	Tanvi (SoberUp)	proof	patience	3	none/none/none	Swipe on the email and attach a pin.
+5	103	Kunal Sethi	proof	patience	3	none/none/none	Swipe on "Mujhe yeh baad mein pata chala" and attach a pin.
+5	115	Ira Deshmukh	reply	commit	3	label/label/label	Her first line
+5	137	Tanvi (SoberUp)	reply	commit	3	label/label/label	The page is folded in his hand. Kamat is outside the door with a stati
+5	144	Tanvi (SoberUp)	proof	patience	3	none/none/none	He is typing to you from two metres away because he cannot say it alou
+5	200	GROUP · Court Room 6	card	commit	3	none/none/none	One minute. Kamat is beside you. Do you see it now?
+5	209	GROUP · Court Room 6	card	commit	3	none/none/none	He is breaking the seal. What do you do?
+5	222	GROUP · Court Room 6	proof	commit	3	none/none/none	Swipe on the court's message and attach a pin.
+5	239	Tanvi (SoberUp)	card	commit	2	label/none	His uncle has rung you eleven times. What do you send him?
+5	253	Tanvi (SoberUp)	card	commit	2	label/none	His uncle has rung you eleven times. What do you send him?
+6	81	Maya Kripalani	proof	patience	3	none/none/none	Swipe on her message and attach a pin.
+6	101	Files	tool:GHADI	retry	3	none/none/none	GHADI · Lay her bill beside the chart. Which line of the chart cannot 
+6	106	Files	card	commit	4	none/none/none/none	Now her statement as filed. Which paragraph did she never say?
+6	127	Sister Lata	reply	commit	2	label/label	It is her name, and her pension.
+6	135	GROUP · Court Room 6	tool:JIRAH	commit	4	none/none/none/none	JIRAH · Three papers. What do you put before this court, and in what o
+6	151	Insp. Meera Kamat	tool:GHADI	commit	3	none/none/none	GHADI · "3. Lata Pawar — 29 February." Put that line beside everything
+6	157	Insp. Meera Kamat	tool:TALAASH	retry	3	none/none/none	TALAASH · Who is in the dancer's story and in the nurse's?
+6	180	Dr Hemant Wadhwa	tool:TALAASH	commit	3	none/none/none	TALAASH · Why would the lights man ask a nurse about a NICU in 2014? S
+6	187	Datta (lights)	card	commit	2	label/none	His chat is still on this phone. Do you write to him?
+6	194	Advait Kulkarni	card	commit	2	label/none	1 March, at Nandini Bhave's chamber. It is where Rhea was going.
+6	212	+91 ••••• ••001	tool:TALAASH	commit	3	none/none/none	TALAASH · The child's name. You have read his chart twice today.
+6	217	+91 ••••• ••001	reply	commit	3	label/label/label	One true answer. What do you ask?

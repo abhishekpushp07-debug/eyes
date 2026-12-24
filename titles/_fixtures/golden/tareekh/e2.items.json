@@ -1,0 +1,1657 @@
+{
+"date": "23 Feb 2028",
+"items": [
+{
+"branch": null,
+"line": 3,
+"name": "Judge Sahab",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 4,
+"me": false,
+"t": "msg",
+"text": "[forwarded] 🌹 Good Morning. \"Pita ka naam bete ki sabse badi jaidaad hota hai.\" 🙏",
+"thread": "Judge Sahab",
+"time": "06:00",
+"who": "Judge Sahab"
+},
+{
+"branch": null,
+"line": 5,
+"t": "note",
+"text": "Today is the death anniversary of Samar's father. The judge was his friend and remembers the date every year. It still arrives as a forward.",
+"thread": "Judge Sahab"
+},
+{
+"branch": null,
+"line": 7,
+"name": "Insp. Meera Kamat",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 8,
+"me": false,
+"t": "msg",
+"text": "9.15, Crime Branch, Unit 9. Yaad dila rahi hoon. Abhi tak aap gawah hain.",
+"thread": "Insp. Meera Kamat",
+"time": "06:35",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 9,
+"me": false,
+"t": "msg",
+"text": "Raat 23.40 par console khulwaya. Andar kisi ne aisa intezaam kar rakha tha ki pehla cue haath se dene wala wahin gir jaata. Kya intezaam, yeh report mein aayega.",
+"thread": "Insp. Meera Kamat",
+"time": "06:36",
+"who": "Meera"
+},
+{
+"desc": "Last night the cue went from the laptop",
+"line": 10,
+"name": "WHY",
+"t": "branch"
+},
+{
+"branch": "WHY",
+"line": 11,
+"me": false,
+"t": "msg",
+"text": "Record ke liye: kal pehla cue kisi ne haath se nahi diya, aur yeh aapki batayi wajah se hua. D'Mello phir bhi gayi. Doctor ko zeher ka shak hai. Matlab do intezaam the. Humne ek roka.",
+"thread": "Insp. Meera Kamat",
+"time": "06:37",
+"who": "Meera"
+},
+{
+"line": 12,
+"name": "WHY",
+"t": "branch_end"
+},
+{
+"desc": "The constable stood at the console and did not know what to watch",
+"line": 13,
+"name": "RIG-WHY",
+"t": "branch"
+},
+{
+"branch": "RIG-WHY",
+"line": 14,
+"me": false,
+"t": "msg",
+"text": "Record ke liye: PC Tambe console se do kadam par khadi thi, aur D'Mello ne cue khud diya. Aapne jagah batayi thi. Use rokne ka kaaran na aapke paas tha, na mere paas.",
+"thread": "Insp. Meera Kamat",
+"time": "06:37",
+"who": "Meera"
+},
+{
+"line": 15,
+"name": "RIG-WHY",
+"t": "branch_end"
+},
+{
+"desc": "Nobody stood at the console",
+"line": 16,
+"name": "-RIG",
+"t": "branch"
+},
+{
+"branch": "-RIG",
+"line": 17,
+"me": false,
+"t": "msg",
+"text": "Record ke liye: D'Mello pehla cue hamesha khud deti thi. Yeh uske vendor group mein 16.21 par likha tha. Meri teesri constable kahin aur khadi thi.",
+"thread": "Insp. Meera Kamat",
+"time": "06:37",
+"who": "Meera"
+},
+{
+"line": 18,
+"name": "-RIG",
+"t": "branch_end"
+},
+{
+"branch": null,
+"line": 20,
+"name": "Mrs D'Mello",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 21,
+"me": false,
+"t": "msg",
+"text": "Mr Kapoor? I am Rhea's mummy. Ira gave me your number. She says you are a big lawyer and you will know.",
+"thread": "Mrs D'Mello",
+"time": "07:02",
+"who": "Mrs D'Mello"
+},
+{
+"branch": null,
+"line": 22,
+"me": false,
+"t": "msg",
+"text": "When can I take my daughter home? Nobody at the hospital tells me anything.",
+"thread": "Mrs D'Mello",
+"time": "07:03",
+"who": "Mrs D'Mello"
+},
+{
+"branch": null,
+"line": 23,
+"me": true,
+"t": "msg",
+"text": "Do din, Mrs D'Mello. Kaagaz main khud dekh lunga.",
+"thread": "Mrs D'Mello",
+"time": "07:05",
+"who": "ME"
+},
+{
+"branch": null,
+"line": 24,
+"me": false,
+"t": "msg",
+"text": "God bless you, son. She spoke of you. She said you were the one person who never shouted at her.",
+"thread": "Mrs D'Mello",
+"time": "07:06",
+"who": "Mrs D'Mello"
+},
+{
+"branch": null,
+"line": 26,
+"name": "Ira Deshmukh",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 27,
+"me": false,
+"t": "msg",
+"text": "Sir main raat bhar Cooper mein thi. Advait bhi. Di ki mummy Vasai se aa gayi hain. Unhone mujhse poochha, beta tumne kuch khaya? Maine jhooth bol diya.",
+"thread": "Ira Deshmukh",
+"time": "07:10",
+"who": "Ira"
+},
+{
+"desc": "Yesterday you told her not to leave Rhea alone for a minute",
+"line": 28,
+"name": "GUARD",
+"t": "branch"
+},
+{
+"branch": "GUARD",
+"line": 29,
+"me": false,
+"t": "msg",
+"text": "Maine use ek minute akela nahi chhoda, sir. Jaisa aapne kaha tha. Phir bhi.",
+"thread": "Ira Deshmukh",
+"time": "07:11",
+"who": "Ira"
+},
+{
+"line": 30,
+"name": "GUARD",
+"t": "branch_end"
+},
+{
+"branch": null,
+"line": 31,
+"me": false,
+"t": "msg",
+"text": "Sir, ek baat poochhun? Woh draft. \"Mera kya hoga.\" Di wahan thi, aur aap apna soch rahe the?",
+"thread": "Ira Deshmukh",
+"time": "07:12",
+"who": "Ira"
+},
+{
+"branch": null,
+"line": 32,
+"me": false,
+"t": "msg",
+"text": "Sorry sir. Neend nahi hui. Mujhe pata hai aapne bheja nahi tha.",
+"thread": "Ira Deshmukh",
+"time": "07:13",
+"who": "Ira"
+},
+{
+"branch": null,
+"line": 33,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "Likha maine hi tha, Ira.",
+"outcome": "Ira: \"Likhna aur bhejna ek cheez nahi hai, sir. Yeh aapne hi sikhaya tha.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "ok",
+"label": "Ghar jao. So jao.",
+"outcome": "Ira: \"Ghar mein di ka toothbrush rakha hai, sir. Main so nahi paungi. Par ja rahi hoon.\"",
+"pins": [],
+"result": "right"
+}
+],
+"prompt": "Reply",
+"t": "choice",
+"thread": "Ira Deshmukh"
+},
+{
+"branch": null,
+"line": 37,
+"name": "Advait Kulkarni",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 38,
+"me": false,
+"t": "msg",
+"text": "Sir, ek baat jo maine raat ko police ko nahi batayi, kyunki kisi ne poochha nahi. Rhea ma'am ki paani ki crate do baje gaadi se maine utari thi. Us par meri ungliyon ke nishaan honge.",
+"thread": "Advait Kulkarni",
+"time": "07:20",
+"who": "Advait"
+},
+{
+"branch": null,
+"line": 39,
+"me": false,
+"t": "msg",
+"text": "Mere papa ST mein conductor the. Chaalees saal mein ek baar thane nahi gaye. Unhe pata chala ki mujhe bulaya gaya hai to woh Kolhapur se pehli bus pakad lenge.",
+"thread": "Advait Kulkarni",
+"time": "07:21",
+"who": "Advait"
+},
+{
+"branch": null,
+"line": 40,
+"me": false,
+"t": "msg",
+"text": "Aur sir, parso meri behen ki sagaai hai. Main chhutti maangne wala tha. Ab nahi maang raha.",
+"thread": "Advait Kulkarni",
+"time": "07:22",
+"who": "Advait"
+},
+{
+"branch": null,
+"line": 41,
+"options": [
+{
+"flags": [
+"KOLHAPUR"
+],
+"kind": "ok",
+"label": "Bayan mein crate wali baat sabse pehle likhwana. Aur parso Kolhapur jaana.",
+"outcome": "Advait: \"Ji sir. Thank you, sir.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "ok",
+"label": "Is hafte koi kahin nahi ja raha, Advait.",
+"outcome": "Advait: \"Ji sir.\" Nothing else comes.",
+"pins": [],
+"result": "right"
+}
+],
+"prompt": "Reply",
+"t": "choice",
+"thread": "Advait Kulkarni"
+},
+{
+"branch": null,
+"line": 45,
+"t": "event",
+"text": "08:05 · You are at the Shiv mandir, Dadar",
+"thread": "Advait Kulkarni"
+},
+{
+"branch": null,
+"line": 46,
+"name": "Maa",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 47,
+"me": false,
+"t": "msg",
+"text": "Tum poori pooja mein phone dekhte rahe.",
+"thread": "Maa",
+"time": "08:40",
+"who": "Maa"
+},
+{
+"branch": null,
+"line": 48,
+"me": false,
+"t": "msg",
+"text": "Tumhare papa sarkari vakeel the. Jitne mukadme woh poori naukri mein haare, utne tum ek saal mein jeet lete ho. Woh hote to kehte: ladka mujhse achha vakeel nikla.",
+"thread": "Maa",
+"time": "08:41",
+"who": "Maa"
+},
+{
+"branch": null,
+"line": 49,
+"me": false,
+"t": "msg",
+"text": "Ya kuch aur kehte. Unki aadat thi.",
+"thread": "Maa",
+"time": "08:42",
+"who": "Maa"
+},
+{
+"branch": null,
+"line": 50,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "Woh kya kehte, Maa?",
+"outcome": "Maa: \"Kehte: jeeta kaise, yeh batao.\" · \"Chhodo. Khana kha lena.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [
+"WARNED"
+],
+"kind": "ok",
+"label": "Maa, kuch din kisi anjaan number ka phone mat uthana.",
+"outcome": "Maa: \"Kyun? Kya hua hai?\" · You: \"Kuch nahi. Bas mat uthana.\" · Maa: \"Jhooth tum bilkul apne papa ki tarah bolte ho. Bura.\"",
+"pins": [],
+"result": "right"
+}
+],
+"prompt": "Reply",
+"t": "choice",
+"thread": "Maa"
+},
+{
+"branch": null,
+"line": 54,
+"t": "event",
+"text": "09:18 · You are at Crime Branch, Unit 9",
+"thread": "Maa"
+},
+{
+"branch": null,
+"line": 55,
+"t": "event",
+"text": "Recorder · on · you pressed record in your pocket, as you do in every police station",
+"thread": "Maa"
+},
+{
+"branch": null,
+"line": 56,
+"name": "Recorder · Crime Branch",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 57,
+"me": false,
+"t": "msg",
+"text": "Baithiye. Vakeel nahi laaye?",
+"thread": "Recorder · Crime Branch",
+"time": "09:20",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 58,
+"me": true,
+"t": "msg",
+"text": "Bees saal se main har client ko ek hi baat sikhata hoon, Inspector: thane mein sirf apna naam batao. Aaj main jawab dunga. Likh lijiye, pehli baar hai.",
+"thread": "Recorder · Crime Branch",
+"time": "09:20",
+"who": "ME"
+},
+{
+"branch": null,
+"line": 59,
+"me": false,
+"t": "msg",
+"text": "Likh liya. Sawaal ek. Kal raat 20.39 par D'Mello ne aapko kya likha tha?",
+"thread": "Recorder · Crime Branch",
+"time": "09:21",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 60,
+"options": [
+{
+"flags": [
+"M+"
+],
+"kind": "ok",
+"label": "Ki 1 March ko woh apna 2016 ka bayan theek karne ja rahi hai.",
+"outcome": "Meera: \"Aur aapne kya jawab likha?\" · You tell her. She turns her phone round: the draft. · Meera: \"Yeh aapne pehle likha tha aur 20.41 par mita diya.\" · You: \"Haan.\" · Meera: \"Mitana bhi likh rahi hoon. Yeh aapke paksh mein jaata hai.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [
+"M-"
+],
+"kind": "x",
+"label": "Kaam ki baat thi. Vakeel aur gawah ke beech.",
+"outcome": "Meera turns her phone round: the draft, word for word. · Meera: \"Is draft ko main kaam ki baat nahi likh sakti. Isme ek gawah ko rokne ki baat hai. Maine jaan-boojh kar pehle poochha aur baad mein dikhaya. Yeh tareeka aap log jirah mein karte hain.\"",
+"pins": [],
+"result": "wrong"
+}
+],
+"prompt": "She has not shown you anything yet. Answer.",
+"t": "choice",
+"thread": "Recorder · Crime Branch"
+},
+{
+"branch": null,
+"line": 63,
+"me": false,
+"t": "msg",
+"text": "Sawaal do. Agar D'Mello 1 March ko bayan badal deti, to sabse zyada nuksan kisko hota?",
+"thread": "Recorder · Crime Branch",
+"time": "09:24",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 64,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "Mujhe.",
+"outcome": "Meera: \"Ho. Aapko. Isi wajah se aap aaj yahan baithe hain.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "Ratan Bhatia ko.",
+"outcome": "Meera: \"Bhatia ko bhi. Par use bayan sikhane wale aap the. Main 'aapko' likh rahi hoon.\"",
+"pins": [],
+"result": "wrong"
+}
+],
+"prompt": "Answer.",
+"t": "choice",
+"thread": "Recorder · Crime Branch"
+},
+{
+"desc": "Last night you sat with her and opened the bottle",
+"line": 67,
+"name": "WENT",
+"t": "branch"
+},
+{
+"branch": "WENT",
+"line": 68,
+"me": false,
+"t": "msg",
+"text": "Sawaal teen. Hotel ka camera, 21.22. Aap D'Mello ke saath ek crate par baithe hain aur ek bottle khol kar use de rahe hain. Us dhakkan par do logon ke nishaan milenge: uske aur aapke. Aap kya kehna chahenge?",
+"thread": "Recorder · Crime Branch",
+"time": "09:26",
+"who": "Meera"
+},
+{
+"branch": "WENT",
+"line": 69,
+"me": true,
+"t": "msg",
+"text": "Usne khud maangi thi. Uske haath khaali nahi the.",
+"thread": "Recorder · Crime Branch",
+"time": "09:27",
+"who": "ME"
+},
+{
+"branch": "WENT",
+"line": 70,
+"me": false,
+"t": "msg",
+"text": "Yeh bhi likh liya.",
+"thread": "Recorder · Crime Branch",
+"time": "09:27",
+"who": "Meera"
+},
+{
+"line": 71,
+"name": "WENT",
+"t": "branch_end"
+},
+{
+"desc": "Last night you stayed at your table",
+"line": 72,
+"name": "-WENT",
+"t": "branch"
+},
+{
+"branch": "-WENT",
+"line": 73,
+"me": false,
+"t": "msg",
+"text": "Sawaal teen ki zaroorat nahi. Hotel ke camera mein aap 20.50 se 21.42 tak lawn mein apni mez par hain, aur 21.42 par daudte hain. Yeh bhi aapke paksh mein likha hai.",
+"thread": "Recorder · Crime Branch",
+"time": "09:26",
+"who": "Meera"
+},
+{
+"line": 74,
+"name": "-WENT",
+"t": "branch_end"
+},
+{
+"branch": null,
+"line": 75,
+"t": "event",
+"text": "09:31 · Court Room 6 · ~Khata sent a document",
+"thread": "Recorder · Crime Branch"
+},
+{
+"branch": null,
+"line": 76,
+"me": false,
+"t": "msg",
+"text": "Aapka phone baj raha hai. Dikhaiye.",
+"thread": "Recorder · Crime Branch",
+"time": "09:31",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 77,
+"me": false,
+"t": "msg",
+"text": "Isme likha hai, \"Saboot: bachav paksh ke vakeel ka sandesh.\" Mujhe samajh nahi aa raha ki yeh log aapko bacha rahe hain ya phansa rahe hain. Yeh sawaal maine diary mein likh liya hai.",
+"thread": "Recorder · Crime Branch",
+"time": "09:33",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 78,
+"me": false,
+"t": "msg",
+"text": "Aaj main aapko nahi rok rahi. Aapke khilaaf mere paas ek mitaya hua draft hai aur camera ka ek frame. Itne par ek vakeel ko rok kar main kal magistrate ke saamne khadi nahi hona chahti. Aur mujhe aapki files chahiye, jo giraftaar vakeel nahi deta. Passport kal tak jama kijiye. Shehar mat chhodiye.",
+"thread": "Recorder · Crime Branch",
+"time": "09:34",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 79,
+"me": false,
+"t": "msg",
+"text": "Ek aakhri sawaal, aur iska jawab mujhe sach mein nahi pata. Yeh draft 20.41 par mitaya gaya tha. Aapne kisi ko bheja nahi. 22.28 par woh group mein tha. Aapke phone se bahar kaise gaya?",
+"thread": "Recorder · Crime Branch",
+"time": "09:36",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 80,
+"t": "note",
+"text": "The player is not handed this. Search is one swipe down, and the answer has been on this phone since 07.14 yesterday. He does not say it aloud: he turns the screen to her. Nothing about it reaches the recording.",
+"thread": "Recorder · Crime Branch"
+},
+{
+"branch": null,
+"line": 81,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "Yesterday, 07.14: \"Khata wants permission · keyboard, files, calendar.\" I allowed it.",
+"outcome": "You turn the screen towards her. She reads it twice and says nothing.",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "The chat backup.",
+"outcome": "A backup holds what was sent or saved. This was neither.",
+"pins": [],
+"result": "wrong"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "The office desktop that mirrors my WhatsApp.",
+"outcome": "It shows what is sent and received. A draft is neither. You keep the thought.",
+"pins": [],
+"result": "wrong"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "Kunal's invite link.",
+"outcome": "That shows somebody reads what you receive. It does not explain what you never sent.",
+"pins": [],
+"result": "wrong"
+}
+],
+"prompt": "TALAASH · What on this phone can read a message you never sent?",
+"t": "choice",
+"thread": "Recorder · Crime Branch"
+},
+{
+"branch": null,
+"desc": "22 Feb, 07.14. \"Khata wants permission · keyboard, files, calendar.\" Allowed. Whatever is typed on this phone, sent or not, passes through that keyboard. The admin of the group has the same name.",
+"id": "P07",
+"line": 86,
+"t": "pin",
+"thread": "Recorder · Crime Branch",
+"title": "Keyboard permission"
+},
+{
+"branch": null,
+"line": 87,
+"me": false,
+"t": "msg",
+"text": "Recorder band kijiye, Mr. Kapoor. Mujhe pata hai woh chal raha hai.",
+"thread": "Recorder · Crime Branch",
+"time": "09:39",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 88,
+"t": "event",
+"text": "Recorder · stopped · 19 min 08 sec",
+"thread": "Recorder · Crime Branch"
+},
+{
+"branch": null,
+"line": 89,
+"t": "event",
+"text": "Off the record, five minutes · she will not send your phone to the cyber cell: it would sit there for two weeks, and the next date is in two days · the app stays where it is, and nothing about it is ever typed on this phone",
+"thread": "Recorder · Crime Branch"
+},
+{
+"branch": null,
+"line": 90,
+"t": "event",
+"text": "Her rule for the rest: treat everything on this phone as read, whichever way it travels · she will send you only what she is content for the court to see, and most of that the court already knows, because the court did it · anything else is said face to face",
+"thread": "Recorder · Crime Branch"
+},
+{
+"branch": null,
+"line": 91,
+"t": "event",
+"text": "She asks who holds a key to your office · you count four besides yourself: Zarine, Philomena, Ira, Advait · you ask her to find out who is behind the company that makes the app · \"Ab aap usme jo likhenge, soch kar likhenge,\" she says",
+"thread": "Recorder · Crime Branch"
+},
+{
+"branch": null,
+"line": 93,
+"name": "GROUP · Court Room 6",
+"t": "thread"
+},
+{
+"branch": null,
+"desc": "\"Faisla 3.pdf\", posted by ~Khata at 09.31. One page, typed. \"Court Room 6. 1) Mulzima: Rhea D'Mello. 2) Ilzaam: 14 January 2016 ko halaf par jhoothi gawahi. 3) Saboot: bachav paksh ke vakeel ka sandesh, 7 January 2016: 'Bas itna kehna hai: woh apni marzi se aayi thi. Baaki main sambhal lunga.' 4) Faisla: doshi. 5) Saza ki tareekh: 22 February 2028. Taameel: 22.12.\" At the foot: \"Nyay: Kursi 2. Darj kiya: Khata, Kursi 1.\"",
+"id": "P08",
+"line": 94,
+"t": "pin",
+"thread": "GROUP · Court Room 6",
+"title": "The judgment"
+},
+{
+"branch": null,
+"line": 95,
+"me": false,
+"t": "msg",
+"text": "\"bachav paksh ke vakeel ka sandesh\"",
+"thread": "GROUP · Court Room 6",
+"time": "09:40",
+"who": "Kunal Sethi"
+},
+{
+"branch": null,
+"line": 96,
+"me": false,
+"t": "msg",
+"text": "bro. pehle woh draft. ab yeh.",
+"thread": "GROUP · Court Room 6",
+"time": "09:40",
+"who": "Kunal Sethi"
+},
+{
+"branch": null,
+"line": 97,
+"me": false,
+"t": "msg",
+"text": "TUNE use jhooth sikhaya tha?? aur woh mar gayi???",
+"thread": "GROUP · Court Room 6",
+"time": "09:41",
+"who": "Kunal Sethi"
+},
+{
+"branch": null,
+"line": 98,
+"me": false,
+"t": "msg",
+"text": "Samar ji. Is this real?",
+"thread": "GROUP · Court Room 6",
+"time": "09:41",
+"who": "Maya Kripalani"
+},
+{
+"branch": null,
+"line": 99,
+"me": false,
+"t": "msg",
+"text": "sir?",
+"thread": "GROUP · Court Room 6",
+"time": "09:42",
+"who": "Sister Lata"
+},
+{
+"branch": null,
+"line": 100,
+"me": false,
+"t": "msg",
+"text": "Sab chup. Yeh hamein aapas mein ladwana chahta hai. Aur Kapoor ka phone padha ja raha hai, yeh kal raat saaf ho gaya. Jo kehna hai, mil kar kaho.",
+"thread": "GROUP · Court Room 6",
+"time": "09:43",
+"who": "Ratan Bhatia"
+},
+{
+"branch": null,
+"line": 101,
+"options": [
+{
+"flags": [
+"OWNED"
+],
+"kind": "ok",
+"label": "Haan. Yeh maine likha tha.",
+"outcome": "You: \"Mujhe us din sach nahi chahiye tha. Ek line chahiye thi jo jirah mein na toote. Woh line maine use di.\" · Nobody types for a long time. · Sister Lata: \"sir aapne mujhe to kuch nahi sikhaya tha. maine jo dekha wahi bola tha.\" · Kunal Sethi: \"wow. ok.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [
+"DENIED"
+],
+"kind": "x",
+"label": "Yeh jaali hai. Yeh log kuch bhi likh dete hain.",
+"outcome": "~Khata replies to your message and attaches a screenshot: your chat with Rhea, 7 January 2016, your name at the top. · ~Khata: \"Jhootha bachav khud mulzim hota hai. Yeh niyam abhi likha ja raha hai.\"",
+"pins": [],
+"result": "wrong"
+}
+],
+"prompt": "Four people are reading your own words from 2016.",
+"t": "choice",
+"thread": "GROUP · Court Room 6"
+},
+{
+"branch": null,
+"line": 104,
+"t": "note",
+"text": "It is the first time somebody answers the player with proof. It will not be the last.",
+"thread": "GROUP · Court Room 6"
+},
+{
+"branch": null,
+"line": 105,
+"me": false,
+"t": "msg",
+"text": "Rhea was 19 in 2013. She was an intern. She only did what I told her to.",
+"thread": "GROUP · Court Room 6",
+"time": "09:45",
+"who": "Maya Kripalani"
+},
+{
+"branch": null,
+"line": 106,
+"t": "event",
+"text": "09:45 · This message was deleted",
+"thread": "GROUP · Court Room 6"
+},
+{
+"branch": null,
+"line": 107,
+"me": false,
+"t": "msg",
+"text": "Sorry. Wrong chat.",
+"thread": "GROUP · Court Room 6",
+"time": "09:46",
+"who": "Maya Kripalani"
+},
+{
+"branch": null,
+"line": 108,
+"me": false,
+"t": "msg",
+"text": "maya aunty ne abhi kya delete kiya 👀",
+"thread": "GROUP · Court Room 6",
+"time": "09:47",
+"who": "Kunal Sethi"
+},
+{
+"branch": null,
+"desc": "Your lock screen kept it: \"Rhea was 19 in 2013. She was an intern. She only did what I told her to.\" Deleted after nine seconds.",
+"id": "P09",
+"line": 109,
+"t": "pin",
+"thread": "GROUP · Court Room 6",
+"title": "Maya's deleted message"
+},
+{
+"branch": null,
+"line": 110,
+"me": false,
+"t": "msg",
+"text": "Bachav paksh ke liye teen niyam.",
+"thread": "GROUP · Court Room 6",
+"time": "09:50",
+"who": "~Khata"
+},
+{
+"branch": null,
+"line": 111,
+"me": false,
+"t": "msg",
+"text": "Ek. Tareekh badalti nahi.",
+"thread": "GROUP · Court Room 6",
+"time": "09:50",
+"who": "~Khata"
+},
+{
+"branch": null,
+"line": 112,
+"me": false,
+"t": "msg",
+"text": "Do. Jo mulzim apna jurm kanoon ke saamne likh kar maan le, uska naam is roznama se kat jaata hai. Jise kanoon sun le, use yeh adalat nahi sunti.",
+"thread": "GROUP · Court Room 6",
+"time": "09:50",
+"who": "~Khata"
+},
+{
+"branch": null,
+"line": 113,
+"me": false,
+"t": "msg",
+"text": "Teen. Jhootha bachav khud mulzim hota hai.",
+"thread": "GROUP · Court Room 6",
+"time": "09:50",
+"who": "~Khata"
+},
+{
+"branch": null,
+"desc": "The court's three rules for the defence, as posted at 09.50.",
+"id": "P10",
+"line": 114,
+"t": "pin",
+"thread": "GROUP · Court Room 6",
+"title": "The three rules"
+},
+{
+"branch": null,
+"line": 115,
+"me": false,
+"t": "msg",
+"text": "wait. to confess karo aur zinda raho?? KIS cheez ka confession 😂 main BARI hua tha. double jeopardy, baby",
+"thread": "GROUP · Court Room 6",
+"time": "09:52",
+"who": "Kunal Sethi"
+},
+{
+"branch": null,
+"line": 116,
+"me": false,
+"t": "msg",
+"text": "Ladka theek keh raha hai. Ek jurm ka do baar mukadma nahi chalta.",
+"thread": "GROUP · Court Room 6",
+"time": "09:53",
+"who": "Ratan Bhatia"
+},
+{
+"branch": null,
+"line": 117,
+"t": "note",
+"text": "Nobody asks the player anything here. The rule has two words that matter, and the file they point to is his own.",
+"thread": "GROUP · Court Room 6"
+},
+{
+"branch": null,
+"line": 118,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "\"Apna jurm.\" Usme \"wahi jurm\" nahi likha.",
+"outcome": "A crime of his own. Not the one he was acquitted of. You open Files, type \"Sethi\", and for the first time you turn past the last page, to your own notes.",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "\"Likh kar.\"",
+"outcome": "He says he has nothing to write. Read it again.",
+"pins": [],
+"result": "wrong"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "\"Kanoon ke saamne.\"",
+"outcome": "He has stood before the law once and walked out laughing. Read it again.",
+"pins": [],
+"result": "wrong"
+}
+],
+"prompt": "Are they right? Read rule two again. Which words matter?",
+"t": "choice",
+"thread": "GROUP · Court Room 6"
+},
+{
+"branch": null,
+"desc": "Your handwriting, June 2011: \"Client admits six large at the club, drove himself. Analyser certificate lapsed by 11 days: lead with this. Lab technician 'managed' by client's uncle. Do not ask how. Keep client out of the box.\" Under it, in another ink, 2012: \"Deceased: A. Sawant, 44, typist. Wife of deceased attended every date.\"",
+"id": "P11",
+"line": 122,
+"t": "pin",
+"thread": "GROUP · Court Room 6",
+"title": "Your note, State v. Sethi"
+},
+{
+"branch": null,
+"line": 124,
+"name": "Zarine Engineer",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 125,
+"me": false,
+"t": "msg",
+"text": "I have just been sent a \"judgment\" typed in this chamber's own format, quoting your message to a witness. Tell me it is forged.",
+"thread": "Zarine Engineer",
+"time": "10:05",
+"who": "Zarine"
+},
+{
+"branch": null,
+"line": 126,
+"me": true,
+"t": "msg",
+"text": "Format hamara hai. Sandesh mera hai.",
+"thread": "Zarine Engineer",
+"time": "10:06",
+"who": "ME"
+},
+{
+"branch": null,
+"line": 127,
+"me": false,
+"t": "msg",
+"text": "My name goes before the collegium on the 10th of March, Samar. One day after your \"date\". I said in 2016 that the Bhatia brief would cost this chamber something.",
+"thread": "Zarine Engineer",
+"time": "10:07",
+"who": "Zarine"
+},
+{
+"branch": null,
+"line": 128,
+"me": false,
+"t": "msg",
+"text": "Nobody from this office speaks to the police again without me in the room.",
+"thread": "Zarine Engineer",
+"time": "10:10",
+"who": "Zarine"
+},
+{
+"branch": null,
+"line": 130,
+"name": "Sister Lata",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 131,
+"me": false,
+"t": "msg",
+"text": "sir mere bete ne ticket ka photo bheja hai. 2 March, subah 6.10, Dubai se. teen saal baad aa raha hai 🙏",
+"thread": "Sister Lata",
+"time": "10:12",
+"who": "Sister Lata"
+},
+{
+"branch": null,
+"line": 132,
+"me": false,
+"t": "msg",
+"text": "main use lene airport jaungi na sir?",
+"thread": "Sister Lata",
+"time": "10:13",
+"who": "Sister Lata"
+},
+{
+"branch": null,
+"line": 133,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "Jaogi, Sister.",
+"outcome": "Sister Lata: \"aap bol rahe ho to jaungi 🙏\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "ok",
+"label": "Pehle 29 nikal jaye.",
+"outcome": "Sister Lata: \"ji sir\" · A minute later: \"use bataun kya, ki shayad main na aa paun?\"",
+"pins": [],
+"result": "right"
+}
+],
+"prompt": "Reply",
+"t": "choice",
+"thread": "Sister Lata"
+},
+{
+"branch": null,
+"line": 137,
+"name": "Jay Daruwala",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 138,
+"me": true,
+"t": "msg",
+"text": "Rhea 1 March ko apna bayan theek karne ja rahi thi. Kal raat usne mujhe khud likha tha.",
+"thread": "Jay Daruwala",
+"time": "10:20",
+"who": "ME"
+},
+{
+"branch": null,
+"line": 139,
+"me": false,
+"t": "msg",
+"text": "To unke doosre niyam se us bachchi ka naam aath din mein kat jaata, dikra. Matlab ya to unhe pata nahi tha ki woh ja rahi hai, ya pata tha aur isiliye jaldi ki. Doosri baat mujhe bilkul achhi nahi lag rahi.",
+"thread": "Jay Daruwala",
+"time": "10:21",
+"who": "Jay"
+},
+{
+"branch": null,
+"line": 140,
+"me": false,
+"t": "msg",
+"text": "Achha suno, woh faisla wali file. Kiara aayi hui hai, meri bhanji, computer mein mujhse sau guna tez, aur yeh baat mujhe roz sunati hai. Usne file ke andar ki jaankari nikaal di hai. Tum dekho, mujhe to isme sirf number dikhte hain.",
+"thread": "Jay Daruwala",
+"time": "10:24",
+"who": "Jay"
+},
+{
+"branch": null,
+"desc": "\"Faisla 3.pdf. Created 22 Feb 2028, 22.19. Author: blank. Page: A4, left margin 1.5 inch, right 1 inch. Font: Courier. Paragraph numbers with a bracket: 1), 2), 3).\"",
+"id": "P12",
+"line": 141,
+"t": "pin",
+"thread": "Jay Daruwala",
+"title": "File info"
+},
+{
+"branch": null,
+"line": 142,
+"t": "note",
+"text": "In the game the player picks a second document out of Files and lays it beside the page. All three choices are real papers from the 2016 trial.",
+"thread": "Jay Daruwala"
+},
+{
+"branch": null,
+"line": 143,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "An affidavit filed by my own office.",
+"outcome": "Same margin. Same font. The same bracket after every number. · Jay: \"Arre, yeh saancha banaya kisne tha, pata hai?\" · You: \"Zarine ka. 2009 mein. Bracket uski zid hai.\" · Jay: \"Saancha to daftar se koi bhi utha sakta hai, peon bhi. Par woh 7 January 2016 wala sandesh? Woh to do hi phone mein tha na. Us bachchi ke, aur tumhare.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "Judge Rege's judgment in the same case.",
+"outcome": "Close: one page, the same plain words. But the court numbers with a full stop and leaves two inches on the left. Not this.",
+"pins": [],
+"result": "wrong"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "The prosecution's written arguments.",
+"outcome": "Nandini Bhave's office numbers in roman and signs every page. Not this.",
+"pins": [],
+"result": "wrong"
+}
+],
+"prompt": "COMPARE · A typed page with no author. Somebody was taught to type like this. Which paper do you lay beside it?",
+"t": "choice",
+"thread": "Jay Daruwala"
+},
+{
+"branch": null,
+"line": 147,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "\"Taameel: 22.12.\" Yeh samay sirf Cooper ke casualty mein bola gaya tha. Mujhe khud 22.20 par pata chala.",
+"outcome": "Seven minutes. · Jay: \"Saat minute! 1987 mein Sassoon Dock ka ek trawler dooba tha, aur doobne ke barah minute baad uska claim form bhara ja chuka tha. Jisne bhara, woh dock par hi khada tha, pair bhi geele nahi the.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "Faisla pehle se likha rakha hoga.",
+"outcome": "Jay: \"Faisla, haan, ho sakta hai. Par 22.12? Marne ka minute koi pehle se kaise likhega?\"",
+"pins": [],
+"result": "wrong"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "Hotel mein kisi ne dekh liya hoga.",
+"outcome": "Jay: \"Hotel mein to woh pauna das ke aas-paas giri thi na. 22.12 to Cooper ke doctor ki ghadi hai.\"",
+"pins": [],
+"result": "wrong"
+}
+],
+"prompt": "GHADI · The page was made at 22.19. Read its last line again, and put it beside last night.",
+"t": "choice",
+"thread": "Jay Daruwala"
+},
+{
+"branch": null,
+"line": 151,
+"t": "note",
+"text": "The list is not given. Three different chats from last night each hold one piece of it.",
+"thread": "Jay Daruwala"
+},
+{
+"branch": null,
+"line": 152,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "Kamat. Ira aur Advait. Aur Anaya, jo ambulance mein gayi thi.",
+"outcome": "Three chats gave you that: Kamat's \"main saath ja rahi hoon\", Ira's \"raat bhar Cooper mein thi, Advait bhi\", and Anaya in the vendor group at 21.47. · Jay: \"Chaar naam, aur jo police wale saath gaye honge, aur doctor-nurse. Par dikra, yeh to woh hain jo wahan the. Unme se kisi ne bahar kisi ko bata diya ho, to list lambi ho jaati hai na.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "Sirf police.",
+"outcome": "Jay: \"Arre, aur tumhare apne bachche? Us ladki ne subah tumhe kya likha tha na, raat bhar kahan thi?\"",
+"pins": [],
+"result": "wrong"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "Ira aur Advait.",
+"outcome": "Jay: \"Bas do? Ambulance mein us bachchi ke saath kaun baitha tha? Woh vendor wala group dekho.\"",
+"pins": [],
+"result": "wrong"
+}
+],
+"prompt": "TALAASH · So who was at Cooper between 22.12 and 22.19? Last night is still on this phone.",
+"t": "choice",
+"thread": "Jay Daruwala"
+},
+{
+"branch": null,
+"line": 156,
+"t": "event",
+"text": "Ira and Advait both carry the office Khata on their phones · whatever either of them typed from that bench at 22.13 went through the same keyboard · you do not write this down anywhere",
+"thread": "Jay Daruwala"
+},
+{
+"branch": null,
+"line": 157,
+"t": "event",
+"text": "Jay ka niyam 3 · \"Kaagaz ke peeche dekho.\"",
+"thread": "Jay Daruwala"
+},
+{
+"branch": null,
+"line": 159,
+"name": "Insp. Meera Kamat",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 160,
+"me": false,
+"t": "msg",
+"text": "Kal raat ki report. Peda saaf hai: PC Gawde tent mein thi, tray usne kholi, ek peda khud chakha, D'Mello ne apna peda khud toda, dono ne uske saamne khaya. 20.56 par D'Mello ne crate par se ek bottle uthayi. Us bottle ke dhakkan ka ring kisi ne khol kar wapas chipkaya tha. Dekhne mein woh seal-band lagti hai; 19.30 par Gawde ne crate dekhi thi aur use kuch nahi dikha.",
+"thread": "Insp. Meera Kamat",
+"time": "10:44",
+"who": "Meera"
+},
+{
+"desc": "She fell in the wings",
+"line": 161,
+"name": "WHY",
+"t": "branch"
+},
+{
+"branch": "WHY",
+"line": 162,
+"me": false,
+"t": "msg",
+"text": "Usne usi bottle se piya aur 21.41 par wings mein giri. Doctor ka shak isi par hai.",
+"thread": "Insp. Meera Kamat",
+"time": "10:45",
+"who": "Meera"
+},
+{
+"line": 163,
+"name": "WHY",
+"t": "branch_end"
+},
+{
+"desc": "She drank from it, and gave the cue by hand",
+"line": 164,
+"name": "WENT-WHY",
+"t": "branch"
+},
+{
+"branch": "WENT-WHY",
+"line": 165,
+"me": false,
+"t": "msg",
+"text": "Usne usi bottle se piya, aur 21.40 par cue bhi haath se diya. Maut console se hui ya bottle se, yeh lab batayegi. Dono intezaam ek hi minute mein pahunche.",
+"thread": "Insp. Meera Kamat",
+"time": "10:45",
+"who": "Meera"
+},
+{
+"line": 166,
+"name": "WENT-WHY",
+"t": "branch_end"
+},
+{
+"desc": "She never opened it",
+"line": 167,
+"name": "-WENT-WHY",
+"t": "branch"
+},
+{
+"branch": "-WENT-WHY",
+"line": 168,
+"me": false,
+"t": "msg",
+"text": "Bottle band mili, console ke paas zameen par. Console pehle pahunch gaya. Agar console chook jaata, to yeh bottle thi.",
+"thread": "Insp. Meera Kamat",
+"time": "10:45",
+"who": "Meera"
+},
+{
+"line": 169,
+"name": "-WENT-WHY",
+"t": "branch_end"
+},
+{
+"desc": "You opened that bottle",
+"line": 170,
+"name": "WENT",
+"t": "branch"
+},
+{
+"branch": "WENT",
+"line": 171,
+"me": true,
+"t": "msg",
+"text": "Yeh wahi bottle hai jo maine kholi thi.",
+"thread": "Insp. Meera Kamat",
+"time": "10:46",
+"who": "ME"
+},
+{
+"branch": "WENT",
+"line": 172,
+"me": false,
+"t": "msg",
+"text": "Ho.",
+"thread": "Insp. Meera Kamat",
+"time": "10:46",
+"who": "Meera"
+},
+{
+"branch": "WENT",
+"line": 173,
+"me": true,
+"t": "msg",
+"text": "Dhakkan bahut aasani se khul gaya tha. Maine us waqt socha nahi.",
+"thread": "Insp. Meera Kamat",
+"time": "10:47",
+"who": "ME"
+},
+{
+"branch": "WENT",
+"line": 174,
+"me": false,
+"t": "msg",
+"text": "Yeh bhi bayan mein likhwaiye.",
+"thread": "Insp. Meera Kamat",
+"time": "10:47",
+"who": "Meera"
+},
+{
+"line": 175,
+"name": "WENT",
+"t": "branch_end"
+},
+{
+"branch": null,
+"line": 177,
+"name": "Datta (lights)",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 178,
+"t": "event",
+"text": "10:52 · Datta (lights) · online",
+"thread": "Datta (lights)"
+},
+{
+"branch": null,
+"line": 179,
+"me": false,
+"t": "msg",
+"text": "saheb police mere ghar gayi hai. maine kuch nahi kiya saheb 🙏",
+"thread": "Datta (lights)",
+"time": "10:52",
+"who": "Datta (lights)"
+},
+{
+"branch": null,
+"line": 180,
+"me": false,
+"t": "msg",
+"text": "mujhe 5.52 par madam ji ke number se message aaya tha. \"Datta bhai console ka pichhla panel ek baar khol kar dekh lena.\" maine khola, dekha, band kiya. bas",
+"thread": "Datta (lights)",
+"time": "10:53",
+"who": "Datta (lights)"
+},
+{
+"branch": null,
+"line": 181,
+"t": "note",
+"text": "He stays online for one answer. The player asks one question and never hears the other two.",
+"thread": "Datta (lights)"
+},
+{
+"branch": null,
+"line": 182,
+"options": [
+{
+"flags": [
+"Q_MSG"
+],
+"kind": "ok",
+"label": "Woh message abhi tumhare phone mein hai?",
+"outcome": "Datta (lights): \"nahi saheb. padhte hi gayab ho gaya. maine socha madam ji ne mita diya\" · Datta (lights) · last seen 10.54",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [
+"Q_WHERE"
+],
+"kind": "ok",
+"label": "Tum kahan ho, Datta?",
+"outcome": "Datta (lights): \"nahi bata sakta saheb. bhaaga nahi hoon, bheja gaya hoon. jisne bheja hai woh aapko bhi jaanta hai\" · Datta (lights) · last seen 10.54",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [
+"Q_BOTTLE"
+],
+"kind": "ok",
+"label": "Rhea ki bottle ko haath lagaya tha?",
+"outcome": "Datta (lights): \"kaun si bottle saheb?? main light wala hoon. tent mein main gaya hi nahi 🙏\" · Datta (lights) · last seen 10.54",
+"pins": [],
+"result": "right"
+}
+],
+"prompt": "One question before he is gone.",
+"t": "choice",
+"thread": "Datta (lights)"
+},
+{
+"branch": null,
+"line": 187,
+"name": "Insp. Meera Kamat",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 188,
+"me": true,
+"t": "msg",
+"text": "[forwarded: Datta (lights), 3 messages]",
+"thread": "Insp. Meera Kamat",
+"time": "10:56",
+"who": "ME"
+},
+{
+"branch": null,
+"line": 189,
+"me": false,
+"t": "msg",
+"text": "Mila. Agli baar jab woh online ho, pehle mujhe phone kijiye. Aapke \"Datta (lights)\" ka poora naam Dattatray Kale hai, Kale Light & Truss, Sewri; subah paanch baje se gayab hai. D'Mello ka phone mere paas hai. 17.52 par us number se Kale ko koi message nahi gaya, aur mitaye hue message ka nishaan bhi nahi hai. Ya Kale jhooth bol raha hai, ya message kisi aur tareeke se gaya. Dono soorat mein mujhe jaanna hai ki 17.52 par woh phone kiske haath mein tha.",
+"thread": "Insp. Meera Kamat",
+"time": "11:02",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 190,
+"me": false,
+"t": "msg",
+"text": "Ek baat saaf kar dun. Kisi gawah ko main itna nahi batati. Aapko bata rahi hoon kyunki yeh group aapke phone par hai, agli tareekh do din mein hai, aur aapke bina main ise padh nahi sakti. Jo bhejti hoon, soch kar bhejti hoon.",
+"thread": "Insp. Meera Kamat",
+"time": "11:04",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 191,
+"me": false,
+"t": "msg",
+"text": "Tent ke gate par hotel ka camera hai. Uski saari entries likh kar bhej rahi hoon, jaisi hotel ne di hain. Aap us jagah the, main nahi. Padh kar bataiye aapko isme kya dikhta hai.",
+"thread": "Insp. Meera Kamat",
+"time": "11:16",
+"who": "Meera"
+},
+{
+"branch": null,
+"desc": "Every entry the hotel's camera made at the vendors' tent, typed out by Insp. Kamat. 14.03 A. Kulkarni sets down a crate, \"RHEA ONLY\", 24 bottles. 15.10 D'Mello takes one from the top row, left end. 16.40 D'Mello takes the next. 17.30 D'Mello takes the next. 17.55 the caterer's boy takes a covered tray in. 18.01 a florist's ladder comes into frame. 18.12 a marigold curtain hangs clear of the lens. 18.14 the caterer's boy comes out. 19.05 D'Mello takes the next. 19.30 PC Gawde looks over the crate. 20.53 to 20.57 D'Mello, Deshmukh, Anaya, the caterer's boy and PC Gawde at the crate table. 20.56 D'Mello picks up a bottle. In the crate at midnight: 19.",
+"id": "P13",
+"line": 192,
+"t": "pin",
+"thread": "Insp. Meera Kamat",
+"title": "Tent camera, 22 Feb"
+},
+{
+"branch": null,
+"line": 193,
+"t": "note",
+"text": "The log is given raw. Nothing in it says \"blocked\". The player has to see what is missing between two entries.",
+"thread": "Insp. Meera Kamat"
+},
+{
+"branch": null,
+"line": 194,
+"options": [
+{
+"flags": [],
+"kind": "ok",
+"label": "18.01 se 18.12. Ek entry mein seedhi frame mein aati hai, aur agli mein parda \"lens se hat kar\" latak raha hai. Beech mein lens dhaka tha.",
+"outcome": "You send her the two lines. · Meera: \"Thamba.\" · Meera: \"Hotel ke security wale se abhi baat hui. 18.02 se 18.11 tak parde ne lens dhak rakha tha. Usne yeh subah nahi bataya, aur maine poochha nahi tha. Yeh meri chook hai.\"",
+"pins": [],
+"result": "right"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "19.05 se 20.53. Do ghante koi entry nahi.",
+"outcome": "No entry means nobody came. The lens was open: Gawde walks up to it at 19.30.",
+"pins": [],
+"result": "wrong"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "20.53 se 20.57.",
+"outcome": "Five people are at that table then, and one of them is a constable. That is seen, not unseen.",
+"pins": [],
+"result": "wrong"
+},
+{
+"flags": [],
+"kind": "x",
+"label": "14.03 se pehle.",
+"outcome": "The camera was not there to see it. You keep the thought.",
+"pins": [],
+"result": "wrong"
+}
+],
+"prompt": "GHADI · This is every entry the camera made. Somewhere in it the camera saw nothing at all. When?",
+"t": "choice",
+"thread": "Insp. Meera Kamat"
+},
+{
+"branch": null,
+"line": 199,
+"me": false,
+"t": "msg",
+"text": "To crate ko bina dikhe chhune ka ek hi samay tha: woh nau minute. Console bhi 18.10 ke aas-paas khola gaya tha, isliye 17.30 se 18.30 ka sabka hisaab maine subah hi le liya tha. Ek ko chhod kar sabka gawah hai.",
+"thread": "Insp. Meera Kamat",
+"time": "11:20",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 200,
+"me": false,
+"t": "msg",
+"text": "Woh ek aapki junior hai, Ira Deshmukh. Use poochh-taachh ke liye Unit la rahi hoon. Aadhar teen hain.",
+"thread": "Insp. Meera Kamat",
+"time": "11:21",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 201,
+"me": false,
+"t": "msg",
+"text": "1. Anaya ka bayan: \"Shaam ko di ka phone Ira di sambhalti thin.\" 17.52 ka message usi phone se gaya bataya gaya hai.",
+"thread": "Insp. Meera Kamat",
+"time": "11:21",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 202,
+"me": false,
+"t": "msg",
+"text": "2. Woh nau minute. Deshmukh kehti hai woh D'Mello ke saath dulhan ke kamre mein thi. D'Mello ab bata nahi sakti. Dulhan ki flight shaam ko utregi. PC Shinde us ghante D'Mello ke saath thi, par raat do baje chhooti hai aur uska phone subah se band hai; Gawde us waqt lawn par thi. Jab tak Shinde nahi milti, mere paas sirf Deshmukh ka apna bayan hai, aur agli tareekh do din mein hai.",
+"thread": "Insp. Meera Kamat",
+"time": "11:21",
+"who": "Meera"
+},
+{
+"branch": null,
+"line": 203,
+"me": false,
+"t": "msg",
+"text": "3. Bina pass ke vendor tent mein din bhar wahi aati-jaati rahi.",
+"thread": "Insp. Meera Kamat",
+"time": "11:22",
+"who": "Meera"
+},
+{
+"branch": null,
+"desc": "Against Ira Deshmukh, 23 Feb, 11.21: Anaya's statement about the phone; the nine minutes; no pass.",
+"id": "P14",
+"line": 204,
+"t": "pin",
+"thread": "Insp. Meera Kamat",
+"title": "Kamat's three grounds"
+},
+{
+"branch": null,
+"line": 206,
+"name": "Ira Deshmukh",
+"t": "thread"
+},
+{
+"branch": null,
+"line": 207,
+"me": false,
+"t": "msg",
+"text": "Sir. Do police wale ghar ke bahar hain. Keh rahe hain Unit chalna hai.",
+"thread": "Ira Deshmukh",
+"time": "11:24",
+"who": "Ira"
+},
+{
+"branch": null,
+"line": 208,
+"me": false,
+"t": "msg",
+"text": "Unhone poochha chhe baje main kahan thi. Maine bataya, di ke saath, dulhan ke kamre mein. Unhone poochha, gawah kaun hai. Sir, gawah di thi.",
+"thread": "Ira Deshmukh",
+"time": "11:24",
+"who": "Ira"
+},
+{
+"branch": null,
+"line": 209,
+"me": false,
+"t": "msg",
+"text": "Sir aap aayenge?",
+"thread": "Ira Deshmukh",
+"time": "11:25",
+"who": "Ira"
+},
+{
+"branch": null,
+"line": 210,
+"t": "notif",
+"text": "11:26 · Insp. Meera Kamat: Aapke hi nau minute hain, Mr. Kapoor. Gaadi nikal chuki hai.",
+"thread": "Ira Deshmukh"
+}
+],
+"logline": "Last night the court kept its first date and showed the police something you had deleted. This morning it publishes a judgment that quotes you, and the police come for your junior.",
+"n": 2,
+"title": "Teen Niyam"
+}

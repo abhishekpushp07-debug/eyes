@@ -1,0 +1,5 @@
+# Word lists used by the reference implementation for Tareekh (Part 7.7c).
+# Copy into titles/tareekh/title.toml under [vocab]. Changing them changes choices.tsv.
+replyPrompts = ["Reply", "Answer."]
+saidWords = ["hai", "hain", "ka", "ki", "ke", "ko", "se", "mein", "main", "nahi", "kya", "aur", "tum", "aap", "yeh", "woh", "mat", "hoon", "tha", "thi", "the", "karo", "hi", "bhi", "par", "ek", "kuch", "ho", "to", "na", "jo", "kal", "aaj", "abhi", "mujhe", "maine", "tumhe", "usne", "apna", "meri", "mera", "kaun", "kahan", "kab", "kyun", "bas", "wahi", "wahin", "theek", "haan", "ji"]
+actionWords = ["the", "is", "it", "to", "of", "and", "a", "his", "her", "you", "with", "not", "no", "at", "in", "on", "for", "that", "this", "was", "who", "whose", "what", "open", "ask", "say", "leave", "nothing", "she", "he", "they", "them", "their", "your", "i", "my", "an", "as", "by", "or", "from", "one", "own", "out"]

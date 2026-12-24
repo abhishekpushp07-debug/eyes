@@ -57,28 +57,13 @@ id_ecdsa*
 .pypirc
 *.kdbx
 
-# The public repository omits the authoring package and local test inputs.
+# Private Session B includes its source inputs and repeatable test fixtures.
 builders/
-/docs/book1/phase-[0-9][0-9].md
-/docs/book1/pockets.json
-/docs/architecture.md
-/docs/budgets.md
-/docs/builder-protocol.md
-/docs/dsl.md
-/docs/laws.md
-/docs/overview.md
-/docs/roadmap.md
-/docs/security.md
-/docs/sources.md
-/docs/stack.md
-/titles/**/*.txt
-/titles/*/seasons/
-/titles/_fixtures/golden/
-/titles/_fixtures/split-cases.jsonl
-/titles/_fixtures/valid-thread-id
-/tools/reference/
-**/src/test/snapshots/*.png
-/sim/src/test/golden/
-/script/compiler/src/test/resources/media/
 *.bundle
 /*.zip
+*.env
+*.env.*
+*.der
+*.pfx
+*.kdbx
+**/*.secrets
