@@ -1,53 +1,61 @@
 package studio.surfaces.tool
 
-internal enum class ToolKind { COMPARE, CROSS, SEARCH }
+import androidx.compose.runtime.mutableStateMapOf
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentMapOf
+import studio.engine.query.recordedToolMisses
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 
-internal data class MissPolicy<Cost>(
-    val line: String,
-    val limit: Int = DEFAULT_LIMIT,
-    val cost: Cost? = null,
+/** The session owns list eligibility. Combine its durable counts with this playback's local attempts only. */
+internal class MissPolicy(
+    private val owner: TitleSession,
 ) {
-    private companion object {
-        const val DEFAULT_LIMIT = 3
+    private val playback = owner.state.value.playback
+    private val local = mutableStateMapOf<Int, Int>()
+    private val rates = mutableMapOf<Int, Int>()
+
+    /** One playback only. Local misses never enter the story journal or include a search term. */
+    fun statistics(frame: SessionState): PersistentMap<Int, Int> {
+        if (owner.state.value !== frame || frame.playback != playback) return persistentMapOf()
+        val counts = frame.recordedToolMisses().builder()
+        for ((index, count) in local) {
+            val saved = counts[index] ?: ZERO
+            counts[index] = saved + minOf(Int.MAX_VALUE - saved, count)
+        }
+        return counts.build()
     }
-}
 
-internal data class MissFeedback<Cost>(
-    val line: String,
-    val count: Int,
-    val offerOptions: Boolean,
-    val pulse: Boolean,
-    val cost: Cost?,
-)
-
-/** One counter per interaction. The title resolves the cost, including an explicit free override. */
-internal class Misses<Interaction, Cost>(
-    private val title: (ToolKind) -> MissPolicy<Cost>,
-    private val override: (Interaction) -> MissPolicy<Cost>? = { null },
-    restored: Map<Interaction, Int> = emptyMap(),
-) {
-    private val counts = restored.toMutableMap()
-
-    fun statistics(): Map<Interaction, Int> = counts.toMap()
+    /** Miss penalties for the writer. Free attempts never change the story or create a cost entry. */
+    fun costs(frame: SessionState): PersistentMap<Int, Long> {
+        val result = persistentMapOf<Int, Long>().builder()
+        for ((index, count) in statistics(frame)) {
+            val rate = rates[index] ?: frame.toolMissCost(index)
+            if (rate > ZERO) result[index] = rate.toLong() * count
+        }
+        return result.build()
+    }
 
     fun record(
-        interaction: Interaction,
-        kind: ToolKind,
-    ): MissFeedback<Cost> {
-        val rule = override(interaction) ?: title(kind)
-        val previous = counts.getOrDefault(interaction, NONE).coerceAtLeast(NONE)
-        val count = if (previous == Int.MAX_VALUE) previous else previous.inc()
-        counts[interaction] = count
-        return MissFeedback(
-            rule.line,
-            count,
-            count >= rule.limit,
-            previous < rule.limit && count >= rule.limit,
-            rule.cost,
-        )
+        frame: SessionState,
+        index: Int,
+        count: Int,
+    ) {
+        rates.getOrPut(index) { frame.toolMissCost(index) }
+        local[index] = count
     }
 
-    private companion object {
-        const val NONE = 0
+    fun next(
+        frame: SessionState,
+        index: Int,
+    ): Int {
+        val previous = local[index] ?: ZERO
+        val count = if (previous == Int.MAX_VALUE) previous else previous.inc()
+        record(frame, index, count)
+        return count
     }
+
+    fun hasMiss(index: Int): Boolean = local.containsKey(index)
 }
+
+private const val ZERO = 0

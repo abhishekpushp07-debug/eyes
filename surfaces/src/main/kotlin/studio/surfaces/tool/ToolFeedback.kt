@@ -5,12 +5,10 @@ import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import studio.engine.director.DirectorMode
 import studio.engine.query.ComparisonFeedback
 import studio.engine.query.OptionView
 import studio.engine.query.delayedOptions
-import studio.engine.query.recordedToolMisses
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -26,47 +24,17 @@ public class ToolFeedback internal constructor(
 ) : ToolChoices {
     private val playback = owner.state.value.playback
     private val durations = mutableStateMapOf<Int, Long>()
-    private val local = mutableStateMapOf<Int, Int>()
-    private val rates = mutableMapOf<Int, Int>()
-    internal val comparison: ComparisonFeedback = VisibleComparison(owner, local, ::rememberMiss)
+    private val misses = MissPolicy(owner)
+    internal val comparison: ComparisonFeedback = VisibleComparison(owner, misses)
 
-    /** One playback only. Local misses never enter the story journal or include a search term. */
-    public fun statistics(frame: SessionState): PersistentMap<Int, Int> {
-        if (owner.state.value !== frame || frame.playback != playback) return persistentMapOf()
-        val counts = frame.recordedToolMisses().builder()
-        for ((index, count) in local) {
-            val saved = counts[index] ?: ZERO
-            counts[index] = saved + minOf(Int.MAX_VALUE - saved, count)
-        }
-        return counts.build()
-    }
+    public fun statistics(frame: SessionState): PersistentMap<Int, Int> = misses.statistics(frame)
 
-    /** Miss penalties for the writer. Free attempts never change the story or create a cost entry. */
-    public fun costs(frame: SessionState): PersistentMap<Int, Long> {
-        val result = persistentMapOf<Int, Long>().builder()
-        for ((index, count) in statistics(frame)) {
-            val rate = rates[index] ?: frame.toolMissCost(index)
-            if (rate > ZERO) result[index] = rate.toLong() * count
-        }
-        return result.build()
-    }
-
-    private fun rememberMiss(
-        frame: SessionState,
-        index: Int,
-        count: Int,
-    ) {
-        rates.getOrPut(index) { frame.toolMissCost(index) }
-        local[index] = count
-    }
+    public fun costs(frame: SessionState): PersistentMap<Int, Long> = misses.costs(frame)
 
     internal fun recordSearch(frame: SessionState): Int {
         val prompt = frame.interaction ?: return ZERO
         if (!active(frame) || prompt.tool != SEARCH) return ZERO
-        val previous = local[prompt.index] ?: ZERO
-        val count = if (previous == Int.MAX_VALUE) previous else previous.inc()
-        rememberMiss(frame, prompt.index, count)
-        return count
+        return misses.next(frame, prompt.index)
     }
 
     override fun elapsed(
@@ -134,8 +102,7 @@ public class ToolFeedback internal constructor(
 /** Only the engine can resolve the limit, visible labels, tried options and the original hotspot. */
 private class VisibleComparison(
     owner: TitleSession,
-    private val misses: Map<Int, Int>,
-    private val recordMiss: (SessionState, Int, Int) -> Unit,
+    private val misses: MissPolicy,
 ) : ComparisonFeedback {
     private val engine = ComparisonFeedback(owner)
 
@@ -153,13 +120,13 @@ private class VisibleComparison(
     override fun record(frame: SessionState): Int {
         val prompt = frame.interaction ?: return ZERO
         val count = engine.record(frame)
-        if (count > ZERO) recordMiss(frame, prompt.index, count)
+        if (count > ZERO) misses.record(frame, prompt.index, count)
         return count
     }
 
     override fun options(frame: SessionState): PersistentList<OptionView> {
         val prompt = frame.interaction ?: return persistentListOf()
-        if (misses[prompt.index] == null && timed[prompt.index] == null &&
+        if (!misses.hasMiss(prompt.index) && timed[prompt.index] == null &&
             prompt.options.isEmpty()
         ) {
             return persistentListOf()
