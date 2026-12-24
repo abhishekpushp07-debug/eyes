@@ -23,7 +23,7 @@ class PickerBenchmark {
         val nonce = requireNotNull(args.getString("pickerRun"))
         val tier = requireNotNull(args.getString("pickerTier"))
         val line = By.text("Sample conversation")
-        var iteration = 0
+        var iteration = NONE
         benchmark.measureRepeated(
             packageName = target,
             metrics = listOf(FrameTimingMetric()),
@@ -31,21 +31,15 @@ class PickerBenchmark {
             iterations = ITERATIONS,
             setupBlock = {
                 pressHome()
-                startActivityAndWait(Intent().setClassName(target, ACTIVITY))
-                check(device.wait(Until.hasObject(line), TIMEOUT))
             },
         ) {
+            startActivityAndWait(Intent().setClassName(target, ACTIVITY))
+            check(device.wait(Until.hasObject(line), TIMEOUT))
             checkNotNull(device.findObject(line)).swipe(Direction.RIGHT, SWIPE)
             val marker = checkNotNull(device.wait(Until.findObject(By.descStartsWith("picker/")), TIMEOUT))
-            val values =
-                marker.contentDescription
-                    .toString()
-                    .split('/')
-                    .drop(1)
-                    .map(String::toLong)
-            check(values.size == VALUES && values[FRAME_COUNT] > 0 && values.last() == 0L)
+            val values = drawMetrics(marker.contentDescription.toString())
             val field = checkNotNull(device.findObject(By.desc("Search evidence")))
-            for (n in 1..QUERY.length) {
+            for (n in FIRST..QUERY.length) {
                 val prefix = QUERY.take(n)
                 field.text = prefix
                 check(device.wait(Until.hasObject(By.text(prefix)), TIMEOUT))
@@ -61,6 +55,12 @@ class PickerBenchmark {
         }
     }
 
+    private fun drawMetrics(marker: String): List<Long> {
+        val values = marker.split('/').drop(PREFIX).map(String::toLong)
+        check(values.size == VALUES && values[FRAME_COUNT] > NONE && values.last() == NO_DROPS)
+        return values
+    }
+
     private companion object {
         const val ACTIVITY = "studio.app.PickerBenchmarkActivity"
         const val TAG = "StudioPicker"
@@ -74,3 +74,8 @@ class PickerBenchmark {
         const val JANK = 2
     }
 }
+
+private const val PREFIX = 1
+private const val NONE = 0
+private const val NO_DROPS = 0L
+private const val FIRST = 1

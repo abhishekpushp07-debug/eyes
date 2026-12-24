@@ -94,7 +94,7 @@ internal fun renderDecisionShot(
             anchor = null,
             patienceLeft = null,
             dismissible = false,
-            hints = 0,
+            hints = NO_HINTS,
             actTargets = persistentSetOf(),
         )
     val plugin = cardSurface(setOf("Search"), fullScreen = { scene }, hint = { error("No automatic hint") })
@@ -122,12 +122,12 @@ private fun Conversation() {
     val margin = Studio.dimens.space16
     Column {
         Text(
-            "Station desk",
+            SAMPLE_NAME,
             Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(margin),
             style = Studio.type.header,
         )
         Text(
-            "I was on the footpath.",
+            SAMPLE_MESSAGE,
             Modifier
                 .padding(
                     margin,
@@ -137,3 +137,7 @@ private fun Conversation() {
         )
     }
 }
+
+private const val NO_HINTS = 0
+private const val SAMPLE_NAME = "Station desk"
+private const val SAMPLE_MESSAGE = "I was on the footpath."

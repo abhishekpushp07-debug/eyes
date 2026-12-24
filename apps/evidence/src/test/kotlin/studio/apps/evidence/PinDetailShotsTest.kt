@@ -23,7 +23,7 @@ import studio.ui.testkit.ShotConfig
 internal class PinDetailShotsTest {
     @Test
     fun messageImageHistoryAndPlayerActions() {
-        val pin = sampleInventory(1).single().copy(description = "The north exit is closed after dusk.")
+        val pin = sampleInventory(SINGLE).single().copy(description = "The north exit is closed after dusk.")
         val photo = pin.copy(source = pin.source.copy(thumbnail = "cover"))
         capture("text", PinDetail(pin, SAVED, emptyList(), null))
         capture("photo", PinDetail(photo, SAVED, emptyList(), null))
@@ -53,3 +53,5 @@ internal class PinDetailShotsTest {
         const val SAVED = "Day one · 18:24"
     }
 }
+
+private const val SINGLE = 1

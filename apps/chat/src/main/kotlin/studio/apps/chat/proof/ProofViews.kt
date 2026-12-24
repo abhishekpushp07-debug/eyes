@@ -51,8 +51,8 @@ internal fun SendAttachment(
     val attachment = controller.stage as? ProofStage.Attached ?: return
     val done = rememberUpdatedState(sent)
     LaunchedEffect(controller, attachment) {
-        val elapsed = (nowMs() - attachment.since).coerceAtLeast(0L)
-        delay((ProofFlow.SEND_MS - elapsed).coerceAtLeast(0L))
+        val elapsed = (nowMs() - attachment.since).coerceAtLeast(NO_DELAY)
+        delay((ProofFlow.SEND_MS - elapsed).coerceAtLeast(NO_DELAY))
         done.value(controller.advance(nowMs()))
     }
 }
@@ -103,3 +103,5 @@ internal fun PatienceIndicator(pips: PatiencePips?) {
         }
     }
 }
+
+private const val NO_DELAY = 0L

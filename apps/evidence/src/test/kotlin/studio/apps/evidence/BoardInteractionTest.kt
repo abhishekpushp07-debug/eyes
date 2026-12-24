@@ -32,8 +32,8 @@ import kotlin.test.assertTrue
 internal class BoardInteractionTest {
     @Test
     fun oneGrantComposesExactlyOneAdditionalCard() {
-        val items = sampleInventory(2)
-        var inventory by mutableStateOf(BoardState(items.take(1)))
+        val items = sampleInventory(PAIR)
+        var inventory by mutableStateOf(BoardState(items.take(ONE)))
         val composed = mutableListOf<String>()
         // Match the installed board. Only the inventory changes when a grant arrives.
         val render: @Composable (HeldPin) -> Unit = { pin ->
@@ -53,10 +53,10 @@ internal class BoardInteractionTest {
 
     @Test
     fun filtersAndCompactDockRetainReadableInkAndFullTouchTargets() {
-        val board = BoardState(sampleInventory(2))
+        val board = BoardState(sampleInventory(PAIR))
         for (dark in listOf(true, false)) {
             var visible by mutableStateOf(true)
-            var opens = 0
+            var opens = NONE
             withShell({
                 StudioTheme(dark = dark) {
                     val colors = Studio.colors
@@ -65,21 +65,21 @@ internal class BoardInteractionTest {
                     checkContrast(colors.onSurfaceMedium, colors.surface0)
                     Box(Modifier.fillMaxSize()) {
                         BoardContent(board)
-                        EvidenceDockTab(2, visible, { opens++ }, tucked = true)
+                        EvidenceDockTab(PAIR, visible, { opens++ }, tucked = true)
                     }
                 }
             }) { view ->
                 val actions = view.shellNodes().filter { it.config.contains(SemanticsActions.OnClick) }
                 val tabs = actions.filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
                 assertEquals(TABS, tabs.size)
-                assertEquals(1, tabs.count { it.config.getOrNull(SemanticsProperties.Selected) == true })
+                assertEquals(ONE, tabs.count { it.config.getOrNull(SemanticsProperties.Selected) == true })
                 val threshold = MIN_DP * view.resources.displayMetrics.density
                 for (action in actions) {
                     assertTrue(action.size.width >= threshold && action.size.height >= threshold)
                 }
                 val dock = actions.single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
                 assertTrue(assertNotNull(dock.config[SemanticsActions.OnClick].action)())
-                assertEquals(1, opens)
+                assertEquals(ONE, opens)
                 visible = false
                 view.settleShell()
                 assertTrue(view.shellNodes().none { it.config.getOrNull(SemanticsProperties.Role) == Role.Button })
@@ -103,3 +103,7 @@ internal class BoardInteractionTest {
         const val AA_TEXT = 4.5f
     }
 }
+
+private const val NONE = 0
+private const val PAIR = 2
+private const val ONE = 1
