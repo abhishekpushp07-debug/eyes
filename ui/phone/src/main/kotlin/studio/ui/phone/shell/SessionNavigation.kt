@@ -21,6 +21,7 @@ import studio.kernel.Log
 import studio.kernel.LogEvent
 import studio.kernel.PlaceId
 import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
 
 internal fun DirectorState.awaitingInput(context: Ctx): Boolean =
     mode == DirectorMode.WAITING_FOCUS && focus != context &&
@@ -34,7 +35,7 @@ internal class SessionNavigation<R>(
     private val route: (Ctx) -> PhoneRoute.App<R>?,
 ) {
     private val playback = owner.state.value.playback
-    private var pending: PhoneAction<R>? = null
+    private var pending: (() -> Unit)? = null
 
     fun open(context: Ctx) {
         val target = route(context)
@@ -42,10 +43,17 @@ internal class SessionNavigation<R>(
             Log.w { LogEvent.PLUGIN_APP_UNAVAILABLE }
             return home()
         }
-        request(PhoneAction.OpenApp(target.app, target.route), context)
+        request(context) {
+            val parent = if (context is OpContext.InThread) route(OpContext.InApp(target.app)) else null
+            if (parent != null && parent.app == target.app && parent != target) {
+                controller.openChild(parent, target.route)
+            } else {
+                controller.dispatch(PhoneAction.OpenApp(target.app, target.route))
+            }
+        }
     }
 
-    fun home() = request(PhoneAction.Home)
+    fun home() = request { controller.dispatch(PhoneAction.Home) }
 
     fun focus(context: Ctx?) {
         val current = owner.state.value
@@ -53,8 +61,8 @@ internal class SessionNavigation<R>(
     }
 
     private fun request(
-        destination: PhoneAction<R>,
         context: Ctx? = null,
+        destination: () -> Unit,
     ) {
         if (pending != null) return
         val frame = owner.state.value
@@ -83,7 +91,7 @@ internal class SessionNavigation<R>(
         if (frame.director.locked || frame.director.scene != null) return
         val action = pending ?: return
         pending = null
-        controller.dispatch(action)
+        action()
     }
 }
 
