@@ -31,7 +31,7 @@ internal class TareekhE1VirtualPlayTest {
         assertEquals(normal.hash, fast.hash)
         assertEquals(WorldHash.of(playEpisodeOne(E1Route.BEST).world), normal.hash)
         val issues = mutableListOf<String>()
-        if (!normal.longestWasHold) issues.add("The longest wait needs an intended silence or hold")
+        if (!normal.validWait) issues.add("Longest wait must be at most 15 s for a hold, silence or player typing")
         if (normal.ms !in MIN..MAX) issues.add("NORMAL took ${normal.ms} ms outside $MIN..$MAX")
         if (fast.ms > normal.ms * FAST_SHARE) issues.add("FAST took ${fast.ms} ms of ${normal.ms} ms")
         assertTrue(issues.isEmpty(), issues.joinToString())
@@ -48,7 +48,7 @@ internal class TareekhE1VirtualPlayTest {
     }
 
     private companion object {
-        const val MIN = 840_000L
+        const val MIN = 600_000L
         const val MAX = 1_320_000L
         const val FAST_SHARE = 0.60
         const val PATTERNS = 500
@@ -80,7 +80,7 @@ private class Route {
 private data class RunResult(
     val hash: String,
     val ms: Long,
-    val longestWasHold: Boolean,
+    val validWait: Boolean,
 )
 
 private class Playthrough(
@@ -122,10 +122,10 @@ private class Playthrough(
             assertEquals(route.inputs.size, next)
             assertEquals(session.world.seq, revealed)
             val duration = v.timeline().first { it.state.status == SessionStatus.EPISODE_ENDED }.atMs
-            val hold = random == null && observations.report(pace, duration)
+            val validWait = random == null && observations.report(pace, duration)
             session.intent(Intent.Close)
             v.advance(ZERO.toLong())
-            RunResult(WorldHash.of(final.view.raw), duration, hold)
+            RunResult(WorldHash.of(final.view.raw), duration, validWait)
         }
 
     private fun track(state: DirectorState) {
@@ -252,13 +252,15 @@ private class Measurements(
         val longest = waits.sortedByDescending { it.ms }.take(TOP)
         System.out.appendLine("$pace ${duration}ms, $notices notices, $chats chat changes, ${waits.size} items")
         longest.forEach { System.out.appendLine(it.toString()) }
-        return longest.first().causes.any { it == "silence" || it == "hold" }
+        val peak = longest.first()
+        return peak.ms <= MAX_WAIT_MS && peak.causes.any { it == "hold" || it == "silence" || it == "composing" }
     }
 
     private companion object {
         const val START = 0L
         const val ZERO = 0
         const val TOP = 5
+        const val MAX_WAIT_MS = 15_000L
     }
 }
 

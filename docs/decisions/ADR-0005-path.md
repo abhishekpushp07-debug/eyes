@@ -1,6 +1,6 @@
 # ADR-0005 · AndroidX Graphics Path in the release merge
 
-Implemented on 23 December 2026. The zero-library assumption remains open in [P01.24](../blockers/P01.24.md).
+Accepted on 24 December 2026. [Owner decision 3](owner-03-native.md) specifies the exact pair required for P01.24.
 
 ## Context
 
