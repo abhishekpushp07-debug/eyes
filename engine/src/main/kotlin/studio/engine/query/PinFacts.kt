@@ -75,7 +75,10 @@ private fun SessionState.name(
 ): String? {
     val cast = view.raw.cast
     if (cast.threads.firstOrNull { it.id == thread }?.kind == ThreadKind.UNKNOWN_NUMBER) return null
-    return cast.contacts.firstOrNull { it.id == sender }?.takeUnless { it.kind == ContactKind.UNKNOWN_NUMBER }?.name
+    return cast.contacts
+        .firstOrNull { it.id == sender }
+        ?.takeUnless { it.kind == ContactKind.UNKNOWN_NUMBER }
+        ?.name
 }
 
 private fun SessionState.row(

@@ -32,7 +32,10 @@ internal class ProofAttachmentTest : ProofSessionFixture() {
     fun theSameProtectedSenderAppearsInThePickerAndAttachment() =
         exercise { time, _ ->
             val actor = time.director
-            val row = actor.state.value.view.items(context).single { it.seq == actor.anchorLine() } as Item.Bubble
+            val row =
+                actor.state.value.view
+                    .items(context)
+                    .single { it.seq == actor.anchorLine() } as Item.Bubble
             val number = "+1 202 555 0150"
             val peer = Contact(row.from, number, kind = ContactKind.UNKNOWN_NUMBER)
             val thread = ThreadDef(context.id, "test", ThreadKind.CHAT, "test", AppId("chat"), listOf(peer.id), true)
