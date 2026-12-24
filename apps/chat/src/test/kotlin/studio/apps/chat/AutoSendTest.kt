@@ -30,6 +30,7 @@ class AutoSendTest {
         assertEquals(0, sends)
         assertEquals(0.5f, timer.progress(270))
         timer.advance(520)
+        assertEquals(1, sends)
         timer.sendEarly()
         assertEquals(1, sends)
         timer.ready(700, 500, true)
