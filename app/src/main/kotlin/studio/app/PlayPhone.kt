@@ -1,12 +1,14 @@
 package studio.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -22,6 +24,7 @@ import studio.engine.session.TitleSession
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
@@ -74,7 +77,10 @@ internal fun PlayPhone(
                     ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
                 }
             }
-        StoryPhone(phone, wallpaper?.image, rememberSignals(), leave)
+        val motion = remember(wallpaper) { wallpaper?.motion() ?: Modifier }
+        CompositionLocalProvider(LocalLockWallpaperMotion provides motion) {
+            StoryPhone(phone, wallpaper?.image, rememberSignals(), leave)
+        }
     }
 }
 

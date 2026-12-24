@@ -15,6 +15,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -72,17 +73,18 @@ internal fun PhonePreview(
     }
 }
 
-@Composable
-private fun LockWallpaper.motion(): Modifier {
+internal fun LockWallpaper.motion(): Modifier {
     val map = depth ?: return Modifier
-    val metrics = LocalMetrics.current
-    val params =
-        remember(image, map, metrics) {
-            DepthParams(image.asAndroidBitmap(), map.asAndroidBitmap(), ImageSurface.WALLPAPER, gesture = {
-                metrics?.pressed == true
-            })
-        }
-    return Modifier.fx(Effects.DEPTH, params)
+    return Modifier.composed {
+        val metrics = LocalMetrics.current
+        val params =
+            remember(image, map, metrics) {
+                DepthParams(image.asAndroidBitmap(), map.asAndroidBitmap(), ImageSurface.WALLPAPER, gesture = {
+                    metrics?.pressed == true
+                })
+            }
+        Modifier.fx(Effects.DEPTH, params)
+    }
 }
 
 @Composable

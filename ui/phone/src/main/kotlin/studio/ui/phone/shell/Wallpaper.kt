@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
@@ -13,6 +15,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+
+/** Only the image moves. Lock controls retain their original coordinates. */
+public val LocalLockWallpaperMotion: ProvidableCompositionLocal<Modifier> = staticCompositionLocalOf { Modifier }
 
 internal data class WallpaperPalette(
     val top: Color,
@@ -32,7 +37,12 @@ internal fun wallpaper(
     depth: @Composable () -> Unit = {},
 ) {
     val full = Modifier.fillMaxSize()
-    val background = if (layer == WallpaperLayer.Surround) full.blur(palette.blur) else full
+    val background =
+        when (layer) {
+            WallpaperLayer.Surround -> full.blur(palette.blur)
+            WallpaperLayer.Locked -> if (bitmap != null) full.then(LocalLockWallpaperMotion.current) else full
+            WallpaperLayer.Home -> full
+        }
     Box(full) {
         if (bitmap != null) {
             Image(bitmap, contentDescription = null, modifier = background, contentScale = ContentScale.Crop)
