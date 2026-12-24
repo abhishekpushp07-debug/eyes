@@ -5,6 +5,7 @@ import studio.engine.save.AtomicStore
 import studio.engine.search.PhoneSearch
 import studio.engine.search.shownText
 import studio.engine.session.Intent
+import studio.engine.session.ViewState
 import studio.engine.world.Item
 import studio.kernel.Fold
 import studio.script.model.ThreadKind
@@ -44,8 +45,13 @@ internal class EarlierSearchTest {
                     }
                 assertEquals(bubble, match.earlier?.item)
                 assertTrue(session.journal.inputs.isEmpty())
-                session.intent(Intent.StartEpisode(FIRST))
+                val oldPlayback = session.state.value.playback
+                session.intent(Intent.View(ViewState(route = "title")))
+                session.intent(Intent.RestartEpisode)
                 rig.time.advance(NOW)
+                session.intent(Intent.Unlock())
+                rig.time.advance(NOW)
+                assertTrue(session.state.value.playback != oldPlayback)
                 assertTrue(index.query(term).isEmpty())
             }
             rig.close(session)
