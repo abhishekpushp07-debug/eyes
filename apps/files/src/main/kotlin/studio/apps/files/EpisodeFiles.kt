@@ -50,6 +50,7 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PageBackHandler
 import kotlin.coroutines.CoroutineContext
@@ -210,7 +211,7 @@ private class EpisodeFiles(
         if (asset != null && service != null) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 service.Image(
-                    asset,
+                    PhoneImage(asset),
                     IntSize(constraints.maxWidth, constraints.maxHeight),
                     Modifier.fillMaxSize(),
                     file.details.name,
