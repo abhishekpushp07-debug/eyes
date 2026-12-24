@@ -224,21 +224,21 @@ private fun liveComposer(
         if (!sender.busy && owner.showsDeferredProof(sender.thread)) pendingStrip(host, owner, sender)
         composer(visible, host.lex, style, actions)
         if (visible.value is ComposerState.Ghost) draftKeyboard(style.draftKeys(reduced), selector.keyboard)
-        if (visible.value is ComposerState.Ready && !sender.busy) autoSendProgress(host, owner, style)
+        if (visible.value is ComposerState.Ready && !sender.busy) {
+            sendProgress(host, owner)?.let { autoSendProgress(it, style.accent) }
+        }
     }
 }
 
-@Composable
-private fun autoSendProgress(
+private fun sendProgress(
     host: AppPluginHost,
     owner: SessionState,
-    style: ComposerStyle,
-) {
-    val remaining = owner.director.ready?.autoSendRemainingMs ?: return
+): SendProgress? {
+    val remaining = owner.director.ready?.autoSendRemainingMs ?: return null
     val profile = host.title.manifest.pacing
     val total = profile.paced(profile.maxReadMs, owner.director.pace)
     val paused = owner.director.mode == DirectorMode.PAUSED
-    autoSendProgress(SendProgress(owner.committedInputs, total, remaining, paused), style.accent)
+    return SendProgress(owner.committedInputs, total, remaining, paused)
 }
 
 @Composable
