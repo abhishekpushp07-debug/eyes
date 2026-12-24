@@ -16,7 +16,7 @@ public fun TypedPagePreview(
     val page =
         remember(template, firstLines) {
             val excerpt = firstLines.lineSequence().take(PREVIEW_LINES).joinToString("\n")
-            TypedPage(DocTemplates.resolve(template), listOf(excerpt))
+            TypedPage(DocTemplates.resolve(template), listOf(excerpt), excerpt = true)
         }
-    typedPageView(page, Studio.colors.paper, Studio.colors.onPaper, excerpt = true)
+    typedPageView(page, Studio.colors.paper, Studio.colors.onPaper)
 }

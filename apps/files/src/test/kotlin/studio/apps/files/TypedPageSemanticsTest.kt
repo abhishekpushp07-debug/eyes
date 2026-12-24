@@ -17,8 +17,8 @@ import org.robolectric.annotation.Config
 import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.DocumentLineIndex
 import studio.apps.files.doc.DocumentLineText
-import studio.apps.files.doc.TypedPagePreview
 import studio.apps.files.doc.TypedPage
+import studio.apps.files.doc.TypedPagePreview
 import studio.apps.files.doc.typedPageView
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
