@@ -93,15 +93,17 @@ private fun Playback.restoreLabels(step: Step) {
                 else -> old
             }
         }
+    // A mid-episode lock stops the queue before its completion marker. The final lock may already be complete.
     val line =
-        step.emits
-            .filterIsInstance<Emit.Locked>()
-            .lastOrNull()
-            ?.text
+        if (current.ending == null) {
+            step.emits.drop(progress.completed).firstOrNull { it is Emit.Locked } as? Emit.Locked
+        } else {
+            step.emits.lastOrNull { it is Emit.Locked } as? Emit.Locked
+        }
     current =
         current.copy(
             notices = labels.toPersistentList(),
-            lockText = current.lockText?.ifEmpty { line.orEmpty() },
-            ending = current.ending?.let { EpisodeEnding(it.text.ifEmpty { line.orEmpty() }) },
+            lockText = current.lockText?.ifEmpty { line?.text.orEmpty() },
+            ending = current.ending?.let { EpisodeEnding(it.text.ifEmpty { line?.text.orEmpty() }) },
         )
 }
