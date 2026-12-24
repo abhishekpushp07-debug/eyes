@@ -1,7 +1,7 @@
 # Session C · Book 1
-Use the latest ORDERS.md and orders/C.md on origin/orders. Edition 5 defines the team.
+Use the latest ORDERS.md and orders/C.md on origin/orders. Edition 6 assigns the joined repairs.
 Lead 1 integrates only studio/b-08-13 into studio/c-14-19 and owns marks, gates and publication.
-B through 3c9985f9 is joined. P14.01 still needs the P13.04 and P13.10 marks.
+B through 5b21e8b7 is joined. P14.01 still needs P13.10.
 Everyone reads studio-team, studio-lean and nano-coding. Keep the writer’s branches closed.
 Use the practice title and fixtures from main unchanged. Keep builders, credentials and LFS out.
 
