@@ -88,7 +88,7 @@ internal class ClockFixture(
     private val dispatcher = Contact(ContactId("dispatch"), "Dispatch")
     private val relief = Contact(ContactId("relief"), "Lin")
     private val thread = ThreadDef(GROUP, "Dispatch", ThreadKind.GROUP, "Dispatch", AppId("chat"), preexisting = true)
-    private val cast = Cast(listOf(player, other, dispatcher, relief), listOf(thread))
+    val cast = Cast(listOf(player, other, dispatcher, relief), listOf(thread))
     private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
     private val date = StoryDate(YEAR, ONE, ONE)
     private val first = StoryInstant(date, FROM)

@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.info.groupInfoArtifact
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
 import studio.surfaces.clock.ClockAction
@@ -58,6 +59,7 @@ internal fun clockFrame(
                     action,
                     style,
                     Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space12),
+                    groupInfoArtifact(run.cast),
                 )
             }
         }
