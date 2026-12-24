@@ -79,7 +79,7 @@ private fun replyChip(
         }
     OptionChip(
         option.label,
-        onClick = { active?.invoke() },
+        onClick = { if (active?.invoke() != true) return@OptionChip },
         modifier =
             Modifier.clearAndSetSemantics {
                 role = Role.Button

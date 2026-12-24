@@ -142,9 +142,7 @@ private fun mountedArea(
                 storyStrip(ARCHIVE, style.text)
             }
 
-            BottomKind.ACTIONS -> {
-                Unit
-            }
+            BottomKind.ACTIONS -> {}
         }
     }
 }
