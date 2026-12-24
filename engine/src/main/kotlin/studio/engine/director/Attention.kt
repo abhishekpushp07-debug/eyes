@@ -23,7 +23,7 @@ internal fun TitlePack.attention(
     val scene =
         when {
             item is Item.SceneHeader -> SceneStarts(item.place, item.seq)
-            context == OpContext.InScene && activeScene == null -> SceneStarts(PlaceId("scene"))
+            context == OpContext.InScene && activeScene == null -> SceneStarts(PlaceId("scene"), item.seq)
             else -> null
         }
     // Reminders and external notices are dismissed in place. Like banner batches, they must never force navigation.

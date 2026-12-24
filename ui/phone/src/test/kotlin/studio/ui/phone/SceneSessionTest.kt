@@ -6,6 +6,7 @@ import studio.engine.session.TitleSession
 import studio.kernel.PlaceId
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.scene.advanceScene
@@ -73,6 +74,23 @@ internal class SceneSessionTest {
             assertTrue(frame.director.notices.isEmpty())
             session.advanceScene(frame)
             time.advance(START)
+        }
+    }
+
+    @Test
+    fun aSceneWithoutAHeaderStartsAtItsFirstRowAndCannotBorrowTheLastVisit() {
+        val actions =
+            listOf(
+                Op.Scene(place, listOf("Earlier")),
+                Op.Enter(chat),
+                Op.Say(NoticePlayback.sender, Body.Text("Back")),
+                Op.Enter(OpContext.InScene),
+                Op.Narrate(beats),
+            )
+        NoticePlayback(actions).use { fixture ->
+            val scene = checkNotNull(fixture.state.sceneUi(fixture.view) { it.value })
+            assertEquals(PlaceId("scene"), scene.place)
+            assertEquals(beats, scene.beats.toList())
         }
     }
 
