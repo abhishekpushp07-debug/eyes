@@ -38,6 +38,7 @@ internal data class NodeStats(
 internal data class Extensions(
     val used: Set<String>,
     val required: Set<String>,
+    val textureOverrides: Set<String> = emptySet(),
 ) {
     init {
         require(used.containsAll(required))
@@ -59,7 +60,8 @@ internal sealed interface Inspection {
         val nodes: NodeStats,
         val extensions: Extensions,
     ) : Inspection {
-        fun unsupported(supported: Set<String>): Set<String> = extensions.required - supported
+        fun unsupported(supported: Set<String>): Set<String> =
+            (extensions.required + extensions.textureOverrides) - supported
     }
 }
 

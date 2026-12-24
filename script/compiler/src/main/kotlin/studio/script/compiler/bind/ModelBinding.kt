@@ -155,6 +155,12 @@ internal class ModelFiles(
     }
 }
 
+private fun ModelIssue.diagnostic(inspection: Inspection): String {
+    if (this != ModelIssue.ASSET_MODEL_EXTENSION || inspection !is Inspection.Model) return name
+    val overrides = inspection.extensions.textureOverrides
+    return if (overrides.isEmpty()) name else "$name (${overrides.joinToString()})"
+}
+
 internal fun bindModel(
     anchors: Anchors,
     block: BindingBlock,
@@ -175,7 +181,7 @@ internal fun bindModel(
         if (issues.isEmpty()) {
             Outcome.Ok(item.ref to BoundModel(model, regions, block))
         } else {
-            Outcome.Err(issues.map { invalid(block.ref, it.name) })
+            Outcome.Err(issues.map { invalid(block.ref, it.diagnostic(inspection)) })
         }
     } catch (_: IOException) {
         Outcome.Err(listOf(invalid(block.ref, ModelIssue.ASSET_MODEL_INVALID.name)))

@@ -122,6 +122,17 @@ internal class ModelBindingTest {
     }
 
     @Test
+    fun onlySelectedWebpOverridesAreUnsupported() {
+        val spec = ModelExtensions(optional = "EXT_texture_webp")
+        val declared = GlbInspector.inspect(modelBytes(extensions = spec)) as Inspection.Model
+        val bytes = modelBytes(extensions = spec.copy(selected = true))
+        val selected = GlbInspector.inspect(bytes) as Inspection.Model
+        assertTrue(binding.validate(declared, images, supported).isEmpty())
+        assertEquals(setOf("EXT_texture_webp"), selected.unsupported(supported))
+        assertEquals(setOf(ModelIssue.ASSET_MODEL_EXTENSION), binding.validate(selected, images, supported))
+    }
+
+    @Test
     fun respectsBothTitleAndViewerCeilings() {
         val limit =
             model.copy(
