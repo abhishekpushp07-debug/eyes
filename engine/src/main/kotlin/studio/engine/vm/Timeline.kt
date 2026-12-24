@@ -6,11 +6,12 @@ import studio.engine.world.Item
 import studio.engine.world.ThreadState
 import studio.engine.world.World
 import studio.engine.world.append
+import studio.engine.world.storyTime
 import studio.script.model.ir.OpContext
 
 internal fun World.recordItem(item: Item): World {
     require(item.seq == nextSeq)
-    val instant = item.at ?: clock
+    val instant = item.storyTime ?: clock
     val thread = (context as? OpContext.InThread)?.id
     if (thread != null) {
         val current =

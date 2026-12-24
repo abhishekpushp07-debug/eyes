@@ -186,7 +186,7 @@ private class WorldEncoding {
         when (item) {
             is Item.Bubble -> {
                 fields(
-                    "bubble",
+                    if (item.meta.dated) "dated" else "bubble",
                     item.from.value,
                     item.meta.forwarded.toString(),
                     item.meta.delayedStoryMinutes?.toString(),

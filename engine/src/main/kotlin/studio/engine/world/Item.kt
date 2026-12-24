@@ -11,6 +11,10 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.SayMeta
 import studio.script.model.ir.SysEvent
 
+/** A date labels an old message. Only a time of day can advance the story. */
+internal val Item.storyTime: StoryInstant?
+    get() = if (this is Item.Bubble && meta.dated) null else at
+
 public sealed interface Item {
     public val seq: Int
     public val at: StoryInstant?

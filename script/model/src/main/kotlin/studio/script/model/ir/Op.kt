@@ -163,6 +163,9 @@ public data class SysEvent private constructor(
 @Serializable public data class SayMeta(
     val forwarded: Boolean = false,
     val delayedStoryMinutes: Int? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val dated: Boolean = false,
 )
 
 @Serializable public enum class GrantMode { AUTO, MANUAL }

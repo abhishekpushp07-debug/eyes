@@ -1,12 +1,15 @@
 package studio.script.compiler
 
+import studio.kernel.ContactId
 import studio.kernel.ProblemCode
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.lowerMessage
 import studio.script.compiler.resolve.ResolveEpisodes
 import studio.script.compiler.resolve.TimeResolver
+import studio.script.model.ir.Op
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -64,6 +67,20 @@ internal class TimeResolverTest {
                 instant("1 Jan 2028", "21:40"),
             )
         assertEquals(expected, messages)
+    }
+
+    @Test
+    fun lowerDateLabelsSeparatelyFromRealMidnight() {
+        val source = "= EP 1 | One | 1 Jan 2028 | Test\n@ Now\n1 Jan 2028 ME: Old\n00:00 ME: Now"
+        val episode = assertNotNull(AstFixture.parse(source).getOrNull())
+        val times = assertNotNull(TimeResolver.resolve(episode).getOrNull())
+        val messages =
+            episode.items.filterIsInstance<Item.Message>().flatMap {
+                lowerMessage(it, ContactId("me"), null, times[it.ref])
+            }
+        val bubbles = messages.filterIsInstance<Op.Say>()
+        assertEquals(listOf(true, false), bubbles.map { it.meta.dated })
+        assertEquals(bubbles.first().at, bubbles.last().at)
     }
 
     @Test

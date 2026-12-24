@@ -35,8 +35,8 @@ internal fun lowerMessage(
             it,
             at,
             SayMeta(
-                forwarded =
-                    Media.ForwardedLabel in tags,
+                forwarded = Media.ForwardedLabel in tags,
+                dated = ':' !in item.time,
             ),
         )
     }
