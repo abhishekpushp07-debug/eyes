@@ -1,20 +1,27 @@
-# Session C
-Read the current ORDERS.md and orders/C.md on origin/orders. Work only on studio/c-14-19.
-Edition 4 keeps the writer’s branches closed. Use the practice title and fixtures from main unchanged.
-The private Eyes branch has the eight repairs from main plus mounted services through 745e322b.
-B is integrated locally through 84f24fd6, including the latest phase 10 marks.
-Keep C’s direct read marks, playback-bound controls and media origin history when merging B.
-Keep B’s recovery state, verified pack cache, session notice handling and analytics limits.
-The engine inventory is updated for C’s new presentation types and facades. Generate it with apiDump.
-Only the lead pushes, after overlap checks, diff and outgoing history review. Never push to main.
-The lead owns P14, then marks and gates in order. Three independent trees cover P15, P16–17, P18–19.
-P12 and P13 marks are still outstanding. P14.01 depends on P13.04 and P13.10.
-Do not award dependency credit for waiting. Every mark needs a second worker’s code review and tests.
-The P14 independent phone pass covered 58 tests. The next review includes the new shell gallery.
-P15 has 68 reviewed images. The corrected opening passed with six taps and a reloaded journal.
-P16–17 have 66 independently reviewed references. Keep the empty contact last in the E1 trace.
-P18–19 have 117 reviewed references. Check the mounted first-proof passage after each send is flushed.
-Loop frames share the image cache ceiling. Only an exact frame-owner token can release the reservation.
-Queue one Gradle build at a time across the four trees. Run each whole gate once at phase exit.
-Keep keys, signing files, environment files, builders, work caches, build outputs and LFS out of Git.
-After P19 is marked and pushed, follow the C page for the private hub debug APK and owner handoff.
+# Session C · Book 1
+Use the latest ORDERS.md and orders/C.md on origin/orders. Edition 5 defines the team.
+Lead 1 integrates only studio/b-08-13 into studio/c-14-19 and owns marks, gates and publication.
+B through 3c9985f9 is joined. P14.01 still needs the P13.04 and P13.10 marks.
+Everyone reads studio-team, studio-lean and nano-coding. Keep the writer’s branches closed.
+Use the practice title and fixtures from main unchanged. Keep builders, credentials and LFS out.
+
+## Goals and assignments
+Each row names the builder, checker and watcher in that order. Work only in the named area and its tests.
+For each phase use the exit checks and every Done when item in docs/book1/phase-NN.md.
+The checker runs those checks on the joined branch, challenges weak assertions and plays After this phase.
+The watcher reviews each new reference, the motion strips and any new audio. Only the builder fixes findings.
+
+| Phase | Player goal and acceptance checks | Workers | Builder files |
+| --- | --- | --- | --- |
+| 14 | Open the installed phone, navigate and restore. Check routes, clock, redraws, genericity and screen captures. | 1 / 2 / 3 | ui/phone shell, scene, plugin, app host, session boundary |
+| 15 | Open the first six arrivals and finish on the lock screen. Check order, focus, isolation, hold and visuals. | 2 / 3 / 4 | ui/phone lock and notify, platform notice adapter |
+| 16 | Read the ordered inbox and group details. Check three checkpoints, row isolation and localized content. | 3 / 4 / 1 | apps/chat list, info and headers |
+| 17 | Scroll and inspect a conversation. Check the 2,000-row replay, heap, layouts and benchmark. | 3 / 4 / 1 | apps/chat timeline, gestures and benchmark-only sources |
+| 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
+| 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
+
+Lead owns shared app, media cache and pack connections. Worker 2 checks them and worker 3 watches visible changes.
+Worker 3 owns the four requested scrolling fixes in P17 and P19. Worker 4 checks them and worker 1 watches.
+Phase reports list files by pocket and numeric results. Record only checked pockets here and in the ledger.
+Use one Gradle build at a time. Rebuild engine API files with apiDump. Run one gate at each phase exit.
+Follow the C page after P19 is marked and pushed. The hub debug APK goes only to the owner.
