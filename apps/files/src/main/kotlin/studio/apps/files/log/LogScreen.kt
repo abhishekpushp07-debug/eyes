@@ -3,7 +3,9 @@ package studio.apps.files.log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,15 +13,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
@@ -59,21 +64,48 @@ internal fun logScreen(
             val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
             selectionBar(file, first, rows[first.dec()], gap, if (gap == null) answers.row else answers.gap)
         }
-        logLine(headers, Modifier.background(Studio.colors.surface2))
-        LazyColumn(state = rememberLazyListState(match)) {
-            itemsIndexed(rows) { index, row ->
-                val number = index.inc()
-                val selected = selection
-                val chosen = number == selected.first || number == selected.second
-                val label = gapLabel.takeIf { number < rows.size }
-                registerRow(row, chosen, row.matched && selected.first == null, label) { gap ->
-                    if (gap) viewer.select(NONE)
-                    viewer.select(number)
-                    if (gap) viewer.select(number.inc())
-                    selection = viewer.first to viewer.second
+        registerViewport(headers.size) {
+            logLine(headers, Modifier.background(Studio.colors.surface2))
+            LazyColumn(state = rememberLazyListState(match)) {
+                itemsIndexed(rows) { index, row ->
+                    val number = index.inc()
+                    val selected = selection
+                    val chosen = number == selected.first || number == selected.second
+                    val label = gapLabel.takeIf { number < rows.size }
+                    registerRow(row, chosen, row.matched && selected.first == null, label) { gap ->
+                        if (gap) viewer.select(NONE)
+                        viewer.select(number)
+                        if (gap) viewer.select(number.inc())
+                        selection = viewer.first to viewer.second
+                    }
                 }
             }
         }
+    }
+}
+
+/** Column headings and rows pan together. The selected answer stays above the viewport. */
+@Composable
+private fun registerViewport(
+    columns: Int,
+    table: @Composable () -> Unit,
+) {
+    if (columns <= BASE_COLUMNS) {
+        table()
+        return
+    }
+    val mono = Studio.type.mono.fontSize
+    val cell = with(LocalDensity.current) { mono.toDp() * MINIMUM_EM }
+    // The entry column has two shares. Each share also accounts for a gutter or outside inset.
+    val minimum = (cell + Studio.dimens.space12) * columns.inc()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val strip =
+            if (minimum > maxWidth) {
+                Modifier.horizontalScroll(rememberScrollState()).width(minimum)
+            } else {
+                Modifier
+            }
+        Column(strip) { table() }
     }
 }
 
@@ -164,3 +196,5 @@ private const val NONE = 0
 private const val MAIN = 1
 private const val FILL = 1f
 private const val DESCRIPTION = 2f
+private const val BASE_COLUMNS = 2
+private const val MINIMUM_EM = 5
