@@ -50,3 +50,7 @@ gradlePlugin {
         }
     }
 }
+
+kotlin.sourceSets.named("main") {
+    kotlin.srcDir("../src/main/kotlin")
+}

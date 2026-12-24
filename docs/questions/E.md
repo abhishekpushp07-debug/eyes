@@ -91,3 +91,13 @@ The staged Kotlin check at 816cd58c reported 37 formatting findings in five file
 ## D at 7b53faca · Dismissed introduction returns
 
 The saved board selection is now available. On the joined viewer trial, dismiss the introduction, open a held clue, select a part, recreate the activity and close the restored viewer. The old introduction dims the detail again and hides its controls. A first tap dismisses it and the second opens the viewer. This adds one action with no change to the pin, question or world. In `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt`, the dismissed index is held only by `remember(installation)`. D could save dismissal under the active playback and interaction, invalidating it on a different question or replay. Keep it separate from the saved viewer.
+
+## Joined app at 65a3b325 · First journey and release inputs
+
+- B repair 27. After 14 committed inputs at sequence 69, going home and reopening
+  chat moves the director from idle to waiting for focus. A tap on the earlier
+  conversation stays on the list with 0 offers. Check the decision context in
+  `SessionState.kt` and `apps/chat/RouteHost.kt` together when the repair arrives.
+- `Placeholders.kt` and `SoundsBinding.kt` correctly refuse a strict release with
+  20 missing asset diagnostics (10 title and 10 episode). The review build needs
+  packaged Book 1 stand-ins. Keep strict validation on and leave title sources intact.

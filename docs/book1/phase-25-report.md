@@ -1,0 +1,24 @@
+# Phase 25 · Joined checks
+
+## First local build
+
+At `2d4fb70c` the debug hub assembled in 148 s. The private copy is 37,624,985 bytes
+with 2 title packs, 24 DEX files, 12 native entries across ABIs and 0 requested
+permissions. Archive and signature verification passed. This measures buildability.
+Owner delivery awaits the joined input repairs and a new build from that revision.
+
+## P25.01 · Slice evidence
+
+The compiler reported 0 compilation and 0 binding errors. Choices, targets, pins and
+assets in Episode 1 each measured 100% binding coverage. The six practice packs
+measured 20,082, 15,053, 14,551, 17,728, 17,513 and 15,784 bytes in episode order.
+Binding coverage does not show that the release contains every asset.
+
+The binding suite passed 1/1 and the fact reader passed 4/4. A scratch checkout
+retained the passing XML and removed the required binding test source. The Gradle
+task exited 1 and named the missing class. Restoration recovered identical facts.
+An independent change to 99% pin coverage also failed.
+
+At this checkpoint `sliceCheck` printed 77 facts. It exited 1 with 26 met,
+35 missing and 16 pending device measurements. Completion still requires all
+named journeys and release evidence. This run establishes the guard only.

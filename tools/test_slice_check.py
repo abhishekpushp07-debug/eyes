@@ -1,0 +1,61 @@
+"""Failures must survive stale output, skipped tests and absent measurements."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from slice_check import budget_checks, ledger_check, story_checks, suite_check
+
+
+class SliceChecks(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.report = self.root / "facts.json"
+
+    def test_missing_source_invalidates_an_earlier_accepted_result(self):
+        app = self.root / "app"
+        src = app / "src/test/kotlin/demo/GameTest.kt"
+        xml = app / "build/test-results/testDebugUnitTest/TEST-demo.GameTest.xml"
+        for path in (src, xml):
+            path.parent.mkdir(parents=True)
+        src.write_text("package demo\ninternal class GameTest\n")
+        green = ('<testsuite name="demo.GameTest" tests="1" skipped="0" errors="0" failures="0">'
+                 '<testcase name="play" classname="demo.GameTest"/></testsuite>')
+        xml.write_text(green)
+        self.assertTrue(suite_check(app, "demo.GameTest")[0])
+        src.unlink()
+        self.assertEqual(suite_check(app, "demo.GameTest"), (False, "source missing"))
+        src.write_text("package demo\nclass GameTest\n")
+        for tag in ("skipped", "error", "failure"):
+            xml.write_text(green.replace("/></testsuite>", f"><{tag}/></testcase></testsuite>"))
+            self.assertFalse(suite_check(app, "demo.GameTest")[0])
+
+    def test_repeated_episode_cannot_substitute_for_another(self):
+        spec = dict(report=self.report.name, episodes=[1, 2], fields=["pins"],
+                    errors=0, coverage=100, packBytes=60000)
+        row = {"episode": 1, "bytes": 60000}
+        self.report.write_text(json.dumps(dict(episodes=[row, row], errors=0, bindingErrors=0, pins=99)))
+        failed = {name for name, passed, _ in story_checks(self.root, spec) if not passed}
+        self.assertEqual(failed, {"e01.packBytes", "e02.packBytes", "e01.pinsPercent"})
+
+    def test_only_missing_device_readings_may_wait(self):
+        spec = {"report": self.report.name, "below": {"ms": 90}}
+
+        def outcome():
+            return next(budget_checks(self.root, "timing", spec))[1]
+
+        self.assertFalse(outcome())
+        spec["device"] = True
+        self.assertIsNone(outcome())
+        for value in (90, 91, -1, True, None, "0", float("nan")):
+            self.report.write_text(json.dumps({"ms": value}))
+            self.assertIs(outcome(), False)
+        self.report.write_text('{"ms":89.9}')
+        self.assertTrue(outcome())
+
+    def test_ledger_count_rejects_a_duplicate(self):
+        ledger = self.root / "ledger.csv"
+        ledger.write_text("id,checks\nP01.01,1\nP01.01,2\n")
+        self.assertFalse(ledger_check(ledger, 2)[0])
