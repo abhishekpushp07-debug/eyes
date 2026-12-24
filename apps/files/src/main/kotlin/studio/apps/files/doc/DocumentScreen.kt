@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +27,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.selected
@@ -34,6 +38,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.IntSize
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.script.model.LexKeys
@@ -47,6 +52,7 @@ internal class DocumentActions(
     val save: ((Target.Line) -> Unit)?,
     val answer: ((Target) -> Unit)? = null,
     val acceptsLine: Boolean = true,
+    val saved: ImmutableList<Target.Line> = persistentListOf(),
 )
 
 internal class DocumentLocation(
@@ -121,7 +127,9 @@ private fun lineActions(
 ) {
     val line = checkNotNull(viewer.answer(Target::Line, null))
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-        actions.save?.let { save -> QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { save(line) }) }
+        if (line !in actions.saved) {
+            actions.save?.let { save -> QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { save(line) }) }
+        }
         actions.answer?.let { use ->
             QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), {
                 if (actions.acceptsLine) {
@@ -185,22 +193,19 @@ private fun ZoomState.fileLine(
     select: () -> Unit,
 ) {
     val accent = Studio.colors.accent.copy(alpha = MARKER)
-    val content =
-        buildAnnotatedString {
-            append(line.prefix)
-            append(line.text)
-            if (!hit.isNullOrBlank()) {
-                val start = line.text.indexOf(hit, ignoreCase = true)
-                if (start >= FIRST) {
-                    val offset = start + line.prefix.length
-                    addStyle(SpanStyle(background = accent), offset, offset + hit.length)
-                }
-            }
-        }
+    val content = remember(line, hit, accent) { line.highlighted(hit, accent) }
     val rule = Studio.colors.onPaper.copy(alpha = RULE)
+    val focus =
+        if (hit == null) {
+            Modifier
+        } else {
+            val bring = remember { BringIntoViewRequester() }
+            LaunchedEffect(bring) { bring.bringIntoView() }
+            Modifier.bringIntoViewRequester(bring)
+        }
     BasicText(
         content,
-        Modifier
+        focus
             .fillMaxWidth()
             .drawBehind {
                 if (chosen) drawRect(accent)
@@ -220,6 +225,25 @@ private fun ZoomState.fileLine(
             },
         style,
     )
+}
+
+private val segment = Regex("""\S+""")
+
+/** Keep the source glyphs and graphemes, even when typed terms differ in case, accents or punctuation. */
+internal fun DocumentLine.highlighted(
+    query: String?,
+    accent: Color,
+) = buildAnnotatedString {
+    append(prefix)
+    append(text)
+    if (query.isNullOrBlank()) return@buildAnnotatedString
+    val style = SpanStyle(background = accent)
+    val terms = Fold.tokens(query)
+    if (terms.isEmpty()) return@buildAnnotatedString
+    for (part in segment.findAll(text)) {
+        val matches = Fold.tokens(part.value).any { it in terms || it.startsWith(terms.last()) }
+        if (matches) addStyle(style, prefix.length + part.range.first, prefix.length + part.range.last.inc())
+    }
 }
 
 private const val FIRST = 0

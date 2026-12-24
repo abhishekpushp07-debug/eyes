@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +35,24 @@ import studio.ui.kit.components.Text
 internal class ArchiveActions(
     val save: (Long) -> Unit,
     val answer: ((Long) -> Unit)?,
+    val matchedLine: Int? = null,
 )
+
+internal class ArchiveFocus(
+    val seq: Long,
+    val index: Int,
+)
+
+/** Address order counts messages only. The rendered index also counts one header per day. */
+internal fun List<ArchiveDay<StoryDate, SeedEntry>>.focusLine(line: Int?): ArchiveFocus? {
+    var offset = line?.dec() ?: return null
+    for ((index, day) in withIndex()) {
+        val entry = day.messages.getOrNull(offset)
+        if (entry != null) return ArchiveFocus(entry.seq, line + index)
+        offset -= day.messages.size
+    }
+    return null
+}
 
 @Composable
 internal fun archiveScreen(
@@ -44,6 +62,7 @@ internal fun archiveScreen(
     actions: ArchiveActions,
     initialSelection: Long? = null,
 ) {
+    val focus = remember(days, actions.matchedLine) { days.focusLine(actions.matchedLine) }
     var selection by remember(days) { mutableStateOf(initialSelection) }
     Column(Modifier.fillMaxSize().background(Studio.colors.paper)) {
         Row(Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(Studio.dimens.space16)) {
@@ -52,11 +71,12 @@ internal fun archiveScreen(
         }
         LazyColumn(
             Modifier.weight(FILL).padding(horizontal = Studio.dimens.space12),
+            state = rememberLazyListState(focus?.index ?: FIRST),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
         ) {
             for (day in days) {
-                item(key = day.date.format(), contentType = "day") {
+                item(key = "day/${day.messages.first().seq}", contentType = "day") {
                     Text(
                         day.date.format(),
                         Modifier.padding(Studio.dimens.space8),
@@ -65,7 +85,8 @@ internal fun archiveScreen(
                     )
                 }
                 items(day.messages, key = { it.seq }, contentType = { "message" }) { entry ->
-                    archiveRow(entry, entry.sender == player, entry.seq == selection) { selection = entry.seq }
+                    val found = entry.seq == focus?.seq && selection == null
+                    archiveRow(entry, entry.sender == player, entry.seq == selection, found) { selection = entry.seq }
                 }
             }
         }
@@ -85,6 +106,7 @@ private fun archiveRow(
     entry: SeedEntry,
     outgoing: Boolean,
     chosen: Boolean,
+    found: Boolean,
     select: () -> Unit,
 ) {
     val fill =
@@ -93,7 +115,7 @@ private fun archiveRow(
             outgoing -> Studio.colors.bubbleOut
             else -> Studio.colors.bubbleIn
         }
-    val outline = if (chosen) Modifier.border(Studio.dimens.space2, Studio.colors.accent) else Modifier
+    val outline = if (chosen || found) Modifier.border(Studio.dimens.space2, Studio.colors.accent) else Modifier
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier
@@ -115,5 +137,6 @@ private fun archiveRow(
     }
 }
 
+private const val FIRST = 0
 private const val MAXIMUM = 280
 private const val FILL = 1f

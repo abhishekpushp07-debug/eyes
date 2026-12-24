@@ -72,7 +72,9 @@ internal class FilesPlugin(
             val displayed by flow.collectAsState()
             val current = displayed
             val page = page(route, host, current)
-            if (current != null && page != null) fileListing(FileCatalog(current), queries, page::open)
+            if (current != null && page != null) {
+                fileListing(FileCatalog(current), queries, { hit: FileHit -> page.open(hit) })
+            }
         }
     }
 
@@ -102,7 +104,7 @@ internal class FilesPlugin(
                 .filterIsInstance<Item.Narration>()
                 .sortedBy { it.seq }
                 .flatMap { it.beats }
-        fileListing(FileCatalog(directory, narration.toPersistentList()), queries, { hit ->
+        fileListing(FileCatalog(directory, narration.toPersistentList()), queries, { hit: FileHit ->
             val valid = session.revealedFiles(frame) === directory && directory.files.any { it === hit.file }
             if (valid) activate(host, hit)
             valid
