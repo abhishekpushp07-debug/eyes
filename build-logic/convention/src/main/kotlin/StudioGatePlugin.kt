@@ -88,10 +88,12 @@ class StudioGatePlugin
             stages["composeReportCheck"] = listOf(tasks.named("composeReportCheck"))
             stages["apiCheck"] = modules.filter { "apiCheck" in it.tasks.names }.map { it.tasks.named("apiCheck") }
             stages["checkBuildLogic"] = listOf(checkBuildLogic)
-            for (name in listOf("test", "verifyShots", "koverVerify")) {
+            stages["test"] = modules.filter { "test" in it.tasks.names }.map { it.tasks.named("test") }
+            stages[CLOCK_TEST] = clockTests(modules, verifying)
+            for (name in listOf("verifyShots", "koverVerify")) {
                 stages[name] = modules.filter { name in it.tasks.names }.map { it.tasks.named(name) }
             }
-            val screenshots = stages.getValue("verifyShots")
+            val screenshots = stages.getValue("verifyShots").ifEmpty { stages.getValue(CLOCK_TEST) }
             modules.forEach { module ->
                 module.tasks.matching { it.name == "koverCachedVerify" }.configureEach { mustRunAfter(screenshots) }
             }
