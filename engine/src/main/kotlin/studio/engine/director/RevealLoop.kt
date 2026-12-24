@@ -232,24 +232,7 @@ internal class Playback(
             current = current.copy(typing = dots.active, receipts = receipts.states)
         }
         enqueueSceneBeats(ctx, item)
-        queue.add {
-            check(item.seq == current.revealed.inc())
-            typingMs = ZERO_MS
-            dots.reveal(ctx, item)
-            receipts.reveal(ctx, item, current.pace)
-            current =
-                current.copy(
-                    revealed = item.seq,
-                    typing = dots.active,
-                    receipts = receipts.states,
-                    scene = current.scene?.completeBeats(),
-                )
-            previous = item
-            watching = null
-            target = null
-            publishItem(event, reply)
-            skipping = false
-        }
+        queue.add { revealItem(event, reply) }
     }
 
     fun capture(): DirectorSnapshot {
