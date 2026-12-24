@@ -45,7 +45,7 @@ class StudioGatePlugin
                 wiring.from(
                     checkout.matching {
                         include("**/*.xml", "**/*.kts", "**/META-INF/**")
-                        exclude("**/src/test*/**", "**/src/androidTest*/**")
+                        exclude("**/src/test*/**", "**/src/androidTest*/**", "**/src/*Test/**")
                     },
                 )
             }
