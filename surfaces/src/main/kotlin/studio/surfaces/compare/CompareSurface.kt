@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -62,10 +64,12 @@ private const val HANDLE_DP = 10
 private const val HANDLE_Y = 0.14f
 private const val SINGLE_TOUCH = 1
 
-internal data class CompareImages(
+/** Images are fixed for the question. Only the observed transform and ring change. */
+@Stable
+internal class CompareImages(
     val earlier: ImageBitmap,
     val later: ImageBitmap,
-    val transform: State<SharedTransform>,
+    val transform: MutableState<SharedTransform>,
     val ring: State<ImagePoint?>,
 )
 
@@ -76,6 +80,7 @@ internal data class CompareLabels(
     val showingBoth: String,
 )
 
+@Stable
 internal class Wipe(
     start: Float = HALF,
     initialHold: Boolean = false,
