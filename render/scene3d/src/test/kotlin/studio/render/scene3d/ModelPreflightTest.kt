@@ -51,6 +51,17 @@ internal class ModelPreflightTest {
         }
     }
 
+    @Test
+    fun identifierAndElementSizeMustMatchTheBasisContainer() {
+        val preflight = ModelPreflight(caps, reference = false)
+        for (offset in listOf(MAGIC_END, SUFFIX_END, TYPE_SIZE)) {
+            val bytes = model(BASIS)
+            bytes[bytes.size - BINARY_BYTES + offset] = ZERO_BYTE
+            assertThrows(IllegalArgumentException::class.java) { preflight.inspect(bytes) }
+            assertEquals(SceneFault.MODEL, preflight.failure)
+        }
+    }
+
     // Only metadata is read. The ordinary texture and optional alternative share the same container.
     private fun model(
         extensions: String,
@@ -92,6 +103,9 @@ internal class ModelPreflightTest {
         const val VERSION = 2
         const val JSON = 0x4e4f534a
         const val BIN = 0x004e4942
+        const val ZERO_BYTE: Byte = 0
+        const val MAGIC_END = 7
+        const val SUFFIX_END = 11
         const val FORMAT = 12
         const val VK_FORMAT_UNDEFINED = 0
         const val ASTC_4X4_SRGB = 158
