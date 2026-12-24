@@ -41,6 +41,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
@@ -86,9 +87,13 @@ private class EpisodeFiles(
     ) {
         val frame by session.state.collectAsState()
         if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session) || title !== host.title) return
-        if (route.thread != null || title.manifest.apps.none { it.id == route.app && it.kind == kind }) return
+        if (!accepts(route, frame)) return
+        val initialPlayback = remember(session, route) { frame.playback }
         val directory = session.revealedFiles(frame) ?: return
-        var selected by remember(frame.playback, route) { mutableStateOf<FileHit?>(null) }
+        var selected by remember(frame.playback, route) {
+            val address = route.at?.takeIf { initialPlayback == frame.playback }
+            mutableStateOf(address?.let { FilesPage.open(session, title)?.archive(it) })
+        }
         val hit = selected?.takeIf { row -> directory.files.any { it === row.file } }
         val plugin =
             remember(frame.playback, route, directory) {
@@ -104,6 +109,15 @@ private class EpisodeFiles(
                 reading(hit, frame, host)
             }
         }
+    }
+
+    private fun accepts(
+        route: AppRoute,
+        frame: SessionState,
+    ): Boolean {
+        if (route.thread != null) return false
+        if (route.at != null && frame.director.focus != OpContext.InApp(route.app)) return false
+        return title.manifest.apps.any { it.id == route.app && it.kind == kind }
     }
 
     private fun lines(
