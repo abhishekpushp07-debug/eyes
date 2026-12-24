@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
+import studio.script.model.LexKeys
 import studio.script.model.ir.SeedEntry
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
@@ -45,7 +46,7 @@ internal fun archiveScreen(
     Column(Modifier.fillMaxSize().background(Studio.colors.paper)) {
         Row(Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(Studio.dimens.space16)) {
             Text(title, Modifier.weight(FILL), Studio.type.title)
-            Text("Old chat", style = Studio.type.label)
+            Text(Studio.lexicon.text(LexKeys.FILES_ARCHIVE), style = Studio.type.label)
         }
         LazyColumn(
             Modifier.weight(FILL).padding(horizontal = Studio.dimens.space12),
@@ -61,8 +62,8 @@ internal fun archiveScreen(
         }
         selection?.let { seq ->
             Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-                QuietButton("Save as evidence", { actions.save(seq) })
-                actions.answer?.let { answer -> QuietButton("Use as answer", { answer(seq) }) }
+                QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { actions.save(seq) })
+                actions.answer?.let { answer -> QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { answer(seq) }) }
             }
         }
     }

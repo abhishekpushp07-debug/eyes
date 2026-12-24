@@ -33,8 +33,8 @@ internal class ArchiveThreadShotsTest {
             )
         val entries =
             conversation.mapIndexed { index, line ->
-                val at = StoryInstant(exampleDate, StoryClock(START + index)) + if (index < DAY_BREAK) 0L else DAY
-                val sender = if (index % PAIR == 0) other else me
+                val at = StoryInstant(exampleDate, StoryClock(START + index)) + if (index < DAY_BREAK) SAME_DAY else DAY
+                val sender = if (index % PAIR == EVEN) other else me
                 SeedEntry((index - conversation.size).toLong(), ThreadId("desk"), at, sender, line)
             }
         val layout = ArchiveThread(entries) { it.at.date }
@@ -44,6 +44,7 @@ internal class ArchiveThreadShotsTest {
     }
 
     private companion object {
+        const val SAME_DAY = 0L
         const val DAY = 1_440L
         const val START = 620
         const val DAY_BREAK = 4

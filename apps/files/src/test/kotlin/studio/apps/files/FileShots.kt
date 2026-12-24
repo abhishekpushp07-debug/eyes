@@ -16,4 +16,8 @@ internal fun fileFrames(
     }
 }
 
-internal val exampleDate = StoryDate(2024, 4, 17)
+private const val YEAR = 2024
+private const val MONTH = 4
+private const val DAY = 17
+internal const val EVEN = 0
+internal val exampleDate = StoryDate(YEAR, MONTH, DAY)

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.IntSize
 import studio.kernel.AssetId
 import studio.kernel.Fold
+import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
@@ -78,12 +79,12 @@ internal fun documentScreen(
                 pageLayer(page) { line, style, zoom ->
                     val number = starts[pageIndex] + line.index.inc()
                     val hit = location?.takeIf { it.line == number }?.search
-                    fileLine(line, style, selection == number, hit, zoom) {
+                    zoom.fileLine(line, style, selection == number, hit) {
                         if (viewer.select(pageIndex.inc(), line.index.inc())) selection = viewer.selected
                     }
                 }
                 Text(
-                    "${pageIndex.inc()} / ${pages.size}",
+                    Studio.lexicon.text(LexKeys.FILES_PAGE, "page" to pageIndex.inc().toString(), "count" to pages.size.toString()),
                     Modifier.padding(vertical = Studio.dimens.space12),
                     Studio.type.meta,
                     Studio.colors.onSurfaceMedium,
@@ -102,9 +103,9 @@ private fun lineActions(
 ) {
     val line = checkNotNull(viewer.answer(Target::Line, null))
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-        actions.save?.let { save -> QuietButton("Save as evidence", { save(line) }) }
+        actions.save?.let { save -> QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { save(line) }) }
         actions.answer?.let { use ->
-            QuietButton("Use as answer", {
+            QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), {
                 if (actions.acceptsLine) use(line) else use(checkNotNull(viewer.answer(null) { Target.Text(Fold.normalize(it)) }))
             })
         }
@@ -129,16 +130,15 @@ private fun pageLayer(
         Modifier
             .clipToBounds()
             .onSizeChanged { size = it }
-            .transformable(gesture, canPan = { zoom.layer.scale > FIT }),
-    ) {
-        val layer =
-            Modifier.graphicsLayer {
+            .transformable(gesture, canPan = { zoom.layer.scale > FIT })
+            .graphicsLayer {
                 scaleX = zoom.layer.scale
                 scaleY = zoom.layer.scale
                 translationX = zoom.layer.offset.x
                 translationY = zoom.layer.offset.y
-            }
-        typedPageView(page, Studio.colors.paper, Studio.colors.onPaper, layer) { line, style ->
+            },
+    ) {
+        typedPageView(page, Studio.colors.paper, Studio.colors.onPaper) { line, style ->
             val writing = if (page.template.face == DocumentFace.SERIF) style.copy(fontStyle = FontStyle.Italic) else style
             content(line, writing, zoom)
         }
@@ -146,12 +146,11 @@ private fun pageLayer(
 }
 
 @Composable
-private fun fileLine(
+private fun ZoomState.fileLine(
     line: DocumentLine,
     style: TextStyle,
     chosen: Boolean,
     hit: String?,
-    zoom: ZoomState,
     select: () -> Unit,
 ) {
     val accent = Studio.colors.accent.copy(alpha = MARKER)
@@ -174,11 +173,11 @@ private fun fileLine(
             .fillMaxWidth()
             .drawBehind {
                 if (chosen) drawRect(accent)
-                if (style.fontStyle == FontStyle.Italic) drawLine(rule, Offset(0f, size.height), Offset(size.width, size.height))
+                if (style.fontStyle == FontStyle.Italic) drawLine(rule, Offset(FIRST.toFloat(), size.height), Offset(size.width, size.height))
             }.combinedClickable(
                 onClick = select,
                 onLongClick = select,
-                onDoubleClick = { zoom.doubleTap(Offset(zoom.viewport.width / HALF, zoom.viewport.height / HALF)) },
+                onDoubleClick = { doubleTap(Offset(viewport.width / HALF, viewport.height / HALF)) },
             ).semantics {
                 this[DocumentLineIndex] = line.index
                 this[DocumentLineText] = line.text

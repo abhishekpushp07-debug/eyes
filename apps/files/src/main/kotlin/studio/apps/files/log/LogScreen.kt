@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
+import studio.script.model.LexKeys
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
@@ -44,27 +45,12 @@ internal fun logScreen(
     initialRow: Int? = null,
     submit: ((Target) -> Unit)? = null,
 ) {
-    val viewer =
-        remember(file, rows, initialRow) {
-            LogViewer(rows.map { it.time.minuteOfDay }).apply {
-                initialRow?.let {
-                    select(it)
-                    select(it.inc())
-                }
-            }
-        }
+    val viewer = remember(file, rows, initialRow) { logView(rows, initialRow) }
+    val gapLabel = Studio.lexicon.text(LexKeys.FILES_GAP)
     var selection by remember(viewer) { mutableStateOf(viewer.first to viewer.second) }
     val first = selection.first
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        if (first != null) {
-            val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
-            val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, first)
-            val value = gap?.let { "${it.first.format()} – ${it.second.format()}" } ?: rows[first.dec()].time.format()
-            Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
-                Text(value, Modifier.weight(FILL), Studio.type.mono)
-                if (submit != null) QuietButton("Use as answer", { submit(target) })
-            }
-        }
+        if (first != null) viewer.selectionBar(file, first, rows[first.dec()], submit)
         LazyColumn {
             stickyHeader { logLine(headers, Modifier.background(Studio.colors.surface2)) }
             itemsIndexed(rows) { index, row ->
@@ -81,7 +67,7 @@ internal fun logScreen(
                             if (number < rows.size) {
                                 customActions =
                                     listOf(
-                                        CustomAccessibilityAction("Select gap after this row") {
+                                        CustomAccessibilityAction(gapLabel) {
                                             viewer.select(NONE)
                                             viewer.select(number)
                                             viewer.select(number.inc())
@@ -94,6 +80,36 @@ internal fun logScreen(
                 logLine(listOf(row.time.format(), row.text) + row.columns, style)
             }
         }
+    }
+}
+
+private fun logView(
+    rows: List<LogEntry>,
+    initialRow: Int?,
+): LogViewer<Int> =
+    LogViewer(rows.map { it.time.minuteOfDay }).apply {
+        initialRow?.let {
+            select(it)
+            select(it.inc())
+        }
+    }
+
+@Composable
+private fun LogViewer<Int>.selectionBar(
+    file: AssetId,
+    row: Int,
+    entry: LogEntry,
+    submit: ((Target) -> Unit)?,
+) {
+    val gap = gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
+    val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, row)
+    val value =
+        gap?.let {
+            Studio.lexicon.text(LexKeys.CLOCK_RANGE, "start" to it.first.format(), "end" to it.second.format())
+        } ?: entry.time.format()
+    Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
+        Text(value, Modifier.weight(FILL), Studio.type.mono)
+        if (submit != null) QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { submit(target) })
     }
 }
 

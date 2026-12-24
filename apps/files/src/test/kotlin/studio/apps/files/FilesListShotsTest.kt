@@ -16,14 +16,17 @@ import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import kotlin.test.Test
 
+private const val EPISODE = 1
+private const val PAGES = 1
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class FilesListShotsTest {
-    private val origin = FileOrigin(SeasonId("s1"), 1)
+    private val origin = FileOrigin(SeasonId("s1"), EPISODE)
     private val folder = listOf(FileFolder("work", "Work"), FileFolder("old", "Archive"), FileFolder("media", "Photos"))
     private val files =
         listOf(
-            entry("notes", "Dispatch notes", "work", FileContent.Document("notes", origin, 1)),
+            entry("notes", "Dispatch notes", "work", FileContent.Document("notes", origin, PAGES)),
             entry("desk", "Desk register", "work", FileContent.Log("desk", origin)),
             entry("calls", "Calls register", "old", FileContent.Log("calls", origin)),
             entry("chat", "Shift handover", "old", FileContent.OldChat(ThreadId("chat"))),

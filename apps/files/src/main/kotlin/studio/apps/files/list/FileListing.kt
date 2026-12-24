@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import studio.engine.search.FileSearch
 import studio.kernel.AssetId
+import studio.script.model.LexKeys
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
@@ -57,7 +58,7 @@ internal fun fileListing(
         Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16),
         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
     ) {
-        Text("Files", style = Studio.type.title)
+        Text(Studio.lexicon.text(LexKeys.FILES_TITLE), style = Studio.type.title)
         fileField(input)
         LazyColumn {
             items(narration) {
@@ -75,13 +76,14 @@ internal fun fileListing(
                 }
                 items(children, key = { it.id.value }) { file -> fileRow(file) { obsolete = !open(file.id) } }
             }
-            if (groups.isEmpty() && query.isNotBlank()) item { Text("No matches", style = Studio.type.bodySmall) }
+            if (groups.isEmpty() && query.isNotBlank()) item { Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall) }
         }
     }
 }
 
 @Composable
 private fun fileField(input: TextFieldState) {
+    val hint = Studio.lexicon.text(LexKeys.FILES_SEARCH)
     Row(
         Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(Studio.dimens.space12),
         verticalAlignment = Alignment.CenterVertically,
@@ -91,11 +93,11 @@ private fun fileField(input: TextFieldState) {
         BasicTextField(
             state = input,
             lineLimits = TextFieldLineLimits.SingleLine,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search files" },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
             textStyle = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
             decorator = { field ->
                 Box {
-                    if (input.text.isEmpty()) Text("Search files", color = Studio.colors.onSurfaceMedium)
+                    if (input.text.isEmpty()) Text(hint, color = Studio.colors.onSurfaceMedium)
                     field()
                 }
             },
@@ -110,10 +112,10 @@ private fun fileRow(
 ) {
     val (icon, kind) =
         when (file.source) {
-            is FileContent.Document -> Icons.File to "Document"
-            is FileContent.Image -> Icons.Image to "Image"
-            is FileContent.Log -> Icons.Clock to "Log"
-            is FileContent.OldChat -> Icons.Phone to "Old chat"
+            is FileContent.Document -> Icons.File to LexKeys.CHAT_DOCUMENT
+            is FileContent.Image -> Icons.Image to LexKeys.CHAT_PHOTO
+            is FileContent.Log -> Icons.Clock to LexKeys.FILES_LOG
+            is FileContent.OldChat -> Icons.Phone to LexKeys.FILES_ARCHIVE
         }
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(vertical = Studio.dimens.space12),
@@ -123,7 +125,12 @@ private fun fileRow(
         Icon(icon, null, Modifier.size(Studio.dimens.space24), Studio.colors.onSurfaceMedium)
         Column {
             Text(file.details.name)
-            Text("$kind · ${file.details.date.format()}", style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
+            val lex = Studio.lexicon
+            Text(
+                lex.text(LexKeys.FILES_META, "kind" to lex.text(kind), "date" to file.details.date.format()),
+                style = Studio.type.meta,
+                color = Studio.colors.onSurfaceMedium,
+            )
         }
     }
 }

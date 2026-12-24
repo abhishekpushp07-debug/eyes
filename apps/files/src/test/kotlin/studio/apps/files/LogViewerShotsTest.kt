@@ -17,7 +17,7 @@ internal class LogViewerShotsTest {
         val file = AssetId("desk")
         val rows =
             List(COUNT) { index ->
-                val action = if (index % PAIR == 0) "Arrival" else "Departure"
+                val action = if (index % PAIR == EVEN) "Arrival" else "Departure"
                 LogEntry(StoryClock(START + index * STEP), action, listOf("D-${index.inc()}"))
             }
         val header = listOf("Time", "Event", "Desk")

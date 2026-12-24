@@ -41,13 +41,12 @@ internal fun typedPageView(
     page: TypedPage,
     paper: Color,
     ink: Color,
-    modifier: Modifier = Modifier,
     zoom: Float = NORMAL,
     lineContent: @Composable (DocumentLine, TextStyle) -> Unit = { line, style -> selectableLine(line, style) },
 ) {
     val visibleZoom = if (zoom.isFinite()) zoom.coerceIn(NORMAL, MAXIMUM) else NORMAL
     val layer =
-        modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT).graphicsLayer {
+        Modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT).graphicsLayer {
             transformOrigin = TransformOrigin(TOP_LEFT, TOP_LEFT)
             scaleX = visibleZoom
             scaleY = visibleZoom
