@@ -94,7 +94,17 @@ internal val LocalBadgeEffect = staticCompositionLocalOf<@Composable (Int) -> Mo
 internal class RowActions(
     val open: (ThreadId) -> Unit,
     val menu: ((ThreadId) -> Unit)? = null,
-)
+    val active: () -> Boolean = { true },
+) {
+    fun perform(
+        id: ThreadId,
+        action: (ThreadId) -> Unit,
+    ): Boolean {
+        if (!active()) return false
+        action(id)
+        return true
+    }
+}
 
 @Composable
 internal fun threadRow(
@@ -108,28 +118,21 @@ internal fun threadRow(
     val row = if (data.receipt == null) data else skin.row(data)
     val signal = typing.takeIf { skin.typing && data.label.kind != ThreadKind.ARCHIVE }
     val id = data.label.id
-    val tap = remember(actions, id) { { actions.open(id) } }
-    val menu = remember(actions, id) { actions.menu?.let { callback -> { callback(id) } } }
+    val tap = remember(actions, id) { { if (actions.active()) actions.open(id) } }
+    val menu = remember(actions, id) { actions.menu?.let { callback -> { if (actions.active()) callback(id) } } }
     val item =
         modifier
             .fillMaxWidth()
             .height(ROW_HEIGHT_DP.dp)
-            .combinedClickable(role = Role.Button, onClick = tap, onLongClick = menu)
+            // Expose the row's callbacks instead of retaining the clickable node after detachment.
             .clearAndSetSemantics {
                 val preview = if (signal?.value == true) style.typing else row.preview
                 contentDescription = style.describe(row, preview)
                 role = Role.Button
-                onClick {
-                    tap()
-                    true
-                }
-                if (menu != null) {
-                    onLongClick {
-                        menu()
-                        true
-                    }
-                }
-            }.padding(horizontal = SIDE.dp)
+                onClick { actions.perform(id, actions.open) }
+                actions.menu?.let { callback -> onLongClick { actions.perform(id, callback) } }
+            }.combinedClickable(role = Role.Button, onClick = tap, onLongClick = menu)
+            .padding(horizontal = SIDE.dp)
     val palette = style.palette
     val title = if (data.unread > ZERO) palette.title.copy(fontWeight = FontWeight.SemiBold) else palette.title
     Row(item, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {

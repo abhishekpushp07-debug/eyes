@@ -30,6 +30,7 @@ import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -66,6 +67,42 @@ internal class SessionThreadListTest {
                             .isEmpty(),
                     )
                     checkResume(view, time, host)
+                }
+            }
+        }
+
+    @Test
+    fun rowActionsRequireAnActiveListPublication() =
+        fixture.playing().use { time ->
+            fixture.unlock(time)
+            val menu = mutableListOf<ThreadId>()
+            val listed = mutableStateOf(true)
+            SessionPhoneHost(time.director, fixture.title, actions, Unit) {}.use { host ->
+                withConversation(content = {
+                    if (listed.value) plugin.sessionThreadList(host, scroll, style, menu::add)
+                }) { view ->
+                    val lifecycle = (view.context as ComponentActivity).lifecycle as LifecycleRegistry
+                    val row = view.chatNodes().single { it.chatLabel()?.contains("Blue sky") == true }
+                    val tap = checkNotNull(row.config[SemanticsActions.OnClick].action)
+                    val hold = checkNotNull(row.config[SemanticsActions.OnLongClick].action)
+                    lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+                    view.settleChat()
+                    assertFalse(hold())
+                    assertFalse(tap())
+                    assertTrue(menu.isEmpty())
+                    assertTrue(actions.routes.isEmpty())
+                    lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+                    view.settleChat()
+                    assertTrue(hold())
+                    assertTrue(tap())
+                    assertEquals(listOf(fixture.thread), menu)
+                    assertEquals(listOf<ChatRoute>(ChatRoute.Thread(fixture.thread)), actions.routes)
+                    listed.value = false
+                    view.layoutChat()
+                    assertFalse(hold())
+                    assertFalse(tap())
+                    assertEquals(listOf(fixture.thread), menu)
+                    assertEquals(listOf<ChatRoute>(ChatRoute.Thread(fixture.thread)), actions.routes)
                 }
             }
         }
