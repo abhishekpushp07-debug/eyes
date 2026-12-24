@@ -1,18 +1,7 @@
 # E · studio/e-23-24
 
-Goals. Preserve the first episode's choices while the player hears cues and feels tension. Let evidence open on an accessible still, then turn and pick the same object in 3D.
-Checks. Follow every Done when and exit gate in phase-23.md and phase-24.md. Exercise the joined player end to end, review captures and motion, then check each full gate once. Record actual phone work separately.
-Only worker 1 integrates, marks and pushes. Each builder edits the files of the named pockets and their tested connections. Checkers and watchers use separate copies.
-- P23.01–12 · 1 builds the mixer, haptics, tier, compiler and host. 2 checks. 3 watches and listens.
-- P23.13–24 · 2 builds FX, frame control, staging and measurement. 3 checks. 4 watches. For the lead's staging integration 2 also checked all three routes.
-- P24.01–12 · 3 builds scene3d, assets and bindings. 4 checks. 1 watches.
-- P24.13–24 · 4 builds camera, viewer, release reporting and benchmark. 1 checks. 2 watches.
-- P13.16 harness repair and both reports · 1 builds. 2 checks. 3 watches the fold behavior.
-- Phase 23 end to end · 2 checks. 3 watches. Phase 24 end to end · 1 checks. 2 watches.
-
-Use the latest orders and E page after each phase and at hourly checks. Pull only from D. The writer's branches stay closed.
-The [Phase 23 report](../book1/phase-23-report.md#results-by-pocket) retains all 25 review rows. E-waiting.csv lists checked work whose prerequisites have not yet been marked.
-Edition 10. D at 80adb489. Unreferenced production files 31/1,050 in the joined tree, E 1 (P25.11). Gate target 0 across the app.
+Edition 13. D 30624c96 joined. Shared Android tests 52/52. Compiler checks 35/35 after a guide correction. Unconnected files 11/1,071, E 1 (P25.11).
+P23–24 await the earlier phases. See [23](../book1/phase-23-report.md), [24](../book1/phase-24-report.md) and [the 38 waiting rows](E-waiting.csv). E lead alone merges D and pushes.
 - P23.09 · done · haptic_tests=5, capability_sets=4, permission_modes=2 · check 2 · watch 3
 - P23.12 · done · tier_tests=1, descriptions=12, override=1 · check 2 · watch —
 - P23.13 · done · registry_tests=3, fallback_apis=2, graph_modules=22 · check 3 · watch —
@@ -27,12 +16,23 @@ Edition 10. D at 80adb489. Unreferenced production files 31/1,050 in the joined 
 - P24.24 · pending-device · benchmark_compiles=1, host_script_cases=9, phones=0 · check 1 · watch 2
 
 ## Phase 25
-
-Goal. Prove the joined player can finish Episode 1 and carry choices through Episode 6. Keep the first hub build private until the required director repairs arrive through D.
-Checks. Use the phase exit gate, player routes, interruption tests, real screen captures, 24,000 campaign runs, release limits and the 625-row audit. Record phone and owner work separately.
-- 1 leads P25.01, 15, 23–25 and the hub build. 2 checks, 3 watches.
-- 2 builds P25.02, 03, 05 and 22. 3 checks, 4 watches.
-- 3 builds P25.06–10, 18 and 19. 4 checks, 1 watches.
-- 4 starts P25.13, then 12, 14, 20 and 21. P25.04 and 11 await final pack repairs. P25.16 and 17 follow last. 1 checks, 2 watches.
-- P25.07 · pending-device · scripts=8, tiers=2, boundary_tests=3 · check 4 · watch 1
-- P25.19 · pending-device · inventory=36, DEV=33, omissions=0 · check 4 · watch 1
+Private hub 37,765,024 bytes. Do not deliver until repair 27 arrives through C and D. [Progress](../book1/phase-25-report.md) and [upstream findings](../questions/E.md).
+Builder/checker/watcher slots rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies to U and picture or sound checks.
+- P25.01 · waiting · facts=77, met=26, reader_tests=4 · missing evidence keeps the slice red · builder 1
+- P25.02 · waiting · setup_inputs=32, stages=8, confirmations=3 · checkpoint only · builder 2
+- P25.03 · waiting · plans=2, choices=82/108, endings_each=6 · model only · builder 2
+- P25.06 · waiting · baseline=17, startup=7, profile_bytes=11416 · seeds · builder 3
+- P25.07 · pending-device · scripts=8, tiers=2, boundary_tests=3 · builder 3
+- P25.08 · waiting · journeys=10, retained=0, control_caught=1 · component only · builder 3
+- P25.09 · waiting · budget_tests=6, mutations_caught=2, review_packs=6 · builder 3
+- P25.10 · waiting · rule_tests=6, hosts=2, metadata_hits=2 · upstream release check red · builder 3
+- P25.12 · waiting · inputs=13, nodes=291, truncations=5 · bounded probe · builder 4
+- P25.13 · waiting · preview=60, pairs=6, modules=11 · final captures due · builder 4
+- P25.14 · waiting · episodes=2, states=128/25948, continuation_tests=1 · builder 4
+- P25.15 · waiting · reference_changes=0, files=667, review_tests=10 · earlier review · builder 1
+- P25.18 · waiting · apk_bytes=16359651, bundle_bytes=15995739, stand_ins=16 · unsigned trial · builder 3
+- P25.19 · pending-device · inventory=36, DEV=33, omissions=0 · builder 3
+- P25.20 · waiting · scripted_log=1, listener=1, mutation_caught=1 · release proof due · builder 4
+- P25.22 · waiting · events=29, bodies=4, missing=7 · with C · builder 2
+- P25.23 · waiting · contracts=20, sources=38, APIs=3 · builder 1
+- P25.24 · waiting · rows=625, audit_tests=20, bad_row_caught=1 · audit red · builder 1

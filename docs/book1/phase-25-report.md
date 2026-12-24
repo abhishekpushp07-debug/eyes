@@ -81,3 +81,54 @@ totalled 100,998 bytes with a maximum of 20,206.
 The combined task exited 1 in 986 s. P13.21 rejected the mandatory title ID
 in the catalog and title index. See [the two positions](../questions/E.md).
 The artifacts remain private diagnostic inputs. No delivery was made.
+
+## Integration checkpoint · D 30624c96
+
+The joined code at `d9681abe` assembled the debug hub and checked its contracts
+in 210 seconds. The new private APK has 37,765,024 bytes, three catalog entries,
+24 DEX files, 12 native entries and zero requested permissions. Its signature
+and archive integrity passed. No build has been sent out. The owner build awaits
+the earlier-message repair through C and D.
+
+The 16 suites for the shared app, chat, evidence and phone paths passed 52/52
+with zero skips. Compiler tests passed 34/35 initially. The combined guide was
+missing the lock preview option. Restoring the row made the single failing
+reference check pass. The wiring scan reported 11 of 1,071 files, down from 31.
+Ten belong to the phone and chat. E still needs the bundle scanner.
+
+## Player and display checks
+
+- P25.02. A checkpoint entered after 32 setup inputs exercised eight stages
+  and three confirmations. This isolated probe does not cover the full routes.
+- P25.03. Two model plans matched the per-episode hashes through six endings,
+  with 82 and 108 replies and choices. The later five episodes used 18 and 33
+  tools and 9 and 13 proofs. Removing carry broke the third episode. Interface
+  runs are still due after the preceding phases.
+- P25.08. A component test released the watched objects on all ten journeys.
+  The merged phone still needs the final lifetime check and both memory tables.
+- P25.12. A bounded double-size probe reached 13 inputs, 34 checkpoints and
+  291 nodes. It checked 148 contrast pairs and found five truncations. Removing
+  the label rule reduced the six expected findings to five and failed the test.
+  The full journey and human screen-reader pass are open.
+- P25.14. The two-episode demonstration used 53 and 56 lines. The model scan
+  found 128 and 25,948 states with zero dead ends or faults. ContinueTest
+  passed on the joined hub. Forcing every restore to advance failed it.
+  The complete two-title interaction and solo exclusion still need proof.
+- P25.22. An equal-time control exposed seven event kinds with no extra
+  accessible label. Four bodies, the generic fallback and the missed-call
+  check passed. See [the cases for C](../questions/E.md).
+- P25.23. The guard passed on 20 contracts, 38 source fingerprints and three
+  JVM signatures. Changing a selector return type in the scratch checkout
+  failed both the selector and JVM checks. A separate checker changed the
+  notice collection type and correctly isolated the selector mismatch.
+
+## P25.20 · Local playtest tools
+
+The merged debug build passed the scripted log and listener tests, one each.
+Changing the recorded hurry event failed the comparison. The strict disk
+listener passed one test and both accessibility rule tests passed. The build
+also rechecked all 20 contract groups. No performance or owner rating is
+inferred. The final release inspection and the 15 owner answers remain open.
+The log and test use the debug variant to keep the export out of ordinary
+sources. The evidence reader accepts exactly one matching test source and
+refuses stale debug results when only a release source exists.

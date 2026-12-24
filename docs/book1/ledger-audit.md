@@ -1,8 +1,8 @@
 # Book 1 ledger audit · in progress
 
-On the join with D at `80adb489`, the E review updated 56 rows. The catalogue
-and ledger contain 625 unique IDs. Of these, 367 are done, 16 pending-device
-and 242 awaiting acceptance. These are ledger states, not a green gate.
+On D `30624c96` with E through `f8f86fc5`, the ledger has 625 unique IDs.
+The rows say 365 done, 16 pending-device, 244 waiting and zero blocked.
+The audit does not yet accept all those claims.
 
 | Check kind | Required |
 | --- | ---: |
@@ -13,16 +13,25 @@ and 242 awaiting acceptance. These are ledger states, not a green gate.
 | SHOT | 112 |
 | SIM | 11 |
 
-At this checkpoint `python3 tools/ledger_audit.py` exited 1 with 905 diagnostics.
-A row can have several. The 38 outstanding entries across P23 and P24 were
-all waiting. Across P01–P22 there were 181 waits, 155 commit-reference findings,
-278 missing individual results and 189 unresolved notes. P25 had 23 waits,
-16 missing individual results and 25 inherited draft notes still to reconcile.
-The next run must include the remaining changes.
+The audit exited 1 with 996 findings. Multiple findings can refer to one
+pocket. Evidence counts include individual checks without a result and
+placeholders that count only files or dependencies. Notes are historical
+blocker files without a resolution or owner acknowledgement.
 
-The audit tests passed 19/19. Replacing the measured field of P23.09 in memory
-with `ok` added exactly one error, and restoring it recovered the original set.
-Removing the owner-note requirement in isolation also caused a test failure.
+| Phases | Waiting | Commit links | Evidence | Notes | Dependency conflicts | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1–7 | 0 | 15 | 112 | 1 | 0 | 128 |
+| 8–13 | 0 | 83 | 53 | 0 | 0 | 136 |
+| 14–19 | 119 | 102 | 79 | 124 | 0 | 424 |
+| 20–22 | 64 | 0 | 82 | 64 | 2 | 212 |
+| 23–24 | 38 | 0 | 0 | 0 | 0 | 38 |
+| 25 | 23 | 0 | 10 | 25 | 0 | 58 |
+| All | 244 | 200 | 336 | 214 | 2 | 996 |
+
+All 20 audit tests passed. Replacing a measured value with `ok` adds a
+finding. A new test first reproduced acceptance of a placeholder with three
+files present and no measurement. Both the single and labelled versions
+now fail. The change exposed 50 such rows, 46 in D and four in E.
 
 For multiple checks use `JVM#1=tests=3; SHOT#1=captures=4` with a separate
 ordinal for each kind. Include a reachable pocket commit, a phone name when

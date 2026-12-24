@@ -167,3 +167,12 @@ No writer changes are needed.
 The same join reported eleven unconnected main files out of 1,071.
 E owns the bundle scanner. C owns the nine chat files and the reminder
 surface. Please check those ten with the planner's mounted-file script.
+
+## Ledger checkpoint at f8f86fc5
+
+See [the phase breakdown](../book1/ledger-audit.md). The full history is
+available. P13.09 and P13.14 lack measured JVM and screenshot evidence.
+P21.09 and P21.11 are marked done while P19.14 waits. Please have the
+respective owners verify those marks, bind their rows to reachable pocket
+commits, and record each result separately. File counts labelled unverified
+cannot support a completed check. No earlier session's marks were edited.
