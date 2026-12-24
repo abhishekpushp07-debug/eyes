@@ -108,7 +108,11 @@ internal class MountedDockTest {
             owner.intent(Intent.Unlock())
             owner.intent(Intent.Focus(chat))
             run.advanceUntilIdle()
-            val message = owner.state.value.view.items(chat).filterIsInstance<Item.Bubble>().single()
+            val message =
+                owner.state.value.view
+                    .items(chat)
+                    .filterIsInstance<Item.Bubble>()
+                    .single()
             assertNull(owner.state.value.pinArrival(pin.id))
             SessionPhoneHost(owner, title, EvidenceNavigation, photos) {}.use { host ->
                 val display = Display(owner, title.manifest)
@@ -124,7 +128,10 @@ internal class MountedDockTest {
         }
     }
 
-    private inner class Display(owner: TitleSession, manifest: TitleManifest) {
+    private inner class Display(
+        owner: TitleSession,
+        manifest: TitleManifest,
+    ) {
         private var shown by mutableStateOf(true)
         private var viewer by mutableStateOf(false)
         private val touches = mutableListOf<HapticSpec>()
