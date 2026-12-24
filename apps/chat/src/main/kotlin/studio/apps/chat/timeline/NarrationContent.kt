@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import kotlinx.collections.immutable.PersistentList
 import studio.apps.chat.chatPlayback
@@ -47,10 +49,9 @@ internal fun activeNarration(
                 true
             }
         }
-    // A reused clickable node would forward a retained accessibility tap to the next beat.
-    key(advance) {
-        storyNarration(row, palette, host.lex.text(LexKeys.SCENE_ADVANCE)) { if (!advance()) return@storyNarration }
-    }
+    val text = host.lex.text(LexKeys.SCENE_ADVANCE)
+    val spoken = Modifier.semantics { onClick(label = text, action = advance) }
+    storyNarration(row, palette, text, spoken) { if (!advance()) return@storyNarration }
 }
 
 @Composable
@@ -58,9 +59,10 @@ internal fun storyNarration(
     row: NarrationProgress,
     ink: NarrationInk,
     continueLabel: String,
+    modifier: Modifier = Modifier,
     hurry: () -> Unit,
 ) {
-    narrationRow(row, continueLabel, hurry) { beats, pending ->
+    narrationRow(row, continueLabel, hurry, modifier) { beats, pending ->
         Column {
             narrationCard(beats, ink.body, ink.surface, ink.rule)
             if (pending) BasicText(continueLabel, style = ink.label)
