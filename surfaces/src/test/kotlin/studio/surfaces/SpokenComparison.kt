@@ -50,7 +50,10 @@ internal fun spokenComparison() {
 
 internal fun comparisonFixture(source: EpisodePack): EpisodePack = comparisonFixture(source, null)
 
-internal fun comparisonFixture(source: EpisodePack, missLine: String?): EpisodePack {
+internal fun comparisonFixture(
+    source: EpisodePack,
+    missLine: String?,
+): EpisodePack {
     val id = source.interactions.indexOfFirst { it.tool == COMPARE }
     val pc = source.ops.indexOfFirst { it is Op.Ask && it.interaction == id }
     val original = source.direction.getValue("choice.$pc")
@@ -85,10 +88,12 @@ internal class SpokenTarget :
     override fun Surface(
         request: SurfaceRequest,
         host: SurfaceHost<Target>,
-    ): Unit = error("Unexpected fallback")
+    ): Unit = error(FALLBACK_FAILURE)
 }
 
 private const val COMPARE = "compare"
 private const val FIRST = 0
 private const val WIDTH = 120
 private const val HEIGHT = 90
+
+private const val FALLBACK_FAILURE = "Unexpected fallback"
