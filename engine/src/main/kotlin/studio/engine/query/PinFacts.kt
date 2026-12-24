@@ -232,13 +232,19 @@ private fun SessionState.openedThroughAction(
             .orEmpty()
 }
 
-private fun SessionState.withoutMessages(id: ThreadId): Boolean {
-    val focus = OpContext.InThread(id)
+private fun Item.actionMarker(): Boolean = this is Item.PlayerAction || this is Item.Narration
+
+private fun SessionState.inspecting(focus: OpContext.InThread): Boolean {
     if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return false
     if (director.revealed != view.revealed || director.focus != focus) return false
-    if (director.mode != DirectorMode.IDLE && director.mode != DirectorMode.WAITING_FOCUS) return false
+    return director.mode == DirectorMode.IDLE || director.mode == DirectorMode.WAITING_FOCUS
+}
+
+private fun SessionState.withoutMessages(id: ThreadId): Boolean {
+    val focus = OpContext.InThread(id)
+    if (!inspecting(focus)) return false
     // An optional action can post its own marker and narration before the waiting send resumes.
-    if (view.items(focus).any { it !is Item.PlayerAction && it !is Item.Narration }) return false
+    if (view.items(focus).any { !it.actionMarker() }) return false
     val thread =
         view.raw.cast.threads
             .singleOrNull { it.id == id } ?: return false
