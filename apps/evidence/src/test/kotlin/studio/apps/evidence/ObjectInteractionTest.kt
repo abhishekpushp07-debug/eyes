@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -30,6 +31,9 @@ import org.robolectric.annotation.Config
 import studio.apps.evidence.objectviewer.HotspotQuestion
 import studio.apps.evidence.objectviewer.ObjectPage
 import studio.render.scene3d.host.viewerGestures
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.tokens.HapticSpec
+import studio.ui.kit.tokens.Haptics
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,6 +45,7 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
 internal class ObjectInteractionTest {
     private val clock = BroadcastFrameClock()
+    private val ticks = mutableListOf<HapticSpec>()
 
     private fun settle() {
         repeat(FRAMES) {
@@ -75,15 +80,62 @@ internal class ObjectInteractionTest {
     private fun RootForTest.partAction() =
         described("Parts you can choose").config[SemanticsActions.CustomActions].first().action
 
-    private fun RootForTest.button(label: String): () -> Boolean {
-        val node =
-            semanticsOwner.getAllSemanticsNodes(true).single {
-                it.config
-                    .getOrNull(SemanticsProperties.Text)
-                    ?.firstOrNull()
-                    ?.text == label
+    private fun RootForTest.buttonNode(label: String) =
+        semanticsOwner.getAllSemanticsNodes(true).single {
+            it.config
+                .getOrNull(SemanticsProperties.Text)
+                ?.firstOrNull()
+                ?.text == label
+        }
+
+    private fun RootForTest.button(label: String): () -> Boolean =
+        assertNotNull(buttonNode(label).config[SemanticsActions.OnClick].action)
+
+    @Test
+    fun liveAccessibilityButtonsEachTickOnce() {
+        page(false) { sample, _, root ->
+            sample.state.question(sample.question)
+            for (label in listOf("Cancel", "Confirm")) {
+                sample.state.select("front")
+                settle()
+                root.measureAndLayoutForTest()
+                val click = root.button(label)
+                assertTrue(click())
+                assertEquals(listOf(Haptics.tick), ticks)
+                ticks.clear()
+                assertTrue(click())
+                settle()
+                assertTrue(click())
+                assertTrue(ticks.isEmpty())
             }
-        return assertNotNull(node.config[SemanticsActions.OnClick].action)
+            assertEquals(listOf(sample.front), sample.sent)
+        }
+    }
+
+    @Test
+    fun physicalAnswerButtonsEachTickOnce() {
+        page(false) { sample, view, root ->
+            sample.state.question(sample.question)
+            for (label in listOf("Cancel", "Confirm")) {
+                sample.state.select("front")
+                settle()
+                root.measureAndLayoutForTest()
+                val point = root.buttonNode(label).boundsInRoot.center
+                val now = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val event = MotionEvent.obtain(now, now, action, point.x, point.y, ZERO)
+                    try {
+                        assertTrue(view.dispatchTouchEvent(event))
+                    } finally {
+                        event.recycle()
+                    }
+                }
+                settle()
+                assertEquals(listOf(Haptics.tick), ticks)
+                ticks.clear()
+            }
+            assertEquals(listOf(sample.front), sample.sent)
+        }
     }
 
     @Test
@@ -108,6 +160,7 @@ internal class ObjectInteractionTest {
             settle()
             root.measureAndLayoutForTest()
             assertTrue(old())
+            assertTrue(ticks.isEmpty())
             assertTrue(sample.sent.isEmpty(), "Old confirmation submitted the next answer")
             assertEquals("front", sample.state.answer)
             assertTrue(root.button("Confirm")())
@@ -117,7 +170,7 @@ internal class ObjectInteractionTest {
 
     @Test
     fun closingRejectsRetainedActions() {
-        page(false) { sample, _, root ->
+        page(false) { sample, view, root ->
             sample.state.question(sample.question)
             sample.state.select("front")
             settle()
@@ -129,6 +182,11 @@ internal class ObjectInteractionTest {
             assertFalse(choose())
             assertTrue(confirm())
             assertTrue(cancel())
+            settle()
+            view.disposeComposition()
+            assertTrue(confirm())
+            assertTrue(cancel())
+            assertTrue(ticks.isEmpty())
             assertTrue(sample.sent.isEmpty())
             assertNull(sample.state.answer)
         }
@@ -186,9 +244,12 @@ internal class ObjectInteractionTest {
             view.setParentCompositionContext(composer)
             owner.get().setContentView(view)
             view.setContent {
-                ObjectPage({ sample.opening }, {}, { TRANSPARENT }) {
-                    val viewer = assertNotNull(sample.scene.lastViewer)
-                    Box(Modifier.fillMaxSize().viewerGestures(viewer, true, sample.opening.pickForQuestion))
+                CompositionLocalProvider(LocalHapticPlayer provides { tick -> ticks += tick }) {
+                    ObjectPage({ sample.opening }, {}, { TRANSPARENT }) {
+                        sample.opening.visibleViewer?.let { viewer ->
+                            Box(Modifier.fillMaxSize().viewerGestures(viewer, true, sample.opening.pickForQuestion))
+                        }
+                    }
                 }
             }
             settle()

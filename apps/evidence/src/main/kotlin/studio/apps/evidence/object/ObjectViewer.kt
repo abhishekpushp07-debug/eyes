@@ -280,7 +280,7 @@ private fun ViewerActions(opening: ObjectSession) {
         Text(part, Modifier.weight(OPAQUE))
         val cancel = state.answerAction(state::dismissAnswer)
         val confirm = state.answerAction(state::confirm)
-        AnswerControls(state.answerVersion, cancel, confirm)
+        AnswerControls({ state.answerVersion }, cancel, confirm)
     }
 }
 
