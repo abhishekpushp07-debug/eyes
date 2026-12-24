@@ -13,7 +13,6 @@ android {
     sourceSets.getByName("benchmark") {
         val fixture = rootProject.file("render/scene3d/src/benchmark")
         kotlin.directories.add(fixture.resolve("kotlin").path)
-        manifest.srcFile(fixture.resolve("AndroidManifest.xml"))
         assets.directories.add(rootProject.file("titles/_fixtures/mini/assets/models").path)
     }
     if (solo == null) {
@@ -87,7 +86,8 @@ androidComponents {
         // The merge runs before ABI filtering. Only remove emulator variants of the three reviewed libraries.
         for (arch in listOf("x86", "x86_64")) {
             for (lib in listOf("libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")) {
-                variant.packaging.jniLibs.excludes.add("**/$arch/$lib")
+                variant.packaging.jniLibs.excludes
+                    .add("**/$arch/$lib")
             }
         }
         val supplied = providers.gradleProperty("studio.nativeBundle").orNull?.let(rootProject::file)

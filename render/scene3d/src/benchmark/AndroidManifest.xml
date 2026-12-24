@@ -1,7 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
-        <activity
-            android:name="studio.render.scene3d.fixture.ViewerActivity"
-            android:exported="true" />
-    </application>
-</manifest>
