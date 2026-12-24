@@ -81,6 +81,6 @@ private class Builder(
     }
 
     private companion object {
-        val lookalike = Regex("""\{[a-zA-Z0-9_+-]+}""")
+        val lookalike = Regex("[{}]")
     }
 }
