@@ -4,8 +4,9 @@ plugins {
 
 android {
     namespace = "studio.surfaces"
+    val measuredRelease = buildTypes.getByName("release")
     buildTypes.create("benchmark") {
-        initWith(getByName("release"))
+        initWith(measuredRelease)
         matchingFallbacks.add("release")
     }
 }
