@@ -13,7 +13,7 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.phone.plugin.SurfaceHost
 
-/** A UI-owned prompt with one disposable control per opening. C delivers the outcome on its actor. */
+/** Test host for the production controls. Record the actual actor receipt after each press. */
 internal class MountedTool private constructor(
     private val session: TitleSession,
     private val ui: CoroutineScope,
@@ -72,7 +72,8 @@ internal class MountedTool private constructor(
         if (prompt != ToolPrompt.PINNED) return null
         val frame = session.state.value
         if (!frame.interactive() || frame.playback != playback || frame.interaction != question) return null
-        return Control(frame, question, allow).also { active = it }
+        val receipt = Control(frame, question).also { active = it }
+        return ToolControls(session, frame, receipt, allow)
     }
 
     private fun close(): Nothing? {
@@ -83,32 +84,17 @@ internal class MountedTool private constructor(
     private inner class Control(
         private val original: SessionState,
         private val question: InteractionView,
-        private val allow: (Target) -> Boolean,
     ) : SurfaceHost<Target> {
-        private var validating = false
-
         fun matches(frame: SessionState): Boolean =
             frame.view === original.view && frame.director.focus == original.director.focus &&
                 frame.playback == original.playback && frame.interactive()
 
-        private fun live(): Boolean =
-            !validating && ui.isActive && active === this && posting == null && matches(session.state.value)
-
         override fun submit(target: Target) {
-            if (!live() || target is Target.Pick) return
-            validating = true
-            val allowed =
-                try {
-                    allow(target)
-                } finally {
-                    validating = false
-                }
-            if (allowed) dispatch(Input.Submit(question.index, target))
+            dispatch(Input.Submit(question.index, target))
         }
 
         override fun choose(optionIndex: Int) {
-            val row = question.options.getOrNull(optionIndex) ?: return
-            if (!row.tried) dispatch(Input.Choose(question.index, row.index))
+            dispatch(Input.Choose(question.index, question.options[optionIndex].index))
         }
 
         override fun dismiss() {
@@ -116,7 +102,7 @@ internal class MountedTool private constructor(
         }
 
         private fun dispatch(input: Input) {
-            if (!live()) return
+            if (!ui.isActive || active !== this || posting != null) return
             active = null
             posting = this
             session.playFrom(original, input) { accepted, _ ->

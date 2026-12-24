@@ -59,7 +59,7 @@ private class ClockPlugin(
         if (request.kind != kind || request.interaction != frame.interaction) return
         val index = request.interaction.index
         val you = Studio.lexicon.text(LexKeys.CHAT_YOU)
-        key(frame.view, frame.playback, host, you) {
+        key(frame.view, frame.playback, frame.director.focus, host, you) {
             val page by produceState<ClockAction?>(null) {
                 val targets = pack.interactions[index].options.flatMap { it.targets }
                 val answers =
@@ -67,7 +67,9 @@ private class ClockPlugin(
                         rows = targets.any { it !is Target.Time && it !is Target.Pick },
                         intervals = targets.any { it is Target.Time },
                     )
-                value = ClockQuestion.open(ClockRequest(session, host, source(index, you), answers))?.let(::ClockAction)
+                val clock = ClockQuestion.open(ClockRequest(session, host, source(index, you), answers))
+                value = clock?.let(::ClockAction)
+                awaitDispose { clock?.close() }
             }
             val style =
                 ClockStyle(

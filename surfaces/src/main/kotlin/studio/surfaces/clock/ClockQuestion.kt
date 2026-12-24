@@ -14,6 +14,7 @@ import studio.kernel.StoryInstant
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
+import studio.surfaces.tool.ToolControls
 import studio.ui.phone.plugin.SurfaceHost
 
 /** These capabilities must be authorized by the binding, never inferred from answer values. */
@@ -46,10 +47,18 @@ internal fun Registry.Builder<String, ClockRenderer>.registerClock() {
 /** One presentation, tied to the exact reveal and playback for which the phone mounted its host. */
 internal class ClockQuestion private constructor(
     private val request: ClockRequest,
-    private val initial: SessionState,
+    initial: SessionState,
     private val artifact: ClockArtifact?,
     private val prompt: InteractionView,
 ) {
+    private val controls =
+        ToolControls(request.session, initial, request.host) { target ->
+            if (target is Target.Time) {
+                request.answers.intervals
+            } else {
+                request.answers.rows && artifact?.statements?.any { it.row == target } == true
+            }
+        }
     private val points = artifact?.statements.orEmpty().points()
     private val model = ClockModel(points.associateWith { it.at.epochMinute })
     private var selection = ClockSurface(model)
@@ -70,14 +79,14 @@ internal class ClockQuestion private constructor(
     fun row(index: Int): Boolean {
         if (!request.answers.rows) return false
         val target = statements.getOrNull(index)?.row ?: return false
-        request.host.submit(target)
+        controls.submit(target)
         return true
     }
 
     fun choose(position: Int): Boolean {
         val option = question?.options?.getOrNull(position) ?: return false
         if (option.tried) return false
-        request.host.choose(position)
+        controls.choose(position)
         return true
     }
 
@@ -103,14 +112,14 @@ internal class ClockQuestion private constructor(
     private fun submit(range: LongRange) {
         val from = StoryInstant(range.first).clock
         val to = StoryInstant(range.last).clock
-        request.host.submit(Target.Time(from, to))
+        controls.submit(Target.Time(from, to))
     }
 
-    private fun live(): Boolean {
-        if (artifact?.visible?.invoke() == false) return false
-        val current = request.session.state.value
-        return current.view === initial.view && current.playback == initial.playback && current.ready()
+    fun close() {
+        controls.close()
     }
+
+    private fun live(): Boolean = controls.current() && artifact?.visible?.invoke() != false
 
     companion object {
         suspend fun open(request: ClockRequest): ClockQuestion? {
