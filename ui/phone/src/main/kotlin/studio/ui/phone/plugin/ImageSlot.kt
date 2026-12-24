@@ -1,16 +1,25 @@
 package studio.ui.phone.plugin
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import studio.script.model.ir.AssetRef
 
+/** The model freezes picture regions and waveform peaks on input and decode. */
+@Immutable
+public data class PhoneImage(
+    public val ref: AssetRef,
+)
+
 /** A title-bound capability. The phone requests only already revealed assets at their reserved size. */
+@Stable
 public interface ImageSlot {
     @Composable
     @Suppress("ktlint:standard:function-naming") // Image is the public Compose slot contract.
     public fun Image(
-        asset: AssetRef,
+        asset: PhoneImage,
         sizePx: IntSize,
         modifier: Modifier,
         contentDescription: String?,
@@ -28,6 +37,7 @@ public interface ImageServices {
 }
 
 /** The rounded target is shared by the cache request, on-screen reservation and actual decode. */
+@Stable
 public interface PhotoSlot : ImageSlot {
     public fun thumbnailSize(bounds: IntSize): IntSize?
 

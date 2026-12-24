@@ -36,6 +36,7 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
+import studio.ui.phone.plugin.PhoneImage
 
 internal class InstalledDesktop(
     val apps: Map<AppDef, AppPlugin>,
@@ -78,7 +79,7 @@ internal fun rememberDesktop(
                         if (asset != null && hash != null && slot != null) {
                             val px = with(LocalDensity.current) { symbol.roundToPx() }
                             val ref = remember(asset, hash) { AssetRef(asset.value, "image", false, hash = hash) }
-                            slot.Image(ref, IntSize(px, px), Modifier.size(symbol), null)
+                            slot.Image(PhoneImage(ref), IntSize(px, px), Modifier.size(symbol), null)
                         }
                     }
                 }

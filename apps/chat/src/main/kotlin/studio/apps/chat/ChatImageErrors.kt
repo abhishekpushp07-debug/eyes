@@ -14,6 +14,7 @@ import studio.apps.chat.media.assetUnavailableView
 import studio.kernel.AssetId
 import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoSlot
 
 /** Optional photo slot capability. Report failed loads on the UI dispatcher after leaving composition. */
@@ -66,12 +67,12 @@ internal class SessionImages(
     @Composable
     @Suppress("ktlint:standard:function-naming")
     override fun Image(
-        asset: AssetRef,
+        asset: PhoneImage,
         sizePx: IntSize,
         modifier: Modifier,
         contentDescription: String?,
     ) {
-        val fault = unavailable[asset.id]
+        val fault = unavailable[asset.ref.id]
         if (fault == null) {
             slot.Image(asset, sizePx, modifier, contentDescription)
         } else {

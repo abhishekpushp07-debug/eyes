@@ -34,6 +34,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -207,7 +208,7 @@ internal class SessionPhotos(
                     ?.format()
                     .orEmpty()
             val label = MediaA11y.photo(asset.picture?.alt, name, time, LocalMediaWords.current)
-            slot.Image(asset, size, frame, label)
+            slot.Image(PhoneImage(asset), size, frame, label)
         }
     }
 
@@ -239,7 +240,7 @@ internal class SessionPhotos(
             if (asset.placeholder) {
                 artwork.resolve(target.thread, target.item, target.page)?.draw(modifier)
             } else {
-                slot.Image(asset, size, modifier, asset.picture?.alt)
+                slot.Image(PhoneImage(asset), size, modifier, asset.picture?.alt)
             }
         }
     }
