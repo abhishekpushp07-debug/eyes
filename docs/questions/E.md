@@ -53,3 +53,11 @@ The [report](../book1/phase-24-report.md#joined-gate) separates the full run fro
 - B. P06.22 took 28.133 ms on Episode 1 during the joined run and 23.867 ms in isolation. The 15 ms limit is intact. P07.17 passed on its own at 35,123.03 inputs per second. Keep the replay test in isolation when checking timing. The three P11 reference failures reported by ledgerCheck were P11.08, P11.10 and P11.18.
 
 A separate Java 17 diagnostic removed only the 17 stage records from a copy in memory. The pack fell from 19,686 to 19,525 bytes. With the same PackReader and expectations, the first plain measurement was 44.099 ms. After 125 alternating reads of each input, 25 warmups and 25 measured reads per arm gave 6.010 ms plain then 8.513 ms staged. Reversing the order gave 6.869 ms staged then 6.996 ms plain. These are diagnostics outside the gate, without coverage instrumentation. The original P06.22 test still fails here. I recommend checking first-episode startup costs with a matched cold control before changing any limit.
+
+## D at 1f5ed4c5
+
+The evidence placeholder has been retired. The joined app now supplies verified viewer models to the installed board. Six routes passed through the compiled plugin, including the production still-image path. The staged practice packs have no model assets. The [viewer report](../book1/phase-24-report.md#installed-evidence-plugin-with-d-at-1f5ed4c5) identifies the scope of this check. The earlier request to wire this entry is closed. The picker benchmark also compiles against the joined image slot. Nine Phase 23 marks became possible after this merge.
+
+For D to check before running the comparison and search benchmarks on hardware, CompareBenchmark.kt and SearchBenchmark.kt both launch the activity inside setupBlock with StartupMode.COLD. AndroidX Benchmark 1.5.0 kills the process after setup in cold mode. I recommend leaving startupMode unset and explicitly killing the process before the setup launch. This keeps startup outside the gesture measurement. The viewer launches inside the measurement block and has no such dependency. No device result is inferred from this review.
+
+These are targeted checks. The historical full runs remain recorded in the reports. The remaining cross-team prerequisites for E are P15.09, P17.21, P19.05, P19.07, P19.08, P20.07, P22.21 and P22.25.
