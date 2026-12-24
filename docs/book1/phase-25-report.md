@@ -59,3 +59,11 @@ The inventory matched 36 rows including 33 DEV checks. Removing P24.23 failed
 the worker's inventory check. The two launch parser tests and the complete
 device dry run passed. Zero phone launches are claimed. Perform the real
 sequence only with the signed build on a dedicated device.
+
+### Profile packaging check
+
+The first unsigned review archives both contained a 11,416-byte version 010
+baseline profile. All 17 seed rules appeared in the merged profile. The startup
+merge was initially empty. Moving the startup file to the input directory
+consumed by the Android plugin produced 7/7 startup matches. Rebuild with the
+device-generated rules and check the two medians before reporting startup gains.

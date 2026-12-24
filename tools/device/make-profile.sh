@@ -52,9 +52,9 @@ for mode in ('startup', 'baseline'):
     dest.write_text('\n'.join(sorted(rules)) + '\n')
     print(mode, 'rules', len(rules))
 PY
-for mode in startup baseline; do
-    cp "$work/$mode-prof.txt" "app/src/main/$mode-prof.txt"
-done
+mkdir -p app/src/main/baselineProfiles
+cp "$work/startup-prof.txt" app/src/main/baselineProfiles/startup-prof.txt
+cp "$work/baseline-prof.txt" app/src/main/baseline-prof.txt
 collect ProfileStartupBenchmark
 python3 - "$work" "$outputs" <<'PY'
 from pathlib import Path
