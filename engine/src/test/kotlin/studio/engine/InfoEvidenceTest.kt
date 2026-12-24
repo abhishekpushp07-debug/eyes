@@ -1,7 +1,12 @@
 package studio.engine
 
 import kotlinx.serialization.json.Json
+import studio.engine.director.Pace
+import studio.engine.query.infoAt
 import studio.engine.query.interactionView
+import studio.engine.query.selectors
+import studio.engine.save.AtomicStore
+import studio.engine.session.Intent
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.actTargets
@@ -56,6 +61,30 @@ internal class InfoEvidenceTest {
     }
 
     private fun open(pack: EpisodePack) = CheckedVm.run(pack, World.start(title, pack)).world
+
+    @Test
+    fun standaloneRowsRequireALiveQuestionThatAcceptsInfoAndTheOriginalPage() {
+        for (target in listOf(row, Target.Text("other"))) {
+            val pack = episode(Presentation.TOOL, CREATED_AT, target)
+            SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
+                val session = rig.open()
+                session.intent(Intent.SetPace(Pace.INSTANT))
+                session.intent(Intent.Unlock())
+                session.intent(Intent.Focus(OpContext.InThread(group)))
+                rig.time.advanceUntilIdle()
+                val active = session.state.value
+                val prompt = checkNotNull(active.interaction)
+                val source = checkNotNull(active.view.pack)
+                val page = checkNotNull(active.view.raw.infoAt(source, group, active.view.revealed))
+                val selectors = session.selectors
+                assertEquals(target == row, selectors.canAnswerInfo(prompt, page))
+                assertTrue(!selectors.canAnswerInfo(prompt.copy(index = FIRST.inc()), page))
+                session.intent(Intent.Focus(null))
+                rig.time.advanceUntilIdle()
+                assertTrue(!selectors.canAnswerInfo(prompt, page))
+            }
+        }
+    }
 
     @Test
     fun neitherDirectoryNorActCanReachAHiddenOrAbsentInfoRow() {

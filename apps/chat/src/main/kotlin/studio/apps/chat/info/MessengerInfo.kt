@@ -89,12 +89,15 @@ private fun groupDetails(
         val read = {
             if (choice?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
         }
+        val source = checkNotNull(visible)
         val actions =
-            if (choice?.tool == null) {
+            if (choice == null || !host.session.canAnswerInfo(choice, source)) {
                 InfoActions(read)
             } else {
-                val source = checkNotNull(visible)
-                val answer = InfoAnswerable(source, choice.index) { visible.takeIf { interaction === choice } }
+                val answer =
+                    InfoAnswerable(source, choice.index) {
+                        visible.takeIf { interaction === choice && host.session.canAnswerInfo(choice, source) }
+                    }
                 answer.actions(read) { host.intent(Intent.Play(it)) }
             }
         val filter = (host.services as? ChatServices)?.groupFilter

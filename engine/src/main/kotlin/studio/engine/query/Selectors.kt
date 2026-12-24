@@ -66,6 +66,12 @@ public class Selectors(
                 view.pack?.takeIf { active }?.let { view.raw.infoAt(it, thread, view.revealed) }
             }.distinctUntilChanged(::sameGroupInfo)
 
+    /** Validate the displayed page again at tap time, even before the UI observes a newer frame. */
+    public fun canAnswerInfo(
+        prompt: InteractionView,
+        page: VisibleInfo,
+    ): Boolean = states.value.acceptsInfoAnswer(prompt, page)
+
     /** One visible message behind a held story pin, with no raw binding or hidden interaction data. */
     public class PinOrigin internal constructor(
         public val thread: ThreadId,
@@ -247,15 +253,6 @@ public class Selectors(
             ): FileSearch = BoundFileSearch(displayed, lines)
         }
     }
-}
-
-private fun sameGroupInfo(
-    previous: VisibleInfo?,
-    next: VisibleInfo?,
-): Boolean {
-    if (previous == null || next == null) return previous === next
-    return previous.page === next.page && previous.members == next.members &&
-        previous.previous == next.previous && previous.changes == next.changes
 }
 
 private fun SessionState.timeline(ctx: Ctx): Timeline =
