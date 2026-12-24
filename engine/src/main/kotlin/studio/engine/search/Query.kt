@@ -69,7 +69,7 @@ internal fun <C : Any> SearchIndex<C>.query(query: Query<C>): List<Hit<C>> {
     val first = terms.words.firstOrNull().orEmpty()
     val key = if (prefix && first.length == SINGLE) "" else first
     // Broad queries already visit the full snapshot. Keep a single sortable result array.
-    val results: MutableList<Hit<C>> = if (key.isEmpty()) ArrayList(localCount) else mutableListOf()
+    val results = hitBuffer(key)
     candidates(key, prefix) { row ->
         if (query.accepts(row.entry)) row.rank(terms)?.let(results::add)
     }
@@ -83,6 +83,9 @@ internal fun <C : Any> SearchIndex<C>.query(query: Query<C>): List<Hit<C>> {
     }
     return results
 }
+
+private fun <C : Any> SearchIndex<C>.hitBuffer(key: String): MutableList<Hit<C>> =
+    if (key.isEmpty()) ArrayList(localCount) else mutableListOf()
 
 private fun <C : Any> chronological(
     a: SearchEntry<C>,
