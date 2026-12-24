@@ -69,7 +69,10 @@ private class SessionCard(
                 val words = Studio.lexicon
                 Text(words.text(LexKeys.HINT_TITLE), style = Studio.type.header)
                 Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                Text(words.text(LexKeys.HINT_REMAINING, "count" to sheet.remaining.toString()), style = Studio.type.label)
+                Text(
+                    words.text(LexKeys.HINT_REMAINING, "count" to sheet.remaining.toString()),
+                    style = Studio.type.label,
+                )
             }
             card.Surface(visible, host)
         }
