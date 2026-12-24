@@ -131,6 +131,7 @@ internal fun WindowEffects(
     val metrics = remember(activity, tier) { LiveFrames(tier) }
     val tilt = remember(activity) { activity.getSystemService(SensorManager::class.java)?.let(::SensorTilt) }
     val preferences by host.preferences.collectAsState()
+    LaunchedEffect(host) { host.observeMotionScale() }
     var active by remember(
         activity,
     ) { mutableStateOf(activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }

@@ -2,6 +2,8 @@ package studio.app
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +16,7 @@ import studio.engine.session.Intent
 import studio.kernel.TitleId
 import studio.platform.Settings
 import studio.script.model.pack.TitlePack
+import kotlin.coroutines.coroutineContext
 
 @Immutable
 internal data class PhonePreferences(
@@ -42,7 +45,7 @@ internal class RootHost(
     private val loaded = MutableStateFlow<StartupData?>(null)
     private val display = MutableStateFlow<TitlePack?>(null)
     private var exiting = false
-    private var systemReducedMotion = false
+    private var systemReducedMotion: Boolean? = null
     val state: StateFlow<RootState> = current.asStateFlow()
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
     val title: StateFlow<TitlePack?> = display.asStateFlow()
@@ -80,7 +83,8 @@ internal class RootHost(
             val selection = current.value
             val restore = (selection as? RootState.Booting)?.titleId
             val data = Startup(graph).load(restore)
-            systemReducedMotion = withContext(graph.dispatchers.io) { graph.device?.reduceMotion == true }
+            val initialMotion = withContext(graph.dispatchers.io) { graph.device?.reduceMotion == true }
+            if (systemReducedMotion == null) systemReducedMotion = initialMotion
             preferences.value =
                 graph.settings.state.value
                     .phone()
@@ -98,8 +102,27 @@ internal class RootHost(
         }
     }
 
+    /** The window recomposer already observes Android's animation scale. */
+    suspend fun observeMotionScale() {
+        val scale = coroutineContext[MotionDurationScale] ?: return
+        // The first read initializes Compose state, before snapshotFlow enters a read-only snapshot.
+        applyMotionScale(scale.scaleFactor <= STOPPED)
+        snapshotFlow { scale.scaleFactor <= STOPPED }.collect(::applyMotionScale)
+    }
+
+    private fun applyMotionScale(reduced: Boolean) {
+        if (systemReducedMotion == reduced) return
+        systemReducedMotion = reduced
+        if (loaded.value != null) {
+            preferences.value =
+                graph.settings.state.value
+                    .phone()
+                    .restricted()
+        }
+    }
+
     private fun PhonePreferences.restricted(): PhonePreferences =
-        if (systemReducedMotion || !graph.recovery.rendering.effectsEnabled) copy(reduceMotion = true) else this
+        if (systemReducedMotion == true || !graph.recovery.rendering.effectsEnabled) copy(reduceMotion = true) else this
 
     private fun routeStartup(
         link: TitleLink?,
@@ -210,5 +233,6 @@ private const val EXTRA_SCALE = 1.5f
 private fun Settings.phone(): PhonePreferences =
     PhonePreferences(pace == Pace.FAST, autoSend, haptics, reduceMotion, textSizeStep)
 
+private const val STOPPED = 0f
 private const val PREVIEW_BUFFER = 1
 private const val NO_TENSION = 0f
