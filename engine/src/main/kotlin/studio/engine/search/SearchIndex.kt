@@ -7,6 +7,7 @@ import java.util.BitSet
 
 internal enum class SearchField {
     MESSAGE,
+    HISTORY,
     CAPTION,
     TRANSCRIPT,
     PILL,

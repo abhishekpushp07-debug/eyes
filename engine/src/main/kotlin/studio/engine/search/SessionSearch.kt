@@ -40,6 +40,21 @@ internal class SessionSearch(
             .mapTo(mutableSetOf()) { it.id }
             .minus(archives.values.map { (it.source as FileContent.OldChat).id })
     private var snapshot: Snapshot? = null
+    private var earlier: EarlierMessages? = null
+
+    /** Disk replay runs outside the phone search lock. Closing or replacing playback discards the result. */
+    suspend fun readEarlier(frame: SessionState): EarlierMessages? =
+        if (frame.open()) EarlierMessages.read(session, frame, ordinary) else null
+
+    fun includeEarlier(messages: EarlierMessages) {
+        if (earlier != null) return
+        earlier = messages
+        snapshot = null
+    }
+
+    fun hasEarlier(): Boolean = earlier != null
+
+    fun previous(location: Location<Ctx>) = earlier?.at(location)
 
     private class Snapshot(
         val search: RevealedSearch,
@@ -60,7 +75,7 @@ internal class SessionSearch(
         for (thread in state.view.incomingMessages().keys) {
             if (thread in eligible) contexts.add(OpContext.InThread(thread))
         }
-        val base = snapshot?.search ?: RevealedSearch.empty()
+        val base = snapshot?.search ?: RevealedSearch.empty(earlier)
         val updated = base.update(state.view, contexts, displayed)
         if (files() !== scope || session.state.value !== state) return clear()
         snapshot = Snapshot(updated, scope, WeakReference(state.view))

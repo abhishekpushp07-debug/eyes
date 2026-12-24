@@ -21,6 +21,7 @@ internal class RevealedSearch private constructor(
     private val rows: VisibleRows,
     private val messages: SearchIndex<Ctx>,
     private val searchable: SearchIndex<Ctx>,
+    private val earlier: EarlierMessages?,
 ) {
     /**
      * Both arguments are complete snapshots of what is currently visible. Dropping a context,
@@ -32,7 +33,7 @@ internal class RevealedSearch private constructor(
         displayed: List<DisplayedText> = emptyList(),
     ): RevealedSearch {
         val available = contexts.associateWith(view::items)
-        val base = if (extendsRows(available)) this else empty()
+        val base = if (extendsRows(available)) this else empty(earlier)
         val next = mutableMapOf<Ctx, PersistentList<Item>>()
         var index = base.messages
         for ((ctx, prefix) in available) {
@@ -44,7 +45,7 @@ internal class RevealedSearch private constructor(
             }
             next[ctx] = items
         }
-        return RevealedSearch(next, index, index.withDisplay(next, displayed))
+        return RevealedSearch(next, index, index.withDisplay(next, displayed), earlier)
     }
 
     fun query(request: Query<Ctx>): List<Hit<Ctx>> = searchable.query(request).toPersistentList()
@@ -75,9 +76,10 @@ internal class RevealedSearch private constructor(
         }
 
     companion object {
-        fun empty(): RevealedSearch {
-            val index = SearchIndex.empty<Ctx>()
-            return RevealedSearch(emptyMap(), index, index)
+        fun empty(earlier: EarlierMessages? = null): RevealedSearch {
+            val live = SearchIndex.empty<Ctx>()
+            val index = if (earlier == null) live else live.withHistory(earlier::entries)
+            return RevealedSearch(emptyMap(), index, index, earlier)
         }
     }
 }
@@ -86,16 +88,14 @@ private fun SearchIndex<Ctx>.message(
     context: Ctx,
     row: Item.Bubble,
 ): SearchIndex<Ctx> {
-    fun index(
-        field: SearchField,
-        text: String,
-    ) = plus(SearchEntry(Location(context, row.seq.toLong(), field), row.at, row.from), text)
-    return when (val body = row.body) {
-        is Body.Text -> index(SearchField.MESSAGE, body.text)
-        is Body.Doc -> index(SearchField.FILE_NAME, body.name)
-        is Body.Forward -> index(SearchField.MESSAGE, body.what)
-        is Body.Media -> index(SearchField.CAPTION, body.caption)
-    }
+    val field =
+        when (row.body) {
+            is Body.Text, is Body.Forward -> SearchField.MESSAGE
+            is Body.Doc -> SearchField.FILE_NAME
+            is Body.Media -> SearchField.CAPTION
+        }
+    val address = Location(context, row.seq.toLong(), field)
+    return plus(SearchEntry(address, row.at, row.from), row.body.shownText())
 }
 
 private fun SearchIndex<Ctx>.withDisplay(
