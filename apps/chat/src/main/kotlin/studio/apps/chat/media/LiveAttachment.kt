@@ -132,7 +132,7 @@ private val attachmentRenderers by lazy {
                     "photo", "album" -> entry { mountedPicture(it) }
                     "loop" -> entry { sessionLoop(it.media, it.page, it.size, Studio.reduceMotion) }
                     "voice" -> entry { mountedVoice(it) }
-                    "forward" -> entry { mountedForward(it) }
+                    "forward" -> entry { liveForward(it.host, it.thread, it.item) }
                     "doc" -> entry { mountedFile(it) }
                     "location" -> entry { mountedLocation(it) }
                     "text" -> entry { mediaText((it.body as Body.Text).text) }
@@ -271,12 +271,6 @@ private fun mountedVoice(row: Attachment) {
 private fun mountedFile(row: Attachment) {
     val file = row.body as? Body.Doc ?: return unavailable(row)
     messageDocument(file.name, row.host.lex)
-}
-
-@Composable
-private fun mountedForward(row: Attachment) {
-    val forward = row.body as? Body.Forward ?: return unavailable(row)
-    forwardCardView(ForwardCard.Items(listOf(forward.what)), false, { emptySequence() }, {})
 }
 
 @Composable
