@@ -1,0 +1,99 @@
+package studio.surfaces
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toPersistentList
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.query.InteractionView
+import studio.engine.query.OptionView
+import studio.script.model.LexKeys
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.OverlayHost
+import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.testkit.Shot
+import studio.ui.testkit.ShotConfig
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class DecisionSheetShotsTest {
+    @Test
+    fun chipCountsLongPromptAndSceneInBothThemes() {
+        for (dark in listOf(false, true)) {
+            for (count in MIN_ROWS..MAX_ROWS) {
+                decisionShot("choices-$count", dark, count)
+            }
+            decisionShot("choices-long", dark, prompt = LONG_PROMPT)
+            decisionShot("choices-retry", dark, tried = ONE)
+            decisionShot("choices-scene", dark, scene = true)
+        }
+    }
+}
+
+private val choices = listOf("Station entrance", "Museum steps", "Clock tower", "River crossing")
+private const val MIN_ROWS = 2
+private const val MAX_ROWS = 4
+private const val ONE = 1
+private const val DEFAULT_ROWS = 3
+private const val LONG_PROMPT =
+    "Search · Which location would let you see the station entrance and the river crossing without " +
+        "leaving the public footpath on the east side of the building?"
+
+private object NoSelection : SurfaceHost<Target> {
+    override fun choose(optionIndex: Int): Nothing = error("No automatic choice")
+
+    override fun submit(target: Target): Nothing = error("No target on a card")
+
+    override fun dismiss(): Nothing = error("The host dismisses after acceptance")
+}
+
+@Suppress("LongParameterList")
+internal fun decisionShot(
+    name: String,
+    dark: Boolean,
+    count: Int = DEFAULT_ROWS,
+    tried: Int = 0,
+    prompt: String = "Search · Where was the photograph taken?",
+    scene: Boolean = false,
+    config: ShotConfig = ShotConfig.PhoneTall,
+) {
+    val options = choices.take(count).mapIndexed { index, label -> OptionView(index, label, index < tried) }
+    val view =
+        InteractionView(
+            index = ONE,
+            present = Presentation.CARD,
+            tool = null,
+            prompt = prompt,
+            options = options.toPersistentList(),
+            anchor = null,
+            patienceLeft = null,
+            dismissible = false,
+            hints = 0,
+            actTargets = persistentSetOf(),
+        )
+    val plugin = cardSurface(setOf("Search"), fullScreen = { scene }, hint = { error("No automatic hint") })
+    val request = SurfaceRequest(plugin.kind, view)
+    val render: @Composable () -> Unit = { plugin.Surface(request, NoSelection) }
+    Shot.capture(name, config.copy(dark = dark)) {
+        StudioTheme(dark = dark, reduceMotion = true) {
+            Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+                if (scene) {
+                    render()
+                } else {
+                    OverlayHost(BottomSheet(Studio.lexicon.text(LexKeys.DECISION_TITLE), render), {}) {}
+                }
+            }
+        }
+    }
+}
