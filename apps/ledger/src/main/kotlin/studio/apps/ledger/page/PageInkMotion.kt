@@ -3,12 +3,14 @@ package studio.apps.ledger.page
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
@@ -41,15 +43,25 @@ internal fun handwrittenWord(
             val entered = writable && previous != word && word != null && !motion.reduced
             Animatable(if (entered) EMPTY else FULL)
         }
-    LaunchedEffect(progress) {
+    LaunchedEffect(progress, motion) {
         previous = word
         if (progress.value < FULL) progress.animateTo(FULL, motion.pillIn.spec)
     }
-    val opacity = if (writable) PENCIL else FULL
+    penStroke(word, writable, ink) { progress.value }
+}
+
+@Composable
+internal fun penStroke(
+    word: String?,
+    writable: Boolean,
+    ink: PageInk,
+    progress: () -> Float,
+) {
+    val opacity = LocalInkOpacity.current
     BasicText(
         word.orEmpty(),
         style = ink.handwriting,
-        modifier = Modifier.graphicsLayer { alpha = opacity * progress.value },
+        modifier = Modifier.graphicsLayer { alpha = (if (writable) PENCIL else opacity()) * progress() },
     )
 }
 
@@ -65,25 +77,39 @@ internal fun closeDay(
     val motion = Studio.motion
     val bank = remember(page, token) { page.chipBank(token) }
     val latest by rememberUpdatedState(finish)
-    val progress = remember(page.episode, page.number) { Animatable(if (motion.reduced) FULL else EMPTY) }
-    LaunchedEffect(progress) {
+    val progress = remember(page.episode, page.number, motion) { Animatable(if (motion.reduced) FULL else EMPTY) }
+    LaunchedEffect(progress, motion) {
         if (progress.value < FULL) progress.animateTo(FULL, motion.pillIn.spec)
         latest()
     }
-    val opacity = PENCIL + (FULL - PENCIL) * progress.value
-    val signed = ink.copy(handwriting = ink.handwriting.copy(color = ink.handwriting.color.copy(alpha = opacity)))
+    signedPaper(page, words, ink, bank) { progress.value }
+}
+
+@Composable
+internal fun signedPaper(
+    page: LedgerPage,
+    words: List<String>,
+    ink: PageInk,
+    bank: WordBank?,
+    progress: () -> Float,
+) {
+    val opacity = remember(progress) { { PENCIL + (FULL - PENCIL) * progress() } }
     pageColumn(ink) {
-        renderDayPage(page, words, signed, null)
+        CompositionLocalProvider(LocalInkOpacity provides opacity) {
+            renderDayPage(page, words, ink, null)
+        }
         if (bank != null) {
             val slide =
                 Modifier.graphicsLayer {
-                    translationY = size.height * progress.value
-                    alpha = FULL - progress.value
+                    translationY = size.height * progress()
+                    alpha = FULL - progress()
                 }
             renderWordBank(bank, ink, null, slide)
         }
     }
 }
+
+private val LocalInkOpacity = staticCompositionLocalOf<() -> Float> { { FULL } }
 
 private const val EMPTY = 0f
 private const val FULL = 1f
