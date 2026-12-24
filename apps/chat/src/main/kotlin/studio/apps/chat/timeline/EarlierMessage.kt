@@ -20,8 +20,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.apps.chat.chatPlayback
+import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.rememberControlAction
 import studio.engine.query.earlierMessageGrant
+import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.Lexicon
@@ -55,20 +57,31 @@ internal fun earlierMessage(
     val observed = owner.state.collectAsStateWithLifecycle().value
     if (!playback.owns(observed)) return
     val grant = observed.earlierMessageGrant(thread) ?: return
-    var empty by remember(owner, observed, thread) { mutableStateOf(false) }
-    LaunchedEffect(owner, observed, thread) {
-        val prior = owner.history(thread).any { it.history || it.item is Item.Bubble }
-        empty = !prior && owner.state.value === observed
-    }
-    if (!empty) return
-    key(owner, observed, thread) {
-        earlierMenu(thread, host.lex) {
-            if (owner.state.value === observed && host.chatPlayback() === playback) {
-                owner.playFrom(observed, Input.PinIt(grant)) { _, _ -> }
+    // Scroll and read marks publish another session frame without changing what was revealed.
+    val source = observed.view
+    key(playback, source, thread, grant) {
+        var empty by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            val prior = owner.history(thread).any { it.history || it.item is Item.Bubble }
+            empty = !prior && owner.state.value.view === source
+        }
+        if (empty) {
+            earlierMenu(thread, host.lex) {
+                val frame = owner.state.value
+                if (host.isCurrent(playback, frame) && frame.view === source &&
+                    frame.earlierMessageGrant(thread) == grant
+                ) {
+                    owner.playFrom(frame, Input.PinIt(grant)) { _, _ -> }
+                }
             }
         }
     }
 }
+
+private fun AppPluginHost.isCurrent(
+    playback: ChatPlayback,
+    frame: SessionState,
+): Boolean = chatPlayback() === playback && playback.owns(frame)
 
 @Composable
 private fun earlierMenu(

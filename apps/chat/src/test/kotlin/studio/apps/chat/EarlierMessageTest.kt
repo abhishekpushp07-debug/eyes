@@ -10,6 +10,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.query.earlierMessageGrant
 import studio.engine.session.Intent
+import studio.engine.session.ScrollAnchor
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.LexKeys
@@ -23,7 +24,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -71,6 +74,7 @@ internal class EarlierMessageTest {
                 mounted.value = true
                 view.awaitHistory(slot.timer)
                 val confirm = view.openMenu()
+                view.scrollDuringMenu(session, slot.timer)
                 assertTrue(confirm())
                 if (confirm()) view.settleChat()
                 slot.timer.advanceUntilIdle()
@@ -93,9 +97,27 @@ internal class EarlierMessageTest {
         session.intent(Intent.Play(Input.Act(target)))
         settle(session)
         assertEquals(before.inc(), session.state.value.committedInputs)
+        session.intent(Intent.Route("app/${thread.host.value}", thread.id, session.state.value.playback))
         session.intent(Intent.Focus(OpContext.InThread(thread.id)))
         advanceUntilIdle()
         assertNull(session.state.value.lastRejection)
+    }
+
+    private fun ComposeView.scrollDuringMenu(
+        session: TitleSession,
+        time: ProofTime,
+    ) {
+        val before = session.state.value
+        val last = before.view.items(OpContext.InThread(thread.id)).last()
+        val anchor = ScrollAnchor(last.seq, OFFSET)
+        session.intent(Intent.Scroll(thread.id, anchor, before.playback, TARGET.toInt()))
+        time.advanceUntilIdle()
+        layoutChat()
+        val current = session.state.value
+        assertNotSame(before, current)
+        assertSame(before.view, current.view)
+        assertEquals(anchor, current.viewState.scroll[thread.id])
+        assertTrue(save in visibleLabels())
     }
 
     private fun ComposeView.awaitHistory(time: ProofTime) {
@@ -136,6 +158,7 @@ internal class EarlierMessageTest {
 
     private companion object {
         const val TARGET = 48f
+        const val OFFSET = 1
         const val LARGE = 1.3f
     }
 }
