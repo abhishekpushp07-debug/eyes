@@ -1,0 +1,258 @@
+= EP 7 | Naam Badla | 27 Feb 2028 | A father has asked you one question, and the court he serves reads your answer as you type it. The police have a name for the widow, and it is the wrong one. Today the only office you can search is your own.
+
+@ Datta (lights)
+# The lock screen of 23.58 is still lit. He is online for the first time since the 23rd. Kamat's instruction of that day stands: ring her before you answer him.
+* Datta (lights) · online
+% IF PUKARA | Yesterday evening you wrote to him
+* Your message of yesterday has two blue ticks under it now
+% END
+? He is online, and he is waiting. Kamat said: ring me first.
+- [ok] Ring Kamat first. => She answers on the second ring and listens for eleven seconds. "Jawab dijiye. Lamba jawab. Jitni der woh line par rahega, mujhe tower milta rahega." You are to keep a father talking so that the police can find him. {TOWER}
+- [ok] Answer him first. He asked you; she did not. => You do not ring. Whatever you write now is between a lawyer, a father and a court.
+# His question: "aapko 2014 se pata tha na, ki nurse ne nahi kiya?" Whatever the player types goes through the keyboard. The court has the answer as fast as the father does.
+? "aapko 2014 se pata tha na?"
+- [ok] "Haan, Datta. Pata tha. Uske chaar panne aur phone ka bill meri file mein the. Court ko maine woh nurse di jise kuch yaad nahi tha." => Datta (lights) is typing… · typing stopped · typing… · Datta (lights): "chaudah saal 🙏" · "har saal 11 March ko main us hospital ke bahar khada rehta tha saheb. us nurse ko duty se nikalte dekhta tha. sochta tha yeh aurat raat ko soti kaise hogi" · "aapne sach likha. is hafte mein aap pehle aadmi ho" {SACH7}
+- [ok] "Mera kaam use chhudana tha, Datta. Kisne kiya, yeh us mukadme mein mera sawaal nahi tha." => Datta (lights): "haan saheb. kaam 🙏" · "main bhi kaam hi karta hoon. taar jodta hoon. kiske liye jud raha hai, yeh mera sawaal nahi hota" {KAAM7}
+- [x] "Nahi, Datta. Mujhe parso hi pata chala." => Two blue ticks. · Datta (lights): "theek hai saheb 🙏" · Thirty seconds later the other chat lights up. {JHOOTH7}
+% IF JHOOTH7 | The court had your answer as fast as he did
+@ GROUP · Court Room 6
+00:07 ~Khata: Bachav paksh ne abhi ek pita ko likha hai ki use parso pata chala.
+* 00:07 · ~Khata sent a photo · the typed draft of Lata Pawar's statement, June 2014, with one line added in the margin in your handwriting: "6. Unable to recall whether consultant was intimated. Her bill: do not exhibit."
+00:08 ~Khata: Teesra niyam. Jhootha bachav khud mulzim hota hai. Yeh panna us pita ke paas bhi gaya hai.
+@ Datta (lights)
+* Datta (lights) · last seen 00.08
+% END
+% IF -JHOOTH7 | He has one more thing to ask
+00:11 Datta (lights): ek baat aur saheb. us raat doctor kahan tha
+00:12 ME: Nahi pata, Datta. Chart jhoothi hai, itna pata hai. Sach usne mujhe kabhi bataya nahi, aur maine poochha nahi.
+00:13 Datta (lights): pooch lena saheb. aap poochhoge to bolega. vakeel se sab bolte hain 🙏
+00:14 Datta (lights): 29 ko main bhi poochhunga
+* Datta (lights) · last seen 00.14
+% END
+% IF SACH7 | The ledger takes credit as well as debit
+@ GROUP · Court Room 6
+00:20 ~Khata: Bachav paksh ne aaj raat ek pita ko sach likha hai. Yeh bhi darj hota hai.
+% END
+% IF TOWER | Kamat had the line open
+@ Insp. Meera Kamat
+00:22 Meera: Nau minute mile. Tower: Sewri, Cross Road wala sector. Uska godown usi sector mein hai aur wahan mere do sipahi baithe hain; godown mein woh nahi hai. Us sector mein do band mill, railway yard, ek petrol pump aur ek kabristan bhi hai. Subah sab dekhe jayenge.
+% END
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🌻 Shubh Ravivar. "Aadmi chala jaata hai, naam reh jaata hai." 🙏
+
+@ GROUP · Court Room 6
+06:20 Dr Hemant Wadhwa: Is group ka admin kaun hai? Main DCP ko jaanta hoon. Aaj Sunday hai; kal subah yeh number band hoga.
+06:22 Maya Kripalani: We all said that on Tuesday, doctor. By ten that night Rhea was dead.
+06:24 Ratan Bhatia: Hemant. Shaant. Karjat yaad hai, 2013? Mere bete ke birthday par tum bhi the. Is list mein hum teen ek hi raat ke log hain.
+06:25 Dr Hemant Wadhwa: Ratan bhai, yeh sab yahan mat likhiye.
+06:26 Maya Kripalani: It reads his files. It does not need you to write anything.
+06:30 ~Khata: Mulzima number teen ke mamle mein is adalat ne koi faisla nahi diya. Jo kaagaz bachav paksh ne rakhe, wahi darj hain.
+06:30 ~Khata: 3. Hemant Wadhwa — 29 February. Use bhi teen din mile hain.
+06:32 Dr Hemant Wadhwa: Mera jurm kya hai? Yeh to bata do.
+06:33 ~Khata: Ilzaam faisle mein likha jaata hai, aur faisla tareekh ke baad aata hai. Aapko pata hai aapne kya kiya, doctor. Aapke vakeel ko bhi pata hai.
+
+@ +91 ••••• ••001
+06:44 +91 ••001: Police ke paas ek naam hai, aur bachav paksh use teen din se liye baitha hai: Anjali Ashok Sawant. Adalat bata deti hai. Yeh us aurat ka naam nahi hai. Yeh woh naam hai jo use diya gaya tha.
++ P36 | Not her name | +91 ••001, 27 Feb. "Anjali Ashok Sawant" is not the widow's name. "Yeh woh naam hai jo use diya gaya tha."
+
+@ Insp. Meera Kamat
+07:30 Meera: Subah ki report. 1. Pawar ka naam roznama se kat gaya hai, isliye uske saath wali constable ko maine Wadhwa par laga diya hai. Mere paas itne hi log hain. 2. 2014 ke kaagazon mein bachche ke pita ka naam ek hi jagah mila: ward office ki dafan-parchi par. Photo bhej rahi hoon. 3. Machhimar Colony mein Sawant ki ek padosan aaj bhi wahin rehti hai: Hirabai Tandel, 79. Kal usne mere sipahi se baat nahi ki. 10 baje main khud ja rahi hoon. Aap aaiye; aap vakeel hain, aapko log batate hain. Par use yeh mat bataiyega ki 2011 mein aap kiske vakeel the.
++ P37 | The burial slip | Ward office, 12 March 2014. "Shishu, purush, 3 din. Maa: Sunanda Kale. Laane wala: D. Kale, pita, wireman, Sewri Cross Road. Dafan: bal dafanbhoomi, Sewri. Patti: 117/2014." It is the only paper of 2014 that carries the father's name.
+07:33 Meera: Aur 24 ko jo maanga tha, woh aa gaya: aapke daftar ke gate ka saal bhar ka register. Usme ek hi cheez khatakti hai. Engineer har Wednesday aur Friday 13.05 se 14.10 tak bahar rehti hai. Kahan, gate ko nahi pata.
+
+* 09:55 · Machhimar Colony, Mahim · nets drying on the railings, a Ganpati in a glass box at the corner, and the Causeway two hundred metres behind you
+% IF -TOWER | What you did at midnight
+* In the jeep you tell Kamat that Kale was on your phone at midnight and that you answered him before you rang her · she writes it down without looking up · "Agli baar pehle phone. Yeh main teesri baar keh rahi hoon."
+% END
+* Hirabai Tandel is sorting dried bombil on a newspaper outside room 14 · she looks at Kamat's uniform, and then for some time at your shoes
+* Recorder · on · your thumb found the button in your pocket before you had decided anything
+@ Recorder · Machhimar Colony
+10:14 Meera: Maushi, Ashok Sawant ki patni. Anjali. Aap use jaanti thin?
+10:14 Hira maushi: Anjali? Ho. Par woh naam to hamara diya hua hai, bai. Lagna mein sasu ne rakha. Navre ne chawal ki thali mein ungli se likha: An-ja-li. Hamare mein aisa hi hota hai.
+10:15 Meera: Usse pehle ka naam?
+10:15 Hira maushi: Kisi ne poochha hi nahi. Sasu boli, ab yahi naam hai. Woh bahar ki thi; uske maher se lagna mein koi nahi aaya. Ashok use apni marzi se laaya tha. Court ke gate par hi mile the dono.
+10:17 Meera: Mandir, dargah? Koi jagah jahan woh roz jaati ho?
+10:17 Hira maushi: Ganpati mein sabse aage rehti thi. Navvari pehenti thi, kunku lagati thi. Do saal mein hamari jaisi ho gayi thi; boli se bhi koi nahi keh sakta tha ki bahar ki hai.
+10:18 Meera: 3 June 2011.
+10:19 Hira maushi: Us din use bukhar tha, ghar par thi. Nahi to dono saath lautte; roz saath lautte the. Ashok ne shaam ko kisi ke phone se bola: der hogi, Fort ke ek bade daftar ka kaam aaya hai, chhe panne, unhe aaj hi chahiye. Maine kal subah ka bola to maane nahi. Panne de kar nikla. Causeway paar kar raha tha.
+10:20 Hira maushi: Chaudah mahine court gayi woh. Har tareekh par. Sabse peeche baithti thi. Bolti thi: maushi, us ladke ke vakeel ne ek baar meri taraf dekha nahi. Naam poochhna to door.
+# Kamat asked him not to say which lawyer. He does not.
+10:21 Meera: Paise ki baat aayi thi?
+10:21 Hira maushi: Ek aadmi lifafa laya tha, mota. Usne haath nahi lagaya. Shaam ko mere pote ke haath wapas bhijwa diya.
+10:22 Meera: Faisle ke baad?
+10:23 Hira maushi: Usi shaam aayi. Ashok ki mashin uthayi, kholi ki chaabi meri hatheli par rakhi. Boli: "Maushi, ab main apne naam se jiyungi." Maine bola, tera naam Anjali hai. Hasi woh. Bas itna. Solah saal ho gaye.
+10:24 Meera: Kahan gayi hogi?
+10:24 Hira maushi: Sab bolte hain sasural, Sawantwadi ki taraf. Mujhe nahi lagta. Jo apne naam se jeene gayi ho, woh navre ke gaon kyun jayegi?
+10:25 Hira maushi: Par har saal 3 June ko causeway par us jagah mogre ka gajra rakha milta hai. Rakhte hue kisi ne nahi dekha.
+10:26 ME: Uski koi photo hai?
+10:26 Hira maushi: Ek hai. Lagna ki.
+* Recorder · stopped · 12 min 31 sec · the file is on this phone now, which means it is in two places
++ P38 | The wedding photograph | A colour print gone orange, out of the maushi's biscuit tin. A bride in a green nine-yard sari and a groom in a white cap, bent over a plate of rice. Strings of pearls hang from her forehead across half her face; she is looking down at his finger in the rice, and laughing. On the back, in ball pen: "Ashok va Anjali. 11-5-97."
+# ART: nobody on this phone may be recognisable in this bride. She is about twenty, and half her face is behind the pearls.
+
+@ Insp. Meera Kamat
+11:20 Meera: Diary mein likha. 1. "Anjali" shaadi ka naam hai. Uska apna naam is colony mein kisi ne kabhi suna nahi. 2. Lagna 1997 ka hai, mandir mein; us saal register karwana zaroori nahi tha. Maike ka koi kaagaz us kholi mein nahi mila. 3. 2012 mein usne kaha: "apne naam se jiyungi". Matlab solah saal se hum ek aisa naam dhoondh rahe hain jo usne khud chhod diya tha. 4. Sawantwadi ke liye Sindhudurg police ko likh rahi hoon. Maushi ko us baat ka bharosa nahi hai; mujhe bhi nahi. 5. Uska asli naam unhe pata ho sakta hai jo 2011 mein court ke gate par Sawant ke aas-paas baithte the: doosre typist. Aapka daftar un logon se kaam karwata tha?
+11:21 ME: Karwata tha. Hisaab daftar mein hoga. Mere daftar mein kuch phenka nahi jaata.
+11:21 Meera: To aaj dekhiye. Mujhe naam chahiye, pitch ke number ke saath.
+
+* 12:40 · Hormuz Mansion, Fort · Sunday · Ramashray writes you into the register himself: "12.40 Kapoor saab IN" · on the third floor every cabin is dark, and the old desktop in the conference room sleeps with its small light breathing; it is never switched off, because the printer queue lives on it
+* The steel cupboard of old accounts · you have not opened it yourself in years · every file in it is labelled by year, and nothing has ever been thrown away
+@ Files
+* "PC/2011-12" · petty cash vouchers, each with a revenue stamp · you turn to June
++ P39 | Petty cash, June 2011 | Kapoor & Engineer, petty cash vouchers. "1 June: typing, 12 pp, pitch 6 (A. R. Sawant): Rs 180. 2 June: typing, 4 pp, pitch 6 (A. R. Sawant): Rs 60. 3 June, no. 311: typing, URGENT, 6 pp, pitch 6 (A. R. Sawant): Rs 150. 'For S.K. Must be today.' Collected 8.25 pm, by peon. 6 June: typing, 9 pp, pitch 2 (Gaikwad): Rs 135." After 3 June nothing is paid to pitch 6 again.
+# He came for the last line: the name of another typist at that gate. Nobody asks him about the line above it now. He is asked at 23.40.
+* You photograph the page · you send Kamat the last line · you do not send her the line above it · you read that one twice
+@ Insp. Meera Kamat
+13:02 ME: Pitch 2: Gaikwad. June 2011 se hamari typing uske paas jaane lagi thi.
+13:04 Meera: Mila. Gaikwad ko dhoondhti hoon.
+
+* Zarine's cabin door stands open · her desk diary lies on the blotter, closed, with a ribbon in it
+? Your partner's diary. Nobody else is on this floor.
+- [ok] Open it at the ribbon. => You photograph one week and put it back square with the blotter. {JHAANKA}
+- [ok] Close her door. => You close it. It is the one thing in this office that you have not gone through today.
+% IF JHAANKA | One week of her diary
++ P40 | Zarine's desk diary | The week of 21 February, in green ink. "Mon 21: collegium papers, to Delhi by Sat. Tue 22: Mirchandani sangeet, 8.30 (must). Wed 23: N.B. 1.15. Thu 24: bank, locker, 11. Fri 25: N.B. 1.15. Sat 26: Bar Council: letter."
+% END
+
+@ Maa
+13:20 Maa: Ravivar ko bhi daftar? Maine dal dhokli banayi thi.
+13:21 ME: Ek purana hisaab dekhna tha, Maa.
+13:22 Maa: Tumhare papa bhi ravivar ko file kholte the. Par unhe har gawah ka naam yaad rehta tha. Mukadma haar jaate the, naam nahi bhoolte the. Main kehti thi, naam yaad rakhne se kya milta hai.
+13:23 Maa: Kehte the: jiska naam yaad ho, us se jhooth bolna mushkil hota hai.
+? Reply
+- [ok] "Mujhe aaj ek naam nahi mil raha, Maa." => Maa: "Kiska?" · You: "Ek aurat ka. Solah saal purani baat hai." · Maa: "To us se poochh lena. Naam poochhne mein kaisi sharm."
+- [ok] "Shaam ko aata hoon." => Maa: "Shaam. Hamesha shaam."
+
+@ Ira Deshmukh
+15:05 Ira: Sir, aaj flat khaali kar rahi hoon; mahine ke aakhir mein chaabi deni hai. Di ki almari mein ek dabba mila hai. Dhakkan par "2016" likha hai.
+15:06 Ira: Andar summons hai, court ka visitor pass, akhbaar ki ek kataran, aur aapka visiting card. Card ke peeche aapke haath se likha hai: "One line only."
+15:07 Ira: Aunty ko bhej dun, ya aapko?
+? A box that Rhea kept for twelve years.
+- [ok] "Mujhe bhej do." => Ira: "Ji sir. Kal daftar le aaungi." {BOX2016}
+- [ok] "Aunty ko. Woh uski maa hain." => Ira: "Ji sir. Card nikaal dun, ya rehne dun?" · You: "Rehne do." · Ira: "Ji sir."
+- [ok] "Jo tumhe theek lage." => Ira: "Mujhe kuch theek nahi lagta, sir. Aunty ko bhej rahi hoon."
+
+% IF BACHA | Kunal is alive and free
+@ Kunal Sethi
+15:40 Kunal Sethi: bro. police ko us aurat ka naam mila tha na. kya hai. mujhe usko ek baar bolna hai
+15:42 ME: Anjali. Par woh uska naam nahi hai. Shaadi mein diya gaya tha.
+15:43 Kunal Sethi: matlab jiska pati maine maara, uska naam tak kisi ke paas sahi nahi hai
+% END
+% IF LIKHA | Kunal is in custody
+* 15:40 · A constable from N. M. Joshi Marg brings a second folded note · "bro us aurat ko dhoondh lena. mujhe usse ek baar bolna hai. K"
+% END
+% IF GAYA | Kunal's date was kept
+@ Tanvi (SoberUp)
+15:40 Tanvi: The funeral is tomorrow at eleven, Shivaji Park. His uncle has told the papers it was a "cardiac event". I am not correcting him, and I am not going back to that office.
+% END
+
+* 16:30 · Cusrow Baug, Colaba · Jay takes your phone at the door, carries it to the hall table and puts a tea cosy over it · "Roshan ka hai. Iske neeche se usne kabhi kisi ko kuch sunne nahi diya."
+# Everything in this room is said aloud and nothing is typed. The game shows it as narration and as the player's choices.
+* You tell him again about the photograph of your desk and the box in the post tray · he has known all of it for days and lets you say it
+* Jay: "1978, Zaveri Bazaar. Ek pedhi se maal ki khabar bahar jaati thi. Teen munim the. Seth ne teeno ko alag-alag din bataya ki heere kab aayenge. Chor budhwar ko aaye. Budhwar sirf beech wale munim ko bataya gaya tha." · "Har pinjre mein alag chidiya, dikra. Jo chidiya bahar gaaye, uska pinjra dekh lo."
+* Jay ka niyam 8 · "Canary."
+* "Tumhari adalat ko tumhari daleel pehle se pata hoti hai, dikra. Daleel kise pata hoti hai? Jisse tum daleel par baat karte ho. Is hafte do hi hain: tumhari partner, aur woh ladka. Dono ko alag-alag baat bolo. Likhna mat; jo is phone par likha jaata hai woh pehle hi padha ja chuka hota hai. Phone karo."
+* 17:38 · Jay's balcony · two telephone calls, and not one word typed
+* To Zarine: "Wadhwa kal subah gyarah baje Bandra mein agrim zamanat daal raha hai, Desai ke zariye. Hamara naam kahin nahi aayega. Kisi ko mat batana."
+* To Advait: "Kal chaar baje Wadhwa daftar aa raha hai. 2014 ki Pawar file ki do copy meri mez par rakhna. Kisi ko mat batana."
+# Neither is true. Each has been told a different thing, by voice, and told to tell nobody.
+@ Advait Kulkarni
+17:49 Advait: Sir, note kar liya: kal 4 baje Wadhwa sir, conference room; 2014 Pawar file ki do copy aapki mez par. Apne phone se likh raha hoon; aap jawab mat likhiyega.
+@ Zarine Engineer
+17:56 Zarine: For the record, since you rang me on a Sunday: Hemant, anticipatory bail, Bandra, eleven tomorrow, through Desai, and we are not in it. If he has found himself another lawyer, it is the first good news this week. Do not type a reply. I know what your keyboard does.
+* 18:00 · Philomena rings, as she does every Sunday at six, to read you Monday's diary · Mehra at eleven; Zarine wants half an hour; "aur sir, tablet"
+
+* 19:05 · Telang Road, Matunga · Dr Wadhwa's flat is on the second floor, four hundred metres from his nursing home; from the balcony you can read its board · on the table lie two hundred invitation cards in bundles of twenty-five
+# Face to face. The phone stays in his pocket, and he does not record a client. The game shows what the player chooses to say and what he remembers of the answers.
+* He wants three things from his lawyer and says them in order · the group shut down by tomorrow · a notice to "that nurse" · and a paper
+* "Usse ek kaagaz par sign karwao: 'us raat maine kisi ko phone nahi lagaya; bill mera nahi hai.' 2014 mein bhi tumne hi likhwaya tha, Kapoor. Uski pension ke kaagaz meri daraaz mein hain. 29 ko sign hote hain."
+? He is asking you to write paragraph six a second time.
+- [ok] "Nahi. Woh para main ek baar likh chuka hoon." => He looks at you as at a ward boy who has answered back. "To tum kiske vakeel ho?" {INKAAR}
+- [ok] "Pehle yeh batao ki us raat tum kahan the." => "Hospital mein. Chart dekh lo." · He has not noticed that you did not say yes.
+- [x] "Draft bana deta hoon. Sign karna ya na karna uski marzi." => On the way home you type four lines of it, and delete them. The keyboard has them anyway. · At 21.40: ~Khata: "Bachav paksh ne aaj ek gawah ke liye doosra para chhe likhna shuru kiya, aur mita diya. Mitana bhi darj hota hai. Likhna bhi." · Sister Lata is no longer in that group. Dr Wadhwa is. {PARA6B}
+# Whatever he said, the next question is the one a father asked him to put.
+? JIRAH · "Us raat main hospital mein tha. Chart mein likha hai." Which paper do you lay on his table, on top of the invitation cards?
+- [pin P34] Three papers, State v. Pawar => You: "02.05 aur 02.19. Do phone, usi bees minute mein jab tum 'bed chaar ke paas khade the'. Jo aadmi kamre mein khada ho, use koi phone nahi lagata." · He turns the page round, reads the bill, and turns it back. · "Upar apne cabin mein tha. Intercom kharab tha. Hota hai."
+- [pin P35 ~] Fee receipt, State v. Pawar => "Fees maine di, to? Apni nurse ke liye vakeel karna jurm hai?" · It tells you who paid. It does not tell you where he was.
+- [pin P33 x] Rhea's letter => "Yeh kis ladki ka khat hai? Main NICU ki baat kar raha hoon." · He has put on his reading glasses, and he has seen the word "doctor" in it.
+? GHADI · "Upar cabin mein tha." His cabin is one floor above the NICU. Which fact in your three papers does not fit a man who is one flight of stairs away?
+- [ok] Six calls to a mobile in two hours. Nobody rings a man six times when a ward boy can fetch him in one minute. And after the sixth call he took ten minutes to arrive: 03.40, 03.50. => You say it in two sentences. He looks at the bundles of cards for a while. · "Phone silent par tha." · "Main yahan tha. Isi kamre mein. So raha tha. RMO chhutti par tha, aur Chirag ko maine ek raat ke liye bitha diya tha. Woh bachcha dedh kilo ka tha, Kapoor. Waise bhi nahi bachta." · You ask him whether that is medicine or hope. He does not answer. {GHAR}
+- [x] Her first two calls, 01.52 and 02.05. => They show that he was not at the cot. They do not show that he was out of the building.
+- [x] The round he wrote, 02.00 to 02.20. => You broke that a minute ago, and it has nothing more to give.
+* You tell him what rule two says, and what "apna jurm" means for a man who wrote down a round that he never made
+% IF LIKHA | Kunal wrote, and is in custody
+* "Sethi ne likha, aur Sethi jail mein hai. Main apne haath se apna licence phaad dun?"
+% END
+% IF BACHA | Kunal was saved
+* "Sethi ko tumne bina kuch likhwaye bacha liya. Mujhe bhi wahi chahiye. Isi ke paise deta hoon."
+% END
+% IF GAYA | Kunal's date was kept
+* "Sethi ko tum bacha nahi sake. Isiliye main police se bhi baat kar raha hoon, aur tumse bhi." · his hand is not quite steady on the banister
+% END
+* On the stairs he puts a card into your hand, as he does every year · "Chaalees saal. 29 February 1988 ko maine is nursing home mein pehla mareez dekha tha. Har saal February ke aakhri din deep main jalata hoon, aur chaar saal mein ek baar asli tareekh aati hai. Is saal aayi hai. Kisi WhatsApp group ke darr se nahi rukunga."
++ P41 | Founder's Day card | "Wadhwa Nursing Home, Bhandarkar Road, Matunga. 40th Founder's Day. Tuesday, 29 February 2028. Hall, third floor. 6.00 pm: Deep prajwalan by Dr Hemant Wadhwa, Founder. 6.10: Felicitation of Sr. Lata Pawar on her retirement (34 years). 6.25: Chief Guest, Shri Ratan Bhatia. 7.00: High tea."
+
+@ Sister Lata
+20:45 Sister Lata: sir kal raat group se nikalne ke baad neend aayi 🙏 chaudah saal mein pehli baar poori raat
+20:46 Sister Lata: 28 ki raat meri aakhri night duty hai. maine khud maangi. 34 saal pehle bhi raat ki duty se hi shuru kiya tha
+
+* 21:00 · Reminder · "Tablet"
+* Khata · your day page
+# Two things happened today that are not on this page. He said them aloud, on a balcony in Colaba.
+K | Police ko jo naam mila: [Anjali Ashok Sawant]. Yeh naam use [shaadi] mein diya gaya tha. Uska apna naam: [nahi pata].
+K | 3 June 2011 ko woh ghar par thi kyunki use [bukhar] tha; nahi to woh [saath] hoti. Faisle ke din usne kaha: ab main [apne naam] se jiyungi.
+% IF GHAR | He told you where he was
+K | 11 March 2014 ki raat doctor [apne ghar] par tha. Aakhri phone [03.40], pahuncha [03.50].
+% END
+* Khata synced · office account
+
+@ GROUP · Court Room 6
+22:30 ~Khata: Bachav paksh ke daftar ki aaj shaam ki do baatein darj ki jaati hain.
+22:30 ~Khata: Ek. Mulzim number teen kal subah gyarah baje Bandra mein agrim zamanat maangega, kisi Desai ke zariye.
+22:30 ~Khata: Do. Mulzim number teen kal chaar baje bachav paksh ke daftar ke conference room mein hoga, aur 2014 ki file ki do copy mez par hongi.
+22:31 ~Khata: Ek aadmi ek din mein do jagah ho sakta hai. Do vakeel bhi rakh sakta hai. Darj.
+22:32 Dr Hemant Wadhwa: Desai kaun hai? Zamanat? Main mulzim hoon kya? Kapoor, do ghante pehle tum mere ghar mein baithe the. Mere peeth peeche mere naam se kya likh rahe ho?
+22:33 Ratan Bhatia: Agrim zamanat wahi maangta hai jise pakde jaane ka darr ho, Hemant.
+22:34 Maya Kripalani: Two stories for two people. I do that with my vendors when a guest list leaks. Whose leak were you looking for, Samar ji?
+% IF JHAANKA | A photograph of a diary went through this phone's files
+22:36 ~Khata: Aur aaj dopahar bachav paksh ne apni partner ki diary ki photo li. Darj.
+22:37 Dr Hemant Wadhwa: Engineer ko yeh main khud bataunga.
+% END
+* 22:42 · You ring Jay and read him the court's lines · "Do chidiya gaayi? Dono? To dono chor hain, dikra, seedhi baat." · you do not think so, and you cannot yet say why
+
+@ Zarine Engineer
+22:50 Zarine: Hemant has just read me a line out of that group. It is what you told me on the telephone at half past five. I have told nobody. So either you believe that I talked, or you wanted to see whether I would. Which?
+? She has caught your bird in her own hand.
+- [ok] "Dekhna chahta tha. Tumhe bhi, Advait ko bhi." => Zarine: "Thank you for not lying twice in one day." · "You have your answer, whatever it is. Do not test me again." {KABOOL}
+- [ok] "Mujhe tum par shak nahi hai, Zarine." => Zarine: "Then you should not have said 'kisi ko mat batana' to a partner of nineteen years. One only says that when one is counting who talks."
+% IF JHAANKA | Wadhwa told her
+22:55 Zarine: And you went through my diary. I shall not ask what you found. There is nothing in it that I am ashamed of, and nothing that is your business.
+% END
+@ Advait Kulkarni
+23:02 Advait: Sir, Zarine ma'am ne abhi phone kiya tha. Chaar baje wali baat us group mein kaise pahunchi? Maine kisi ko nahi bataya. Sirf aapko likha tha.
+% IF SHAK_A | You had already given his name to the police once
+23:03 Advait: Pehle Inspector, ab yeh. Sir, aap mujhse seedha poochh lete.
+% END
+
+@ +91 ••••• ••001
+23:40 +91 ••001: Aaj ka sawaal. 3 June 2011 ko Ashok Sawant ne apna aakhri panna kiske liye type kiya tha?
+# The answer has been in his pins since one o'clock, on a page he photographed for the sake of its last line.
+? TALAASH · For whom did he type his last page? You have read the line twice today.
+- [ok] "Mere liye." Voucher 311, 3 June 2011: "URGENT, 6 pp, pitch 6. For S.K. Must be today. Collected 8.25 pm." => You send the page. · +91 ••001: "Sahi." · "Usne kaha tha subah de dunga. Aapke daftar ne kaha aaj hi. Woh 8.25 par panne de kar nikla, aur 21.15 par Mahim mein tha." · "Ek sach jawab aapka hua. Poochhiye." {Q4}
+- [x] "Kapoor & Engineer ke liye." => +91 ••001: "Daftar panne nahi maangta, Mr. Kapoor. Aadmi maangta hai. Voucher par do akshar likhe hain. Galat."
+- [x] "Kisi vakeel ke liye. Naam maushi ko nahi pata tha." => +91 ••001: "Maushi ko nahi pata tha. Aapko pata hai. Galat."
+% IF Q4 | A right answer
+? One true answer. What do you ask?
+- [ok] "29 ko Datta Kale kya karega?" => +91 ••001: "Woh aayega. Apne kaam ke liye, aur ek aise kaam ke liye bhi jo is adalat ne use nahi diya. Adalat ne use roka nahi hai." {A_AAYEGA}
+- [ok] "Zarine aur Advait mein se aapka kaan kaun hai?" => +91 ••001: "Dono mein se koi nahi. Jo unhone aapko likha, woh aapke phone ne bataya." {A_RAASTA}
+- [ok] "Wadhwa ke liye doosra intezaam kya hai?" => +91 ••001: "Woh cheez jo use har saal deep ke baad sabse pehle di jaati hai. Dene wali ko kuch pata nahi hai." {A_CHEEZ}
+% END
+% IF -Q4 | Wrong
+@ GROUP · Court Room 6
+23:46 ~Khata: Bachav paksh ka jawab galat hai. Panna.
+* 23:46 · ~Khata sent a photo · a petty cash voucher of your own office, no. 311, 3 June 2011: "Typing, URGENT, 6 pp, pitch 6 (A. R. Sawant). For S.K. Must be today. Collected 8.25 pm."
+23:47 ~Khata: Uske aakhri chhe panne bachav paksh ke the.
+23:48 Maya Kripalani: He was typing for you that evening? And then you defended the boy who hit him?
+% END
+! 23:58 · +91 ••••• ••417 · 3 photos · "Teen sawaal. Teeno aapke hain. Naam maine kaat diya hai."

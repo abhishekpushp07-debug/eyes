@@ -1,0 +1,542 @@
+= EP 15 | Nau March | 9 Mar 2028 | Today is the last line of the roznama, and it is yours. Every date so far has had a place and a thing. The man who builds the places is in a lock-up, and says that yours was finished before he went in. At nine tonight a reminder will ring in your pocket, as it has rung on every night of this fortnight.
+
+@ +91 ••••• ••001
+# The first question came back at 23.40. He has three names for her on this phone, and he knows before he types that none of them is hers.
+* 00:20 · Your father's room · the question has been on your lock screen for forty minutes: "uski patni ka naam kya tha?"
+? TALAASH · The first question, again. Three names for her are on this phone, and you have until nine tonight. Is any of them hers?
+- [x] "Anjali Ashok Sawant." The name on the death certificate. => +91 ••001: "Yeh woh naam hai jo use shaadi mein diya gaya tha. Yeh aapko 27 February ko bata diya gaya tha. Galat. Nau baje tak."
+- [x] "Mrs Sawant." The vouchers from table five. => +91 ••001: "Yeh uske pati ka naam hai, aapke daftar ki likhawat mein. Galat. Nau baje tak."
+- [ok] None of them. Send nothing yet. => You lay the phone down. For the first time in sixteen days there is nothing on it to search.
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🌅 Suprabhat. "Har subah ek nayi tareekh le kar aati hai." 🙏
+# It is the forward of 22 February, word for word.
+* You have had this one before · you scroll up sixteen days to be sure · the same sunrise, the same line, the same folded hands · on the first morning you did not read it
+
+@ GROUP · Court Room 6
+06:30 ~Khata: 9 March. Roznama, jaisa aaj hai.
+06:30 ~Khata: 1. Rhea D'Mello — 22 February. Taameel.
+% IF LIKHA | Kunal wrote
+06:30 ~Khata: 2. Kunal Sethi — 25 February. Naam kata.
+% END
+% IF BACHA | Kunal was saved
+06:30 ~Khata: 2. Kunal Sethi — 25 February. Bari. Zamin: bachav paksh.
+% END
+% IF GAYA | Kunal's date was kept
+06:30 ~Khata: 2. Kunal Sethi — 25 February. Taameel.
+% END
+% IF LIKHA8 | Wadhwa wrote
+06:31 ~Khata: 3. Lata Pawar: bekasoor. Hemant Wadhwa — 29 February. Naam kata.
+% END
+% IF BACHA8 | Wadhwa was saved
+06:31 ~Khata: 3. Lata Pawar: bekasoor. Hemant Wadhwa — 29 February. Bari. Zamin: bachav paksh.
+% END
+% IF GAYA8 | Wadhwa's date was kept
+06:31 ~Khata: 3. Lata Pawar: bekasoor. Hemant Wadhwa — 29 February. Taameel.
+% END
+% IF LIKHA11 | Maya wrote
+06:31 ~Khata: 4. Maya Kripalani — 4 March. Naam kata.
+% END
+% IF BACHA11 | Maya was saved
+06:31 ~Khata: 4. Maya Kripalani — 4 March. Bari. Zamin: bachav paksh.
+% END
+% IF GAYA11 | Maya's date was kept
+06:31 ~Khata: 4. Maya Kripalani — 4 March. Taameel.
+% END
+% IF IMAAN14 | The hearing: an honest defence
+06:32 ~Khata: 7. Ira Deshmukh — 6 March. Naam kata; yeh kabhi uska tha hi nahi. Gauri Salunke: suna gaya. Doshi. Bachav paksh ne bari nahi maangi.
+% END
+% IF JEET14 | The hearing: a point of law
+06:32 ~Khata: 7. Ira Deshmukh — 6 March. Suna gaya. Bari. Is adalat ne apne hi niyam se haar maani.
+% END
+% IF INKAAR14 | The hearing: an empty chair
+06:32 ~Khata: 7. Ira Deshmukh — 6 March. Naam kata; yeh kabhi uska tha hi nahi. Gauri Salunke: suna gaya. Doshi. Bachav: koi nahi.
+% END
+% IF LIKHA_R | Ratan wrote on Wednesday morning
+06:33 ~Khata: 5. Ratan Bhatia — 9 March. Naam kata.
+% END
+% IF -LIKHA_R | Ratan's line stands
+06:33 ~Khata: 5. Ratan Bhatia — 9 March.
+% END
+06:33 ~Khata: 6. Samar Kapoor — 9 March. Raat nau baje.
+06:34 ~Khata: Zamin ki tareekh bhi aaj hai. Jin naamon ke aage "bari" likha hai, unka udhaar aaj isi line mein joda jayega.
+% IF NAZAR+GAYA8 | What you knew about a box
+06:34 ~Khata: Teesri line ke saath ek baat aur darj hai. 28 February ko bachav paksh jaanta tha ki kaun sa dabba khulega, aur usne kisi ko nahi bataya. Dabba is adalat ka tha. Chuppi bachav paksh ki thi.
+% END
+% IF -LIKHA_R | Ratan, in the group
+06:35 Ratan Bhatia: Nau baje main tumhare gale mein haar daal chuka hounga, Kapoor, aur tumhare bagal mein khada hounga. Jo hona hai, dono ko hoga. Isliye aaj achha bachav karna.
+% END
+% IF BACHA | Kunal, in the group
+06:36 Kunal Sethi: bro. aaj tera number hai. jo tune mere liye kiya tha woh apne liye bhi kar. bach ja ya likh de. bas chup mat rehna 💀
+% END
+% IF BACHA11 | Maya, in the group
+06:37 Maya Kripalani: I did not write, Samar ji, and I am alive, and I have not slept since Saturday. Whatever you do tonight, do not do it by halves. I am told that halves are an offence now.
+% END
+
+@ Maa
+07:10 Maa: Aaj tumhare papa wali safed kameez pehenna. Press kar di hai; kandhe ab tumhe theek aayenge. Aur album mein aaj ke liye ek panna khaali chhoda hai.
+* 07:30 · The kitchen · she puts your tea down in front of you and does not go away · "Do hafte se TV par tumhara naam hai. Do raat ghar ki seedhi par police baithi. Aur jo ladki mere haath ki roti kha kar gayi, uski photo aaj akhbaar mein hai. Aaj kya hai, beta?"
+# Face to face. She has asked once, and she has always known when he lies.
+? What do you tell your mother?
+- [ok] The truth. "Us list mein aaj mera naam hai, Maa. Raat nau baje." => She sits down, which she never does while you are eating. "Tumhare papa hote to poochhte: naam galat likha hai, ya sahi?" · You do not answer. · "Achha." She gets up. "To aaj dawai main apne haath se hi dungi. Jo cheez apne haath se di jaati hai, us par nazar rehti hai." {MAA15}
+- [ok] "Bar ka function hai, Maa. Bas itna." => "Jhooth tum bilkul apne papa ki tarah bolte ho. Bura." She takes your cup away before you have finished it. "Dawai main saath laungi."
+% IF BATAYA_G | The strip in her purse is in your handwriting
+* She has one thing more, and she has kept it since yesterday · "Is strip par tareekh tumhari likhawat mein hai. Purani kahan gayi?"
+? Your mother has asked where the old strip went.
+- [ok] Tell her. "Police ke paas, Maa. Us par nau tareekh us ladki ne likhi thi." => She does not sit down. "Monday ko maine poochha tha, tareekh kisne likhi hai. Tumne jawab nahi diya." · "Do raat maine apne haath se di." · "Woh dono theek thin, Maa." · She is quiet for as long as it takes the milk to rise. "Aaj raat main khaali haath aaungi. Dawai tum khud loge, apne haath se." {GOLI15} {MAA_G}
+- [ok] "Batch kharab nikla tha, Maa. Company ne vaapas mangwa liya." => "Aur company ne tareekh tumse likhwayi?" She does not wait for an answer. "Dawai main saath laungi." {GOLI15}
+% END
+
+* 07:40 · You ring Jay on the keypad, and tell him that the first question is back and that no paper on your phone answers it · "Pandrah niyam de chuka hoon, dikra; solahvan mere paas hai hi nahi. Ek baat Roshan ki hai: jis sawaal ka jawab kisi kaagaz mein na mile, woh sawaal kaagaz ke liye tha hi nahi."
+
+@ Mrs D'Mello
+07:45 Mrs D'Mello: The girl whose photograph is in the paper sat with me all night at Cooper, son. I asked her whether she had eaten, and she said yes. I have been thinking about that "yes" all morning.
+
+@ SMS · Keypad · MK
+08:00 MK: Function radd nahi ho raha; DCP kehta hai, jo jagah hum jaante hain wahi behtar hai. Par Court Room 6 Saturday se band hai, aur chaabi registrar ke paas hai. Saat baje se pehle mujhe ek darwaza das minute ke liye milega, ek baar, agar main bata sakun ki dekhna kya hai. Poora kamra kholne ke liye aadesh chahiye. Ek pech kholne ke liye ek pechkas.
+08:02 MK: 9 March Kale ke board par tha; theka usi ka tha, light aur sound. Uska saamaan 2 March se hamare paas hai, aur naya thekedar aaya hai. Phir bhi woh ek hi baat kehta hai: "Ban chuka hai. Jis din saheb likhenge, us din bataunga." Har tareekh par do raaste the: ek jagah, ek cheez. Aapki aadatein aap se behtar kaun jaanta hai? Jagah pehle.
+% IF A_DO | What the court told you on Monday night
+* "Ek jagah, ek cheez. Jagah woh hai jahan aap kabhi haare nahi. Cheez woh hai jo aap roz bhoolte hain."
+% END
+
+@ Philomena
+09:00 Philomena: Sir, aaj shaam 8 baje Court Room 6. Gaadi 7.15 par. Gown kursi par tanga hai. Aur aaj tablet mat bhooliyega, chahe jo ho raha ho. Nau tareekh wali. — P
+* 10:20 · Kapoor & Engineer, Fort · you have come for the gown · on the day of a Bar function the office is empty, except for one desk
+* She stands up when you come in, as she has stood up every morning for sixteen years · "Gown press ho kar aa gaya hai, sir. Aur Ira ne Saturday ko aapki in-tray mein kuch chhoda tha. Maine haath nahi lagaya."
+* Four typed pages, stapled: "Reply for the Bar, 9 March. Draft 3. Ira." · nineteen minutes, three jokes, your father's name once · the first line is not part of the speech · it stands in square brackets, as she types every note to you: "[Pehle batti. Phir pehli line.]"
+* On your table the desk diary is open at today, in the round black hand that writes your chits: "8.00 Court Room 6. 9.00 —" · you turn the page · tomorrow is ruled and dated, as she rules and dates every page a week ahead, and there is nothing on it
+# Face to face. She is waiting, as she waits every day, to be told whether there is anything else.
+? "Aur kuch, sir?"
+- [ok] "Aap kitne saal se yahan hain, Philomena?" => "Is September mein solah poore honge, sir." She waits for the next question, and it does not come. "Aapne pehle kabhi nahi poochha," she says, and goes back to the post.
+- [ok] "Kal ka panna khaali kyun hai?" => "Kal ka maine kuch nahi rakha, sir. Aaj ke baad aap khud batayenge ki usme kya likhna hai." She says it as she says everything: as if she were reading it out.
+- [ok] "Nahi. Kuch nahi." => "Ji sir." As you go out with the gown over your arm she leans into your cabin and switches off the lamp on your table. You had not noticed that you had put it on.
+* On the stairs you ring Zarine from the keypad, and ask her for one staff file
+
+% IF -LIKHA_R | Your last client
+@ Ratan Bhatia
+11:40 Ratan Bhatia: Kapoor. Tumhare daftar ke neeche gaadi mein hoon. Paanch minute. Phone upar chhod kar aana.
+* 11:45 · The back seat of a white Mercedes in the lane beside your office · he has not shaved, which you have not seen in twelve years
+# Face to face. Nothing is typed.
+* Ratan: "Yash ne jo kiya, kiya. Main uska baap tha; maine wahi kiya jo baap karte hain. Ladki ke chacha ko paise diye. Tumne suna nahi, par tumhe pata tha. Hum dono ek hi kaagaz par hain, Kapoor. Aaj raat tum kya karne wale ho?"
+* "Jo karunga, tumhe pehle nahi bataunga, Ratan bhai. Yeh tumhi ne sikhaya tha." · he laughs once, with no sound in it · "Mujhe mat batao." · he leans across and opens the door for you himself
+% END
+% IF LIKHA_R | Ratan, from the lock-up
+* 11:45 · Worli police station · he has asked for his lawyer · he is sitting on the bench of the lock-up in the kurta he wrote in, unshaven, which you have not seen in twelve years
+# Face to face. Nothing is typed.
+* Ratan: "Likhna utna bura nahi tha jitna maine barah saal socha, Kapoor. Kal raat pehli baar soya." · "Chacha likha. Do lakh likhe. Tumhara naam nahi likha. Woh tum khud likhoge, ya nahi likhoge." · he looks at the clock over the duty officer's head · "Aaj tumhari baari hai."
+% END
+
+# Every date had a place: something the accused does with his own hand, every time, at a minute that everybody knows. The card has been in his pins since yesterday morning.
+? TALAASH · The card for tonight. One line on it is a thing you do with your own hand, every time, at a minute printed for the whole Bar. Which?
+- [ok] "9.00: 'The Last Word': Shri Kapoor lights the lectern lamp, as he has before every argument for twenty years." And at the foot of the card: "Lights and sound: Kale Light & Truss." => SMS, keypad · you: "Lectern ki batti. Nau baje. Card par chhapa hai, aur light ka theka Kale ka hai." · MK: "Saadhe barah baje. Court ke peeche wala gate. Aap bhi aaiye; mujhe wahan koi chahiye jo us kamre ko jaanta ho." {LAMP15}
+- [x] "8.50: the Chief Guest garlands Shri Samar Kapoor." => SMS, keypad · MK: "Haar?" · She spends her ten minutes on a florist's order book and a cardboard box of marigolds. It was never the garland: a garland is put on you by somebody else's hand. The door is locked again until seven.
+- [x] "9.20: dinner." => SMS, keypad · MK: "Khana?" · She spends her ten minutes on the caterer's list, and finds nothing. Dinner is at twenty past nine. Your line in the roznama says nine. The door is locked again until seven.
+% IF LAMP15 | One door, for ten minutes
+* 12:40 · Court Room 6 · locked since Saturday for the move to the new building · the registrar's clerk opens one door, looks at his watch, and says "das minute" twice
+* Kamat has brought a wireman from the PWD and one screwdriver · the brass plate under the green shade comes away in his hand · she looks at what is behind it for as long as she looked behind a switch in the Loom Shed · "Nikalne mein aadha ghanta, madam," the wireman says. "Poora lectern kholna padega." · the clerk taps his watch · "To ek taar kaat do," Kamat says. "Abhi." · he cuts it, and screws the brass plate back as it was
+* In the corridor she stops at the clerk's register, with her thumb beside a line: "19 February: Bar function ke liye wiring ki jaanch, K. L. & T." · "Teen hafte se yahan likha hai. Kisi ne padha nahi." · she looks at you · "Batti ab jalegi hi nahi. Nau baje aapka haath aadat se chala bhi jaye, to kuch nahi hoga. Is baar aapko ek laparwaah afsar par bharosa karna padega, Mr. Kapoor."
+% END
+
+@ Advait Kulkarni
+12:50 Advait: Sir, main Bar room mein hoon; shaam ki kursiyon ke card lag rahe hain. Chauthi qataar ke liye do chhape the: "Adv. Advait Kulkarni" aur "Adv. Ira Deshmukh". Doosra kisi ne ulta kar ke rakh diya hai. Maine seedha nahi kiya, sir. Phenk bhi nahi paya.
+% IF VAKEEL_K | A promise made at a grille
+12:52 Advait: Aur Kale ke liye aapne jo vaada kiya tha: aap kahein to main khada ho jaun. Naam sahi padhunga: Dattatray. "Datta" nahi.
+% END
+
+% IF -BATAYA_G | Nobody has told you
+# Every date had a thing as well. He has had his in his hand on three nights.
+? TALAASH · Every date had a thing: something the accused took with his own hand, out of habit, from somebody who knew nothing. A bottle out of her own crate. A founder's toast. The first piece from a doctor's own box. A caterer's spoon. What is yours?
+- [ok] The tablet. A reminder has rung at nine on every night of this fortnight, and since Monday the strip has lived in my mother's purse. => You have taken it out of her hand on three nights, and watched her watch you swallow it. {SOCHA15}
+- [x] The glass of water on the lectern. => A peon fills it from the cooler in the corridor, in front of the whole Bar. It is nobody's habit, and nobody's gift.
+- [x] The four o'clock tea in the office. => There is no four o'clock in the office today. And the cup that Philomena sends in has never come from a hand that knows nothing.
+% END
+
+@ Zarine Engineer
+13:20 Zarine: You asked me by telephone for one staff file and would not say why. Here it is. I did not hire her; you did, in September 2012, off a newspaper advertisement, in ten minutes. I said ten minutes was not enough. You said she could type.
++ P72 | Staff file no. 7 | Kapoor & Engineer. "Philomena Pinto, of Vasai. Appointed secretary, 3 September 2012. Previous employment: clerk, convent school, Vasai, May 1997 to June 2011; certificate signed by the Superior. Typing: 60 w.p.m. References: none taken." Across the corner, in your own hand: "Can start Monday."
+# The first question cannot be answered from a file. But a file can say whom to ask.
+? TALAASH · "May 1997 to June 2011." Fourteen years. Two other papers on this phone begin and end in those same two months. Which?
+- [ok] The wedding photograph out of the maushi's tin: "Ashok va Anjali. 11-5-97." And the FIR at Mahim: 3 June 2011. => Fourteen years as a clerk in a school are fourteen years as a typist's wife at table five; a Superior in a convent can sign a kindness for a niece. She told the maushi: "ab main apne naam se jiyungi." Her own name was the one she had before the rice. A year later you hired it in ten minutes. {KHATA15}
+- [x] Rhea's letter, and the Karjat cutting. => Those are 2013 and 2016. This file stops in June 2011, at 21.15, on a causeway.
+- [x] The burial slip, and the NICU chart. => Those are both March 2014. Look for a May, and for a June.
+% IF KHATA15 | A name out of a file
+? The first question is still open on the other number, and now you have a name for it.
+- [ok] Type it. "Philomena Pinto." => +91 ••001: "Sahi naam. Aap ise solah saal se din mein bees baar lete hain, aur aaj pehli baar jaana ki kiska hai." · A minute. · "Par is sawaal ka jawab likh kar nahi diya jaata, Mr. Kapoor. Poochh kar diya jaata hai. Us se, jiska naam hai. Nau baje tak." {LIKH15}
+- [ok] Do not type it. => You have typed to her every day for sixteen years. You put the phone face down on the seat of the taxi.
+% END
+
+% IF SOCHA15 | Your mother's purse
+* 14:00 · The kitchen · her purse stands on top of the fridge, where it has stood for forty years · you take the strip out from between the bus pass and your father's photograph
+# ART: the strip as it is today. Four tablets are left in the foil: 5, 9, 10, 11. Three of the numbers are in black ball pen, round and careful. The 9 is in blue: small, upright, written fast.
+* Four tablets are left: the 5 that you forgot, and 9, 10 and 11 · three of the numbers are in the round black hand that writes your chits · the 9 is in blue, small and upright · you have held that blue beside two cards
+# Face to face. She is in the doorway, and she has seen what is in his hand.
+? Your mother is watching you hold her purse.
+- [ok] Tell her. "Nau tareekh wali mat dena, Maa. Is par tareekh us ladki ne likhi hai." => She does not sit down. "Monday ko maine poochha tha, tareekh kisne likhi hai. Tumne jawab nahi diya." · "Teen raat maine apne haath se di." · "Woh teen theek thin, Maa." · She takes the strip from you, looks at the blue 9 for a long time, puts it into an empty steel dabba, and puts the dabba into your hand. "Police ko do. Aaj raat main khaali haath aaungi. Dawai tum khud loge, nayi strip se, apne haath se." {GOLI15} {MAA_G}
+- [ok] Say nothing to her. Put the strip back, and ring Kamat from the stairs. => At 14.40 a constable in a chemist's coat comes with a "replacement strip, recalled batch". Your mother signs for it, complains about the company, and copies the dates on to the new foil herself, in pencil. The old strip goes to the lab in a police envelope. Nobody has told her whose hand she was. {GOLI15}
+% END
+
+@ Zarine Engineer
+15:30 Zarine: I go before the collegium at ten tomorrow. On the first afternoon of that cross-examination I noticed that you had not used the girl's name. I counted to forty questions, and I said nothing, because it was working. If that group wants an eighth name, Samar, it has my address.
+15:32 Zarine: And do not light that silly lamp tonight. It was always an affectation.
+
+* 16:00 · The keypad phone rings: Sudha Deshmukh, from Nashik · "Sahab, akhbaar mein meri beti ki photo hai, aur neeche ek naam jo maine gyarah saal se muh se nahi nikala. Main kal subah ki ST se Mumbai aa rahi hoon. Wahan mujhe aapke siva koi nahi jaanta. Aap honge na, sahab?" · you say yes · it is the only promise you have made today
+
+* 17:20 · Kamat comes up the stairs herself, in plain clothes, and your mother gives her tea before either of you can stop her
+* Kamat, at the door, with the cup in her hand: "2019 mein aapne mujhe katghare mein laparwaah afsar kaha tha. Us din aap galat the, aur jeet gaye. Solah din se main aapke saath kaam kar rahi hoon, aur roz sochti hoon ki aaj aap mujhe phir bech denge." · she finishes the tea · "Aaj raat main Court Room 6 ke darwaze par rahungi, station diary ke saath. Jo dena ho, mere haath mein dena. Kisi aur ke nahi."
+% IF SEWRI+SACH7 | A promise made at a grave
+* She takes a photograph out of her diary: a small plate in the children's ground at Sewri, 117/2014, with a name on it for the first time: Ganesh Dattatray Kale · "Kale ko lock-up mein dikhayi. Bola: saheb ne naam sahi likhwaya."
+% END
+
+* Khata · your day page
+# The page is read, for the last time. He fills in what the whole group knows.
+K | Roznama ki aakhri line: [mera naam]. Samay: [raat nau baje]. Jagah: [Court Room 6].
+K | Pehla sawaal: [abhi khula hai]. Jawab kis kaagaz mein hai: [kisi mein nahi].
+* Khata synced · office account
+
+@ +91 ••••• ••001
+18:00 +91 ••001: Teen ghante. Is number ka pack bhi aaj raat khatam hota hai. Is adalat ka samay aur aapka samay ek saath poora hoga.
+
+* 18:30 · Your father's room · the white shirt is on the bed · there is an hour before the car · you scroll down to a chat you have not opened since the first morning · Yash Bhatia, 7 August 2026, 10.58: "Samar uncle, kisi ne mujhe ek ajeeb group mein daal kar tareekh bheji hai. '9 August.' Legal notice ban sakta hai kya? Papa ko mat batana, hansenge." · read 11.02
+? The fourth silence on the page the court read out. The cursor is in the box.
+- [ok] Type the answer you owed him. "Haan, Yash. Ban sakta tha. Mujhe usi din jawab dena chahiye tha." => One grey tick, to a number that has been switched off for nineteen months. · In the group, four minutes later · ~Khata: "Bachav paksh ne aaj ek ladke ko jawab likha hai. Unees mahine der se. Yeh bhi darj hota hai." {JAWAB15}
+- [ok] Close the chat. He cannot read it, and his father can. => It goes back down the list, under two hundred newer conversations.
+* On your father's table: a ruled pad, a pen, and the diary for 1989, still open where she left it on Monday · a case he lost has a whole page, and a case he won has half · you have not kept a diary for twenty years
+% IF KHATA15 | You know who keeps the ledger
+? An hour, a pen, and your father's ruled pad. What do you write?
+- [ok] Your own page. What you did, in your own hand. => You unscrew the pen. {PANNA15}
+- [ok] The four chairs, with a paper against each. => You begin with chair two, because it is the easiest to prove. {SOOCHI15}
+- [ok] Nothing. Put on the white shirt. => The shoulders fit.
+% END
+% IF -KHATA15 | You do not know who keeps the ledger
+? An hour, a pen, and your father's ruled pad. What do you write?
+- [ok] Your own page. What you did, in your own hand. => You unscrew the pen. {PANNA15}
+- [ok] Nothing. Put on the white shirt. => The shoulders fit.
+% END
+% IF PANNA15 | Your own page
+* You write for an hour, by hand · 1) 2011: you knew that a laboratory had been paid, and you built an acquittal on its report; and when a widow sent an envelope back unopened, you wrote "Do not tell client", and never asked her name. 2) June 2014: you wrote the sixth paragraph of a nurse's statement, and kept her telephone bill out of the record. 3) January 2016: you gave two witnesses their lines, kept Exhibit 14 out, and hid where your expert had been on the night. 4) February 2016: a client began to tell you whom he had paid, and you wrote three words · you do not write "I regret" anywhere; your father never did
+% END
+% IF PANNA15+NAZAR | And this fortnight
+* Under the four you write one that nobody has charged you with · 28 February 2028: you knew which box would be opened at five past six the next evening, and you told nobody
+% END
+% IF PANNA15+JHOOTH7 | And this fortnight
+* And one more · 27 February 2028: a father asked whether you had known since 2014, and you wrote that you had learnt it two days before
+% END
+% IF PANNA15+GAYAB13 | And this fortnight
+* And one more · 6 March 2028: you told a girl to burn her own statement, and promised to get her off
+% END
+% IF PANNA15+JEET14 | And this fortnight
+* And one more · 8 March 2028: you won an acquittal by leaving out what the accused had done, as you had won three before it
+% END
+% IF PANNA15 | A whole page
+* It comes to one whole page, the length your father gave to a case he had lost · you fold it into the pocket of the white shirt · it is not before the law until it is in a police officer's hand
+% END
+% IF SOOCHI15 | A list of exhibits
+* You write for an hour, by hand · Kursi 2: V. S. Rege: a deed of 2017, a constable's diary, what he said over your mother's tea. Kursi 3: Nandini Bhave: a driver, a shop, nineteen minutes, 21.31. Kursi 4: Dattatray Kale, and Gauri Salunke. Kursi 1: staff file no. 7, a wedding photograph, an FIR, three vouchers from table five, and the gate register of 23 February: "13.10 Ganpat OUT, dak" · it reads like every list of exhibits you have ever drawn · your own name is not on it
+* You fold it into the pocket of the white shirt
+% END
+
+% IF LAMP15+GOLI15 | Both ways are found
+* SMS, keypad · MK, at 19.05: "Jagah bhi mil gayi, cheez bhi. Kale ko dono batayin. Hansa nahi. Bola: 'Ab saheb ko kuch nahi hoga. Jaise 2012 mein nahi hua, 2014 mein nahi hua, 2016 mein nahi hua. Yahi to saza hai.'"
+% END
+% IF LAMP15-GOLI15 | The place is found, and the thing is not
+* SMS, keypad · MK, at 19.05: "Jagah mil gayi; cheez nahi. Kale se phir poochha. Bola: 'Cheez mera kaam nahi, madam. Cheez doosra haath rakhta hai.' Doosra haath Monday ko din bhar aapke ghar mein tha. Us din aapke ghar mein kya aaya, ya kya badla?"
+% END
+% IF -LAMP15+GOLI15 | The thing is found, and the place is not
+* SMS, keypad · MK, at 19.05: "Cheez mil gayi; jagah nahi, aur mere das minute kharch ho chuke. Dog squad saaf bata kar gaya hai; Kale ke kaam mein barood nahi hota, yeh hum dono jaante hain. Kamra saat baje khul gaya hai. Us kamre mein aap apne haath se kya karte hain, har baar? Yeh mujhe aap hi bata sakte hain."
+% END
+% IF -LAMP15-GOLI15 | Neither is found
+* SMS, keypad · MK, at 19.05: "Na jagah mili, na cheez. Dog squad saaf bata kar gaya hai; Kale ke kaam mein barood nahi hota. Do sawaal, aur dono ke jawab sirf aapke paas hain. Us kamre mein aap apne haath se kya karte hain, har baar? Aur doosra haath Monday ko din bhar aapke ghar mein tha: us din wahan kya aaya, ya kya badla?"
+% END
+* 19:20 · You put on your father's shirt · your mother does up the top button herself, which she has not done since you were nine · on the sideboard the album lies open at an empty page, with the four corners already stuck down · she puts her purse under her arm
+* 19:35 · The car · she holds the purse on her lap with both hands, as she holds it in trains · at Haji Ali she says, to the window: "Us ladki ne mujhse poochha tha ki tumhare papa kaise haarte the. Maine kaha: seedhe khade ho kar. Aakhri mukadma haar kar aaye to maine poochha: ab? Bole: ab so jaunga. Achhi neend aayegi."
+% IF -LAMP15 | Her first question, in the car
+? "Us kamre mein aap apne haath se kya karte hain, har baar?" And at a minute that the whole Bar knows.
+- [ok] "Batti jalata hoon. Lectern ki. Nau baje; card par chhapa hai." => MK: "Pechkas meri jeb mein hai." · At 19.52: "Peetal ki plate ke peeche wahi kaam hai jo Loom Shed mein tha. Nikalne mein aadha ghanta lagega, aur do sau log andar aa rahe hain. Wireman ne ek taar kaat diya hai: batti ab jalegi hi nahi. Haath lag bhi jaye to kuch nahi hoga. Is baar bharosa kijiye." {LAMP15}
+- [x] "Mike theek karta hoon." => MK: "Mike Bar ka hai, aur kal hi aaya hai. Sochte rahiye."
+- [x] "Paani peeta hoon." => MK: "Paani chaprasi bharta hai, sabke saamne. Sochte rahiye."
+% END
+% IF -GOLI15 | Her second question, in the car
+? "Us din aapke ghar mein kya aaya, ya kya badla?" Your mother's purse is on her lap, between you.
+- [ok] The strip. Since Monday there are dates on it, and it lives in that purse. => "Maa, strip dikhana." · She gives it to you as she would give you her spectacles. Under the lights of Haji Ali three of the numbers are black and round, and the 9 is blue, small and upright. You have held that blue beside two cards. · You put the strip into your own pocket. "Aaj raat main khud lunga, Maa." · "Bhoologe," she says. {GOLI15}
+- [x] The girl. She slept in your father's room. => She left nothing in that flat. Your mother turned the mattress herself.
+- [x] The bolt on the back door. => The carpenter came on Tuesday. A bolt is not a thing that you take with your own hand at nine.
+% END
+% IF GAYAB13 | The bench by the gate
+* 19:50 · The Sessions Court · by the gate, under the board that says SILENCE, somebody is sitting on the wooden bench with a cloth tote on her knee and her dupatta over her head · she does not look up as you go in, and she does not come in after you
+% END
+% IF JEET14-GAYAB13 | The bench by the gate
+* 19:50 · The Sessions Court · by the gate, under the board that says SILENCE, somebody is sitting on the wooden bench with a cloth tote on her knee and her dupatta over her head · she does not look up as you go in, and she does not come in after you
+% END
+* 19:55 · The corridor outside Court Room 6 · Nandini Bhave is reading her own notes with her spectacles pushed up into her hair, and does not look up
+* "Aaj mujhe aapke baare mein das minute bolna hai, Mr. Kapoor. Teen hafte pehle likh liya tha. Tab se ek shabd nahi badla." · "Aur nau baje ke baad ka?" · "Nau baje ke baad ka maine kuch nahi likha." · she turns a page · "Parson raat ek ladki ne kaha ki woh maaf nahi karna chahti thi. Main barson se yahi kehna chahti thi, aur mere paas kehne ki jagah nahi thi."
+* 20:00 · Court Room 6 · the dock where a boy of twenty-three stood in 2012 · the box where a nurse stood in 2014, and a dancer for two days in 2015 · the lectern, with its brass lamp under a green shade · two hundred advocates in black
+* On the dais, in the judge's chair for the last time, an old man in a brown shawl · at the door, Kamat, in plain clothes · in the second row, your mother, with her purse on her lap · in the third row, by the aisle, a woman with the end of her sari over her head, as a woman sat in the third row of the Loom Shed · your secretary has never worn a sari to the office
+% IF BACHA | Kunal, at the back
+* At the back, standing, in somebody's borrowed black coat over a SoberUp sweatshirt: Kunal Sethi, who lifts two fingers at you
+% END
+* 20:10 · The welcome · the president of the Bar reads out what this room has seen in ninety years, and comes to you in the last line: "...aur ek vakeel, jo is kamre mein kabhi nahi haara" · the applause is long · you look at the dock and at the witness box, and you count what that sentence cost: a typist, a child who weighed a kilo and a half, a dancer, and a girl who was thirteen
+* 20:20 · Nandini Bhave gives the reminiscences of the Bar · "Is kamre mein maine teen bade mukadme haare, aur teeno ek hi aadmi se. Aaj us aadmi ko haar pehnaya ja raha hai. Is Bar ka hisaab hamesha se aisa hi raha hai." · the room laughs, and she does not
+* In the chair the old man has listened with his eyes shut, as he listened to you for twenty years · when she sits down he opens them and looks, for the first time this evening, at the third row
+
+@ +91 ••••• ••001
+20:30 +91 ••001: Pehle sawaal ke liye aadha ghanta bacha hai.
+
+@ GROUP · Court Room 6
+20:45 ~Khata: Pandrah minute.
+* Advait comes up the side of the dais, bent double as juniors do, and lays four typed pages on the lectern · "Sir, aapki speech. Ira ne..." · he does not finish · the first page is uppermost, and its first line is in square brackets
+% IF -LIKHA_R | The chief guest
+* 20:50 · Ratan Bhatia comes up from the first row and puts the garland over your head with both hands · "Kapoor," he says, as he has said it every day for twelve years, and stays standing at your elbow · very low: "Batti jalao. Is kamre mein hum dono ne aaj tak kuch nahi khoya."
+% END
+% IF LIKHA_R | An empty chair in the first row
+* 20:50 · The president of the Bar garlands you himself, because the chief guest's chair in the first row is empty, with its card still on it
+% END
+20:58 ~Khata: Paanchvi kursi aaj bhi khaali hai. Nau baje tak "Haazir" likhiye, to chhathi line ka naam roznama se uth kar kursi par chala jayega.
+* From the chair the old man says what he said at the end of three trials · "Mr. Kapoor. In this room the last word has always been yours."
+* The room has gone quiet, as it goes quiet for a verdict · the phone that is read lies beside the brass of the lamp, and the other is in your pocket · at the door Kamat is not looking at your face; she is looking at your hands
+* 21:00 · Reminder · "Tablet" · the phone buzzes against the brass of the lectern, and two hundred advocates hear it · in the second row your mother looks up at the sound, as she has looked up at it for thirty years, and the Bar laughs, because everybody has a mother
+% IF -GOLI15 | What she takes out
+* She has opened her purse · she holds up a strip of tablets and a steel glass
+% END
+* For a second nobody moves · five people in this room know what nine o'clock was for: one in the chair, one among the Bar, one in the third row, one at the door, and you
+# Nine o'clock, in two beats. First his hands: the phone, the paper if he wrote one, or neither. Then, only if he looks up, his voice.
+% IF PANNA15 | The phone, the page, or neither
+? Nine o'clock. Three things are within reach: the phone, buzzing on the lectern; the pocket of your father's shirt; and the room.
+- [ok] The pocket. Take the page out, and walk it to the door. => You leave the lectern without having touched it. {END1}
+- [ok] The phone. Pick it up. => It stops buzzing in your hand. {PHONE15}
+- [ok] The room. Leave the phone where it is, and look up. => It goes on buzzing against the brass. {LOOK15}
+% END
+% IF SOOCHI15 | The phone, the list, or neither
+? Nine o'clock. Three things are within reach: the phone, buzzing on the lectern; the pocket of your father's shirt; and the room.
+- [ok] The pocket. Take the list out, and walk it to the door. => You leave the lectern without having touched it. {END6}
+- [ok] The phone. Pick it up. => It stops buzzing in your hand. {PHONE15}
+- [ok] The room. Leave the phone where it is, and look up. => It goes on buzzing against the brass. {LOOK15}
+% END
+% IF -PANNA15-SOOCHI15 | The phone, or the room
+? Nine o'clock. Two things are within reach: the phone, buzzing on the lectern; and the room.
+- [ok] The phone. Pick it up. => It stops buzzing in your hand. {PHONE15}
+- [ok] The room. Leave the phone where it is, and look up. => It goes on buzzing against the brass. {LOOK15}
+% END
+% IF PHONE15 | The phone
+* The reminder is on the screen · under it, from two minutes ago, the fifth chair · under that, from half past eight: "Pehle sawaal ke liye aadha ghanta bacha hai."
+? The cursor is in the box of the group. Two hundred people are watching you look at a telephone.
+- [ok] Type one word. "Haazir." => It has two blue ticks before you have put the phone down. {END4}
+- [ok] Type nothing. Put it face down, and do what you have always done in this room. => You clear your throat. {RASM15}
+% END
+% IF LOOK15 | The room
+* You look up · for sixteen days you have seen these people on a screen · the old man in the chair · your mother in the second row · and in the third, by the aisle, a woman who is not looking at the lamp, or at the purse: she is looking at you, as somebody looks who has waited a long time for a head to come up
+% END
+% IF LOOK15+KHATA15+IMAAN14 | Whom you speak to
+? You have looked up. Whom do you speak to?
+- [ok] The third row. Go down the two steps, and ask her. => You leave the phone where it is. {END7}
+- [ok] The room. Leave the lamp dark, and tell them what you told a tin shed on Tuesday night. => You take your hand away from the switch. {END2}
+- [ok] Nobody. Four typed pages are lying in front of you, and the first line is in brackets. => You clear your throat. {RASM15}
+% END
+% IF LOOK15+KHATA15-IMAAN14 | Whom you speak to
+? You have looked up. Whom do you speak to?
+- [ok] The third row. Go down the two steps, and ask her. => You leave the phone where it is. {END7}
+- [ok] Nobody. Four typed pages are lying in front of you, and the first line is in brackets. => You clear your throat. {RASM15}
+% END
+% IF LOOK15-KHATA15+IMAAN14 | Whom you speak to
+? You have looked up. Whom do you speak to?
+- [ok] The room. Leave the lamp dark, and tell them what you told a tin shed on Tuesday night. => You take your hand away from the switch. {END2}
+- [ok] Nobody. Four typed pages are lying in front of you, and the first line is in brackets. => You clear your throat. {RASM15}
+% END
+% IF LOOK15-KHATA15-IMAAN14 | Nobody to speak to
+? You have looked up, and you do not know which of these faces to speak to. Four typed pages are lying in front of you.
+- [ok] Begin as the first line says: the lamp, and then the speech. => You clear your throat. {RASM15}
+- [ok] Skip the brackets, and begin with the joke; you always have. => Your left hand has habits of its own. You clear your throat. {RASM15}
+% END
+
+% IF END1 | Likha
+* You walk down the aisle of Court Room 6 with a folded page in your hand: past your mother, past a woman in the third row who has stood up to let you by, to the door, where an Inspector stands whom you once called careless, on oath, in this room
+* Kamat reads it standing · "Yeh aapke apne haath ka hai." · "Haan." · "Apne kaagaz par." · "Mere pita ke." · she opens the station diary that she has carried under her arm all evening, and enters it: 21.00 · "Is baar aap mere gawah nahi hain, Mr. Kapoor."
+
+@ GROUP · Court Room 6
+21:01 ~Khata: Kanoon ne sun liya. Jise kanoon sun le, use yeh adalat nahi sunti.
+21:01 ~Khata: 6. Samar Kapoor — 9 March. Naam kata. Darj.
+% END
+% IF END1-LAMP15 | The court disarms what you did not find
+21:02 ~Khata: Bachav paksh ko soochna. Court Room 6 ke lectern ki batti ko aaj koi haath na lagaye. Is adalat ki saza mulzim ke liye hoti hai. Kisi aur ke liye nahi.
+% END
+% IF END1-GOLI15 | The court disarms what you did not find
+21:02 ~Khata: Mulzim ki maa ke haath mein ek strip hai. Usme nau tareekh wali goli ko koi na khole. Dene wali ko kuch pata nahi hai.
+% END
+% IF END1+Q_NAU10-LAMP15 | What Kale promised you in the lock-up
+* SMS, keypad · MK: "Kale ko bataya ki aapne likh diya. Usne apna vaada nibhaya: 'Lectern ki batti, madam. Peetal ki plate ke peeche. 19 February.'"
+% END
+% IF END1-LIKHA_R | The thing the court kept for Ratan
+21:04 Ratan Bhatia: Tumne likh diya. Usme main bhi hoon na. "Mujhe mat batao."
+21:05 ~Khata: 5. Ratan Bhatia — 9 March. Is adalat ne uske liye ek hi cheez rakhi thi: uske vakeel ka sach. Aaj pahunch gayi. Ab use kanoon sunega.
+% END
+% IF END1 | The first question
+21:06 +91 ••001: Pehla sawaal ab bhi khula hai, Mr. Kapoor. Is number ke paas aadhi raat tak ka samay hai. Aapke paas baaki umar. Jawab teesri qataar mein baitha tha.
+* You leave Court Room 6 beside Kamat, by the door the accused use · behind you somebody switches off the lights of the courtroom one row at a time
+% END
+% IF END1+GAYAB13 | The bench by the gate
+* As you pass the gate, the girl on the wooden bench stands up · she falls in two steps behind you, as a junior walks behind her senior into court · nobody has told her to
+% END
+% IF END1+JEET14-GAYAB13 | The bench by the gate
+* As you pass the gate, the girl on the wooden bench stands up · she falls in two steps behind you, as a junior walks behind her senior into court · nobody has told her to
+% END
+% IF END1 | The next morning
+* In the jeep you ask the Inspector for one thing: that somebody should be at the ST stand at Dadar at seven tomorrow, in your place · "Aap khud chalenge," Kamat says. "Mere saath. Vaada vaada hota hai."
+! 07:10 · 10 March · Maa: Aaj ke akhbaar mein tumhari photo hai: Court Room 6 se nikalte hue, bina gown ke. Yeh wali kahan lagaun, ab samajh aa gaya. Sabse pehle panne par.
+% END
+
+% IF END6 | Abhiyojan
+* You walk down the aisle with a folded list in your hand: past your mother, past the third row, where a woman has stood up to let you by, to the door
+* Kamat reads it standing · four chairs, and a paper against each · "Yeh aapka apna jurm nahi hai." · "Nahi. Unka hai." · "Aur aapka?" · you do not answer her · she writes the time in the corner, 21.00, and nods to the constables at the two doors
+* On the dais the old man does not get up · "Balraj ka beta saboot achha jodta hai," he says, to nobody · among the Bar, Nandini Bhave caps her pen and closes her file
+* In the third row the woman with her sari over her head has not sat down again · when the constable reaches her she is already holding out a ledger bound in red cloth · before she lets go of it she says one thing to Kamat, quickly, and Kamat turns: not towards you, but towards the second row, and your mother's purse
+
+@ Insp. Meera Kamat
+21:40 Meera: Unit 9. Ledger dene se pehle aapki secretary ne do baatein kahin: aapki maa ke purse mein nau tareekh wali goli hai, aur lectern ki batti ko koi haath na lagaye. Dono ab meri sipahi ke paas hain. Phir usne mujhse ek hi baat poochhi: "Sir ne kuch poochha?" Maine kaha nahi. Unhone kaagaz diya hai.
+* 21:41 · +91 ••001 · last seen today at 20.58
+! 22:10 · Insp. Meera Kamat: Kursi ek, do aur teen Unit 9 mein hain. Aapki secretary ne bayan ke neeche ek line apne haath se jodi hai: "Sir ne jawab ek file se nikaal liya. Mujhse aaj bhi nahi poochha."
+% END
+
+% IF END7 | Khata band
+* You come down the two steps and stop at the third row · two hundred advocates turn in their chairs · on the dais the old man has leaned forward
+* She stands up, as she has stood up for sixteen years whenever you came out of your cabin · the end of the sari slips off her head
+* You ask it as it was asked of you, word for word, and for the first time you ask it of a person · "3 June 2011 ko Mahim mein jo aadmi sadak par mara, uski patni ka naam kya tha?"
+* "Philomena, sir." · "Wahi naam jo aap solah saal se din mein bees baar lete hain. File ke liye. Chai ke liye. Gaadi ke liye." · "Jawab aap roz dete rahe. Sawaal aaj pehli baar poochha hai."
+* "Shaadi mein chawal par Anjali likha gaya tha. Woh naam maine Mahim mein chhod diya, aur apna le kar aapke daftar aa gayi. Aapne das minute mein rakh liya. Type karna aata tha."
+% END
+% IF END7+LIKH15 | What you typed at half past one
+* "Dopahar ko aapne yeh naam likh kar bheja tha. Tab se main soch rahi thi ki shaam ko aap poochhenge, ya phir se likhenge."
+% END
+% IF END7+SACH1 | What you wrote on the second morning
+* "24 February ki subah aapne likha tha ki aapne us aurat ka naam kabhi poochha hi nahi. Woh pehla sach tha jo aapne mujhe likha, sir. Khate mein woh ek hi line laal syahi se likhi hai."
+% END
+% IF END7 | One true answer
+* "Aaj subah maine aapko nau tareekh wali goli yaad dilayi thi, sir. Subah tak aapne poochha nahi tha."
+* "Sahi sawaal par ek sach jawab banta hai, sir. Yeh is adalat ka aakhri niyam hai. Poochhiye."
+? One true answer, from the keeper of the ledger. What do you ask?
+- [ok] "Solah saal aap mere daftar mein kyun baithi rahin?" => "Yeh dekhne ke liye ki aap kab poochhenge, sir. Pehle saal roz lagta tha: aaj. Phir maine khata kholna shuru kar diya."
+- [ok] "Nau tareekh wali goli aapne rakhi thi?" => "Chhe tareekhein maine likhin, sir, kaali syahi se. Nau ki jagah khaali chhodi, aur Saturday subah strip aapke bag mein rakh di. Bag din bhar aapki cabin mein khula rehta hai; is adalat ka har kaam aapke daftar se hi chala hai. Jo haath cheez taiyar karta hai, tareekh bhi wahi likhta hai. Ek baje daftar band hua to us par neela nau tha, aur tray mein aapki speech. Aaj mat lijiyega."
+- [ok] "Ashok Sawant kaise aadmi the?" => She looks at you for a long time. "Solah saal mein pehli baar kisi ne unka naam le kar poochha hai." · "Dheere type karte the. Mujhse dheere. Us shaam bole the: subah de dunga. Aapke daftar se jawab aaya: aaj hi. Mujhe bukhaar tha; nahi to main saath chal rahi hoti."
+* She takes a ledger bound in red cloth out of her handbag · "Isme chaar kursiyan hain, saat naam, CA ke ladke ki raseed, aur aapka poora panna, sir. Yeh main khud le ja rahi hoon." · she walks down the aisle of Court Room 6 to the door, and puts it into the Inspector's hands
+* On the dais the old man in the shawl gets up out of the judge's chair · he does not wait to be fetched · among the Bar, Nandini Bhave is already standing with her file under her arm, as she has stood for every verdict of her life
+* At the door she types for the last time, standing, with the ledger already out of her hands
+
+@ GROUP · Court Room 6
+21:06 ~Khata: Pehle sawaal ka jawab aa gaya hai. Bachav paksh ne kaagaz nahi dikhaya. Usne poochha.
+21:07 ~Khata: Khata band kiya jaata hai, aur kanoon ke haath mein diya jaata hai. Jise kanoon sun le, use yeh adalat nahi sunti. Aaj se yeh adalat kisi ko nahi sunti.
+21:07 ~Khata: Do cheezein is adalat ki thin, aur ab kisi ke liye nahi hain: lectern ki batti, aur ek maa ke purse ki nau tareekh wali goli. Unhe koi haath na lagaye. Dene wali ko kuch pata nahi tha.
+* 21:08 · ~Khata left
+% END
+% IF END7+GAYAB13 | The bench by the gate
+* 21:20 · By the gate, under the board that says SILENCE, the wooden bench is empty · just inside it a constable is writing a name into the station diary, and the girl in front of her is spelling it out herself: G, A, U, R, I
+% END
+% IF END7+JEET14-GAYAB13 | The bench by the gate
+* 21:20 · By the gate, under the board that says SILENCE, the wooden bench is empty · just inside it a constable is writing a name into the station diary, and the girl in front of her is spelling it out herself: G, A, U, R, I
+% END
+% IF END7 | Her name
+! 21:30 · Philomena: Sir, aaj tablet mat lijiyega. Aur kal se daftar ki batti aap khud bujha dijiyega. — Philomena
+% END
+
+% IF END2 | Papa ka beta
+* For the first time in twenty years the lamp of Court Room 6 stays dark while Samar Kapoor is on his feet · "Meri maa kehti hain ki mere pita yeh batti gawah ka chehra dekhne ke liye jalate the. Main bees saal kaagaz padhne ke liye jalata raha. Aaj mere paas kaagaz nahi hai."
+* You tell them · a laboratory in 2011 · a sixth paragraph in 2014 · two witnesses, one line and one exhibit in 2016 · three words to a client: "Mujhe mat batao" · there is no trick in it, and no order; either of your juniors would have drafted it better
+* "Aur December 2015 mein, is katghare mein, do din ek gawah khadi rahi. Maine us se 131 sawaal poochhe aur ek baar uska naam nahi liya. Uska naam Godavari Salunke tha."
+* Nobody claps · at the door Kamat has had the station diary open since your second sentence, and she is still writing
+
+@ GROUP · Court Room 6
+21:14 ~Khata: Nyay ne chhathi line apne haath se kaati hai.
+21:14 ~Khata: 6. Samar Kapoor — 9 March. Naam kata. Kanoon ne sun liya: station diary mein, aur do sau vakeelon ke saamne. Jise kanoon sun le, use yeh adalat nahi sunti.
+21:15 ~Khata: Nyay ne kursi chhod di hai. Is adalat ki do cheezein vaapas li jaati hain: ek batti, ek goli. Koi unhe haath na lagaye.
+* On the dais the old man in the shawl gets up out of the judge's chair before the vote of thanks, which nobody at this Bar has ever seen him do
+% END
+% IF END2-LIKHA_R | Ratan, at your elbow
+21:16 Ratan Bhatia: Poore Bar ke saamne, Kapoor. Mere bagal mein khade ho kar.
+21:17 ~Khata: 5. Ratan Bhatia — 9 March. Is adalat ne uske liye ek hi cheez rakhi thi: uske vakeel ka sach. Aaj pahunch gayi. Ab use kanoon sunega.
+% END
+% IF END2+GAYAB13 | The bench by the gate
+* When you come out with your mother, somebody is standing beside the wooden bench at the gate, with her dupatta over her head · in March the windows of Court Room 6 are open, and she has heard a name said in it · she says one word, "Sir", and walks in past you, towards the Inspector
+% END
+% IF END2 | The next morning
+21:20 +91 ••001: Pehla sawaal ab bhi khula hai, Mr. Kapoor. Is number ke paas aadhi raat tak ka samay hai. Aapke paas baaki umar. Jawab teesri qataar mein baitha tha.
+* In the taxi your mother holds your father's shirt by the sleeve, as if it might still walk off · "Woh bhi aise hi haarte the. Seedhe khade ho kar." · "Kal subah saat baje Dadar chalna hai, Maa. Nashik ki gaadi aati hai." · "Main bhi chalungi. Us aurat ne bhi ek bachchi paali hai."
+! 06:00 · 10 March · Judge Sahab: Samar. Aaj se forward nahi bhejunga. Tumhari maa kehti thin ki Balraj hota to kehta: ladka mujhse achha vakeel nikla. Kal raat hota to kehta: mujh jaisa nikla. V. S. R.
+% END
+
+% IF END4 | Paanchvi kursi
+@ GROUP · Court Room 6
+21:00 ME: Haazir.
+21:00 ~Khata: Bachav: Kursi 5. Haazir. Darj.
+21:00 ~Khata: 6. Samar Kapoor. Is adalat ki kursi par baithne wale ka naam roznama mein nahi rehta. Batti aur goli ab aapke liye nahi hain; koi unhe haath na lagaye. Nayi strip kal aapke bag mein hogi.
+21:01 ~Khata: Pehla sawaal vaapas liya jaata hai. Kursi par baithne wale se yeh adalat sawaal nahi poochhti.
+21:02 ~Khata: Is number ka pack aaj raat khatam hona tha. Kal subah Abhiyojan saal bhar ka recharge karayengi. Paanch kursiyon wali adalat ki koi tareekh nahi hoti.
+* At the door Kamat reads one word on her own phone, and looks up at you across two hundred heads · she shuts the station diary
+* You reply for the Bar without the lamp, and they take it for a gesture · you read your junior's draft, and it is the best speech of the evening · in the judge's chair an old man in a shawl listens to all of it with his eyes shut
+* 10 March · the keypad, for the last time · MK: "Aapne unki kursi le li, Mr. Kapoor. Kal se meri diary mein aapka naam bhi wahin likha jayega jahan unke likhe hain."
+# One year later. The typing has not changed.
+22 Feb 2029 ~Khata: Roznama. Court Room 6.
+22 Feb 2029 ~Khata: 1. Kavita Lulla — 19 June. 2. Anand Shirke — 3 October.
+22 Feb 2029 ~Khata: Bachav: Kursi 5. Haazir.
+! 07:12 · 22 February 2029 · Philomena: Sir, aaj 11 baje Lulla ki bail ka order lena hai. Shaam ko kuch nahi. Aur kal raat aapne phir tablet nahi li. — P
+% END
+
+% IF RASM15-LAMP15 | Taameel: the place
+* Your left hand goes out, as it has four hundred times in this room, to the switch under the green shade
+* The phone is lying on the lectern, face up · from here the game can show only what reaches it
+
+@ GROUP · Court Room 6
+21:06 ~Khata: 6. Samar Kapoor — 9 March. Taameel. Darj.
+21:07 ~Khata: Mulzim ne batti apne haath se jalayi, jaise hamesha jalata tha. Aur jali chhod di.
+* 21:09 · Jay Daruwala · missed call on the keypad · 21:11 · missed call · 21:14 · missed call
+
+@ Zarine Engineer
+21:16 Zarine: Samar, pick up. Advait has rung me and I cannot make out one word he is saying.
+
+@ Insp. Meera Kamat
+22:10 Meera: Yeh sandesh kaun padhega, mujhe nahi pata. Phir bhi likh rahi hoon, kyunki solah din se yahin likhti aayi hoon. Court ke register mein 19 February ki entry maine aaj raat das baje dekhi. Laparwaah afsar. 2019 mein aapne sahi kaha tha.
+* 23:59 · in the group, one line: "Roznama poora hua." · then +91 ••001 is no longer on WhatsApp
+! 06:00 · 10 March · Judge Sahab: [forwarded] 🌅 Suprabhat. "Har subah ek nayi tareekh le kar aati hai." 🙏
+% END
+% IF RASM15+LAMP15-GOLI15 | Taameel: the thing
+* Your left hand goes to the switch out of habit, and the lamp does not light · the Bar laughs · you come down two steps to the second row while they clap you for it, and take from your mother's hand a steel glass and the tablet with today's date on it
+* The phone is lying on the lectern, face up · from here the game can show only what reaches it
+
+@ GROUP · Court Room 6
+21:20 ~Khata: 6. Samar Kapoor — 9 March. Taameel. Darj.
+21:21 ~Khata: Jis haath ne di, use kuch pata nahi tha. Is adalat ko yeh pata hai. Darj.
+* 21:26 · Jay Daruwala · missed call on the keypad · 21:28 · missed call · 21:33 · missed call
+
+@ Zarine Engineer
+21:35 Zarine: Samar, pick up. Advait has rung me and I cannot make out one word he is saying.
+
+@ Insp. Meera Kamat
+22:40 Meera: Yeh sandesh kaun padhega, mujhe nahi pata. Aapki maa ko ghar chhod aayi hoon. Raaste bhar unhone ek hi baat poochhi: strip par tareekh kisne likhi thi. Maine kaha kal bataungi.
+* 23:59 · in the group, one line: "Roznama poora hua." · then +91 ••001 is no longer on WhatsApp
+! 06:00 · 10 March · Judge Sahab: [forwarded] 🌅 Suprabhat. "Har subah ek nayi tareekh le kar aati hai." 🙏
+% END
+
+% IF RASM15+LAMP15+GOLI15-GAYAB13 | Bari
+* Out of twenty years' habit your left hand goes to the switch under the green shade before you can stop it · the lamp does not light · at the door Kamat lets out her breath · the Bar laughs, and you reply for it: nineteen minutes, three jokes, your father's name once · it is the best speech of the evening, there is nothing in it, and your junior wrote every word
+
+@ GROUP · Court Room 6
+23:59 ~Khata: 9 March nikal gayi. Taameel nahi hui. Yeh adalat ek naam par do baar tareekh nahi lagati.
+23:59 ~Khata: 6. Samar Kapoor — 9 March. Bari. Aapne khud ko bhi bari karwa liya, Mr. Kapoor. Udhaar chukaya nahi gaya. Pehla sawaal khula reh gaya.
+23:59 ~Khata: Is number ka pack aaj raat khatam hota hai. Yeh adalat ab kuch darj nahi karegi.
+* 00:00 · +91 ••001 · this number is no longer on WhatsApp
+# One by one the people on this phone stop answering.
+* 10 March · 07.00 · you send Advait to the ST stand at Dadar, because a Sessions matter cannot wait · in the evening, Zarine: "My name went up this afternoon. It comes off the door of our chamber on Monday. I shall say that I advised you against all of it, which will be true." · you write back · one grey tick
+* 11 March · you write to Kamat: "Chaar kursiyon ke baare mein baat karni hai." · the keypad does not send: Jay has taken his wife's SIM back · "Pandrah niyam maine sach dhoondhne ke liye diye the, dikra. Tune un se ek aur mukadma jeet liya," he said, and he has not rung since
+* 12 March · Philomena: "Sir, kal se main nahi aaungi. Solah saal hone ko aaye. Nayi strip aapki mez par rakh di hai; ab tareekh aap khud likh lijiyega. — P" · you begin to type a question, and delete it
+! 06:00 · 13 March · No new notifications
+% END
+
+% IF RASM15+LAMP15+GOLI15+GAYAB13 | Naya roznama
+* Out of twenty years' habit your left hand goes to the switch under the green shade before you can stop it · the lamp does not light · you reply for the Bar from four typed pages, and it is the best speech of the evening · the last line is hers, too · when you come out, the wooden bench by the gate is empty
+
+@ GROUP · Court Room 6
+23:59 ~Khata: 9 March nikal gayi. Taameel nahi hui. 6. Samar Kapoor — 9 March. Bari.
+23:59 ~Khata: Is number ka pack aaj raat khatam hota hai. Yeh adalat ab kuch darj nahi karegi. Jis haath ko is adalat ne suna nahi, woh ab kiski sunega, yeh is adalat ko nahi pata.
+* 00:00 · +91 ••001 · this number is no longer on WhatsApp
+# One year later. A group with one line in it.
+* 22 February 2029 · 07.31 · +91 ••••• ••417 added you to "Roznama"
+22 Feb 2029 +91 ••417: 1. Samar Kapoor — 9 March.
+22 Feb 2029 +91 ••417: Is adalat mein paanchvi kursi nahi hai. Aapne kaha tha panne jala do. Maine jala diye.
+! 07:33 · 22 February 2029 · +91 ••417: Is baar main aadha nahi likhungi. Tareekh ke saath samay bhi: raat nau baje.
+% END

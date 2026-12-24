@@ -1,0 +1,281 @@
+= EP 5 | 21.15 | 25 Feb 2028 | Your client is standing where he killed a man, and his date is twenty-one hours away. Two ways are waiting for him in a hall in Lower Parel. There is a third road out, and it needs a pen.
+
+@ Kunal Sethi
+00:02 Kunal Sethi: woh page padha. teen lakh. usne lifafa khola tak nahi
+00:03 Kunal Sethi: satrah saal sabne mujhe yahi bola: "settle ho gaya tha beta, woh log paise le kar gaon chale gaye"
+00:03 Kunal Sethi: kisi ne kuch liya hi nahi tha
+00:04 Kunal Sethi: yahan pehle chai ki ek tapri thi. Abdul ki. usi ne police ko phone kiya tha. ab wahan bus stop hai
+% IF GAVE | You promised his file to the police
+00:05 Kunal Sethi: aur shaam ko police chacha ke ghar pahunch gayi, teri file haath mein le kar. chacha ne phone par cheekh kar bataya. tune mujhse poochha tak nahi. woh baad mein. pehle aa
+% END
+* 00:24 · You are at Mahim Causeway · his car is half on the footpath with the hazard lights ticking · he is sitting on the parapet with his back to the sea
+00:25 Kunal Sethi: phone gaadi mein rakh de. mera bhi wahin hai. yeh log sunte hain
+# Both phones lie on his dashboard. For ten minutes nothing is typed, recorded or read. The game shows only what the player chooses to say and what he remembers of the answer.
+? Ten minutes that nobody will read. What do you use them for?
+- [ok] "Likh do, Kunal. Kal nahi, aaj. Thane tak main saath chalunga." => He laughs, once. "Seedha point par. Isiliye tu mehenga hai." Then he looks at the road for a long time. {SEEDHA}
+- [ok] "Kal raat tumhe kuch nahi hoga. Yeh mera kaam hai." => "2011 mein bhi tune yahi bola tha. Aur sahi nikla tha." He gets off the parapet lighter than he sat down. You are not sure that is a good thing. {VAADA}
+- [ok] Say nothing. Sit down beside him. => He talks for nine minutes. The tea-stall man swore he had braked. He had not braked; he was changing the song. One chappal on the road. In seventeen years he has never said the man's name to you. Now he says it twice, slowly, as if to see whether it will take his weight: Ashok Sawant. {CHUP}
+# Whatever was said, he ends on the same question.
+? "Aur agar likh dun to? Kitne saal, bro? Sach bol."
+- [ok] The truth. "Saat saal tak ho sakte hain. Zamanat ka pata nahi. Aur SoberUp nahi bachega." => "Achha." He nods several times. "Kam se kam aaj tu mujhe case nahi bech raha." {SACH5}
+- [ok] The kind version. "Khud ja rahe ho, pehli baar hai. Kuch nahi hoga." => "Tu yeh sabko bolta hai na." He is smiling. He has stopped listening.
+* 00:41 · He drives himself home · you hear the indicator until he is past the signal
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🌞 Good Morning. Garam paani, neembu aur shahad: subah ke 7 fayde 👇 🙏
+
+@ Insp. Meera Kamat
+08:10 Meera: Show band nahi hoga. Yeh DCP ka aadesh hai, aur meri sifarish bhi. Kaaran: 1. Sethi ne likh kar suraksha lene se mana kiya hai, aur hall uske kiraye ka hai. 2. D'Mello ke liye dono intezaam usi jagah mein the jahan use hona tha. Sethi ko us jagah se hata dun to intezaam nahi hatenge. Sirf meri nazar se hat jayenge. 3. Group ka apna niyam hai ki tareekh badalti nahi. 21.15 par woh kahin to hoga. Jahan hoga, wahan main pehle se rehna chahti hoon. Bandobast mila hai; kitna aur kahan, yeh phone par nahi. 11 baje Loom Shed.
+
+* 09:10 · Instagram · kunalsethi added to his story: a black screen, white letters · "aaj. 21.15. aa jao." · 40,112 views in six minutes
+@ GROUP · Court Room 6
+09:14 Maya Kripalani: He is selling tickets to it.
+09:15 Sister Lata: sir use rok lo 🙏 woh hans raha hai par woh theek nahi hai. main mareez pehchanti hoon
+09:16 Ratan Bhatia: Hansne do. Mera beta bhi hansa tha.
+
+* 11:05 · You are at The Loom Shed, Saraswati Mill Compound, Lower Parel · four hundred chairs are going down in rows · over the stage hangs a sign as long as a bus: SOBER UP
+@ Tanvi (SoberUp)
+11:20 Tanvi: Run sheet, as asked. Please don't let the police read it out to my crew.
++ P29 | Run sheet, SoberUp Live | "19.30 doors; zero-proof bar. 20.15 opener. 20.40 KS: 'Seventeen'. 21.05 the Pledge. 21.10 First-Year Fan comes up. 21.15 THE TOAST: house lights out · KS throws the SoberUp switch · the sign lights and flies in · Fan pours from the Founder's Bottle · KS drinks first · the hall toasts. 21.25 music."
+* Kamat has had the winch open since ten · Kale's own sticker is on it, "19/2", and there is nothing inside that should not be there · the house bars are clean · the venue's engineer has signed for all of it, because that is all Kale's contract covers
+# The police have checked what the paper told them to check. The answer is not on this year's paper. It is in what Juhu taught: the first way was built round the one thing she always did with her own hand.
+? The winch is clean. Then what did Kale come to this hall for on the nineteenth? Tap a line of the run sheet.
+- [ok] "KS throws the SoberUp switch." => Juhu again: the first way was built round the one thing she always did with her own hand, at a minute everybody knew. You ask Tanvi who built the sign. She joined last year; she does not know. You ask the one man who does. · Kunal Sethi: "neon? Datta bhai ne banaya tha, 2025 mein. har saal show se pehle free mein dekh jaata hai. sweet aadmi hai. kyun" · It is not on the venue's contract because it is not the venue's. Kamat has the switch box opened at 11.52 and looks into it for some time. · Meera: "Isko aaj koi haath nahi lagayega. Andar kya hai, report mein aayega." {SWITCH}
+- [x] "The sign lights and flies in." => It flies on the winch, and the winch is clean. Kamat has all four shackles checked anyway. Clean. Forty minutes gone, and she is called away to the gate.
+- [x] "House lights out." => The house board was rewired by the new vendor this morning. Nothing. Kamat is called away to the gate.
+- [x] "KS drinks first." => A lights man does not come to a hall to touch a bottle. Keep the thought; it is not what the nineteenth was for. Kamat is called away to the gate.
+% IF SWITCH | Why four hundred people are still let in
+* 12:05 · Kamat rings her DCP from the car park; you hear one side · "Ho, sir. Dabba khaali kar diya hai, taar kaat diye hain." · "Woh intezaam sirf us ek aadmi ke liye tha jo switch chhoota hai, sir. Chaar sau logon ko usse khatra nahi tha, aur ab woh nikal bhi chuka hai." · "Hall khaali karaungi to doosra intezaam mujhe kabhi nahi milega, aur woh ladka aaj raat kahin akela hoga." · the show stays on, on three conditions: nobody touches the lever, the bar stays sealed and a constable hands the bottle up, and Sethi signs a paper saying he was told
+% END
+
+@ Kunal Sethi
+12:40 Kunal Sethi: likha hai. padh. bas haan ya na bol
+12:40 Kunal Sethi: "On 3 June 2011 an unfortunate accident took place involving my vehicle. Certain lab procedures may not have been followed by third parties. I deeply regret the incident."
+# Rule two says "apna jurm". The player has to read this page the way the law would.
+? He wants a yes or a no.
+- [ok] "Na. Is kaagaz mein kisi ne kuch kiya hi nahi hai." => You: "'Accident took place.' 'Third parties.' Isme 'maine' ek baar nahi hai, Kunal. Kanoon ko yeh chahiye ki kisne kya kiya." · Kunal Sethi: "bro yeh english ki class hai kya" · A minute. · "…theek hai. dobara likhta hoon. hindi mein. english mein main bahut smart ban jaata hoon" {KRIYA}
+- [x] "Haan. 'Regret' likha hai, jurm maan liya." => He sends it to Kamat himself. · Meera: "Is kaagaz mein kisi vyakti ne koi kaam nahi kiya hai. 'Accident took place.' Is par FIR nahi banti." · Kunal Sethi: "to phir chhod. maine koshish ki"
+- [x] "Haan, bas chacha ka naam jod do." => He adds "by my uncle". Now the page accuses another man and still admits nothing of his own. · Meera: "Yeh shikayat hai, iqbaal nahi. Iska apna jurm kahan hai?" · Kunal Sethi: "to phir chhod. maine koshish ki"
+- [x] "Na. Zyada likh diya. 'Regret' wali line kaat do." => He cuts it. The page says even less now. · Kunal Sethi: "done. ab theek?" It is not. You gave him a defence lawyer's edit, and he took it.
+
+@ Jay Daruwala
+12:55 ME: Sethi ne parso ek voice note mein sab maan liya tha. Aaj likhne baitha to "accident took place".
+12:58 Jay: Par voice note mein to ladke ne maan liya na, dikra? Phir kaagaz ki kya zaroorat?
+13:00 ME: Us ek minute barah second mein lab ke baare mein usne "maine" ek hi baar bola hai, Jay: "Maine mana nahi kiya." Gaadi ke baare mein ek baar bhi nahi. Wahan bas "road par ek chappal padi thi".
+13:03 Jay: Arre haan. 1989 mein Nashik road par ek truck ka claim tha. Driver ke bayan mein "gaadi palat gayi" teen baar likha tha, "maine palti" ek baar bhi nahi. Pi rakhi thi usne. Meri Roshan kehti thi main bhi yahi karta hoon: "glass toot gaya" bolta hoon, "maine toda" kabhi nahi.
+* Jay ka niyam 6 · "Zubaan."
+
+@ Mahesh Sethi
+13:30 Mahesh Sethi: Kapoor. Mera bhatija kal raat se kaagaz-kalam le kar baitha hai. Tum us se kya likhwa rahe ho? 2011 mein maine tumhe atharah lakh isliye nahi diye the.
+% IF GAVE | His file is with the police
+13:31 Mahesh Sethi: Aur kal shaam police mere ghar aayi thi, tumhari file haath mein le kar. Bar Council mein milte hain.
+% END
+13:33 ME: Mahesh ji, aaj raat 21.15 ke baad aapka bhatija ya to zinda hoga ya nahi hoga. Atharah lakh ki baat uske baad karenge.
+
+* 14:30 · Kamat has sealed the bar's whole stock and put PC Tambe on it · the Founder's Bottle comes from that stock every year, Tanvi says
+% IF A_WAY | What the court told you last night
+* You read last night's answer again: "Jo cheez mulzim apni aadat se, apne haath se uthata hai. Use laane wale ko kuch pata nahi hai."
+% END
+@ Tanvi (SoberUp)
+14:40 Tanvi: You asked who touches the toast. The bar, the fan, him. Here is everything we have ever sent the fan, so that your Inspector stops questioning my intern.
++ P30 | The winner's thread | Instagram, @soberup and Sneha J. "10 Feb · soberup: SNEHAAA 🥂 you're our First-Year Fam!! one whole year. proud of you. come by 7, wear whatever, we got you. · Sneha: OMG 😭😭 THANK YOUUU. · 24 Feb · Sneha: got the mail!! omg a surprise 🥹 I won't open it before, promise. see you tomorrow!! · soberup: 🥂🥂 see youuu"
+# Four cheerful messages. One of them answers something SoberUp never sent. In the game the player taps a line of the thread, or closes it.
+? Is there anything in the thread?
+- [ok] Sneha, 24 Feb: "got the mail… I won't open it before." SoberUp has only ever written to her on Instagram. What mail? Open what? => Tanvi: "No idea. My intern just sent emojis back." · You ask Tanvi for the number and ask Sneha Joshi herself. She forwards an email, with an apology for spoiling a surprise. {BOTTLE}
+- [x] "come by 7, wear whatever." She will be backstage early, near him. => Kamat already has her down for an escort from the gate. Nothing new.
+- [x] Nothing. Four cheerful messages. => You close the thread.
+% IF BOTTLE | The email Sneha forwards
+* From team@soberuplive.in, 23 Feb · "Dear Sneha, a small change this year. 1) Your Founder's Bottle is waiting at the stage door in your name. 2) Kindly collect it yourself when you arrive. 3) Do not break the seal before you are on stage. 4) Please keep this a surprise from the team."
+* In the stage door office there is a courier box in Sneha Joshi's name, received yesterday at 11.10 and signed for by a runner · inside, in tissue: a bottle with the SoberUp label, and a card tied to its neck · Kamat does not let anybody breathe near it
+14:58 Tanvi: We don't own soberuplive.in. Ours is dot com. Who writes to a fan like that?
+# The bottle is found. Who wrote the letter is a second question, and what answers it was pinned in Episode 2.
+? Swipe on the email and attach a pin.
+- [pin P12/P08] File info, or the judgment => You: "'1) 2) 3)'. Ginti ke baad bracket. 'Kindly.' Yeh mere daftar ka saancha hai. Parso ka 'faisla' bhi isi mein likha tha." · Tanvi: "Your office wrote this?" · You do not have an answer for her. {SAANCHA}
+- [pin P29 ~] Run sheet, SoberUp Live => Tanvi: "Yes, it contradicts the run sheet. That is how we know it is fake. I asked who writes like that."
+- [pin P10 x] The three rules => Tanvi: "I have a show in six hours, Mr Kapoor. Is this a riddle?"
+% END
+
+% IF KRIYA | He is writing again
+@ Kunal Sethi
+17:10 Kunal Sethi: hindi mein. padh.
+17:10 Kunal Sethi: "3 June 2011 ki raat maine sharaab pi kar gaadi chalayi aur Ashok Sawant ki maut ho gayi. Lab ki report mere chacha Mahesh Sethi ne badalwayi thi. Mujhe yeh baad mein pata chala."
+# Better, and two doors are still open. One of them he shut himself, into this phone, two days ago.
+? Swipe on "Mujhe yeh baad mein pata chala" and attach a pin.
+- [pin P19] Kunal's voice note => You: "'Lab wale ko paise chacha ne diye the. Maine mana nahi kiya.' Mana wahi karta hai jise pata ho, Kunal. Aur 'maut ho gayi' nahi. Tumne maara." · Kunal Sethi is typing… · typing stopped · typing… · Kunal Sethi: "3 June 2011 ki raat maine sharaab pi kar gaadi chalayi aur Ashok Sawant ko maar diya. Mere chacha ne lab wale ko paise diye. Mujhe pata tha. Main lab ke bahar gaadi mein baitha tha. Us jhoothi report par maine adalat mein apna bachav hone diya." · "yeh hai. isse aage mere paas kuch nahi hai" {VERB}
+- [pin P11 ~] Your note, State v. Sethi => Kunal Sethi: "woh tera note hai. tune likha tha, maine nahi. mera kaagaz mera hai."
+- [pin P26 x] The page they opened => Kunal Sethi: "us aurat ki baat mat kar. abhi nahi." · He does not send another version.
+% END
+
+@ Philomena
+18:30 Philomena: Sir, kal Vasai ke liye gaadi 8.30 par aayegi; Ira ko Dadar se le legi. Daftar ki taraf se lilies ka order de diya hai. Aur aaj tablet mat bhooliyega, chahe jo ho raha ho. — P
+
+@ Ira Deshmukh
+18:40 Ira: Sir. Kal church mein Aunty chahti hain ki Di ke liye main do shabd bolun. Chaar line likh li hain. Pehli nahi ban rahi.
+18:40 Ira: "Rhea D'Mello woh thi jo…" Aap use mujhse das saal pehle se jaante hain. Aage aap likhiye.
+? Her first line
+- [ok] "…jo aakhri kursi uthne tak rukti thi." => Ira: "Yeh sach hai. Rakh rahi hoon." {EUL1}
+- [ok] "…jo har vendor ke bachche ka naam jaanti thi." => Ira: "Naam woh kabhi nahi bhoolti thi, sir. Kisi ka nahi." {EUL2}
+- [ok] "Yeh line tumhari hai, Ira. Tum likho." => Ira: "Ji sir." · Twenty minutes later she sends it: "Rhea D'Mello woh thi jo raat ko mera khana dhak kar rakhti thi."
+
+% IF KOLHAPUR | You let him go to his sister's engagement
+@ Advait Kulkarni
+19:20 Advait: [photo]
+19:20 Advait: Sir, sagaai ho gayi. Kolhapur mein sab stream laga kar baithe hain. Wahan sab theek hai?
+% END
+% IF -KOLHAPUR | You kept him in Mumbai
+@ Advait Kulkarni
+19:20 Advait: Sir, main gate par ticket list ke saath hoon, jaisa Inspector ne kaha. Meri behen ki sagaai abhi chal rahi hai. Video call par dekh li.
+% END
+% IF BOTTLE | The box is with the police
+* 19:40 · Sneha Joshi, 26, one year sober in January, arrives with her mother and asks at the stage door for a box in her name
+@ Tanvi (SoberUp)
+19:46 Tanvi: Your Inspector has told Sneha her gift box is "evidence". She is crying in the loo and saying she never even opened it. The email was so polite she thought it had to be official. Fix my show, Mr Kapoor.
+% END
+
+* 20:35 · The green room · Kunal is in a white shirt with the sleeves rolled, as on every poster · on the stream the opener is finishing
+% IF VERB+SACH5 | He has a true page, and last night you told him the true price
+? The page is folded in his hand. Kamat is outside the door with a station diary. He looks at you.
+- [ok] "Sign karo. Main yahin hoon." => He signs at 20.41 and holds the pen out to nobody in particular. "Ajeeb hai. Halka lag raha hai." {LIKHA}
+- [ok] "Faisla tumhara hai, Kunal." => He reads it once more, moving his lips. Then he signs. "Satrah saal mein pehli baar tune mujhe kuch karne ko nahi bola." {LIKHA}
+- [ok] "Mat karo. Aaj raat main sambhal lunga." => He puts the page inside his jacket. "Theek hai. Tu bol raha hai to."
+% END
+% IF VERB-SACH5 | He has a true page, and last night you told him it would cost nothing
+20:36 Kunal Sethi: bro tune kal bola tha kuch nahi hoga. to phir sign kyun karun? stage par jaata hoon. tu sambhal lega
+? He is typing to you from two metres away because he cannot say it aloud. Swipe on his message and attach a pin.
+- [pin P26] The page they opened => You: "Kyunki us aurat ne teen lakh ka lifafa khola tak nahi tha, aur satrah saal tumhe kisi ne nahi bataya. Maine bhi nahi." · He reads it standing up. Then he takes the pen out of your pocket himself, and signs at 20.44. {LIKHA}
+- [pin P25 ~] FIR, Mahim, 3 June 2011 => Kunal Sethi: "samay mujhe yaad hai bro. roz yaad aata hai." · He goes to the wings.
+- [pin P19 x] Kunal's voice note => Kunal Sethi: "woh main bol chuka bro. bolne se koi andar nahi jaata." · He goes to the wings.
+% END
+% IF -VERB | There is no page
+* He has nothing in his hand but a cue card · "Wish me luck, bro." · he goes to the wings
+% END
+
+@ Zarine Engineer
+20:50 Zarine: I am watching that boy's stream like the rest of the city. If he signs anything tonight, I read it before the Bar Council does.
+
+@ GROUP · Court Room 6
+21:00 ~Khata: Pandrah minute.
+* 21:00 · Reminder · "Tablet"
+21:01 Sister Lata: 🙏🙏
+21:01 Maya Kripalani: I cannot watch this. I am watching it.
+21:02 Ratan Bhatia: Dekh raha hoon.
+* 21:04 · Instagram · kunalsethi is live · 61,204 watching
+
+% IF LIKHA | He has signed
+* He has not gone on · the opener has been told to stretch, and is dying politely in front of four hundred people · Kunal sits in the green room between Kamat and the door, with his page on his knee
+@ Insp. Meera Kamat
+21:06 Meera: N. M. Joshi Marg thana. FIR 61/2028, 21.04 par darj. Sethi ka likha bayan saath laga hai. Kal subah Magistrate ke saamne uska bayan hoga; police ke saamne ka iqbaal adalat mein nahi chalta, isliye. Lab technician ka naam usne likh diya hai. Use Thane se laaya ja raha hai.
+@ GROUP · Court Room 6
+21:07 ME: FIR 61/2028, N. M. Joshi Marg. Likh kar. Kanoon ke saamne.
+21:09 ~Khata: Kanoon ne sun liya. Jise kanoon sun le, use yeh adalat nahi sunti.
+21:09 ~Khata: 2. Kunal Sethi — 25 February. Naam kata. Darj.
+* 21:09 · ~Khata removed Kunal Sethi
+% END
+% IF LIKHA-SWITCH | The court disarms what you did not find
+21:10 ~Khata: Bachav paksh ko soochna. Manch ke baayein lage switch ko aaj koi haath na lagaye. Is adalat ki saza mulzim ke liye hoti hai. Kisi aur ke liye nahi.
+% END
+% IF LIKHA-BOTTLE | And the other
+21:10 ~Khata: Jo ladki manch par bulayi jaani thi, uske thaile mein ek bottle hai. Use koi na khole. Ladki ko kuch pata nahi hai.
+% END
+% IF LIKHA | What the hall sees
+* 21:12 · "Mujhe yeh unhe khud bolna hai. Manch se." · Kamat looks at her watch · "Chaar minute. Main bagal mein khadi rahungi."
+* 21:15 · On the stream the house lights go down and stay down · no switch, no sign, no toast · Kunal walks to the microphone with one sheet of paper · "Mera naam Kunal Sethi hai. 3 June 2011 ki raat maine sharaab pi kar gaadi chalayi aur Ashok Sawant ko maar diya." · the chat stops moving · at 21.19 Kamat walks on from the left, and he holds out both wrists before she asks
+@ Mahesh Sethi
+21:40 Mahesh Sethi: Tumne mere bhatije se yeh kya likhwa diya. Tum khatam ho, Kapoor.
+@ Tanvi (SoberUp)
+21:44 Tanvi: He has just ended his own company on a livestream. I have never been prouder of the idiot.
+% END
+
+% IF -LIKHA | He has not written
+* 21:08 · On the stream he is telling the story he tells every year, the night he stopped drinking · this year he does not say why he stopped · the chat: 🥂🥂🥂
+@ GROUP · Court Room 6
+21:10 Maya Kripalani: Why is he smiling like that.
+* 21:11 · A young woman in a yellow kurta is walked up from the front to the side of the stage, a tote bag on her shoulder · the hall claps for her year
+21:13 ~Khata: Do minute.
+* 21:14 · You are in the wings with a phone in your hand, as you have been for every date so far
+% END
+
+% IF -SWITCH-LIKHA | One minute, and you have not found the place
+* From where you stand you can see what the hall sees · the microphone on its stand · the dark sign above it · and at the left of the stage, on a board, a brass lever
+? One minute. Kamat is beside you. Do you see it now?
+- [ok] The lever. Nobody touches it but him, once a year, at a minute printed on a run sheet. Juhu again. => You say one word to Kamat. This time she does not ask for a reason. There is no time to open anything. She walks out on to the stage herself and stands in front of the lever, in uniform, with her back to it. · Later: Meera: "Yeh mujhe 11 baje dikhna chahiye tha. Aapko bhi." {SWITCH}
+- [x] The microphone stand. => It came out of a rental case this morning. You say it anyway. Kamat shakes her head.
+- [x] The sign above him. => The winch was opened at ten. You say it anyway. Kamat shakes her head.
+% END
+
+% IF -LIKHA+SWITCH-BOTTLE | You found the place and not the thing
+* 21:15 · House lights out · he walks to the lever, looks at the police officer standing in front of it, and bows to her instead; the hall laughs · the sign is lit from the vendor's desk · PC Tambe holds the bar's bottle up to the stage · and the young woman takes another out of her tote, in a gift box · "Team ne bola tha yeh wali. Surprise!" · Kunal laughs, takes hers, and holds it up to four hundred people
+# Nobody planned for the showman. The player is six metres away, on the wrong side of a live broadcast.
+? He is breaking the seal. What do you do?
+- [ok] Walk on. Take it out of his hand, in front of sixty-one thousand people. => The hall goes quiet, and then somebody laughs, because it must be part of the show. Kunal does not laugh. He looks at the bottle in your hand, and at Kamat coming up the steps, and lets go. · Later, from the green room: Kunal Sethi: "bro. tune live par mere haath se bottle chheeni. log likh rahe hain meri sobriety fake hai" · "…usme kya tha" {BOTTLE} {MANCH}
+- [x] Shout for Kamat. => She is at the lever on the far side, and the hall is shouting his brand. She turns at the second shout. He has already drunk.
+- [x] Message Tanvi. => She reads it at 21.19.
+% END
+
+% IF -LIKHA+SWITCH+BOTTLE-MANCH | Both ways are in police hands at 21.15
+* 21:15 · House lights out · Kunal walks to the lever, looks at the police officer standing in front of it, and bows to her instead; the hall laughs · the sign is lit from the vendor's desk and does not fly in · the fan pours from the bottle PC Tambe hands up · he drinks first · four hundred people shout "SOBER UP" · he is alive
+% END
+% IF -LIKHA+SWITCH+BOTTLE | He is alive at 21.16
+@ GROUP · Court Room 6
+21:16 ~Khata: 21.15 nikal gaya. 25 February abhi nahi nikli.
+# The court has just moved a minute that it wrote down itself. For once the defence has a point of law against this court, and it has been pinned since the 23rd.
+? Swipe on the court's message and attach a pin.
+- [pin P21] 21.15 => You: "23 February, 14.10. Aapne khud likha tha: 'Kunal Sethi — 25 February, 21.15.' Niyam ek: tareekh badalti nahi. Samay us tareekh ka hissa hai. 21.16 par aap apni hi tareekh badal rahe hain." · Nothing for two minutes. Behind you is the noise of four hundred people who are not sure what they have just watched. · ~Khata: "Aitraaz darj." · ~Khata: "Manzoor. 25 February, 21.15: taameel nahi hui. Yeh adalat ek naam par do baar tareekh nahi lagati." {BACHA} {MANZOOR}
+- [pin P10 ~] The three rules => You: "Niyam ek: tareekh badalti nahi." · ~Khata: "Tareekh 25 February hai. Woh nahi badli. Aitraaz kharij." · You had the right rule and the wrong paper. He sits between two constables until midnight. {BACHA}
+- [pin P29 x] Run sheet, SoberUp Live => ~Khata: "Yeh mulzim ka kaagaz hai, adalat ka nahi. Kharij." · He sits between two constables until midnight. {BACHA}
+@ Tanvi (SoberUp)
+21:50 Tanvi: He's alive. The clip has two million views and the sponsor has rung twice. I am going to sit in my car for a bit.
+% END
+
+% IF -LIKHA+SWITCH-BOTTLE | The toast
+* 21:31 · He stops in the middle of a sentence and sits down on the edge of the stage · the stream is cut at 21.33
+@ Insp. Meera Kamat
+21:54 Meera: KEM casualty. Doctor ne 21.51 par mrit ghoshit kiya. Bottle stage door ke daftar se ladki ke haath mein gayi, gate ki jaanch ke baad. Bar ka stock seal tha. Us daftar ko kisi ne nahi dekha; maine bhi nahi.
+@ GROUP · Court Room 6
+* 21:58 · ~Khata removed Kunal Sethi
+21:58 ~Khata: 2. Kunal Sethi — 25 February. Taameel. Darj.
+@ Tanvi (SoberUp)
+22:05 Tanvi: Yesterday he asked me if seventeen years counted for anything. I said the sponsor thought so. That is the last real thing I said to him.
+? His uncle has rung you eleven times. What do you send him?
+- [ok] "Maine ek rasta band kiya tha, Mahesh ji. Do the." => No reply. {GAYA}
+- [ok] Nothing tonight. => The twelfth call rings out. {GAYA}
+% END
+
+% IF -LIKHA-SWITCH | The switch
+* 21:15 · House lights out · on the stream he walks to the left of the stage, to the brass lever · four hundred people count him down · the picture goes white, then black
+@ Insp. Meera Kamat
+21:19 Meera: 21.15. Switch. Woh wahin gira. Manch par doctor ne dekha: saans nahi hai. Kale ki AMC mein switch nahi tha. Maine wahi khulwaya jo kaagaz par tha.
+@ GROUP · Court Room 6
+* 21:52 · ~Khata removed Kunal Sethi
+21:52 ~Khata: 2. Kunal Sethi — 25 February. Taameel. Darj.
+@ Tanvi (SoberUp)
+22:05 Tanvi: Yesterday he asked me if seventeen years counted for anything. I said the sponsor thought so. That is the last real thing I said to him.
+? His uncle has rung you eleven times. What do you send him?
+- [ok] "Main wahin tha, Mahesh ji. Mujhe nahi dikha." => No reply. {GAYA}
+- [ok] Nothing tonight. => The twelfth call rings out. {GAYA}
+% END
+
+@ Insp. Meera Kamat
+22:10 Meera: Raat ki report. 1. Switch ke dabbe mein jo mila, woh usi haath ka kaam hai jisne Juhu ka console kiya tha. Neon aur switch 2025 mein Kale ne hi banaye the; venue ki AMC mein yeh nahi the. 2. Bottle lab gayi hai. Woh ek ladki ke naam courier ke dabbe mein aayi thi, ek aise email ke kehne par jo SoberUp ka nahi tha. Uske gale mein laal dhaage se ek card bandha tha; photo bhej rahi hoon. 3. Dabbe ke andar courier ki parchi thi: 23 February, 13.20, P. M. Road, Fort ka counter; nakad; bhejne wala "SoberUp Team". Woh counter aapke daftar se chaar minute paidal hai.
++ P31 | The card on the bottle | A white card on red thread, written by hand in blue ink: "Kunal ke liye. Satrah saal. Pehla ghoont tumhara." No name.
+# ART: small upright handwriting, fast, with no care for how it looks. It is the only handwriting the court has ever let out of its hands. It is laid beside other hands in Episodes 11 and 12.
+
+* Khata · your day page
+K | Pehla intezaam us cheez mein tha jise mulzim har saal [apne haath se] chalata hai: [switch]. Use banane wala [2025] se us hall mein aa raha tha.
+K | Doosra intezaam jis ladki ke naam aaya, use [kuch pata nahi tha]. Use chitthi [23 February] ko mili thi.
+K | Courier [23 February] ko [13.20] par [Fort] se gaya. Register mein us waqt bahar jaate hue darj: [Zarine] aur [Ganpat].
+* Khata synced · office account
+
+% IF BACHA | The rest of his night
+@ Kunal Sethi
+23:05 Kunal Sethi: bro. gaadi ki chaabi constable ko de di hai. aaj khud nahi chalaunga. satrah saal mein pehli baar
+% END
+% IF BACHA-MANZOOR | Your objection was refused, and nothing came
+@ GROUP · Court Room 6
+23:59 ~Khata: 25 February nikal gayi. Taameel nahi hui. Yeh adalat ek naam par do baar tareekh nahi lagati.
+% END
+% IF BACHA | The entry
+@ GROUP · Court Room 6
+23:59 ~Khata: 2. Kunal Sethi — 25 February. Aapne use doosri baar bari karwaya, Mr. Kapoor. Zamin: bachav paksh. Darj.
+% END
+! 00:01 · +91 ••001: Jis aurat ne har tareekh par haaziri di thi, Mr. Kapoor, woh aaj bhi haazir thi. Teesri qataar.

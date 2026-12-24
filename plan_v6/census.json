@@ -1,0 +1,33 @@
+{
+ "states": 28080,
+ "routes": 4680,
+ "byEnding": {
+  "4 Paanchvi kursi": 1050,
+  "3 Bari": 420,
+  "7 Khata band": 675,
+  "2 Papa ki beti": 225,
+  "5 Taameel": 1560,
+  "1 Likha": 420,
+  "6 Abhiyojan": 210,
+  "8 Naya roznama": 120
+ },
+ "byHeart": {
+  "Akeli": 2100,
+  "Saath": 510,
+  "Udhaar": 510,
+  "null": 1560
+ },
+ "byQuestion": {
+  "null": 4005,
+  "ashok": 45,
+  "why": 162,
+  "danger": 468
+ },
+ "rulesBroken": 0,
+ "taameelWithBothSecuredByDay": 0,
+ "taameelFromOpening": {
+  "phone": 780,
+  "up": 780
+ },
+ "presets": "1:1 2:2 3:3 4:4 5:5 6:6 7:7 8:8"
+}

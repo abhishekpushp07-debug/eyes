@@ -1,0 +1,235 @@
+= EP 10 | Doosra Haath | 2 Mar 2028 | The man who built the court its places says he has never touched a bottle, and the lab agrees with him. So the answer you gave the police on the 24th was an answer somebody wanted you to find. At half past four in the morning a woman with two days left writes to the group from the airport.
+
+@ +91 ••••• ••417
+00:12 +91 ••417: [photo]
++ P52 | The driver's slip | Sent by +91 ••417 at 00.12, with no question attached: a page of the 2016 record. "Ex. 14 (marked for identification; not proved). Sai Krupa Travels, Dadar. Duty slip 2291, 9.8.2013. Party: Kripalani Events. Reporting 15.30, Andheri. Drop: Bhatia farm, Karjat, 18.10. Released: 23.35. Driver's remark: 'Madam boli: tum jao, ladki subah aayegi. Gaadi khaali le gaya.' Party's signature: M. Kripalani." Typed under it: "P.W. 4, driver, does not remember who released the vehicle. Declared hostile. Defence objects to the remark: hearsay. Sustained."
+00:13 +91 ••417: Q. 67 mein aapne kaha tha: "Show ke baad gaadi tayyar thi." Gaadi 23.35 par ja chuki thi. Yeh kaagaz us din aapki mez par bhi tha.
+
+@ GROUP · Court Room 6
+04:31 Maya Kripalani: I am at the airport. I am writing it here so that if I do not land, every one of you knows which flight: 06.40 to Dubai, and on to London.
+04:32 Maya Kripalani: You put me back in this group once. Try putting me back in this city.
+04:33 ~Khata: Darj.
+04:33 ~Khata: Is adalat se koi uth kar nahi jaata.
+04:34 ~Khata: Mulzima ne 22 February ko yahin likha tha ki 6 March ke naamkaran mein woh rahegi. Woh bhi darj hai.
+04:36 Ratan Bhatia: Bhaag rahi ho, Maya? Us raat ke logon mein ab hum do hi hain jinki tareekh baaki hai.
+04:37 Maya Kripalani: Then be one, Ratan.
+
+@ Maya Kripalani
+04:40 Maya Kripalani: [photo]
+# ART: a boarding pass on a coffee-shop table beside a cup nobody has touched. KRIPALANI/MAYA MS. BOM to DXB. 06.40. Seat 2A. One cabin bag.
+04:40 Maya Kripalani: One question, and I am asking a lawyer, not a friend. Can anybody stop me at immigration? Yes or no.
+# Whatever he types here is read. The law is simple and he knows it: there is no order against her. Kamat does not know that she is leaving.
+? "Yes or no." Her gate opens in fifty minutes.
+- [ok] The true answer. "Nahi. Tumhare khilaaf koi aadesh nahi hai. Kanoon mein tumhe koi nahi rok sakta." => Maya Kripalani: "Thank you. That is the first straight answer you have given me in twelve years." · You are already looking for your car keys. {SEEDHA10}
+- [ok] Not an answer. "Gate par mat jana. Main aa raha hoon. Pachees minute." => Maya Kripalani: "That is neither a yes nor a no, Samar ji. It is what you say to a witness." · She does not write again.
+- [x] A lie. "Haan. Rok sakte hain. Wahin ruko." => Maya Kripalani: "My travel agent checked my passport at four. There is nothing against it. You have just lied to me to keep me in a city where I have a date." · You are already looking for your car keys. {JHOOTH10}
+* 04:46 · You ring Kamat from the keypad phone as you drive · "T2. 06.40. Kripalani." · "Use rokne ka mere paas koi kaagaz nahi hai," she says. "Aap pahunchiye. Main aati hoon."
+* 05:12 · Terminal 2, departures · she is at a table outside the coffee shop, short of security, in a cream sari and dark glasses, with one cabin bag · she sees you before you see her
+# Face to face. She makes him lay his phone on the table, screen up. Nothing is typed. The game shows what the player chooses to say and what he remembers of the answers.
+* "Phone. On the table. Screen up." · you put it down between the cups
+* Maya: "Rohit at his own party. Yash at his own launch. Rhea at her own sangeet. The police have told me whose lights I had booked for my own silver jubilee, so I shall not be at it, and I shall not be in Mumbai. The man who builds these things is in a lock-up. In London there is nothing of his."
+? JIRAH · "The man who builds them is in a lock-up, and in London there is nothing of his." Which page do you turn the phone round to show her?
+- [pin P51] Kale's statement => You: "Usne jagah banayi, Maya. Cheez kabhi nahi. Uske apne shabd: 'BKC 2024 mera kaam nahi tha; wahan jagah nahi thi, cheez thi.' Rohit Sanghvi apni party mein ek cheez se gaya. Woh cheez banane wala haath aaj bhi bahar hai, aur Kale ne use kabhi dekha tak nahi." · She reads it twice, with her dark glasses pushed up. · "A thing." · "A thing fits into a suitcase." · "Haan. Aur London mein tumhare darwaze par ek sipahi bhi nahi hoga." {MAANI}
+- [pin P50 ~] Lab report, 1 March => Maya: "That is Rhea's bottle. Rhea drank out of a crate in a tent with forty vendors walking through it. I shall drink what a stewardess pours in front of me." · It tells her that the bottle is open again. It does not tell her that a thing can travel.
+- [pin P28 x] The board at Sewri => Maya: "Yes. Worli, on the fourth. Which is exactly where I shall not be. Thank you for making my argument for me." · She looks at her watch.
+% IF MAANI | She has stopped arguing
+* She takes the boarding pass out of her passport and tears it once across, neatly, the way she would tear a seating plan that had not worked · "Then where? Every florist in this city has my address."
+% END
+% IF -MAANI | She goes to her gate
+* 05:41 · She picks up the cabin bag · "You have twenty years of practice at making people stay where it suits you, Samar ji. Not today." · she goes through the glass doors to immigration
+* 05:59 · She comes back through the same doors between two women officers, with her passport in somebody else's hand · the dark glasses are off
+* Maya: "A look-out circular. It came up on his screen at five minutes to six, while my passport was in his hand. Against me. A witness."
+? "Was that you?"
+- [ok] "Nahi. Mere paas woh taaqat nahi hai, aur maine maangi bhi nahi." => She looks at you for some time, and then past you, at Kamat coming across the concourse with a paper in her hand. "No. You would have told me to my face, and sent a bill."
+- [ok] Say nothing. Let her think so. => "I see." She says nothing more to you in that hall. {CHUP10}
+% END
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🌻 Shubh Guruvar. "Ek haath se taali nahi bajti." 🙏
+
+* 06:10 · One floor down, the arrivals board turns: DUBAI · LANDED
+@ Sister Lata
+06:31 Sister Lata: [photo]
+# ART: the arrivals rail at Terminal 2. A woman of about sixty in a white sari with a blue border holds up a marigold garland; a tall young man with a trolley bends so that she can reach. Behind her, out of focus, a constable in plain clothes looks the other way on purpose.
+06:31 Sister Lata: sir aa gaya 🙏 teen saal baad. mujhse lamba ho gaya hai, ya main chhoti ho gayi hoon
+% IF LIKHA8 | Her name is clear in law
+06:32 Sister Lata: aate hi usne phone par akhbaar dikhaya sir. Dubai mein bhi chhapa hai. bola: aai, is baar tumhara naam achchhi wali khabar mein hai
+% END
+% IF BACHA8 | Her name is where it was
+06:32 Sister Lata: pension wali baat maine use nahi batayi sir. aaj nahi. aaj bas khana banaungi
+% END
+% IF GAYA8 | She is a witness, on paper
+06:32 Sister Lata: usne poochha aai thane kyun gayi thi. maine bola ghar chal kar bataungi. teen saal baad aaya hai sir, pehle khana
+% END
+? Kamat is taking Maya down to the jeep. The nurse is forty metres from the lift, at the arrivals rail.
+- [ok] Go to the rail. Two minutes. => Sister Lata does not call you her lawyer. "Yeh Kapoor sir hain. Inhone mera…" and she stops, because that sentence has more than one ending. Her son takes your hand in both of his. · Behind you the lift opens. Maya Kripalani, between Kamat and a constable, looks at a mother putting a garland over a grown man's head, and stands there until the doors begin to close on her bag. {NEECHE}
+- [ok] Stay with Maya. The nurse has her son. => You go down in the lift beside her. For the length of one floor, through the glass, she watches a white sari at the arrivals rail, and says nothing.
+* In the jeep · Maya: "That is the nurse. She was struck off your list, and she is at arrivals. I am on it, and I was at departures. I can see the difference, Samar ji."
+* 06:40 · The departures board: DUBAI · 06.40 · GATE CLOSED
+
+@ SMS · Keypad · MK
+06:52 MK: Look Out Circular 05.55 par khula, Adv. Nandini Bhave ke patra par: "2016 ke mukadme ki ek gawah desh chhod rahi hai." Patra 04.50 par DCP ke ghar pahuncha, Bhave ke driver ke haath. Kripalani ne group mein 04.31 par likha tha. Unees minute. Maine poochha use udaan kaise pata chali. Jawab: "Us group ka sandesh mujhe kisi ne forward kiya." Kisne, yeh nahi bataya. 23 February ko isi vakeel ne D'Mello ki appointment ki baat saadi dak se bheji thi. Dono baatein maine ek hi panne par likhi hain.
+07:20 MK: Gawde 08.00, apni jeb ki diary ke saath. Aap baithenge: us shaam aap wahan the, main nahi. Sunenge; bolenge nahi. Uske baad Kale. Doosre haath ke baare mein woh ek hi aadmi se baat karega: aapse. Bina recorder.
+
+% IF WENT | The DCP wants your statement on the bottle
+@ Zarine Engineer
+07:35 Zarine: Philomena tells me the Crime Branch wants you at nine, and not as a witness. Nobody from this chamber speaks to the police without me in the room, and that includes you. I shall be there at 8.55. Wear a tie.
+% END
+
+@ Ira Deshmukh
+07:50 Ira: Sir, Di ka security deposit landlord ne lauta diya. Cheque Aunty ke naam hai; Vasai courier kar diya hai.
+07:51 Ira: Mehra ki chargesheet aa gayi: 412 panne. Pichhli baar aapne index padha nahi tha, aur court mein sawaal mujhse poochha gaya. Is baar padh lijiyega.
+
+* 08:00 · Crime Branch, Unit 9 · Kamat's own room · PC Sunita Gawde stands, though there is a chair · she is about thirty, in uniform today, and holds a pocket diary in both hands · your phone lies face down on Kamat's blotter
+# Face to face. Nothing is typed or recorded.
+* Kamat: "22 February, 19.30. Crate par tum akeli thin. Diary se padho." · Gawde reads: "Crate: 20. Sab seal-band. Upar ki qataar: baayen se chaar jagah khaali, paanchvin se bhari. Neeche teeno qataar poori." · "Meri hi likhawat hai, madam. Panno par number chhape hain."
+* Kamat turns the diary round on the desk · "Photo le lijiye. Unhe bhi pata chale ki 19.30 ka hisaab ab mere paas hai."
++ P53 | Gawde's pocket diary | 22 Feb, 19.30, on a numbered page, in her own hand: "Crate: 20. Sab seal-band. Upar ki qataar: baayen se chaar jagah khaali, paanchvin se bhari. Neeche teeno qataar poori."
+* Kamat: "Yeh diary nau din tumhari jeb mein rahi." · "24 ko aapne bottle wali jaanch band kar di thi, madam. Uske baad kisi ne maangi nahi." · "Sahi. Maine nahi maangi. Ab 20.53 se 20.57. Mez." · "Meri duty uske khane par thi, madam. Peda ki tray maine kholi, ek chakha. Photo ke samay main khambe ke paas thi. Crate meri peeth ki taraf thi."
+? JIRAH · "Photo ke samay main khambe ke paas thi." You were told not to speak. Which page do you turn your phone over to show Kamat?
+- [pin P06] Ritual photo, 20.55 => Kamat looks at it for a long time. "Is photo mein crate ke bagal mein ek kohni hai, Gawde, aur us par jhole ki patti. Wahi jhola jo aaj tumhare kandhe par hai. Khamba peeche hai." · "…Main crate ke paas thi, madam. Ek haath ki doori par." · "To khamba kyun bola?" · "To aap poochhtin: itne paas khadi thi, dikha kaise nahi? Nahi dikha, madam. Main peda dekh rahi thi. Sab peda hi dekh rahe the." {KOHNI}
+- [pin P13 ~] Tent camera, 22 Feb => Kamat reads it and turns the phone back over. "Yeh batata hai ki woh mez par thi. Yeh nahi batata ki mez par kahan."
+- [pin P50 x] Lab report, 1 March => Kamat does not pick it up. "Is report mein Gawde ka naam nahi hai."
+* Kamat: "Bahar baitho, Gawde."
+# ART: the crate as her page has it at 19.30. Top row: four empty rings, then two caps. Under it, three full rows of six.
+? GHADI · Her page, 19.30. The lab says the fifth bottle in the top row is the boy's, and that it is still there. Rhea took from that row, left to right. Which place did the bottle of 20.56 stand in, and when was it put there?
+- [ok] The fourth: empty at 19.30, so it was filled after 19.30. And after 19.30 the camera has one entry at that crate: the table, 20.53 to 20.57. => Kamat has already drawn the crate on her blotter. "Ho. Aur ginti barabar rakhne ke liye ek bottle uthayi bhi gayi: sabse neeche ki qataar mein aakhri jagah aaj khaali hai, aur is panne par bhari thi. Ek rakhi gayi, ek gayi. Chaar minute mein, chaar logon ke beech." {MEZ}
+- [x] The fifth. It was the boy's bottle after all. => The boy's fingerprints are on a sealed bottle that is still in the crate. She never picked his up.
+- [x] The fourth, at 19.30, by the constable herself. => A constable who had just set a bottle in the fourth place would not write, on a numbered page, that the fourth place was empty.
+% IF KOHNI | She lied about where she stood
+* Kamat, with the door shut: "Bottle mez par aayi, 20.53 aur 20.56 ke beech, aur meri apni sipahi us se ek haath ki doori par khadi thi. Usne mujhse khambe ka jhooth bola. Laparwahi chhupane ke liye, ya kuch aur chhupane ke liye: mujhe nahi pata."
+% END
+% IF -KOHNI | She says she saw nothing
+* Kamat, with the door shut: "Bottle mez par aayi, 20.53 aur 20.56 ke beech, aur meri apni sipahi us mez par thi. Kehti hai usne kuch nahi dekha. Yeh laparwahi hai, ya kuch aur: mujhe nahi pata."
+% END
+* "2019 mein aapne mujhe 'laparwaah afsar' kaha tha. Aaj main apni sipahi ke liye wahi shabd soch rahi hoon, aur chahti hoon ki baat bas laparwahi ki nikle. Use hata nahi rahi; hataungi to use pata chal jayega. Uski service book mangwayi hai."
+
+* 08:25 · The lock-up visitors' room: a table bolted to the floor, two chairs, a grille · Kamat stands in the passage, where she can see and cannot hear · your phones are in a tray at the duty desk
+# Face to face. No phone is in the room, and nothing is typed or recorded.
+* He has washed, and combed his hair · the tester is not in his shirt pocket; they took it with his belt · "Saheb. Baitho."
+% IF SACH7-JHOOTH9 | You have never lied to him
+* "Aapne mujhse jhooth nahi bola, saheb. Isliye aapko bulaya hai, madam ko nahi."
+% END
+% IF JHOOTH9 | Yesterday you told him the road was clear
+* "Kal aapne likha tha police chali gayi. Chalo. Us jhooth se main bete ke paas pahunch gaya. Hisaab barabar."
+% END
+% IF JHOOTH7 | On Sunday you lied to him
+* "Itvaar ko aapne jhooth likha tha, saheb. Phir bhi aapko bulaya hai. Madam se yeh baat nahi hoti; woh likh leti hain."
+% END
+% IF KAAM7 | On Sunday you told him it was your job
+* "Aap apna kaam karte the, main apna. Kaam wale se kaam ki baat ho sakti hai."
+% END
+* "Maine jagah banayi, saheb: machaan, console, switch, chhadi. Cheez kabhi nahi banayi, kabhi dekhi bhi nahi. Juhu mein mujhse bas paani ki ek bottle rakhwayi gayi, ek ladke ke haath se, aur kal madam ne bataya ki woh aaj bhi crate mein padi hai. Chhe saal mein adalat ne mujhse koi bekaar kaam nahi karwaya tha."
+* "Uska hukm 21 ki raat aaya. Hamesha teen din pehle aata tha; is baar ek din. Parda, bottle, anjaan haath. Aur aakhri line, jo pehle kabhi nahi likhi gayi: 'Is baar doosra haath mehfil mein khud hoga. Tumhe use dhoondhna nahi hai.'"
+? Kamat taps her watch in the passage. One question.
+- [ok] "Doosre haath se tumhe kabhi kuch mila?" => "Ek baar. Loom Shed ke switch ka naap maine dak se bheja tha. Jawab mein hukm ke saath haath se likhi ek parchi aayi, do shabd: 'Naap theek.' Chhota, seedha akshar, jaldi mein likha hua. Maine jala di. Hukm yahi tha." {Q_PARCHI}
+- [ok] "Tumhari jagah aur uski cheez ek hi din kaise pahunchti thin?" => "Aapke daftar ki dak se, saheb. Mera hukm shutter ke neeche aata tha. Par jab mujhe kuch lautana hota, naap ya chaabi, to likha hota: 'Fort ke counter par chhod do, K & E ke naam.' Aapka office boy le jaata tha. Use kuch pata nahi; woh to mujhe salaam bhi karta tha." {Q_DAK}
+- [ok] "9 March ko kya bana hai?" => "Woh nahi bataunga, saheb. Woh aapki tareekh hai, aur rasta aapko pata hai. Jis din aap likh doge, usi din bata dunga ki kis cheez ko haath nahi lagana." {Q_NAU10}
+* At the grille he turns round · "Saheb. Adalat ne mujhe chhod diya hai. 'Na saza dene ke liye, na chhudane ke liye.' Sarkari vakeel aayega aur mera naam galat padhega. Aap Court Room 6 mein kabhi haare nahi."
+? He is asking you to defend him.
+- [ok] "Main is mukadme mein gawah hoon, Datta, aur shayad mulzim bhi. Main nahi ban sakta. Par tumhe aisa vakeel dilwaunga jo tumhara naam sahi padhe." => "Naam sahi padhe. Bas itna hi chahiye, saheb." {VAKEEL_K}
+- [ok] "Jahan log mare, woh jagah tumne banayi thi, Datta." => "Haan, saheb. Aur aapne unhe chhudaya tha jinke liye banayi. Hum dono ka hisaab ek hi khate mein hai." He goes back in without waiting to be taken.
+- [ok] Say nothing. => He nods, as at a client who has not made up his mind, and goes in.
+% IF SEWRI+SACH7 | At the grave he told you the name
+* "Aur saheb. Patti par naam likhwane ke paise meri pant ki jeb mein the; madam ke paas jama hain. Ho sake to." · you tell him it will be done this week, and you write the plate number on your hand because your phone is in a tray
+% END
+
+@ SMS · Keypad · MK
+08:58 MK: Kale ne wahi mujhse dobara kaha aur sign kiya. Ek baat usne aur jodi: doosra haath woh cheez tayyar karta hai jo mulzim apni aadat se khud munh tak le jaata hai: bottle, ghoont, pehla tukda. Aur Gupta ka aaj ka bayan, mez ke baare mein: "Anaya didi photo le rahi thin, bol rahi thin idhar dekho. Sabki nazar ek hi taraf thi."
++ P54 | Kale's second statement | Unit 9, 2 March, signed. The order for Juhu reached him on the night of the 21st: one day ahead, where it had always been three. Its last line: "Is baar doosra haath mehfil mein khud hoga. Tumhe use dhoondhna nahi hai."
+
+% IF WENT | The DCP's room, 09.00
+* 09:00 · The DCP's room, second floor · a glass-topped table, and a photograph of a bottle cap enlarged to the size of a dinner plate · Zarine sits on your left in the white sari and band she wears on court days, and has not said good morning to you
+# Face to face, and on the record: a constable is writing. For the first time the player is on the wrong side of a jirah. Zarine may object; she cannot answer for him.
+* DCP: "Mr. Kapoor. Us dhakkan par do logon ke nishaan hain: mritak ke, aur aapke. Uske bayan badalne se sabse zyada nuksan kise tha, yeh aapne 23 ko khud likhwaya: 'Mujhe.' Ek kaaran dijiye ki main aapko aaj ghar jaane dun."
+? JIRAH · He has put two things on the table: your fingerprints, and your motive. Which do you answer first, and with what?
+- [pin P13/P53] Tent camera, 22 Feb, or Gawde's pocket diary => You: "Nishaan dhakkan par hain kyunki 21.22 par maine use khola, uske kehne par, hotel ke camera ke saamne. Sawaal yeh hai ki bottle crate mein kisne rakhi. Aapki constable ki diary mein chauthi jagah 19.30 par khaali hai. Uske baad crate par ek hi entry hai: 20.53 se 20.57, paanch naam. Mera naam us tent ki kisi entry mein nahi hai." · The DCP reads the log, then the diary, then looks at Kamat, who nods once. · DCP: "Motive aapka ab bhi sabse bada hai, Mr. Kapoor. Mauka nahi tha, aur yeh aapne mere hi kaagaz se dikhaya. Jaiye. Sheher mat chhodiye." · Zarine caps her pen. {DCP_SAAF}
+- [pin P06 ~] Ritual photo, 20.55 => You: "Us mez ki photo mere paas hai. Main usme nahi hoon." · DCP: "Photo ek second ki hoti hai, Mr. Kapoor. Us mez par log chaar minute khade the." · Zarine, without looking at you: "The log, not the snapshot." You get there on the second try, and the constable has written down the first.
+- [pin P50 x] Lab report, 1 March => DCP: "Yahi report mere haath mein hai. Isi mein aapka naam hai." · Zarine closes her eyes for a moment. You get there on the second try, and the constable has written down the first.
+* On the stairs Zarine speaks to you for the first time today · "You were good in there. You are always good in there. That is rather the trouble, Samar."
+% END
+
+@ Jay Daruwala
+* 10:20 · You ring Jay on the keypad phone from the corridor and tell him all of it: the water, the order, the fourth place
+* Jay: "Ruko, ruko. Paani ki ek bottle, jo kisi ne pi hi nahi. Ek parda. Paanch sau rupaye wala ek ladka." · "1979, dikra, Chowpatty. Bhelpuri ki line mein ek aadmi mujhse takraya, sorry-sorry bola, mera kandha jhaada. Maine turant upar wali jeb dekhi; batua wahin tha. Ghar aa kar dekha, pichhli jeb se premium ke paise gayab. Sorry bolne wala chor nahi tha. Chor woh tha jise maine dekha hi nahi."
+* Jay: "Jo haath tumhe dikhaya jaye, woh kaam nahi kar raha hota. Kale apni tareekh Sewri ki deewar se geele haath se mita gaya tha. To parde wali line kyun chhod gaya?" · "Kyunki mujhe padhni thi." · "To tumne case nahi suljhaya tha, dikra. Tumhe suljha-suljhaya case thama diya gaya tha." · he does not laugh
+* Jay ka niyam 11 · "Haath."
+
+@ Ratan Bhatia
+11:30 Ratan Bhatia: Kapoor. Maya airport se police ki jeep mein gayi hai; mera aadmi departures par khada tha. Kis thane mein hai? Mujhe us se das minute chahiye. Woh akeli baithegi to likhegi, aur likhegi to sabse pehle mere bete ka naam likhegi.
+? He wants to know where she is.
+- [ok] "Mujhe nahi pata, Ratan bhai. Pata hota to bhi nahi batata." => Ratan Bhatia: "Pata tumhe hai. Tum us jeep mein the." · "Theek hai. Khud dhoondh lunga. Is sheher mein police ke kamre ginti ke hain."
+- [ok] "Woh safe hai. Itna kaafi hai." => Ratan Bhatia: "Safe? Safe to Yash bhi tha; site par mere apne guard khade the." · "Khud dhoondh lunga."
+- [x] "Thane mein nahi hai. Use ghar bhej diya gaya." => Ratan Bhatia: "Uske ghar par meri gaadi subah se khadi hai, Kapoor." · At 11.36: ~Khata: "Bachav paksh ne aaj mulzim number paanch se jhooth kaha. Darj."
+
+@ Philomena
+12:41 Philomena: Sir, Bar Council ke patra ka jawab Wednesday tak dena hai; draft Zarine ma'am ke paas hai. Aur kal ki tablet strip mein hi padi hai. — P
+
+* 14:10 · Worli Police Camp, C block, third floor · a two-room quarter with a grille door and a tyre company's calendar · PC Tambe has a chair in the passage, facing the front door, and a new register on her knee · Kamat, to her: "Har aadmi. Har cheez. Matunga ke baad is darwaze se ek daana bhi bina likhe andar nahi jayega."
+# Face to face. The phone is in his pocket.
+* Maya walks through both rooms once, as she would a venue · "Conditions. One: my phone stays with me; I have a naming ceremony to run from this table. Two: on the 6th I am at it. Three: my family is not given this address. What I need goes to your office, and one of your people brings it." · Kamat agrees to the first and the third · "Doosri par 5 ki raat baat karenge."
+* You ask her whether what Rhea wrote is true · "Yes." She says it like somebody who has waited to be asked. "I told a girl of nineteen to hold another girl by the wrist. I have known what that was for twelve years." · "Likh do, Maya." · "No. I will say it in a police flat with the door shut; I will not write it. Writing is for people whose lives are finished, and I have a granddaughter who has not been named yet."
+* At the grille: "And Samar ji. Rhea wrote down what I said to her. In twelve years nobody has asked what I said to the driver." · Tambe shuts it
+
+@ SMS · Keypad · MK
+15:35 MK: Engineer ke Wednesday-Friday ka hisaab. Kal meri sipahi uske peeche gayi. 13.12: High Court ke saamne wala Parsi club. Mehmaanon ki kitaab mein uske haath ki entry: "Guest of Miss Z. Engineer: Adv. N. Bhave." Pichhle panne palte gaye: yahi mehmaan, yahi do din, March 2027 se. Ikyavan hafte. Yeh us phone par mat likhiyega. Us se saamne poochhiye.
++ P55 | The club's guest book | A Parsi club opposite the High Court. In Zarine's green ink, every Wednesday and Friday since March 2027: "Guest of Miss Z. Engineer: Adv. N. Bhave."
+
+* 15:55 · Hormuz Mansion, third floor · Zarine's cabin, with the door shut · she is correcting a draft in green ink and does not look up · you put your phone on her blotter, face down
+# Face to face. Nothing is typed.
+* You: "Wednesday aur Friday, sava ek baje. Kahan jaati ho, Zarine?" · "To lunch. I have eaten lunch on Wednesdays and Fridays for thirty years. It has never before been a matter for the Crime Branch."
+? JIRAH · "To lunch." Which page do you turn the phone over to show her?
+- [pin P55] The club's guest book => She reads her own handwriting upside down, and caps her pen. "You had me followed." · "Police ne. Maine sirf padha." · "Nandini and I were in the same batch at Government Law College. She rang me last March, the week my name first went up for the bench: before you go up, hear what the Bar says about your chamber. So twice a week I have eaten dhansak and listened to the three trials she lost to us, one file at a time. I have not given her one sheet of paper, Samar. Nor have I once told her she was wrong." {NB}
+- [pin P40 ~] Zarine's desk diary => "'N.B. 1.15.' You photographed that off this very blotter." She turns the phone back over herself. "Nandini Bhave. We were in one batch at Government Law College, we lunch twice a week, and I have not given her one sheet of paper. Is that what your Inspector wanted?"
+- [pin P24 x] Gate register, 23 Feb => "A watchman's register tells you when I left the building. It does not tell you where I ate." · A minute. · "With Nandini Bhave, if you must know. Twice a week, for a year. And not one sheet of paper."
+* She looks at the shut door · "On the 23rd you asked whom I was speaking to in the car park at Juhu, and I said I would not type it. I shall say it. Nandini. Rhea came to my table at nine and said she was going to put 2016 right. At 21.31 I rang Nandini from the car park and told her: a defence witness from Bhatia means to come to you on the first of March; be kind to her. She said, 'Thank you for telling me, Zarine.' Twenty minutes later I heard the ambulance."
++ P56 | The call from the car park | Zarine Engineer, in her cabin, 2 March. At 21.31 on 22 February she rang Adv. Nandini Bhave from the car park at Juhu: a defence witness of 2016 means to come to you on 1 March. "Thank you for telling me, Zarine."
+# One line on his phone, written yesterday by the prosecutor herself, tells it another way.
+? TALAASH · Zarine told Nandini Bhave at 21.31 on the 22nd. Bhave has told you herself when she came to know of that appointment. Find her words.
+- [ok] Her first message, 1 March, 00.02: "Appointment usne 22 February ko dopahar teen baje mere clerk se li thi; maine diary agle din dekhi." Agle din: the 23rd. => She knew on the night of the 22nd, from Zarine's own mouth, while Rhea was still on her feet. "Maine diary agle din dekhi" is not a lie. It is the sentence a careful lawyer writes when the true one would be: mujhe usi raat pata tha. You have written sentences like it all your life. · Zarine reads it twice. "She did not tell you. And she did not tell me that she had not told you." · SMS, keypad · you: "Bhave ko 22 ki raat 21.31 par pata tha. Engineer ne phone kiya tha." · MK: "Samjhi. D'Mello ke liye saadi dak. Kripalani ke liye unees minute. Aur ab yeh. Teen baar. Bhave se main khud poochhungi." {BHAVE_K}
+- [x] Kamat's report of 1 March: "23 February ka patra… saadi dak se." => That is when she wrote to the police. It is not when she says she came to know.
+- [x] This morning's Look Out Circular. => That is about Maya, and about nineteen minutes. Go back to the first thing she ever wrote to you.
+* At the door she says it to your back · "If Maya Kripalani writes one word about 2016, it will be on our stamp paper, typed and printed where she is, and I shall read it before any policeman does. Both juniors go to her at five: Ira with two sheets, Advait with the small printer. Tell your Inspector to let them in."
+* 16:24 · SMS, keypad · you: "Deshmukh aur Kulkarni, 5 baje. Stamp paper, printer. Engineer bhej rahi hai." · Kamat: "Aane dijiye. Tambe saamaan dekhegi."
+
+@ Advait Kulkarni
+18:02 Advait: Sir, printer laga diya; test page nikal gaya. Stamp paper Ira ma'am ne de diye. Kripalani ma'am ne padhe nahi; chashma ghar reh gaya hai.
+18:03 Advait: Hamare saamne unhone ghar phone kiya: saamaan kal subah hamare daftar aayega, aur wahan se Ganpat unke paas le jayega.
+18:05 Advait: Aur sir, ma'am ne poochha main kahan ka hoon. Maine Kolhapur bola to woh ek minute kuch nahi bolin. Phir boli: "Then you know the road to Karjat." Main us saal nauvin mein tha, sir. Akhbaar mein padha tha. Shayad isi liye vakeel bana.
+
+@ Ira Deshmukh
+18:10 Ira: Sir, stamp paper de diye. Di unhe aakhir tak "Maya ma'am" kehti thin. Aaj samajh aaya kyun: woh kamre mein aise khadi hoti hain jaise kamra unka ho.
+
+@ Maya Kripalani
+19:30 Maya Kripalani: Your juniors have been and gone. Two sheets of stamp paper and a printer are sitting on a policeman's dining table, and I have told them what I told you.
+19:31 Maya Kripalani: This morning I took my travelling bag, which tells you what kind of morning it was. Everything I work with is in the other one, and Pooja is sending it to your office by eleven tomorrow: reading glasses, diary, three pens, two saris, my shawl, and my tasting spoon in its pouch. The spoon is as old as my firm, and nothing has gone on a counter of mine in twenty-five years that I did not taste first off it.
+19:33 Maya Kripalani: I gave one like it to each of the three interns who lasted a year with me. Rhea was the first. She made a ritual of her own out of hers, with pedas. She never did anything by halves.
+
+* Khata · your day page
+# The page is read. He writes on it only what the court already knows.
+K | Parda aur ladka [dikhane] ke liye the. Asli bottle crate ki [chauthi] jagah par rakhi gayi, [19.30] ke baad: mez par, [20.53] se 20.57 ke beech. Constable us waqt [peda] dekh rahi thi.
+K | Juhu ka hukm Kale ko [21 February] ki raat mila. Usme likha tha ki doosra haath us shaam [mehfil mein khud] hoga.
+K | N.B.: [Nandini Bhave]. [Ikyavan] hafte. Use 22 ki raat [21.31] par pata tha; usne likha: [agle din].
+* Khata synced · office account
+* 21:00 · Reminder · "Tablet"
+
+@ +91 ••••• ••001
+23:40 +91 ••001: Aaj ka sawaal. 9 August 2013 ki raat mulzima number chaar ne us gaadi ke baare mein do logon se do baatein kahin. Kisse kya?
+# Half of the answer came in a letter at a funeral. The other half reached him at twelve minutes past midnight.
+? TALAASH · One car, two people, two sentences. Both are on this phone.
+- [ok] To Rhea: "Gaadi baad mein jayegi." To the driver: "Tum jao, ladki subah aayegi." Rhea's letter, and the duty slip with Maya's signature under the driver's remark. => You send both. · +91 ••001: "Sahi. Ek hi raat, ek hi munh. Jise nahi pata hota ki ladki raat bhar rukegi, woh driver ko subah ka nahi bolti." · "Ek sach jawab aapka hua. Poochhiye." {Q7}
+- [x] To both of them the same thing: the car will wait till midnight. => +91 ••001: "Yeh usne 2016 mein halaf par kaha tha, aapki sikhayi hui line ke saath. Us raat usne kuch aur kaha. Galat."
+- [x] To Rhea: "Rok lena." To the driver, nothing; he did not remember. => +91 ••001: "Driver ko yaad tha. Usne usi raat apni parchi par likh liya tha, aur woh parchi aaj aapke paas hai. Galat."
+% IF Q7 | A right answer
+? One true answer. What do you ask?
+- [ok] "Us shaam us mez par kya hua tha?" => +91 ••001: "Do kaam. Ek peda toota, aur ek bottle badli. Sabne peda dekha." {A_MEZ}
+- [ok] "Chaar March ke liye kya hai?" => +91 ••001: "Woh cheez jo mulzima har mehfil se pehle apne haath se uthati hai. Use laane wale ko kuch pata nahi hoga." {A_CHAAR}
+- [ok] "+91 ••417 kiska number hai?" => +91 ••001: "Is adalat ka nahi. Is adalat ne use bolne ko nahi kaha, aur chup karane ko bhi nahi. Us number se jo aata hai, woh sach hai." {A_417}
+% END
+% IF -Q7 | Wrong
+@ GROUP · Court Room 6
+23:46 ~Khata: Bachav paksh ka jawab galat hai. Panna.
+* 23:46 · ~Khata sent a photo · your note on a witness, January 2016: "W-1, Kripalani. The car: 'it waited till midnight; she chose to stay.' Driver will not remember: M.K. gives him forty duties a month. Do not ask how."
+23:47 Ratan Bhatia: Yeh bhi likh rakha tha, Kapoor? Tum sab kuch likh kar rakhte ho.
+% END
+! 23:58 · Maya Kripalani: I cannot sleep in a policeman's bed, so I am doing what I do. List for the 6th. 1. Pandit, 9.30. 2. Flowers: mogra, and no lilies. 3. Mithai: tasting on the 4th, as always. Nobody names my granddaughter over sweets I have not tasted. Goodnight, Samar ji.

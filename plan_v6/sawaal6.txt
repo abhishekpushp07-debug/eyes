@@ -1,0 +1,635 @@
+@@cover
+hg|TAREEKH|Sawaal 132|Mysa ne ek gawah se do din mein 131 sawaal poochhe. Ek baar bhi uska naam nahi liya.|Teen phone. Pandrah episode. Ek tareekh.|PADHNE KI COPY · HINGLISH
+hi|तारीख़|सवाल 132|मायसा ने एक गवाह से दो दिन में 131 सवाल पूछे। एक बार भी उसका नाम नहीं लिया।|तीन फ़ोन। पंद्रह एपिसोड। एक तारीख़।|पढ़ने की कॉपी · हिंदी
+en|TAREEKH|Question 132|Over two days Mysa asked one witness 131 questions. Not once did she say her name.|Three phones. Fifteen episodes. One date.|READING COPY · ENGLISH
+
+@@intro
+hg|Teeno phone aapke hain.
+Mumbai ki vakeel Mysa Sahay ko ek aise group mein jod diya jaata hai jo khud ko adalat kehta hai. Pehli tareekh aaj ki hai. Chhathi line mein usi ka naam hai.
+Jasoos Abhishek uske liye saboot jutata hai, uski galtiyan chhipata hai aur roz theek do baje apne khane ki tasveer bhejta hai. Inspector Vikrant Kadam uski khidki ke neeche sipahi lagata hai. Wajah likhne ka khaana khaali chhod deta hai.
+Un teeno ke beech ek chautha phone hai. Mysa ki junior Ira ka. Sirf saat minute ke liye woh aapke haath mein aayega.
+Aage har episode se ek scene hai. Yeh us raaste ki ek jhalak hai jismein aapne kuch logon ko bachaya aur aakhri sawaal poochhne ka waqt kamaya. Doosre raaston ke nateeje alag hain.
+Yeh copy teen bhasha mein hai: Hindi, English aur Hinglish. Khel mein bhi yahi teen hongi, aur beech mein kabhi bhi badli ja sakengi.
+Kahani mein yaun hinsa aur maut ka zikr hai. Ghatna ko scene mein nahi dikhaya gaya hai.
+hi|तीनों फ़ोन आपके हैं।
+मुंबई की वकील मायसा सहाय को एक ऐसे ग्रुप में जोड़ दिया जाता है जो ख़ुद को अदालत कहता है। पहली तारीख़ आज की है। छठी लाइन में उसी का नाम है।
+जासूस अभिषेक उसके लिए सबूत जुटाता है, उसकी ग़लतियाँ छिपाता है और रोज़ ठीक दो बजे अपने खाने की तस्वीर भेजता है। इंस्पेक्टर विक्रांत कदम उसकी खिड़की के नीचे सिपाही लगाता है। वजह लिखने का ख़ाना ख़ाली छोड़ देता है।
+उन तीनों के बीच एक चौथा फ़ोन है। मायसा की जूनियर इरा का। सिर्फ़ सात मिनट के लिए वह आपके हाथ में आएगा।
+आगे हर एपिसोड से एक दृश्य है। यह उस रास्ते की एक झलक है जिसमें आपने कुछ लोगों को बचाया और आख़िरी सवाल पूछने का वक़्त कमाया। दूसरे रास्तों के नतीजे अलग हैं।
+यह कॉपी तीन भाषाओं में है: हिंदी, English और Hinglish। खेल में भी यही तीन होंगी, और बीच में कभी भी बदली जा सकेंगी।
+कहानी में यौन हिंसा और मौत का ज़िक्र है। घटना को दृश्य में नहीं दिखाया गया है।
+en|All three phones are yours.
+Mysa Sahay, a lawyer in Mumbai, is added to a group that calls itself a court. The first date is today. The sixth line on its list is her own name.
+Abhishek, a detective, finds her evidence, hides her mistakes and sends her a photograph of his lunch at exactly two every day. Inspector Vikrant Kadam puts a constable under her window. He leaves the column for the reason empty.
+Between the three of them there is a fourth phone. It belongs to Ira, Mysa's junior. It will be in your hand for seven minutes only.
+What follows is one scene from each episode. It is a glimpse of one road: the one on which you saved some people and earned the time to ask the last question. Other roads end differently.
+This copy exists in three tongues: Hindi, English and Hinglish. The game will have the same three, and you will be able to change between them at any moment.
+The story speaks of sexual violence and of death. The act is never shown.
+
+@@about
+hg|Is copy ke baare mein
+Yeh pandrah scene chhathe pass ke hain. Teeno bhasha mein line wahi hai, waqt wahi hai, number wahi hai.
+Naam aur kuch shabd kisi bhasha mein nahi badalte: Tareekh, Haazir, Taameel, Tu, Vakeel sahab. Jo baat kahani mein English mein type hui thi, woh teeno mein English hi rehti hai: "Noted." "Received." "Ms. Sahay. Report attached."
+Is copy par koi number nahi diya gaya hai. Plan likhne wale ka diya hua number kuch nahi naapta. Number padhne walon se aana chahiye.
+Jo abhi baaki hai: har bhasha ka ek asli padhne wala, ek vakeel aur ek police afsar ki nazar, aur asli khiladi.
+hi|इस कॉपी के बारे में
+ये पंद्रह दृश्य छठे पास के हैं। तीनों भाषाओं में लाइन वही है, वक़्त वही है, नंबर वही है।
+नाम और कुछ शब्द किसी भाषा में नहीं बदलते: तारीख़, हाज़िर, तामील, तू, वकील साहब। जो बात कहानी में अंग्रेज़ी में टाइप हुई थी, वह तीनों में अंग्रेज़ी ही रहती है: “Noted.” “Received.” “Ms. Sahay. Report attached.”
+इस कॉपी पर कोई नंबर नहीं दिया गया है। प्लान लिखने वाले का दिया हुआ नंबर कुछ नहीं नापता। नंबर पढ़ने वालों से आना चाहिए।
+जो अभी बाक़ी है: हर भाषा का एक असली पढ़ने वाला, एक वकील और एक पुलिस अफ़सर की नज़र, और असली खिलाड़ी।
+en|About this copy
+These fifteen scenes belong to the sixth pass. In all three tongues the line is the same, the time is the same and the number is the same.
+Names and a few words change in no tongue: Tareekh, Haazir, Taameel, Tu, Vakeel sahab. What was typed in English in the story stays English in all three: "Noted." "Received." "Ms. Sahay. Report attached."
+No mark is printed on this copy. A mark given by the people who wrote the plan measures nothing. Marks should come from readers.
+Still to come: one native reader for each tongue, a lawyer's eye and a police officer's, and real players.
+
+=== 01 | 22 FEB | 21.20
+@hg
+# Ab main so jaaun?
+> Vikrant ne ek tasveer bheji hai. Console ke dono taraf police hai. Tumne sahi jagah chuni thi.
+Juhi ke phoolon ki ladiyan hat-ti hain. Dulhe ke mama ne teesri baar poochha hai ki Daksh Raizada stage par kab aayega. Jawab mein teen alag log teen alag waqt batate hain.
+Mysa ke phone par Daksh ki maa ka message aata hai. Wahi tasveer. Unhone use bada karke ek sipahi ke joote par laal gola bana diya hai.
+"Yeh apne hi hain na, beta?"
+"Ji."
+"Toh ab main so jaaun? Kal subah uska dabba dena hai."
+Tumhare paas do jawab hain. "So jaiye." Ya "Main phone karti hoon."
+Daksh lawn se guzarta hai. Ek botal kholte hue kehta hai, "Aajkal dhakkan bade aaram se khul jaate hain."
+Ikkees minute baad uska phone stage ke peeche farsh par pada hai. Screen par maa ki tasveer hai. Sipahi ab bhi apni jagah khade hain.
+! Tumne agar unhe so jaane ko kaha tha, toh ab unhe jagaoge kaise?
+@hi
+# अब मैं सो जाऊँ?
+> विक्रांत ने एक तस्वीर भेजी है। कंसोल के दोनों तरफ़ पुलिस है। तुमने सही जगह चुनी थी।
+जूही के फूलों की लड़ियाँ हटती हैं। दूल्हे के मामा ने तीसरी बार पूछा है कि दक्ष रायज़ादा स्टेज पर कब आएगा। जवाब में तीन अलग लोग तीन अलग वक़्त बताते हैं।
+मायसा के फ़ोन पर दक्ष की माँ का मैसेज आता है। वही तस्वीर। उन्होंने उसे बड़ा करके एक सिपाही के जूते पर लाल गोला बना दिया है।
+“ये अपने ही हैं न, बेटा?”
+“जी।”
+“तो अब मैं सो जाऊँ? कल सुबह उसका डिब्बा देना है।”
+तुम्हारे पास दो जवाब हैं। “सो जाइए।” या “मैं फ़ोन करती हूँ।”
+दक्ष लॉन से गुज़रता है। एक बोतल खोलते हुए कहता है, “आजकल ढक्कन बड़े आराम से खुल जाते हैं।”
+इक्कीस मिनट बाद उसका फ़ोन स्टेज के पीछे फ़र्श पर पड़ा है। स्क्रीन पर माँ की तस्वीर है। सिपाही अब भी अपनी जगह खड़े हैं।
+! तुमने अगर उन्हें सो जाने को कहा था, तो अब उन्हें जगाओगे कैसे?
+@en
+# May I sleep now?
+> Vikrant has sent a photograph. There are policemen on both sides of the console. You chose the right place.
+Strings of jasmine are being taken down. The groom's uncle has asked for the third time when Daksh Raizada will come on stage. Three people give him three different times.
+A message arrives on Mysa's phone from Daksh's mother. The same photograph. She has enlarged it and drawn a red circle round one constable's shoe.
+"These are our own people, beta?"
+"Yes."
+"Then may I sleep now? I have to pack his lunch in the morning."
+You have two answers. "Please sleep." Or "I am calling you."
+Daksh crosses the lawn. Opening a bottle, he says, "Caps come off so easily these days."
+Twenty-one minutes later his phone is lying on the floor behind the stage. His mother's picture is on the screen. The constables are still standing where they were.
+! If you told her to sleep, how will you wake her now?
+
+=== 02 | 23 FEB | 13.51
+@hg
+# Madam likhoon?
+> Pehle Abhishek ka phone tumhare haath mein hai. Saamne chai ki dukaan hai. Mysa abhi sadak paar karke gayi hai.
+Abhishek likhta hai, "Aaj tumhare Papa ki barsi hai. Ghar pahunch kar mujhe ek baar…"
+Poora mita deta hai.
+Chai ke cup ke neeche ek purani parchi hai. Mysa ki likhawat mein sirf ek line. "Phone padhte hain."
+Doosri baar tum khud type karte ho. "Ms. Sahay. Report attached."
+Ab phone badlo.
+Mysa ne subah se use chaar baar call kiya hai. Woh file khole bina jawab deti hai, "Received."
+Ira darwaze se poochhti hai, "Didi, chai?"
+Mysa chashma utaarti hai. Ira use kabhi didi nahi bulati. Darwaze ke doosri taraf safai karne wali bai apna cup badhati hai.
+! Mysa ne jo jawab diya, usmein pehle "Thank you" bhi tha.
+@hi
+# मैडम लिखूँ?
+> पहले अभिषेक का फ़ोन तुम्हारे हाथ में है। सामने चाय की दुकान है। मायसा अभी सड़क पार करके गई है।
+अभिषेक लिखता है, “आज तुम्हारे पापा की बरसी है। घर पहुँचकर मुझे एक बार…”
+पूरा मिटा देता है।
+चाय के कप के नीचे एक पुरानी पर्ची है। मायसा की लिखावट में सिर्फ़ एक लाइन। “फ़ोन पढ़ते हैं।”
+दूसरी बार तुम ख़ुद टाइप करते हो। “Ms. Sahay. Report attached.”
+अब फ़ोन बदलो।
+मायसा ने सुबह से उसे चार बार कॉल किया है। वह फ़ाइल खोले बिना जवाब देती है, “Received.”
+इरा दरवाज़े से पूछती है, “दीदी, चाय?”
+मायसा चश्मा उतारती है। इरा उसे कभी दीदी नहीं बुलाती। दरवाज़े के दूसरी तरफ़ सफ़ाई करने वाली बाई अपना कप बढ़ाती है।
+! मायसा ने जो जवाब दिया, उसमें पहले “Thank you” भी था।
+@en
+# Shall I write "Madam"?
+> First it is Abhishek's phone in your hand. There is a tea stall in front of you. Mysa has just crossed the road.
+Abhishek types, "It is your Papa's barsi today. When you reach home, just once…"
+He deletes all of it.
+Under his cup of tea there is an old slip of paper. One line only, in Mysa's hand. "They read the phone."
+The second time you type it yourself. "Ms. Sahay. Report attached."
+Now change phones.
+Mysa has called him four times since the morning. She answers without opening the file. "Received."
+From the door Ira asks, "Didi, chai?"
+Mysa takes off her glasses. Ira never calls her didi. On the other side of the door the woman who cleans the office is holding out her cup.
+! In the answer Mysa sent, there had first been a "Thank you" as well.
+
+=== 03 | 24 FEB | 23.08
+@hg
+# Do hook
+> Maa ke kamre mein album khula hai. Mysa har tasveer mein kisi aur ka muqadma jeet rahi hai.
+Aaine mein Maa ki ek baanh aadhi chadhi dikhti hai. Unke peeche Ira apna bag wapas kursi par rakh rahi hai.
+"Darzi ko bol do, Maa."
+"Usi ne bola hai, haath seedha rakho. Hota nahi hai."
+Ira ne dono hook nikaal liye. "Choodi kholni hai ya blouse?"
+"Blouse. Choodi utaari toh meri beti ko lagega main boodhi ho gayi."
+Mysa ne suna hi nahi. Dopahar mein tumne Abhishek ke phone par kuch aisi tasveerein dekhi jo Mysa ne kabhi nahi dekhi. Chattan par sookhi chappalein. Dadar bus adda. Ek ladki jo ticket ka kona modkar ulte haath ki kalai ke paas rakhti hai.
+Ira ne dono hook saamne taank diye. Maa ko akele koshish karne dene ke liye woh khidki ki taraf ghoom jaati hai.
+! Album ki tasveer mein peeche ka aaina bhi save hua hai.
+@hi
+# दो हुक
+> माँ के कमरे में एल्बम खुला है। मायसा हर तस्वीर में किसी और का मुक़दमा जीत रही है।
+आईने में माँ की एक बाँह आधी चढ़ी दिखती है। उनके पीछे इरा अपना बैग वापस कुर्सी पर रख रही है।
+“दर्ज़ी को बोल दो, माँ।”
+“उसी ने बोला है, हाथ सीधा रखो। होता नहीं है।”
+इरा ने दोनों हुक निकाल लिए। “चूड़ी खोलनी है या ब्लाउज़?”
+“ब्लाउज़। चूड़ी उतारी तो मेरी बेटी को लगेगा मैं बूढ़ी हो गई।”
+मायसा ने सुना ही नहीं। दोपहर में तुमने अभिषेक के फ़ोन पर कुछ ऐसी तस्वीरें देखीं जो मायसा ने कभी नहीं देखीं। चट्टान पर सूखी चप्पलें। दादर बस अड्डा। एक लड़की जो टिकट का कोना मोड़कर उलटे हाथ की कलाई के पास रखती है।
+इरा ने दोनों हुक सामने टाँक दिए। माँ को अकेले कोशिश करने देने के लिए वह खिड़की की तरफ़ घूम जाती है।
+! एल्बम की तस्वीर में पीछे का आईना भी सेव हुआ है।
+@en
+# Two hooks
+> The album is open in Maa's room. In every photograph Mysa is winning somebody else's case.
+In the mirror one of Maa's arms is half-way into a sleeve. Behind her, Ira is putting her bag back down on the chair.
+"Tell the tailor, Maa."
+"He is the one who told me. Keep the arm straight. It does not go."
+Ira has already taken out both hooks. "Do I open the bangle or the blouse?"
+"The blouse. If I take off my bangles my daughter will think I have grown old."
+Mysa has not heard a word. In the afternoon, on Abhishek's phone, you saw pictures that Mysa has never seen. Dry chappals on a rock. The bus stand at Dadar. A girl who folds the corner of her ticket and tucks it in at her left wrist.
+Ira has stitched both hooks to the front. She turns to the window, so that Maa can try by herself.
+! The photograph of the album has saved the mirror behind it as well.
+
+=== 04 | 25 FEB | 22.46
+@hg
+# Nau minute
+> Aaj tumne Kunal ko bacha liya. Gaadi Mahim Causeway ke paas khadi hai. Radio par usi ki awaaz hai.
+Mysa so gayi hai. Khidki par sir jahan tikta hai, wahan kaanch har saans ke saath thoda safed ho jaata hai.
+Abhishek phone mein likhta hai, "Tum so rahi ho. Barah saal mein pehli baar dekha."
+Ek line aur. "Bill: nau minute. Koi charge nahi."
+Saamne police ki jeep hai. Phone ab Vikrant ka hai. Tumhe ek second ke liye headlight jalani hai.
+Roshni padti hai. Mysa ki aankhein band hain. Driver ki seat par baitha aadmi apni hatheli uske sir aur kaanch ke beech lagane ki koshish kar raha hai. Laga nahi pa raha. Use jaga dega.
+Vikrant ki ungli horn se hat jaati hai.
+Wireless par sawaal aata hai, "Saheb, gaadi khaali hai?"
+! "Nahi. Dono theek hain."
+@hi
+# नौ मिनट
+> आज तुमने कुणाल को बचा लिया। गाड़ी माहिम कॉज़वे के पास खड़ी है। रेडियो पर उसी की आवाज़ है।
+मायसा सो गई है। खिड़की पर सिर जहाँ टिकता है, वहाँ काँच हर साँस के साथ थोड़ा सफ़ेद हो जाता है।
+अभिषेक फ़ोन में लिखता है, “तुम सो रही हो। बारह साल में पहली बार देखा।”
+एक लाइन और। “बिल: नौ मिनट। कोई चार्ज नहीं।”
+सामने पुलिस की जीप है। फ़ोन अब विक्रांत का है। तुम्हें एक सेकंड के लिए हेडलाइट जलानी है।
+रोशनी पड़ती है। मायसा की आँखें बंद हैं। ड्राइवर की सीट पर बैठा आदमी अपनी हथेली उसके सिर और काँच के बीच लगाने की कोशिश कर रहा है। लगा नहीं पा रहा। उसे जगा देगा।
+विक्रांत की उँगली हॉर्न से हट जाती है।
+वायरलेस पर सवाल आता है, “साहेब, गाड़ी ख़ाली है?”
+! “नहीं। दोनों ठीक हैं।”
+@en
+# Nine minutes
+> Today you saved Kunal. The car is parked by Mahim Causeway. It is his voice on the radio.
+Mysa has fallen asleep. Where her head rests against the window, the glass turns a little white with each breath.
+Abhishek types into his phone, "You are asleep. In twelve years I had never seen it."
+One more line. "Bill: nine minutes. No charge."
+There is a police jeep ahead. The phone is Vikrant's now. You have to put the headlights on for one second.
+The light falls. Mysa's eyes are closed. The man in the driver's seat is trying to get his palm between her head and the glass. He cannot. He would wake her.
+Vikrant's finger comes off the horn.
+A question comes over the wireless. "Saheb, is the car empty?"
+! "No. They are both all right."
+
+=== 05 | 26 FEB | 17.10
+@hg
+# Doosra take
+> Daksh ki maa ke paas do recording hain. Police ek maang rahi hai. Tum dono sun sakte ho.
+Pehli mein Daksh beech mein rukta hai. Koi naam lene se pehle woh apni ungli se mez ka purana sticker kured raha hai. Woh jo kehne aaya tha, keh deta hai.
+Doosri mein ek aadmi frame ke bahar se bolta hai, "Sorry, sir. Is baar seedha camera mein."
+Maa doosri file par apna haath rakh deti hain.
+"Ismein bahut achhe se bola hai usne."
+"Pehli wali bhi de dijiye."
+"Bahut buri lagoongi agar ek baat kahoon?"
+Mysa chup rehti hai.
+"Pehli mein mujhe darr laga. Doosri mein apna beta dikha."
+Ira pehli recording ki ek copy maa ke saamne banati hai. Copy ke naam mein se 'final' shabd kaat deti hai.
+! Register mein dastakhat karke woh nikal jaati hai. Revaa ki gaadi do minute baad aati hai.
+@hi
+# दूसरा टेक
+> दक्ष की माँ के पास दो रिकॉर्डिंग हैं। पुलिस एक माँग रही है। तुम दोनों सुन सकते हो।
+पहली में दक्ष बीच में रुकता है। कोई नाम लेने से पहले वह अपनी उँगली से मेज़ का पुराना स्टिकर कुरेद रहा है। वह जो कहने आया था, कह देता है।
+दूसरी में एक आदमी फ़्रेम के बाहर से बोलता है, “सॉरी, सर। इस बार सीधा कैमरे में।”
+माँ दूसरी फ़ाइल पर अपना हाथ रख देती हैं।
+“इसमें बहुत अच्छे से बोला है उसने।”
+“पहली वाली भी दे दीजिए।”
+“बहुत बुरी लगूँगी अगर एक बात कहूँ?”
+मायसा चुप रहती है।
+“पहली में मुझे डर लगा। दूसरी में अपना बेटा दिखा।”
+इरा पहली रिकॉर्डिंग की एक कॉपी माँ के सामने बनाती है। कॉपी के नाम में से ‘फ़ाइनल’ शब्द काट देती है।
+! रजिस्टर में दस्तख़त करके वह निकल जाती है। रेवा की गाड़ी दो मिनट बाद आती है।
+@en
+# The second take
+> Daksh's mother has two recordings. The police are asking for one. You can listen to both.
+In the first, Daksh stops half-way. Before he says any name his finger is picking at an old sticker on the table. Then he says what he came to say.
+In the second a man speaks from outside the frame. "Sorry, sir. This time, straight into the camera."
+His mother puts her hand on the second file.
+"He has spoken so well in this one."
+"Please give us the first one too."
+"Will I seem a very bad woman if I say something?"
+Mysa says nothing.
+"In the first one I was afraid. In the second I could see my son."
+Ira makes a copy of the first recording in front of her. She strikes the word "final" out of the name of the copy.
+! She signs the register and leaves. Revaa's car arrives two minutes later.
+
+=== 06 | 27 FEB | 10.57
+@hg
+# Saatvi call
+> Abhishek apni maa ke operation ki tareekh bhool gaya tha. Tumne use us typist ke paas bheja jo sirf aaj milta hai, aspatal ke gate par. Uska phone andar locker mein band hai.
+Ek call. Chauthi. Saatvi.
+Phone badalta hai. Mysa usi aspatal ki khidki par khadi hai. Ek haath mein tiffin, doosre se usi number ki ghanti sun rahi hai.
+"Patient ke saath kaun hai?"
+Register ghoomkar uski taraf aata hai. Ira Deshmukh.
+"Inko bula doon?"
+Mysa dhakkan kholkar upar ki ek roti ginti hai. Phir apne dabbe se do aur nikaalkar rakh deti hai.
+"Nahi. Yeh khila dijiye."
+Baad mein khaali dabba wapas milta hai. Dhakkan ke neeche chipki parchi par chaar sitaare hain. Paanchvan aadha bana hai.
+Mysa pencil se aadha sitaara poora kar deti hai. Phone bajta hai. "Kahan ho?" Abhishek poochhta hai. Pehli baar use batana mushkil lagta hai.
+! Shaam ko Maa speaker par kehti hain, "Woh police wali ladki aaj bhi chai laayi thi, neeche wale sipahi ke liye. Bahut achhi hai. Poochh rahi thi Ira roz kitne baje aati hai."
+@hi
+# सातवीं कॉल
+> अभिषेक अपनी माँ के ऑपरेशन की तारीख़ भूल गया था। तुमने उसे उस टाइपिस्ट के पास भेजा जो सिर्फ़ आज मिलता है, अस्पताल के गेट पर। उसका फ़ोन अंदर लॉकर में बंद है।
+एक कॉल। चौथी। सातवीं।
+फ़ोन बदलता है। मायसा उसी अस्पताल की खिड़की पर खड़ी है। एक हाथ में टिफ़िन, दूसरे से उसी नंबर की घंटी सुन रही है।
+“पेशेंट के साथ कौन है?”
+रजिस्टर घूमकर उसकी तरफ़ आता है। इरा देशमुख।
+“इनको बुला दूँ?”
+मायसा ढक्कन खोलकर ऊपर की एक रोटी गिनती है। फिर अपने डिब्बे से दो और निकालकर रख देती है।
+“नहीं। ये खिला दीजिए।”
+बाद में ख़ाली डिब्बा वापस मिलता है। ढक्कन के नीचे चिपकी पर्ची पर चार सितारे हैं। पाँचवाँ आधा बना है।
+मायसा पेंसिल से आधा सितारा पूरा कर देती है। फ़ोन बजता है। “कहाँ हो?” अभिषेक पूछता है। पहली बार उसे बताना मुश्किल लगता है।
+! शाम को माँ स्पीकर पर कहती हैं, “वो पुलिस वाली लड़की आज भी चाय लाई थी, नीचे वाले सिपाही के लिए। बहुत अच्छी है। पूछ रही थी इरा रोज़ कितने बजे आती है।”
+@en
+# The seventh call
+> Abhishek had forgotten the date of his mother's operation. You sent him out to the typist who can be found only today, at the hospital gate. His phone is locked in a locker inside.
+One call. The fourth. The seventh.
+The phone changes. Mysa is standing at the window of the same hospital. A tiffin in one hand; with the other she is listening to that number ring.
+"Who is with the patient?"
+The register is turned round to face her. Ira Deshmukh.
+"Shall I call her?"
+Mysa opens the lid and counts the one roti on top. Then she takes two more from her own box and puts them in.
+"No. Give her this to eat."
+Later the box comes back empty. On a slip stuck under the lid there are four stars. A fifth is half drawn.
+Mysa finishes the half star with a pencil. The phone rings. "Where are you?" Abhishek asks. For the first time she finds that hard to tell him.
+! In the evening Maa says on speaker, "That police girl brought tea again today, for the constable downstairs. Such a nice girl. She was asking what time Ira comes every day."
+
+=== 07 | 29 FEB | 01.48
+@hg
+# Kaanch ke us paar
+> Vikrant ke kaan mein ek nurse ki phusphusahat hai. "Saheb, bachchon ke saamne khada hai. Abhi bhi."
+Chaar minute pehle, 01.44 par, Sai ka message aaya tha. "BABA SUNITA MAUSHI AA GAYI. AB MAIN SO JAAUN?" Tumne likha tha, "So jao."
+Tum nurse se aadmi ka chehra poochh sakte ho. Darwaze ka number poochh sakte ho. Ya ek chhoti baat.
+"Uske joote kidhar hain?"
+"Meri taraf."
+"Pakki baat?"
+Bahut der tak sirf chaadaron ki awaaz aati hai.
+"Nahi. Seedhiyon ki taraf hain."
+Woh aadmi kaanch par ungli rakhta hai. Ek karmchari seedhiyan utarta hai. Doosri ungli. Safai wala usi taraf jaata hai.
+"Saheb… woh bhi mere saath gin raha hai."
+Kaanch mein store ka darwaza dikhta hai. Teesra aadmi usmein daakhil hota hai. Sheeshe par teesri ungli uthti hai.
+"Woh bachchon ko dekh hi nahi raha, saheb."
+Baad mein Vikrant ko maloom hoga ki is aadmi ne apne bete ko isi sheeshe ke peeche aakhri baar dekha tha.
+! Raat 23.40 par Mysa ne gina tha. 131 sawaal. Ek baar bhi us ladki ka naam nahi. Ira ki copy mein ek aur line thi. 132. Khaali.
+@hi
+# काँच के उस पार
+> विक्रांत के कान में एक नर्स की फुसफुसाहट है। “साहेब, बच्चों के सामने खड़ा है। अभी भी।”
+चार मिनट पहले, 01.44 पर, सई का मैसेज आया था। “बाबा सुनीता मौशी आ गई। अब मैं सो जाऊँ?” तुमने लिखा था, “सो जाओ।”
+तुम नर्स से आदमी का चेहरा पूछ सकते हो। दरवाज़े का नंबर पूछ सकते हो। या एक छोटी बात।
+“उसके जूते किधर हैं?”
+“मेरी तरफ़।”
+“पक्की बात?”
+बहुत देर तक सिर्फ़ चादरों की आवाज़ आती है।
+“नहीं। सीढ़ियों की तरफ़ हैं।”
+वह आदमी काँच पर उँगली रखता है। एक कर्मचारी सीढ़ियाँ उतरता है। दूसरी उँगली। सफ़ाई वाला उसी तरफ़ जाता है।
+“साहेब… वो भी मेरे साथ गिन रहा है।”
+काँच में स्टोर का दरवाज़ा दिखता है। तीसरा आदमी उसमें दाख़िल होता है। शीशे पर तीसरी उँगली उठती है।
+“वो बच्चों को देख ही नहीं रहा, साहेब।”
+बाद में विक्रांत को मालूम होगा कि इस आदमी ने अपने बेटे को इसी शीशे के पीछे आख़िरी बार देखा था।
+! रात 23.40 पर मायसा ने गिना था। 131 सवाल। एक बार भी उस लड़की का नाम नहीं। इरा की कॉपी में एक और लाइन थी। 132. ख़ाली।
+@en
+# On the other side of the glass
+> A nurse is whispering in Vikrant's ear. "Saheb, he is standing in front of the babies. Even now."
+Four minutes ago, at 01.44, a message came from Sai. "BABA SUNITA MAUSHI HAS COME. MAY I SLEEP NOW?" You wrote, "Sleep."
+You can ask the nurse about the man's face. You can ask her the number on the door. Or one small thing.
+"Which way are his shoes pointing?"
+"Towards me."
+"You are sure?"
+For a long time there is only the sound of sheets.
+"No. Towards the stairs."
+The man puts a finger on the glass. A member of staff goes down the stairs. A second finger. The sweeper goes the same way.
+"Saheb… he is counting too. With me."
+In the glass the door of the store can be seen. A third man goes in. A third finger rises on the pane.
+"He is not looking at the babies at all, saheb."
+Later Vikrant will learn that it was behind this glass that the man last saw his own son.
+! At 23.40 that night Mysa had counted. 131 questions. Not once the girl's name. In Ira's copy there was one more line. 132. Blank.
+
+=== 08 | 01 MAR | 17.49
+@hg
+# Ghar
+> Qabr ke paas jhaadi mein ek phone milta hai. Aakhri number par call karte hi teen foot door Gawde ki jeb bajti hai.
+Woh jeb par haath rakh leti hai. Vikrant ko dekhti hai. Woh mitti saaf karne ke bahane sir jhukaye rakhta hai.
+Ab Vikrant ka apna phone bajta hai. HOME.
+"Gawde. Zara baat karna."
+Sai ne school ki chaabi kahin rakh di hai. Sunita maushi aankh band karke use rasoi ki teesri daraaz tak pahunchati hai. "Peeche dekh. Rubber band wali katori ke neeche."
+Sai ko chaabi mil gayi.
+"Baba kahan hain?"
+"Mere paas hi hain."
+Vikrant phone wapas leta hai. Jis aurat ko woh kal galat pata dene wala hai, use uske ghar mein rakhi har cheez ka sahi pata hai.
+! Phir Kale kehta hai, "Humne kisi bachche ki tasveer nahi bheji, saheb."
+@hi
+# घर
+> क़ब्र के पास झाड़ी में एक फ़ोन मिलता है। आख़िरी नंबर पर कॉल करते ही तीन फ़ुट दूर गावडे की जेब बजती है।
+वह जेब पर हाथ रख लेती है। विक्रांत को देखती है। वह मिट्टी साफ़ करने के बहाने सिर झुकाए रखता है।
+अब विक्रांत का अपना फ़ोन बजता है। HOME.
+“गावडे। ज़रा बात करना।”
+सई ने स्कूल की चाबी कहीं रख दी है। सुनीता मौशी आँख बंद करके उसे रसोई की तीसरी दराज़ तक पहुँचाती है। “पीछे देख। रबर बैंड वाली कटोरी के नीचे।”
+सई को चाबी मिल गई।
+“बाबा कहाँ हैं?”
+“मेरे पास ही हैं।”
+विक्रांत फ़ोन वापस लेता है। जिस औरत को वह कल ग़लत पता देने वाला है, उसे उसके घर में रखी हर चीज़ का सही पता है।
+! फिर काले कहता है, “हमने किसी बच्चे की तस्वीर नहीं भेजी, साहेब।”
+@en
+# Home
+> A phone is found in a hedge by the grave. The moment its last number is dialled, Gawde's pocket rings, three feet away.
+She puts her hand over the pocket. She looks at Vikrant. He keeps his head down, as if he were brushing off the earth.
+Now Vikrant's own phone rings. HOME.
+"Gawde. Just talk to her."
+Sai has put the school key down somewhere. With her eyes shut, Sunita maushi walks her to the third drawer in the kitchen. "Look at the back. Under the bowl with the rubber bands."
+Sai has found the key.
+"Where is Baba?"
+"He is right here with me."
+Vikrant takes the phone back. The woman to whom he is going to give a false address tomorrow knows the right place of everything in his house.
+! Then Kale says, "We never sent a picture of any child, saheb."
+
+=== 09 | 02 MAR | 19.06
+@hg
+# Khaali khaana
+> Gawde ki diary mein gyarah botalein hain. Aadhi raat ki raseed mein bhi gyarah hain. Ek botal Daksh ke haath mein ja chuki thi.
+"Saheb, ginti toh usi raat kar li thi."
+"Maloom hai. Khaali jagah dikhao."
+Pehli tasveer mein chautha khaana khaali hai. Peda tootne ke baad barahvan. Chauthe mein ab jo botal hai us par kaali lakeer kahan gayi? Lakeer toh barahvi par thi.
+Aadhi raat ki raseed kholo. Das sealband. Ek khuli hui, lawn se alag uthayi gayi. Gyarah ka matlab dono kaagazon mein alag tha.
+Dopahar mein Sai ne likha tha, "REVAA MERE BED PAR HAI. SUNITA MAUSHI KO BATAUN?" Tumne mana kiya. "KYUN? MAUSHI KO TOH SAB PATA HOTA HAI."
+Ab Vikrant ko Mysa ke khilaaf report likhni hai. Tum ek ke baad ek saboot jodte ho. Apni ungli se usi ki file banate ho jise ab tak bacha rahe the.
+Ek line woh jeb mein rakh leta hai.
+! Agli screen par uski beti poochh rahi hai, "Baba, aap us vakeel aunty ko pasand karte ho na?"
+@hi
+# ख़ाली ख़ाना
+> गावडे की डायरी में ग्यारह बोतलें हैं। आधी रात की रसीद में भी ग्यारह हैं। एक बोतल दक्ष के हाथ में जा चुकी थी।
+“साहेब, गिनती तो उसी रात कर ली थी।”
+“मालूम है। ख़ाली जगह दिखाओ।”
+पहली तस्वीर में चौथा ख़ाना ख़ाली है। पेड़ा टूटने के बाद बारहवाँ। चौथे में अब जो बोतल है उस पर काली लकीर कहाँ गई? लकीर तो बारहवीं पर थी।
+आधी रात की रसीद खोलो। दस सीलबंद। एक खुली हुई, लॉन से अलग उठाई गई। ग्यारह का मतलब दोनों काग़ज़ों में अलग था।
+दोपहर में सई ने लिखा था, “रेवा मेरे बेड पर है। सुनीता मौशी को बताऊँ?” तुमने मना किया। “क्यों? मौशी को तो सब पता होता है।”
+अब विक्रांत को मायसा के ख़िलाफ़ रिपोर्ट लिखनी है। तुम एक के बाद एक सबूत जोड़ते हो। अपनी उँगली से उसी की फ़ाइल बनाते हो जिसे अब तक बचा रहे थे।
+एक लाइन वह जेब में रख लेता है।
+! अगली स्क्रीन पर उसकी बेटी पूछ रही है, “बाबा, आप उस वकील आंटी को पसंद करते हो न?”
+@en
+# The empty well
+> There are eleven bottles in Gawde's diary. There are eleven on the midnight receipt too. One bottle had already gone into Daksh's hand.
+"Saheb, the count was done that same night."
+"I know. Show me the empty place."
+In the first photograph the fourth well is empty. After the peda is broken, the twelfth. The bottle that now sits in the fourth: where has its black line gone? The line was on the twelfth.
+Open the midnight receipt. Ten sealed. One opened, picked up separately from the lawn. Eleven did not mean the same thing on the two papers.
+In the afternoon Sai had written, "REVAA IS ON MY BED. SHALL I TELL SUNITA MAUSHI?" You said no. "WHY? MAUSHI ALWAYS KNOWS EVERYTHING."
+Now Vikrant has to write a report against Mysa. You add one proof after another. With your own finger you build the file on the woman you have been protecting.
+One line he puts in his pocket.
+! On the next screen his daughter is asking, "Baba, you like that vakeel aunty, don't you?"
+
+=== 10 | 04 MAR | 18.54
+@hg
+# Das centimetre
+> Revaa ne ghar ka poora bag bahar rakhwa diya. "Aaj main khud boloongi. Ghar se kuch nahi."
+Do chhoti cheezein tumhe abhi theek karni hain. Roshni uske chehre ke bajaye paani ke glass se laut rahi hai. Aur Sai ko dekhna hai ki uska dance step theek baithta hai ya nahi.
+Abhishek ke phone par apni ungli se glass das centimetre daahine karo. Chamak hat gayi. Ab tasveer saaf hai.
+Sai aath second ka video banati hai. "Baba, unko nahi. Meri taraf dekho."
+Revaa apni bagal ki chhoti, khaali kursi frame se hata deti hai. Kaagaz par upar likha apna filmi naam bhi kaat deti hai.
+"Main Narmada Salunke hoon. Meri ek chhoti behen hai."
+Paani maangti hai. Ek baayan haath badhta hai. Revaa us haath se nazar uthati hai.
+"Tu?"
+! Raat 20.14 par adalat likhti hai, "Yeh taameel is adalat ki nahi hai."
+@hi
+# दस सेंटीमीटर
+> रेवा ने घर का पूरा बैग बाहर रखवा दिया। “आज मैं ख़ुद बोलूँगी। घर से कुछ नहीं।”
+दो छोटी चीज़ें तुम्हें अभी ठीक करनी हैं। रोशनी उसके चेहरे के बजाय पानी के गिलास से लौट रही है। और सई को देखना है कि उसका डांस स्टेप ठीक बैठता है या नहीं।
+अभिषेक के फ़ोन पर अपनी उँगली से गिलास दस सेंटीमीटर दाहिने करो। चमक हट गई। अब तस्वीर साफ़ है।
+सई आठ सेकंड का वीडियो बनाती है। “बाबा, उनको नहीं। मेरी तरफ़ देखो।”
+रेवा अपनी बग़ल की छोटी, ख़ाली कुर्सी फ़्रेम से हटा देती है। काग़ज़ पर ऊपर लिखा अपना फ़िल्मी नाम भी काट देती है।
+“मैं नर्मदा सालुंके हूँ। मेरी एक छोटी बहन है।”
+पानी माँगती है। एक बायाँ हाथ बढ़ता है। रेवा उस हाथ से नज़र उठाती है।
+“तू?”
+! रात 20.14 पर अदालत लिखती है, “यह तामील इस अदालत की नहीं है।”
+@en
+# Ten centimetres
+> Revaa has had the whole bag from her house put outside. "Today I will speak for myself. Nothing from home."
+There are two small things you must put right now. The light is coming back off the glass of water and not off her face. And Sai wants to see whether her dance step sits right.
+On Abhishek's phone, move the glass ten centimetres to the right with your own finger. The glare has gone. The picture is clean.
+Sai makes a video, eight seconds long. "Baba, not at her. Look at me."
+Revaa moves the small empty chair beside her out of the frame. She also strikes out her screen name at the top of the page.
+"I am Narmada Salunke. I have a younger sister."
+She asks for water. A left hand holds it out. Revaa looks up from the hand.
+"Tu?"
+! At 20.14 that night the court writes, "This taameel is not this court's."
+
+=== 11 | 05 MAR | 14.00
+@hg
+# Ek kaam karoge?
+> Abhishek lock-up mein hai. Is waqt tumhare haath mein Inspector ka phone hai. Is scene mein ek naam likhna bhi faisla hai.
+Salaakhon ke peeche se awaaz aati hai. "Inspector saheb. Do baj gaye. Ek kaam karoge?"
+"Review nahi."
+"Review nahi. Bas poochh lo us se. Khaya ya nahi."
+Tum Mysa ki chat kholte ho. Uske naam se poochho. Apne naam se poochho. Ya phone wapas rakh do.
+Agar uska naam likha toh Mysa ko yeh milega.
+"14.00. Uska sandesh hai: 'Vakeel sahiba ne khaya?' Maine pahuncha diya. Jawab ki zaroorat nahi."
+14.03. Tumne kuch na bhi likha ho, Sai ka message aata hai.
+"BABA AAPNE KHAYA?"
+! Raat ko isi beti ke video mein almari ka sheesha dekhna. Ek pal ke liye Abhishek ke dono haath ek saath dikhenge.
+@hi
+# एक काम करोगे?
+> अभिषेक लॉक-अप में है। इस वक़्त तुम्हारे हाथ में इंस्पेक्टर का फ़ोन है। इस दृश्य में एक नाम लिखना भी फ़ैसला है।
+सलाख़ों के पीछे से आवाज़ आती है। “इंस्पेक्टर साहेब। दो बज गए। एक काम करोगे?”
+“रिव्यू नहीं।”
+“रिव्यू नहीं। बस पूछ लो उससे। खाया या नहीं।”
+तुम मायसा की चैट खोलते हो। उसके नाम से पूछो। अपने नाम से पूछो। या फ़ोन वापस रख दो।
+अगर उसका नाम लिखा तो मायसा को यह मिलेगा।
+“14.00. उसका संदेश है: ‘वकील साहिबा ने खाया?’ मैंने पहुँचा दिया। जवाब की ज़रूरत नहीं।”
+14.03. तुमने कुछ न भी लिखा हो, सई का मैसेज आता है।
+“बाबा आपने खाया?”
+! रात को इसी बेटी के वीडियो में अलमारी का शीशा देखना। एक पल के लिए अभिषेक के दोनों हाथ एक साथ दिखेंगे।
+@en
+# Will you do one thing?
+> Abhishek is in the lock-up. At this moment it is the Inspector's phone in your hand. In this scene, writing a name is a decision too.
+A voice comes from behind the bars. "Inspector saheb. It is two o'clock. Will you do one thing?"
+"No review."
+"No review. Just ask her. Whether she has eaten."
+You open Mysa's chat. Ask in his name. Ask in your own. Or put the phone down.
+If you write his name, this is what Mysa receives.
+"14.00. A message from him: 'Has Vakeel sahiba eaten?' I have passed it on. No answer is needed."
+14.03. Even if you wrote nothing, a message comes from Sai.
+"BABA HAVE YOU EATEN?"
+! Tonight, in this same daughter's video, look at the mirror on the wardrobe. For one moment both of Abhishek's hands will be seen together.
+
+=== 12 | 06 MAR | 23.12
+@hg
+# Ek din main bhi
+> Ab tum Ira ka phone pakde ho. Saat minute ke liye. 2 March ko tumne jo wajah likhi thi, woh uski baat ke bagal mein khulti hai.
+Ira ne Daksh ka pehla take saboot ke liye rakh liya tha. Mysa ne usi jagah video roka jahan woh sticker kured raha tha.
+"Yeh bachana tha toh use kyun nahi bachaya?"
+"Pehle waale mein usne bataya ki usne kya kiya. Doosre mein meri taraf dekha."
+"Camera ki taraf."
+"Wahi toh."
+Revaa ki team ne uski bagal wali khaali kursi ke liye bhi ek line likh rakhi thi. 'Reaction'.
+Ira us kursi par baithne ki tarah thoda khisakti hai. Saamne dekhti hai. "Main maaf karti hoon."
+Bahut aasaani se baat munh se nikal gayi. Mysa ko us se darr pehli baar ab laga.
+"Dekha, ma'am? Ek din main bhi."
+! Ma'am ka khata kholo. Bees maheenon ka har kharch likha hai. Aakhri line mein sirf teen shabd hain. "9 March: sab."
+@hi
+# एक दिन मैं भी
+> अब तुम इरा का फ़ोन पकड़े हो। सात मिनट के लिए। 2 मार्च को तुमने जो वजह लिखी थी, वह उसकी बात के बग़ल में खुलती है।
+इरा ने दक्ष का पहला टेक सबूत के लिए रख लिया था। मायसा ने उसी जगह वीडियो रोका जहाँ वह स्टिकर कुरेद रहा था।
+“ये बचाना था तो उसे क्यों नहीं बचाया?”
+“पहले वाले में उसने बताया कि उसने क्या किया। दूसरे में मेरी तरफ़ देखा।”
+“कैमरे की तरफ़।”
+“वही तो।”
+रेवा की टीम ने उसकी बग़ल वाली ख़ाली कुर्सी के लिए भी एक लाइन लिख रखी थी। ‘रिएक्शन’।
+इरा उस कुर्सी पर बैठने की तरह थोड़ा खिसकती है। सामने देखती है। “मैं माफ़ करती हूँ।”
+बहुत आसानी से बात मुँह से निकल गई। मायसा को उससे डर पहली बार अब लगा।
+“देखा, मैम? एक दिन मैं भी।”
+! मैम का खाता खोलो। बीस महीनों का हर ख़र्च लिखा है। आख़िरी लाइन में सिर्फ़ तीन शब्द हैं। “9 मार्च: सब।”
+@en
+# One day, I too
+> Now you are holding Ira's phone. For seven minutes. The reason you wrote down on 2 March opens beside what she says.
+Ira had kept Daksh's first take, as evidence. Mysa stops the video at the place where he is picking at the sticker.
+"If you meant to save this, why did you not save him?"
+"In the first one he said what he did. In the second he looked at me."
+"At the camera."
+"Exactly."
+Revaa's team had written a line for the empty chair beside her as well. "Reaction."
+Ira shifts a little, the way one sits down in that chair. She looks straight ahead. "I forgive you."
+It came out of her mouth so easily. This is the first time Mysa has been afraid of her.
+"You see, ma'am? One day, I too."
+! Open the account under "Ma'am". Every expense of twenty months is written there. The last line has only three words. "9 March: all."
+
+=== 13 | 08 MAR | 00.00
+@hg
+# Aakhri shabd
+> Abhiyojak Nandini Bhave ne Ira par pehla ilzaam padha. "Woh jaanti thi. Chup rahi."
+"Last word dobara boliye."
+"Rahi."
+"Aapka naam daal doon toh vaakya mein aur kuch badlega?"
+"Ms Sahay." Judge ki awaaz thi.
+"Sir, aapne kabhi mujhe beech mein nahi roka. Us din bhi nahi. Ek sau ikattis baar mauka tha."
+Recording chalao. Raat 21.31 par Zarine ne Daksh ke liye suraksha maangi thi. Phir ek khat. Phone katne jaisa. Tum chaho toh ise poora suno.
+"Nandini? Sun toh rahi ho?"
+"Haan."
+Sunwai mein ab bhi koi nahi bol raha. Bhave kehti hai, "Dobara chalao."
+"Kisliye?"
+"Mere naam ki spelling dekh lo. Nandini. Beech waali 'i' chhoti hai."
+! Neeche ki carbon copy par Judge ke dastakhat nahi dikh rahe. Ungli pheroge toh unka dabaav mehsoos hoga.
+@hi
+# आख़िरी शब्द
+> अभियोजक नंदिनी भावे ने इरा पर पहला इल्ज़ाम पढ़ा। “वो जानती थी। चुप रही।”
+“आख़िरी शब्द फिर से बोलिए।”
+“रही।”
+“आपका नाम डाल दूँ तो वाक्य में और कुछ बदलेगा?”
+“मिस सहाय।” जज की आवाज़ थी।
+“सर, आपने कभी मुझे बीच में नहीं रोका। उस दिन भी नहीं। एक सौ इकतीस बार मौक़ा था।”
+रिकॉर्डिंग चलाओ। रात 21.31 पर ज़रीन ने दक्ष के लिए सुरक्षा माँगी थी। फिर एक खट। फ़ोन कटने जैसा। तुम चाहो तो इसे पूरा सुनो।
+“नंदिनी? सुन तो रही हो?”
+“हाँ।”
+सुनवाई में अब भी कोई नहीं बोल रहा। भावे कहती है, “दोबारा चलाओ।”
+“किसलिए?”
+“मेरे नाम की स्पेलिंग देख लो। नंदिनी। बीच वाली इ छोटी है।”
+! नीचे की कार्बन कॉपी पर जज के दस्तख़त नहीं दिख रहे। उँगली फेरोगे तो उनका दबाव महसूस होगा।
+@en
+# The last word
+> Nandini Bhave, the prosecutor, has read out the first charge against Ira. "She knew. The silence was hers."
+"Say the last word again."
+"Hers."
+"If I put your name in front, does anything else in the sentence change?"
+"Ms Sahay." It was the Judge's voice.
+"Sir, you have never stopped me. Not that day either. You had one hundred and thirty-one chances."
+Play the recording. At 21.31 that night Zarine asked for protection for Daksh. Then a click, like a call being cut. You may hear it through if you wish.
+"Nandini? You are listening, aren't you?"
+"Yes."
+Nobody at the hearing is speaking yet. Bhave says, "Play it again."
+"What for?"
+"Check the spelling of my name. Nandini. In the Hindi, the middle 'i' is the short one."
+! On the bottom carbon copy the Judge's signature cannot be seen. Run a finger over it and you will feel where he pressed.
+
+=== 14 | 09 MAR | 14.40
+@hg
+# Ek panna zyada
+> Tumne Maa ke paas nayi strip rakhwa di hai. Hall se batti ki bhi raseed aa gayi. Record ki trolley lautne mein bees minute bache hain.
+Filon mein ek bhoora lifafa daba hai. Voucher 311. Ashok Sawant. Chhe panne. Mehnatana chhe ka. Carbon saat.
+Chhathe panne ki do pratiyan hain. Ek par gawah ne qalam se apna naam kaatkar sahi naam likha hai. Doosri par wahi sudhaar type hua hai. Kone par naakhun ka chhota sa ardh-chaand.
+Papa ki diary mein un logon ki soochi hai jinke saath galat hua. Sabse neeche likha hai, "Meri beti."
+Mysa ungli se dekhti hai ki iske baad bhi koi naam tha kya.
+Neeche ki line uske liye hai.
+! "Vakeel sahab, jis din tum kisi gawah ka naam poochhogi, us din main court aaunga."
+@hi
+# एक पन्ना ज़्यादा
+> तुमने माँ के पास नई स्ट्रिप रखवा दी है। हॉल से बत्ती की भी रसीद आ गई। रिकॉर्ड की ट्रॉली लौटने में बीस मिनट बचे हैं।
+फ़ाइलों में एक भूरा लिफ़ाफ़ा दबा है। वाउचर 311. अशोक सावंत। छह पन्ने। मेहनताना छह का। कार्बन सात।
+छठे पन्ने की दो प्रतियाँ हैं। एक पर गवाह ने क़लम से अपना नाम काटकर सही नाम लिखा है। दूसरी पर वही सुधार टाइप हुआ है। कोने पर नाख़ून का छोटा सा अर्धचाँद।
+पापा की डायरी में उन लोगों की सूची है जिनके साथ ग़लत हुआ। सबसे नीचे लिखा है, “मेरी बेटी।”
+मायसा उँगली से देखती है कि इसके बाद भी कोई नाम था क्या।
+नीचे की लाइन उसके लिए है।
+! “वकील साहब, जिस दिन तुम किसी गवाह का नाम पूछोगी, उस दिन मैं कोर्ट आऊँगा।”
+@en
+# One page too many
+> You have had a fresh strip placed with Maa. The receipt for the lamp has come from the hall as well. There are twenty minutes before the records trolley goes back.
+A brown envelope is pressed between the files. Voucher 311. Ashok Sawant. Six pages. Paid for six. Seven carbons.
+There are two copies of the sixth page. On one a witness has struck out her name with a pen and written it correctly. On the other the same correction has been typed. In the corner, the small half-moon of a fingernail.
+In Papa's diary there is a list of the people who were wronged. At the very bottom is written, "Meri beti."
+Mysa feels with a finger for any name after that one.
+The line underneath is for her.
+! "Vakeel sahab, the day you ask a witness their name, I will come to court."
+
+=== 15 | 09 MAR | 20.59
+@hg
+# Sawaal 132
+> Terah saal baad Papa ke number se jawab aaya hai. "Vakeel sahab, jis din tum…" Baaki padhne ke liye screen chhooni hogi.
+Aage ke shabd tumhe maloom hain. Tum phone peetal ki patti par hi chhod dete ho.
+Mysa dono kaagaz uthati hai. Teesri qataar ki taraf jaate hue mic band karne ka ishara karti hai. "Aap apna naam khud kahengi?"
+"Philomena."
+Mysa camera wale ko haath se rokti hai. "Ashok Sawant kaisa aadmi tha?"
+"Bahut kharaab typist the, ma'am. Naam mein galti dekhte toh poora panna dobara type karte. Paise ek ke lete the."
+"Achhe aadmi hue phir."
+"Doosra panna main type karti thi."
+Dono ek saath hans deti hain. Philomena ka naakhun theek usi ardh-chaand mein baithta hai.
+"Naam unka tha, ma'am. Galti hamari thi."
+Ira ki copy mein 132 ke aage Mysa ne apna sawaal likh liya hai.
+Nau baj gaye hain. Ab kisi niyam se jawab lena mumkin nahi hai. Mysa aadat se pen uthati hai. Phir uska dhakkan lagakar bag mein rakh deti hai.
+"Aur?"
+! Bahar do sau log vakeel ka intezaar kar rahe hain. Bheetar woh ek aurat ki baat poori hone ka intezaar kar rahi hai.
+@hi
+# सवाल 132
+> तेरह साल बाद पापा के नंबर से जवाब आया है। “वकील साहब, जिस दिन तुम…” बाक़ी पढ़ने के लिए स्क्रीन छूनी होगी।
+आगे के शब्द तुम्हें मालूम हैं। तुम फ़ोन पीतल की पट्टी पर ही छोड़ देते हो।
+मायसा दोनों काग़ज़ उठाती है। तीसरी क़तार की तरफ़ जाते हुए माइक बंद करने का इशारा करती है। “आप अपना नाम ख़ुद कहेंगी?”
+“फ़िलोमीना।”
+मायसा कैमरे वाले को हाथ से रोकती है। “अशोक सावंत कैसा आदमी था?”
+“बहुत ख़राब टाइपिस्ट थे, मैम। नाम में ग़लती देखते तो पूरा पन्ना दोबारा टाइप करते। पैसे एक के लेते थे।”
+“अच्छे आदमी हुए फिर।”
+“दूसरा पन्ना मैं टाइप करती थी।”
+दोनों एक साथ हँस देती हैं। फ़िलोमीना का नाख़ून ठीक उसी अर्धचाँद में बैठता है।
+“नाम उनका था, मैम। ग़लती हमारी थी।”
+इरा की कॉपी में 132 के आगे मायसा ने अपना सवाल लिख लिया है।
+नौ बज गए हैं। अब किसी नियम से जवाब लेना मुमकिन नहीं है। मायसा आदत से पेन उठाती है। फिर उसका ढक्कन लगाकर बैग में रख देती है।
+“और?”
+! बाहर दो सौ लोग वकील का इंतज़ार कर रहे हैं। भीतर वह एक औरत की बात पूरी होने का इंतज़ार कर रही है।
+@en
+# Question 132
+> After thirteen years an answer has come from Papa's number. "Vakeel sahab, the day you…" To read the rest you would have to touch the screen.
+You know the words that follow. You leave the phone where it lies, on the strip of brass.
+Mysa picks up both pages. Walking towards the third row, she signals for the microphone to be turned off. "Will you say your name yourself?"
+"Philomena."
+Mysa holds up a hand to stop the cameraman. "What kind of man was Ashok Sawant?"
+"A very bad typist, ma'am. If he saw a mistake in a name he typed the whole page again. He took money for one."
+"A good man, then."
+"The second page, I used to type."
+They both laugh at the same moment. Philomena's fingernail fits exactly into that half-moon.
+"The name was his, ma'am. The mistake was ours."
+In Ira's copy, next to 132, Mysa has written down her question.
+It is past nine. No rule can get her an answer now. Out of habit Mysa picks up her pen. Then she caps it and puts it in her bag.
+"And?"
+! Outside, two hundred people are waiting for a lawyer. Inside, she is waiting for a woman to finish what she is saying.

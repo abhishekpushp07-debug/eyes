@@ -1,0 +1,262 @@
+= EP 13 | Chhe March | 6 Mar 2028 | Today is your junior's date, and she is asleep in your father's room. The court says it will send her nothing. A judge who has typed to you twice in his life says she is not to be left alone for one minute, and he has not said whom he is afraid of.
+
+# Midnight has passed. The date in the roznama has begun, and it has no hour.
+* 00:10 · Dadar · your mother's front room · the television is off, your mother has gone to bed, and you are in the chair with both phones on its arm
+% IF MILAAN12 | You know whose hand wrote the cards
+* The chair still faces your father's door and not the front door · the light under it went out at half past twelve · you do not turn the chair back
+% END
+
+@ Judge Sahab
+? "Us ladki ko kal ek minute bhi akela mat chhodna." In two years he has typed to you twice. Do you answer him?
+- [ok] "Ji sir. Kis se bachana hai, yeh bhi bata dijiye." => Two blue ticks. He is awake. He does not answer. {POOCHHA_J}
+- [ok] "Ji sir." => Two blue ticks.
+- [ok] Nothing. Everything on this phone is read, and he knows that as well as you do. => You lay the phone down beside the other one.
+06:00 Judge Sahab: [forwarded] 🌻 Shubh Somvar. "Naam badalne se nadi ka raasta nahi badalta." 🙏
+
+# For the player who did not lay the page beside a card last night. The page comes to him, and he looks.
+% IF -PANNA12 | Nobody has asked for the page
+@ Mrs D'Mello
+06:20 Mrs D'Mello: I could not sleep, son, so I read Ira's four lines at my prayers, as I do. The child must be frightened today. I am sending you her page. Read it to her in her own words; it may steady her.
+06:21 Mrs D'Mello: [photo]
+* The photograph is saved · P64 · a sheet of ruled paper folded in four, lying on an open prayer book · four lines in blue ink, small and upright, written fast, for nobody's eyes but her own
+% END
+% IF -MILAAN12+PANNA12 | The page has been on this phone since 22.31
+* 06:20 · The photograph Mrs D'Mello sent you last night is still open on this phone · you asked for it, and then you went upstairs without holding it beside anything
+% END
+% IF -MILAAN12 | A page, and the two cards the police hold
+? Swipe on the photograph of the page and attach a pin. The lab has been looking for a third paper in one hand.
+- [pin P31/P59] The card on the bottle, or the card on the box => You hold the phone up to the window. The same blue. The same small letters standing straight up, written fast, by somebody who has never cared how her hand looks. "Kunal ke liye." "Maya ke liye." And four lines for Rhea. {MILAAN13}
+- [pin P62 ~] Her papers => Her papers are typed, stamped and attested. Nothing in them was written by her.
+- [pin P61 x] What she knew => That is what she typed to you yesterday. Tonight's page she wrote with a pen.
+* However you held it, you cannot now stop seeing it · SMS, keypad · you: "Card ka haath Deshmukh ka hai. Vasai, D'Mello ki prayer book." · MK: "Thamba." · MK: "Pehli gaadi se asli panna mangwati hoon. Use kuch pata na chale. Aur Mr. Kapoor: us ghar mein aapki maa hai."
+% END
+
+@ SMS · Keypad · MK
+% IF KAMAT12 | She sent for the page before dawn
+06:26 MK: Meri sipahi 05.12 ki gaadi se Vasai gayi hai. Asli panna 08.30 tak lab mein hoga. Seedhi par dono sipahi raat bhar jaagi hain. Aap soye?
+% END
+% IF RAAT12 | You kept it for one night
+06:26 MK: D'Mello ki maa ne abhi Vasai thane phone kiya hai. Kal raat 22.31 par usne aapke maangne par Deshmukh ke haath ka ek panna aapko bheja tha, aur use raat bhar neend nahi aayi. To woh panna aath ghante se aapke paas hai, aur mujhe yeh ek budhi aurat se pata chala. Likh liya. Meri sipahi Vasai ke liye nikal gayi hai.
+% END
+
+@ GROUP · Court Room 6
+06:30 ~Khata: 6 March.
+06:30 ~Khata: Mulzima number saat ki tareekh aaj hai. Is adalat ne samay nahi likha.
+06:32 Ratan Bhatia: Aaj woh ladki. Teen din baad main. Kapoor, woh abhi zinda hai? Haan ya na.
+06:35 ~Khata: Is adalat ne aaj ke liye kuch nahi bheja hai.
+06:36 Ratan Bhatia: To tareekh kis baat ki hai?
+* Nobody answers him
+
+* 06:45 · The kitchen door rattles: the doodhwala, who comes up the iron spiral stair at the back, as he has since you were a boy · your mother takes the milk, bolts the door again, and tells her guest that in this house the front stair is for people and the back stair is for milk
+* 07:05 · Your mother goes down to the Shiv mandir with her thali, as she does every morning, past two constables who stand up for her · for the first time since last night there are only two people in this flat
+* Ira has folded your father's bedding into a square, the way a hostel teaches · she is at the stove · "Aunty keh kar gayi hain ki aap adrak wali peete hain, sir."
+* She holds the cup out · you are one second late in reaching for it · she looks at the cup, and then at you
+* "Pee lijiye, sir. Aaj chhe tareekh hai. Aapki nau hai."
+? It is the first thing she has ever handed you that was not typed.
+- [ok] Drink it. => It is good tea, with too much ginger, as your mother makes it. She washes her own cup and the pan, and stands them to dry exactly where they stood before. {CHAI13}
+- [ok] Hold the cup, and let it go cold. => She does not look at it again. At eight your mother comes home, finds a full cup on the table, says "Chai phenkte nahi", and drinks it standing at the sink. You watch her drink it.
+
+@ Mrs D'Mello
+07:50 Mrs D'Mello: A police girl came for Ira's page at seven, son, and I made her give me a receipt. I have never needed a receipt for a prayer before. Tell me the child is not in trouble.
+* You do not answer · there is no true thing you can type
+
+* 08:05 · Your mother comes up the stairs and stops on the landing to slip off her chappals beside two other pairs: your shoes, and a pair of flat brown sandals, size five · anybody who comes up these stairs can count
+? Three pairs on the landing.
+- [ok] Bring the sandals inside. => Maa: "Is ghar mein chappal bahar utarti hai." · You: "Aaj nahi, Maa." · She looks at you, and then at your father's door, and puts the sandals under the rack inside without another word. {CHAPPAL13}
+- [ok] Leave them. In this house that rule is older than you are. => Your mother lines the three pairs up with her foot, toes to the wall.
+
+@ Philomena
+08:40 Philomena: Sir, aaj Monday hai; diary khaali hai. Ira ki mez par teen din ki dak padi hai; Advait ko de dun? Aur kal ki tablet reh gayi. Is baar har goli par tareekh likhi hai, taaki ginti na bigde: beeti tareekh wali chhod dijiye, aaj chhe wali lijiye. — P
+08:42 ME: Dak Advait ko de do.
+08:43 Philomena: Ji sir. Register mein Ira ke aage kya likhun: chhutti, ya kuch nahi? — P
+08:44 ME: Abhi kuch nahi.
+
+@ SMS · Keypad · MK
+10:40 MK: Lab, zubaani. 1. Vasai ka panna aur dono card: ek haath, ek kalam. 2. Kripalani wala chamach: us par chaandi ki muhar ka saal 2014 hai. Kripalani ke bete ne bill dikhaya: uski maa ka apna chamach March 2003 ka hai, Zaveri Bazaar. To pouch mein jo pahuncha, woh uska tha hi nahi.
+# Maya told him on the second of March whose spoons these are. The year is the only new thing.
+? GHADI · A silver tasting spoon, hallmarked 2014, that was never Maya's. Whose year is that?
+- [ok] Rhea's. She was Maya's intern in August 2013, and Maya gave a spoon like her own to each of the three who lasted a year. Rhea was the first: 2014. => SMS, keypad · you: "D'Mello ka. Kripalani ne har us intern ko ek diya jo saal bhar tiki. D'Mello pehli thi." · MK: "Ho. Aur D'Mello ka saamaan 27 aur 28 February ko ek hi vyakti ne samet kar flat khaali kiya. Uski flatmate ne." {MUHAR13}
+- [x] The halwai's. It came with the sample box from Khar. => The box left the shop without a spoon, and without a card. Both were added in your office tray.
+- [x] Pooja's. She packed the bag. => Pooja packed the spoon she found in her mother-in-law's drawer. That one is marked 2003, and it is not the one the police hold.
+10:52 MK: Likha hua report kal subah aayega. Uske bina main use haath nahi lagaungi; ek baar main use chhod chuki hoon, aur doosri baar galat nahi hona chahti. Aaj ke din woh meri mulzima hai aur aapki mehmaan. Lock-up mein Kale hai, aur us tak is adalat ki baat kaise pahunchti thi, yeh mujhe aaj bhi nahi pata; aaj raat barah baje tak woh ladki mujhe zinda chahiye. Meri ek sipahi shaam tak andar baithegi, rasoi ke darwaze par; raat ko dono seedhi par rahengi. Apni maa se kahiye, aaj khana sirf unke haath ka banega.
++ P65 | The lab, 6 March | Told to Kamat on the telephone; the paper comes tomorrow. The page from Vasai and both cards: one hand, one pen. The spoon the police hold is hallmarked 2014; Maya Kripalani's own was bought in March 2003. The one in her pouch was the spoon she gave her first intern, and that intern's flat was cleared on 27 and 28 February by her flatmate.
+
+@ Pooja Kripalani
+% IF BACHA11 | Maya stood at the naming
+11:30 Pooja Kripalani: Mr Kapoor, it is done. Mummy stood through all of it with two policewomen behind her, and gave the name herself. She had been collecting names from everybody for a month, even from your two juniors at Worli; when the pandit's letter came on Saturday with a G, there was one G on her list. Gauri. She says to tell you the mogra was strung, not loose.
+% END
+% IF LIKHA11 | Maya is before the Magistrate today
+11:30 Pooja Kripalani: Mr Kapoor, we did the naming at eleven without her, as Mummy ordered. She sent the name from the lock-up on a constable's chit: the one G on her list, which she had from your junior at Worli. Gauri. Please tell her it is done, if they let you see her.
+% END
+% IF GAYA11 | Maya is dead
+11:30 Pooja Kripalani: Mr Kapoor, we have put off the function, but the pandit says a child cannot wait for a name. Mummy never saw his letter. It gave a G, and there was one G on the list she had been keeping: "Gauri (the Deshmukh girl's)". So that is her name. I thought somebody from that week should know.
+% END
+
+@ Jay Daruwala
+* 12:10 · Jay rings the keypad phone · you tell him what the lab has said, and whose flat the spoon came out of
+* Jay: "Arre baap re. Woh bachchi? Jo church mein padhi thi?" · a long breath · "To kisi ne use paise diye honge, dikra. Ya daraya hoga. Nayi naukri, maa Nashik mein akeli…" · "Jay. Do card usi ke haath ke hain, aur ek chamach uske apne saal ka. Paise ke liye koi itna nahi karta."
+* Jay: "…Nahi karta. Sahi." · "1983, Kalbadevi, kapde ki pedhi. Raat ko aag. Chowkidar ne ek ajnabi ko bhaagte dekha, aur do mahine hum ajnabi dhoondhte rahe. Phir Roshan ne poochha: seth ka koi apna hai kya, jise usne kuch nahi diya? Tha. Bhanja. Ajnabi itni mehnat nahi karta, dikra. Itni mehnat sirf khoon karta hai." · "Us naachne wali ladki ke ghar mein kaun bacha tha? Wahan se shuru karo."
+
+* 13:10 · The kitchen · your mother is rolling chapatis; Ira is shelling peas at the table, because in this house a guest is not allowed to sit idle · you are in the front room with the door open and both phones dark
+# Face to face, and he is not in the room. The game shows what he hears.
+* Maa: "Nashik mein kaun-kaun hai tumhara?" · "Aai." · "Bas?" · "Bas." · "Bhai-behen?"
+* A pea falls into the steel bowl · "Ek behen thi, Aunty. Badi."
+* Your mother does not say that she is sorry; she has buried a husband and knows what the word is worth · "Naam kya tha?"
+* Nobody has asked her that in twelve years · "Godavari."
+* "Nadi ka naam," your mother says. "Achha naam hai. Nadi rukti nahi." · she puts a hot chapati on the girl's plate
+* In the front room you have stopped breathing · you know that name · it is on the first page of a file in your partner's locker, and for two days in December 2015 you had one hundred and thirty-one chances to say it, and took none
+# He will not type that name on this phone. The phone has had it since the 28th, as a gap.
+? TALAASH · A name of eight letters, and after it a surname you once knew. Somewhere on this phone there is a gap of exactly that size. Where?
+- [ok] The heading of the cross-examination: "Deposition of P.W. 1: ████████ ███████, age 22, occupation: dancer." Eight, and seven. => The number ending 417 wrote: "Naam maine kaat diya hai." It cut the name out. It did not cut it short. · P.W. 1 had a sister, and she is shelling peas in your mother's kitchen. · You lay the phone face down, because of what you are not going to type. {BAAR13}
+- [x] The roznama of the first morning: "6. ________ — 9 March." => That gap was yours, and the court filled it before lunch.
+- [x] Rhea's letter: "Us ladki ka naam aapko yaad hai, sir?" => She asked you for the name. She left no space for it.
+* Jay ka niyam 13 · "Khoon."
+* SMS, keypad · you: "Kolhapur. Salunke. Us ghar mein jo ek vyakti bacha tha." · MK: "Thamba."
+
+* 14:40 · Your mother sleeps for forty minutes after lunch, as she does every afternoon · Ira is at the dining table with your father's diary for 1989, and does not look up when she speaks
+* "Aapke papa haare hue mukadme ka poora panna likhte the, sir. Jeete hue ka aadha." · she turns it round so that you can see · in the margin, in a prosecutor's cramped hand: "Gawah Sunanda bai: sach boli. Use dobara bulaya, taaki judge sahab ek baar aur uska chehra dekh lein." · the judge's name is at the top of the page: V. S. Rege
+
+* 15:20 · The keypad phone rings: Sudha Deshmukh, on the number you gave her · "Sahab, use ek baat keh dena. Aaj uska doosra janamdin hai. Gyarah saal pehle aaj hi ke din main use ghar layi thi. Har saal is din puran poli banti hai; is saal bhi bani hai. Woh samajh jayegi."
+
+@ SMS · Keypad · MK
+16:05 MK: Kolhapur aur Nashik se, fax par. 1. Dattak-patra, registered, Nashik, 6 March 2017. Dene wala: Vitthal Salunke, chacha, Kolhapur; 2019 mein mrityu. Lene wali: Sudha Deshmukh, shikshika. Bachchi: Gauri Salunke, umar 14; "aaj se Ira Sudha Deshmukh". 2. School chhodne ka praman-patra, Kolhapur: Gauri Salunke, janm 14 August 2002. 3. Dattak-patra par do gawah hain. Doosra ek padosi hai. Pehla: V. S. Rege, nivrutt nyayadhish.
+16:07 MK: 4. Rege wahi hai jisne use aapke daftar bheja, aur jisne kal raat aapko likha. Us naam ke aage aaj doosri baar likh rahi hoon.
++ P66 | Her papers, before 2018 | Adoption deed, registered at Nashik on 6 March 2017. Given by: Vitthal Salunke, uncle, of Kolhapur. Taken by: Sudha Deshmukh, schoolteacher. The child: Gauri Salunke, 14, "aaj se Ira Sudha Deshmukh". School leaving certificate, Kolhapur: Gauri Salunke, born 14 August 2002. First witness to the deed: V. S. Rege, retired judge.
+* You read the given name twice · at half past eleven this morning a child in Khar was given that name, and the girl who offered it is sitting at your mother's dining table
+
+@ Ratan Bhatia
+16:40 Ratan Bhatia: Kapoor. Meri gaadi Dadar mein hai. Shiv mandir wali gali mein teen imaaratein hain, aur tumhare baap ka naam ek hi darwaze par likha hoga.
+% IF -CHAPPAL13 | Three pairs on the landing
+* 17:15 · A boy from the kirana comes up with a bag your mother did not order, looks at the landing for as long as it takes to count to three, says "galat manzil" and goes down again
+17:22 Ratan Bhatia: Teen jodi, Kapoor. Ek ladki ki. Main upar aa raha hoon. Akela.
+% END
+% IF CHAPPAL13 | Two pairs on the landing
+* 17:15 · A boy from the kirana comes up with a bag your mother did not order, looks at the landing, says "galat manzil" and goes down again
+17:22 Ratan Bhatia: Do jodi. To ya woh wahan nahi hai, ya tum chappal chhupane lage ho. Main upar aa kar dekh leta hoon. Akela.
+% END
+* SMS, keypad · MK: "Bhatia akela upar ja raha hai. Uske do aadmi gaadi mein hain, aur gaadi ke saamne meri sipahi khadi hai. Aane dijiye. Mujhe dekhna hai woh us ladki se kya chahta hai."
+* 17:40 · The bell · Ratan Bhatia is on your mother's landing in a white safari suit, with his shoes already off and standing beside your own; he has been in enough houses like this one to know the rule
+# Face to face. Nothing is typed.
+? He has three days. He is still your client.
+- [ok] Let him in. => He comes in on his socks, looking at your father's photograph, and then at the dining table. {ANDAR13}
+- [ok] Step out, and pull the door shut behind you. => He looks at the shut door, and then at you, and nods as at an opponent who has taken an obvious point.
+% IF ANDAR13 | In your mother's front room
+* Your mother gives him water in a steel glass, as she would give it to anybody · he does not drink it · Ira is at the dining table with one of your father's diaries, and does not get up
+* Ratan: "Beta. Tum jaanti ho yeh log kaun hain. Mujhe naam bhi nahi chahiye; ek ishara kaafi hai. Keemat bolo. Flat, paisa, London ka ticket. Maine isse bade kaam karwaye hain."
+* Ira turns a page · "Aapki keemat ek baar pehle bhi lagi thi, Bhatia sahab. Jisne li, usne lautayi nahi. Aur jiske liye lagi thi, usne li nahi."
+* He looks at you · "Yeh kya keh rahi hai, Kapoor?" · you say nothing; you have twelve years of practice at it
+* At the door, with one shoe on, he turns round · "Maine tumhe pehle kahin dekha hai, ladki." · "Court mein, sir. Main inki junior hoon." · it is true · he goes down the stairs slowly, like a man counting
+% END
+% IF -ANDAR13 | On the landing
+* He keeps his voice down, because of the constables · "Woh andar hai. Mujhe us se aadha ghanta chahiye, Kapoor, aur keemat main yahin khade-khade bol deta hoon: jo woh maange."
+* Behind you the door opens: your mother, with water in a steel glass, because nobody stands thirsty on her landing · over her shoulder, for the length of one breath, he sees the dining table and the girl sitting at it with a diary
+* "Namaste, bhabhi ji." He drinks the water this time, looking past her · the door closes
+* "Maine us ladki ko pehle kahin dekha hai, Kapoor." · "Court mein dekha hoga. Meri junior hai." · it is true · he puts his shoes on slowly, like a man counting
+% END
+* Your mother washes the steel glass twice · "Client ghar nahi aate, beta. Tumhare papa ke ghar gawah aate the."
+
+* 21:00 · Reminder · "Tablet"
+* Your mother has heard that sound from the kitchen for thirty years, for two men · "Dawai." · you take the new strip out of the side pocket of your bag, and she takes it out of your hand before you have looked at it
+* Maa: "Tareekh kisne likhi hai? Tumhari secretary ne? Samajhdar aurat hai. Tumhare papa ki goliyon par main likhti thi." · "Paanch wali padi hai. Kal nahi li?" · she does not wait for the answer · "Rehne do ab. Beeti tareekh ki goli nahi lete." · she presses out the 6 and stands there until you have swallowed it
+* "Nau tareekh tak yeh mere paas rahegi. Roz raat nau baje, mere haath se. Dawai ke maamle mein main tum dono baap-bete ko jaanti hoon." · the strip goes into her purse, between her bus pass and your father's photograph
+* In the doorway of your father's room Ira has stopped, with a glass in her hand · she looks at the strip in your mother's hand for exactly as long as it takes to put the glass down
++ P67 | The strip | A week's tablets, cut from a longer strip by Philomena, as on every Saturday. This week there is a date on the foil over each one, "taaki ginti na bigde": 5, 6, 7, 8, 9, 10, 11. Since nine o'clock tonight it is in your mother's purse, and it will come to you from her hand.
+
+* Khata · your day page
+# The page is read. He writes what a court that sent nothing knows already, and leaves one line empty.
+K | Aaj uski tareekh thi. Adalat ki taraf se aaya: [kuch nahi]. Darwaze par aaya: [Ratan Bhatia].
+K | Dono card aur Vasai ka panna: [ek hi haath]. Police ke chamach par saal: [2014]. Kripalani ke apne par: [2003].
+K | P.W. 1 ka naam: [yahan nahi likhunga].
+* Khata synced · office account
+
+@ Jay Daruwala
+* 21:40 · Jay rings the keypad phone, and you tell him the two names on the deed
+* Jay: "To ab tumhare paas sab hai, dikra. Naam. Tareekh. Haath." · the sound of a cup being set down · "Bas ek cheez nahi hai: kyun. Aur woh kisi lab se nahi aayega."
+
+@ +91 ••••• ••417
+# The number that sent him his own cross-examination writes from the next room. Twice she will stop. Both times the player's best move is to do nothing at all.
+22:41 +91 ••417: Aap so nahi rahe, sir. Main bhi nahi. Aunty so gayi hain, isliye bol nahi rahi; likh rahi hoon.
+22:41 +91 ••417: Yeh number mera hai. Adalat ka nahi. Unhone mujhe is se likhne ko nahi kaha tha, aur rokne ko bhi nahi.
+22:43 +91 ••417: Subah chai lene mein aapka haath ek second der se badha tha. Mujhe tabhi pata chal gaya ki aap jaante hain. Phir bhi din bhar aapne mujhse kuch nahi poochha.
+% IF MILAAN12 | The chair
+22:43 +91 ••417: Aur kal raat aapne kursi mere darwaze ki taraf ghuma li thi. Pehra bahar ki taraf munh karke diya jaata hai, sir.
+% END
+* +91 ••417 is typing… · typing stopped · the cursor is blinking in your own box
+? She has stopped. She is waiting for you to say something.
+- [ok] Type nothing. Lay the phone face up on the arm of the chair. => A minute. Two. The typing starts again. {CHUP1}
+- [ok] "Kab se? Mere daftar mein pehle din se?" => +91 ••417: "Aap jirah kar rahe hain, sir. Main abhi katghare mein nahi hoon." · It is some time before she types again, and when she does it is shorter.
+- [ok] "Main sab jaanta hoon. Card. Chamach. Bottle." => +91 ••417: "To phir sunne ko kya bacha hai, sir." · It is some time before she types again, and when she does it is shorter.
+* Jay ka niyam 14 · "Chup."
+% IF CHUP1 | She fills the silence
+22:47 +91 ••417: Aaj dopahar Aunty ne mujhse woh poochha jo barah saal mein kisi ne nahi poochha tha. Aap baahar wale kamre mein the; maine isiliye saaf bola. Woh meri Di thi. Aapki file mein P.W. 1.
+22:48 +91 ••417: Mera naam Ira Deshmukh aaj se theek gyarah saal pehle hua: 6 March 2017. Us se pehle main Gauri Salunke thi, Kolhapur. Adalat ne meri tareekh isiliye yahi rakhi. Is din mera ek naam khatam hua tha.
+22:49 +91 ••417: Aur aaj gyarah baje Khar mein ek bachchi ko wahi naam mila hai. Worli ke flat mein Maya madam ne hum dono se bachchi ke liye naam maange the. Maine apna de diya. Us ghar mein ab roz koi us naam se pukarega.
+22:50 +91 ••417: Chargesheet ke nauven panne par main bhi thi, sir. "Chhoti behen: Gauri, umar 13." Aapki file mein us line par pencil phiri hui hai. Maine June 2026 mein dekhi thi, daftar ke doosre hafte mein.
+22:52 +91 ••417: Di ke jaane ke baad maine ek hi aadmi ko chitthi likhi. Main chaudah ki thi. Us judge ko, jinhone poore mukadme mein teen baar Di ko uske naam se bulaya tha; ek baar yeh poochhne ke liye ki paani chahiye. Sarkari vakeel ne bhi naam liya tha, paanch baar, har baar us jawab ke liye jo unke mukadme ko chahiye tha. Maine likha: aapne uska naam liya tha, isliye aapko likh rahi hoon. Bachav paksh ne use do din "artiste" kaha.
+22:53 +91 ••417: Unhone jawab diya. Phir school. Phir kanoon. Phir June 2026 mein aapka daftar.
++ P68 | What she wrote at fourteen | +91 ••417, 6 March. In 2016, after her sister's death, Gauri Salunke wrote to one person: the judge who, in the whole trial, had called her sister by her name three times, once to ask whether she wanted water. "Aapne uska naam liya tha, isliye aapko likh rahi hoon."
+% END
+% IF -CHUP1 | You spoke, and she has shortened it
+22:49 +91 ••417: Gauri Salunke. Kolhapur. P.W. 1 meri Di thi. Ira Deshmukh mujhe 6 March 2017 ko banaya gaya. Baaki aap jirah mein nikaal lijiyega; woh aapko aata hai.
+% END
+* +91 ••417 is typing… · typing stopped
+? She has stopped again.
+- [ok] Nothing. => The phone lies on the arm of the chair with its screen lit. In your father's room a page is turned back, and then forward. {CHUP2}
+- [ok] "Judge Rege ne tumhe mere paas kyun bheja tha?" => +91 ••417: "Yeh unse poochhiye, sir. Main sirf apna likhungi."
+- [ok] "Us mukadme ka mujhe afsos hai, Gauri." => +91 ••417: "Afsos Di se kehna tha, sir. Naam le kar. Mera naam to aapne aaj seekha hai."
+% IF CHUP2 | What she did, and why
+22:58 +91 ••417: Bees mahine maine aapko sirf type kiya hua kaagaz diya, kyunki haath pehchana jaata hai. 2024 se is adalat ki cheezein main tayyar karti hoon, aur har baar mujhe pata tha kiske liye. Do card haath se likhne pade; tohfe ka card type nahi hota. Wahi do pakde gaye.
+23:00 +91 ••417: Rhea Di ke saath main ek saal rahi. Mujhe pehle din se pata tha ki 2013 mein usne kiska haath pakad kar roka tha. Use nahi pata tha main kaun hoon. Woh raat ko mera khana dhak kar rakhti thi.
+23:02 +91 ••417: 21 ki raat usne bataya ki 1 March ko woh likh kar dene ja rahi hai. Maine ek hi baat poochhi: pakka? Usne kaha: pakka.
+23:04 +91 ••417: Agar woh likh deti, sir, to sab use maaf kar dete. Kanoon. Akhbaar. Aap. Ek din main bhi; main uska dhaka hua khana kha rahi thi. Main maaf nahi karna chahti thi.
+23:05 +91 ••417: Isliye us raat maine adalat ko aadha likha: "jald hi bolegi." Kiske saamne, yeh nahi likha. Agle hi din ki tareekh lag gayi.
+23:07 +91 ••417: Mez par peda toota. Sabne camera dekha. Main bhi dekh rahi thi; Inspector ko maine sach bataya tha. Haath ko dekhne ki zaroorat nahi padti, sir. Bottle maine rakhi.
+% END
+% IF CHUP2+GUARD | What you told her on the 22nd
+23:08 +91 ••417: Us din aapne mujhse kaha tha: use ek minute akela mat chhodna. Maine nahi chhoda.
+% END
+% IF -CHUP2 | You spoke, and she has shortened it
+23:02 +91 ••417: Bottle maine rakhi. 22 February, 20.55, jab peda toota aur sab camera dekh rahe the. Kyun, yeh aapne nahi poochha. Aapne afsos jataya.
+% END
+
+* 23:10 · The door of your father's room opens · she is standing in it with four ruled pages in her hand, and the next thing she does not type; she says it, low, because of your mother
+# Face to face. Nothing is typed.
+* "Yeh maine do raat mein likha hai. Apne haath se, apne naam se. Niyam do: apna jurm, apne kaagaz par." · on the top line, in small upright blue: "Main, Gauri Salunke…"
+* "Kal yeh Inspector ko dungi. Par us se pehle ek adalat hai jisne meri Di ko suna tha, aur aaj uski di hui tareekh hai. Main chahti hoon woh mujhe bhi sune. Uske baad kanoon."
+* She is waiting · it is the first time in twenty months that she has waited for you to speak
+? What do you say to her?
+- [ok] "Sunvai hui to main tumhare saath baithunga. Jo sach hai, wahi kahunga. Us mein tum haar jaogi." => "Di ke mukadme mein sarkari vakeel sach bol kar haari thin, sir. Mujhe wahi haar chahiye." · She goes back in. For the first time in two nights the light under the door goes out. {SAATH13}
+- [ok] Nothing. You have learnt it twice tonight. => She waits, and then nods, as at a junior who has at last read the index. "Good night, sir." · The light under the door goes out.
+- [ok] "Yeh panne jala do. Tumhare khilaaf likhawat par ek rai hai, aur ek chamach ki muhar. Rai ko main paanch minute mein tod dunga. Main tumhara bachav karunga." => She looks at you for a long time. "Yahi aapne 2015 mein un dono se kaha hoga, sir." · She folds the four pages once, goes in, and shuts the door. The light stays on. {GAYAB13}
+* 23:25 · Jay rings the keypad before you can ring him · "Bol di?" · "Likh di." · "Aur tumne us se kya poochha?" · you tell him
+* "1991, Crawford Market, masale ki dukaan, vidhwa maalkin. Teen din maine sawaal poochhe, aur teen din usne wahi jawab diye jo mere sawaal ke andar hi rakhe the. Chauthe din thak kar bas uske saamne baitha raha. Chai pi. Ek ghante baad woh khud boli: dikra, taala maine khula chhoda tha." · "Sawaal ek darwaza hota hai, aur aadmi usi se bahar nikal jaata hai. Chup rehne par kamre mein darwaza hi nahi hota."
+
+@ GROUP · Court Room 6
+23:59 ~Khata: 6 March nikal gayi. Taameel nahi hui. Yeh adalat ek naam par do baar tareekh nahi lagati.
+
+@ +91 ••••• ••001
+00:00 +91 ••001: Aaj ka sawaal. Mulzima number saat ki tareekh nikal gayi. Woh zinda kyun hai?
+# The court knows the answer. It wants to see whether the defence will take the credit.
+? TALAASH · "Woh zinda kyun hai?" The court wants the reason, and the paper for it.
+- [ok] "Kyunki aapne kuch bheja hi nahi. Aapka ek haath lock-up mein hai, aur doosra wahi thi." The page from Vasai, beside the card from the bottle: one hand. => You send both. · +91 ••001: "Sahi. Is adalat ke paas bhejne ko haath nahi tha. Jis haath ko bheja jaata, wahi katghare mein hai." · "Ek sach jawab aapka hua. Poochhiye." {Q10}
+- [x] "Kyunki maine use ek minute akela nahi chhoda." => +91 ••001: "Aaj shaam jo aapki maa ke darwaze par aaya, woh is adalat ka nahi tha. Is adalat ne kuch nahi bheja, aur aapne use kisi se nahi bachaya. Galat."
+- [x] "Kyunki aapki tareekh jhoothi thi." => +91 ••001: "Is adalat ki koi tareekh jhoothi nahi hoti, Mr. Kapoor. Tareekh ke do matlab hote hain, aur aap vakeel hain. Galat."
+% IF Q10 | A right answer
+? One true answer. What do you ask?
+- [ok] "Mere liye kya bana hai?" => +91 ••001: "Ek jagah, ek cheez. Jagah woh hai jahan aap kabhi haare nahi. Cheez woh hai jo aap roz bhoolte hain." {A_DO}
+- [ok] "Kuch bhejna nahi tha to use tareekh kyun di?" => +91 ••001: "Tareekh ke do matlab hote hain. Bees saal se aap doosra wala maang kar jeete aaye hain: agli tareekh. Use ek din diya gaya ki woh bole. Woh boli." {A_TAREEKH}
+- [ok] "Is number par likhne wala kaun hai?" => +91 ••001: "Jo likhta hai, woh sirf likhta hai. Use aap roz dekhte hain, aur dekhte nahi." {A_KAUN}
+% END
+% IF -Q10 | Wrong
+@ GROUP · Court Room 6
+00:06 ~Khata: Bachav paksh ka jawab galat hai. Panna.
+* 00:06 · ~Khata sent a photo · page nine of the chargesheet of September 2015, from your own file: "Kutumb: chacha, Vitthal Salunke. Chhoti behen: Gauri, umar 13, vidyarthini." · a pencil line has been ruled through it
+00:07 Ratan Bhatia: Salunke. Us ladki ka surname. Aur ek chhoti behen. Yeh panna aaj kyun, Kapoor?
+% END
+
+@ GROUP · Court Room 6
+00:10 ~Khata: Is adalat ne aaj tak kisi mulzim ko saamne bitha kar nahi suna. Mulzima number saat ko sunegi.
+00:10 ~Khata: Sunvai: 8 March, raat baarah baje. Jagah: pitch chhe.
+00:11 ~Khata: Mulzima ke saath ek hi vyakti aayega. Paanchvi kursi aath saal se khaali hai.
+00:12 Ratan Bhatia: Pitch chhe? Yeh kaun si jagah hai, Kapoor?
+! 00:31 · Ratan Bhatia: Kapoor. Neend nahi aa rahi thi; ab samajh aaya kyun. Woh chehra. December 2015 mein katghare mein do din maine wahi chehra dekha tha. Tum do din us se sawaal poochhte rahe, aur tumhe yaad nahi. Tumhari maa ke ghar mein kaun baitha hai?

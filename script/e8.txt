@@ -1,0 +1,421 @@
+= EP 8 | Untees February | 28 and 29 Feb 2028 | Two lies that you never typed came back to you last night, and tomorrow the man you exposed lights a lamp in front of the nurse he framed. Everybody is guarding six o'clock in the evening. The father of the child in bed four keeps another hour.
+
+@ +91 ••••• ••417
+* 00:01 · A number you have never seen · three photographs of typed pages · no name, no picture, "last seen" hidden
++ P42 | Three questions, 2015 | Photographs of three typed pages. "In the Court of Sessions, Court Room 6. Deposition of P.W. 1: ████████ ███████, age 22, occupation: dancer. Cross-examination by Shri S. Kapoor, Adv., 3 December 2015." "Q. 41: Aap us raat paise le kar naachne aayi thin, yeh sahi hai? Ans: Booking thi." "Q. 67: Show ke baad gaadi tayyar thi. Aap ruki. Kisi ne aapka haath pakad kar roka tha? Ans: Haan. Q: Kisne? Ans: Ek ladki ne. Naam nahi pata." "Q. 112: Aap artiste hain. Us raat bade log aapse rukne ko keh rahe the, aur aapko yeh bura nahi laga, yeh sahi hai? [Witness does not answer.] Court: Ms ████, would you like some water?"
+00:02 +91 ••417: Teen sawaal. Teeno aapke hain. Naam maine kaat diya hai.
+? It is not the court's number. Do you write back?
+- [ok] "Aap kaun hain?" => Two grey ticks. Then two blue. Nothing else.
+- [ok] "Baaki panne bhi bhejiye." => +91 ••417: "Kal."
+- [ok] Nothing. You read question 67 again. => "Ek ladki ne. Naam nahi pata." Five weeks after that answer you sent the same girl one line to say in the box.
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🌸 Shubh Somvar. "Jo kam bolta hai, woh zyada sunta hai." 🙏
+
+# He has not slept on it so much as lain beside it. On the face of it two of his colleagues are informers. Before he says so to anybody, the player is asked one thing.
+? GHADI · Two birds went out by telephone, and both had sung by 22.30. Before you call two colleagues traitors: what did each of them do after you rang off?
+- [ok] They wrote. Advait at 17.49 and Zarine at 17.56 each put my lie into a message to this phone, "for the record". And whatever reaches this phone is read. The court even quoted Advait's "conference room", a word I never said. => Then nobody in your office sang. Your own phone did, twice. Both of them know that what you type is read, and both told you not to reply. Neither knew that what is sent to you is read as well. An Inspector told you so on the 23rd. You have spent a Sunday proving it, and you called your partner a spy to do it.
+- [x] They told somebody. => Each of them? Within five hours, on a Sunday, to the same court? And the court's line has "conference room" in it. Who said that word, and where?
+- [x] They both dislike Wadhwa. => So do you.
++ P43 | Linked devices | WhatsApp, Linked devices. One entry: "Windows · Chrome. Linked 14 June 2021. Last active today, 06.58." It is the old desktop in your conference room, set up so that anybody in the office could print what clients send you. Everything sent to this phone or from it since 2021 has been open there as well: Rhea's message of 20.39, every line of Kamat's, every word in the group.
+* 07:30 · You ring Jay and tell him · "Arre. To chidiya ko do raaste mil gaye the, dikra: ek aadmi ka kaan, aur usi aadmi ki chitthi. Pinjra wahin toot gaya." · "1983, Mazgaon dock. Seth ka munim hamari har baat doosri party tak pahunchata tha, aur hume pata tha. Dastur saheb ne use nikala nahi. Munim ke saamne hum mausam ki baat karte the; kaam ki baat Irani ke PCO se hoti thi. Ek baat, ek raasta."
+* Jay ka niyam 9 · "Do channel."
+# Last active at 06.58 this morning. The office opens at 08.50. Whoever reads that computer does not have to sit at it. Kamat's rule of the 23rd covered this window without naming it; she has let it be. The choice is his now.
+? One tap on this screen logs that computer out.
+- [ok] Log it out. => "Windows · Chrome" goes from the list. From now on what other people send you is yours alone. What you type is still read. · At 07.42: ~Khata: "Bachav paksh ne aaj ek khidki band ki hai. Darj." {KAATA}
+- [ok] Leave it, as it has been left since the 23rd, and never write a word about it on this phone. => You close the screen. A listener you know about is worth more than a silence. {RAKHA}
+- [x] Leave it, and type what you have decided to Jay. => You have typed "Jay, daftar ka computer" when your thumb stops. The keyboard has it. · At 07.42: ~Khata: "Bachav paksh apni khidki ke baare mein likh raha hai. Darj." The window stays open. They know now that you are thinking about it.
+
+@ Philomena
+08:30 Philomena: Sir, 11 baje Mehra. Zarine ma'am 9.30 par aapse milna chahti hain. Aur kal ki tablet reh gayi. — P
+% IF GAYA | Kunal's funeral is this morning
+08:31 Philomena: Sir, Sethi sahab ke yahan daftar ki taraf se phool subah hi bhijwa diye hain. Shivaji Park, 11 baje. — P
+% END
+* 09:05 · Hormuz Mansion · the old desktop in the conference room is awake: Chrome, the printer queue, and a green tab that has been open for seven years · "Sab isi par print karte hain, sir," says Advait. "Password parchi par likha hai. Ek baar CA sahab ka ladka aaya tha, Khata lagane; usne is par kuch daala tha taaki apne daftar se theek kar sake. Tab se yeh kabhi band nahi hua."
+
+
+@ Zarine Engineer
+09:40 Zarine: Before you ask: no. The Bhatia file stays in my locker until the 10th.
+09:41 ME: Mujhe sirf P.W. 1 ki jirah chahiye. Adtees panne.
+09:43 Zarine: So that it can turn up in that group a page at a time? I sat second chair, Samar. I know what is in it, and so do you. I noticed something on the first afternoon of that cross-examination, and I said nothing, because it was working.
+09:44 Zarine: My letter to the Bar Council went on Saturday night. I have said that I advised against calling Hemant as our expert, which is true, and that I do not know what you told your witnesses, which is also true.
+
+@ Insp. Meera Kamat
+10:30 Meera: Teen baatein. 1. Group ke admin number ka recharge satrah saal se har baar nakad hua hai. Har saal 3 June ke aas-paas saal bhar ka pack liya jaata tha. Is saal pehli baar tees din ka pack liya gaya hai, 8 February ko. Woh 9 March ko khatam hota hai. 2. 2020 ke baad recharge har baar Kalbadevi ki ek hi dukaan se hua hai, usi gali mein jahan Khata wali company ka CA baithta tha. Dukaandar ko chehra yaad nahi: "ek aurat, saadi mein, pachaas ke upar. Gaadi gali ke bahar rukti hai; driver utarta nahi." Yeh is phone par jaan-boojh kar likh rahi hoon: unhe pata chale ki mujhe woh gali mil gayi hai. 3. 2011 ke mamle ki abhiyojan vakeel Nandini Bhave se phone par baat hui. Uske shabd: "Mere record mein woh Anjali Sawant hai. Maine use gawah nahi banaya; yeh meri galti thi. 2012 ke baad is naam se meri file mein kuch nahi hai." 12 baje Matunga, hall ki jaanch. Aaiye.
+
+@ Sister Lata
+11:30 Sister Lata: sir subah Chirag sir ek kaagaz laaye the. angrezi mein, do line. bole sign kar do to pension ke kaagaz aaj hi nikal jayenge
+11:31 Sister Lata: maine bola pehle mere vakeel padhenge 🙏
+11:31 Sister Lata: [photo]
++ P44 | The paper Chirag brought | One typed sheet on the nursing home's letterhead. "I, Lata Pawar, state that on the night of 11/12 March 2014 I made no telephone call to Dr H. Wadhwa, and that the mobile bill being circulated in my name is not mine. I make this statement of my own free will."
+? "Pehle mere vakeel padhenge." In 2014 you put an English paper in front of her and told her it was all right.
+- [ok] Read it to her in Hindi, every word. Then: "Sign karna ya na karna tumhara faisla hai, Sister." => Sister Lata: "'apni marzi se'. yeh bhi likha hai, sir?" · "nahi karungi. pension rehne do. is baar maine padh liya 🙏" {PADHA}
+- [ok] "Sign mat karna." => Sister Lata: "ji sir. nahi karungi." · A minute later: "sir usme likha kya hai?" · You tell her. · "achha. to wahi kaagaz hai. chaudah saal purana."
+% IF PARA6B | Last night you began to draft this paper yourself
+11:36 Sister Lata: sir Chirag sir bole yeh aapke kehne par bana hai. maine bola mere sir aisa nahi likhte. nahi likhte na, sir?
+% END
+
+* 12:10 · Wadhwa Nursing Home, Bhandarkar Road · basement: the generator, and a store with a steel door · ground floor: OPD · first: maternity and the NICU · second: wards, and his cabin · third: the hall
+* In the store Kamat has the Founder's lamp out of its crate: a brass samai as tall as a child, with five wicks of glass · "2020 mein oxygen ki line lagi to hospital mein aag band ho gayi," says the matron. "Tab se bijli ki samai hai. Sir peetal ki chhadi se batti ko chhoote hain to woh jal jaati hai. Datta bhau ne banayi thi." · Kamat opens the samai, the stand and the brass taper in its box of blue velvet, photographs each, and finds nothing · everything goes back into the store, and the matron turns the key
+* Third floor, outside the hall · the function is held every year on the last day of February, but only a real 29th earns a frame on this wall: nine of them since 1992 · you photograph the wall for Kamat, because of the frame for 2020
++ P45 | The wall of Founder's Days | Nine frames, each with a date on the mount. "29.2.2016, 6.05 pm": Dr Wadhwa at a brass lamp with a lit taper; on his right, in a garland, "our legal advisor Adv. Samar Kapoor", clapping. "29.2.2020": masks, and a new electric samai; at the back of the hall a small man with a tester in his shirt pocket. "29.2.2024": the same samai, and the same man, further back.
+@ Insp. Meera Kamat
+12:40 Meera: Hall ki jaanch: samai, stand, chhadi khol kar dekhe, saaf, photo li. Mic aur light kal naya vendor layega. Hall mein aaj raat Tambe aur Shinde rahengi. Baaki bandobast is phone par nahi likhungi. Juhu mein usne usi din kaam kiya tha, Loom Shed mein chhe din pehle. Yahan abhi tak kuch nahi.
+
+@ Ira Deshmukh
+13:10 Ira: Sir, flat ki chaabi aaj landlord ko de di. Darwaze par dono naam ki patti thi. Di wala naam landlord ne khud utaar diya; mera kal utrega.
+% IF BOX2016 | You asked for Rhea's box
+13:11 Ira: 2016 wala dabba aapki mez par rakh diya hai.
+* The box · a summons, a visitor's pass for Court Room 6, your card, and a cutting: "KARJAT CASE: BOTH ACQUITTED" · the paper calls her "the 20-year-old dancer" from the first line to the last, as the law requires · even the newspaper does not have her name
+% END
+
+@ Sister Lata
+# The printed card is one channel. Thirty-three Founder's Days of standing in that hall are another.
+? TALAASH · The card says 6.00 lamp, 6.10 felicitation. Between a lamp and a shawl there are ten minutes that nobody printed. Whom do you ask what happens in them?
+- [ok] Sister Lata. She has stood through thirty-three of them. => You: "Sister, deep ke baad aur tumhari shawl se pehle kya hota hai? Card wala nahi. Jo sach mein hota hai." · Sister Lata: "sir ka muh meetha karte hain 🙏 sabse senior sister khilati hai. 2010 se main" · "sir ko sugar hai, to unka alag dabba aata hai: sugar-free anjeer barfi. pehla tukda sirf unka hota hai. baaki sabko laddoo" · "woh dabba har saal aapke hi daftar se aata hai sir, 'with compliments' wale card ke saath. is baar guruvar shaam ko aa gaya tha. matron ki almari mein rakha hai" {REET}
+- [x] Dr Wadhwa. => Dr Hemant Wadhwa: "Kuch nahi hota. Deep, taali, bhashan. Tum programme kyun pooch rahe ho? Us Desai ke liye?" · He has never noticed what is put into his own hand.
+- [x] Chirag, who runs the office. => A reply from the administrator's desk: "Programme card par hai, sir. Wahi final hai."
+% IF REET | Your own office
+14:20 ME: Mere daftar se?
+14:21 Sister Lata: ji sir. har saal. Ganpat bhau ghar jaate hue de jaate hain. aapko nahi pata tha? 🙏
+* You did not know · you did not know about the lilies either, until Jay told you that you had sent them
+% END
+% IF REET+A_CHEEZ | What the court told you last night
+* "Woh cheez jo use har saal deep ke baad sabse pehle di jaati hai. Dene wali ko kuch pata nahi hai." · dene wali
+% END
+% IF REET | You know what is in the matron's cupboard, and whose hand will lift it out
+? Kamat is forty steps away, on the third floor.
+- [ok] Tell her. Now. => She has the matron's cupboard open in four minutes. {DABBA}
+- [ok] Tell nobody. He let a boy of three days wait two hours, and afterwards wrote himself into the room. => You put the phone in your pocket. Tomorrow at 6.05 a nurse will break a piece of barfi in two, as she has since 2010. {NAZAR}
+% END
+% IF DABBA | The box is with the police
+@ Insp. Meera Kamat
+15:10 Meera: Dabba zabt. 1. Yeh courier se nahi gaya tha. 24 ko aapka office boy Ganpat ghar jaate hue haath se de gaya. Isliye counter ki hafte bhar ki list mein nahi tha, jo maine parso dekhi thi. 2. Kiske kehne par jaata hai: kisi ke nahi. Aapki partner ne 2009 mein "client list" banayi thi: kis client ko kis din kya jayega. Woh list aapke daftar ke notice board par lagi hai. Ganpat har saal usi tareekh ko Dadar se dabba kharid kar tokri mein rakh deta hai. Is saal bhi usne khud kharida, 24 ko subah. 3. Dabbe par laga card chhapa hua hai. Haath ka likha kuch nahi. 4. Dabba subah 9.10 se shaam 6.10 tak aapke reception ki tokri mein rakha tha. Us din daftar mein sab the, aur board sabne padha hai. 5. Andar kya hai, lab batayegi. Kal ke liye naya dabba dukaan se Tambe khud layegi.
++ P46 | The box from your office | Seized on 28 Feb from the matron's cupboard: sugar-free anjeer barfi from Gokhale, Dadar, with a printed card: "With compliments: Kapoor & Engineer, Advocates". It stood in your own post tray for nine hours on 24 Feb and was carried to Matunga by your own office boy. It is the second thing this month to leave that tray.
+? Tomorrow at 6.05 Sister Lata would have lifted the first piece out of that box. Do you tell her?
+- [ok] Tell her. => Sister Lata: "mere haath se, sir?" · Nothing for three minutes. · "kal naya dabba aayega na. main hi khilaungi. 2010 se khilati hoon. par haath kaanpega 🙏" {BATAYA}
+- [ok] Not today. She has one night duty left. => You let her have it.
+% END
+
+
+
+@ GROUP · Court Room 6
+16:00 Ratan Bhatia: Kal main aa raha hoon, Hemant. Chief guest hoon, pehli qataar mein baithunga. Mere saamne koi kuch nahi karega.
+16:02 Dr Hemant Wadhwa: Deep main hi jalaunga. Police ne aaj sab khol kar dekh liya hai. Kuch nahi mila.
+16:03 Maya Kripalani: At noon on the 22nd there was nothing to find at Juhu either.
+16:05 ~Khata: Ek din.
+
+@ Maa
+19:10 Maa: Kal 29 February hai. Tumhare papa is din ko "udhaar ka din" kehte the. Chaar saal mein ek baar milta hai, to jo kaam kisi aur din nahi hota, us din kar lo.
+? Reply
+- [ok] "Kal ek kaam hai, Maa. Usi tarah ka." => Maa: "To kar lena. Udhaar ka din lautana nahi padta."
+- [ok] "Papa har din ko koi naam de dete the." => Maa: "Haan. Aur har aadmi ko bhi. Tum chhe saal ke the tab se tumhe 'vakeel sahab' kehte the."
+
+* Khata · your day page
+# What must not be read is not written. The page asks about a lamp and a box. It does not ask about a computer.
+K | Samai aaj [12 baje] khol kar dekhi gayi: [saaf]. Juhu mein kaam [usi din] hua tha, Loom Shed mein [chhe din] pehle.
+% IF REET | What Sister Lata told you
+K | Deep ke baad mulzim ko sabse pehle jo diya jaata hai: [sugar-free barfi]. Dabba har saal [mere daftar] se aata hai. Khilati hai: [Lata Pawar].
+% END
+* Khata synced · office account
+* 21:00 · Reminder · "Tablet"
+
+@ +91 ••••• ••417
+22:04 +91 ••417: [photo]
++ P47 | The whole cross-examination | A file of 38 pages, sent by +91 ••417 at 22.04. P.W. 1, cross-examination and re-examination, 3 and 4 December 2015. 131 questions are put by "Shri Kapoor, Adv." Wherever the witness's name occurs, it has been blacked out. There is a black bar on page 1, in the heading; on pages 9, 17 and 26, in lines that begin "Court:"; and on pages 34 to 38, in the re-examination, in five questions that begin "A.P.P.: Ms ████". Page 17 reads: "Court: Ms ████, would you like some water?"
+
+@ +91 ••••• ••001
+23:40 +91 ••001: Aaj ka sawaal. Us jirah mein aapne us ladki ka naam kitni baar liya?
+? TALAASH · Thirty-eight pages came at 22.04. Find every black bar, and see who is speaking each time.
+- [ok] "Ek baar bhi nahi." Nine bars: one in the heading, three after "Court:", five after "A.P.P.:". Not one of them stands in a question of mine. In 131 questions I say "aap", "the artiste" and "the booking". => You send the count. · +91 ••001: "Sahi. Nau baar, aur ek baar bhi aapse nahi." · "Ek sach jawab aapka hua. Poochhiye." {Q5}
+- [x] "Nau baar." => +91 ••001: "Nau baar us ladki ka naam liya gaya. Sawaal yeh tha ki aapne kitni baar liya. Galat."
+- [x] "Yaad nahi." => +91 ••001: "Yeh vaakya aapne Lata Pawar se sign karwaya tha, Mr. Kapoor. Ab apne liye likh rahe hain. Galat."
+% IF Q5-KAATA | The court could see where those pages came from
+23:42 +91 ••001: Yeh panne aap tak kis number se pahunche, yeh adalat ne dekha hai. Is adalat ne unhe nahi bheja.
+% END
+% IF Q5+KAATA | This morning you closed the window
+23:42 +91 ••001: Yeh panne aap tak kaise pahunche, yeh adalat ko nahi pata. Yeh bhi darj hota hai.
+% END
+% IF Q5 | A right answer
+? One true answer. What do you ask?
+- [ok] "Kale kal kab aayega?" => +91 ••001: "Us ghadi jab uske bete ka rang badla tha." {A_KAB}
+- [ok] "Pehla intezaam kab banega?" => +91 ••001: "Jab aakhri baar dekh liya jayega, uske baad. Aur wahan, jahan dekhne wale nahi baithe." {A_BAAD}
+- [ok] "Wadhwa ek jurm likhe to kya use doosra bhi likhna padega?" => +91 ••001: "Niyam do mein 'apna jurm' likha hai. Ek likha jaye to naam kat jaata hai. Baaki is roznama se bahar pade rehte hain." {A_EK}
+% END
+% IF -Q5 | Wrong
+@ GROUP · Court Room 6
+23:46 ~Khata: Bachav paksh ka jawab galat hai. Panna.
+* 23:46 · ~Khata sent a photo · the first page of your brief for that cross-examination, November 2015, in your handwriting: "P.W. 1: 131 Qs. Throughout: 'aap', 'the artiste', 'the booking'. NEVER the name. A name is a person. A complainant is a file."
+23:47 Maya Kripalani: You told me the same thing. "Say artiste."
+% END
+
+@ +91 ••••• ••417
+00:00 +91 ••417: Aaj uski barsi hai. Teesri. Yeh tareekh chaar saal mein ek hi baar aati hai.
+? Reply?
+- [ok] "Mujhe uska naam yaad nahi hai. Bataiye." => Two blue ticks. Nothing. {MAANGA}
+- [ok] Nothing. => You leave it unanswered. It is the 29th of February.
+
+@ Sister Lata
+01:46 Sister Lata: sir
+01:46 Sister Lata: woh aadmi yahan hai. NICU ke bahar, kaanch ke us paar. platform wala
+01:47 Sister Lata: kuch kar nahi raha sir. bas khada hai. bed chaar ki jagah dekh raha hai. wahan ab bed nahi hai, warmer hai
+01:47 Sister Lata: maine dekha to usne haath jod diye
+# Kamat's two constables are two floors up, guarding a locked hall with nothing in it. He is wanted for two deaths. He is also a father, standing where he was not allowed to stand in 2014, at the minute his son's colour changed.
+% IF A_KAB | The court told you the hour
+* "Us ghadi jab uske bete ka rang badla tha." · pauna do · you were awake for this
+% END
+? 01.47. Kamat's constables are two floors above him. Whom do you write to?
+- [ok] Kamat. "NICU. Abhi. Kale." => She does not answer. She acts. {POLICE8} {DEEP}
+- [ok] Lata. "Usse baat karo, Sister. Use batao us raat kya hua tha. Tum wahan thin." => Sister Lata: "main, sir?" · "ji sir. jaati hoon 🙏" {BAAT}
+- [ok] Lata. "Andar raho. Darwaza band rakho. Use khada rehne do." => Sister Lata: "ji sir. khada rehne deti hoon. chaudah saal baad aaya hai"
+% IF POLICE8 | Thirteen minutes
+01:58 Sister Lata: sir do sipahi seedhi se utri hain
+01:59 Sister Lata: woh bhaaga nahi. kaanch par haath rakha, phir peeche ki seedhi se utar gaya. sipahi us seedhi ko jaanti nahi thin
+02:01 Sister Lata: use tera minute mile, sir
+@ Insp. Meera Kamat
+02:20 Meera: 01.47 par aapka sandesh. 01.58 par Tambe aur Shinde NICU ki manzil par. Kale peeche ki seedhi se dhobi gate tak gaya aur nikal gaya. Woh us imaarat mein 2020 se taar bichha raha hai; woh seedhi use meri sipahiyon se behtar pata hai. Par ab mujhe pata hai ki woh aaj raat is imaarat mein tha, aur subah tak yeh bhi pata hoga ki kyun. Aapne turant bataya. Likh liya.
+% END
+% IF -POLICE8 | The doctor does not know who is in his building
+* You ring Dr Wadhwa · it rings out · the call log gives the time as 01.52 · you know that time: it is the first line of a nurse's mobile bill
+* You ring again at 02.05, and at 02.19, on purpose now · it rings out · it rings out
+? He is asleep four hundred metres from that glass, with his phone on silent. Again.
+- [ok] Go on ringing, at her times. 02.40. 03.12. 03.40. => It is the sixth call that wakes his wife, as it was in 2014. "Kapoor? Raat ke pauna chaar baje?" · You: "Tumhare NICU ke bahar ek aadmi khada hai. Bed chaar ke bachche ka baap. Is baar aa jao." · The line stays open for a long time. Then you hear a cupboard door. {AAYA}
+- [ok] Stop. Let him sleep. The man at the glass is better off alone. => You put the phone down beside the bed and watch it.
+% END
+% IF BAAT | She went out to him
+@ Sister Lata
+02:52 Sister Lata: [voice note, 3.05]
+# Transcript on tap. A monitor beeps all the way through. She is whispering.
+02:52 Sister Lata: "Sir. Maine baat ki. Kaanch ke is taraf se. Pehle woh bola nahi, bas haath jode raha. Phir poochha: 'Sister, woh roya tha?' Maine bola nahi bhau, woh bahut chhota tha, usme rone ki taakat nahi thi. Usne poochha: 'Akela tha?' Maine bola nahi. Main thi. Pauna do se saadhe chaar tak maine use haath se nahi chhoda. Bas phone lagane ko chhoda, chhe baar. … Sir, yeh maine chaudah saal mein kisi ko nahi bola. Jaate waqt maine uske kaan mein Ganpati ka naam liya tha. Ganesh. Teen baar. Kyunki uska apna koi naam nahi tha na. … Woh aadmi kaanch par maatha tek kar khada ho gaya, sir. Bahut der. Phir bola: 'Sunanda ne Lalbaug ke Raja se mannat maangi thi, sister. Barahven din uska naam Ganesh rakhna tha.'"
+02:56 Sister Lata: "Maine usse ek hi cheez maangi, sir. Bola: bhau, mujhe us aadmi ki maut nahi chahiye. Mujhe mera naam chahiye. Woh mar gaya to kaagaz par main hamesha 'woh nurse' rahungi. Woh likh kar dega tabhi mera naam saaf hoga. Woh kuch nahi bola. Bas itna: 'Sister, kal jab deep jale, to do kadam peeche rehna.'"
++ P48 | What he said at the glass | Sister Lata's voice note, 29 Feb, 02.52. The child was to be named Ganesh on the twelfth day, and she had said that name in his ear, not knowing. And the last thing his father told her: "Kal jab deep jale, to do kadam peeche rehna."
+% END
+% IF BAAT+SACH7 | On Sunday you told him the truth
+02:57 Sister Lata: "Aur bola: vakeel saheb ne mujhe sach likha tha. Aaj aapne bola. Do log ho gaye."
+% END
+% IF BAAT+JHOOTH7 | On Sunday you lied to him
+02:57 Sister Lata: "Aur bola: aap pehli ho, sister. Vakeel ne to itvaar ko bhi jhooth likha."
+% END
+% IF AAYA | 03.50, again
+@ Dr Hemant Wadhwa
+# He is walking four hundred metres with a coat over his pyjamas. One line will reach him before he reaches the glass.
+? What do you send him?
+- [ok] "Usse jhooth mat bolna. Woh chart padh chuka hai." => One grey tick. Then two blue. {SACHBOL} {PUKAR8}
+- [ok] "Kuch mat bolna. Subah main sambhal lunga." => Dr Hemant Wadhwa: "Yahi to tumhara kaam hai."
+- [ok] Nothing. => He walks the four hundred metres alone, as he should have fourteen years ago.
+@ Sister Lata
+03:50 Sister Lata: sir doctor sahab aa gaye. 3.50. phir 3.50 🙏
+03:51 Sister Lata: dono kaanch ke bahar khade hain. beech mein das kadam
+% END
+% IF AAYA+SACHBOL | He said it
+04:06 Sister Lata: [voice note, 1.20]
+04:06 Sister Lata: "Sir. Us aadmi ne poochha: 'Us raat aap kahan the, doctor saheb?' Doctor sahab ne pehle chart ka naam liya. Phir ruk gaye. Bole: 'Ghar par. So raha tha. Phone ki awaaz band thi.' Woh aadmi bahut der chup raha. Phir bola: 'Bas itna? Chaudah saal main sochta raha koi badi wajah hogi.' Sir, doctor sahab baith gaye hain. Wahin, bench par. 34 saal mein maine unhe aise nahi dekha."
+% END
+% IF AAYA-SACHBOL | He did not say it
+04:06 Sister Lata: [voice note, 0.50]
+04:06 Sister Lata: "Sir. Us aadmi ne poochha: 'Us raat aap kahan the, doctor saheb?' Doctor sahab bole: 'Jo hua, chart mein likha hai. Mere vakeel se baat karo.' Woh aadmi kuch nahi bola. Bed chaar ki taraf munh kar liya. Doctor sahab das minute khade rahe, phir upar chale gaye."
+% END
+% IF -POLICE8 | 04.35
+04:36 Sister Lata: gaya sir. 4.35 par. ghadi dekh kar gaya. jaate hue kaanch par haath rakha
+% END
+% IF SACHBOL | He does not go back to bed
+@ Dr Hemant Wadhwa
+05:10 Dr Hemant Wadhwa: Kapoor. Woh kaagaz. Niyam do wala. Kaise likhte hain.
+% END
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🙏 Aaj 29 February hai. Chaar saal mein ek baar milne wala din. Ise vyarth na jaane dein. 🌼
+
+@ GROUP · Court Room 6
+06:30 ~Khata: 29 February.
+06:31 Maya Kripalani: I have not slept. Has anybody?
+06:34 ~Khata: Is adalat ka ek haath kal raat Matunga mein tha. Jo kaam use diya gaya tha, usme teen ghante ek kaanch ke saamne khade rehna nahi tha. Darj.
+% IF -SACHBOL | He slept well
+06:36 Dr Hemant Wadhwa: Main soya. Achhi neend aayi. Shaam chhe baje deep jalega.
+% END
+% IF SACHBOL | He has not written here since the night
+* Dr Hemant Wadhwa · last seen 05.12
+% END
+
+@ Mrs D'Mello
+07:05 Mrs D'Mello: Rhea used to light a candle on this day, son, every four years, and never told me for whom. Father reminded me this morning that it is the 29th. I have lit it for her. Do you know whom it was for?
+? Reply
+- [ok] "Ek ladki ke liye, jise Rhea 2013 mein mili thi. Mujhe uska naam yaad nahi hai, Mrs D'Mello." => Mrs D'Mello: "Then I shall say 'for the girl my Rhea remembered'. God will know whom I mean." · "Find it out, son. A name is not a thing to lose."
+- [ok] "Pata karke batata hoon." => Mrs D'Mello: "Do. Before the next one, if you can. I shall be eighty-three."
+
+% IF POLICE8 | What the night was for
+@ Insp. Meera Kamat
+08:10 Meera: Raat ka hisaab. 1. Dhobi gate ka ward boy: Kale 01.12 par aaya, "function ka kaam hai". Us gate par raat ko guard nahi, hospital ka ward boy baithta hai. Photo guardon ko di gayi thi, use nahi. 2. 01.12 gate, 01.44 kaanch. Battees minute. Function ka saamaan raat ko basement ke store mein rehta hai. 3. Store ka taala saabut hai; function wale ke paas barson se ek chaabi rehti thi, yeh matron ne aaj bataya. Samai saaf hai. Chhadi kal ki photo wali chhadi nahi hai. Andar wahi haath ka kaam hai. 4. Pehla intezaam mil gaya. Hall mein do sipahi bithana meri galti thi; saamaan hall mein tha hi nahi.
+% END
+% IF -POLICE8 | The morning shift has come in
+@ Sister Lata
+07:30 Sister Lata: sir duty khatam. aakhri raat ki duty 🙏 ward boy Sunil bol raha tha Datta bhau sava ek baje dhobi gate se aaye the, bole function ka kaam hai. Sunil ko police ki photo kisi ne dikhayi nahi thi. mere kaanch par woh pauna do baje aaye the
+# Sava ek at the gate. Pauna do at the glass. Kamat does not know that he was in the building at all.
+? Do you tell Kamat about the night?
+- [ok] Tell her all of it: three hours, every word you were sent, and that you knew at 01.46. => She listens without a word. Then: "01.12 gate. 01.44 kaanch. Battees minute. Kahan?" {DEEP}
+- [ok] Tell nobody. He stood at a window, and he touched nothing. => You tell yourself that he touched nothing.
+% END
+% IF DEEP-POLICE8 | She has asked where he was for thirty-two minutes
+? GHADI · 01.12 at the dhobi gate: "function ka kaam". 01.44 at the NICU glass. Where is the function's work kept at night?
+- [ok] In the basement store. The samai went back into its crate yesterday at noon, and the matron turned the key. The hall has two constables in it. The store has none. => Meera: "Thamba." · Forty minutes. · Meera: "Store ka taala saabut hai; function wale ke paas barson se ek chaabi rehti thi, matron ne ab bataya. Samai saaf hai. Chhadi kal ki photo wali chhadi nahi hai. Andar wahi haath ka kaam hai. Hall mein do sipahi bithana meri galti thi." {GAP}
+- [x] He was looking for the NICU. => He has wired that building for every Founder's Day since 2020. He did not lose his way for half an hour.
+- [x] The doctor's cabin. => Second floor, past the night sister's desk, and locked.
+@ Insp. Meera Kamat
+08:50 Meera: Ek baat diary mein. Raat 01.46 par aapko pata tha ki ek wanted aadmi ek NICU ke bahar khada hai. Mujhe 07.40 par pata chala. Is baar main yeh nahi likh rahi ki yeh aapke paksh mein jaata hai.
+% END
+% IF DEEP-POLICE8-GAP | She found it with her constables' feet
+11:40 Meera: Imaarat ki har manzil dekhi. Store mein chhadi badli hui mili: kal ki photo wali nahi hai, aur andar wahi haath ka kaam hai. Yeh mujhe aapke jawab se nahi, teen ghante ki talaashi se mila.
+% END
+
+* 15:10 · The new vendor's boys carry four lights and a microphone up to the hall · at 16.00 the samai comes up from the store in its crate
+% IF DEEP-PUKAR8 | Kamat has shown him what was inside the taper
+@ Dr Hemant Wadhwa
+16:10 Dr Hemant Wadhwa: Inspector ne mujhe woh chhadi dikhayi. Main use har saal apne haath mein leta hoon, Kapoor. Har saal.
+16:12 Dr Hemant Wadhwa: Ratan kehta hai likhna mat. Ek baar likhna shuru kiya to Karjat tak jaoge, aur phir hum sab.
+? Swipe on "Karjat tak jaoge" and attach a pin.
+- [pin P10] The three rules => You: "Niyam do padho. 'Apna jurm.' 'Saare jurm' nahi likha. Ek kaafi hai: woh round jo tumne likha aur liya nahi. Us kaagaz mein Karjat ka ek shabd nahi aayega." · Dr Hemant Wadhwa is typing… · typing stopped · Dr Hemant Wadhwa: "Yeh tum vakeel ki tarah bol rahe ho." · You: "Haan. Aaj tumhe vakeel hi chahiye." · Dr Hemant Wadhwa: "Kaise likhte hain." {PUKAR8}
+- [pin P33 ~] Rhea's letter => Dr Hemant Wadhwa: "Us khat mein mera naam nahi hai. 'Ek doctor' likha hai. Use door rakho."
+- [pin P41 x] Founder's Day card => Dr Hemant Wadhwa: "Card mujhe mat dikhao. Do sau maine khud baante hain."
+% END
+% IF -DEEP-PUKAR8 | Nothing has been found, and he has slept well
+@ Dr Hemant Wadhwa
+16:10 Dr Hemant Wadhwa: Police do din se meri imaarat mein ghoom rahi hai aur use kuch nahi mila. Chhe baje aa jana. Teesri qataar mein tumhari kursi hai.
+% END
+% IF SACHBOL | Since five in the morning
+* All day he has written and torn up · at 16.40 he sends you what is left
+% END
+% IF PUKAR8 | He writes like a discharge summary
+@ Dr Hemant Wadhwa
+16:40 Dr Hemant Wadhwa: Padho.
+16:40 Dr Hemant Wadhwa: "On 11.03.2014 a preterm neonate of 1.6 kg deteriorated and expired despite all efforts. The consultant attended. Some entries in the chart were made retrospectively, as is common practice."
+# Kunal's first page had no "I" in it. This one has no night in it.
+? Swipe on "Some entries in the chart were made retrospectively, as is common practice" and attach a pin.
+- [pin P34] Three papers, State v. Pawar => You: "'Some entries.' Kaun si? '02.00 to 02.20 Round: all six beds seen by me. HW.' Usi bees minute mein Sister do baar tumhe phone laga rahi thi. Yeh 'practice' nahi hai. Yeh ek raat ka ek jhooth hai, tumhare haath ka. Aur nurse par shikayat kisne karwayi thi?" · Dr Hemant Wadhwa is typing… · typing stopped · typing… · Dr Hemant Wadhwa: "11 March 2014 ki raat main hospital mein nahi tha. Ghar par so raha tha. RMO ki kursi par maine apne bhanje ko bithaya tha, jo doctor nahi hai. Chart mein 02.00 ka round maine subah likha. Phir hospital ki taraf se nurse Lata Pawar par shikayat maine karwayi, yeh jaante hue ki usne mujhe chhe baar phone lagaya tha." · "Bas. Isse aage Karjat hai, aur woh main nahi likhunga." {PANNA8}
+- [pin P35 ~] Fee receipt, State v. Pawar => Dr Hemant Wadhwa: "Fees dena jurm nahi hai. Yeh mat jodo."
+- [pin P10 x] The three rules => Dr Hemant Wadhwa: "Niyam main padh chuka hoon. Is kaagaz mein galat kya hai, yeh batao." · He does not send another version.
+% END
+% IF PANNA8 | He has a true page, and Kamat is outside his cabin with a station diary
+? He holds the pen out to you, as he holds everything out to somebody.
+- [ok] "Sign tumhe karna hai. Main yahin khada hoon." => He signs at 17.31. "Lata ko bol dena, uski pension ke kaagaz bhi sign kar diye hain. Dono saath mein kiye." {LIKHA8}
+- [ok] "Pehle ek baar zor se padho. Phir sign karo." => He reads it aloud to an empty cabin. His voice goes on the word "bhanje". He signs at 17.34, and then signs the pension papers under it, without being asked. {LIKHA8}
+- [ok] "Mat karo. Aaj raat main sambhal lunga." => He folds the page into his coat. "Yahi to tumhara kaam hai."
+% END
+
+% IF LIKHA8 | The law has heard him
+@ Insp. Meera Kamat
+17:44 Meera: Matunga thana. FIR 38/2028, 17.41 par darj. Wadhwa ka likha bayan saath laga hai. Kal Magistrate ke saamne bayan hoga. Chirag Wadhwa ko bhi bulaya hai.
+@ GROUP · Court Room 6
+17:46 ME: FIR 38/2028, Matunga. Likh kar. Kanoon ke saamne.
+17:48 ~Khata: Kanoon ne sun liya. Jise kanoon sun le, use yeh adalat nahi sunti.
+17:48 ~Khata: 3. Hemant Wadhwa — 29 February. Naam kata. Darj.
+* 17:48 · ~Khata removed Dr Hemant Wadhwa
+17:49 ~Khata: Ek jurm likha gaya hai. Doosra is roznama se bahar pada hai. Yeh bhi darj hota hai.
+17:50 Ratan Bhatia: Hemant ne likh diya? Kya likha hai, Kapoor? Karjat?
+% END
+% IF LIKHA8-DEEP | The court disarms what you did not find
+17:51 ~Khata: Bachav paksh ko soochna. Jo chhadi makhmal ke dabbe mein upar laayi ja rahi hai, use aaj koi haath na lagaye. Is adalat ki saza mulzim ke liye hoti hai. Kisi aur ke liye nahi.
+% END
+% IF LIKHA8-DABBA | And the other
+17:51 ~Khata: Matron ki almari mein mulzim ke naam ka ek dabba rakha hai. Use koi na khole. Dene wali ko kuch pata nahi hai.
+% END
+% IF LIKHA8 | What the hall sees
+* 18:00 · The hall, third floor · sixty nurses, the ward boys along the wall, Ratan Bhatia in the first row · no lamp is lit · Sister Lata has asked Kamat for one thing, and Kamat has looked at her watch and said: "Chaar minute."
+* Dr Wadhwa stands at the microphone with one sheet of paper · "11 March 2014 ki raat main hospital mein nahi tha." · Ratan Bhatia leaves by the side door before the second sentence · at "chhe baar phone lagaya tha" a staff nurse in the fourth row begins to clap, alone, and stops
+* At 18.06 Kamat walks him out between the chairs · the matron puts the shawl round Sister Lata's shoulders herself
+@ Sister Lata
+18:40 Sister Lata: sir aaj shawl bhi mili aur naam bhi 🙏 sab sisters ne haath milaya. jinhone chaudah saal nahi milaya tha, unhone bhi
+18:41 Sister Lata: pension ke kaagaz par bhi unke sign hain. jaate jaate kar gaye
+% END
+
+% IF -LIKHA8 | 17.45, the hall
+* 17:45 · The hall, third floor · sixty nurses in white, the ward boys along the wall, Ratan Bhatia in the first row with a garland on his knee · your chair is in the third row · Sister Lata sits at the side in a white sari with a blue border, a new shawl folded on the table beside her
+@ GROUP · Court Room 6
+17:50 ~Khata: Das minute.
+17:51 Maya Kripalani: I am at home with the door locked, watching my phone as if it were a stage.
+% END
+% IF -LIKHA8-DEEP+BAAT | You have known since three in the morning
+* "Kal jab deep jale, to do kadam peeche rehna." · you have told nobody
+% END
+% IF -LIKHA8-DEEP | Nobody has looked at the lamp since yesterday noon
+* 17:58 · Chirag comes up the centre aisle carrying a long box of blue velvet in both hands · the samai stands beside the microphone, dark · Kamat is at the door with her arms folded, watching the hall and not the box
+? Two minutes. What do you do?
+- [ok] Stand up. "Inspector. Chhadi." => She does not ask why. She is across the hall before Chirag reaches the dais, and takes the box out of his hands as one takes a tray from a child. · Later: Meera: "Kal dopahar maine ise khud khol kar dekha tha. Aaj nahi dekha. Yeh hamari kami hai. Aapko yeh kab se pata tha?" {DEEP}
+- [x] Look at Ratan Bhatia. He is looking at you. => He inclines his head a little, as at a hearing that is going well. You stay in your chair.
+- [x] Look at your phone. => ~Khata: "Do minute." You read it twice.
+% END
+% IF -LIKHA8-DEEP | 18.00
+* 18:00 · The house lights go down for the lamp, as they do every year · Dr Wadhwa lifts the brass taper out of its velvet, turns to the hall, and smiles at sixty nurses · he touches the first wick
+* The hall is dark for four seconds · when the lights come back the staff nurses are already round him, and there are no better people in Mumbai to be round anybody · Sister Lata has his wrist · she looks up at the matron and shakes her head
+@ Insp. Meera Kamat
+18:09 Meera: 18.00. Chhadi. Sion Hospital le ja rahe hain, par Pawar naadi dekh chuki hai. Raat ko Kale is imaarat mein tha, aur mujhe kisi ne nahi bataya.
+@ GROUP · Court Room 6
+* 18:31 · ~Khata removed Dr Hemant Wadhwa
+18:31 ~Khata: 3. Hemant Wadhwa — 29 February. Taameel. Darj.
+18:32 Ratan Bhatia: Mere saamne. Main pehli qataar mein tha.
+18:33 Maya Kripalani: Three.
+? Sister Lata has rung you four times.
+- [ok] Pick up. => She is not crying. "Sir, chaudah saal pehle main ek bachche ki naadi pakad kar baithi thi aur doctor nahi aaya. Aaj doctor ki naadi pakad kar baithi thi." She cannot finish it. {GAYA8}
+- [ok] Let it ring. => The fifth call rings out. {GAYA8}
+% END
+% IF -LIKHA8-DEEP+BAAT | She told you at three in the morning
+@ Sister Lata
+19:10 Sister Lata: sir maine aapko raat ko bataya tha. deep wali baat. aapne kisi ko nahi bataya?
+% END
+% IF -LIKHA8+DEEP-DABBA | 18.00, and nothing happens
+* 18:00 · The house lights go down · the taper is in a police bag, and the samai is switched on from the wall by the new vendor's boy · Dr Wadhwa raises both hands to it as if he had lit it, and sixty nurses clap
+* 18:05 · The matron brings a box from her cupboard · Sister Lata stands, breaks the first piece in two as she has since 2010, and puts one half into his mouth herself · "Chaalees saal, sir." · he chews, and waves the box away
+% END
+% IF -LIKHA8+DEEP+NAZAR | You knew what was in that cupboard
+* You are in the third row · you watch her hand all the way up
+% END
+% IF -LIKHA8+DEEP-DABBA | 18.21
+* 18:21 · In the middle of Ratan Bhatia's speech he puts a hand on the edge of the table and sits down on the steps of the dais · the nurses reach him before the sentence ends
+@ Insp. Meera Kamat
+18:50 Meera: Sion Hospital. 18.44 par mrit ghoshit. Jo use khilaya gaya, woh ek dabbe se aaya jo matron ki almari mein paanch din se rakha tha. Us par aapke daftar ka card hai. Yeh mujhe ab pata chal raha hai. Khilane wali Pawar thi. Matunga thane wale use le gaye hain; main ja rahi hoon.
+@ GROUP · Court Room 6
+* 18:52 · ~Khata removed Dr Hemant Wadhwa
+18:52 ~Khata: 3. Hemant Wadhwa — 29 February. Taameel. Darj.
+18:53 ~Khata: Jis haath ne diya, use kuch pata nahi tha. Is adalat ko yeh pata hai. Darj.
+18:54 Maya Kripalani: The nurse fed it to him? The one you cleared on Saturday?
+% END
+% IF -LIKHA8+DEEP+DABBA | Both ways are in police bags
+* 18:00 · The house lights go down · the taper is in a police bag, and the samai is switched on from the wall by the new vendor's boy · Dr Wadhwa raises both hands to it as if he had lit it, and sixty nurses clap
+* 18:05 · PC Tambe hands the matron a box that she bought herself this afternoon at Dadar · Sister Lata breaks the first piece in two, as she has since 2010, and puts one half into his mouth
+* 18:25 · He is alive, and he has the microphone · "Is sanstha ne chaalees saal mein bahut logon ko roti di hai. Kuch log namak kha kar bhi…" · he does not finish the sentence and does not need to · no pension papers are on the table
+* Sister Lata gets up, lays the new shawl, folded, on the table beside the samai, and walks out down the centre aisle in a white sari · nobody stops her · three staff nurses stand as she passes
+@ Sister Lata
+18:50 Sister Lata: sir shawl wapas rakh aayi 🙏 pension ke kaagaz sign nahi hue. naam bhi wahin hai jahan tha
+18:51 Sister Lata: par maine woh kaagaz sign nahi kiya. is baar nahi kiya
+% END
+
+* 21:00 · Reminder · "Tablet"
+
+% IF -LIKHA8+DEEP-DABBA | She is home
+@ Sister Lata
+21:40 Sister Lata: sir thane se chhooti hoon. Inspector madam aayi thin 🙏
+21:41 Sister Lata: maine apne haath se khilaya, sir. 2010 se khilati thi
+21:42 Sister Lata: unhone poochha aapko doctor par gussa tha kya. maine bola haan tha. aapne ek baar kaha tha jitna poochha jaye utna hi bolna. is baar maine poora bola
+? What do you write to her?
+- [ok] "Tumhe kuch pata nahi tha, Sister. Yeh main har jagah likh kar dunga." => Sister Lata: "aapko pata tha kya, sir?" {GAYA8}
+- [ok] Nothing tonight. => "sir?" · Then nothing. {GAYA8}
+% END
+% IF -LIKHA8+DEEP+DABBA | Forty minutes to midnight
+@ Dr Hemant Wadhwa
+23:20 Dr Hemant Wadhwa: Chaalees minute bache hain, aur main apne ghar mein do sipahiyon ke saath baitha hoon. Maine kaha tha na. Tamasha. Bill bhej dena.
+? He is alive because of you.
+- [ok] "Sister Pawar ki pension sign kar do, doctor." => Dr Hemant Wadhwa: "Kis baat ki? Usne mere khilaaf kaagaz baante hain." · Dr Hemant Wadhwa · last seen 23.24 {BACHA8}
+- [ok] Nothing. => You do not send him a bill either. {BACHA8}
+@ +91 ••••• ••417
+23:50 +91 ••417: Barsi nikal gayi. Aaj bhi kisi ne uska naam nahi liya.
+@ GROUP · Court Room 6
+23:59 ~Khata: 29 February nikal gayi. Taameel nahi hui. Yeh adalat ek naam par do baar tareekh nahi lagati.
+23:59 ~Khata: 3. Hemant Wadhwa — 29 February. Aapne use bhi bari karwaya, Mr. Kapoor. Zamin: bachav paksh, 9 March. Darj.
+% END
+% IF -LIKHA8+DEEP+DABBA+BACHA | You stand surety for two men now
+23:59 ~Khata: Ab aap do logon ke zamin hain. Zamin ki bhi tareekh hoti hai.
+% END
+% IF LIKHA8 | Ten minutes to midnight
+@ +91 ••••• ••417
+23:50 +91 ••417: Barsi nikal gayi. Usne ek bachche ke baare mein likha. Us ladki ka naam aaj bhi kisi ne nahi liya.
+% END
+! 00:02 · Adv. Nandini Bhave: Mr. Kapoor. Aaj 1 March hai. 10.30 baje meri diary mein ek naam likha hai: R. D'Mello. Appointment usne 22 February ko dopahar teen baje mere clerk se li thi; maine diary agle din dekhi, aur usi din Juhu thane ko likh kar bhej diya. Uski jagah koi aa raha hai? — N.B.

@@ -1,0 +1,255 @@
+@EP 9
+@PULL
+- Hook: 04.25. A paparazzi reel: the heroine at the airport before dawn.
+- She believes: A constable whose first posting was Karjat, or a prosecutor who moved in nineteen minutes.
+- The turn: The arithmetic of the crate closes. The bottle came at the table, at 20.55, and one was carried away.
+- In the frame: PC Gawde and Adv. Bhave.
+- Heart: Revaa for a whole day: proud, frightened, funny and guilty. The Inspector gives her his own quarter. His daughter comes home from school and finds her idol on her bed.
+- Phone or face: 05.12, a table at departures. She makes the lawyer lay her phone screen up between them.
+- Rituals: Lunch at 14.00. Her mother at 22.30. Papa.
+- Breath: 14.30, Sai.
+- Plants: Ira stays in the car below: "us kamre mein do log bahut hain". Revaa looks through every assistant she has ever had. The quarter is a child's home.
+- Pays: The crate of Episode 1.
+- Handover: Ends on her list: on Saturday at seven she goes Live. Episode 10 is that Saturday.
+@SUB 22
+a two-room quarter with a grille door
+=>
+the Inspector's own two-room quarter, with a grille door and a child's timetable on the fridge
+@NEW 22
+14.30 · Vikrant's number · six stickers, then: "AUNTY SORRY BABA KA PHONE. REVAA MA'AM MERE BED PAR BAITHI HAIN." Then the Inspector: "Sai thi. Dhyan mat dijiye." · NEW · TXT
+@NEW 30
+20.15 · Revaa · "The child wanted forty selfies. I gave her forty-one. The last is for her father. Do not tell him I said so." And: "His curtains are a crime. I have told him. He wrote it down." · NEW · TXT
+@LINE
+"AUNTY SORRY BABA KA PHONE. REVAA MA'AM MERE BED PAR BAITHI HAIN." (Sai)
+"The child wanted forty selfies. I gave her forty-one. The last is for her father." (Revaa)
+@MEDIA
+- Added with the people layer: six stickers, drawn once and used again.
+@BUDGET
+- The people layer adds about 110 words and no decision.
+
+@EP 10
+@PULL
+- Hook: 06.30. The court does not ask where the fourth accused is hidden. It says the date stands.
+- She believes: Find the straw, and the heroine lives.
+- The turn: She finds it. At 19.00, in front of four million people, a left hand gives a steel glass, and the heroine says "Tu?"
+- In the frame: Three people were in the room: a junior from her father's town, a junior who handed the glass, and the detective, whom she had known since 2016.
+- Heart: A film star teaches a policeman's daughter the hook step in a two-room quarter. The detective is in the room because the child asked him to mend the light. The Inspector's fourth line: "Sai dekh rahi thi."
+- Phone or face: 19.50, the hospital. Stand by a policeman who is not speaking, or stay with the phone.
+- Rituals: Lunch at 14.00 on the 4th is the child's Maggi: "Do star. Cook ko paanch." It is the last photograph before the lock-up. Papa: the true line sets PAPA10. No question at 23.40.
+- Breath: 11.30 on the 3rd. The hook step, eight seconds.
+- Plants: "I know his face." A left hand. A glass that stood ready for eight minutes.
+- Pays: Every rule she has learnt, and none of them helps.
+- Handover: Ends on "Subah saat honge." Episode 11 opens at 05.30 with two people let go and one kept.
+@NEW 7
+11.30 · Sai, on her own phone · eight seconds: a film star teaching her the hook step of "Tareekh Pe Aana" between a steel cupboard and a study table. "Kamar se, beta. Haath se nahi." · NEW · VID V1003
+@NEW 22
+10.40 · Revaa · "The man who waited at the grille yesterday. I know his face. Where from?" If she asks him: an insurance statement, March 2016, ten minutes · NEW · TXT
+@NEW 23
+14.00 · Abhishek · the child's Maggi on a steel plate: "Do star. Cook ko paanch. Tumne khaya?" · NEW · PIC
+@NEW 28
+18.36 · Sai, then the Inspector · "Baba, Live ke liye light theek nahi hai. Woh film wale uncle ko bula lo na." "Bula liya." · NEW · TXT
+@SUB 30
+Both juniors are up
+=>
+Both juniors are up; the detective is behind the ring light; PC Tambe is at the door
+@APP 31
+. It stands ready for eight minutes
+@APP 32
+. "Paani." A left hand gives the glass
+@APP 34
+. With that word comes a fourth line: "Sai dekh rahi thi."
+@NEW 34
+19.50 · the hospital or the pavement · phone or face: go and stand by a policeman who is not speaking, or stay with the phone, where the court is about to write · NEW · TXT
+@SET 37
+22.10 · the keypad · three people are at Unit 9. The glass went from Deshmukh's hand; the detective set the table; and "Tu" is said to somebody one knows · NEW · TXT
+@NEW 38
+23.00 · Papa · tonight's line. The true one sets PAPA10 · NEW · TXT
+@FLAG
+POOCHHA10: she asked the detective where Revaa knew him from, and he told her.
+SAATH_V: after the Live she went and stood by the Inspector.
+PAPA10: on the night Revaa died she wrote her father the true line.
+@LINE
+"Kamar se, beta. Haath se nahi." (Revaa, to Sai)
+"The man who waited at the grille yesterday. I know his face. Where from?" (Revaa)
+"Sai dekh rahi thi." (the Inspector's fourth line)
+@MEDIA
+- V1003 | video | 8 s | shot | Sai's phone: a film star teaches her the hook step in a police quarter; feet, hands and laughter, no faces | watch; it is the last happy thing before 19.00
+- Added with the people layer: 1 picture (the Maggi).
+@BUDGET
+- The people layer adds about 330 words and 3 decisions on one path.
+
+@EP 11
+@PULL
+- Hook: 05.30. Both juniors were let go at five. The detective was not.
+- She believes: He did it, or her junior is next. Of Ira the court's seventh line says only: "Usne jaana."
+- The turn: He put himself in the lock-up. He was the wrong theory, and the one who cut it down, at a cost to herself, is the one who wrote the cards.
+- In the frame: Abhishek, until 21.58. Then Ira, who does not know that the lawyer knows.
+- Heart: 14.00, and no photograph. A minute later the Inspector writes: "Uska sandesh hai: 'Vakeel sahiba ne khaya?' Maine pahuncha diya." Mini comes to the unit with a tiffin for a prisoner. Her mother lays a thali for a thin girl.
+- Phone or face: 22.45, a light under the door of her father's room. Knock, or wait for 23.40.
+- Rituals: The photograph at 14.00 does not come, and returns as a policeman's message. A clock on the top bar: he must be charged or freed by 22.10.
+- Breath: 15.50, Mini and the tiffin.
+- Plants: Ira frees the detective by saying to whom "Tu" was said, and gives her reason: "Yeh niyam mera nahi hai." A file from the steel cupboard: chappals on rocks. Ira is given her father's room.
+- Pays: His method, said in Episode 1. Rule 11. The act she had to put on in Episode 8. One line in a condolence book.
+- Handover: Ends on the Judge, typing: do not leave that girl alone for one minute. Episode 12 is spent in one home with her.
+@SET 1
+05.30 · the keypad · both juniors were let go at five. What Deshmukh said, in three lines. The detective is kept: "Kaagaz uska naam le raha hai. 22.10 tak." A clock starts on the top bar · NEW · TXT
+@NEW 7
+07.40 · Mini · "ma'am sir ka phone band hai. edit suite par police aayi thi. maine sharma ji ki shaadi wali drive chhupa di, woh chahiye thi kya??" · NEW · TXT
+@SET 8
+08.05 · Vikrant, on the keypad · "'Tu.' Ek star 'tu' kise bolti hai. Jise jaanti ho. Woh use 2016 se jaanta hai." He does not say what he himself thinks · NEW, with e12 L51-54 · TXT
+@APP 10
+. She says it to the Inspector as well, to free the detective: "'Tu' mujhse kaha tha. Unse nahi." Asked why she would say that against herself: "Jo bekasoor hai use haath nahi lagna chahiye. Yeh niyam mera nahi hai."
+@NEW 11
+09.20 · Vikrant, on the keypad · "Ek bayan hai. Kaagaz nahi. Woh andar rahega." · NEW · TXT
+@SET 13
+11.10 · Mini · she has opened the steel cupboard: a unit list out of a claims file, with no Deshmukh on it; and under it a file of 2016 with a photograph of chappals on rocks. Give that to the Inspector, keep it, or ask the detective through him · NEW · PIC, new pins "Unit list, 2013" and "Chappal"
+@NEW 19
+14.00 · no photograph. 14.01 · Vikrant, on the keypad · "Uska sandesh hai: 'Vakeel sahiba ne khaya?' Maine pahuncha diya. Jawab ki zaroorat nahi." · NEW · TXT
+@TIME 20
+14.10
+@NEW 21
+15.50 · Mini · she is outside Unit 9 with a tiffin and a lawyer's card: "ma'am aap hi unki vakeel hain na?" · NEW · TXT
+@TIME 28
+21.20
+@SUB 28
+both cards are one hand and one pen;
+=>
+both cards are one hand and one pen, and the hand is not the detective's;
+@TIME 29
+21.44
+@TIME 30
+21.50
+@NEW 30
+21.58 · Vikrant, then the detective · "Chhod diya." Then, on his own phone: "Lock-up ki chai: ek star. Galat theory main tha. Kisne kaati?" If no paper has come by 22.09, he is freed all the same, because the law says so · NEW · TXT
+@FLAG
+ABHI_FILE or ABHI_CHHUPA: she gave the Inspector the file of 2016, or kept it. If she asked the detective first, neither is set.
+KAATI: she named who cut down the wrong theory. The right answer is Ira.
+SAATH_I: at 22.45 she knocked on the door of her father's room.
+@LINE
+"Uska sandesh hai: 'Vakeel sahiba ne khaya?' Maine pahuncha diya. Jawab ki zaroorat nahi." (the Inspector, 14.01)
+"Jo bekasoor hai use haath nahi lagna chahiye. Yeh niyam mera nahi hai." (Ira)
+"Lock-up ki chai: ek star. Galat theory main tha. Kisne kaati?" (Abhishek)
+"ma'am aap hi unki vakeel hain na?" (Mini)
+@MEDIA
+- Added with the people layer: 1 picture (chappals on rocks). A clock on the top bar from 05.30 to 22.10.
+@BUDGET
+- The people layer adds about 330 words and 2 decisions on one path.
+
+@EP 12
+@PULL
+- Hook: 00.10. Her date has begun, and it has no hour.
+- She believes: She is guarding a killer in her mother's home.
+- The turn: She is guarding the girl she questioned for two days in 2015. Then the two men she trusts tell her what each of them wrote in March 2016. Then the ticks under thirteen years of messages turn blue.
+- In the frame: Nobody. Everybody in the house is who they are.
+- Heart: Her mother teaches a killer to roll chapatis, and they come out as maps. "Us ladki ka naam kya tha, beta?" The detective and the Inspector find out, twelve years late, that each wrote her dead to let her go: "Tu bhi?"
+- Phone or face: All day. It is the slowest episode, and the one played most with the phone down.
+- Rituals: At 14.00 the photograph is of a thali her mother has sent out to the landing: "Paanch star. Andar nahi bulaya." No voice note at 22.30: her mother is in the next room. Papa: at 22.38 every tick turns blue, and nothing is typed tonight.
+- Breath: 13.10, the chapatis.
+- Plants: A hallmark and the letter G. "Paani": the same left hand in 2013 and in 2028.
+- Pays: The left hand. "Chaar shabd" and "nau din". The bhutta. The steel cupboard. Two grey ticks. The black bars.
+- Handover: Ends on Ratan remembering a face. Episode 13 opens with a judge who types instead of forwarding.
+@SET 11
+12.10 · Abhishek, in person, with a file · twelve seconds from 2013: "Chhoti, paani." A left hand, a steel glass, a heroine who does not look. Lay it beside the Live · NEW · VID V1201
+@APP 12
+. Before that her mother gives the girl the rolling pin, and what comes off it is the shape of a district: "Yeh kaunsa zila hai?" She serves with her left hand, and is corrected once
+@NEW 16
+16.20 · the landing, no phone · the detective and the Inspector tell her about 1 March 2016: chappals side by side, dry, toes to the sea. One wrote "No anomaly. No claim." The other closed the file in nine days. Each thought the other careless, and each had guessed that she walked away. "Tu bhi?" What does she say to them · NEW · TXT
+@NEW 16
+16.35 · Vikrant · the time, two lines, and a fourth: "Barah saal mein meri ek file galat nikli. Pehli baar achha laga." · NEW · TXT
+@NEW 21
+22.38 · Papa · every tick turns blue at once, thirteen years of them, from the top. The phone on the shelf is in the room where the girl is · NEW · TXT
+@APP 22
+. What it says first depends on what she found there: PAPA2, PAPA7, PAPA10
+@FLAG
+HUM_TEEN: on the landing she said "Maine bhi", and neither blamed them nor thanked them.
+@LINE
+"Yeh kaunsa zila hai?" (Maa, of a chapati)
+"Tu bhi?" (two men, twelve years late)
+"Barah saal mein meri ek file galat nikli. Pehli baar achha laga." (the Inspector)
+@MEDIA
+- Added with the people layer: nothing new. The clip of 2013 is laid beside the Live as a comparison.
+@BUDGET
+- The people layer adds about 200 words and 1 decision on one path.
+
+@EP 13
+@PULL
+- Hook: 06.00. For the third time the Judge types: no forward today.
+- She believes: The court will kill its own hand.
+- The turn: It sits and hears a defence for the first time. The dead girl's name is said in a court at last, by the one person who never said it.
+- In the frame: The bench itself: a man she has called "My Lord", and a prosecutor who lost to her three times.
+- Heart: A judge leaves his chappals on the landing. Her mother lays a plate for a girl who may not come, and covers it. Outside the gap in the wall stand two men who also wrote that girl dead.
+- Phone or face: 08.40, one question to a judge at her mother's table.
+- Rituals: Lunch at 14.00 on the 7th: he delivers the wedding film at last. Her mother presses out the tablet herself. Papa: the ticks are blue now; does she still write.
+- Breath: 14.00. "Uncle ka dance kaat diya. Bride khush. Uncle naraaz."
+- Plants: Tomorrow's card: a minute, a lamp, and the firm that lit the stage. A typist's pitch number.
+- Pays: Thirteen mornings of "Judge Sahab" at 06.00. Rule 15.
+- Handover: Ends on the first question again, open until nine tomorrow night. Episode 14 opens with it at 00.20.
+@NEW 10
+14.00 · Abhishek · a pen drive on a plate: "Sharma ji ki film deliver. Uncle ka dance kaat diya. Bride khush. Uncle naraaz. Tumne khaya?" · NEW · PIC
+@APP 25
+. With HUM_TEEN she may add that three officers of the law wrote this accused dead, and that two of them are standing in the lane
+@LINE
+"Uncle ka dance kaat diya. Bride khush. Uncle naraaz." (Abhishek)
+@MEDIA
+- Added with the people layer: 1 picture (the pen drive).
+@BUDGET
+- The people layer adds about 60 words and no decision.
+
+@EP 14
+@PULL
+- Hook: 00.20, her father's room. The first question of the season again, and three names for one widow.
+- She believes: Make the lamp and the tablet safe, and she lives.
+- The turn: Neither can be made safe. At 16.30 the court says what "Haazir" buys her, and what it costs fifteen other people.
+- In the frame: Philomena, for anybody who has been looking. Nothing accuses her.
+- Heart: Her mother fastens the bands of her father's gown. The Inspector comes up in plain clothes and drinks her tea. The detective uses her name for the first time. And across a desk, with nothing typed, sits the woman who has signed "— P" every morning for sixteen years.
+- Phone or face: 14.00, her mother's table. One whole meal, or the purse in the kitchen.
+- Rituals: The last photograph, at 13.55 for once: three thalis on her mother's table. No voice note at 22.30: her mother is in the car. Papa: one line before the car.
+- Breath: 17.20. "Aap hi teen line wale hain?"
+- Plants: The court printed her draft, her notes and her silences, and never one line of the chat called Papa.
+- Pays: The typing format. "3 June: P, half day." The lamp she never switches off. Her mother's one wish.
+- Handover: Ends on a news channel counting down to nine. Episode 15 is that hour.
+@APP 10
+. One thing she may ask: why the court printed her draft, her notes and her silences, and never a line of what she sends her father. "Kuch chitthiyan dak mein nahi daali jaatin."
+@NEW 18
+13.55 · Abhishek · a photograph from her mother's table: three thalis. "Aunty ne poochha kamata kya hoon. Maine bola: neend. Paanch star. Aa jao. Kal ke baad kya karogi, Mysa?" It is the first time he has used her name · NEW · PIC
+@SUB 19
+14.00 · the kitchen ·
+=>
+14.00 · the table or the kitchen · phone or face: sit down to the one whole meal her mother has asked for since the aarti, with the detective at the table; or go to the kitchen:
+@APP 24
+. "Aap hi teen line wale hain?" He answers her in four
+@NEW 29
+19.30 · Papa · one line before the car. The ticks are blue, and nobody has answered · NEW · TXT
+@FLAG
+SAATH_A and SAATH_M: at 14.00 she sat down and ate with them, and the purse stayed unchecked until the car.
+@LINE
+"Aunty ne poochha kamata kya hoon. Maine bola: neend." (Abhishek)
+"Kal ke baad kya karogi, Mysa?" (Abhishek, the only time)
+"Kuch chitthiyan dak mein nahi daali jaatin." (Philomena)
+"Aap hi teen line wale hain?" (Maa, to the Inspector)
+@MEDIA
+- Added with the people layer: 1 picture (three thalis).
+@BUDGET
+- The people layer adds about 150 words and 2 decisions on one path.
+
+@EP 15
+@PULL
+- Hook: 19.50. Under the board that says SILENCE there is a wooden bench, and somebody is sitting on it.
+- She believes: The answer is somewhere on this phone.
+- The turn: It is not. At 21.00 the phone buzzes against the brass, and she has to look up.
+- In the frame: Herself.
+- Heart: Whoever she looked up for during the season is in that room and does one small thing: the Inspector takes off his cap, the detective stands up in the last row, her mother closes the purse.
+- Phone or face: 21.00. The whole season was practice for this one.
+- Rituals: Every habit arrives at its real minute for the last time. There is no photograph at 14.00, because the hour begins at 19.50. The reminder at 21.00 is the weapon.
+- Breath: None. It is played against the clock.
+- Plants: None.
+- Pays: The lamp, the tablet, the thumb, the empty chair, a name, and every face she chose over the phone.
+- Handover: Each ending closes on the lock screen of a morning.
+@APP 16
+. Whoever she chose over the phone during the season does one thing now: with SAATH_V the Inspector takes off his cap; with SAATH_A the detective is on his feet in the last row; with SAATH_M her mother closes the purse; with SAATH_I the bench by the gate is not empty
+@FLAG
+SAATH_M, SAATH_I, SAATH_A and SAATH_V are read here, at 21.01, and nowhere else.
+@MEDIA
+- Added with the people layer: nothing.
+@BUDGET
+- The people layer adds about 40 words and no decision.

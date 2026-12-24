@@ -1,0 +1,201 @@
+= EP 3 | Bachav | 23 Feb 2028 | The nine minutes you found have put a police car outside your junior's door. Three grounds stand against her, and whatever can break them is somewhere in yesterday.
+
+@ Ira Deshmukh
+# Her last message is still the newest thing in this chat: "Sir aap aayenge?"
+? She is waiting for an answer.
+- [ok] Kisi sawaal ka jawab mat dena. Main tumhara vakeel hoon. => Ira: "Ji sir." · A minute later: "Thank you, sir." {BRIEF}
+- [ok] Jo sach hai wahi dobara bolna. Jo mujhe milega, main Inspector ko dunga. => Ira: "Ji sir." · A minute later: "Akele?"
+
+@ Insp. Meera Kamat
+* Three grounds stand against Ira · nothing in your pins is from six o'clock yesterday · your phone is
+# Search again, now as a weapon. The player first taps the ground he wants to break, then goes looking through yesterday. The grounds can be taken in either order; the script shows one.
+? JIRAH · Which ground do you go for first, and with what?
+- [ok] Ground 1, with the vendor group, yesterday 17.48. => Anaya's own message: "di ka phone desk par charging pe hai. kisi ko di se kaam ho to mujhe bolo 🙏" You pin it and send it. · You: "Aadhar ek Anaya ke bayan par khada hai. 17.48 par usi Anaya ne likh kar kaha hai ki phone desk par tha. Uska bayan aur uska message, dono sach nahi ho sakte." · Meera: "Thamba." · Meera: "Message dekha. 17.48 par phone desk par tha, yeh maan liya. 17.52 par bhi wahin tha, yeh isse saabit nahi hota. Aadhar 1 kamzor hua hai, gira nahi."
+- [ok] Ground 2, with Ira's own chat, yesterday 18.04: the photograph. => A fair first blow. The game plays the photograph's scene now and comes back to ground 1 after it.
+- [x] Ground 1, with Datta's chat. => Meera: "Kale ki baat hi to jaanchi ja rahi hai, Mr. Kapoor. Usi ko saboot nahi maan sakti." {SLOW}
+- [x] Ground 3, with Ira's message of 11.45: "3 baje se sangeet mein hoon". => Meera: "Yeh message mere aadhar 3 ko mazboot karta hai." {SLOW}
+- [x] Ground 2, with the ritual photo. => Meera: "Woh photo 20.55 ki hai. Aadhar 2 ka samay 18.02 se 18.11 hai. Dono ka sambandh nahi banta." {SLOW}
++ P15 | Phone on the desk, 17.48 | Vendor group, 22 Feb, 17.48. Anaya: "di ka phone desk par charging pe hai. kisi ko di se kaam ho to mujhe bolo 🙏"
+# Her 18.04 photograph answers ground 1 as well as ground 2; the game accepts it against either.
+? JIRAH · Ground 2 rests on Ira's word alone: the bride's room, 18.02 to 18.11. Where on this phone is Ira during those nine minutes?
+- [ok] Ira's own chat, yesterday 18.04: the photograph. => "Sir dulhan ro rahi hai ki mehendi halki hai 🙄 … Hum dono 5.45 se isi kamre mein band hain." You pin it and send it.
+- [x] Advait's photograph of the stage. => It was taken at 19.31. She is not in it, and it is ninety minutes late. {SLOW}
+- [x] The tent camera's entries. => They are the hole, not the answer: for those nine minutes they show nobody. {SLOW}
+- [x] The florist's message of 17.59. => It tells you when the curtain went up. It does not tell you where she was. {SLOW}
+11:34 Meera: Photo dekhi. Par message 18.04 par bheja gaya hai. Photo kab kheenchi gayi, yeh isse saabit nahi hota. 17.40 ki photo 18.04 par bheji ja sakti hai.
+? She is right. What turns a sent time into a taken time?
+- [ok] Open the photograph itself and read its file info. => Taken 22 Feb 2028, 18.03.41. Sent twenty seconds later.
+- [x] The time under the message: 18.04. => Meera: "Wahi to bheje jaane ka samay hai, Mr. Kapoor. Main kheenche jaane ka samay pooch rahi hoon." {SLOW}
+- [x] It carries no "Forwarded" label, so it was taken there and then. => Meera: "Label sirf yeh batata hai ki photo kisi doosri chat se nahi aayi. Gallery se ek ghanta purani photo bhi bina label ke jaati hai." {SLOW}
++ P16 | Suite 214, 18.03 | Ira's photograph. File info: taken 22 Feb 2028, 18.03.41. In the frame: the bride, and Rhea kneeling with a mehendi cone.
+11:38 Meera: Phone ki ghadi badli ja sakti hai, aur yeh samay usi phone se aaya hai jisne photo bheji. Mujhe us kamre ke bahar ka koi chahiye, aur Shinde ka phone abhi bhi band hai.
+# The outside witness is not a person. The player has to think of it; the hotel's events desk has been in the vendor group all along.
+? Who, or what, can speak for that room from outside it?
+- [ok] The door. Suite 214 opens with a key card, and the hotel keeps a log of it. => You write to the hotel's events desk in the vendor group. Four minutes. · Hotel Events: "Suite 214, 22 Feb. Card in 17.44. Door next opened 18.21, from inside. Kuch aur, sir?" You send it to Kamat.
+- [x] PC Shinde. => Meera: "Uska phone band hai, yahi to dikkat hai. Mujhe kuch aisa dijiye jiske liye uska intezaar na karna pade." {SLOW}
+- [x] Advait's message of 19.31: "Ira ma'am ke saath hai." => True, and ninety minutes too late. {SLOW}
+- [x] Rhea. => You have typed her name before you remember. You delete it. {SLOW}
++ P17 | Suite 214, the door | Hotel Events, in the vendor group: "Suite 214, 22 Feb. Card in 17.44. Door next opened 18.21, from inside."
+11:52 Meera: Darwaze ka log dekha, aur hotel se khud confirm kiya. 17.44 se 18.21 tak woh darwaza nahi khula. Isse aadhar 2 gir gaya. Aadhar 1 bhi: 17.52 par Deshmukh us kamre ke andar thi, to phone desk par ho ya kahin aur, uske haath mein nahi tha. Aadhar 3 akela kaafi nahi hai.
+% IF -SLOW | You broke the case without one wrong step
+12:05 Meera: Deshmukh ko Unit laaya hi nahi gaya. Gaadi wapas bula li hai.
+% END
+% IF SLOW | It took you longer than it should have
+12:05 Meera: Deshmukh ko 11.40 par Unit laaya ja chuka tha. Kaagaz poore karke 4 baje tak chhodungi.
+% END
+12:06 Meera: Ek baat record par. Aaj aapne mere hi kaagaz se mera aadhar giraya. 2019 mein bhi aapne yahi kiya tha. Us din aap galat the. Aaj sahi the.
+# The player has just won with her second ground. The game now lets him turn on it.
+? At 11.20 she wrote that those nine minutes were "ek hi samay". Were they?
+- [ok] Nahi. 14.03 se pehle crate kahan thi, yeh camera nahi jaanta. => Meera: "Sahi sawaal. Uska jawab meri agli list mein sabse upar hai." {PRE14}
+- [ok] Nahi. 20.53 se 20.57 tak paanch log usi mez par the. => Meera: "Un paanch mein ek meri constable hai, aur Gawde ka bayan hai ki usne kisi ko bottle badalte nahi dekha. Phir bhi woh chaar minute dobara dekhe jayenge. Sahi sawaal." {TABLE}
+- [ok] Haan. Camera ne aur kuch nahi dekha. => Meera: "Subah mujhe bhi aisa hi lagta tha. Ab utna nahi lagta."
+12:10 Meera: Jo ab khula hai, paanch baatein. 1. D'Mello ki gaadi 13.31 par hotel ke gate se andar aayi. Crate 14.03 par tent mein rakhi gayi. Beech ke 32 minute Kulkarni ko batane honge. 2. Anaya ka bayan hai ki 5 se 7 woh gate par thi; 17.48 ka message desk ke paas se likha lagta hai. 3. Tent ke gate par parda kiske kehne par laga. 4. Guest list mein aapki partner Zarine Engineer ka samay 20.40 se 21.30 likha hai. Valet ka ticket 21.52 ka hai. 5. Crate mein bees bottle thin, aur 19.05 wali se use kuch nahi hua. 20.56 par usne wahi kyun uthayi, yeh mujhe nahi pata. Us mez par paanch log the.
++ P18 | Five loose ends | Kamat's list of 12.10: Advait's 32 minutes, Anaya's 17.48, the curtain, Zarine's valet ticket, and why that bottle.
+12:11 ME: Teen sau mehmaan the. Maine Zarine ko wahan dekha hi nahi.
+12:11 Meera: Ab pata hai. Lab ki report 1 March ko aayegi. Us din tak aap gawah hain.
+
+% IF -SLOW | She was never taken in
+@ Ira Deshmukh
+12:14 Ira: Sir, police wale chale gaye. Kuch bola nahi, bas chale gaye.
+12:15 ME: Tumhari hi bheji hui photo kaam aayi. Aur hotel ke ek darwaze ka hisaab.
+12:16 Ira: Unhone poochha tha ki maine di ko kyun nahi bachaya. Main kal raat se yahi khud se pooch rahi hoon.
+12:17 Ira: Thank you, sir. Kaash kal di ke liye bhi koi aise hi lada hota.
+% END
+
+@ Anaya
+12:30 Anaya: Sir main Anaya, Rhea di ki assistant. Police ne mujhe dobara bulaya hai 😭 maine jo dekha wahi bola tha sir. main 5 se 7 gate par thi
+? Swipe on her message and attach a pin.
+- [pin P15] Phone on the desk, 17.48 => You: "17.48 par tumne khud likha tha ki di ka phone desk par charging pe hai. Gate se yeh kaise dikha?" · Anaya: "sir main bas paanch minute ke liye desk par gayi thi. di ka phone 4% par tha, charger lagaya, group mein likha, wapas gate. police ko yeh bolna bhool gayi 🙏" · "sir di ne mujhe meri pehli naukri di thi. main unka phone kyun" · She does not finish it.
+- [pin P18 ~] Five loose ends => Anaya: "sir yeh list mujhe kyun bhej rahe ho 😭 maine kya kiya hai"
+- [pin P13 ~] Tent camera, 22 Feb => Anaya: "haan sir main ritual ke time tent mein thi, photo maine hi li thi. usme kya hai?"
+
+@ Mrs D'Mello
+% IF STAY | You told her: sealed bottles only
+12:40 Mrs D'Mello: Mr Kapoor, the police lady asked me who told Rhea to drink only from her own bottles yesterday. She said it was good advice. Do you know who it was? I would like to thank them.
+? Reply
+- [ok] Maine kaha tha, Mrs D'Mello. => Mrs D'Mello: "Then thank you, son. I lit a candle this morning for whoever it was. Now I know whose name to say." She does not know yet what the police think was in that bottle. You do.
+- [ok] Pata karke batata hoon. => Mrs D'Mello: "Please do. People should be thanked while one still remembers."
+% END
+% IF LEAVE | You made her book a cab home
+12:40 Mrs D'Mello: A taxi man telephoned me this morning, son. My number was on her booking. He said he waited forty minutes at gate 2 last night for my Rhea, and that some gentleman had made her book him so she would get home safe. He wanted his waiting charges. I have paid him.
+12:41 Mrs D'Mello: Was that gentleman you?
+? Reply
+- [ok] Haan, Mrs D'Mello. Main tha. => Mrs D'Mello: "Then thank you for trying, son. Forty minutes he waited. Nobody told him."
+- [ok] Paise main bhijwa dunga. => Mrs D'Mello: "It is not the money, son. I only wanted to know who was thinking of her at a quarter to ten."
+% END
+12:44 Mrs D'Mello: She rang me at eight and said, mummy, I will tell you something tonight, don't sleep. I am still not sleeping.
+% IF WENT | You opened that bottle for her
+? You opened that bottle for her daughter. Do you tell her?
+- [ok] Mrs D'Mello, woh bottle maine khol kar di thi. Usne maangi thi. => Nothing for four minutes. · Mrs D'Mello: "Then yours was the last kind hand she had, son. Do not carry it the wrong way." {TOLD}
+- [ok] Say nothing. => You put the phone face down on the desk.
+% END
+
+@ Kunal Sethi
+12:50 Kunal Sethi: bro yeh confession wali baat. confess karne ko kuch hai hi nahi. machine kharab thi. court ne yahi kaha tha
+? Swipe on his message and attach a pin.
+- [pin P11] Your note, State v. Sethi => You: "'Lab technician managed by client's uncle.' Yeh doosra jurm hai, Kunal. Is par double jeopardy nahi lagta." · Kunal Sethi is typing… · typing stopped · Kunal Sethi: "woh privileged hai. tu yeh use nahi kar sakta. tu MERA lawyer hai" · "tu karega nahi" · Kunal Sethi · last seen 12.54
+- [pin P10 ~] The three rules => Kunal Sethi: "haan padh liya. confess KYA karun, yeh bata."
+- [pin P08 ~] The judgment => Kunal Sethi: "yeh Rhea ka hai bro. usne court mein jhooth bola tha. maine to muh hi nahi khola tha."
+13:10 Kunal Sethi: [voice note, 1.12]
+# Transcript on tap. No jokes in it. A car indicator ticks all the way through.
+13:10 Kunal Sethi: "Bro. Sun. Aur jo tera phone sun raha hai, woh bhi sun le. Tu sochta hai main hansta kyun rehta hoon. Us raat road par ek chappal padi thi. Ek. Doosri uske pair mein thi. Main saat saal Mahim causeway se nahi guzra. SoberUp mazaak nahi hai. Woh ek hi cheez hai jo maine theek ki. … Aur haan. Lab wale ko paise chacha ne diye the. Main teis ka tha. Maine mana nahi kiya. Lo. Bol diya. Ab kaat do mera naam."
++ P19 | Kunal's voice note | 1 min 12 sec. "Lab wale ko paise chacha ne diye the. Maine mana nahi kiya." He said it into his lawyer's phone, knowing who else would hear. It is not in writing, and it is not before the law.
+
+@ GROUP · Court Room 6
+13:15 ~Khata: Mulzim number do ne aaj 13.10 par apne vakeel ke phone mein kuch bola hai. Ek minute barah second. Adalat ne sun liya.
+13:15 ~Khata: Niyam do dobara padhiye. Likh kar. Kanoon ke saamne. Is adalat ke saamne nahi. Darj.
+13:16 Kunal Sethi: to sunoge bhi aur maanoge bhi nahi
+13:18 Ratan Bhatia: Kapoor. Woh phone badlo. Aaj.
+13:19 ME: Phone yahi rahega, Ratan bhai. Roznama isi par aata hai.
+
+@ Insp. Meera Kamat
+13:35 Meera: Do baatein. Pehli phone par nahi: shaam 6 baje Unit aaiye. Doosri: group ke admin number ka SIM 2009 mein ek aadmi ne liya tha, aur form mein pesha likha hai "typist, court ke bahar". Woh aadmi ab zinda nahi hai. Yeh shabd aapne kahin padha hai?
+# She gives a trade, not a name or a date. The word is in one line of a pin the player found yesterday morning and has used once since.
+? TALAASH · A typist who sat outside a court. Where on this phone is that word?
+- [ok] In my own note on Sethi: "Deceased: A. Sawant, 44, typist." => You send her the line. · Meera: "Wahi naam hai. Ashok Raghunath Sawant, mrityu 3 June 2011. Matlab koi satrah saal se ek mrit vyakti ka SIM recharge karwa raha hai. Mujhe aapki woh saari files chahiye." · You: "Woh privileged hain." · Meera: "Privilege aapke client ka hota hai, Mr. Kapoor, aur us client ki tareekh do din mein hai. Kal tak soch kar bataiye." {M+}
+- [x] In the judgment: "Darj kiya: Khata, Kursi 1." => Somebody typed that page, yes. It does not say who, or where he sat. Look for the word itself.
+- [x] In the group info. => Names and dates. No trades. Look for the word itself.
++ P20 | The admin's SIM | The number that posts the dates is registered to Ashok Sawant of Mahim, a typist who sat outside the court and died in June 2011. Somebody has kept it alive for seventeen years.
+
+* 14:02 · Instagram · kunalsethi started a live video: "Court Room 6?? aa jao"
+* Banners over whatever you have open: "kisi psycho ne mujhe death date di hai 😂 25 Feb, SoberUp Live, Lower Parel" · "tickets bio mein" · "aur time bhi bata do bhai, 9 baje ya 10? audience ko dinner plan karna hai"
+# He is laughing. An hour ago he sent the voice note.
+@ GROUP · Court Room 6
+14:06 Maya Kripalani: Is he INSANE
+14:06 Ratan Bhatia: Bewakoof.
+14:10 ~Khata: Mulzim ne samay poochha hai. Adalat bata deti hai.
+14:10 ~Khata: 2. Kunal Sethi — 25 February, 21.15.
++ P21 | 21.15 | The court has given the next date an hour and a minute: 25 February, 21.15.
+14:11 Kunal Sethi: …
+14:12 Kunal Sethi: yeh funny nahi hai
+14:12 Kunal Sethi: @Samar bro
+
+@ Jay Daruwala
+14:28 ME: [forwarded: Insp. Meera Kamat, kal raat ki report]
+14:30 Jay: Padh liya. Woh ladka abhi live aa kar hans raha tha, dekha tumne? Ab batao, main to sirf bima wala hoon: us raat use bachaoge? Ya apni hi file khol kar use andar karwaoge, taaki uska naam kat jaye? Ya bas dekhte rahoge?
+14:32 ME: Woh mera client hai.
+14:32 Jay: Tha, dikra, tha. Aaj to woh bechara ek tareekh hai. Aur sach bolun to tum bhi ho, na.
+? Which way are you leaning? You can change your mind until the 25th.
+- [ok] Bachana hai. Client client hota hai. => Jay: "Theek hai, to bachate hain. Us bachchi ke liye do intezaam the na, ek jagah wala aur ek aadmi wala. Iske liye bhi do honge, aur dono dhoondhne padenge." {SAVE}
+- [ok] File kholni hai. Woh andar jaye, par zinda. => Jay: "Pehle soch lo. Tumhara apna note uske khilaaf jayega na, aur phir Bar Council wale poochhenge ki 2011 mein kya-kya chhupa kar rakha tha." {LAW}
+- [ok] Abhi nahi pata. => Jay: "Chalo, yeh to sachcha jawab hua. Do din hain, aaram se soch lo."
+
+% IF SLOW | She was held for four and a half hours
+@ Ira Deshmukh
+16:10 Ira: Sir, chhod diya. Saadhe chaar ghante, aur poore time ek hi sawaal: maine di ko kyun nahi bachaya.
+16:11 Ira: Zarine ma'am ne bataya aapne meri hi bheji hui photo dikhayi. Thank you, sir. Kaash kal di ke liye bhi koi aise hi lada hota.
+% END
+
+* 18:00 · Unit 9, face to face · the company behind the app has two directors, and neither has left another trace anywhere · its CA sits in Kalbadevi; she goes there tomorrow
+
+@ Zarine Engineer
+18:25 ME: Kal raat tum sangeet mein thin. Yeh mujhe police se pata chala.
+18:27 Zarine: The Mirchandanis are my clients too. I was invited, I went, I left before the music. I do not enjoy sangeets.
+? Swipe on "I left before the music" and attach a pin.
+- [pin P18] Five loose ends => You: "Valet ka ticket 21.52 ka hai, Zarine. Music 21.38 par bulaya gaya. Woh 21.41 par giri." · For once she takes a full minute. · Zarine: "I was in the car park from half past nine, on a call. I heard the ambulance from there." · "With whom, I am not going to type on this phone."
+- [pin P13 ~] Tent camera, 22 Feb => Zarine: "I was never near that tent. Read your own list."
+- [pin P06 ~] Ritual photo, 20.55 => Zarine: "I am not in it. I was at table six, being bored."
+18:35 Zarine: And since you will ask: yes, I saw her. In 2016 I sat with that girl in the corridor while you were inside winning. She was shaking so much I gave her my shawl. Last night she came to my table at nine and asked if I still had it. She said she was going to put something right and that I would not like it. I told her to go ahead.
+
+@ Maa
+20:30 Maa: TV par tumhara naam aa raha hai. "Shaadi mein maut: mashhoor vakeel se poochh-taachh." Yeh kya hai, beta?
+? Reply
+- [ok] Main gawah hoon, Maa. Mulzim nahi. => Maa: "Gawah ko TV par nahi dikhate. Mulzim ko dikhate hain. Yeh mujhe tumhare papa ne sikhaya tha." · "Khana kha lena."
+- [ok] Kal bataunga. Aaj so jao. => Maa: "Kal. Hamesha kal." · "Diya jala diya hai. Tumhare naam ka bhi."
+
+* Khata · your day page
+# The page is not a recap. Each line asks for something nobody has said aloud: the player has to lay the day's pins side by side to fill it. Blanks are filled from a bank of names, places and times with wrong ones mixed in, and "nahi pata" is always one of the choices. Whatever he commits to here, the court will read.
+K | Teen jagah, teen samay: vendor desk 17.52, crate ki mez 20.56, Cooper 22.12. Teeno par jo ek hi naam aata hai: [Anaya].
+K | Crate ke saath akela: [Advait], [32] minute. Aaj apne hi likhe ya kahe par pakde gaye: [Anaya] aur [Zarine].
+K | Parda kiske kehne par laga: [nahi pata]. Bees mein se wahi bottle kyun uthi: [nahi pata]. Agli tareekh: 25 February, [21.15].
+# What Kamat said off the record yesterday morning. The page is typed inside the Khata app and nowhere else; whatever comes back tonight came through it.
+? One last line on tonight's page. Nobody but the app will see it.
+- [ok] Chaara. "Kamat ko file nahi dunga. Sethi ki asli file aaj main ghar le aaya hoon." It is not true. The file is in the office. => You type it and close the page. {CHAARA}
+- [ok] Kuch nahi. Panna sachcha rahe. => You close the page as it is.
+* Khata synced · office account
+* 21:00 · Reminder · "Tablet"
+
+@ GROUP · Court Room 6
+22:30 ~Khata: Bachav paksh ka aaj ka panna mil gaya. "Parda kiske kehne par laga: nahi pata." Sahi likha hai. Aapko nahi pata.
+22:31 ~Khata: Likhte rahiye, Mr. Kapoor. Hum padh rahe hain.
+
+@ +91 ••••• ••001
+* 23:40 · ~Khata sent you a private message
+23:40 +91 ••001: Bachav paksh se har raat ek sawaal poochha jayega. Sahi jawab par adalat aapke ek sawaal ka sach jawab degi. Galat jawab, ya koi jawab nahi, to aapki file ka ek panna Court Room 6 mein khola jayega.
+23:40 +91 ••001: Aaj ka sawaal. 3 June 2011 ko Mahim mein jo aadmi sadak par mara, uski patni ka naam kya tha?
+% IF -CHAARA | Tonight's page was honest
+23:41 +91 ••001: Subah chhe baje tak.
+23:41 +91 ••001: Aapki file mein woh sirf "wife of deceased" hai. Humne abhi dobara dekha. Pehla panna bhi chun liya hai.
+% END
+% IF CHAARA | Tonight's page carried one false line
+23:41 +91 ••001: Subah chhe baje tak. Par jawab se pehle ek hisaab. Aaj ke panne mein aapne likha hai ki Sethi ki file aapke ghar hai.
+% END
+* 23:42 · +91 ••001 sent a photo
++ P22 | Your desk, tonight | A flash photograph of your own desk, in your own locked office. The paper Sethi file lies open at your note. A thumb holds the page flat. Beside it is tonight's evening paper, with your face on it. Under the desk, the waste-paper basket is full. Sent at 23.42.
+# ART: the thumb is a woman's, and not young. No ring, no sleeve. It rhymes with the thumb on the newspaper cutting in Episode 1; nobody in the game points that out.
+% IF CHAARA | The bait was read, and checked
+23:42 +91 ••001: File yahin hai. Aapne adalat ko jhooth likha, Mr. Kapoor. Teesra niyam. Keemat: is file ka ek panna aaj hi raat khulta hai. Aur subah tak jawab nahi aaya, to doosra.
+* You note two times · the page synced at 20.52 and the photograph came at 23.42 · somebody with a key took two hours and fifty minutes to reach your desk, because of one line you wrote
+% END
+* 23:42 · Calling · Insp. Meera Kamat · ringing
+! 23:42 · +91 ••001: Batti hum bujha kar jayenge, Mr. Kapoor. Aap hamesha jali chhod jaate hain.

@@ -1,0 +1,310 @@
+= EP 14 | Platform Chhe | 7 and 8 Mar 2028 | At midnight a court that has never let an accused speak will sit and hear one, in a place it has named in two words. A fifth chair has stood empty for eight years, and it is yours. Before you sit in it you have to know who is in the other four.
+
+@ Judge Sahab
+06:00 Judge Sahab: Samar. Aaj forward nahi bhej raha. Apni maa se kehna, saadhe aath baje ek purana dost chai par aa raha hai. V. S. R.
+
+% IF GAYAB13 | Her room is empty
+* 06:10 · The door of your father's room stands open · the bedding is folded into a square · the four pages are gone, and so are the brown sandals · in the kitchen the bolt of the back door has been drawn, and the iron stair goes down into a lane where nobody was told to stand
+* SMS, keypad · MK: "Meri do sipahi saamne ki seedhi par thin. Peeche ki seedhi mujhe kisi ne nahi batayi. Aapne bhi nahi. Likh liya." · "Raat ko aapne us se kya kaha tha, Mr. Kapoor?" · you do not send her the sentence
+% END
+% IF -GAYAB13 | She is still here
+* 06:10 · The door of your father's room stands open · the bedding is folded into a square, and she is at the dining table with the four pages under her hand, like somebody waiting for a train that leaves at midnight
+% END
+
+@ GROUP · Court Room 6
+06:30 ~Khata: 7 March. Sunvai aaj raat baarah baje hai.
+06:31 Ratan Bhatia: Is roznama ki saatvin line mein naam galat likha hai. Deshmukh nahi. Salunke. Us ladki ki chhoti behen. Kapoor ko kal se pata hai, aur main uske darwaze se khaali haath lauta.
+% IF BACHA11 | Maya is alive, and reading
+06:33 Maya Kripalani: Salunke was that girl's name. I have not let myself say it in twelve years. Whose sister is in this group?
+% END
+06:34 ~Khata: Darj.
+06:36 Ratan Bhatia: To tumhari adalat ne apna hi aadmi katghare mein khada kiya hai, aur vakeel tumhe banaya hai. Mujhe ab us ladki se kuch nahi chahiye, Kapoor. Mujhe yeh dekhna hai ki aaj raat tum kya bolte ho.
+
+@ SMS · Keypad · MK
+07:05 MK: Paanch baatein. 1. Lab ka likha hua report aa gaya. Wahi jo kal zubaani tha; giraftari ke liye kaafi hai. 2. Gawde mil gayi: aapki gali ke saamne wali imaarat ki seedhi par, do raat se, apni chhutti mein, bina kisi ke kahe. Kal shaam Bhatia ki gaadi bhi usne wahin se dekhi. Is baar use kisi ne nahi bataya tha ki kya dekhna hai. Usne ladki ko dekha. 3. Uski jeb ki diary mein 5 March ke unatalis minute hain. Aur Karjat: 2018 ki posting sanyog nikli; record room ki chaabi kabhi uske paas nahi rahi. Maine use chhutti par bheja tha. Mujhe ek maafi likhni hai.
++ P69 | Gawde's diary, 5 March | PC Sunita Gawde, on leave, following Deshmukh on her own. "19.02 Dadar TT: taxi badli. 19.09 Hindu Colony, gali 5, Shanti Sadan, doosri manzil. Darwaze ki patti: V. S. Rege, Nyayadhish (Nivrutt). 19.33 bahar aayi. Buzurg darwaze par khade rahe jab tak woh gali se mud nahi gayi. 19.41 Kapoor ki maa ka ghar."
+% IF -GAYAB13 | She can be arrested this morning
+07:07 MK: 4. Deshmukh ko main abhi le sakti hoon. Nahi le rahi. Chaudah din mein main us jagah nahi pahunch saki jahan aaj raat woh khud chal kar jayegi. Sunvai ke baad woh meri hai.
+% END
+% IF GAYAB13 | There is nobody to arrest
+07:07 MK: 4. Deshmukh nahi hai, par sunvai hai. Jo aaj raat wahan baithenge, wahi kursiyan hain. Aap jayenge.
+% END
+07:08 MK: 5. Pitch chhe kahan hai, yeh adalat ne nahi likha; use lagta hai aapko pata hai. Pata kijiye. Main deewar ke bahar rahungi: wahan se dikhta hai, sunai nahi deta. Andar jo dikhe, yaad rakhiye. Is baar gawah aap hain. Aur aapka judge saadhe aath baje aa raha hai. Yeh us phone par likha gaya hai, to padha bhi gaya hai. Seedhi se meri sipahi hata rahi hoon.
+
+@ Jay Daruwala
+* 07:40 · Jay rings the keypad phone before his tea · you tell him who is coming at half past eight, and whose name is on the deed
+* Jay: "Ek judge. Tumhare papa ka dost. Dikra, us aadmi ke khilaaf saboot jodne mein meri baaki umar nikal jayegi: diary, driver, dhobi…" · "Jay. Woh meri maa ke haath ki chai peene aa raha hai." · a pause
+* "1975. Meri pehli file. Ek seth ka godown, do baar jala. Chhe mahine maine kaagaz jode. Phir Roshan ne poochha: tumne seth se seedha poochha kyun nahi? Ja kar poochh liya. Usne chai pila kar bata diya, dikra. Chhe mahine se baitha tha ki koi poochhe." · "Kal raat chup rehna tha. Aaj poochhna hai."
+
+* 08:30 · He comes up the stairs with a stick, in a brown shawl, and takes his chappals off on the landing without being told · your mother has not seen him since your father's thirteenth-day rites, and says so
+% IF -GAYAB13 | His ward
+* Ira bends and touches his feet, as she must have done for twelve years · he puts two fingers on her head and says only: "Raat ko, beta."
+% END
+% IF GAYAB13 | An empty room
+* He looks through the open door of your father's room at the folded bedding · "Maine ek hi baat kahi thi, Samar. Ek minute."
+% END
+* He drinks his tea under your father's photograph · "Balraj mere saamne ikkattees mukadme haara. Har baar gawah ka naam sahi liya." · your mother goes to the kitchen for more, because she has understood that she is meant to
+# Face to face. No phone is on the table. In twenty years he has asked this man for nothing but adjournments.
+? One question, while your mother is in the kitchen.
+- [ok] "Sir. Kursi do par aap baithte hain?" => He puts the cup down. "Us kursi par jo baithta hai, uska naam kisi kaagaz par nahi hai, Samar. Tumhe saboot chahiye, ya sach?" · "Sach." · "Haan." · He picks the cup up again. "Bees saal mein tumne mujhse pehli baar kuch aisa poochha hai jiska jawab tumhe pehle se nahi pata tha." {Q_NYAY}
+- [ok] "Aapne use mere daftar mein kyun bheja tha?" => "Taaki tum roz subah us gawah ka chehra dekho jiska naam tumne nahi liya tha. Do saal dekha. Ek din nahi pehchana." · He looks at the photograph. "Balraj gawah ko chehre se yaad rakhta tha." {Q_KYUN}
+- [ok] "Aaj raat mujhse kya chahiye?" => "Wahi jo tumhare pita se har baar mila. Ek sach bachav. Chahe haar jaye." · "Aur agar jeet jaun?" · "To tum wahi rahoge jo ho. Woh vakeel is adalat ke paas pehle se hai. Usi ko tareekh di gayi hai." {Q_AAJ}
+* Jay ka niyam 15 · "Sawaal."
+% IF POOCHHA_J | What you typed to him on Sunday night
+* At the door he stops · "Parso raat tumne likha tha: kis se bachana hai. Us se, jisne kal is seedhi par joote utare. Aur tumse, Samar. Tumhare bachav se."
+% END
+* He goes down the stairs one at a time · on the landing below nobody stands up for him; Kamat has kept her word
+
+# The court named a place that only one file in the city explains, and that file is his.
+? TALAASH · "Pitch chhe." You have read those two words before, on a paper of your own. Where?
+- [ok] Petty cash, June 2011: "typing, URGENT, 6 pp, pitch 6 (A. R. Sawant)." The typists' tables outside the Sessions Court. Table six was his. => SMS, keypad · you: "Sessions Court. Typiston ki mezein. Chhe number Ashok Sawant ki thi." · MK: "Peeche wali deewar ke saath tin ka shed hai. Dekh aati hoon. Aap din mein wahan mat aaiye." {PITCH6}
+- [x] Table six, at the club opposite the High Court. => The tables at that club have no numbers, and Zarine has sat at the same one since 2027.
+- [x] Court Room 6. => The court has typed "Court Room 6" a hundred times. This once it typed something else.
+* 10:25 · The boy who fetched the office's typing until March 2012 sells mobile covers at Crawford Market now, and Ganpat has his number · on the keypad Bablu remembers the pitches as a boy remembers errands · "Sawant kaka chhe number par. Paanch number par unki missus. Dono se kaagaz main hi laata tha; aapke daftar se wahan aur koi kabhi nahi gaya." · "Chehra? Pallu hamesha sir par rehta tha, saheb, aur aankh mashin par. Haath yaad hain. Panna angoothe se daba kar rakhti thin, jaise ud jayega."
+* You open the petty cash file of 2011 again, one month further back · three vouchers in May · in June there is nothing for pitch 5, and after the 3rd nothing for pitch 6
+
++ P70 | Pitch five | Kapoor & Engineer, petty cash, May 2011. "9 May: typing, 7 pp, pitch 5 (Mrs Sawant): Rs 105. 17 May: typing, 3 pp, pitch 5 (Mrs Sawant): Rs 45. 24 May: typing, fair copy, 11 pp, pitch 5 (Mrs Sawant): Rs 165." The widow was a typist. Your office paid her, and wrote her down under her husband's name. After May there is nothing.
+
+
+@ Zarine Engineer
+17:30 Zarine: I am told your court sits tonight, and that it has kept a chair for you. If you take it, Samar, take it as counsel and not as an accused. They are different postures, and you have been confusing them for a fortnight. I go before the collegium on Friday. Try not to be in the newspapers on Thursday.
+
+@ Philomena
+18:00 Philomena: Sir, kal Wednesday hai: Bar Council ka jawab kal jaana hai; Zarine ma'am ne dastakhat kar diye hain. Parso shaam Bar ka function hai; card do hafte se aapki mez par rakha hai. Aur aaj saat tareekh wali. — P
+
+% IF -GAYAB13 | She will not be prepared
+* 19:30 · You have a pad on your knee, out of habit: the questions she will be asked, in the order in which they will come · she looks at it from the door of your father's room · "Mujhe taiyar mat kijiye, sir. 2016 mein aapne do gawah taiyar kiye the. Dono ne wahi kaha jo aapne likh kar diya tha." · you put the pad away
+% END
+% IF GAYAB13 | A plate for nobody
+* 20:30 · Your mother lays a plate at the table for a girl who is not there, and covers it with another plate · "Aa gayi to garam kar dungi."
+% END
+* 21:00 · Reminder · "Tablet" · your mother presses out the 7, and puts the strip back between the bus pass and the photograph
+% IF -GAYAB13 | She is ready
+* 22:50 · She comes out of your father's room in the salwar kameez she arrived in, with the four pages in a plastic sleeve · your mother, who has asked nothing for two days, puts a steel dabba into her tote: "Raat ko bhookh lagti hai." · on the stairs nobody stops either of you
+% END
+% IF GAYAB13 | You go alone
+* 22:50 · You go down the stairs alone · your mother has left the passage light on for you, as she did when you were nineteen
+% END
+
+% IF -GAYAB13 | The bench by the gate
+* 23:30 · The taxi stops short of the Sessions Court, at the chai stall that is shut · she looks at a wooden bench beside the gate, under the board that says SILENCE
+* "December 2015 mein Di do din is gate se andar gayi thi, sir. Chacha mujhe is bench par bitha kar jaate the; bachchon ko andar nahi le jaate. Main terah ki thi. Aap do din mein chaar baar mere saamne se guzre." · "Aap phone dekh rahe the."
+% END
+% IF GAYAB13 | The bench by the gate
+* 23:30 · The taxi stops short of the Sessions Court · beside the gate, under the board that says SILENCE, there is a wooden bench where people wait who are not allowed inside · you have walked past it for twenty years, looking at your phone
+% END
+
+@ +91 ••••• ••001
+23:40 +91 ••001: Aaj ka sawaal. 2016 mein chaudah saal ki ek ladki ne ek judge ko chitthi likhi. Us judge ne jawab kaise diya?
+# The answer has been among his pins since Monday afternoon, and it is not a letter.
+? TALAASH · How did that judge answer a girl of fourteen? Attach the paper.
+- [pin P66] Her papers, before 2018 => You send the deed. Nashik, 6 March 2017: an uncle gives a child, a schoolteacher takes her, and the first witness signs: V. S. Rege, nivrutt nyayadhish. · +91 ••001: "Sahi. Chitthi ka jawab chitthi se nahi diya gaya. Ek dastakhat se, aur ek naye naam se." · "Ek sach jawab aapka hua. Poochhiye." {Q11}
+- [pin P69 x] Gawde's diary, 5 March => +91 ••001: "Yeh is hafte ka darwaza hai, Mr. Kapoor. Sawaal 2016 ka hai. Galat."
+- [x] He did not answer. He retired early, and that was all. => +91 ••001: "Woh waqt se pehle nivrutt hue, yeh sach hai. Par jawab unhone diya. Galat."
+% IF Q11 | A right answer
+? One true answer. What do you ask?
+- [ok] "Aaj raat mulzima ko kya saza ho sakti hai?" => +91 ••001: "Is adalat ke paas haath nahi bacha, aur yeh ek naam par do baar tareekh nahi lagati. Jo bacha hai, woh niyam do hai." {A_SAZA}
+- [ok] "Paanchvi kursi par mujhe kya karna hai?" => +91 ••001: "Wahi jo aapne us kamre mein kabhi nahi kiya. Sach bol kar haarna. Is kursi par jeetna zaroori nahi hai." {A_KURSI}
+- [ok] "9 March ke baad is adalat ka kya hoga?" => +91 ••001: "Is number ka pack 9 March ko khatam hota hai. Is saal saal bhar ka nahi liya gaya. Is adalat ki bhi ek tareekh hai." {A_PACK}
+% END
+% IF -Q11 | Wrong
+@ GROUP · Court Room 6
+23:46 ~Khata: Bachav paksh ka jawab galat hai. Panna.
+* 23:46 · ~Khata sent a photo · page 17 of your own cross-examination · "Court: Ms ████, would you like some water?" · typed under it: "Do din mein yeh akela sawaal tha jo use todne ke liye nahi poochha gaya."
+% END
+
+* 23:52 · The lane behind the Sessions Court · a tin roof along the compound wall, which the typists call the platform, and under it six wooden tables, each with a number in white paint; by day sixty affidavits are typed here before lunch · Kamat's jeep is at the corner with its lights off
+* One bulb is lit, over table six · behind the table stand three folding chairs: two side by side, and a third a little apart from them, empty · a fourth faces all three, a little to one side, the way a lectern stands to a bench
+* Two people sit in the chairs that stand together, just outside the light: a brown shawl, and a cotton sari with a file on its knee · nobody introduces them, and nobody is going to · the keeper of the ledger is not behind the table at all: at table five, further out in the dark, a woman sits at a typewriter with her back to you and her sari over her head
+% IF -GAYAB13 | The accused
+* Gauri walks past the chair that stands apart, and stops beside table six, where a witness would stand
+% END
+% IF GAYAB13 | Nobody stands at table six
+* Nobody stands beside table six · the old man looks at the place for a moment, and then at you, as he used to look at counsel whose witness had not come
+% END
+* "Phone mez par rakho, Samar," the old man says. "Screen upar. Aaj jo bola jayega, woh darj hoga, aur darj wahin hota hai."
+# Everything said under the tin roof is typed at table five and reaches the group as it is typed. The people still on the roznama are the gallery. The game shows the record.
+
+@ GROUP · Court Room 6
+00:00 ~Khata: Court Room 6. 8 March. Yeh adalat aaj pehli baar baith kar sun rahi hai.
+00:00 ~Khata: Nyay: Kursi 2. Abhiyojan: Kursi 3. Darj: Kursi 1. Haath: Kursi 4; uska ek haath lock-up mein hai, aur doosra aaj katghare mein. Bachav: Kursi 5.
+00:01 ~Khata: Nyay: Us kamre mein teen mukadme chale, aur teenon mein ek hi aadmi jeeta. Jo haare, woh chaar the: ek judge, ek sarkari vakeel, ek typist ki vidhwa, ek bachche ka baap. Yeh adalat un chaaron ne banayi. Paanchvi kursi jeetne wale ke liye rakhi gayi.
+00:01 ~Khata: Kursi 1 ne 2012 mein ek hi baat kahi thi: ab main apne naam se jiyungi. Tab se woh sirf likhti hai.
+00:02 ~Khata: Mulzima: Gauri Salunke, urf Ira Deshmukh. Roznama mein jo naam likha gaya, woh uska naam nahi hai. Woh naam use diya gaya tha.
+% IF BACHA11 | Maya reads a name
+00:03 Maya Kripalani: Gauri. I gave that name to my granddaughter on Monday.
+% END
+# The court has just given the accused her name. He can ask the same of the bench.
+? Two chairs, and the record calls them "Kursi 2" and "Kursi 3". For twenty years you have said "My Lord" to one of them, and "my learned friend" to the other.
+- [ok] Say their names aloud, for the typewriter. "Mulzima ka naam darj hua hai. Bench ka bhi ho: Shri V. S. Rege. Adv. Nandini Bhave." => The typewriter stops. The shawl does not move. · ~Khata: "Nyay: Is adalat mein kursiyon ke naam nahi likhe jaate." · ~Khata: "Bachav: Aaj se pehle mulzim ko suna bhi nahi jaata tha." · A long minute. · ~Khata: "Nyay: Yeh adalat apne khate mein jhooth nahi likhti, aur sach chhodti bhi nahi. Darj kiya jaye. Kursi 2: V. S. Rege. Kursi 3: Nandini Bhave." · On the other side of the wall the same two lines have just arrived on an Inspector's phone. {NAAM_B14}
+- [ok] Say nothing of the kind. "My Lord." => You address a chair, as you have addressed it for twenty years. The typewriter takes it down: "Bachav: My Lord."
+00:03 ~Khata: Abhiyojan: 21 February ki raat mulzima ko pata chala ki mulzima number ek 1 March ko kanoon ke saamne likh kar dene ja rahi hai. Usi raat usne is adalat ko itna hi likha: "jald hi bolegi." Kiske saamne, yeh nahi likha. Is adalat ne agle hi din ki tareekh laga di. Haath tareekh nahi chunta. Usne chuni.
+00:04 ~Khata: Abhiyojan: Bachav paksh ke apne shabd bhi is mukadme mein saboot hain. 22 February, 20.41: "Rhea, tum yeh nahi karogi. Tumhe andaza hai mera kya hoga."
+% IF RAAZ12 | What you pleaded on Sunday
+00:04 ~Khata: Abhiyojan: 5 March ko bachav paksh ne poochha tha: woh kise batati? Jawab: is bench ko.
+% END
+% IF BHAVE12 | What you pleaded on Sunday
+00:04 ~Khata: Abhiyojan: 5 March ko bachav paksh ne kaha tha ki Abhiyojan ka naam likha jaye. Abhiyojan aaj uske saamne baithi hai.
+% END
+% IF SAAL12 | What you pleaded on Sunday
+00:04 ~Khata: Abhiyojan: 5 March ko bachav paksh ne likha: "faisle ke din terah ki, Nashik ke ek school mein." School Kolhapur ka tha. Yeh jhooth bachav paksh ke naam darj hai.
+% END
+% IF DARWAZA12 | What you pleaded on Sunday
+00:04 ~Khata: Abhiyojan: 5 March ko bachav paksh ek hotel ka darwaza laya tha. Woh shaam chhe baje ka tha. Bottle 20.55 par rakhi gayi.
+% END
+00:05 ~Khata: Nyay: Mulzima ko ilzaam kabool hai? Aur kyun?
+% IF -GAYAB13 | She answers
+00:06 ~Khata: Mulzima: Kabool hai. Agar woh likh deti to sab use maaf kar dete. Main bhi. Main maaf nahi karna chahti thi.
+% END
+% IF GAYAB13 | Her chair is empty
+00:06 ~Khata: Mulzima haazir nahi hai. Use aakhri baar bachav paksh ne dekha tha. Khaali kursi bhi ek bayan hoti hai. Darj.
+* 00:06 · +91 ••417: "Main wahan nahi hoon, sir. Aapne kaha tha panne jala do. Jo us mez ke paas khade ho kar kehna tha, yahan likh rahi hoon: kabool hai. Agar woh likh deti to sab use maaf kar dete. Main bhi. Main maaf nahi karna chahti thi."
+% END
+00:07 Ratan Bhatia: Kapoor. Ab tum.
+00:08 ~Khata: Nyay: Kabool kaafi nahi hota. Jo adalat bachav ko sune bina saza de, woh adalat nahi rehti. Bachav paksh. Kahiye.
+# She has pleaded guilty, and it is true. He has three ways to stand, and each of them is what he is.
+? JIRAH · The fifth chair. What do you stand up to say?
+- [ok] The truth, and the prayer that goes with it. "Mulzima ne jo kiya, kiya. Main uske liye bari nahi maangunga. Main bataunga ki us raat aur kis-kis ko wahi baat pata thi." => You stand. You have stood before this old man four hundred times with a lamp at your elbow. There is no lamp here. {IMAAN14}
+- [ok] The point of law. "Jis niyam ko todne ka ilzaam hai, woh kahan chhapa hai? Jo niyam likha hi nahi gaya, use todne ki saza nahi hoti." => You stand, and your hand goes out to the left for a switch that is not there. {JEET14}
+- [ok] Refuse the chair. "Jo adalat raat ko tin ke neeche baithti hai, use main adalat nahi maanta. Is kursi par main nahi baithunga." => You stay on your feet, a little outside the light, where a man stands who has come only to watch. {INKAAR14}
+
+% IF IMAAN14 | An honest defence
+00:10 ~Khata: Bachav: Mulzima ne jo kiya, kiya. Main bari nahi maang raha. Pehle is adalat ke khate mein ek naam likha jaye, jo usme aaj tak nahi hai.
+# In December 2015 he had one hundred and thirty-one chances. The player has known the name since lunch on Monday.
+? The typewriter has stopped. It is waiting for a name.
+- [ok] Say it. => You say it. For a moment nothing is typed. Then, for the first time in this court's life, the keys go down on that name. · ~Khata: "Bachav: P.W. 1 ka naam Godavari Salunke tha. Mulzima uski chhoti behen hai." · ~Khata: "Darj." {NAAM14}
+- [ok] Say it, and say what you did with it. => You say it, and you go on. · ~Khata: "Bachav: P.W. 1 ka naam Godavari Salunke tha. Mulzima uski chhoti behen hai. 2015 mein maine us gawah se 131 sawaal poochhe aur uska naam ek baar nahi liya. Yeh bhool nahi thi. Maine likh kar rakha tha: a name is a person; a complainant is a file." · ~Khata: "Darj." {NAAM14}
+00:13 Ratan Bhatia: Tumne uska naam le liya, Kapoor. Is group mein. Mere saamne.
+? JIRAH · "Usne jaana, aur chup rahi." She did. Who else knew that night, before 22.12? Put the paper before this bench.
+- [pin P56/P43] The call from the car park, or the linked devices => ~Khata: "Bachav: 22 February, 20.39: mere phone par D'Mello ka sandesh aaya, aur is bench ne use usi minute padha. 20.41: maine use rokne ka sandesh likha. 21.31: Abhiyojan ko phone par bataya gaya. Taameel 22.12 par hui. Us raat chaar logon ne jaana. Teen chup rahe. Chauthi ne chup rehne se zyada kiya: usne bottle rakhi." · The woman in the cotton sari does not open her file. · ~Khata: "Abhiyojan: 21.31 sach hai. Maine dhanyavaad kaha aur phone rakh diya." · ~Khata: "Nyay: 20.39 sach hai. Us raat niyam do nahi tha, aur humne kuch nahi kiya. Yeh is adalat ki chook hai, aur khate mein pehle se likhi hai." {SABOOT14}
+- [pin P61 ~] What she knew => ~Khata: "Nyay: Yeh to ilzaam hi hai, Mr. Kapoor. Mulzima ne khud likha tha. Aapne kaha tha aur logon ko bhi pata tha. Kaagaz?" · You find it on the second try, and the typewriter has taken down the first.
+- [pin P13 x] Tent camera, 22 Feb => ~Khata: "Nyay: Camera batata hai mez par kaun tha. Is adalat ne poochha hai ki us raat kisko pata tha." · You find it on the second try, and the typewriter has taken down the first.
+00:24 ~Khata: Bachav: Jis baat par aap use pakad rahe hain, us par yeh poori bench khadi hai, aur main bhi. Use saza is baat ki honi chahiye ki usne bottle rakhi. Woh saza is adalat ke paas nahi hai. Kanoon ke paas hai. Niyam do: apna jurm, apne kaagaz par, kanoon ke saamne. Main isse zyada kuch nahi maangta.
+01:05 ~Khata: Nyay: Bachav paksh ne mulzima ke liye bari nahi maangi. Court Room 6 mein use haar kehte hain. Faisla: doshi.
+01:06 ~Khata: Saza: is adalat ke paas haath nahi hai, aur yeh ek naam par do baar tareekh nahi lagati. Mulzima ka kaagaz kanoon ke paas jayega. Jise kanoon sun le, use yeh adalat nahi sunti.
+01:07 ~Khata: 7. Ira Deshmukh — 6 March. Yeh naam kaata jaata hai. Yeh kabhi uska tha hi nahi.
+* The old man gets up with his stick, and stops beside the fifth chair · "Balraj mere saamne ikkattees mukadme haara, Samar. Aaj tum pehla haare ho." · "Parso isi adalat ki vidaai hai. Main kursi par rahunga, tum lectern par. Wahan bhi yahi karna."
+% END
+% IF IMAAN14-GAYAB13 | At the gap in the wall
+* She takes the four pages out of their sleeve and walks towards the jeep at the corner, and nobody goes with her · at the gap in the compound wall she stops, with her back to you
+? She has stopped.
+- [ok] Wait. => She does not turn round. "Sir. Aunty ke haath se nau tareekh wali mat lena. Neeli syahi." · Then she goes through the gap, and Kamat gets out of the jeep. {BATAYA_G}
+- [ok] "Gauri." => It is the first time you have called her by it. She turns. "Aunty ke haath se nau tareekh wali mat lena, sir. Neeli syahi." · Then she goes through the gap, and Kamat gets out of the jeep. {BATAYA_G}
+% END
+
+% IF JEET14 | A point of law
+00:10 ~Khata: Bachav: Is adalat ne 23 February ko teen niyam chhape, aur 24 ko bachav ke kaam ke baare mein ek baat aur kahi. "Haath tareekh nahi chunta" aaj raat pehli baar likha gaya hai. Jo niyam likha hi nahi gaya, use todne ki saza nahi hoti. Yeh is sheher ki har adalat maanti hai.
+? JIRAH · A rule that was never published. Which of the court's own papers shows that it was not?
+- [pin P10] The three rules => ~Khata: "Bachav: Yeh is adalat ke apne chhape hue niyam hain. Inme haath ka zikr nahi hai, tareekh chunne ka zikr nahi hai, aur aadha likhne ka bhi nahi." · The old man takes off his spectacles. · ~Khata: "Nyay: Yeh sahi hai. Yeh niyam is adalat ne apne paas rakha tha." {SABOOT14}
+- [pin P08 ~] The judgment => ~Khata: "Nyay: Yeh ek faisla hai, Mr. Kapoor. Aapne niyam ki baat ki thi." · You find the page on the second try, and the typewriter has taken down the first.
+- [pin P61 x] What she knew => ~Khata: "Abhiyojan: Yeh mulzima ka apna kabool hai. Bachav paksh ise hamare liye padh raha hai." · You find the page on the second try, and the typewriter has taken down the first.
+00:16 ~Khata: Abhiyojan: Niyam chhapa nahi tha. Par mulzima use chaar saal se jaanti thi.
+00:17 ~Khata: Bachav: Jaanna aur chhapna do alag baatein hain. 2016 mein Court Room 6 mein Abhiyojan ne kaha tha ki mulzim "jaante the". Tab bhi yahi jawab mila tha, aur tab bhi faisla yahi hua tha.
+00:20 Ratan Bhatia: Wah. Yahi Kapoor.
+01:05 ~Khata: Nyay: Bachav paksh ne aaj raat ek bhi jhooth nahi bola. Usne bas yeh nahi bataya ki mulzima ne kya kiya. Bees saal se Court Room 6 mein aise hi jeeta jaata hai, aur yeh adalat bhi us tareeke se bandhi hai. Jo adalat haarne par apna niyam badal de, woh adalat nahi rehti; chaar log reh jaate hain jo logon ko maarte hain. Faisla: bari.
+01:06 ~Khata: 7. Ira Deshmukh — 6 March. Bari. Darj.
+01:07 ~Khata: Yeh adalat aaj apne hi niyam se haari hai. Yeh bhi darj hota hai.
+* The old man gets up with his stick, and stops beside the fifth chair · "Balraj yeh mukadma haar jaata, Samar. Aur ghar ja kar so jaata." · "Parso isi adalat ki vidaai hai. Main kursi par rahunga, tum lectern par."
+% END
+% IF JEET14-GAYAB13 | What she says to you
+* She puts the four pages back into their sleeve · "Aapne mujhe bhi bari karwa diya, sir. Jaise un dono ko." · she goes out by the far end of the shed, away from the jeep, and nobody has an order to stop her
+% END
+% IF JEET14+SAATH13 | What you promised her on Monday night
+* From the dark at the far end she says one thing more · "Aapne kaha tha sach kahenge."
+% END
+
+% IF INKAAR14 | The chair stays empty
+00:10 ~Khata: Bachav paksh ne kursi par baithne se inkaar kiya hai. Darj.
+00:11 ~Khata: Nyay: To yeh adalat aaj bhi bachav ke bina faisla degi, jaise aath saal se deti aayi hai. Yeh aapka faisla hai, Mr. Kapoor. Hamara nahi.
+00:12 Ratan Bhatia: Kursi par baithe hi nahi? To parso mere liye kaun khada hoga?
+* The old man does not look at you again · "Balraj haarne se nahi darta tha. Isliye woh har baar khada hota tha."
+00:14 ~Khata: Nyay: Bachav paksh ko kuch kehna hai?
+00:14 ~Khata: Bachav: —
+00:25 ~Khata: Nyay: Saza par bachav paksh ko kuch kehna hai?
+00:25 ~Khata: Bachav: —
+* Twice the typewriter stops and waits for you, as a stenographer waits · twice it types a dash · you have dictated to typists for twenty years, and not one of them has ever had to wait
+00:30 ~Khata: Abhiyojan: Darj kiya jaye ki mulzima ne chup rehna isi vakeel se seekha tha.
+* You stand outside the light for half an hour · it is the first trial you have watched from outside since you were a boy on the public benches of this court, on the days your father lost
+00:40 ~Khata: Faisla: doshi. Saza: is adalat ke paas haath nahi hai, aur yeh ek naam par do baar tareekh nahi lagati. Mulzima ka kaagaz kanoon ke paas jayega.
+00:41 ~Khata: 7. Ira Deshmukh — 6 March. Yeh naam kaata jaata hai. Yeh kabhi uska tha hi nahi.
+* The woman in the cotton sari closes her file · "Khaali kursi bhi ek bayan hoti hai, Mr. Kapoor. Yeh maine aapse pehle bhi kaha tha."
+% END
+% IF INKAAR14-GAYAB13 | She goes to the law alone
+* She takes the four pages out of their sleeve and walks to the jeep at the corner · she does not look at the fifth chair, or at the man standing beside it
+% END
+
+@ GROUP · Court Room 6
+01:10 ~Khata: Bachav paksh ke liye. Paanchvi kursi aath saal se aapki hai, aur aaj raat ke baad bhi hai. 9 March, raat nau baje tak yeh adalat jawab ka intezaar karegi.
+* The woman at table five draws the last sheet out of the typewriter, squares the pages against the table with the flat of her thumb, and goes out by the far end of the shed · she has not once turned her head · and you, it comes to you, have taken care not to look
+
+@ Ratan Bhatia
+% IF IMAAN14 | He has read every line
+01:50 Ratan Bhatia: Tumne uska naam liya. Barah saal pehle maine paise diye the ki woh naam kahin na bola jaye. Driver gaadi nikaal raha hai, Kapoor. Worli thana. Bolo: kya likhun?
+? Your last client is asking you what to write.
+- [ok] "Jo tumne kiya, Ratan bhai. Yash ne jo kiya woh nahi; woh ja chuka hai. Chacha. Paise. Apna jurm, apne kaagaz par." => Ratan Bhatia: "Do lakh. Tumne us din suna nahi tha. Aaj likh raha hoon." · At 03.20: ~Khata: "Kanoon ne sun liya. 5. Ratan Bhatia — 9 March. Naam kata. Darj." {LIKHA_R}
+- [ok] "Abhi kuch mat likho. Parso tak ruko; main dekh lunga." => Ratan Bhatia: "Theek. Parso main pehli qataar mein baithunga, aur tum lectern par. Jaise 2016 mein."
+- [ok] Nothing. => Ratan Bhatia: "Chup. Ab bhi chup." · He does not write to you again tonight.
+% END
+% IF JEET14 | He has read every line
+01:50 Ratan Bhatia: Unki apni adalat mein, unke apne niyam se. Parso mujhe yahi Kapoor chahiye. Main pehli qataar mein baithunga, aur tum lectern par. Jaise 2016 mein.
+% END
+% IF INKAAR14 | He has read every line
+01:50 Ratan Bhatia: Tum kisi ke vakeel nahi rahe, Kapoor. Us ladki ke nahi, mere nahi. Parso main pehli qataar mein akela baithunga.
+% END
+
+% IF BATAYA_G | A strip of tablets, at half past two
+* 02:30 · The flat · your mother is asleep · her purse stands on top of the fridge, where it has stood for forty years · you take the strip out from between the bus pass and your father's photograph, and hold it under the kitchen light
+# ART: the strip. Four tablets are left in the foil: 5, 9, 10, 11. Three of the numbers are in black ball pen, round and careful. The 9 is in blue: small, upright, written fast.
+* Three of the numbers are in the round black hand that writes your chits · the 9 is in blue, small and upright · at Dadar T.T. one chemist is open all night · by four there is a new strip in her purse, with the dates on it in your own handwriting, and the old one is in an envelope with the Inspector's name on it
+% END
+
+@ Philomena
+08:30 Philomena: Sir, kal shaam aath baje Court Room 6 mein Bar ka function hai. Aapka gown press ho kar aa gaya hai; kursi par tanga hai. Aur aaj aath tareekh wali. — P
+% IF -GAYAB13-JEET14 | Her desk
+08:31 Philomena: Aur sir, Inspector madam ki sipahi subah Ira ki mez ki chaabi le gayi. Daraaz mein ek neeli kalam aur ek mug tha. Raseed le li hai. — P
+% END
+% IF JEET14-GAYAB13 | Her desk is empty
+08:31 Philomena: Aur sir, Ira ki mez aaj subah khaali mili. Chaabi daraaz mein rakhi thi. Mug bhi le gayi. — P
+% END
+% IF GAYAB13 | Her desk is empty
+08:31 Philomena: Aur sir, Ira ki mez kal se khaali hai. Chaabi daraaz mein rakhi thi. Mug bhi le gayi. — P
+% END
+
+@ Zarine Engineer
+09:10 Zarine: The Bar's card for tomorrow has lain under the Mehra compilation on your desk since the 21st of February; you read nothing that is put on your desk. I have told them you may be indisposed. They say the lamp is the whole point of the evening.
++ P71 | The card for 9 March | "City Sessions Bar Association. Farewell to Court Room 6, before the court moves to the new building. Thursday, 9 March 2028, 8.00 pm, in Court Room 6. In the chair: Shri V. S. Rege, Judge (Retd.). Chief Guest: Shri Ratan Bhatia, donor of the new Bar Library. 8.10: welcome. 8.20: reminiscences, Adv. Nandini Bhave, A.P.P. 8.50: the Chief Guest garlands Shri Samar Kapoor, who has not lost a case in this room. 9.00: 'The Last Word': Shri Kapoor lights the lectern lamp, as he has before every argument for twenty years, and replies for the Bar. 9.20: dinner. Lights and sound: Kale Light & Truss."
+
+@ Mrs D'Mello
+11:00 Mrs D'Mello: A police lady came this morning to tell me whose hand wrote those four lines for my Rhea, and whose hand did the other thing. I have taken the page out of my prayer book, son. I did not tear it. It is in the drawer where I keep what I do not understand yet.
+
+@ SMS · Keypad · MK
+13:00 MK: Teen baatein. 1. Kal raat us shed se teen log nikle: ek nivrutt nyayadhish, ek sarkari vakeel, aur ek aurat jiske sir par pallu tha. Pehle do ke paas us ahaate mein hone ki wajah hai: ek ki purani adalat, ek ka daftar. 2. Teesri aurat ke peeche Gawde gayi. Churchgate. 01.10 ki aakhri Virar local, mahila dibba. Uske aage nahi.
+% IF NAAM_B14 | Two names in the court's own record
+13:01 MK: Par aapne kal raat do naam bol kar us record mein likhwa diye, unki apni typist ke haath se. DCP ne subah padha. Ek nivrutt nyayadhish aur ek sarkari vakeel ke liye kaagaz ek din mein nahi banta. Ab ban raha hai.
+% END
+% IF -NAAM_B14 | Nobody has named the chairs
+13:01 MK: Mujhe wajah nahi, kursi chahiye, aur kursi par unhe sirf aapne dekha hai. Bayan aap kab denge, yeh aap batayenge.
+% END
+13:01 MK: Aur Kalbadevi ka recharge. Dukaandar ko Bhave ke driver ki photo dikhayi. "Yahi baithta hai gaadi mein. Saal mein ek baar aata tha; is saal February mein aaya." Sari wali aurat ka ab ek naam hai.
+% IF -GAYAB13-JEET14 | She is in custody
+13:02 MK: 3. Deshmukh ne raat 01.40 par chaar panne diye. FIR 81/2028. Unme D'Mello hai, Sethi ka card, Kripalani ka chamach, aur 2024 ki ek cheez. Uske tote se Kripalani ka apna chamach nikla: 2003 ki muhar. Kursiyon ke naam nahi hain. Usne kaha: "Unke naam main nahi likhungi." Kale ne bhi yahi kaha tha. Jeep mein usne ek baat aur kahi: "Gawde madam ko bol dijiyega, galti unki nahi thi. Sab camera dekh rahe the."
+% END
+% IF JEET14-GAYAB13 | She walked out by the far end
+13:02 MK: 3. Deshmukh us shed se doosri taraf nikal gayi, aur mere paas us waqt use rokne ka kaagaz haath mein nahi tha; jeep mein tha. Ab look-out hai. Aapki adalat ne use bari kiya, yeh maine group mein padha. Kiske kehne par, yeh bhi padha.
+% END
+% IF GAYAB13 | She has not been seen
+13:02 MK: 3. Deshmukh ka koi pata nahi. Nashik mein apni maa ke ghar nahi pahunchi. Look-out hai. Chaar panne uske paas hain, mere paas nahi.
+% END
+
+@ SMS · Keypad · Maa
+19:30 Maa: Kal shaam tumhara function hai na. Rege sahab card de gaye the, mere naam ka bhi. Main aaungi. Tumhare papa usi kamre mein khade hote the. Khade hone se pehle mez ki batti jalate the, din mein bhi. Kehte the gawah ka chehra dikhna chahiye.
+19:32 Maa: Tum bhi jalate ho, akhbaar mein chhapa tha. Par tum kaagaz padhne ke liye jalate ho. Aur dawai main saath laungi. Nau baje tum bhool jaoge.
+
+* 21:00 · Reminder · "Tablet" · your mother presses out the 8, and looks at the strip a moment longer than she needs to · tomorrow's is the next one
+* Khata · your day page
+# The page is read. He writes what the gallery read last night, and leaves two lines empty.
+K | Sunvai: [8 March], raat [baarah] baje, [pitch chhe]. Kursiyan: [paanch]. Us raat pehli baar ek mulzima ko [suna] gaya.
+K | Kursi 2 par kaun baitha tha: [yahan nahi likhunga]. Kursi 3 par: [yahan nahi likhunga].
+K | Pitch paanch par kaun baithti thi: [Mrs Sawant]. Uska apna naam: [nahi pata].
+* Khata synced · office account
+! 23:40 · +91 ••001: Aakhri sawaal, aur pehla. 3 June 2011 ko Mahim mein jo aadmi sadak par mara, uski patni ka naam kya tha? Is baar subah chhe baje tak nahi. Kal raat nau baje tak.

@@ -1,0 +1,294 @@
+= EP 9 | Jaal | 1 Mar 2028 | Today is the day Rhea was going to the prosecutor, and her name is still in the diary for half past ten. The police want the lights man, and you know where a father goes on the morning after. You carry two phones now, and only one of them is read.
+
+@ Adv. Nandini Bhave
+# She prosecuted all three of the trials in the roznama and lost each of them to the owner of this phone. She numbers her points in roman and signs everything she writes.
+00:02 Nandini Bhave: Mr. Kapoor. Aaj 1 March hai. 10.30 baje meri diary mein ek naam likha hai: R. D'Mello. Appointment usne 22 February ko dopahar teen baje mere clerk se li thi; maine diary agle din dekhi, aur usi din Juhu thane ko likh kar bhej diya. Uski jagah koi aa raha hai? — N.B.
+% IF BLESSED | On the 22nd you told Rhea to go ahead
+* On the 22nd, at 20.41, you wrote to her: "Theek kar do, Rhea. Jo hoga, dekha jayega." · it is the first of March
+% END
+? Rhea's letter is in your pins. Its first line: "agar 1 March ko meri himmat toot jaye to yeh Bhave ma'am ko de dena."
+- [ok] "Main aaunga. Uski jagah, uska khat le kar." => Nandini Bhave: "(i) 10.30. (ii) Mool khat laiye, photo nahi. (iii) Aap jaante hain us khat mein aapka apna kaam kis line mein aata hai. Phir bhi la rahe hain. Yeh maine alag se note kiya hai. — N.B." {PATRA}
+- [ok] "Appointment radd kar dijiye." => Nandini Bhave: "(i) Radd nahi karungi. (ii) 10.30 se 11 tak us kursi par koi nahi baithega. (iii) Khaali kursi bhi ek bayan hoti hai, Mr. Kapoor. — N.B."
+- [ok] Nothing. One does not answer a prosecutor at midnight. => At half past ten a chair in her chamber stays empty.
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🌞 Good Morning. 1 March: naya mahina, naya panna. "Makdi ka jaala subah ki os mein hi dikhta hai." 🙏
+
+@ GROUP · Court Room 6
+06:30 ~Khata: Faisla 5. Mulzim: Hemant Wadhwa. Ilzaam: 1) 12 March 2014 ki subah NICU ke chart mein woh round likha jo liya nahi gaya tha, aur ek bekasoor nurse par mukadma chalne diya. 2) 2016 mein Court Room 6 mein visheshagya ban kar gawahi di, aur yeh chhupaya ki 9 August 2013 ko woh khud us farmhouse mein mehmaan tha.
+06:30 ~Khata: Saboot: bachav paksh ka note, November 2015: "Expert: HW. He was at the farmhouse that night as a guest. Prosecution does not know. Do not lead it."
++ P49 | Faisla 5 | The court's judgment on Dr Wadhwa quotes a note in your own hand from November 2015. Your medical expert had been a guest at Karjat on the night itself; the prosecution did not know; and you kept it that way.
+% IF LIKHA8 | He wrote the first charge himself
+06:31 ~Khata: Pehla ilzaam mulzim ne khud likh diya, aur kanoon ne sun liya. Naam kata hua hai. Doosra ilzaam is roznama se bahar pada hai.
+% END
+% IF BACHA8 | He was saved
+06:31 ~Khata: Faisla: doshi. Taameel: nahi hui. Zamin: bachav paksh, 9 March.
+% END
+% IF GAYA8 | The date was kept
+06:31 ~Khata: Faisla: doshi. Taameel: 29 February.
+% END
+06:33 Ratan Bhatia: "Prosecution does not know." Ab jaanta hai, Kapoor. Tumhare apne haath ka likha, poore group ke saamne.
+06:34 Maya Kripalani: Rohit, Yash, Rhea. Hemant has had his date. From that night at Karjat there are two of us left, Ratan, and I can count.
+
+@ Insp. Meera Kamat
+% IF LIKHA8 | Wadhwa is in custody
+07:10 Meera: Wadhwa ka bayan aaj 12 baje Magistrate ke saamne hoga. Chirag Wadhwa ne raat ko apna bayan khud likh kar diya hai.
+% END
+% IF BACHA8 | Wadhwa is alive and free
+07:10 Meera: Wadhwa zinda hai, aur aaj subah usne apne ghar se sipahi hatwa diye. 2014 ka mamla Matunga thane mein dobara khulne mein hafte lagenge.
+% END
+% IF GAYA8 | Wadhwa is dead
+07:10 Meera: Wadhwa ka post-mortem aaj hoga. Pawar ka bayan Matunga thane ne raat ko le liya; maine use gawah likhwaya hai, mulzim nahi.
+% END
+% IF GAYA8+NAZAR | What the nurse told the Matunga police
+07:11 Meera: Pawar ke bayan mein ek line hai. 28 ko dopahar aapne usse poochha tha ki deep ke baad doctor ko kya khilaya jaata hai, aur usne aapko us dabbe ke baare mein bataya tha. Aapne mujhe nahi bataya. Dabba aapke daftar se gaya tha. DCP ne yeh line padhi hai.
+% END
+% IF GAYA8-DEEP+BAAT | What the nurse told the Matunga police
+07:11 Meera: Pawar ke bayan mein ek line hai. Raat 02.52 par usne aapko ek voice note bheja tha, jisme Kale kehta hai: "deep ke paas mat khade rehna." Aapne woh suna tha. Shaam ko aap teesri qataar mein baithe rahe. DCP ne yeh line padhi hai.
+% END
+% IF -DEEP-GAYA8 | How she knows about the night at the glass
+07:11 Meera: Kal shaam dhobi gate ke ward boy se baat hui. 28 ki raat sava ek baje Kale usi gate se andar gaya tha, aur Pawar ne use pauna do baje kaanch par dekha. Pawar kehti hai usne aapko usi waqt likha tha. Aapne mujhe nahi bataya. Likh liya.
+% END
+07:12 Meera: Chaar baatein. 1. D'Mello ki lab report 2 baje. 2. Kale. Parso raat woh ek NICU ke bahar khada tha, aur uske baad se uska koi nishaan nahi hai. Godown par pehra hai, uski labour par nazar hai. Woh wahan nahi aayega jahan mere log dikhte hain. 3. Bhave ka 23 February ka patra mil gaya. Usne use Juhu thane ke naam bheja tha, saadi dak se: na phone, na email, na mere naam. Aur 28 ko maine usse aadha ghanta phone par baat ki; is appointment ka naam usne tab bhi nahi liya. Dono baatein likh li hain. 4. Mithai ka dabba: Ganpat ka bayan kal raat liya. Usne 24 ko subah Dadar se kharida, tokri mein rakha, shaam ko uthaya. Beech ke nau ghante mein us tokri ke paas se aapka poora daftar guzra hai.
+
+@ Zarine Engineer
+07:30 Zarine: I am told there is a new page in that group. "Prosecution does not know. Do not lead it." That note was in a file with my name on the cover, Samar. I have spent the morning writing the Bar Council a second letter.
+
+# "Woh wahan nahi aayega jahan mere log dikhte hain." One paper on this phone says where he does go. Nothing moves until the player has it, and none of it may be typed.
+% IF A_DATTA | The court's answer of the 26th
+* "Datta Kale kahan hai?" · "Jahan uska beta hai."
+% END
+? TALAASH · Where does this man go on the morning after the 29th? One paper in your pins has his name on it.
+- [ok] The burial slip. "Dafan: bal dafanbhoomi, Sewri. Patti: 117/2014. Laane wala: D. Kale, pita." It is the only paper of 2014 that names him, and it has been in your pins since Sunday. => The children's burial ground at Sewri. He has had fourteen years to learn the way.
+- [x] The godown. => She has two constables on it, and he knows she has.
+- [x] The nursing home. => He has stood at that glass. He will not need to stand there twice.
+? You know where he will be. It has to reach Kamat. How?
+- [x] Type it to her. => You have typed "Sewri, bachchon ki" when your thumb stops. The keyboard has it. · At 07.52: ~Khata: "Bachav paksh ne ek pata likhna shuru kiya hai. Is adalat ka haath padhna jaanta hai. Darj." {LIKHDIYA}
+- [ok] Not on this phone. Go to Colaba. Jay keeps a drawer of things that are on no network. => You put the phone in your pocket and tell it nothing.
+
+* 08:35 · Cusrow Baug · the tea cosy · Kiara is on the sofa with her feet on a pouffe · on the table lies a keypad phone still in its plastic; you bought it for eleven hundred rupees in cash at a stall on Colaba Causeway, and the stallholder did not look up
+* Jay opens the drawer of the hall table and takes out a SIM in a paper sleeve · "Roshan ka number. Aath saal ho gaye, maine band nahi karwaya. Har mahine recharge karta hoon. Kabhi-kabhi laga leta hoon; bajta hai." · he fits it into the keypad phone himself · "Us aurat ki ek baat mujhe samajh aati hai, dikra. Satrah saal ek number zinda rakhna. Main bhi rakhta hoon."
+* Jay: "Ab chaara. 1986, Sewri hi tha, ek godown. Aag lagane wala tabhi lautta tha jab chowkidar chhutti par ho. Maine chowkidar ki chhutti ka board gate par tangwa diya, aur khud andar baitha raha." · "Par tumhare wale ko to kuch dena padega. Bachche ka kaagaz. Woh chart. Likh do ki shaam ko qabr par rakh aaoge. Baap daudta aayega."
+? Jay's bait is the child's chart, left on the grave at six. What does the phone that is read say instead?
+- [ok] That the police have left Sewri. Kamat writes to this phone that her team is going to his village and that the guard is off the godown. Nothing about a grave, and nothing for him at all. => You: "Woh daana nahi hai, Jay. Woh kaanta hai. Ek vakeel ek baap ko qabr par kaagaz ka laalach de, aur adalat padh rahi ho? Woh use khud bata denge ki yeh jaal hai. Use kuch mat do. Use bas ek khaali rasta dikhao." · Jay, after a while: "Tumhare papa bhi aise hi bolte the. Kam."
+- [x] Jay's way: the chart on the grave at six. => The court has watched you put papers in front of witnesses for a week. It reads this one in a minute and tells him what it is.
+- [x] That the burial ground will be searched tomorrow. => Then he will not be there tomorrow, or ever again.
+* Jay ka niyam 10 · "Chaara."
+
+@ SMS · Keypad · MK
+# The second phone. In the game it is a small grey screen at the corner of the first, with nine keys and no pictures. What is sent from it is read by nobody but her.
+09:10 ME: Kapoor. Naya number. Sewri, bachchon ki dafanbhoomi. Aaj. Pehle aap andar. Phir godown ka pehra hate, jahan uski labour dekh sake. Sabse baad mein bade phone par aapka sandesh ki team gaon ja rahi hai. Isi kram mein, taaki khabar ke baad gate par dekhne ko kuch na bache.
+09:14 MK: Samjhi. 12 baje tak andar, do sipahi saath, maali ki kothri mein. 15.00 pehra hatega. 15.10 bade phone par sandesh. Uska jawab type kijiyega. Is number par aur kuch nahi.
+
+% IF PATRA | 10.30, a chamber in the lane behind the Sessions Court
+* 10:30 · In the outer room a woman sits typing with her back to the door, and does not look up as you pass
+* Inside: one window, three steel cupboards, and on the visitor's side of the desk a chair with a diary open in front of it · "10.30: R. D'Mello", in a clerk's hand
+* Nandini Bhave is fifty-eight, in a cotton sari, and in three trials she never once raised her voice at you · she reads Rhea's blue page standing up · then she sits down
+* "Yeh mujhe 2016 mein chahiye tha, Mr. Kapoor. Us ladki ke zinda rehte." · you are not sure which girl she means, and you do not ask
+* One more paper lies on her desk, face down, and she does not turn it over · "Aapka November 2015 ka note bhi ab mere paas hai. Kaise pahuncha, yeh aap mujhse behtar jaante hain."
+* She writes you a receipt: one letter, two sides, blue paper · numbered (i), (ii), (iii) · signed N.B.
+@ GROUP · Court Room 6
+10:55 ~Khata: Aaj 10.30 par ek mritak gawah ka khat kanoon ke paas pahuncha. Pahunchane wala: bachav paksh. Darj.
+10:57 Maya Kripalani: Her letter? To the prosecutor? Samar, my name is in that letter.
+10:58 Ratan Bhatia: Tum ab mere vakeel nahi ho, Kapoor.
+% END
+
+* 12:05 · SMS, keypad · "Andar. Maali ki kothri. 2 PC." · the big phone has had nothing from her since seven
+% IF ARZI+JAO | He went to his interview
+@ Advait Kulkarni
+12:40 Advait: Sir, interview ho gaya. Bhave ma'am ne aadha ghanta ek hi sawaal par baat ki: "Gawah jhooth bole to doshi kaun hota hai: gawah, ya sikhane wala?" Maine kaha dono. Woh boli: "Aur jo dekh kar chup rahe?"
+12:41 Advait: Mujhe jawab nahi aaya, sir. Unhone kaha Monday se aa jao.
+% END
+
+
+
+@ Insp. Meera Kamat
+14:05 Meera: D'Mello ki lab report. 1. Crate mein 19 bottle. Upar ki qataar mein jo bottle agli thi, woh seal-band aur saaf hai. Us par Raju Gupta ki ungliyon ke nishaan hain. 2. Jo bottle D'Mello ne 20.56 par uthayi thi, us par Gupta ke nishaan nahi hain. Us par D'Mello ke nishaan hain, aur kisi ke nahi; bottle bahar se ponchhi gayi thi. Andar wahi tha jiska doctor ko shak tha.
+% IF WENT | You opened that bottle for her
+14:06 Meera: 2 mein ek sudhaar. Dhakkan par ek aur aadmi ke nishaan hain: aapke. Yeh aapne 23 ko khud likhwaya tha. Par 24 ko us bottle par mere paas ek ladke ka naam tha. Aaj nahi hai. Aaj us par mritak ke alawa ek hi aadmi hai, aur DCP ne yeh line do baar padhi hai.
+% END
+14:07 Meera: 3. Matlab jo bottle Gupta ne rakhi, woh kabhi uthi hi nahi. Woh aaj bhi crate mein hai. Uska bayan sach tha, aur 24 ko us par maine jo nateeja likha, woh galat tha. Gupta ko ghar bhej rahi hoon. Asli bottle crate mein kab aayi, yeh sawaal aaj se khula hai.
++ P50 | Lab report, 1 March | Rhea's crate. The next bottle in the top row is sealed and clean, and has Raju Gupta's fingerprints on it. The bottle Rhea picked up at 20.56 has none of his. The bottle the boy carried in was never picked up at all.
+
+
+15:10 Meera: Kale ke gaon se khabar aayi hai: Mahad ke paas use dekha gaya hai. Meri team 16.05 ki gaadi se nikal rahi hai; main saath ja rahi hoon. Sewri godown ka pehra hata liya hai. Kal dopahar tak mera phone network mein nahi rahega.
+# None of it is true. She wrote it at noon, sitting on an upturned bucket among watering cans, and sent it at ten past three. It is the first false thing Inspector Kamat has put in writing in her service, and she has entered it in her diary as one.
+% IF RAKHA-LIKHDIYA | The window in your office is still open, and nobody has told them that you know
+? Her message is on the phone that is read. Your answer has to be typed. How does a man answer news that he believes?
+- [ok] "Theek hai." => Two words. You type them slowly, like a man with nothing to do this evening. · At 15.25 the constables leave the godown in a jeep with the tailgate down. {SAAF}
+- [x] "Bahut achha. To ab Sewri mein koi nahi hai. Main bhi aaj shaam ghar par hi hoon, kahin nahi ja raha." => It is the answer of a man who wants to be overheard. Jay's sixth rule was about the tongue. · At 15.31: ~Khata: "Bachav paksh aaj zaroorat se zyada likh raha hai. Darj." A court that smells a line does not pass it on.
+% END
+% IF -SAAF | They have seen a guard go, and no reason that they can trust
+* At 15.25 the constables leave the godown in a jeep with the tailgate down · the court can see that much through its hand's labour · what it cannot do is trust the reason: either its window on your messages is shut, or it knows that you know of that window, or it has read an address you began to type, or you said too much · a court in that position does not tell its hand that the road is clear
+% END
+% IF SAAF | They have read it, and so has everybody else
+@ GROUP · Court Room 6
+15:31 ~Khata: Police Sewri se ja chuki hai, aur bachav paksh ne likha hai ki aaj shaam uska koi kaam nahi hai. Darj.
+15:33 Maya Kripalani: So the police have gone off to some village and left the rest of us here? Wonderful.
+15:34 Ratan Bhatia: Jaane do. Jitni door jaye, utna achha.
+% END
+
+@ GROUP · Mirchandani Sangeet: Vendors
+15:40 Caterer: sir Raju ghar aa gaya 🙏 police ne bola uski baat sach nikli. uski maa ne nariyal phoda
+15:42 Anaya: 🙏🙏
+15:43 Ira: 🙏
+
+@ Ira Deshmukh
+16:10 Ira: Sir, Mehra mein aaj aapki jagah main khadi ho gayi. Agli date 14 March. Batti maine nahi jalayi. Woh aapki hai.
+
+
+@ Sister Lata
+% IF LIKHA8 | Her name is clear in law
+16:30 Sister Lata: sir aaj ghar par hoon. pehla din 🙏 building ki do aurtein prasad lene aayi thin. chaudah saal baad
+% END
+% IF BACHA8 | Her name is where it was
+16:30 Sister Lata: sir aaj ghar par hoon. pehla din. pension ka koi phone nahi aaya. koi baat nahi 🙏
+% END
+% IF GAYA8 | She is a witness, on paper
+16:30 Sister Lata: sir Inspector madam ne likh kar diya hai ki main gawah hoon. building mein phir bhi sab wahi dekh rahe hain. "woh nurse"
+% END
+16:31 Sister Lata: kal subah 6.10 par mera beta aa raha hai sir. Dubai se. teen saal baad. main airport jaungi 🙏
+
+@ Datta (lights)
+* 16:50 · Datta (lights) · online
+% IF SAAF+SACH7 | He asks the one man who told him the truth this week
+16:51 Datta (lights): saheb 🙏 mujhe khabar mili hai ki Sewri se police chali gayi. aapko pata hoga. sach hai?
+# On Sunday the player told this man the truth, and was told that he was the first in a week to do so. Whatever he types now is read by the court as well, and Kamat is sitting among watering cans.
+? "sach hai?"
+- [ok] "Haan, Datta. Chali gayi." => Two blue ticks. · Datta (lights): "theek hai saheb 🙏" {JHOOTH9}
+- [ok] Leave it unanswered. => Two blue ticks, and no answer under them. He stays online for another minute. Then he is gone.
+- [ok] "Aaj mat aana, Datta." => Datta (lights) is typing… · typing stopped · Datta (lights): "aapne do baar sach likha saheb 🙏" · A minute later, in the group: ~Khata: "Bachav paksh ne is adalat ke haath ko khud roka hai. Yeh bhi darj hota hai." {CHETAYA}
+% END
+% IF -SAAF+SACH7 | He has been told not to go
+* He is online for forty seconds · he types three words and deletes them · then he is gone
+% END
+% IF -SACH7 | He asks you nothing
+* He is online for forty seconds and types nothing · you have given him no reason to ask you anything
+% END
+
+
+? 17.10. Kamat has not asked you to come.
+- [ok] Go. If a father is taken at a grave because of something you worked out, you will stand there. => You are at the side gate at 17.25. A constable in a gardener's vest takes you round behind the tool shed. {SEWRI}
+- [ok] Stay away. It is her arrest. => You sit in your car on Sewri Cross Road with both phones on the seat beside you.
+* 17:30 · The children's burial ground, Sewri · four rows of mounds, none longer than your forearm · no stones: tin plates on pegs, each with a number and a year · 117/2014 is in the third row, under a neem tree · somebody has kept the weeds off it
+% IF SAAF-CHETAYA | He comes as a man comes when the road is clear
+* 17:41 · He comes in by the side gate with a steel tiffin in one hand and a bottle of oil in the other, like a man late for a shift · he leaves his chappals at the neem tree
+% END
+% IF -SAAF | He comes as a man comes who has been told not to
+* 17:41 · He comes in by the front gate, slowly, and stops just inside it to look at the tool shed, and at the gardener who is not the gardener · then he leaves his chappals at the neem tree all the same
+% END
+% IF CHETAYA | He comes although you told him not to
+* 17:41 · He comes in by the front gate, slowly, and stops just inside it to look at the tool shed, and at the gardener who is not the gardener · then he leaves his chappals at the neem tree all the same
+% END
+% IF SEWRI | Behind the tool shed
+? Kamat's hand closes on your sleeve. "Ab."
+- [ok] "Diya jal lene dijiye." => She looks at you, and takes her hand away. He pours the oil, lights the wick with the second match, and sits back on his heels with his hands folded. Ninety seconds. Then, without turning round: "Aa jaiye, madam. Saheb, aap bhi." {DIYA}
+- [ok] Say nothing. It is her arrest. => She walks out with two constables. He has a match in his hand, unlit. "Madam. Ek minute. Bas diya." She gives him the minute, standing over him.
+% END
+% IF -SEWRI | From the car
+@ SMS · Keypad · MK
+17:38 MK: Aa raha hai.
+17:49 MK: Liya. 17.47. Usne diya jalane ka ek minute maanga. Diya.
+% END
+% IF SEWRI+SAAF-CHETAYA-JHOOTH9 | He did not know
+* He looks at the gardener's vest, at Kamat, and then at you · "Mujhe khabar mili thi ki rasta khula hai. Adalat ne hi bheji thi." · "Saheb. Aapne seekh liya."
+% END
+% IF SEWRI+JHOOTH9 | He did not know, because you told him so yourself
+* He looks at the gardener's vest, at Kamat, and then at you, for a long time · "Itvaar ko aapne sach likha tha, saheb. Aaj jhooth likha. Main dono ka hisaab rakhunga."
+% END
+% IF SEWRI-SAAF | He knew
+* "Mujhe bola gaya tha aaj mat jana, madam. Par kal jo hua, woh bete ko batana tha. Main bhaaga nahi tha. Bheja gaya tha."
+% END
+% IF SEWRI+CHETAYA | He knew, and from you
+* "Aapne likha tha mat aana, saheb. Baad mein adalat ne bhi yahi bola. Phir bhi aaya. Kal jo hua, woh bete ko batana tha."
+% END
+% IF SEWRI+SACH7 | On Sunday you told him the truth
+* While the constable writes, he speaks to you and not to her · "Itvaar ki raat aapne sach likha tha, saheb. Uske liye bata raha hoon. Sunanda ne mannat maangi thi. Barahven din iska naam Ganesh rakhna tha." · he touches the tin plate · "Is par number hai. Naam likhwane ka socha tha. Phir socha, jiska naam rakha hi nahi gaya, uska kya likhwaun."
+% END
+% IF SEWRI+SACH7+BAAT | And what the nurse told him at the glass
+* "Parso raat sister ne bataya ki jaate waqt usne iske kaan mein wahi naam liya tha. Use pata nahi tha. To naam rakha ja chuka hai, saheb. Ab likhwa dunga."
+% END
+% IF SEWRI-SACH7 | On Sunday you did not
+* He does not speak to you · when you ask what he would have called the boy, he says: "Yeh aap 2014 mein poochhte, saheb," and holds his wrists out to the constable
+% END
+
+@ GROUP · Court Room 6
+18:10 ~Khata: Is adalat ka ek haath aaj 17.47 par kanoon ke paas pahunch gaya.
+% IF SAAF-CHETAYA | The court was baited, and says so
+18:10 ~Khata: Use wahan is adalat ki ek khabar ne bheja. Khabar ek aise afsar ke haath ki thi jisne is poore hafte mein ek shabd jhooth nahi likha tha, aur adalat ne use sach maan kar aage de diya. Yeh adalat ki chook hai. Chook bhi darj hoti hai.
+% END
+% IF -SAAF | The court had warned him
+18:10 ~Khata: Adalat ne use mana kiya tha. Woh phir bhi gaya. Yeh uska apna faisla tha.
+18:10 ~Khata: Ek afsar ne aaj apne haath se likha ki woh gaon ja rahi hai. Woh ek maali ki kothri mein baithi thi. Police ka jhooth bhi darj hota hai. Yeh uske DCP ko bhej diya gaya hai.
+% END
+% IF CHETAYA | The defence itself had warned him
+18:10 ~Khata: Adalat ne use rasta khula bataya tha. Bachav paksh ne use khud roka. Woh phir bhi gaya. Yeh uska apna faisla tha.
+% END
+18:11 ~Khata: Jise kanoon sun le, use yeh adalat nahi sunti. Na saza dene ke liye, na chhudane ke liye.
+18:12 Maya Kripalani: You have the man who builds them? Then it is over. Tell me it is over.
+18:13 ~Khata: 4. Maya Kripalani — 4 March. Tareekh badalti nahi.
+18:14 Ratan Bhatia: Ek haath pakda gaya hai, Maya. Sir abhi bahar hai.
+
+@ Philomena
+19:30 Philomena: Sir, Bar Council ka patra aaya hai; aapki mez par rakh diya hai. Kal 9.30 par Zarine ma'am ne sabko bulaya hai. Tablet ki strip mein do goli bachi hain; nayi strip Saturday ko bag mein rakh dungi. — P
+% IF GAYA8 | The chamber's flowers
+19:31 Philomena: Aur sir, Wadhwa sahab ke yahan daftar ki taraf se phool bhijwa diye hain. — P
+% END
+
+@ Insp. Meera Kamat
+20:30 Meera: Unit 9. Kale ka bayan, do ghante. Vakeel nahi maanga. 1. Jagah usne banayi: Wadala ka machaan, Juhu ka console, Loom Shed ka switch, Matunga ki chhadi. BKC 2024 uska kaam nahi tha: "wahan jagah nahi thi, cheez thi." 2. Hukm type ho kar aata tha, lifafe mein, godown ke shutter ke neeche. Ginti ke baad bracket. 3. D'Mello ki bottle: "Jo maine ladke ko di, woh paani thi. Dukaan se li, seal-band. Hukm mein likha tha: gate par parda lagwao, aur usi beech ek band bottle crate mein rakhwa do, kisi aise ke haath se jise kuch pata na ho. Kyun, yeh nahi likha tha. Main kyun nahi poochhta." 4. 9 March ki line board se usne khud mitayi. Wahan kya bana hai, nahi bataya. "Ban chuka hai." 5. Kursiyon ke naam nahi liye. "Meri saza likh lo, madam. Unki main nahi likhwaunga."
++ P51 | Kale's statement | Unit 9, 1 March. He built the places, and never a thing. The bottle he gave the boy was water, carried in on a typed order that did not say why. The line for 9 March he wiped off the board himself, and what it stood for "ban chuka hai".
+% IF -SAAF | Her false message has reached her own DCP
+20:31 Meera: Mera 15.10 ka sandesh aaj shaam ek anjaan number se mere DCP ke paas pahuncha hai. Maine use diary mein jhooth likh kar darj kiya tha, isliye jawab mere paas hai. Par kal mujhe woh jawab dena padega.
+% END
+% IF JHOOTH9 | What she found in his phone
+20:32 Meera: Kale ke phone mein 16.52 ka aapka sandesh hai: "Haan, Datta. Chali gayi." Yeh maine aapse nahi kaha tha. Kaam aaya. Yeh bhi likh liya.
+% END
+% IF CHETAYA | What she found in his phone
+20:32 Meera: Kale ke phone mein 16.53 ka aapka sandesh hai: "Aaj mat aana, Datta." Aapne mere jaal ke andar baith kar use chetaya. Woh phir bhi aaya; isliye aaj aap is daftar mein doosri kursi par nahi baithe hain. Likh liya.
+% END
+% IF WENT | The other line the DCP has read twice
+20:34 Meera: Aur aapke liye. DCP ka aadesh: kal 9 baje Unit mein us bottle par aapka bayan hoga. Is baar gawah ki kursi par nahi. Vakeel laiye.
+% END
+
+# The boy's bottle was water, and it is still in the crate. The player closed this case himself on the 24th. The paper that opens it again has been in his pins since the 23rd.
+? GHADI · The boy set his bottle in the second filled place of the top row. At 19.05 Rhea took the one in front of it. So at 20.56 she should have picked up his, and she did not. Somebody set another bottle in front of his, and took one away, because the count at midnight was still 19. Read the tent camera again. When?
+- [ok] After 19.05 the camera has only two entries at that crate. At 19.30 PC Gawde looks it over, alone. And from 20.53 to 20.57 five people stand at the table: D'Mello, Deshmukh, Anaya, the caterer's boy and PC Gawde. Nobody else comes near it all evening. => You send her the two entries. · Meera: "Thamba." · Meera: "Do hi mauke hain. 19.30, jab meri constable crate par akeli thi. Ya 20.53 se 20.56, us mez par, usi constable se do kadam par. Dono mein Gawde hai, aur Gawde ne likh kar diya tha ki usne kisi ko bottle badalte nahi dekha." · Meera: "Ek bottle rakhi gayi aur ek le jaayi gayi. Us mez par chaar log the, aur chaaron ke paas kuch tha jisme ek bottle samaa jaye: ek apron ki jeb, ek pitthu, ek thaila, ek sarkari jhola. Kal subah sabse pehle Gawde. Phir Gupta, jise maine aaj dopahar ghar bheja hai. In chaaron ko main ek-ek baar chhod chuki hoon."
+- [x] During the nine minutes behind the curtain. => That is when the boy put his own bottle in. The lab has just told you that his bottle was never picked up.
+- [x] Before 14.03, in the car. => The place in front of the boy's bottle was not empty until 19.05. She drank what stood in it, and was well.
+
+* 21:00 · Reminder · "Tablet"
+* Khata · your day page
+# The page is read. He writes on it only what a court that lost a hand today already knows.
+K | Raju Gupta ne jo bottle rakhi, woh [paani] thi. Woh aaj bhi [crate] mein hai. Use rakhwane ka hukm [type] ho kar aaya tha, aur usme [kyun] nahi likha tha.
+K | Jagah banane wala: [Dattatray Kale]. Cheez banane wala: [nahi pata].
+* Khata synced · office account
+
+@ Mrs D'Mello
+% IF PATRA | The letter reached her on the day it was meant to
+21:40 Mrs D'Mello: A lady advocate telephoned me this evening, son. She says a letter of Rhea's reached her this morning, on the very day Rhea meant it to. She would not say who brought it.
+% END
+% IF -PATRA | The chair stayed empty
+21:40 Mrs D'Mello: Today was the 1st, son. She had something to do today. I do not know what it was, or whether anybody did it for her.
+% END
+
+@ +91 ••••• ••001
+23:40 +91 ••001: Aaj ka sawaal. 29 February 2016 ko, jis din woh ladki gayi, bachav paksh shaam chhe baje kahan tha?
+# He photographed the answer on Monday, for the sake of another frame on the same wall.
+? TALAASH · Where were you at six in the evening on 29 February 2016?
+- [ok] The wall of Founder's Days. "29.2.2016, 6.05 pm": at Wadhwa Nursing Home, in a garland, clapping, beside the man who was your expert that month. => You send the frame. · +91 ••001: "Sahi. Us shaam aap taali baja rahe the." · "Ek sach jawab aapka hua. Poochhiye." {Q6}
+- [x] "Court mein. Mukadma chal raha tha." => +91 ••001: "Shaam chhe baje adalat band ho chuki hoti hai, Mr. Kapoor. Galat."
+- [x] "Yaad nahi." => +91 ••001: "Deewar par frame ke neeche tareekh likhi hai. Aapko yaad rakhne ki zaroorat nahi thi. Galat."
+% IF Q6 | A right answer
+? One true answer. What do you ask?
+- [ok] "Kale ke bina 9 March ki jagah kaun banayega?" => +91 ••001: "Koi nahi. Jo banni thi, ban chuki hai." {A_BAN}
+- [ok] "Woh nau minute kis liye the?" => +91 ••001: "Dhoondhe jaane ke liye. Aapne dhoondh liye." {A_NAU}
+- [ok] "9 March ko mere liye kya hai?" => +91 ••001: "Wahi jo sabke liye tha: ek tareekh, aur ek rasta. Rasta aapko pata hai. Aapne do logon ko dikhaya hai." {A_RASTA9}
+% END
+% IF -Q6 | Wrong
+@ GROUP · Court Room 6
+23:46 ~Khata: Bachav paksh ka jawab galat hai. Panna.
+* 23:46 · ~Khata sent a photo · a framed photograph from a hospital corridor · "29.2.2016, 6.05 pm" · a brass lamp, a garland, and you
+23:47 Ratan Bhatia: Us shaam main ghar par tha, Kapoor. Mera beta zamanat par tha. Tum taali baja rahe the.
+% END
+! 23:57 · Insp. Meera Kamat: Kale ne lock-up se kehlaya hai ki ek baat reh gayi thi. Uske shabd: "Adalat ke do haath hote hain, madam. Aapne ek pakda hai. Doosre ko maine bhi kabhi nahi dekha." Doosra haath us shaam us crate tak pahuncha tha. Meri list mein chaar naam hain.

@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Tareekh · Nau Baje · Finale Route Lab</title>
+<style>
+:root{
+  --paper:#171514;--canvas:#100f0e;--ink:#f6efdf;--sand:#dbd2c2;--soft:#bcb2a7;
+  --gold:#f0bc72;--ember:#ec8971;--muted:#978e83;--line:#403b35;--well:#231f1d;
+  --serif:Georgia,Cambria,"Times New Roman",serif;--sans:"Avenir Next","Segoe UI",system-ui,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding:1rem}
+body{margin:0;background:radial-gradient(ellipse at 78% 0,#2d2017aa,transparent 38rem),var(--canvas);color:var(--ink);font:15px/1.55 var(--sans);min-height:100vh}
+button,select{font:inherit;color:inherit;min-height:44px;cursor:pointer;touch-action:manipulation}
+button{border:1px solid var(--line);background:transparent;border-radius:7px;padding:9px 14px;font-size:.9rem;font-weight:600}
+button:hover:not(:disabled),select:hover{background-color:#332b24;border-color:#776450}
+button:focus-visible,select:focus-visible,summary:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button:disabled{cursor:default;color:#92877e;background:repeating-linear-gradient(135deg,transparent 0 5px,#ffffff03 5px 6px);border-color:#393531}
+button.primary{background:var(--gold);color:#241910;border-color:var(--gold);padding-inline:18px}
+button.primary:hover:not(:disabled){background:#ffce88;color:#211610}
+button.quiet{border-color:transparent;color:var(--soft);padding-inline:8px}
+button.compact{padding-inline:10px;font-size:.83rem}
+[hidden]{display:none!important}
+a{color:var(--gold)}
+h1,h2,h3,p,figure,blockquote{margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.08}
+h1{font-size:clamp(43px,5.5vw,68px);letter-spacing:-.045em}
+h2{font-size:clamp(29px,3.3vw,42px);letter-spacing:-.03em}
+em{font-weight:400}
+small{font-size:.84rem}
+.wrap{width:min(1180px,92%);margin:auto}
+.mono,.eyebrow,.stamp,time{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow,.stamp{font-size:.72rem;line-height:1.4;text-transform:uppercase;letter-spacing:.12em;font-weight:600}
+.gold{color:var(--gold)}
+.soft{color:var(--soft)}
+.row,.rail,.bar,.wordmark,.actions,.nav,.chips,.toggles,.titlebar,.status,.receipt{display:flex;align-items:center;gap:12px}
+.spread,.rail,.bar,.titlebar,.nav,.status,.receipt{justify-content:space-between}
+.bar{padding:17px 0 16px;border-bottom:1px solid var(--line)}
+.wordmark{gap:13px;font-size:31px;line-height:1;font-weight:normal;letter-spacing:-.045em;font-family:var(--serif)}
+.logo{width:28px;height:32px;color:var(--gold);flex-shrink:0}
+.where{font-size:.7rem;font-family:var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--soft);line-height:1.6;margin-inline-start:9px;padding-inline-start:20px;border-left:1px solid var(--line)}
+.danger{color:var(--ember)}
+.dot:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;vertical-align:2px;margin-right:8px}
+svg{vertical-align:middle}
+.titlebar{padding-block:30px 27px;align-items:flex-end}
+.titlebar p{margin-top:9px;color:var(--soft);font-size:.98rem}
+.titlebar .eyebrow{margin-bottom:6px}
+#selector{position:relative;min-width:260px;flex:0 1 310px}
+#letter{background:var(--well);color:var(--ink);padding:10px;border-radius:7px;max-width:100%;width:100%;border:1px solid #5d5042}
+#selector select{appearance:none;padding:12px 45px 12px 14px;background:var(--well);border:1px solid #5d5042;width:100%;font-size:1rem;border-radius:7px;line-height:1.35;color:var(--ink)}
+#selector svg{position:absolute;right:16px;bottom:17px;pointer-events:none}
+#selector label{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+#changed{color:var(--gold)}
+main{padding-bottom:16px}
+.stage{display:grid;grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{border:1px solid var(--line);background:var(--paper);border-radius:12px;min-width:0}
+.rules{padding:0 28px 20px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);margin-left:-3px;margin-right:-3px;gap:6px}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:.86rem;border:0;border-radius:0;color:var(--soft);background:none;padding:14px 0 13px;position:relative;letter-spacing:-.012em;font-weight:500}
+.tabs button span{font:500 .68rem var(--mono);opacity:.76}
+.tabs button[aria-selected=true]{color:var(--gold);font-weight:700}
+.tabs button[aria-selected=true]:after{content:"";position:absolute;bottom:-1px;height:2px;background:currentColor;left:0;right:0}
+.cap{padding:24px 0 15px}
+.cap h2{font-size:30px;margin-top:7px}
+.cap p{color:var(--soft);font-size:.91rem;margin-top:8px}
+.field{margin:0;padding:13px 0 15px;min-width:0;border:0;border-top:1px solid #35312c}
+.field:first-of-type{border:0}
+.field .prompt{display:block;font-weight:600;font-size:.94rem;color:var(--sand);margin-bottom:8px;line-height:1.4}
+.toggles{align-items:stretch;gap:7px}
+.toggles button{flex:1 1 0;min-width:0;line-height:1.25;white-space:normal;padding:10px 6px;font-size:.88rem;border-radius:6px;color:var(--sand);font-weight:500;background-color:#211e1b;border-color:#4b443e}
+.toggles button[aria-pressed=true]{background:#392d20;color:#ffcb83;border-color:#bd8e54;box-shadow:inset 0 0 0 1px #bd8e5426;font-weight:650}
+.toggles button:disabled{color:#9a9188;background-color:transparent;font-size:.84rem}
+.note,.cap p,.why{max-width:66ch}
+.note,.why{font-size:.84rem;color:var(--soft);margin-top:7px;line-height:1.5}
+.note b{color:var(--ink);font-weight:550}
+
+.voucher{font:500 .83rem/1.45 var(--mono);color:#43352d;background:linear-gradient(108deg,#e6d8bd,#f4e9d2);padding:13px 16px;border-radius:4px;margin:0 auto 14px;max-width:360px}
+.voucher .rail{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px dashed #a59577;padding-bottom:8px;margin-bottom:8px}
+.voucher .copy{font-size:.8rem;margin-block:6px}.voucher .copy i{font-style:normal;color:#933921;margin-right:.6em}
+.voucher figcaption{font-size:.76rem;letter-spacing:.01em;border-top:1px solid #b4a68d;padding-top:8px;margin-top:7px}
+.skip{margin-block:6px 16px;padding:13px 14px;border-left:2px solid #997447;background-color:#231e19;color:var(--sand);font-size:.89rem}
+.nav{border-top:1px solid var(--line);padding-top:17px;margin-top:5px}
+.side{display:flex;flex-direction:column;gap:15px;min-width:0}
+.result{position:relative;isolation:isolate;padding:22px 26px 19px;background:linear-gradient(132deg,#332518,#211b17 55%,#181612);border-color:#5c4835}
+.result[data-fatal=true]{background:linear-gradient(132deg,#36211f,#211816 60%,#191512);border-color:#6c3f31}
+.result h2{margin-top:9px;font-size:clamp(41px,4.5vw,58px);letter-spacing:-.05em;line-height:1.03}
+.result .receipt{align-items:baseline}
+.result .stamp{color:var(--gold)}
+.result .stamp:last-child{color:var(--soft);font-weight:400}
+#reason{font-size:.95rem;color:var(--sand);margin-top:10px}
+.chips{flex-wrap:wrap;gap:6px 16px;margin-top:14px}
+.chip{font:500 .76rem/1.5 var(--mono);color:var(--sand);display:inline-flex;align-items:center;gap:7px}
+.chip:before{content:"";display:inline-block;height:6px;width:6px;rotate:45deg;outline:1px solid currentColor;background:currentColor}
+.chip[data-open=true]{color:var(--ember)}
+.chip[data-open=true]:before{background:transparent}
+.quote{margin:19px 0 12px;padding:17px 0 0;border-top:1px solid #544537}
+.quote blockquote{font:italic 1.43rem/1.3 var(--serif);letter-spacing:-.015em;color:#fff1d3}
+.quote figcaption{font-size:.88rem;color:var(--soft);margin-top:11px}
+.quote .reply{font:normal 1.1rem/1.34 var(--serif);color:var(--ink);margin-top:9px}
+.heart{border-top:1px solid #534234;margin-top:17px;padding-top:14px}
+.heart p{font-size:.91rem;color:var(--sand);margin-top:5px}
+.lock{padding:20px 22px;background:radial-gradient(circle at 100% 0,#2c2926,#201e1b 55%,var(--paper) 88%);border-color:#49423d}
+.lock .eyebrow{letter-spacing:.08em}
+.thread{margin-top:15px}
+.bubble{border-radius:7px;padding:10px 13px;margin-top:6px;background:#35312b;display:flex;align-items:baseline;gap:11px;font-size:.92rem;line-height:1.45}
+.bubble b{font-weight:600;color:var(--gold)}
+.bubble span{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;min-width:0;color:#efe9df}
+.bubble.other{background:#2d2a27}
+.bubble.other b{color:#d0c7ba}
+.lock .note{margin-top:12px}
+.workbar{margin:19px 0;display:flex;flex-wrap:wrap;gap:13px;align-items:center}
+.workbar>div:first-child{flex:1 1 270px}
+.workbar .actions{flex-wrap:wrap;gap:6px}
+.workbar strong{font-weight:600}
+#trace{padding:25px 28px;margin-top:20px}
+#trace h2{font-size:30px}
+#trace p.blurb{margin:7px 0 17px;color:var(--soft);font-size:.9rem}
+#trace a{margin-left:15px;font-size:.86rem}
+.track{display:grid;grid-template-columns:110px 130px 1fr;gap:16px;border-top:1px solid var(--line);padding-block:12px;align-items:baseline}
+.track time{font-size:.84rem;letter-spacing:.025em;color:var(--soft)}
+.track h3{font:600 .89rem/1.45 var(--sans);color:var(--gold)}
+.track p{font-size:.91rem;line-height:1.5;color:var(--sand);max-width:81ch}
+.track.last{background:#30241a;margin-inline:-14px;padding-inline:14px;border-color:#78593d}
+.track.last time{color:var(--gold)}
+#trace .divider{margin:12px -4px 3px;color:var(--soft);font-size:.72rem}
+.foot{border-top:1px solid var(--line);color:var(--muted);margin:23px 0 28px;padding-top:16px;font-size:.81rem;gap:20px}
+#jump{display:none}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);border:0;white-space:nowrap}
+#backTop{text-decoration:none}
+#saved{font-size:.86rem;color:var(--soft)}
+#saved strong{color:var(--gold)}
+@media(max-width:960px){
+  .wrap{width:94%}.stage{gap:13px}.rules{padding:0 17px 15px}.result{padding:20px 19px}.lock{padding:18px}
+  .tabs button{gap:4px;font-size:.83rem}.tabs button span{display:none}
+  .toggles button{font-size:.83rem}.titlebar p{font-size:.91rem}.titlebar{gap:21px}.quote blockquote{font-size:1.29rem}
+}
+@media(max-width:780px){
+  .wrap{width:min(94%,615px)}.stage{display:block}.side{margin-top:16px;gap:13px}.titlebar{display:block;padding:21px 0 17px}.titlebar p{margin-top:5px}
+  #selector{min-width:0;margin-top:16px}.where{display:none}.bar{padding:10px 0}.bar .actions{gap:5px}.bar .eyebrow{font-size:.68rem}
+  .wordmark{font-size:27px;gap:9px}.logo{width:24px}.tabs{gap:2px}.tabs button{padding:14px 0}
+  .cap{padding-top:17px}.cap h2{font-size:27px}.cap p{font-size:.88rem}.field{padding:11px 0 13px}.field .prompt{font-size:.91rem}
+  .rules{padding:0 17px 15px}.foot{align-items:flex-start;flex-direction:column;gap:4px}#trace{padding:20px 16px}
+  .track{grid-template-columns:96px 1fr;gap:4px}.track p{grid-column:1/-1}.track.last{margin-inline:-10px;padding-inline:10px}
+  .workbar{margin-block:22px}.workbar>div:first-child{flex-basis:100%}
+  #jump{position:sticky;bottom:0;margin-left:0;z-index:4;border:0;border-radius:0;border-top:1px solid #886341;display:flex;background:#2d231b;box-shadow:0 -7px 18px #0d0b09ad;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;color:var(--gold);padding:12px 4% calc(12px + env(safe-area-inset-bottom))}
+  #jump .jname{font-family:var(--serif);font-size:1.26rem;color:var(--ink);font-weight:400;line-height:1.3}
+  #jump .eyebrow{letter-spacing:.06em;font-size:.67rem}html{scroll-padding-bottom:5rem}
+  .nav .primary{padding-inline:14px}.result h2{font-size:45px}.quote blockquote{font-size:1.48rem}
+}
+@media(max-width:390px){
+  .wrap{width:94%}.bar .eyebrow{letter-spacing:.06em}.rules{padding-inline:13px}.tabs button{font-size:.8rem}
+  .toggles{gap:5px}.toggles button,.toggles button:disabled{font-size:.8rem}.wordmark{font-size:25px}
+  .titlebar{padding-block:17px}.titlebar h1{font-size:41px}.titlebar p{font-size:.87rem}.quote blockquote{font-size:1.35rem}.result h2{font-size:39px}
+}
+@media print{
+  @page{margin:14mm}
+  *{background:transparent!important;color:#17120e!important;box-shadow:none!important;print-color-adjust:economy}
+  body{font:11pt/1.45 Arial,sans-serif}.wrap{width:100%}.stage{display:block}.titlebar p,.rules,#selector,button,#jump,.foot,a,.workbar,.lock,#spoiler{display:none!important}
+  .titlebar,.bar{padding:8px 0}.titlebar h1{font-size:32pt}.wordmark{font-size:20pt}.side{display:block}.result,#trace{border:0;padding:10px 0}
+  #trace{display:block!important;margin:0}#trace h2{font-size:19pt}.result h2{font-size:28pt}.track{grid-template-columns:75pt 80pt 1fr;gap:9pt;break-inside:avoid;padding:7pt 0;border-color:#bbb}
+  .track p{grid-column:auto}.quote blockquote{font-size:14pt}.track.last{margin-inline:0;padding-inline:0}.track p,.track time,.track h3,#reason,.heart p{font-size:10pt}
+  .quote,.heart,.chips{padding-top:7pt;margin-top:7pt}.result{break-inside:avoid}.chip:before{display:none}.result .stamp{font-size:9pt}
+}
+.langs{display:inline-flex;gap:4px;margin-right:10px}.langs button{min-width:42px;padding-inline:9px;font-weight:700}
+.langs button[aria-pressed=true]{background:#f0bc72;color:#17120e;border-color:#f0bc72}
+html[data-lines=hi] .quote blockquote,html[data-lines=hi] .bubble span,html[data-lines=hi] .reply{line-height:1.5}
+#census{margin-top:18px}#census table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.92rem}#census td,#census th{text-align:left;padding:7px 8px;border-top:1px solid rgba(128,128,128,.28)}
+#census th{font-weight:600;opacity:.75}#census td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}#census .barcell{width:38%}#census .barcell i{display:block;height:8px;background:#f0bc72;border-radius:2px}
+#census ul{margin:12px 0 0;padding-left:18px}#census li{margin:4px 0}
+@media print{.langs,#census .barcell{display:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="top">
+<header class="bar">
+  <div class="wordmark">
+    <svg class="logo" viewBox="0 0 30 35" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 6H25V33H1ZM6 2H29V29M1 13H25M7 3V9M19 3V9"/><circle cx="13" cy="23" r="6.1"/><path d="M13 17V23H8.5"/></svg>
+    Tareekh<span class="where">Court Room 6<br>9 March 2028</span>
+  </div>
+  <div class="actions"><span class="langs" role="group" aria-label="Language of the game lines"><button class="quiet compact" data-lang="hg" aria-pressed="true" title="Hinglish">HG</button><button class="quiet compact" data-lang="hi" aria-pressed="false" title="Hindi">हिं</button><button class="quiet compact" data-lang="en" aria-pressed="false" title="English">EN</button></span><span id="spoiler" class="eyebrow danger dot">Spoilers</span><button class="quiet compact" id="print" aria-label="Print the current cue sheet" title="Print this route">Print <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 6V2H15V6M5 14H2V6H18V14H15M5 10H15V18H5ZM14 8H16"/></svg></button></div>
+</header>
+<main>
+  <section class="titlebar" aria-labelledby="mainTitle">
+    <div><div class="eyebrow gold">V6 &nbsp; / &nbsp; Episode 15 &nbsp; / &nbsp; Route lab &nbsp; / &nbsp; Teen bhasha</div><h1 id="mainTitle">Nau <em>baje.</em></h1>
+      <p>Load an ending. Change one choice and see what it costs. Read the game’s own lines in Hinglish, हिंदी or English.</p>
+    </div>
+    <div id="selector">
+      <label for="presets" class="eyebrow soft">Starting route <span id="changed"></span></label>
+      <select id="presets"></select><svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="#f0bc72" stroke-width="1.6" aria-hidden="true"><path d="M1 2L8.5 9.5L16 2"/></svg>
+    </div>
+  </section>
+  <div class="stage">
+    <section class="card rules" id="desk" aria-label="Rehearse the ending">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Scene">
+        <button id="tab0" role="tab" aria-controls="panel" data-step="0"><span>01</span> Before</button>
+        <button id="tab1" role="tab" aria-controls="panel" data-step="1"><span>02</span> Rescues</button>
+        <button id="tab2" role="tab" aria-controls="panel" data-step="2"><span>03</span> Messages</button>
+        <button id="tab3" role="tab" aria-controls="panel" data-step="3"><span>04</span> Decision</button>
+      </div>
+      <div id="panel" role="tabpanel"></div>
+      <div class="nav"><button class="quiet compact" id="reset">Reset route</button><button id="next" class="primary"></button></div>
+    </section>
+    <aside id="aside" class="side" aria-label="Live outcome">
+      <article class="card result" id="result" tabindex="-1"></article>
+      <div class="card lock" id="lock"></div>
+    </aside>
+  </div>
+  <section class="workbar" aria-label="Compare two takes">
+    <div id="saved"></div><div class="actions"><button id="pin" class="compact">Pin this take</button><button id="restore" class="compact" hidden>Restore</button><button id="clear" class="quiet compact" hidden>Clear</button></div>
+  </section>
+  <section class="card" id="trace">
+    <div class="rail"><h2 id="traceTitle" tabindex="-1">Cue sheet</h2><a id="backTop" href="#desk">Edit route ↑</a></div>
+    <p class="blurb">Only the beats on this route. The last three minutes run in sequence. All times are story time in Mumbai.</p>
+    <div id="beats"></div>
+  </section>
+  <section class="card" id="census" aria-labelledby="censusTitle">
+    <div class="rail"><h2 id="censusTitle">Every route, counted</h2><span class="eyebrow soft">New in V6</span></div>
+    <p class="blurb">This device has just tried every combination of the choices above with the same rules. Nothing is sampled.</p>
+    <div id="censusBody"></div>
+  </section>
+</main>
+<footer class="rail foot"><span>Writer’s simulation · One scene, eight case endings, three possible heart endings.</span><span>Offline · Changes last until you close or reload. · V6: game lines in three tongues; the tool’s own labels stay in English.</span></footer>
+</div>
+<button id="jump" aria-label="Go to the current outcome"></button>
+<span class="sr" id="announce" role="status" aria-live="polite" aria-atomic="true"></span>
+<noscript>Enable JavaScript to rehearse the routes in a browser.</noscript>
+<script>
+'use strict';
+/* Pure route model. Deliberately independent of the document, prompts and clock. */
+const Tareekh = (() => {
+  const names = Object.freeze([null,'Likha','Papa ki beti','Bari','Paanchvi kursi','Taameel','Abhiyojan','Khata band','Naya roznama']);
+  const base = Object.freeze({
+    plea:'honest', consent:true, widow:true, pocket:'empty',
+    lampDay:true, stripDay:true, escort:false, take:false,
+    screw:false, warn:false, move:false, fourth:'Abhishek', draft:true,
+    bond:'forgiven', hand:'up', act:'ask', question:'ashok'
+  });
+  const make = values => Object.freeze({...base, ...values});
+  const presets = Object.freeze([null,
+    make({plea:'clever', consent:false, pocket:'own', stripDay:false, take:true, hand:'pocket', act:'own', bond:'open', fourth:'Sai'}),
+    make({pocket:'own', widow:false, lampDay:false, screw:true, warn:true, move:true, act:'confess', draft:false, fourth:'Mysa'}),
+    make({plea:'clever', consent:false, lampDay:false, screw:true, warn:true, move:true, stripDay:false, take:true, act:'script', bond:'closed'}),
+    make({plea:'clever', consent:false, hand:'phone', act:'haazir', lampDay:false, stripDay:false, escort:true, draft:false, fourth:'Mysa'}),
+    make({plea:'clever', consent:false, lampDay:false, stripDay:false, take:true, screw:true, warn:true, hand:'phone', act:'script', bond:'open'}),
+    make({pocket:'chairs', lampDay:false, stripDay:false, hand:'pocket', act:'chairs', bond:'closed', fourth:'Sai'}),
+    make({}),
+    make({plea:'burn', consent:false, hand:'phone', act:'script', draft:false, bond:'open', fourth:'Sai'})
+  ]);
+  const choose = (value, options, fallback) => options.includes(value) ? value : fallback;
+  function resolve(input = {}) {
+    const s = {...base, ...input};
+    const plea = choose(s.plea,['honest','clever','burn'],'honest');
+    const consent = plea === 'honest' && s.consent === true;
+    const widow = s.widow === true;
+    const pocket = choose(s.pocket, widow ? ['own','chairs','empty'] : ['own','empty'],'empty');
+    const lampDay = s.lampDay === true, stripDay = s.stripDay === true;
+    const escort = plea === 'clever' && s.escort === true;
+    const take = !stripDay && !escort && s.take === true;
+    const strip = stripDay ? 'fresh' : take ? 'empty' : 'original';
+    const stripSafe = strip !== 'original';
+    const screw = !lampDay && s.screw === true;
+    const warn = screw && s.warn === true;
+    const move = warn && s.move === true;
+    const lampSafe = lampDay || move;
+    const bothDay = lampDay && stripDay;
+    const bothSafe = lampSafe && stripSafe;
+    const bond = choose(s.bond,['forgiven','open','closed'],'open');
+    const draft = s.draft === true, fourth = choose(s.fourth,['Sai','Mysa','Abhishek'],'Sai');
+    const hand = choose(s.hand,pocket === 'empty'? ['phone','up'] : ['phone','up','pocket'],'up');
+    const act = hand === 'pocket' ? pocket :
+      hand === 'phone' ? choose(s.act,['haazir','script'],'script') :
+      choose(s.act,['script', ...widow ? ['ask'] : [], ...consent ? ['confess'] : []],'script');
+    const question = act !== 'ask' ? null :
+      !bothSafe ? 'danger' : bothDay && s.question === 'ashok' ? 'ashok' : 'why';
+    const caseId = act === 'own' ? 1 : act === 'confess' ? 2 :
+      act === 'haazir' ? 4 : act === 'chairs' ? 6 : act === 'ask' ? 7 :
+      !bothSafe ? 5 : plea === 'burn' ? 8 : 3;
+    const heart = caseId === 5 ? null :
+      [1,2,6,7].includes(caseId) ? ({forgiven:'Saath',open:'Udhaar',closed:'Akeli'})[bond] : 'Akeli';
+    const state = {plea,consent,widow,pocket,lampDay,stripDay,escort,take,screw,warn,move,fourth,draft,bond,hand,act,question};
+    const flags = {bothDay,bothSafe,escort,take,move,canConfess:consent,canAsk:widow,canAskAshok:widow && bothDay,
+      canUsePocket:pocket !== 'empty',savesByAct:act !== 'script' && !bothSafe};
+    return {state,caseId,ending:names[caseId],heart,lampSafe,stripSafe,strip,warning:warn,question,draft,flags};
+  }
+  return Object.freeze({resolve,presets,names});
+})();
+window.Tareekh = Tareekh;
+/* End of route model. */
+const $ = id => document.getElementById(id);
+let step = 0, seed = 7, saved = null;
+let state = {...Tareekh.resolve(Tareekh.presets[seed]).state};
+const yesNo = (a,b) => [[false,a],[true,b]];
+function field(key,title,opts,note=''){
+  const options = opts.map(([v,label,disabled=false]) =>
+    '<button data-key="'+key+'" data-choice="'+v+'" aria-pressed="'+(state[key]===v)+'"'+(disabled?' disabled':'')+'>'+label+'</button>').join('');
+  return '<div class="field" role="group" aria-labelledby="label-'+key+'"'+(note?' aria-describedby="note-'+key+'"':'')+'><div class="prompt" id="label-'+key+'">'+title+'</div><div class="toggles">'+options+'</div>'+(note?'<p class="note" id="note-'+key+'">'+note+'</p>':'')+'</div>';
+}
+function cap(time,title,detail){
+  return '<div class="cap"><div class="eyebrow gold">'+time+'</div><h2>'+title+'</h2><p>'+detail+'</p></div>';
+}
+const skip = line => '<p class="skip">'+line+'</p>';
+const fourthLines = {
+  Sai:'Sai. Khana garam rakhna. Baba ghar aa raha hai.',
+  Mysa:'21.00. Jo bhi karein, file sahi band hogi.',
+  Abhishek:'Aakhri row, beech ki kursi. Wahan se woh dikhta hai jo upar dekhe.'
+};
+const papa = 'Vakeel sahab, jis din tum kisi gawah ka naam poochhogi, us din main court aaunga.';
+const letters = [["22 Feb", "Gate 2", "Aaj raat tumhe akela nahi chhod sakta."], ["23 Feb", "The tea stall", "Ms. Sahay likhne mein do minute lage. Bhejne mein gyarah."], ["24 Feb", "The crop", "Photo kaat ke bhej di. Tum kone mein thi. Mere paas dono hain."], ["25 Feb", "Mahim", "Tum so rahi ho. Barah saal mein pehli baar dekha. Bill: nau minute. Koi charge nahi."], ["26 Feb", "The quarrel", "Phir theek karo. Teen lafz bolne mein mujhe kitna maza aaya tha. Khud se bol ke dekha."], ["27 Feb", "Seven calls", "Maa ko laga saat missed call unke liye hain. Maine haan bol diya. Khush ho gayin."], ["28 Feb", "Location", "Kahan ho ka jawaab toh bhej sakta tha. Main tumhare daftar ke neeche tha."], ["29 Feb", "An extra day", "Aaj ka din chaar saal baad aayega. Tumhari diary mein abhi se koi case laga hai kya?"], ["01 Mar", "Four words", "Chaar shabd tumhe bataane the. Chaar minute tak main spelling theek karta raha."], ["02 Mar", "The invoice", "Usne kaha shaadi kar lo ya bill bhejo. Bill bana liya. Pata ghar ka daalun?"], ["03 Mar", "The new glass", "Maine bhi steel ka glass khareeda hai. Tumhare yahan waale mein neeche tumhara naam khuda hai. Ismein kya likhwaun?"], ["04 Mar", "18.41", "Sab bataane ke baad agar tum uth ke chali gayi toh main kis muh se bill maangunga?"], ["05 Mar", "After release", "Do baje ek aadmi se tumhara haal poochha. Uska bhi poochhna chahiye tha."], ["06 Mar", "Dadar", "Tumne darwaaza dheere se band kiya. Seedhiyon pe mujhe laga ab khulega. Neeche tak lagta raha."], ["07 Mar", "The photograph", "Report mein photo laga di hai. Is baar kinaare tak chhaapi hai."], ["08 Mar", "Tomorrow", "Kal do baje tum kahan khaogi?"]];
+let letterId=3;
+const letterText = ()=>letters[letterId][2];
+function letterPicker(){
+ return '<div class="field"><label class="prompt" for="letter">Read a draft</label><select id="letter">'+letters.map(([day,title],i)=>'<option value="'+i+'"'+(letterId===i?' selected':'')+'>'+day+' · '+title+'</option>').join('')+'</select><p class="note">“'+letterText()+'”</p></div>';
+}
+const questions = {
+  ashok:'Ashok Sawant kaisa aadmi tha?',
+  why:'Solah saal aap mere daftar mein kyun baithi rahin?',
+  danger:'Philomena, aaj mujhe kis cheez se bachna hai?'
+};
+const carbon = 'Both receipts arrive by 14:40. Mysa collects voucher 311 before the archive trolley leaves at three. A witness corrected her name. His bill charges once for two impressions of page six.';
+function receipt(){
+  return '<figure class="voucher"><div class="rail"><span>Voucher 311</span><span>14:40</span></div><div class="copy"><i>06 / A</i> Clerk’s spelling</div><div class="copy"><i>06 / B</i> Witness’s correction</div><figcaption>7 impressions &nbsp; · &nbsp; 6 pages billed</figcaption></figure>';
+}
+const late = 'Both dangers are covered. The late rescue cost Mysa the time she needed to collect Ashok’s carbon copies.';
+const purse = {
+  fresh:'Maa presses a fresh tablet into her palm. The original strip was replaced by day.',
+  empty:'Maa’s fingers close on air. Vikrant has the strip.',
+  original:'Maa holds the tablet from the old strip, its date written in blue.'
+};
+const gate = s => s.plea === 'honest' ? 'Ira is in custody. Vikrant stays at the gate.' :
+  s.plea === 'burn' ? 'Ira is missing. The bench under SILENCE is empty.' :
+  s.escort ? 'Vikrant leaves the gate with Ira. He will miss Maa’s arrival.' : 'Ira waits under SILENCE with PC Tambe. Vikrant can meet Maa.';
+function editor(r){
+  const s = r.state;
+  if(step === 0) {
+    return cap('Episodes 12–14','What Mysa brings','Set the hearing, the evidence and the last meal. The ending updates as you work.')
+    + field('plea','What happened to Ira’s four pages?', [['honest','Honest plea'],['clever','Clever plea'],['burn','Burnt pages']],
+      s.plea === 'honest' ? 'Ira is in custody. She controls whether Mysa may use her name in public.' :
+      s.plea === 'clever' ? 'Ira will wait at the gate. The public confession stays closed.' : 'Ira disappears. The public confession stays closed.')
+    + (s.plea === 'honest' ? field('consent','May Mysa say Godavari’s name?',yesNo('No consent','Ira agrees')) : '')
+    + field('widow','Has Mysa identified the widow of Mahim?',yesNo('Still unknown','Philomena'),'Her identity unlocks the third row and the dossier naming the four chairs.')
+    + field('pocket','Inside Balraj’s gown',[['empty','Nothing'],['own','Mysa’s page'],['chairs','Four chairs',!s.widow]],s.pocket === 'chairs' ? 'The papers name everyone on the bench. Mysa’s confession is absent.' : s.pocket === 'own' ? 'Mysa has signed her own account of what happened in 2016.' : 'There is no paper to hand to the police.')
+    + field('bond','Where did Mysa leave Abhishek?', [['forgiven','Forgiven'],['open','Undecided'],['closed','Door closed']],'This changes their morning in Likha, Papa ki beti, Abhiyojan and Khata band.');
+  }
+  if(step === 1){
+    return cap('Episode 14 → 19:50–20:52','Two ways to lose her','Earlier work gives Mysa time to read the carbons. A late rescue can still keep her alive.')
+    + field('stripDay','By day  ·  Maa’s strip',yesNo('Original','Replaced'))
+    + field('lampDay','By day  ·  Lectern lamp',yesNo('Unsecured','Secured'))
+    + (s.plea==='clever' ? field('escort','19:50  ·  Ira is at the gate',yesNo('PC Tambe stays','Escort her now'),gate(s)) : skip(gate(s)))
+    + (s.stripDay ? skip('19:52 · Maa carries the new strip. Vikrant has no reason to take it.') :
+       s.escort ? skip('19:52 · Maa passes through the gate while Vikrant is away. The original strip stays in her purse.') :
+       field('take','19:52  ·  Vikrant sees Maa',yesNo('Let her pass','Take the strip'),s.take ? '“Aunty. Woh strip. Ek minute.” His pocket is full. Her palm will be empty.' : 'Her hand will offer the tablet marked in blue.'))
+    + (s.lampDay ? skip('20:15 · The lectern lamp is already secure. The grey phone is free for a personal message.') :
+      field('screw','20:15  ·  Two pictures of the lectern',yesNo('Miss the change','Spot the screw'),'One screw on the brass plate is brighter than the other three.')
+      + (s.screw ? field('warn','20:40  ·  The grey phone',yesNo('Stay silent','Send warning'),s.warn ? '“Batti ko haath mat lagana.” The warning alone leaves the lamp in play.' : '') : '')
+      + (s.warn ? field('move','20:52  ·  Mysa has read the warning',yesNo('Stay at lectern','Move the pages'),'The unlit floor microphone keeps her hand away from the switch.') : ''))
+    + skip(r.flags.bothDay ? carbon : r.flags.bothSafe ? late : 'The scripted speech still puts her at risk. A different act can take her out of reach.') + (r.flags.bothDay ? receipt() : '');
+  }
+  if(step === 2){
+    return cap('20:57–20:59','One line each','Vikrant has a fourth line left. Abhishek has sixteen letters he never sent.')
+    + field('fourth','20:57  ·  Who gets Vikrant’s line?', [['Sai','Sai'],['Abhishek','Abhishek'],['Mysa','Mysa']], '“'+fourthLines[s.fourth]+'”')
+    + letterPicker()
+    + field('draft','20:58  ·  Abhishek opens Drafts (16)',yesNo('Send nothing','Send a draft'),s.draft ? 'His name will appear above Papa’s. Fifteen drafts remain.' : 'He closes the folder. Only Papa’s name appears among the new messages.')
+    + skip(s.fourth === 'Abhishek' ? 'Abhishek moves to the centre seat. If she looks up, she can see him.' :
+      s.fourth === 'Sai' ? 'Sai will keep dinner warm. Abhishek stays where he was.' : 'Mysa has already read Vikrant’s line. Abhishek stays where he was.')
+    + '<div class="field"><div class="prompt">20:59:00  ·  A message from Papa</div><p class="note">Ira queued it on 6 March. The preview cuts off after “tum…” Mysa has read the rest once, in her father’s diary.</p><p class="note"><b>“'+papa+'”</b></p></div>';
+  }
+  const voiceNote = [!s.widow ? 'Identify Philomena in Before to ask her a question.' : '',!s.consent ? 'A public confession needs an honest plea and Ira’s consent.' : ''].join(' ');
+  return cap('20:59:10–20:59:50','Her hands, then her voice','The court closes at 21:00. Mysa has ten seconds to spare when the last word is out.')
+    + field('hand','20:59:10  ·  What does she reach for?', [['phone','The phone'],['pocket','The pocket',!r.flags.canUsePocket],['up','Look up']],s.pocket === 'empty' ? 'The pocket is empty. Choose a paper in Before to use it here.' : '')
+    + (s.hand==='phone' ? field('act','She opens Papa’s message',[['haazir','Type “Haazir”'],['script','Read the speech']],'“Haazir” accepts the fifth chair. Reading the speech leaves both habits in place.') :
+       s.hand==='pocket' ? skip(s.pocket === 'own' ? 'She takes her signed statement to the police.' : 'She takes the dossier on the four chairs to the police.') :
+       field('act','Who hears her?', [['ask','Third row',!s.widow],['confess','The room',!s.consent],['script','Read the speech']],voiceNote.trim()))
+    + (r.question ? field('question','Her one question', [['danger','The danger',r.flags.bothSafe],['why','Why stay?',!r.flags.bothSafe],['ashok','Ashok',!r.flags.bothDay]], r.flags.bothDay?carbon:r.flags.bothSafe?late:'One or both dangers remain. She needs Philomena’s warning first.') : '')
+    + skip('20:59:40 · '+purse[r.strip])
+    + '<div class="field"><div class="prompt">20:59:50  ·  The act is complete</div><p class="note">'+commit(r)+'</p></div>';
+}
+function commit(r){
+  switch(r.state.act){
+    case 'own':return 'She steps away from the microphone, holds up a palm to Maa and gives her signed page to the police.';
+    case 'chairs':return 'She waves Maa back and steps into the aisle. The dossier passes from her gown to the police.';
+    case 'haazir':return 'She sends “Haazir”, refuses the tablet and leaves the microphone for the empty chair.';
+    case 'confess':return 'She moves away from the switch, signals no to Maa and says Godavari’s name in the room, with her consent.';
+    case 'ask':return 'She steps into the third row, stops Maa with her hand and asks Philomena, “'+questions[r.question]+'”';
+    default:return 'She starts the printed address. She is still following its instructions when the reminder sounds.';
+  }
+}
+function nine(r){
+  if (r.caseId === 5) return !r.lampSafe ? 'The script sends her hand to the lamp. Cut to the phone before the tablet reaches her.' :
+    'The lamp cannot reach her. Reading, she accepts the tablet from her mother. Hold on the phone.';
+  if (r.state.act === 'script') return (r.state.move ? 'She reads from the floor microphone. ' : 'The switch does nothing. ')+(r.strip==='empty'?'Maa has nothing to give her.':'Maa offers the fresh tablet.');
+  if (r.caseId === 7) return 'Philomena gives her answer. The ledger reaches the aisle, away from the microphone.';
+  return 'The reminder sounds after Mysa has stepped away. She neither touches the switch nor takes a tablet.';
+}
+function outcome(r){
+  switch(r.caseId){
+    case 1:return ['Her own name goes on paper. The police have her account of 2016.', 'Kanoon ne sun liya.', 'Vikrant signs as a witness. Tonight he is in plain clothes.'];
+    case 2:return ['Mysa risks her own name to say Godavari’s. Rege crosses out the sixth entry himself.', 'Aaj se forward nahi bhejunga.', 'Vikrant opens the file where he copied her questions for nine years. This time he writes down her answer.'];
+    case 3:return ['Both dangers were covered. She reads four perfect pages without admitting a thing.', 'Aapne khud ko bhi bari karwa liya.', 'The verdict is a dated entry in the ledger at 23:59. The court’s channel closed at nine.'];
+    case 4:return ['She accepts the fifth chair. Tomorrow a new register opens with fifteen people still at risk.', 'Haazir.', 'Abhishek deletes the '+(r.draft?'fifteen drafts that are left.':'sixteen drafts, one at a time.')];
+    case 5:return [nine(r), 'Suprabhat. Har subah ek nayi tareekh le kar aati hai.', 'At six the next morning, Judge Sahab’s usual forward arrives.'];
+    case 6:return ['She passes the four names to the police. She keeps her own name out of the file.', 'Ma’am ne kuch poochha?', 'Philomena hands over the ledger. The police can warn the fifteen.'];
+    case 7: {
+      if(r.question === 'ashok') return ['Two copies of page six. One corrected name. Mysa asks about the man who billed it once.', questions.ashok, 'They laugh. “Naam unka tha, ma’am. Galti hamari thi.” It is past nine. Mysa puts away the pen. “Aur?”', '“Bahut kharaab typist the, ma’am. Naam mein galti dekhte toh poora panna dobara type karte. Paise ek ke lete the.”<br><br>“Achhe aadmi hue phir.”<br><br>“Doosra panna main type karti thi.”'];
+      if(r.question === 'why') return [r.flags.bothDay?'Mysa leaves the carbon copies folded and asks why Philomena stayed.':late, questions.why, 'Philomena surrenders the ledger at the door.', '“Pehle din chahti thi aap pehchaan lein. Doosre din se darr lagta tha, pehchaan lengi.”'];
+      return ['She spends her question on the dangers that still wait for her. Philomena surrenders the ledger.', questions.danger, 'Mysa stays beside her in the third row until the reminder stops.', (!r.lampSafe && !r.stripSafe) ? '“Aapki maa ki mutthi mein ek hai. Doosri aapke daayein haath ke neeche thi.”' : !r.lampSafe ? '“Batti ko haath mat lagaiye.”' : '“Aapki maa ki mutthi mein hai.”'];
+    }
+    case 8:return ['The speech costs Mysa nothing tonight. The pages are gone and Ira’s seat is empty.', 'Is baar main aadha nahi likhungi.', 'On 22 February 2029, a new group appears. This time every date comes with an hour.'];
+  }
+}
+function heartCue(r){
+  if(r.heart === 'Saath') return '“Solah din: shunya rupaye. Baaki sab: udhaar.” '+ (r.draft?'A single draft has reached her. Fifteen remain.':'She asks to read his sixteen letters, one a night.');
+  if(r.heart === 'Udhaar') return 'At two, the lunch photograph arrives. For the first time Mysa rates it herself. “Teen star.”';
+  if(r.heart === 'Akeli') return 'At two, no photograph comes. She takes one of her own plate and sends it to Maa.';
+  return 'There is no lunch scene the next day.';
+}
+function moment(r){
+  const q = outcome(r), fatal = r.caseId === 5;
+  $('result').dataset.fatal=String(fatal);
+  $('result').innerHTML = '<div class="receipt"><span class="stamp">Case &nbsp;0'+r.caseId+' / 08</span><span class="stamp">21:00 &nbsp;·&nbsp; Cutoff</span></div>'
+    + '<h2>'+r.ending+'</h2><p id="reason">'+q[0]+'</p>'
+    + '<div class="chips"><span class="chip" data-open="'+!r.lampSafe+'">Lamp · '+(r.state.lampDay?'secured':r.state.move?'avoided':'live')+'</span>'
+    + '<span class="chip" data-open="'+!r.stripSafe+'">Strip · '+(r.strip==='fresh'?'replaced':r.strip==='empty'?'removed':'original')+'</span></div>'
+    + '<figure class="quote"><blockquote>“'+q[1]+'”</blockquote>'+(q[3]?'<p class="reply">'+q[3]+'</p>':'')+'<figcaption>'+q[2]+'</figcaption>'
+    + (r.caseId===7?'<p class="note gold">She signs her whole name for the first time. &nbsp;— Philomena</p>':'')+'</figure>'
+    + '<div class="heart"><span class="stamp">'+(fatal?'The next day':'Heart &nbsp; / &nbsp; '+r.heart)+'</span><p>'+heartCue(r)+'</p></div>';
+  $('lock').innerHTML = '<div class="rail"><span class="eyebrow soft">Mysa’s lock screen</span><time class="mono">20:59:00</time></div>'
+    + '<div class="thread">'+(r.draft?'<div class="bubble other"><b>Abhishek</b><span>'+(letterText().length>24?letterText().slice(0,23).trim()+'…':letterText())+'</span></div>':'')
+    + '<div class="bubble"><b>Papa</b><span>Vakeel sahab, jis din tum…</span></div></div>'
+    + '<p class="note">'+(r.state.hand==='phone'?'She opens the message.':'She leaves the message unread.')+' '+(r.draft?'He sent the earlier message at 20:58.':'His sixteen drafts are still on his phone.')+'</p>';
+  $('jump').innerHTML = '<span class="jname">'+r.ending+'</span><span class="eyebrow">'+(r.heart ? r.heart+' &nbsp; · &nbsp; ':'')+'View ↓</span>';
+  $('announce').textContent = r.ending+'. '+(r.heart || 'No heart ending')+'. '+q[0];
+}
+function beats(r){
+  const s = r.state;
+  const lines = [];
+  const push = (t,who,line,mark='')=>lines.push('<div class="track '+mark+'"><time>'+t+'</time><h3>'+who+'</h3><p>'+line+'</p></div>');
+  const divider = label=>lines.push('<div class="eyebrow divider">'+label+'</div>');
+  push('Before','Mysa', (s.widow?'She has identified Philomena. ':'She has not identified the widow. ')+(s.pocket==='own'?'Her own signed page is in the gown.':s.pocket==='chairs'?'In her pocket are four names with the evidence against each.':'The pocket in her father’s gown is empty.')+(s.consent?' Ira has agreed to be named.':' There is no permission to name Ira.'));
+  push('By day','Evidence',r.flags.bothDay ? carbon : (s.lampDay?'The lamp is secure. ':'The lectern still needs attention. ')+(s.stripDay?'The original strip was replaced.':'The original strip is in Maa’s bag.'));
+  push('19:50','Vikrant',gate(s));
+  push('19:52','Vikrant',s.stripDay?'The new strip stays with Maa.':s.take?'“Aunty. Woh strip. Ek minute.” He takes it.':s.escort?'Maa arrives before he returns from escorting Ira.':'He lets her pass with the old strip.');
+  push('20:15','Abhishek', s.lampDay?'The lamp has already been secured.':s.screw?'He spots the bright screw in the new photograph.':'He misses the changed screw.');
+  push('20:40','Grey phone',s.lampDay?'“Aakhri row mein hoon.”':s.warn?'“Batti ko haath mat lagana.”':'No warning arrives.');
+  push('20:52','Mysa',s.move?'She moves her pages to the unlit floor mic. The lamp is out of reach.':s.warn?'She has seen the warning. The pages are still at the lectern.':'She keeps the pages at the lectern.');
+  divider('The last three minutes');
+  push('20:57','Vikrant',s.fourth+' receives his fourth line. “'+fourthLines[s.fourth]+'”');
+  push('20:58','Abhishek',(s.fourth==='Abhishek'?'He moves to the centre seat. ':'He stays where he is. ')+(r.draft?'He sends the draft from '+letters[letterId][0]+'. “'+letterText()+'”':'He closes Drafts (16).'));
+  push('20:59:00','Mysa','“Papa · Vakeel sahab, jis din tum…” Ira queued his words on 6 March. '+(r.draft?'His name appears below Abhishek’s.':'Papa is the only new sender.'));
+  push('20:59:10','Mysa',s.hand==='phone'?'She opens the message. “'+papa+'”':s.hand==='up'?'She looks up. '+(s.fourth==='Abhishek'?'Abhishek is exactly where Vikrant told him to sit.':'The phone stays unread.'):'She reaches into her father’s gown. The phone stays unread.');
+  push('20:59:40','Maa',purse[r.strip]);
+  push('20:59:50','Mysa',commit(r),'last');
+  push('21:00:00','Cutoff','The court’s channel closes. '+nine(r),'last');
+  push('After nine',r.ending,outcome(r)[2]+(r.caseId===7?' Philomena signs her full name.':''));
+  if(r.heart) push('10 March',r.heart,heartCue(r));
+  $('beats').innerHTML=lines.join('');
+}
+function changed(a,b){
+  return Object.keys(a).filter(k=>a[k]!==b[k]);
+}
+function compare(r){
+  for(const k of ['restore','clear']) $(k).hidden=!saved;
+  $('pin').textContent=saved?'Pin current':'Pin this take';
+  if(!saved){
+    $('saved').innerHTML='Pin this take to compare it with another route.';
+    return;
+  }
+  const old = Tareekh.resolve(saved.state);
+  const label = obj=>obj.ending+(obj.heart?' · '+obj.heart:'');
+  const effects = [
+    old.strip !== r.strip?'Maa’s hand':'',
+    old.lampSafe !== r.lampSafe?'lamp exposure':'',
+    old.draft !== r.draft?'sender preview':(r.draft && saved.letterId!==letterId?'draft text':''),
+    old.question !== r.question?'Philomena’s question':'',
+    old.state.fourth !== r.state.fourth?'fourth line':''
+  ].filter(Boolean);
+  $('saved').innerHTML = '<strong>Pinned</strong> &nbsp; '+label(old)+' &nbsp; → &nbsp; <strong>'+label(r)+'</strong>'
+    + (effects.length?'<br>Changed &nbsp; '+effects.join(' · '):changed(old.state, r.state).length?'<br>The cue sheet has changed.':'<br>This is the pinned take.');
+}
+function update(focus){
+  const r = Tareekh.resolve(state);
+  state=r.state;
+  $('panel').setAttribute('aria-labelledby','tab'+step);
+  $('panel').innerHTML=editor(r);
+  const selected = $('tab'+step);
+  for (const tab of $('tabs').children) {
+    tab.tabIndex=selected===tab?0:-1;
+    tab.setAttribute('aria-selected', selected===tab?'true':'false');
+  }
+  $('next').textContent=['Rescues →','Messages →','Decision →','See outcome ↓'][step];
+  $('presets').value = String(seed);
+  const custom = changed(Tareekh.resolve(Tareekh.presets[seed]).state,state).length>0 || letterId!==3;
+  $('changed').textContent=custom?'Edited':'Preset';
+  $('reset').disabled=!custom;
+  moment(r);
+  jumpTarget();
+  beats(r);
+  compare(r);
+  if(focus){
+    const match=Array.from($('panel').querySelectorAll('button')).find(el=>el.dataset.key===focus.key && el.dataset.choice===focus.choice);
+    if(match) match.focus({preventScroll:true});
+  }
+}
+function switchTab(n,focus=false){
+  step=n;
+  update();
+  if(focus){
+    $('tab'+step).focus({preventScroll:true});
+    $('desk').scrollIntoView({block:'start'});
+  }
+}
+function showResult(){
+  $('result').focus({preventScroll:true});
+  $('result').scrollIntoView({block:'start'});
+}
+function loadSeed(n){
+  letterId=3;seed=Number(n);state={...Tareekh.presets[seed]};
+  switchTab(0);
+}
+Tareekh.names.forEach((name,i)=>{
+  if (i) $('presets').add(new Option('0'+i+'   /   '+name,i));
+});
+$('presets').addEventListener('change',e=>loadSeed(e.target.value));
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(b) switchTab(Number(b.dataset.step));
+});
+$('tabs').addEventListener('keydown',e=>{
+  const k={ArrowLeft:(step+3)%4,ArrowRight:(step+1)%4,Home:0,End:3}[e.key];
+  if(k!==undefined){e.preventDefault();switchTab(k);$('tab'+step).focus();}
+});
+$('panel').addEventListener('change',e=>{
+  if(e.target.id!=='letter') return;
+  const id=Number(e.target.value);
+  if(!Number.isInteger(id)||id<0||id>=letters.length)return;
+  letterId=id;update();
+  const picker=$('letter');
+  if(picker)picker.focus({preventScroll:true});
+});
+$('panel').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-key]');
+  if(!b || b.disabled) return;
+  const {key,choice}=b.dataset;
+  const value=choice==='true'?true:choice==='false'?false:choice;
+  state={...state,[key]:value};
+  update({key,choice});
+});
+$('next').onclick=()=>step===3 ? showResult() : switchTab(step+1,true);
+$('reset').onclick=()=>{loadSeed(seed);$('tab0').focus();};
+$('jump').onclick=()=>{if($('result').getBoundingClientRect().top<=26){$('tab'+step).focus();$('desk').scrollIntoView({block:'start'});}else showResult();};
+$('pin').onclick=()=>{saved={state:{...state},seed,letterId};compare(Tareekh.resolve(state));$('announce').textContent='Pinned '+Tareekh.resolve(state).ending;};
+$('restore').onclick=()=>{state={...saved.state};seed=saved.seed;letterId=saved.letterId;switchTab(0,true);};
+$('clear').onclick=()=>{saved=null;compare(Tareekh.resolve(state));$('pin').focus();};
+$('print').onclick=()=>window.print();
+function jumpTarget(){
+  const atResult=$('result').getBoundingClientRect().top<=26;
+  $('jump').querySelector('.eyebrow').textContent=atResult?'Edit ↑':(Tareekh.resolve(state).heart?Tareekh.resolve(state).heart+' · ':'')+'View ↓';
+  $('jump').setAttribute('aria-label',atResult?'Return to route choices':'Go to the current outcome');
+}
+window.addEventListener('scroll',jumpTarget,{passive:true});
+update();
+</script>
+
+<script>
+/* V6 layer. The route model above is untouched. This only changes how the game's own lines are shown, and counts routes. */
+(function(){
+  'use strict';
+  var DICT = {"Kanoon ne sun liya.": ["क़ानून ने सुन लिया।", "The law has heard."], "Aaj se forward nahi bhejunga.": ["आज से फ़ॉरवर्ड नहीं भेजूँगा।", "From today I will send no more forwards."], "Aapne khud ko bhi bari karwa liya.": ["आपने ख़ुद को भी बरी करवा लिया।", "You have had yourself acquitted as well."], "Haazir.": ["हाज़िर।", "Haazir."], "“Haazir”": ["“हाज़िर”", "“Haazir”"], "Suprabhat. Har subah ek nayi tareekh le kar aati hai.": ["सुप्रभात। हर सुबह एक नई तारीख़ ले कर आती है।", "Good morning. Every morning brings a new tareekh."], "Ma’am ne kuch poochha?": ["मैम ने कुछ पूछा?", "Did Ma’am ask anything?"], "Ashok Sawant kaisa aadmi tha?": ["अशोक सावंत कैसा आदमी था?", "What kind of man was Ashok Sawant?"], "Solah saal aap mere daftar mein kyun baithi rahin?": ["सोलह साल आप मेरे दफ़्तर में क्यों बैठी रहीं?", "Why did you sit in my office for sixteen years?"], "Philomena, aaj mujhe kis cheez se bachna hai?": ["फ़िलोमीना, आज मुझे किस चीज़ से बचना है?", "Philomena, what must I keep away from tonight?"], "Naam unka tha, ma’am. Galti hamari thi.": ["नाम उनका था, मैम। ग़लती हमारी थी।", "The name was his, ma’am. The mistake was ours."], "“Aur?”": ["“और?”", "“And?”"], "Bahut kharaab typist the, ma’am. Naam mein galti dekhte toh poora panna dobara type karte. Paise ek ke lete the.": ["बहुत ख़राब टाइपिस्ट थे, मैम। नाम में ग़लती देखते तो पूरा पन्ना दोबारा टाइप करते। पैसे एक के लेते थे।", "A very bad typist, ma’am. If he saw a mistake in a name he typed the whole page again. He took money for one."], "Achhe aadmi hue phir.": ["अच्छे आदमी हुए फिर।", "A good man, then."], "Doosra panna main type karti thi.": ["दूसरा पन्ना मैं टाइप करती थी।", "The second page, I used to type."], "Pehle din chahti thi aap pehchaan lein. Doosre din se darr lagta tha, pehchaan lengi.": ["पहले दिन चाहती थी आप पहचान लें। दूसरे दिन से डर लगता था, पहचान लेंगी।", "On the first day I wanted you to recognise me. From the second day I was afraid you would."], "Aapki maa ki mutthi mein ek hai. Doosri aapke daayein haath ke neeche thi.": ["आपकी माँ की मुट्ठी में एक है। दूसरी आपके दाएँ हाथ के नीचे थी।", "One is in your mother’s fist. The other was under your right hand."], "Batti ko haath mat lagaiye.": ["बत्ती को हाथ मत लगाइए।", "Do not touch the lamp."], "Aapki maa ki mutthi mein hai.": ["आपकी माँ की मुट्ठी में है।", "It is in your mother’s fist."], "Is baar main aadha nahi likhungi.": ["इस बार मैं आधा नहीं लिखूँगी।", "This time I will not write only half."], "Solah din: shunya rupaye. Baaki sab: udhaar.": ["सोलह दिन: शून्य रुपये। बाक़ी सब: उधार।", "Sixteen days: zero rupees. Everything else: on credit."], "Teen star.": ["तीन स्टार।", "Three stars."], "Vakeel sahab, jis din tum kisi gawah ka naam poochhogi, us din main court aaunga.": ["वकील साहब, जिस दिन तुम किसी गवाह का नाम पूछोगी, उस दिन मैं कोर्ट आऊँगा।", "Vakeel sahab, the day you ask a witness their name, I will come to court."], "Vakeel sahab, jis din tum…": ["वकील साहब, जिस दिन तुम…", "Vakeel sahab, the day you…"], "cuts off after “tum…”": ["cuts off after “तुम…”", "cuts off after “you…”"], "Aunty. Woh strip. Ek minute.": ["आंटी। वो स्ट्रिप। एक मिनट।", "Aunty. That strip. One minute."], "Aakhri row mein hoon.": ["आख़िरी क़तार में हूँ।", "I am in the last row."], "Batti ko haath mat lagana.": ["बत्ती को हाथ मत लगाना।", "Don’t touch the lamp."], "Sai. Khana garam rakhna. Baba ghar aa raha hai.": ["सई। खाना गरम रखना। बाबा घर आ रहा है।", "Sai. Keep the food warm. Baba is coming home."], "21.00. Jo bhi karein, file sahi band hogi.": ["21.00. जो भी करें, फ़ाइल सही बंद होगी।", "21.00. Whatever you do, the file will be closed right."], "Aakhri row, beech ki kursi. Wahan se woh dikhta hai jo upar dekhe.": ["आख़िरी क़तार, बीच की कुर्सी। वहाँ से वो दिखता है जो ऊपर देखे।", "Last row, middle seat. From there you can see the one who looks up."], "Aaj raat tumhe akela nahi chhod sakta.": ["आज रात तुम्हें अकेला नहीं छोड़ सकता।", "I can’t leave you alone tonight."], "Ms. Sahay likhne mein do minute lage. Bhejne mein gyarah.": ["“Ms. Sahay” लिखने में दो मिनट लगे। भेजने में ग्यारह।", "It took two minutes to write “Ms. Sahay”. Eleven to send it."], "Photo kaat ke bhej di. Tum kone mein thi. Mere paas dono hain.": ["फ़ोटो काट के भेज दी। तुम कोने में थीं। मेरे पास दोनों हैं।", "I cropped the photo before I sent it. You were in the corner. I have both."], "Tum so rahi ho. Barah saal mein pehli baar dekha. Bill: nau minute. Koi charge nahi.": ["तुम सो रही हो। बारह साल में पहली बार देखा। बिल: नौ मिनट। कोई चार्ज नहीं।", "You are asleep. In twelve years I had never seen it. Bill: nine minutes. No charge."], "Phir theek karo. Teen lafz bolne mein mujhe kitna maza aaya tha. Khud se bol ke dekha.": ["फिर ठीक करो। तीन लफ़्ज़ बोलने में मुझे कितना मज़ा आया था। ख़ुद से बोल के देखा।", "Then fix it. Three words, and how I enjoyed saying them. I tried them on myself."], "Maa ko laga saat missed call unke liye hain. Maine haan bol diya. Khush ho gayin.": ["माँ को लगा सात मिस्ड कॉल उनके लिए हैं। मैंने हाँ बोल दिया। ख़ुश हो गईं।", "Maa thought the seven missed calls were for her. I said yes. It made her happy."], "Kahan ho ka jawaab toh bhej sakta tha. Main tumhare daftar ke neeche tha.": ["“कहाँ हो” का जवाब तो भेज सकता था। मैं तुम्हारे दफ़्तर के नीचे था।", "I could at least have answered “where are you”. I was downstairs from your office."], "Aaj ka din chaar saal baad aayega. Tumhari diary mein abhi se koi case laga hai kya?": ["आज का दिन चार साल बाद आएगा। तुम्हारी डायरी में अभी से कोई केस लगा है क्या?", "Today will not come again for four years. Is a case down in your diary for it already?"], "Chaar shabd tumhe bataane the. Chaar minute tak main spelling theek karta raha.": ["चार शब्द तुम्हें बताने थे। चार मिनट तक मैं स्पेलिंग ठीक करता रहा।", "I had four words to tell you. For four minutes I went on correcting the spelling."], "Usne kaha shaadi kar lo ya bill bhejo. Bill bana liya. Pata ghar ka daalun?": ["उसने कहा शादी कर लो या बिल भेजो। बिल बना लिया। पता घर का डालूँ?", "She said marry or send a bill. I have made out the bill. Shall I put the home address on it?"], "Maine bhi steel ka glass khareeda hai. Tumhare yahan waale mein neeche tumhara naam khuda hai. Ismein kya likhwaun?": ["मैंने भी स्टील का गिलास ख़रीदा है। तुम्हारे यहाँ वाले में नीचे तुम्हारा नाम खुदा है। इसमें क्या लिखवाऊँ?", "I have bought a steel glass too. The one at your place has your name cut into the bottom. What shall I have written on this one?"], "Sab bataane ke baad agar tum uth ke chali gayi toh main kis muh se bill maangunga?": ["सब बताने के बाद अगर तुम उठ के चली गईं तो मैं किस मुँह से बिल माँगूँगा?", "If you get up and leave after I have told you everything, with what face do I ask for my bill?"], "Do baje ek aadmi se tumhara haal poochha. Uska bhi poochhna chahiye tha.": ["दो बजे एक आदमी से तुम्हारा हाल पूछा। उसका भी पूछना चाहिए था।", "At two I asked a man how you were. I should have asked how he was, too."], "Tumne darwaaza dheere se band kiya. Seedhiyon pe mujhe laga ab khulega. Neeche tak lagta raha.": ["तुमने दरवाज़ा धीरे से बंद किया। सीढ़ियों पे मुझे लगा अब खुलेगा। नीचे तक लगता रहा।", "You closed the door softly. On the stairs I thought, now it will open. I went on thinking it all the way down."], "Report mein photo laga di hai. Is baar kinaare tak chhaapi hai.": ["रिपोर्ट में फ़ोटो लगा दी है। इस बार किनारे तक छापी है।", "I have put the photograph in the report. This time it is printed right to the edge."], "Kal do baje tum kahan khaogi?": ["कल दो बजे तुम कहाँ खाओगी?", "Where will you eat at two tomorrow?"]};
+  var keys = Object.keys(DICT).sort(function(a,b){return b.length-a.length;});
+  var lang = 'hg';
+  var roots = ['panel','result','lock','beats','saved','jump'];
+  function norm(s){return s.normalize ? s.normalize('NFC') : s;}
+  function cut(s){               /* a lock screen is cut at a word, never inside a syllable */
+    var m = s.match(/^[^.?।]{1,30}[.?।]/);
+    if (m && m[0].length <= 31 && m[0].length < s.length) return m[0].replace(/[.।]$/,'') + '…';
+    if (s.length <= 30) return s;
+    var w = s.split(' '), o = '';
+    for (var i=0;i<w.length;i++){ if ((o+' '+w[i]).trim().length > 28) break; o = (o+' '+w[i]).trim(); }
+    return o + '…';
+  }
+  function draft(){ var hg = letters[letterId][2]; return lang==='hg' ? hg : DICT[norm(hg)][lang==='hi'?0:1]; }
+  function localize(){
+    document.documentElement.setAttribute('data-lines', lang);
+    var b = document.querySelector('#lock .bubble.other span');
+    if (b) b.textContent = cut(draft());
+    if (lang === 'hg') return;
+    var ix = lang==='hi' ? 0 : 1;
+    roots.forEach(function(id){
+      var el = document.getElementById(id); if (!el) return;
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, list = [];
+      while ((n = w.nextNode())) list.push(n);
+      list.forEach(function(n){
+        var s = norm(n.nodeValue), o = s;
+        for (var i=0;i<keys.length;i++) if (s.indexOf(keys[i]) >= 0) s = s.split(keys[i]).join(DICT[keys[i]][ix]);
+        if (s !== o) n.nodeValue = s;
+      });
+    });
+  }
+  var _update = update, _compare = compare;
+  update = function(f){ _update(f); localize(); };
+  compare = function(r){ _compare(r); localize(); };
+  function setLang(l){
+    lang = l;
+    var bs = document.querySelectorAll('.langs button');
+    for (var i=0;i<bs.length;i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-lang')===l));
+    update();
+  }
+  var bs = document.querySelectorAll('.langs button');
+  for (var i=0;i<bs.length;i++) bs[i].addEventListener('click', function(){ setLang(this.getAttribute('data-lang')); });
+
+  /* every route, with the model's own rules */
+  function census(){
+    var Dm = {plea:['honest','clever','burn'], consent:[true,false], widow:[true,false], pocket:['empty','own','chairs'], lampDay:[true,false], stripDay:[true,false],
+      escort:[true,false], take:[true,false], screw:[true,false], warn:[true,false], move:[true,false], bond:['forgiven','open','closed'],
+      hand:['phone','up','pocket'], act:['haazir','script','ask','confess'], question:['ashok','why']};
+    var ks = Object.keys(Dm), seen = {}, by = {}, hearts = {}, total = 0, dayDead = 0, ashok = 0, upDead = 0, bad = 0;
+    (function walk(i, s){
+      if (i === ks.length){
+        var r = Tareekh.resolve(s), st = r.state, k = [st.plea,st.consent,st.widow,st.pocket,st.lampDay,st.stripDay,st.escort,st.take,st.screw,st.warn,st.move,st.bond,st.hand,st.act,st.question].join('|');
+        if (seen[k]) return; seen[k] = 1; total++;
+        by[r.caseId] = (by[r.caseId]||0)+1; hearts[String(r.heart)] = (hearts[String(r.heart)]||0)+1;
+        var safe = r.lampSafe && r.stripSafe;
+        if (r.caseId===5 && st.lampDay && st.stripDay) dayDead++;
+        if (r.caseId===5 && st.hand==='up') upDead++;
+        if (r.question==='ashok') ashok++;
+        if ((r.caseId===5) !== (st.act==='script' && !safe)) bad++;
+        if (r.question==='ashok' && !(st.lampDay&&st.stripDay)) bad++;
+        if ((r.heart==='Saath'||r.heart==='Udhaar') && [1,2,6,7].indexOf(r.caseId)<0) bad++;
+        return;
+      }
+      Dm[ks[i]].forEach(function(v){ var n = {}; for (var k in s) n[k]=s[k]; n[ks[i]] = v; walk(i+1, n); });
+    })(0, {fourth:'Sai', draft:false});
+    var max = 0, c; for (c=1;c<=8;c++) max = Math.max(max, by[c]||0);
+    var rows = '';
+    for (c=1;c<=8;c++) rows += '<tr><td>'+c+' / '+Tareekh.names[c]+'</td><td class="n">'+(by[c]||0).toLocaleString('en-IN')+'</td><td class="n">'+Math.round(100*(by[c]||0)/total)+'%</td><td class="barcell"><i style="width:'+Math.round(100*(by[c]||0)/max)+'%"></i></td></tr>';
+    document.getElementById('censusBody').innerHTML = '<table><thead><tr><th>Ending</th><th class="n">Routes</th><th class="n">Share</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>'
+      + '<ul><li><b>'+total.toLocaleString('en-IN')+'</b> different ways to arrive at 21:00. All eight endings can be reached.</li>'
+      + '<li>Taameel after both ways were closed by day: <b>'+dayDead+'</b>.</li>'
+      + '<li>Taameel routes that begin with her looking up: <b>'+upDead.toLocaleString('en-IN')+'</b>. Looking up is not an escape. An act is.</li>'
+      + '<li>Routes on which she can ask about Ashok: <b>'+ashok+'</b>.</li>'
+      + '<li>Rules broken by any route: <b>'+bad+'</b>.</li>'
+      + '<li>Heart: Saath '+(hearts.Saath||0)+', Udhaar '+(hearts.Udhaar||0)+', Akeli '+(hearts.Akeli||0)+', none '+(hearts['null']||0)+'.</li></ul>';
+    window.__census = {total:total, by:by, dayDead:dayDead, ashok:ashok, bad:bad};
+  }
+  census();
+  /* #lang=hi&seed=3 opens a given ending in a given tongue */
+  var h = (location.hash||'').replace('#','').split('&'), want = null;
+  h.forEach(function(p){ var kv = p.split('='); if (kv[0]==='seed' && +kv[1]>=1 && +kv[1]<=8) loadSeed(+kv[1]); if (kv[0]==='lang' && ['hg','hi','en'].indexOf(kv[1])>=0) want = kv[1]; });
+  if (!want) { try { want = localStorage.getItem('tareekh-lab-lang'); } catch(e){} }
+  setLang(['hg','hi','en'].indexOf(want)>=0 ? want : 'hg');
+  for (i=0;i<bs.length;i++) bs[i].addEventListener('click', function(){ try { localStorage.setItem('tareekh-lab-lang', this.getAttribute('data-lang')); } catch(e){} });
+})();
+</script>
+</body>
+</html>
