@@ -50,5 +50,9 @@ class CallRowsTest {
         assertNull(missed.copy(at = null).callLabel(thread))
         assertNull(missed.copy(event = SysEvent("app.notice")).callLabel(thread))
         assertNull(ended.copy(event = SysEvent("call.ended")).callLabel(thread))
+        for (invalid in listOf("123", "2 min 3", "3 sec")) {
+            val event = SysEvent("call.ended", mapOf("dur" to invalid))
+            assertNull(ended.copy(event = event).callLabel(thread))
+        }
     }
 }
