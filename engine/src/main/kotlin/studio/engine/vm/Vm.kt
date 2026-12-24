@@ -60,6 +60,21 @@ public object Vm {
         input: Input,
     ): Outcome<Step> {
         if (world.status != Status.RUNNING) return invalid("Episode is no longer running")
+        return accept(pack, world, input)
+    }
+
+    /** Only the session and its journal can add a bookmark while the ending is still playing. */
+    internal fun applyRecorded(
+        pack: EpisodePack,
+        world: World,
+        input: Input,
+    ): Outcome<Step> = if (world.endingBookmark(input)) accept(pack, world, input) else apply(pack, world, input)
+
+    private fun accept(
+        pack: EpisodePack,
+        world: World,
+        input: Input,
+    ): Outcome<Step> {
         val execution = Execution(pack, world)
         return try {
             val issue = execution.accept(input)
@@ -72,6 +87,9 @@ public object Vm {
     private fun invalid(reason: String): Outcome.Err =
         Outcome.Err(listOf(Problem(ProblemCode.ENGINE_INPUT_INVALID, Severity.ERROR, reason)))
 }
+
+internal fun World.endingBookmark(input: Input): Boolean =
+    status == Status.ENDED && (input is Input.SavePin || input is Input.DropPin)
 
 internal fun Execution.finish(): Step {
     drive()

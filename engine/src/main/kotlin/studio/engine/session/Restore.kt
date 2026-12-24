@@ -71,7 +71,7 @@ private fun Restored.checked(): Outcome<Restored> {
     }
 }
 
-private fun DirectorSnapshot.valid(step: Step): Boolean =
+internal fun DirectorSnapshot.valid(step: Step): Boolean =
     revealed in INITIAL..step.world.seq &&
         completedEmits in INITIAL..step.emits.size &&
         elapsedHoldMs >= ZERO_MS &&

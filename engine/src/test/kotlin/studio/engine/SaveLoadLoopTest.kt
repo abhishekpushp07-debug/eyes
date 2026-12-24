@@ -28,6 +28,23 @@ internal class SaveLoadLoopTest {
         assertEquals(uninterrupted, run(reload = true, failures = true))
     }
 
+    @Test
+    fun anAbruptKillKeepsTheLastInputAndEveryRevealAtLeastTwoSecondsOld() {
+        val disk = MemoryFileSpace()
+        val store = AtomicStore(disk)
+        val (floor, before) =
+            SaveRig(store).use { rig ->
+                ReloadPlayer(rig, reload = false).playPastDirtyReveal()
+            }
+        disk.kill()
+        SaveRig(store).use { rig ->
+            val after = rig.open().state.value
+            assertEquals(before.committedInputs, after.committedInputs)
+            assertEquals(WorldHash.of(before.view.raw), WorldHash.of(after.view.raw))
+            assertTrue(after.director.revealed in floor..before.director.revealed)
+        }
+    }
+
     private fun run(
         reload: Boolean,
         failures: Boolean,
@@ -81,6 +98,29 @@ private class ReloadPlayer(
         assertEquals(route.size, session.journal.inputs.size)
         carry = assertNotNull(session.world.result).carry
         return WorldHash.of(session.world)
+    }
+
+    fun playPastDirtyReveal(): Pair<Int, SessionState> {
+        val store = rig.store
+        val (title, pack) = sample()
+        val route = randomPlay(pack, World.start(title, pack), SEED + FIRST)
+        for (input in route) {
+            awaitInput(input)
+            post(Intent.Play(input))
+            val deadline = time.nowMs + MAX_DELAY
+            while (time.nowMs < deadline) {
+                time.advance(SAMPLE_MS)
+                val state = session.state.value
+                val screen = state.director
+                val saved = assertNotNull(store.load().getOrNull()?.current)
+                if (state.committedInputs > NONE && screen.revealed > saved.director.revealed) {
+                    time.advance(REVEAL_INTERVAL)
+                    return screen.revealed to session.state.value
+                }
+                if (screen.mode == DirectorMode.WAITING_FOCUS || screen.locked) attend()
+            }
+        }
+        error("The route never exposed an unsaved reveal")
     }
 
     private fun finish() {
@@ -177,3 +217,5 @@ private const val FIRST = 1
 private const val SECOND = 2
 private const val NOW = 0L
 private const val NONE = 0
+private const val REVEAL_INTERVAL = 2_000L
+private const val SAMPLE_MS = 50L

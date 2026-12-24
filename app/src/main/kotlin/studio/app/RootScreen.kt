@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -23,16 +24,24 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import studio.engine.session.Intent
+import studio.engine.session.SaveHealth
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.kernel.WallClock
 import studio.script.model.Lexicons
 import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.components.Toast
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.HapticSpec
@@ -109,7 +118,7 @@ private fun TitleLayer(
                 val active = route as? RootState.InTitle
                 val title = pack
                 val leave = { host.exit { if (soloTitle != null) finish() } }
-                SessionContent(active?.session, leave) {
+                SessionContent(active?.session, host.graph.clock, leave) {
                     if (active != null && title != null && active.titleId == title.manifest.id) {
                         val source = remember(active.session, title) { PhonePlayback(active.session, title) }
                         PlayPhone(host, source, { wallpaper }, leave)
@@ -124,10 +133,11 @@ private fun TitleLayer(
     }
 }
 
-/** Read only the two presentation signals. Ordinary director updates do not recompose the phone. */
+/** Ordinary director updates do not recompose the phone. */
 @Composable
 private fun SessionContent(
     session: TitleSession?,
+    clock: WallClock,
     leave: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -138,6 +148,7 @@ private fun SessionContent(
     val state = session.state.collectAsState()
     val fault by remember(state) { derivedStateOf { state.value.faultCode() } }
     val notice by remember(state) { derivedStateOf { state.value.notice } }
+    val health by remember(state) { derivedStateOf { state.value.saveHealth } }
     val code = fault
     if (code != null) {
         Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
@@ -151,6 +162,24 @@ private fun SessionContent(
             }
         }
     }
+    SaveWarning(health, clock)
+}
+
+@Composable
+internal fun SaveWarning(
+    health: SaveHealth,
+    clock: WallClock,
+) {
+    if (health !is SaveHealth.FAILING) return
+    val visible by produceState(false, health, clock) {
+        while (!health.showWarning(clock.epochMs())) delay(WARNING_CHECK_MS)
+        value = true
+    }
+    if (visible) {
+        Box(Modifier.fillMaxSize().safeTop().padding(Studio.dimens.space8), contentAlignment = Alignment.TopCenter) {
+            Toast("Progress isn’t saving", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }
 }
 
 internal fun SessionState.faultCode(): String? {
@@ -158,4 +187,5 @@ internal fun SessionState.faultCode(): String? {
     return lastRejection?.code?.name?.removePrefix("ENGINE_") ?: "STORY"
 }
 
+private const val WARNING_CHECK_MS = 1_000L
 private const val REST = 0f

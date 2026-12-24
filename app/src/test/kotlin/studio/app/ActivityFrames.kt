@@ -1,12 +1,19 @@
 package studio.app
 
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.WindowRecomposerFactory
 import androidx.compose.ui.platform.WindowRecomposerPolicy
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.rules.TestRule
@@ -18,6 +25,7 @@ import studio.engine.session.PackSource
 import studio.platform.AssetPackSource
 import studio.testkit.TestDispatchers
 import java.time.Duration
+import kotlin.test.assertTrue
 
 /** The activity, session, and save worker share one queue. Compose frames remain lifecycle-aware. */
 internal open class FrameApp : StudioApp() {
@@ -72,3 +80,38 @@ internal class ActivityFrames : TestRule {
         val frame: Duration = Duration.ofMillis(FRAME_MS)
     }
 }
+
+internal fun StudioActivity.nodes(): Sequence<SemanticsNode> =
+    window.decorView
+        .composeRoot()
+        ?.semanticsOwner
+        ?.rootSemanticsNode
+        ?.walk() ?: emptySequence()
+
+internal fun StudioActivity.shows(text: String): Boolean = nodes().any { it.hasText(text) }
+
+internal fun StudioActivity.tap(text: String) {
+    val action =
+        nodes()
+            .filter { it.hasText(text) }
+            .firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+    assertTrue(action())
+}
+
+internal fun SemanticsNode.hasText(text: String): Boolean =
+    config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }
+
+private fun SemanticsNode.walk(): Sequence<SemanticsNode> =
+    sequence {
+        yield(this@walk)
+        for (child in children) yieldAll(child.walk())
+    }
+
+private fun View.composeRoot(): ViewRootForTest? =
+    when (this) {
+        is ViewRootForTest -> this
+        is ViewGroup -> (FIRST until childCount).firstNotNullOfOrNull { getChildAt(it).composeRoot() }
+        else -> null
+    }
+
+private const val FIRST = 0
