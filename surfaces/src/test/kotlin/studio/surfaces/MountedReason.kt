@@ -32,6 +32,7 @@ import studio.surfaces.search.SearchScope
 import studio.surfaces.search.SearchSurface
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.testkit.ViewFrames
 
 /** Both the focused search journey and whole-episode run use the real field and confirmation controls. */
 internal class MountedReason(
