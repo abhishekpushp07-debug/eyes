@@ -1,6 +1,5 @@
 package studio.app
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +40,6 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.effects.GlassBackdrop
 import studio.ui.kit.effects.glass
 import studio.ui.kit.layout.PhoneFrame
-import java.io.IOException
 
 internal class LockWallpaper(
     val image: ImageBitmap,
@@ -158,9 +156,9 @@ internal suspend fun loadWallpaper(
     val asset = manifest.phone.lockWallpaper ?: manifest.phone.wallpaper ?: return null
     return withContext(host.graph.dispatchers.io) {
         val image = host.graph.wallpaper(manifest.id, asset) ?: return@withContext null
-        val hash = pack.assets["${asset.value}.depth"]
+        val hash = pack.depthHash(asset)
         val low = host.graph.recovery.rendering.lowQuality || host.preferences.value.reduceMotion
-        val depth = if (hash == null || low) null else host.graph.wallpaper(manifest.id, asset, ContentHash(hash))
+        val depth = if (hash == null || low) null else host.graph.wallpaper(manifest.id, asset, hash)
         LockWallpaper(image, depth)
     }
 }
@@ -176,25 +174,11 @@ private fun AppGraph.wallpaper(
         } else {
             (packs as? AssetPackSource)?.openDepth(id, asset, depth)?.getOrNull()
         }
-    return try {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        val extent = maxOf(bounds.outHeight, bounds.outWidth)
-        val limit = if (recovery.rendering.lowQuality) MAX_PIXELS / HALF else MAX_PIXELS
-        val size = BitmapFactory.Options()
-        while (extent / size.inSampleSize.coerceAtLeast(ONE) > limit) {
-            size.inSampleSize = size.inSampleSize.coerceAtLeast(ONE) * HALF
-        }
-        open()?.use {
-            BitmapFactory.decodeStream(it, null, size)?.asImageBitmap()
-        }
-    } catch (_: IOException) {
-        null
-    }
+    val limit = if (recovery.rendering.lowQuality) MAX_PIXELS / HALF else MAX_PIXELS
+    return sampledBitmap(limit, ::open)?.asImageBitmap()
 }
 
 private const val CARD = 1
 private const val PROGRESS_DELAY_MS = 600L
 private const val MAX_PIXELS = 1536
-private const val ONE = 1
 private const val HALF = 2

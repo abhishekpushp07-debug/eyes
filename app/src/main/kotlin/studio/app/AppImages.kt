@@ -2,8 +2,6 @@ package studio.app
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -16,6 +14,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import studio.apps.chat.ChatImageErrors
 import studio.apps.chat.ChatLoopAssets
 import studio.engine.session.PackSource
@@ -25,6 +24,7 @@ import studio.media.image.PackImageStore
 import studio.media.image.PackedImage
 import studio.media.image.Pixels
 import studio.media.image.Sizing
+import studio.platform.AssetPackSource
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
@@ -121,15 +121,26 @@ private class BoundImages(
     ) {
         val image = title.resolve(asset.ref)
         key(this, asset, sizePx) {
-            val loaded by produceState<Bitmap?>(null) {
-                if (asset.ref.placeholder) return@produceState
-                val frame = image?.let { store.load(it, sizePx.width, sizePx.height) }
-                ensureActive()
-                if (frame == null) onImageUnavailable?.invoke(asset.ref)
-                value = frame
+            val loaded =
+                produceState<Bitmap?>(null) {
+                    if (asset.ref.placeholder) return@produceState
+                    val frame = image?.let { store.load(it, sizePx.width, sizePx.height) }
+                    ensureActive()
+                    if (frame == null) onImageUnavailable?.invoke(asset.ref)
+                    value = frame
+                }
+            LoadedPhoto(loaded, modifier, contentDescription) {
+                val map by produceState<Bitmap?>(null) { value = image?.let { loadDepth(it) } }
+                map
             }
-            val bitmap = loaded
-            if (bitmap == null) Box(modifier) else Image(bitmap.asImageBitmap(), contentDescription, modifier)
+        }
+    }
+
+    private suspend fun loadDepth(image: PackedImage): Bitmap? {
+        val source = packs as? AssetPackSource ?: return null
+        val hash = title.depthHash(image.asset) ?: return null
+        return withContext(loopWorker) {
+            sampledBitmap(MAP_LIMIT) { source.openDepth(image.title, image.asset, hash).getOrNull() }
         }
     }
 
@@ -159,6 +170,7 @@ private fun IntSize.pixels(): Pixels = Pixels(width, height)
 private fun Pixels.size(): IntSize = IntSize(width, height)
 
 private const val MIN_MEDIA_BYTES = 1
+private const val MAP_LIMIT = 768
 private const val MAX_LOOP_BYTES = 2_000_000
 private const val END_OF_STREAM = -1
 

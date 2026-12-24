@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.window.Dialog
@@ -201,9 +202,10 @@ internal fun openedPicture(
     val scope = rememberCoroutineScope()
     val cues = rememberChatCues(host)
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    val container = LocalWindowInfo.current.containerSize
     Dialog(close, properties) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val window = IntSize(constraints.maxWidth, constraints.maxHeight)
+            val window = IntSize(constraints.maxWidth, constraints.maxHeight).photoWindow(container)
             if (assets.size > FIRST) {
                 albumViewer(assets.size, target.page, item.albumKind()) { index ->
                     photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
@@ -223,7 +225,7 @@ internal fun openedPicture(
                 val actions =
                     ViewerActions(close, {
                         scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, target, cues) }
-                    })
+                    }, allowDepth = item.albumKind() == AlbumKind.PHOTO)
                 photoViewer(zoom, details, actions) {
                     photos.fullImage(target, window, Modifier.fillMaxSize())
                 }

@@ -89,7 +89,8 @@ internal fun albumViewer(
 ) {
     if (count <= NO_PAGES) return
     val pager = rememberPagerState(initialPage.coerceIn(NO_PAGES, count - LAST_OFFSET)) { count }
-    Box(modifier.fillMaxSize().background(Color.Black)) {
+    val contact = remember { PhotoContact() }
+    Box(modifier.fillMaxSize().background(Color.Black).then(contact.observer)) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val treatment =
@@ -109,7 +110,8 @@ internal fun albumViewer(
                                 .padding(MediaTokens.inset)
                         }
                     }
-                Box(treatment) { image(page) }
+                val active = kind == AlbumKind.PHOTO && pager.settledPage == page
+                Box(treatment) { photoAtRest(active, { contact.idle(pager, page) }) { image(page) } }
             }
         }
         Row(

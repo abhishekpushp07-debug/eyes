@@ -41,6 +41,7 @@ internal data class ViewerActions(
     val save: () -> Unit,
     val tap: (Offset) -> Unit = {},
     val onRegionTap: ((String) -> Unit)? = null,
+    val allowDepth: Boolean = true,
 )
 
 private const val CHOICES_HEIGHT = 180
@@ -64,12 +65,15 @@ internal fun photoViewer(
     val info = remember { mutableStateOf(showInfo) }
     val dismiss = remember { { closing.value = true } }
     val comparison = rememberComparison(state, details, actions)
+    val contact = remember { PhotoContact() }
+    val settled = remember { mutableStateOf(false) }
+    val idle = { settled.value && !closing.value && contact.idle(state) }
     LaunchedEffect(closing.value, transition) {
         val destination = if (closing.value) CLOSED else OPEN
         opening.animateTo(destination, transition.spec)
-        if (destination == CLOSED) actions.close()
+        if (destination == CLOSED) actions.close() else settled.value = true
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().then(contact.observer)) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -83,7 +87,7 @@ internal fun photoViewer(
                 .photoGestures(state, dismiss, comparison.tap)
                 .graphicsLayer { viewerTransform(state, origin, opening.value) },
             contentAlignment = Alignment.Center,
-        ) { image() }
+        ) { photoAtRest(actions.allowDepth && actions.onRegionTap == null, idle, image) }
         viewerToolbar(details, dismiss, actions.save) { info.value = !info.value }
         val bottom = Modifier.align(Alignment.BottomStart).fillMaxWidth()
         if (info.value) {
