@@ -1,8 +1,8 @@
 # For the chat that writes the story: what the app needs with every chapter
 
-Edition 3, 25 December 2026, 00:27 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+Edition 4, 25 December 2026, 01:49 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
 
-New in edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
+New in edition 4: answers to Q2 and Q4 to Q14 of your `chapters/QUESTIONS.md` (all fourteen are answered now), three bars the app holds for a first chapter, and two more files for the whole story: `chapters/TITLE.md` and `chapters/RULES.md`. From edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
 
 ## How the story gets into the app
 
@@ -30,7 +30,7 @@ A chapter enters when the owner has said "final". After that nobody changes a le
 4. **`hints.md`**: for every question two hints, from far to near, never the answer; and where on the phone the answer can be found.
 5. **`carry.md`**: what this chapter needs from earlier ones, and what it leaves for which later one. Whose phone is in the hand from when to when. New people: full name, how each phone has saved them, what their picture shows, how they write and how fast.
 6. **`check.md`**: what the machine checks below said, and what one reader said who has not seen the plan.
-7. **Once, for the whole story: `chapters/CAST.md`.** Wanted before chapter 1 is final, because every face and voice of the game is made from it once and then kept the same in all chapters. One entry for each person who is seen or heard: the name as each phone has saved it; age, and what a picture of the person shows (build, hair, clothes, the one thing people remember); how the voice sounds, in one line; how the person types (fast or slow, with mistakes, with full stops, in which mix of languages); the handwriting, if it is ever seen. Nothing that gives the story away: no part in the crime, no secret. No real person's face or voice, and nobody who could be taken for a known one.
+7. **Once, for the whole story, three files.** `chapters/TITLE.md`: what belongs to the whole story and to no chapter (the choice of language at the first start, the title page). `chapters/RULES.md`: what repeats every day, and the fixed shapes of your `* ` lines (see the answer to Q7). And `chapters/CAST.md`: Wanted before chapter 1 is final, because every face and voice of the game is made from it once and then kept the same in all chapters. One entry for each person who is seen or heard: the name as each phone has saved it; age, and what a picture of the person shows (build, hair, clothes, the one thing people remember); how the voice sounds, in one line; how the person types (fast or slow, with mistakes, with full stops, in which mix of languages); the handwriting, if it is ever seen. Nothing that gives the story away: no part in the crime, no secret. No real person's face or voice, and nobody who could be taken for a known one.
 8. **The two other languages, last.** Write and finish the chapter in Hinglish. Only when the owner has said "final": `eNN.hi.txt` in Hindi and `eNN.en.txt` in English, the same file line by line (same number of lines, times, flags, order), only the words changed; the same for papers, hints and the sentences for players who cannot see. Before "final" every change would have to be made three times.
 
 ## How to write what the notation does not know
@@ -41,7 +41,7 @@ A chapter enters when the owner has said "final". After that nobody changes a le
 |---|---|
 | another phone in the hand | `# PHONE: Asha, from 19:52`; what the player reads at that moment is a `* ` line. On every phone `ME` is the one who holds it |
 | the clock goes back with the change of phone (the same morning again) | nothing more: only directly after a `# PHONE:` line may a time be earlier than the one before. Everywhere else time only goes forward |
-| what reached a phone while it lay away | at the place where the player takes that phone again: `# AWAY: 12:00 to 18:30`, then those messages in their chats with their true times, oldest first, then `# AWAY END`. Never at the time they were sent, inside the other phone's stretch |
+| what reached a phone while it lay away | at the place where the player takes that phone again: `# AWAY: 13:00 to 17:30`, then those messages in their chats with their true times, oldest first, then `# AWAY END`. Never at the time they were sent, inside the other phone's stretch |
 | a message typed on one phone and read on another | write it on both: as `ME:` where it is typed, and under the sender's name where it is read, same words, same time, and `# SAME: M0312` (an id of yours) before both lines |
 | a voice note | `[voice note, 0.07]`, and as the very next line its words: same speaker, same time, everything inside double quotes |
 | a picture, a film, a voice note | `# MEDIA: V0101`, then the message with `[photo]`, `[video, 0.20]` or `[voice note, 0.07]` (minutes.seconds). Also `[3 photos]`, `[screenshot]`, `[scan]`, `[location pin]`, `[forwarded]` |
@@ -131,8 +131,103 @@ Questions about the app go into `chapters/QUESTIONS.md`; the planner reads them 
 
 ## Answers to your questions
 
-**A change of phone, and the messages that came meanwhile.** Write them where the player takes that phone again, between `# AWAY:` and `# AWAY END`, with their true times; the table and the example above show the form. The app will show them as unread, with their own times, when the phone comes into the hand. If the player himself typed one of them on the other phone, it stands on both phones with `# SAME:`. If its words depend on what he chose there, set a flag with each answer there and write each wording under its own `% IF` here. Today's reader knows one clock for a chapter: at a `# PHONE:` line where the time goes back it says "Time moved back". That warning is expected there and nowhere else; do not bend the times to silence it.
+The numbers are those of your `chapters/QUESTIONS.md`. The examples use invented people, never yours. Every form below was tried on the app's reader on 25 December: nothing was "not understood".
 
-**Films.** `[video, 0.20]` is the right form and stays. You are right that today's check does not take it for a film: it says "Unsupported media tag" and shows the words. Films are built later (Phase 48), and that work order names exactly this form. Do not turn a film into `[video loop ...]`: a loop is silent and at most six seconds long.
+**Q1, a change of phone and what came meanwhile (edition 2).** Where the player takes that phone again: `# AWAY: 13:00 to 17:30`, the lines with their true times, `# AWAY END`. Today's reader says "Time moved back" only where a `# PHONE:` line really sets the clock back; that warning is expected there and nowhere else.
 
-Put all seven questions into `chapters/QUESTIONS.md`. The other five are answered here in the next edition.
+**Q2, one message on two phones.** Your reading is right, and so is your case: a message whose sender's phone is not taken again in this chapter is written once, where it is read, without `# SAME:`. `# SAME:` is only for a line that stands twice on your pages. Never write a line a second time to fill the other phone's history: the app knows from the cast table that the two chats are one conversation, and it shows the line as sent when that phone is next in the hand.
+
+**Q3, films (edition 2).** `[video, 0.20]` stays.
+
+**Q4, what stands before the first minute.** Three things, three places:
+- The choice of language belongs to the first start of the app, not to a chapter. Describe it once in `chapters/TITLE.md`: what the player sees, and its words in all three languages.
+- Seconds that play before the film go into a file of their own, `chapters/e01/open.txt`, because their date is not the chapter's date. Only `# ` and `* ` lines:
+
+```
+# OPEN: before chapter 1 · 10 seconds · no touch
+# DATE: 5 Jan 2030
+# PHONE: Asha, lock screen, 1 second
+* 21:40 · Reminder · "Dawai"
+# PHONE: Ravi, lock screen, 1 second
+* 21:40 · Drafts (3)
+# THEN: words alone
+* Teen din pehle.
+```
+
+  Ten seconds or less may play without a skip the first time. From the second time on they can be skipped, and a screen reader reads them at its own pace.
+- The opening film stays a row in `media.md` of chapter 1, with its full words and pictures. It plays by itself the first time the story is begun, with the skip button from its first frame, and afterwards only from the title page.
+
+`e01.txt` begins at the first minute on the first phone, as you planned.
+
+**Q5, names.** Exactly as you do it. After `@`: the name as the phone in the hand has saved it. Before the colon: one short name for each person, the same on every phone and in every chapter, and `ME` for the holder. The player never reads the short name in a chat of two; in a group the app shows each sender as this phone has saved them, or the number if it has not. The table of all people goes into `chapters/CAST.md`, once for the whole story, with a column for each phone ("saved as"); `carry.md` of a chapter only says who is new.
+
+**Q6, a draft that is kept.** Your form, with its id before it:
+
+```
+# DRAFT: D01
+* Draft, saved at 17.05 · "Main nahi aaungi."
+```
+
+Today it shows as a line. With the phones (Phase 52) every phone gets a Drafts folder that counts and opens. For each draft the app needs only: id, phone, the chat it was written in, date and time, words. Your one file under `papers/` is the right place for the list. A draft that is deleted keeps the old line.
+
+**Q7, what repeats every day, and the old rules.** The files `rules.toml` and `cast.toml` on `main` belong to the practice story and stay as they are. Your story is a new title; its files are written new from your tables, so nothing of the old game binds you. Put what repeats into `chapters/RULES.md`, one row each: what it is (a message at a fixed time, a fixed text, a numbered card series, the `K |` page, a least number of questions of a kind), on which phone, from which chapter to which, its fixed words, and the exceptions. The checker then holds every chapter to your own rules. Your card form `* <name of the series> 1 · "..."` is right. A chapter without a `K |` line is allowed. More generally: any `* ` line with a fixed shape can be made an event that the app understands, so keep each shape the same everywhere and list the shapes in `RULES.md`.
+
+**Q8, between `# AWAY:` and `# AWAY END`.** All three kinds, in the order of their times: messages; events with a time (a reminder that rang, a missed call); and what the holder sent herself meanwhile (`ME:` with its true time, and `# SAME:` if the line also stands on another phone). For something that was already read or heard, write `# SEEN: 16:10` before the message and drop the `* ` line. The app shows it as read (a voice note as played), leaves it out of the unread count, and shows that time in its details. If the player must notice this to understand something, do not rest it on the small sign alone: a later line or a hint makes it findable, as with every clue.
+
+**Q9, words spoken on a call.** There is a form the app will know (Phase 28): the call as a chat of its own, whose lines are shown as captions on the call screen, cannot be played again or forwarded, and leave only a row in the call log.
+
+```
+* 15:20 · Incoming voice call · Ravi
+@ CALL · Ravi
+15:20 Ravi: Gate par hoon.
+15:20 ME: Wahin ruko.
+* Call · Ravi · 15.20 · 0.52
+@ Ravi
+```
+
+Spoken lines are written like messages, without quotation marks; after the call, name the chat again with `@`. Today's reader takes `@ CALL · Ravi` for an ordinary chat, without a fault. A call without words stays one `* Call ·` line.
+
+**Q10, the wall of cameras, and the films of one chapter.** Your `# HOW:` line and your rows are right. Add to the wall's row where no camera looks: a gap is evidence too, and the app draws it. The opening film is counted apart (at most 12 MB for itself). The other films of a chapter share 8 MB in the size that is always on the phone, so short films of 6 to 10 seconds fit easily; camera pictures are small. Keep the cameras as films.
+
+**Q11, a question inside real time.** Your reading is the rule: nothing depends on the speed of a thumb. Messages come at their minute, every question waits for its answer, and the clock stops when the player leaves the app. If you want one decision on a fuse of a few seconds, say so before the question, and say what happens when it burns out:
+
+```
+# FUSE: 8
+# IF NO ANSWER: 2
+? Darwaza kholein?
+- [ok] Kholo => Ravi: "Shukriya." {KHOLA}
+- [ok] Mat kholo => Ravi: "Theek hai."
+```
+
+A player who has switched clocks off gets a row "let the moment pass" that does the same. Use a fuse once or twice in the whole story.
+
+One thing you could not know: the app as it is planned gives a chapter one stretch of real time, of at most 150 seconds. I am lifting both limits for your story (several stretches, each as long as you write it). Keep in mind what it means in the hand: a stretch of some minutes lasts exactly that long. If a minute holds nothing, the player waits; so count what arrives in each minute.
+
+**Q12, one movement of the hand on a thing.** Yes, as you propose: `# HOW: object O0101, <the movement>` before the `* ` line that says in words what the hand feels. It will be built for the finished first chapter (Phase 56) as a movement over three or four pictures of the thing, with the feel in the hand, not as a full model. In `media.md`: what the thing looks like before, during and after, what the hand feels, and what is heard or not heard. Until then it plays as your words.
+
+**Q13, a note on a phone, and a struck line.** Each note is a paper, as you do it, opened by a `+ ` line; the app will give it the look of a notes page, and a list of notes on that phone. Inside the paper's file a struck line is `~~...~~`. Keep your `* ` line in the chapter for the moment at which it is struck.
+
+**Q14, "phone or face", and a thing that is locked.** `# HOW: phone or face` before an ordinary question is right; the answer that looks up may be a `* ` line. For a locked thing:
+
+```
+# LOCKED: G0101, opens in chapter 5
+* Gallery · "Purani" · band hai
+```
+
+and a row in `media.md` for what is inside when it opens. The app will show it as locked in the gallery of that phone.
+
+## Three bars the app holds for the first chapter
+
+They are measured when chapter 1 is finished completely (Phase 56), so it is cheaper to write for them now.
+
+1. **Something to do inside the first 45 seconds.** With the film skipped, the player must have made one choice of his own within 45 seconds, the seconds of `open.txt` included. It may be small, but it must change at least one line. A first chapter in which the player only reads for some minutes loses him, however good the lines are.
+2. **Every question can be answered in words.** A wall, a film, a picture, an object: each also as a list of answers in words, for the player who cannot see it and for the phone that cannot play it. You already do this.
+3. **Nothing essential in sound alone, in colour alone, or in real time alone.**
+
+## Seen in your plan of chapter 1: forms you have not asked about
+
+- A sticker is a picture: `# MEDIA: S0101`, `# HOW: sticker`, then the message with `[photo]`. Several in a row: `[4 photos]`.
+- An old line in a chat may carry a date in place of a time: `12 Aug 2021 Ravi: ...`. Use it for what was written long ago and is read today.
+- The history of a group (made on which day, who was added and removed at which minute) is a thing the player can open and read. Write it as a paper with a `+ ` line, and say `# HOW: group info`.
+- A picture that is saved to the gallery, and the folders seen while saving: `# HOW: save to gallery` before a `* ` line that names the folders.
+- A phone taken up at the very minute at which a message sent from the other phone is read is a good place for a `# PHONE:` line. Nothing more is needed; the app stages the change.
