@@ -92,6 +92,6 @@ internal fun registry(assets: AssetManager): FxRegistry =
                 val source = assets.open(name).bufferedReader().use { it.readText() }
                 RuntimeShader(source)
             },
-            failure = { Log.w("StudioFx", "Shader unavailable: $it") },
+            failure = { Log.w("StudioFx", "Shader unavailable") },
         ),
     ).also { processRegistry = it }

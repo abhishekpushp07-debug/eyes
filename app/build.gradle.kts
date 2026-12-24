@@ -139,3 +139,36 @@ androidComponents {
         }
     }
 }
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+        val mapping = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.OBFUSCATION_MAPPING_FILE)
+        val packages = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)
+        val destination = rootProject.layout.buildDirectory.file("reports/release-audit.json")
+        val sources = rootProject.layout.projectDirectory
+        val logs = rootProject.fileTree(sources) {
+            include("**/src/main/kotlin/**/*.kt", "**/src/release/kotlin/**/*.kt")
+            include("app/src/hub/kotlin/**/*.kt", "app/src/solo/kotlin/**/*.kt")
+            exclude("**/build/**", "titles/**", "docs/**", "tools/**", "build-logic/**")
+        }
+        tasks.register<Test>("releaseAudit") {
+            group = "verification"
+            description = "Inspect the packaged release, merged manifest and shrinker reports."
+            dependsOn("assembleRelease")
+            val debug = tasks.named<Test>("testDebugUnitTest").get()
+            testClassesDirs = debug.testClassesDirs
+            classpath = debug.classpath
+            include("studio/app/ReleaseAuditTest.class")
+            val usage = mapping.get().asFile.resolveSibling("usage.txt")
+            inputs.files(manifest, mapping, usage, packages, logs)
+            outputs.file(destination)
+            outputs.upToDateWhen { false }
+            systemProperty("audit.manifest", manifest.get().asFile.absolutePath)
+            systemProperty("audit.mapping", mapping.get().asFile.absolutePath)
+            systemProperty("audit.packages", packages.get().asFile.absolutePath)
+            systemProperty("audit.output", destination.get().asFile.absolutePath)
+            systemProperty("audit.sources", sources.asFile.absolutePath)
+        }
+    }
+}

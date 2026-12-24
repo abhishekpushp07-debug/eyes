@@ -49,15 +49,11 @@ public class FilamentScene3d(
     internal val live: Resources get() = ProcessEngine.accounting.live
     internal val handler: Handler get() = ProcessEngine.handler
     internal val assets get() = app.assets
-    internal val rigs = LightRigs(policy.rigs.mapNotNullValues(), ::warnUnknownRig)
+    internal val rigs = LightRigs(policy.rigs.mapNotNullValues()) { Log.w(LOG_TAG, "Using desk for unknown rig") }
 
     internal fun background(token: String): Int = policy.background(token)
 
     internal fun allowance(): Int = policy.allowance()
-
-    private fun warnUnknownRig(id: String) {
-        Log.w(LOG_TAG, "Using desk for unknown rig ${id.take(MAX_ID)}")
-    }
 
     override fun open(model: ModelRef): Viewer3d {
         if (closed || Looper.myLooper() != Looper.getMainLooper()) return refused(model, Refusal.ENGINE)
@@ -134,10 +130,6 @@ public class FilamentScene3d(
                 }
             }
         }
-
-    private companion object {
-        const val MAX_ID = 64
-    }
 }
 
 public data class ScenePolicy(
