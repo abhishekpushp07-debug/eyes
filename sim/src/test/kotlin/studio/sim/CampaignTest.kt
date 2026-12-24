@@ -4,13 +4,16 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.Json
 import org.junit.Test
 import studio.engine.vm.Block
+import studio.engine.vm.Dump
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
 import studio.engine.world.World
+import studio.kernel.Rng
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.util.BitSet
 import kotlin.test.assertEquals
@@ -65,7 +68,9 @@ internal class CampaignTest {
         try {
             val report = broken.run(FAULT_RUNS, SEED, threads = FOUR) { writeFailure(file, it) }.report
             assertEquals(FAULT_RUNS, report.stops.single()[Stop.FAULTED])
-            val accepted = Files.readAllLines(file).map { Json.decodeFromString(Input.serializer(), it) }
+            val lines = Files.readAllLines(file)
+            assertTrue(readEarlier(lines.first(), ONE).isEmpty())
+            val accepted = lines.drop(ONE).map { Json.decodeFromString(Input.serializer(), it) }
             assertTrue(accepted.isNotEmpty())
             assertEquals(report.failures.first().journal, accepted)
             val journal = Journal(accepted.toPersistentList())
@@ -75,6 +80,38 @@ internal class CampaignTest {
             assertEquals(Block.Ended, assertIs<ReplayResult.Finished>(control).step.block)
             writeFailure(file, null)
             assertFalse(Files.exists(file))
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+
+    @Test
+    fun replayFromTheHeaderKeepsTheActualFirstEpisodeCarry() {
+        val data = LocalSimulation.mini
+        val source = data.episodes.first()
+        val start = World.start(data.title, source)
+        val canonical = checkNotNull(data.start(TWO))
+        val next = data.episodes.last()
+        val trace =
+            generateSequence(SEED) { it.inc() }
+                .take(RUNS)
+                .map { Bot.play(source, start, Random(), Rng(it)) }
+                .first { World.start(data.title, next, checkNotNull(it.world.result).carry) != canonical }
+        val carried = World.start(data.title, next, checkNotNull(trace.world.result).carry)
+        val file = Files.createTempFile("prior-season", ".journal")
+        try {
+            val failure = FailedRun(ZERO, SEED, Stop.SOFT_LOCK, listOf(trace.journal, emptyList()), null)
+            writeFailure(file, failure)
+            val lines = Files.readAllLines(file)
+            val header = lines.first()
+            assertTrue("\"episode\":$TWO" in header && "\"seed\":$SEED" in header && "\"run\":$ZERO" in header)
+            assertEquals(listOf(trace.journal), readEarlier(header, TWO))
+            val studio = SimStudio(Fixtures.repoRoot())
+            val frame = checkNotNull(studio.step("mini", TWO, lines))
+            val opening = assertIs<ReplayResult.Finished>(Replayer.replay(next, carried, Journal()))
+            assertTrue(frame.dump == Dump.world(opening.step.world))
+            assertTrue(frame.dump != checkNotNull(studio.step("mini", TWO, emptyList())).dump)
+            assertEquals(null, studio.step("mini", ONE, lines))
         } finally {
             Files.deleteIfExists(file)
         }

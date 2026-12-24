@@ -10,17 +10,22 @@ import kotlin.time.TimeSource
 internal data class FailedRun<I : Any>(
     val run: Int,
     val seed: Long,
-    val episode: Int,
     val stop: Stop,
-    val journal: List<I>,
-)
+    val journals: List<List<I>>,
+    val diagnosis: Diagnosis?,
+) {
+    val episode: Int get() = journals.size
+    val journal: List<I> get() = journals.last()
+}
 
 internal data class CampaignReport<I : Any>(
     val stops: List<Map<Stop, Int>>,
     val visits: List<Map<OptionKey, Int>>,
     val ops: List<BitSet>,
     val failures: List<FailedRun<I>>,
-)
+) {
+    val lost: Int get() = failures.sumOf { it.diagnosis?.lost ?: ZERO }
+}
 
 internal class CampaignResult<I : Any>(
     val report: CampaignReport<I>,
@@ -126,7 +131,7 @@ internal class Campaign<W : Any, I : Any>(
                 trace.picks.forEach { (key, count) -> visits[index].merge(key, count, Int::plus) }
                 ops[index].or(trace.ops)
                 if (trace.stop != Stop.ENDED) {
-                    failures.add(FailedRun(run, seed, index + ONE, trace.stop, trace.journal))
+                    failures.add(FailedRun(run, seed, trace.stop, traces.map { it.journal }, trace.evidence?.diagnosis))
                 }
             }
         }

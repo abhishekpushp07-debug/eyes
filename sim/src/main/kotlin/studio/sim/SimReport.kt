@@ -21,6 +21,7 @@ internal class RouteEvidence(
     val season: SeasonRules.Route? = null,
 ) {
     private val possible = BitSet()
+    var diagnosis: Diagnosis? = null
 
     fun observe(step: Step) {
         season?.observe(step.world)
@@ -164,6 +165,15 @@ internal object SimReport {
             appendLine(
                 "Invariant violations ${result.failures.invariants} · Failed simulation rules ${result.failures.rules}",
             )
+            appendLine("Lost opportunities ${result.report.lost}")
+            result.report.failures.firstOrNull()?.let { failure ->
+                appendLine("First failure in episode ${failure.episode}, run ${failure.run}, seed ${failure.seed}")
+                failure.diagnosis?.location?.let {
+                    appendLine(
+                        "${failure.stop} at instruction ${it.op}, ${it.source.position()}",
+                    )
+                }
+            }
             for (index in selected) {
                 appendLine()
                 appendLine("## Episode ${index.inc()}")

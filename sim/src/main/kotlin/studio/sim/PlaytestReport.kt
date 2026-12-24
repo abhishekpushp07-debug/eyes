@@ -25,6 +25,16 @@ internal fun PlaytestResult.write(
             summaryHash?.let { put("summaryHash", it) }
             put("ruleFailures", failures.rules)
             put("invariantFailures", failures.invariants)
+            put("lostOpportunities", report.lost)
+            report.failures.firstOrNull()?.let { failure ->
+                put("failureEpisode", failure.episode)
+                put("failureRun", failure.run)
+                put("failureSeed", failure.seed)
+                failure.diagnosis?.location?.let {
+                    put("failureLine", it.source.line)
+                    put("failureOp", it.op)
+                }
+            }
             put("episodes", JsonArray(stats))
         }
     Files.writeString(directory.resolve("index.md"), text)

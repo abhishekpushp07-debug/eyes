@@ -21,6 +21,7 @@ internal class Playtest(
     season: List<SeasonRule> = emptyList(),
 ) {
     private val expectations = episodes.indices.map { SeasonRules(it.inc(), season) }
+    private val refs = title.manifest.seasons.flatMap { it.episodes }
     private val metrics = episodes.map(::EpisodeMetrics)
     private val carries = CarryMatrix().also { matrix -> episodes.forEach { matrix.usage(it.pack) } }
     private val failures = mutableListOf<RuleFailure>()
@@ -69,6 +70,10 @@ internal class Playtest(
         val start = World.start(title, pack, carry)
         val evidence = RouteEvidence(pack, policy is Random, expectations[episode.dec()].start(start))
         val trace = VmRun(pack, title.manifest.vocab, evidence::observe).play(start, policy, rng)
+        if (trace.stop != Stop.ENDED) {
+            val index = episode.dec()
+            evidence.diagnosis = Stuck.diagnose(refs[index].id, episodes[index], start, trace)
+        }
         val counts = ExecutionCounts(trace.ops, trace.picks, trace.counts)
         return RunTrace(trace.journal, trace.world, counts, trace.stop, evidence)
     }
@@ -103,7 +108,7 @@ internal data class PlaytestResult(
         val selected =
             report.stops.filterIndexed { index, _ ->
                 request.episode == null ||
-                    request.episode == index.inc()
+                    index < request.episode
             }
 
         fun count(stop: Stop) = selected.sumOf { it[stop] ?: ZERO }

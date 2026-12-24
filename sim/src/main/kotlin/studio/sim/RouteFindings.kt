@@ -9,6 +9,29 @@ import studio.kernel.EpisodeId
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Op
 
+internal data class Diagnosis(
+    val location: Location?,
+    val lost: Int,
+)
+
+internal fun Stuck.diagnose(
+    id: EpisodeId,
+    episode: LoweredEpisode,
+    start: World,
+    trace: RunTrace<World, Input>,
+): Diagnosis {
+    val issues = findings(id, episode, start, trace)
+    val pc =
+        trace.world.cursor.pc
+            .coerceAtMost(episode.sources.refs.lastIndex)
+    val location =
+        issues.firstOrNull { it.blocking }?.location
+            ?: episode.sources.refs
+                .getOrNull(pc)
+                ?.let { Location(id, pc, it) }
+    return Diagnosis(location, issues.count { it.trouble == Trouble.LOST_OPPORTUNITY })
+}
+
 /** Replay a finished run to recover the exact journal prefix that reached each blocked question. */
 internal fun Stuck.findings(
     id: EpisodeId,
