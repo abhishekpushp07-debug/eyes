@@ -7,14 +7,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import studio.apps.chat.ChatHost
 import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatStrings
+import studio.apps.chat.RouteHost
 import studio.apps.chat.anonymousContacts
 import studio.apps.chat.chatContent
 import studio.apps.chat.sessionAvatarStyle
@@ -69,10 +72,21 @@ internal fun ChatPlugin.sessionThreadList(
                 }
             }
         }
+        val ui = rememberCoroutineScope()
+        val prompt =
+            source.session.interaction
+                .collectAsStateWithLifecycle(initialValue = null)
+                .value
         val actions =
-            remember(source, page, menu) {
+            remember(source, page, menu, prompt, ui) {
                 RowActions(
-                    open = { source.nav.push(ChatRoute.Thread(it)) },
+                    open = { id ->
+                        if (source is RouteHost) {
+                            source.openThread(id, prompt, ui)
+                        } else {
+                            source.nav.push(ChatRoute.Thread(id))
+                        }
+                    },
                     menu = menu,
                     active = page::interactive,
                 )

@@ -6,36 +6,28 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.evidence.picker.ProofPicker
-import studio.apps.evidence.picker.ProofPin
 import studio.engine.query.NotebookReader
 import studio.engine.query.selectors
-import studio.engine.search.PhoneSearch
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
+import studio.engine.vm.WorldHash
 import studio.engine.world.CardKey
-import studio.engine.world.Item
 import studio.kernel.CardId
-import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PagePart
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
-import studio.surfaces.compare.CompareAnswer
-import studio.surfaces.compare.ImagePoint
-import studio.surfaces.compare.SharedTransform
-import studio.surfaces.compare.places
 import studio.surfaces.tool.MountedTool
 import studio.surfaces.tool.ToolPrompt
 import studio.testkit.Fixtures
 
 /** ToolSession runs the VM twin independently and compares each published hash and committed-input count. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK])
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 internal class E1FullUiTest {
     @Test
     fun consoleAndReason() = runRoute(Route.RIGHT)
@@ -48,7 +40,7 @@ internal class E1FullUiTest {
 
     private fun runRoute(route: Route) {
         ToolSession().use { phone ->
-            EpisodeRoute(phone, route).finish()
+            EpisodeChat(phone).use { chat -> EpisodeRoute(phone, route, chat).finish() }
         }
     }
 }
@@ -58,6 +50,7 @@ private enum class Route { RIGHT, OTHER_SPOT, VOICE }
 private class EpisodeRoute(
     private val phone: ToolSession,
     private val route: Route,
+    private val chat: EpisodeChat,
 ) {
     private val inputs = mutableListOf<Input>()
     private val visited = phone.step.visited.toMutableSet()
@@ -74,40 +67,33 @@ private class EpisodeRoute(
                     state.view.offers.keys
                         .firstOrNull()
                 if (pin != null) {
-                    tap(Input.PinIt(pin))
+                    dispatch(Input.PinIt(pin)) { chat.save(pin) }
                     return@repeat
                 }
                 val prompt = state.interaction
                 if (prompt?.present == Presentation.ACTION) {
                     val route = prompt.actTargets.filterIsInstance<Target.Thread>().single()
-                    tap(Input.Act(route))
+                    dispatch(Input.Act(route)) { chat.openDirect(route.id) }
                     return@repeat
                 }
-                when (val block = step.block) {
-                    Block.NeedsSend -> {
-                        tap(Input.Send)
-                    }
-
-                    is Block.NeedsPage -> {
-                        sign(block.page)
-                    }
-
-                    is Block.NeedsChoice -> {
-                        decide()
-                    }
-
-                    Block.Ended -> {
-                        checkEnd()
-                        return@with
-                    }
-
-                    else -> {
-                        error("Unexpected route boundary $block")
-                    }
-                }
+                if (advance()) return@with
             }
             error("Episode did not end")
         }
+
+    private fun advance(): Boolean {
+        when (val block = phone.step.block) {
+            Block.NeedsSend -> dispatch(Input.Send, chat::send)
+            is Block.NeedsPage -> sign(block.page)
+            is Block.NeedsChoice -> decide()
+            Block.Ended -> {
+                checkEnd()
+                return true
+            }
+            else -> error("Unexpected route boundary $block")
+        }
+        return false
+    }
 
     private fun decide() =
         with(phone) {
@@ -126,7 +112,7 @@ private class EpisodeRoute(
                     val owner = mount()
                     val host = checkNotNull(owner.present())
                     val row = prompt.options.first { !it.tried }
-                    dispatch(Input.Choose(index, row.index)) { host.choose(row.index) }
+                    dispatch(Input.Choose(index, row.index)) { chooseClock(host, row.label) }
                 }
 
                 prompt.present == Presentation.PROOF -> {
@@ -136,7 +122,13 @@ private class EpisodeRoute(
                 else -> {
                     val row = prompt.options.first { !it.tried }
                     if (searched && choice.options[row.index].flags.any { it.value == "WHY" }) secondChance = true
-                    tap(Input.Choose(index, row.index))
+                    dispatch(Input.Choose(index, row.index)) {
+                        if (prompt.present == Presentation.REPLY) {
+                            chat.reply(row.label)
+                        } else {
+                            EpisodeChoices(phone, prompt).pick(row.label)
+                        }
+                    }
                 }
             }
         }
@@ -153,50 +145,21 @@ private class EpisodeRoute(
         with(phone) {
             val other = route == Route.OTHER_SPOT
             val expected = choice.options[if (other) OTHER else FIRST].targets.single() as Target.Hotspot
-            val places = pack.direction.values.flatMap { it.places() }
-            val point = places.single { it.id == expected.region }.center
-            val ring =
-                CompareAnswer(expected.asset) { asset, at ->
-                    places.singleOrNull { it.contains(at) }?.let { Target.Hotspot(asset, it.id) }
-                }
-            val host = checkNotNull(mount().present { it is Target.Hotspot && it.asset == expected.asset })
-            val before = state.committedInputs
-            ring.place(point, SharedTransform(ONE, ImagePoint(ZERO, ZERO)))
-            check(before == state.committedInputs)
-            dispatch(Input.Submit(index, expected)) {
-                check(ring.confirm(checkNotNull(ring.ring), host::submit) { error("Region missed") })
-            }
+            val host = checkNotNull(mount().present { it is Target.Hotspot })
+            dispatch(Input.Submit(index, expected)) { ring(host, expected.region) }
             compared = true
         }
 
-    private fun reason() =
-        with(phone) {
-            check(compared && route != Route.OTHER_SPOT)
-            val voice = route == Route.VOICE
-            val target = choice.options[if (voice) OTHER else FIRST].targets.single() as Target.Message
-            PhoneSearch(session, title).use { search ->
-                val thread = target.thread
-                val seq =
-                    if (voice) {
-                        val rows = state.view.items(OpContext.InThread(thread)).filterIsInstance<Item.Bubble>()
-                        rows.single { (it.body as? Body.Media)?.kind == "voice" }.seq
-                    } else {
-                        search.query(target.fragment, thread = thread).single().seq
-                    }
-                var accepted = false
-                dispatch(Input.Submit(index, thread, seq)) {
-                    check(search.confirm(state, thread, seq, { error("Unrelated message") }) { accepted = it })
-                }
-                check(accepted)
-            }
-            searched = true
-        }
+    private fun reason() {
+        check(compared && route != Route.OTHER_SPOT)
+        val search = MountedReason(phone, ::dispatch)
+        if (route == Route.VOICE) search.voice() else search.text()
+        searched = true
+    }
 
     private fun prove() =
         with(phone) {
-            val frame = state
             val held = runBlocking { session.selectors.pins.first() }.held
-            val pins = pack.pins.filter { it.id in held }.map { ProofPin(it.id.value, it.title, "", it.description) }
             val target =
                 choice.options
                     .first()
@@ -204,12 +167,7 @@ private class EpisodeRoute(
                     .filterIsInstance<Target.Pin>()
                     .firstOrNull { it.id in held } ?: error("No held proof at $index, held $held")
             val input = Input.Present(index, target.id)
-            val picker =
-                ProofPicker(pins, emptySet(), emptyList(), { frame === state }) { id ->
-                    check(target.id.value == id)
-                    session.playFrom(frame, input) { accepted, _ -> check(accepted) }
-                }
-            dispatch(input) { check(picker.choose(target.id.value)) }
+            presentProof(target.id) { choose -> dispatch(input, choose) }
         }
 
     private fun sign(number: Int) =
@@ -228,19 +186,17 @@ private class EpisodeRoute(
                     .filterIsInstance<PagePart.Blank>()
             val words = answers.map { page.bank.indexOf(it.answer) }
             check(words.all { it in page.bank.indices })
-            tap(Input.Fill(number, words))
+            val written = answers.map { it.answer }
+            ledgerEntry(app.id, written) { sign ->
+                check(state.viewState.draft?.words == written)
+                dispatch(Input.Fill(number, words), sign)
+            }
+            // The next conversation can already own focus when the publication arrives.
+            check(state.viewState.draft == null)
             val committed = step.emits.filterIsInstance<Emit.PageCommitted>().single()
-            check(committed.correct == words.size && committed.total == words.size)
+            check(committed.page == number && committed.correct == words.size && committed.total == words.size)
             check(!reader.badged(state))
             signed = true
-        }
-
-    private fun tap(input: Input) =
-        with(phone) {
-            val frame = state
-            dispatch(input) {
-                session.playFrom(frame, input) { accepted, _ -> check(accepted) { "Rejected $input on $route" } }
-            }
         }
 
     private fun dispatch(
@@ -267,13 +223,23 @@ private class EpisodeRoute(
             check(alternate in visited && (alternate.inc() in visited) == (route == Route.OTHER_SPOT))
             val last = step.emits.filterIsInstance<Emit.Locked>().single { it.endsEpisode }
             check(last.text == (pack.ops.last() as Op.Lock).text)
+            checkAwards()
+            check(inputs.size == state.committedInputs)
+            val counts = inputs.groupingBy { it.javaClass.simpleName }.eachCount()
+            check(counts == route.expectedInputs())
+            val hash = WorldHash.of(step.world)
+            check(hash == session.debugHash()) { "Hash mismatch for $route after $counts" }
+        }
+
+    private fun checkAwards() =
+        with(phone) {
             val result = checkNotNull(step.world.result)
             val id = title.manifest.id.value
             val golden = Fixtures.read("titles/_fixtures/golden/$id/$id-first-right.tsv")
             val right =
                 golden
                     .lineSequence()
-                    .drop(1)
+                    .drop(HEADER_LINES)
                     .first()
                     .substringAfterLast('\t')
                     .split(' ')
@@ -292,16 +258,28 @@ private class EpisodeRoute(
                     .filter { it.kind == "card" }
             val expected = cards.map { CardKey(CardId(it.fields.getValue("series")), it.fields.getValue("n").toInt()) }
             check(expected.isNotEmpty() && result.carry.cards == expected.toSet())
-            check(inputs.size == state.committedInputs)
-            val counts = inputs.groupingBy { it.javaClass.simpleName }.eachCount()
-            System.out.println("Episode 1 $route $counts")
         }
 
     private companion object {
+        const val HEADER_LINES = 1
         const val LIMIT = 256
         const val FIRST = 0
         const val OTHER = 1
-        const val ONE = 1f
-        const val ZERO = 0f
     }
 }
+
+private fun Route.expectedInputs(): Map<String, Int> =
+    mapOf(
+        "Send" to if (this == Route.OTHER_SPOT) SENDS.dec() else SENDS,
+        "Choose" to if (this == Route.VOICE) CHOICES.inc() else CHOICES,
+        "Present" to if (this == Route.OTHER_SPOT) PROOFS.dec() else PROOFS,
+        "Act" to ONCE,
+        "PinIt" to ONCE,
+        "Fill" to ONCE,
+        "Submit" to if (this == Route.OTHER_SPOT) ONCE else ONCE.inc(),
+    )
+
+private const val SENDS = 17
+private const val CHOICES = 11
+private const val PROOFS = 3
+private const val ONCE = 1
