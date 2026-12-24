@@ -16,12 +16,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.gesture.MessageTarget
+import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.script.model.LexKeys
 
 private const val INSET = 16
 private const val SPACE = 6
+
+/** A date-only archive label carries no trustworthy time of day, even if encoded as midnight. */
+internal val Item.Bubble.messageTime: StoryInstant? get() = at?.takeUnless { meta.dated }
 
 internal data class FileInfo(
     val taken: StoryInstant?,
@@ -36,9 +40,11 @@ internal data class MessageInfo(
     val outgoing: Boolean,
     val typed: StoryInstant? = null,
     val file: FileInfo? = null,
+    val dateOnly: String? = null,
 ) {
     fun lines(words: Lexicon): List<String> =
         buildList {
+            dateOnly?.let { add(it) }
             typed?.let { add(words.time(LexKeys.LIVE_INFO_TYPED, it)) }
             times?.let { add(words.time(LexKeys.LIVE_INFO_SENT, it.sent)) }
             if (outgoing && times != null) {

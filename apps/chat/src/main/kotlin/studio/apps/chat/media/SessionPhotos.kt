@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import studio.apps.chat.live.Receipts
+import studio.apps.chat.live.messageTime
 import studio.engine.director.DirectorMode
 import studio.engine.query.mediaOrigin
 import studio.engine.query.selectors
@@ -189,7 +190,7 @@ internal class SessionPhotos(
     private fun describe(item: Item.Bubble) =
         PhotoBubble(
             time =
-                item.at
+                item.messageTime
                     ?.clock
                     ?.format()
                     .orEmpty(),
@@ -214,7 +215,7 @@ internal class SessionPhotos(
             val sender = (target.item as? Item.Bubble)?.from
             val name = cast.mediaSender(target.thread, sender).orEmpty()
             val time =
-                target.item.at
+                (target.item as? Item.Bubble)?.messageTime
                     ?.clock
                     ?.format()
                     .orEmpty()

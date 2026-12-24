@@ -4,6 +4,7 @@ import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.live.FileInfo
 import studio.apps.chat.live.lines
+import studio.apps.chat.live.messageTime
 import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
 import studio.engine.vm.Input
@@ -47,11 +48,11 @@ internal fun AppPluginHost.pictureDetails(
 ): ViewerDetails {
     val sender = title.cast.mediaSender(page.target.thread, item.from).orEmpty()
     val time =
-        item.at
+        item.messageTime
             ?.clock
             ?.format()
             .orEmpty()
-    val fields = asset.fileInfo(item.at).lines(lex, item.at)
+    val fields = asset.fileInfo(item.messageTime).lines(lex, item.messageTime)
     val panel = (listOf(asset.aspect) + fields).joinToString("\n")
     return ViewerDetails(sender, time, panel, page.origin, asset.picture)
 }
@@ -61,7 +62,7 @@ internal fun AppPluginHost.pictureInfo(
     item: Item.Bubble,
 ): FileInfo? {
     val photos = (services as? ChatServices)?.media(this)?.photos ?: return null
-    return photos.pages(thread, item).singleOrNull()?.fileInfo(item.at)
+    return photos.pages(thread, item).singleOrNull()?.fileInfo(item.messageTime)
 }
 
 private fun AssetRef.fileInfo(at: StoryInstant?): FileInfo {
