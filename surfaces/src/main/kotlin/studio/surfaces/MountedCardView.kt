@@ -34,12 +34,16 @@ import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import studio.script.model.LexKeys
 import studio.surfaces.card.DecisionRow
 import studio.surfaces.card.HeavyChoice
+import studio.surfaces.card.RetryFeedback
+import studio.ui.kit.Studio
+import studio.ui.kit.components.OptionChip
+import studio.ui.kit.components.QuietButton
 import studio.ui.phone.plugin.SurfaceStyle
 
 internal data class CardAppearance(
@@ -54,6 +58,7 @@ internal data class CardInput(
     val heavy: Boolean,
     val accessible: Boolean,
     val reduceMotion: Boolean,
+    val hint: (() -> Unit)? = null,
     val holdPulse: (Float) -> Unit,
 ) {
     val needsConfirm: Boolean get() = heavy && (accessible || reduceMotion)
@@ -84,10 +89,14 @@ internal fun mountedCardView(
         val size = if (style == SurfaceStyle.Full) modifier.fillMaxSize() else modifier.fillMaxWidth()
         var selected by remember(input.heavy, input.accessible, input.reduceMotion) { mutableStateOf<Int?>(null) }
         val rows = card.rows
-        Column(size.verticalScroll(rememberScrollState()).padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
+        val scroll = if (style == SurfaceStyle.Full) size.verticalScroll(rememberScrollState()) else size
+        Column(scroll.padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
             card.prompt.label?.let { BasicText(it, style = appearance.quiet) }
             BasicText(card.prompt.text, Modifier.semantics { heading() }, style = appearance.heading)
-            Column(Modifier.semantics { collectionInfo = CollectionInfo(rows.size, ONE_COLUMN) }) {
+            Column(
+                Modifier.semantics { collectionInfo = CollectionInfo(rows.size, ONE_COLUMN) },
+                verticalArrangement = Arrangement.spacedBy(GAP.dp),
+            ) {
                 for (row in rows) {
                     key(row.id) {
                         val commit: () -> Unit = {
@@ -108,6 +117,10 @@ internal fun mountedCardView(
                     }
                 }
             }
+            val link = input.hint
+            if (link != null && RetryFeedback.forOption(false, rows.count { !it.enabled }, true).hintVisible) {
+                QuietButton(Studio.lexicon.text(LexKeys.HINT_LINK), link)
+            }
         }
     }
 }
@@ -120,15 +133,14 @@ private fun <Id : Any> choiceRow(
     activate: () -> Unit,
 ) {
     val hold = row.enabled && input.heavy && !input.accessible && !input.reduceMotion
+    if (!hold) {
+        OptionChip(row.text, activate, tried = !row.enabled)
+        return
+    }
     var progress by remember(hold) { mutableFloatStateOf(IDLE) }
     val latest by rememberUpdatedState(activate)
     val pulse by rememberUpdatedState(input.holdPulse)
-    val action =
-        if (hold) {
-            Modifier.holdChoice({ progress = it }, { pulse(it) }, { latest() })
-        } else {
-            Modifier.clickable(enabled = row.enabled, role = Role.Button, onClick = activate)
-        }
+    val action = Modifier.holdChoice({ progress = it }, { pulse(it) }, { latest() })
     Row(
         Modifier
             .fillMaxWidth()
@@ -138,22 +150,12 @@ private fun <Id : Any> choiceRow(
         horizontalArrangement = Arrangement.spacedBy(GAP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (hold) {
-            Canvas(Modifier.size(MARK.dp)) {
-                val width = STROKE.dp.toPx()
-                drawCircle(appearance.accent, radius = width)
-                drawArc(appearance.accent, TOP, TURN * progress, false, style = Stroke(width))
-            }
+        Canvas(Modifier.size(MARK.dp)) {
+            val width = STROKE.dp.toPx()
+            drawCircle(appearance.accent, radius = width)
+            drawArc(appearance.accent, TOP, TURN * progress, false, style = Stroke(width))
         }
-        val style =
-            if (row.enabled) {
-                appearance.body
-            } else {
-                appearance.quiet.copy(
-                    textDecoration = TextDecoration.LineThrough,
-                )
-            }
-        BasicText(row.text, style = style)
+        BasicText(row.text, style = appearance.body)
     }
 }
 
