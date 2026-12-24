@@ -210,6 +210,8 @@ public class Selectors(
         /** Read only validated, completed episodes on first search. Never replay while mounting the field. */
         public suspend fun prepareHistory()
 
+        public suspend fun days(): PersistentList<StoryDate> = emptyList<StoryDate>().toPersistentList()
+
         public fun query(
             text: String,
             from: StoryInstant? = null,

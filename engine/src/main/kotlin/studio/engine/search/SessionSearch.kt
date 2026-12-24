@@ -10,6 +10,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
+import studio.engine.world.Item
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -50,6 +51,22 @@ internal class SessionSearch(
         if (earlier != null) return
         earlier = messages
         snapshot = null
+    }
+
+    fun visible(frame: SessionState): Boolean = session.state.value === frame && frame.open() && files() != null
+
+    /** Capture the eligible view while locked. Only the caller on the search dispatcher walks these rows. */
+    fun times(frame: SessionState): Sequence<StoryInstant>? {
+        val history = earlier ?: return null
+        if (!visible(frame)) return null
+        return sequence {
+            yieldAll(history.times())
+            for (thread in ordinary) {
+                for (row in frame.view.items(OpContext.InThread(thread))) {
+                    if (row is Item.Bubble) row.at?.let { yield(it) }
+                }
+            }
+        }
     }
 
     fun hasEarlier(): Boolean = earlier != null

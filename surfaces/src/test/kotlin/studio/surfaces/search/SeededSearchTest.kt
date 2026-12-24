@@ -1,6 +1,9 @@
 package studio.surfaces.search
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import studio.engine.director.Pace
 import studio.engine.search.PhoneSearch
@@ -70,6 +73,7 @@ internal class SeededSearchTest {
             val jumps = mutableListOf<Pair<ThreadId, Long>>()
             val page = SearchResults(session, SearchSurface { thread, seq -> jumps.add(thread to seq) })
             PhoneSearch(session, title).use { index ->
+                verifyTime(index)
                 page.change(TERM, SearchScope(), START)
                 runBlocking {
                     assertTrue(page.refresh(SearchState.DEBOUNCE_MS) { index.lookup(it, session.state.value) })
@@ -89,13 +93,28 @@ internal class SeededSearchTest {
         }
     }
 
+    private fun verifyTime(index: PhoneSearch) =
+        runBlocking {
+            val hidden = at + PREVIOUS_DAY
+            assertEquals(listOf(date), index.days())
+            assertEquals(INDEX, index.countBetween(hidden, hidden))
+            assertEquals(FIRST, index.countBetween(at, at))
+            var published = false
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                cancel()
+                index.days()
+                published = true
+            }.join()
+            assertFalse(published)
+        }
+
     private fun title(): TitlePack {
         val host = AppId("chat")
         val members = listOf(sender.id)
         val room = ThreadDef(chat, "Lobby", ThreadKind.CHAT, "Lobby", host, members, preexisting = true)
         val old = ThreadDef(archive, "Old", ThreadKind.ARCHIVE, "Old", host, members)
         val cast = Cast(listOf(player, sender), listOf(room, old))
-        val past = SeedEntry(HIDDEN, archive, at, sender.id, TERM)
+        val past = SeedEntry(HIDDEN, archive, at + PREVIOUS_DAY, sender.id, TERM)
         val shown = SeedEntry(VISIBLE, chat, at, sender.id, TERM)
         val seeds = SeedHistory(listOf(past, shown))
         return TitlePack(
@@ -117,6 +136,7 @@ internal class SeededSearchTest {
         const val INDEX = 0
         const val VISIBLE = -1L
         const val HIDDEN = -2L
+        const val PREVIOUS_DAY = -1_440L
         const val START = 0L
         const val TERM = "bell"
     }
