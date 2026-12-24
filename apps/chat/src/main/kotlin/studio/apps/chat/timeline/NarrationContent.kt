@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import kotlinx.collections.immutable.PersistentList
@@ -46,7 +47,10 @@ internal fun activeNarration(
                 true
             }
         }
-    storyNarration(row, palette, host.lex.text(LexKeys.SCENE_ADVANCE)) { if (!advance()) return@storyNarration }
+    // A reused clickable node would forward a retained accessibility tap to the next beat.
+    key(advance) {
+        storyNarration(row, palette, host.lex.text(LexKeys.SCENE_ADVANCE)) { if (!advance()) return@storyNarration }
+    }
 }
 
 @Composable
