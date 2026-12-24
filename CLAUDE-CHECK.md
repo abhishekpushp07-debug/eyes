@@ -4,6 +4,8 @@ Four ChatGPT sessions are building Phases 1 to 25 of the owner's game in this re
 
 **Limits.** Change no code, no test, no ledger row, and no branch but your own `check/...`. No pull requests. Do not open `titles/tareekh/builders/`. Never copy a line of the story into a report. Check exactly what is listed here, not more: the owner wants the highest quality at half the usual cost.
 
+**Somebody may have begun before you**, perhaps from another account. Look first: `git ls-remote --heads origin 'check/*'`. A phase that has a finished report on its branch `check/phase-NN` is done; go on with what is missing. Push every report as soon as it is written, so that the next one can go on where you stop.
+
 ## 1. One machine first: can a Claude computer build this app?
 
 A machine is a thread of its own. If you cannot start threads, use agents of your own, one after the other.

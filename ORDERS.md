@@ -1,6 +1,6 @@
 # ORDERS
 
-Edition 1, 24 December 2026, 22:05 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch.
+Edition 1, 24 December 2026, 22:05 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
 
 **Read it** with `git fetch origin orders && git show FETCH_HEAD:ORDERS.md`: now, after every finished phase, and at every hourly check. The newest edition replaces every earlier order.
 
