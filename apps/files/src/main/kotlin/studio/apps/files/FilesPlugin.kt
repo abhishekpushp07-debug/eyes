@@ -57,9 +57,9 @@ internal class FilesPlugin(
         val flow = directory(host) ?: return
         key(host, route, flow) {
             val displayed by flow.collectAsState()
-            val current = displayed ?: return@key
-            val page = page(route, host, current) ?: return@key
-            fileListing(current, emptyList(), lines, page::open)
+            val current = displayed
+            val page = page(route, host, current)
+            if (current != null && page != null) fileListing(current, emptyList(), lines, page::open)
         }
     }
 
