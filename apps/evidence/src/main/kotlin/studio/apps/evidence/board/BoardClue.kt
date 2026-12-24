@@ -123,13 +123,20 @@ internal class BoardClue(
             val pin = board[key]?.takeUnless { it.player } ?: return null
             val clue = BoardClue(pin, current)
             return when (saved.size) {
-                DETAIL -> clue
-                VIEWER -> clue.apply {
-                    viewer = saved.selection() ?: return null
-                    restored = true
+                DETAIL -> {
+                    clue
                 }
 
-                else -> null
+                VIEWER -> {
+                    clue.apply {
+                        viewer = saved.selection() ?: return null
+                        restored = true
+                    }
+                }
+
+                else -> {
+                    null
+                }
             }
         }
     }
