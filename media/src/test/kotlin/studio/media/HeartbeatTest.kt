@@ -1,17 +1,72 @@
 package studio.media
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.media.haptics.Capabilities
+import studio.media.haptics.HapticGate
+import studio.media.haptics.HapticPlayer
+import studio.media.haptics.HapticPriority
 import studio.media.haptics.Heartbeat
+import studio.media.haptics.Primitive
+import studio.media.haptics.Pulse
 import studio.media.tension.Band
 
 @Suppress("MagicNumber") // Fixed virtual beat and interruption times.
 internal class HeartbeatTest {
     @Test
+    fun rejectedBeatCannotStopALongerNativeRingOnTouch() {
+        val hardware = Capabilities(true, true, setOf(1), mapOf(1 to 90))
+        val gate = HapticGate(interactive = true, systemEnabled = true, enabled = true, light = false)
+        var starts = 0
+        var stops = 0
+        val player = HapticPlayer(hardware, { starts++ }, { stops++ })
+        val parts = listOf(Primitive(1, 1f, 0))
+        val fallback = listOf(Pulse(20, 128))
+        var now = 0L
+
+        fun send(priority: HapticPriority) = player.request(priority, parts, fallback, gate, now)
+
+        val pulse = Heartbeat({ send(HapticPriority.HEARTBEAT) }, player::stop)
+        assertTrue(send(HapticPriority.RING))
+        // The fallback has ended, but the measured primitive is still ringing.
+        now = 30
+        pulse.tick(now, Band.PEAK, 1f, false, false)
+        pulse.silence()
+        assertEquals(1, starts)
+        assertEquals(0, stops)
+        now += Heartbeat.period(1f)
+        pulse.tick(now, Band.PEAK, 1f, false, false)
+        assertEquals(2, starts)
+        pulse.silence()
+        assertEquals(1, stops)
+    }
+
+    @Test
+    fun overlappingBeatDoesNotLoseOwnershipOfTheFirstPulse() {
+        var attempts = 0
+        var stops = 0
+        val pulse = Heartbeat({ ++attempts == 1 }, { stops++ })
+        pulse.tick(0, Band.PEAK, 1f, false, false)
+        pulse.tick(Heartbeat.period(1f), Band.PEAK, 1f, false, false)
+        pulse.silence()
+        pulse.silence()
+        assertEquals(2, attempts)
+        assertEquals(1, stops)
+    }
+
+    @Test
     fun pulseFollowsTempoButYieldsToTouchAndOtherRequests() {
         var beats = 0
         var stops = 0
-        val pulse = Heartbeat({ beats++ }, { stops++ })
+        val pulse =
+            Heartbeat(
+                {
+                    beats++
+                    true
+                },
+                { stops++ },
+            )
         assertEquals(1100L, Heartbeat.period(0.75f))
         assertEquals(750L, Heartbeat.period(1f))
 

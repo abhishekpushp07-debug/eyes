@@ -4,7 +4,7 @@ import studio.media.tension.Band
 
 /** Evaluate at frame time. Never replay missed beats after an interruption. */
 internal class Heartbeat(
-    private val pulse: () -> Unit,
+    private val pulse: () -> Boolean,
     private val cancel: () -> Unit,
 ) {
     private var start: Long? = null
@@ -31,8 +31,8 @@ internal class Heartbeat(
         val skipped = (now - next) / interval
         next += (skipped + NEXT) * interval
         if (interrupted || fading(age, interval)) return
-        sounding = true
-        pulse()
+        // A longer native ring can outlive its fallback. Never cancel it on a rejected beat.
+        sounding = pulse() || sounding
     }
 
     private fun entry(now: Long): Long =
