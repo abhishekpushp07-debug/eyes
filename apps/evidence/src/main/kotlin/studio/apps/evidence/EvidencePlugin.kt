@@ -140,9 +140,7 @@ private fun EvidenceScreen(
             remember(saved, tile) {
                 { pin ->
                     val open = { selected = BoardClue(pin, host.session::clueScope) }
-                    Column(Modifier.clickable(role = Role.Button, onClick = open)) {
-                        tile(saved.display(pin))
-                    }
+                    Column(Modifier.clickable(role = Role.Button, onClick = open)) { tile(saved.display(pin)) }
                 }
             }
         BoardContent(board, tile = render)

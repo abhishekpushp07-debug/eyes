@@ -35,60 +35,93 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class BoardRestorationTest {
+    private val pin = sampleInventory(SAMPLE).single().copy(player = false)
+    private val board = BoardState(listOf(pin))
+    private val clue = BoardClue(pin) { ACTIVE }
+
     @Test
     fun onlyAHeldGrantWithTheSameModelCanRestoreAnUnconfirmedPart() {
-        val pin = sampleInventory(FIRST).single().copy(player = false)
-        val clue = BoardClue(pin) { ACTIVE }
-        clue.preview(MODEL, PART)
-        val saved = clue.save()
+        clue.preview(MODEL, PART, true, SECOND)
+        assertNull(clue.takeViewer(MODEL, true, PAGES))
+        val saved = assertNotNull(clue.save())
+        assertEquals(listOf(pin.key, MODEL, PART, "true", SECOND.toString()), saved)
         assertNull(BoardClue.restore(saved, BoardState(emptyList())) { ACTIVE })
         assertNull(BoardClue.restore(saved, BoardState(listOf(pin.copy(player = true)))) { ACTIVE })
         assertNull(BoardClue(pin.copy(player = true)) { ACTIVE }.save())
-        val board = BoardState(listOf(pin))
-        val detail = assertNotNull(BoardClue.restore(saved, board) { ACTIVE })
-        assertNull(detail.pending("other"))
-        assertEquals(PART, detail.pending(MODEL)?.region)
-        detail.closeViewer()
-        assertNull(assertNotNull(BoardClue.restore(detail.save(), board) { ACTIVE }).pending(MODEL))
+        val detail = restored()
+        assertNull(detail.takeViewer("other", true, PAGES))
+        assertNull(detail.takeViewer(MODEL, true, PAGES))
         assertNull(BoardClue.restore(listOf(pin.key, MODEL), board) { ACTIVE })
+        assertNull(BoardClue.restore(saved.dropLast(SAMPLE) + "-1", board) { ACTIVE })
+    }
+
+    @Test
+    fun lowPolicyForcesStillsAndNeitherViewerNorPartCanBeReplayed() {
+        clue.preview(MODEL, PART, false, INITIAL)
+        val detail = restored()
+        val low = assertNotNull(detail.takeViewer(MODEL, false, PAGES))
+        assertTrue(low.stills)
+        assertEquals(INITIAL, low.page)
+        assertNull(detail.takeViewer(MODEL, false, PAGES))
+        assertEquals(PART, low.takeRegion { it == PART })
+        assertNull(low.takeRegion { true })
+        assertNull(restored().takeViewer(MODEL, false, INITIAL))
+        val high = assertNotNull(restored().takeViewer(MODEL, true, INITIAL))
+        assertTrue(!high.stills)
+        assertNull(high.takeRegion { false })
+        assertNull(high.takeRegion { true })
+    }
+
+    @Test
+    fun closedOrReplacedViewerCannotRestoreALatePart() {
+        clue.preview(MODEL, PART, true, SECOND)
+        assertNull(restored().takeViewer(MODEL, true, SECOND))
+        val detail = restored()
+        val viewer = assertNotNull(detail.takeViewer(MODEL, true, PAGES))
+        detail.closeViewer()
+        assertNull(viewer.takeRegion { true })
+        assertEquals(listOf(pin.key), detail.save())
+        val again = restored()
+        val old = assertNotNull(again.takeViewer(MODEL, true, PAGES))
+        again.preview(MODEL, PART, true, SECOND)
+        assertNull(old.takeRegion { true })
     }
 
     @Test
     fun lateImageCannotSelectAPartForTheNextQuestion() {
-        val pin = sampleInventory(FIRST).single().copy(player = false)
-        val board = BoardState(listOf(pin))
-        val saved = listOf(pin.key, MODEL, PART)
+        clue.preview(MODEL, PART, true, SECOND)
         var current = ACTIVE
-        val clue = assertNotNull(BoardClue.restore(saved, board) { current })
-        assertEquals(PART, clue.pending(MODEL)?.region)
+        val delayed = assertNotNull(BoardClue.restore(clue.save(), board) { current })
+        val loading = assertNotNull(BoardClue.restore(clue.save(), board) { current })
+        val opening = assertNotNull(loading.takeViewer(MODEL, true, PAGES))
         current = NEXT
-        assertNull(clue.pending(MODEL))
+        assertNull(delayed.takeViewer(MODEL, true, PAGES))
+        assertNull(opening.takeRegion { true })
     }
 
     @Test
     fun changingQuestionBeforeRecreationExpiresTheLiveViewerAndItsSave() {
-        val pin = sampleInventory(FIRST).single().copy(player = false)
         var question = ACTIVE
-        val clue = BoardClue(pin) { question }
-        clue.preview(MODEL, PART)
-        assertEquals(ACTIVE, clue.scope)
-        assertEquals(PART, clue.pending(MODEL)?.region)
-        assertNotNull(clue.save())
+        val first = BoardClue(pin) { question }
+        first.preview(MODEL, PART, true, SECOND)
+        assertEquals(ACTIVE, first.scope)
+        assertNotNull(first.save())
         question = NEXT
-        assertNull(clue.pending(MODEL))
-        assertNull(clue.save())
+        assertNull(first.save())
         val another = BoardClue(pin) { question }
         assertEquals(NEXT, another.scope)
-        assertNull(another.pending(MODEL))
+        assertNull(another.takeViewer(MODEL, true, PAGES))
         question = ACTIVE
-        assertNull(clue.save())
+        assertNull(first.save())
         assertNull(another.save())
     }
+
+    private fun restored() = assertNotNull(BoardClue.restore(clue.save(), board) { ACTIVE })
 
     private companion object {
         const val ACTIVE = "one"
         const val NEXT = "two"
-        const val FIRST = 1
+        const val SAMPLE = 1
     }
 }
 
@@ -123,7 +156,7 @@ internal fun checkRestoredClue(
                 } else {
                     val held = assertNotNull(detail)
                     assertEquals(pin.id.value, held.key)
-                    assertEquals(PART, held.pending(MODEL)?.region)
+                    assertRestoredPage(held)
                     restored = true
                 }
             }
@@ -131,6 +164,15 @@ internal fun checkRestoredClue(
     }
     assertTrue(restored)
     assertEquals(before, session.journal)
+}
+
+private fun assertRestoredPage(held: BoardClue) {
+    val viewer = assertNotNull(held.takeViewer(MODEL, true, PAGES))
+    assertTrue(viewer.stills)
+    assertEquals(SECOND, viewer.page)
+    assertEquals(PART, viewer.takeRegion { it == PART })
+    assertNull(viewer.takeRegion { true })
+    assertNull(held.takeViewer(MODEL, true, PAGES))
 }
 
 internal fun checkExpiredClue(
@@ -154,12 +196,12 @@ internal fun checkExpiredClue(
     }) { view ->
         view.saveDetail(registry, scope) { detail }
         val selected = assertNotNull(detail)
-        assertEquals(PART, selected.pending(MODEL)?.region)
+        assertNotNull(selected.save())
         run.director.intent(Intent.Play(Input.Choose(INITIAL, INITIAL)))
         run.advanceUntilIdle()
         assertNull(run.director.state.value.lastRejection)
         assertTrue(host.session.clueScope() != scope)
-        assertNull(selected.pending(MODEL))
+        assertNull(selected.save())
         assertTrue(scope !in registry.performSave())
     }
 }
@@ -173,7 +215,7 @@ private fun ComposeView.saveDetail(
     val tile = shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
     assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
     settleShell()
-    assertNotNull(selected()).preview(MODEL, PART)
+    assertNotNull(selected()).preview(MODEL, PART, true, SECOND)
     val saved = registry.performSave()
     assertTrue(scope in saved)
     return SaveableStateRegistry(saved) { true }
@@ -182,4 +224,6 @@ private fun ComposeView.saveDetail(
 private const val MODEL = "camera"
 private const val PART = "dial"
 private const val INITIAL = 0
+private const val SECOND = 1
+private const val PAGES = 2
 private const val ACTIVITIES = 2
