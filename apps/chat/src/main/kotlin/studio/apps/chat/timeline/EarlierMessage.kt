@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.apps.chat.chatPlayback
@@ -102,7 +104,12 @@ private fun earlierMenu(
                         commit()
                         true
                     }
-                PrimaryButton(save, { if (!confirm()) return@PrimaryButton })
+                // A retained accessibility press must retire before it can touch a detached clickable node.
+                PrimaryButton(
+                    save,
+                    { if (!confirm()) return@PrimaryButton },
+                    Modifier.semantics { onClick(action = confirm) },
+                )
             }
         } else {
             null

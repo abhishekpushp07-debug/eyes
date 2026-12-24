@@ -69,15 +69,18 @@ internal class EarlierMessageTest {
                 val stale = view.openMenu()
                 mounted.value = false
                 view.layoutChat()
-                if (stale()) slot.timer.advanceUntilIdle()
+                assertFalse(stale())
+                slot.timer.advanceUntilIdle()
                 assertEquals(before, slot.committed(session))
                 mounted.value = true
                 view.awaitHistory(slot.timer)
                 val confirm = view.openMenu()
                 view.scrollDuringMenu(session, slot.timer)
                 assertTrue(confirm())
-                if (confirm()) view.settleChat()
+                assertFalse(confirm())
                 slot.timer.advanceUntilIdle()
+                // The save precedes the visible grant. Follow its notice before asserting the arrival.
+                slot.timer.settle(session)
                 view.layoutChat()
                 assertFalse(source in view.visibleLabels())
             }
