@@ -51,7 +51,7 @@ internal fun RootScreen(
                         // The library stays composed for predictive back. Keep empty phone space inert.
                         Spacer(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} })
                         PhoneMotion {
-                            TitleLayer(host, route is RootState.Booting, preferences, finish)
+                            TitleLayer(host, route, preferences, finish)
                         }
                     }
                 }
@@ -69,7 +69,7 @@ internal fun RootScreen(
 @Composable
 private fun TitleLayer(
     host: RootHost,
-    opening: Boolean,
+    route: RootState,
     preferences: PhonePreferences,
     finish: () -> Unit,
 ) {
@@ -90,8 +90,15 @@ private fun TitleLayer(
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(LocalStudioLexicon provides lexicon) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
-                PhonePreview(pack?.manifest?.name.orEmpty(), opening, { wallpaper }) {
-                    host.settingsVisible.value = true
+                val title = pack
+                if (route is RootState.InTitle && title != null && route.titleId == title.manifest.id) {
+                    PlayPhone(host, route.session, title, preferences, wallpaper) {
+                        host.exit { if (soloTitle != null) finish() }
+                    }
+                } else {
+                    PhonePreview(title?.manifest?.name.orEmpty(), true, { wallpaper }) {
+                        host.settingsVisible.value = true
+                    }
                 }
             }
         }

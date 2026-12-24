@@ -29,6 +29,7 @@ internal class ShellSlots<R>(
     val app: @Composable (PhoneRoute.App<R>) -> Unit,
     val scene: @Composable (PlaceId) -> Unit,
     val overlay: @Composable (Overlay) -> Unit,
+    val desktop: (@Composable (PhoneRoute.App<R>?) -> Unit)? = null,
 )
 
 private const val REST = 0f
@@ -98,6 +99,7 @@ private fun <R> shellPage(
         val current = state.current
         when {
             state.scene != null -> slots.scene(state.scene)
+            slots.desktop != null -> slots.desktop.invoke(current as? PhoneRoute.App)
             current is PhoneRoute.App -> slots.app(current)
             else -> slots.home()
         }

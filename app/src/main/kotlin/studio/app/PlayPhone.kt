@@ -1,0 +1,110 @@
+package studio.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import studio.apps.chat.ChatServices
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.script.model.pack.TitlePack
+import studio.ui.kit.Studio
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.StoryPhone
+import kotlin.coroutines.ContinuationInterceptor
+
+/** The loader owns the verified episode. A cache eviction can trigger a fresh read, never a second writer. */
+@Composable
+internal fun PlayPhone(
+    host: RootHost,
+    owner: TitleSession,
+    title: TitlePack,
+    preferences: PhonePreferences,
+    wallpaper: ImageBitmap?,
+    leave: () -> Unit,
+) {
+    val graph = host.graph
+    val updates =
+        remember(owner) {
+            owner.state
+                .map {
+                    it.playback.takeUnless { _ ->
+                        it.status == SessionStatus.BOOTING
+                    }
+                }.distinctUntilChanged()
+        }
+    val playback by updates.collectAsState(
+        owner.state.value.run {
+            playback.takeUnless { status == SessionStatus.BOOTING }
+        },
+    )
+    val context = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val images =
+        remember(graph, context) {
+            val io = requireNotNull(graph.dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
+            AppImages(context, graph.packs, io, graph.recovery.rendering.lowQuality)
+        }
+    DisposableEffect(images) { onDispose(images::close) }
+    key(owner, playback, title) {
+        val frame = remember { owner.state.value }
+        if (frame.playback != playback || frame.status == SessionStatus.BOOTING) {
+            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
+            return@key
+        }
+        val cached = remember { graph.cache.find(frame.episode, title) }
+        val episode by produceState(cached) {
+            if (cached == null) {
+                value = withContext(graph.dispatchers.io) { graph.packs.episode(frame.episode).getOrNull() }
+            }
+        }
+        val pack = episode
+        if (pack == null) {
+            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
+            return@key
+        }
+        val phone =
+            remember(pack, lifecycle, images) {
+                val audio = AppAudio(context, lifecycle, graph.packs, images)
+                PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
+                    val media = audio.forSession(owner, title, pack)
+                    ChatServices(owner, pack, media, media, preferences.autoSend)
+                }
+            }
+        StoryPhone(phone, wallpaper, rememberSignals(), leave)
+    }
+}
+
+@Composable
+private fun rememberSignals(): (String) -> Unit {
+    val system = LocalHapticFeedback.current
+    val play = LocalHapticPlayer.current
+    val haptics = Studio.haptics
+    return remember(system, play, haptics) {
+        { token ->
+            val spec =
+                when (token) {
+                    "tick" -> haptics.tick
+                    "soft" -> haptics.soft
+                    "thud" -> haptics.thud
+                    else -> null
+                }
+            if (spec != null) {
+                if (play != null) play(spec) else system.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
+}

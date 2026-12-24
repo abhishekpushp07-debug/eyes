@@ -78,7 +78,11 @@ internal class MountedControlsTest {
         open(listOf(incoming)).use { time ->
             val session = time.director
             val frame = session.state.value
-            val mark = frame.view.items(chat).last().seq
+            val mark =
+                frame.view
+                    .items(chat)
+                    .last()
+                    .seq
             session.intent(Intent.Read(chat.id, mark, frame.playback))
             session.intent(Intent.Route("app/inbox", chat.id, frame.playback))
             session.intent(Intent.Route("home", null, frame.playback.dec()))

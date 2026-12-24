@@ -28,7 +28,10 @@ internal class InstalledRoutes(
         return PhoneRoute.App(target.app, target).takeIf { target.app in installed }
     }
 
-    fun restore(view: ViewState, locked: Boolean): PhoneUiState<AppRoute> {
+    fun restore(
+        view: ViewState,
+        locked: Boolean,
+    ): PhoneUiState<AppRoute> {
         val home = PhoneUiState<AppRoute>(locked)
         val direct = view.route.startsWith(DIRECT)
         if (!direct && !view.route.startsWith(APP)) return home

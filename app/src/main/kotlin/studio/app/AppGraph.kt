@@ -129,6 +129,12 @@ internal class EpisodeCache(
 
     @Volatile private var current: Entry? = null
 
+    /** Bind only the pack which the active loader verified for this installation. */
+    fun find(
+        key: EpisodeKey,
+        title: TitlePack,
+    ): EpisodePack? = current?.takeIf { it.key == key && it.hash == title.contentHash }?.pack
+
     fun trim() {
         current = null
     }

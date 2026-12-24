@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import studio.engine.director.DirectorMode
 import studio.engine.query.mediaOrigin
+import studio.engine.session.PackSource
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -22,7 +23,6 @@ import studio.kernel.ContentHash
 import studio.media.audio.ClipPhase
 import studio.media.audio.ClipPlayback
 import studio.media.audio.PackAudio
-import studio.platform.AssetPackSource
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -37,7 +37,7 @@ import studio.ui.phone.plugin.VoiceTarget
 internal class AppAudio(
     context: Context,
     private val lifecycle: Lifecycle,
-    private val packs: AssetPackSource,
+    private val packs: PackSource,
     private val images: AppImages,
 ) {
     private val app = context.applicationContext
