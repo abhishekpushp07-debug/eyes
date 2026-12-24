@@ -13,6 +13,7 @@ android {
 
 dependencies {
     testImplementation(libs.activity.compose)
+    testImplementation(project(":apps:chat"))
     testImplementation(project(":apps:files"))
     testImplementation(project(":apps:evidence"))
     testImplementation(project(":apps:ledger"))
