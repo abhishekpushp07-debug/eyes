@@ -40,8 +40,8 @@ internal data class MinuteWindow(
     }
 }
 
-private fun SessionState.window(initial: StoryInstant): MinuteWindow {
-    val current = storyClock ?: view.nextTimed ?: initial
+private fun SessionState.window(initial: StoryInstant?): MinuteWindow? {
+    val current = storyClock ?: view.nextTimed ?: initial ?: return null
     val remaining = director.silence?.remainingMs ?: NO_WAIT
     val waiting = director.mode == DirectorMode.HOLDING || director.mode == DirectorMode.PAUSED
     val next = if (waiting && remaining > NO_WAIT) view.nextTimed else null
@@ -51,12 +51,12 @@ private fun SessionState.window(initial: StoryInstant): MinuteWindow {
 @Composable
 internal fun storyMinutes(
     binding: PhoneSession,
-    initial: StoryInstant,
-): State<StoryInstant> =
+    initial: StoryInstant?,
+): State<StoryInstant?> =
     produceState(
         binding.owner.state.value
             .window(initial)
-            .start,
+            ?.start,
         binding,
         initial,
     ) {
@@ -65,8 +65,16 @@ internal fun storyMinutes(
                 .map { it.window(initial) }
                 .distinctUntilChanged()
         windows.collectLatest { window ->
+            if (window == null) {
+                value = null
+                return@collectLatest
+            }
             val end = window.end
-            if (end == null || value !in window.start..end) value = window.start
-            window.advance(value) { value = it }
+            val current = value
+            val from = if (end != null && current != null && current in window.start..end) current else window.start
+            value = from
+            window.advance(from) { value = it }
         }
     }
+
+internal fun StoryInstant?.shadeDate(): String = this?.date?.format().orEmpty()

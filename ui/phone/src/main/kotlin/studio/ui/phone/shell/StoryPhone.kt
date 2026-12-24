@@ -53,7 +53,6 @@ import studio.ui.phone.scene.sceneLayer
 private const val FULL = 1f
 private const val STILL = 0f
 private const val BLUR = 20
-private const val EPOCH = 0L
 private val defaultOverrides = ShellCueOverrides()
 
 /** An installation is scoped to a single episode playback. Plugins receive selectors and capabilities only. */
@@ -69,7 +68,7 @@ public class PhoneInstallation(
     internal val book = PhoneTitle(title)
     internal val start =
         owner.state.value.view
-            .let { it.firstStoryTime ?: it.nextTimed ?: StoryInstant(EPOCH) }
+            .let { it.firstStoryTime ?: it.nextTimed }
     internal val apps =
         title.manifest.apps
             .mapNotNull { app -> plugins.app(app.kind)?.let { app to it } }
@@ -171,7 +170,7 @@ private fun installedPages(
     val sheet = Studio.motion.sheetUp.spec
     val pull = rememberShadePull { sheet }
     val minute = storyMinutes(installation.session, installation.start)
-    val date by remember(minute) { derivedStateOf { minute.value.date.format() } }
+    val date by remember(minute) { derivedStateOf { minute.value.shadeDate() } }
     shellSignals(mount, installation.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
@@ -226,7 +225,7 @@ private fun installedEnding(
 @Composable
 private fun installedStatus(
     installation: PhoneInstallation,
-    now: State<StoryInstant>,
+    now: State<StoryInstant?>,
     pull: ShadePull,
     images: ImageServices?,
 ) {
