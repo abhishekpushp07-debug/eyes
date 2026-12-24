@@ -18,6 +18,7 @@ import studio.apps.chat.composer.sendLanding
 import studio.apps.chat.live.GroupMember
 import studio.apps.chat.live.groupAppearance
 import studio.apps.chat.live.groupBubble
+import studio.apps.chat.live.messageTime
 import studio.apps.chat.live.rememberDirectorReceipts
 import studio.apps.chat.live.senderColor
 import studio.apps.chat.media.registeredRow
@@ -133,7 +134,7 @@ internal class MessageGraphics(
             if (ticks == null) {
                 conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
             } else {
-                item.at?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
+                item.messageTime?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
                 receiptBubble(ready, style, paths, ticks, placed)
             }
         }
@@ -186,7 +187,7 @@ internal class MessageCast(
             item.seq.toLong(),
             (item.body as Body.Text).text,
             name,
-            typed?.let { "◷ ${it.clock.format()}" } ?: item.at
+            typed?.let { "◷ ${it.clock.format()}" } ?: item.messageTime
                 ?.clock
                 ?.format()
                 .orEmpty(),
