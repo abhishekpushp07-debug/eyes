@@ -1,7 +1,6 @@
 package studio.ui.phone.notify
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,10 +21,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import studio.ui.kit.Studio
 
 private const val FILL = 1f
 private const val PEAK = 1.04f
-private const val HALF_PULSE_MS = 140
 private const val GAP = 8
 private const val INSET = 12
 private const val MINIMUM_TARGET = 48
@@ -39,12 +38,13 @@ internal fun <C : Any> leadingPill(
     open: (C) -> Unit,
 ) {
     val row = state.pill ?: return
+    val spec = Studio.motion.pillIn.spec
     val scale = remember { Animatable(FILL) }
     LaunchedEffect(state.lastNudge, row.seq, reducedMotion) {
         scale.snapTo(FILL)
         if (state.pulse && !reducedMotion) {
-            scale.animateTo(PEAK, tween(HALF_PULSE_MS))
-            scale.animateTo(FILL, tween(HALF_PULSE_MS))
+            scale.animateTo(PEAK, spec)
+            scale.animateTo(FILL, spec)
         }
     }
     val pill =

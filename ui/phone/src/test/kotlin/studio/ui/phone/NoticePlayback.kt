@@ -16,6 +16,7 @@ import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
+import studio.script.model.AppDef
 import studio.script.model.AttentionMode
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
@@ -111,7 +112,16 @@ internal class NoticeProgram(
     private val id = TitleId("alerts")
     private val attention = if (follow) AttentionMode.FOLLOW else AttentionMode.FREE
     private val manifest =
-        TitleManifest(id, "Alerts", 1, EngineApi.CURRENT, seasons = emptyList(), attention = attention)
+        TitleManifest(
+            id,
+            "Alerts",
+            1,
+            EngineApi.CURRENT,
+            seasons = emptyList(),
+            apps =
+                AppDef.defaults + AppDef(AppId("journal"), "external", "Journal"),
+            attention = attention,
+        )
     private val contacts = listOf(Contact(player, "You", kind = ContactKind.ME), Contact(sender, "Jo Carter"))
     private val members = contacts.map { it.id }
     private val threads =

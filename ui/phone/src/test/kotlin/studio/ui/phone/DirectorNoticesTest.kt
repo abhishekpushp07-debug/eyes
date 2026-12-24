@@ -137,6 +137,29 @@ internal class DirectorNoticesTest {
     }
 
     @Test
+    fun externalNoticesDismissInPlaceWithoutBlockingTheNextMessage() {
+        val fields = mapOf("app" to "Journal", "text" to "From desk “New”")
+        val external = Op.Sys(SysEvent("app.notice", fields), StoryInstant(360L))
+        NoticePlayback(listOf(Op.Enter(chat), external, same), follow = true).use { playback ->
+            val selected = playback.select()
+            val first = selected.notices.first()
+            assertEquals("Journal", first.sender)
+            assertEquals("From desk\n“New”", first.preview)
+            assertEquals(1, playback.state.revealed)
+            assertEquals(DirectorMode.WAITING_FOCUS, playback.state.mode)
+            val dismissed = mutableSetOf<Long>()
+            first.context.tap({ error("External apps never navigate") }, { dismissed.add(it) })
+            val remaining = playback.select(dismissed = dismissed)
+            assertEquals(NoticeTarget.Open(chat), remaining.notices.single().context)
+            assertEquals("Hi there", remaining.notices.single().preview)
+            assertTrue(
+                remaining.badges.threads.values
+                    .all { it == 0 },
+            )
+        }
+    }
+
+    @Test
     fun oneNudgeSurvivesUntilFocusAndNeverRepeats() {
         NoticePlayback(listOf(Op.Enter(chat), photo), follow = true).use { playback ->
             val waiting = playback.select()

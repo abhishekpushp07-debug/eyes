@@ -19,8 +19,10 @@ internal fun TitlePack.attention(
     focus: Ctx?,
 ): Attention {
     val scene = (item as? Item.SceneHeader)?.let { SceneStarts(it.place, it.seq) }
-    // Reminders are dismissed in place. Like banner batches, they must never force navigation.
-    val passive = item is Item.Pill && (item.event.kind == "banners" || item.event.kind == "reminder")
+    // Reminders and external notices are dismissed in place. Like banner batches, they must never force navigation.
+    val passive =
+        item is Item.Pill &&
+            (item.event.kind == "banners" || item.event.kind == "reminder" || item.event.kind == "app.notice")
     val elsewhere = !passive && context != OpContext.InScene && focus != context
     return Attention(elsewhere && manifest.attention == AttentionMode.FOLLOW, elsewhere, scene)
 }
