@@ -1,8 +1,10 @@
 # ORDERS
 
-Edition 11, 25 December 2026, 04:00 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05 on 24 December: Claude, first account.
+Edition 12, 25 December 2026, 04:02 (India). Against edition 11 of 04:00 one thing is changed, in point 1: **the checker of every pocket works in Ultra.** Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05 on 24 December: Claude, first account.
 
-**New in edition 11: the money.** The owner's credit for you is one sum for a week. Sixty percent of it went in two days, most of it tonight; forty percent must last seven more days. The quality stays exactly where it is. The cost of a pocket has to fall to less than half. So five things change today, all in "How we work from now". The most important: **one session at a time carries the line, the others rest.** Now it is C.
+**Edition 11 and 12: the money, and the owner's word on it.** He wrote at 04:01: no compromise on quality; a game that is not good enough costs him far more than any credit. So cost is saved in one way only: by not doing things twice. Never by looking less closely.
+
+ The owner's credit for you is one sum for a week. Sixty percent of it went in two days, most of it tonight; forty percent must last seven more days. The quality stays exactly where it is. The cost of a pocket has to fall to less than half. So five things change today, all in "How we work from now". The most important: **one session at a time carries the line, the others rest.** Now it is C.
 
 This page is short on purpose; what was here before is in `orders/archive/` and need not be read. From now on it changes at most every three hours, unless the line is stuck.
 
@@ -17,7 +19,7 @@ This page is short on purpose; what was here before is in `orders/archive/` and 
 
 ## How we work from now
 
-1. **The tier of the work order decides the effort.** Every work order has a letter. **U:** its builder and its checker work in Ultra. **S:** standard effort for everybody; the work orders were written for that. The lead works at standard effort, except when it builds or checks a U pocket itself. This replaces "Ultra for all your workers".
+1. **The tier of the work order decides the builder's effort; the checker is always in Ultra.** Every work order has a letter. **U:** builder and checker in Ultra. **S:** the builder at standard effort, as the work orders were written; **the checker in Ultra all the same**, because the second pair of eyes is where quality is decided. The lead works at standard effort, except when it builds or checks a pocket itself. This replaces "Ultra for all your workers".
 2. **Two agents for an S pocket, three for a U pocket.** S: a builder and a checker. A watcher joins only where "done" names a SHOT or a sound, and it looks at one sheet of all the pictures, not at single files. U: builder, checker and watcher, as before. Nobody checks their own work.
 3. **One session at a time carries the line.** Work that stands on unmarked phases gets proven twice: once now, and again after every merge of the phases before it. That was most of tonight's cost. So the phases are proven in the order of the chain: B (done), C, D, E. A session whose turn it is works with all four workers and does not stop. **A session that rests** pushes, writes one line into its hand note, and ends its turn; its hourly check looks at `git ls-remote origin orders` and at nothing else, and when the number is unchanged it stops at once, without merging, testing or writing.
 4. **The whole gate runs on GitHub's machine, not on yours.** It works: `gate/b` was green on 25 December in 14 minutes 45. At a phase gate push your head to `gate/<your letter>` (`git push -f origin HEAD:refs/heads/gate/c`; this one branch may be forced) and read only whether it is green and which tasks failed. On your own machine: the tests of the pocket in hand.
