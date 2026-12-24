@@ -49,6 +49,12 @@ public data class InteractionView(
     val hints: Int,
     val actTargets: PersistentSet<Target>,
 ) {
+    /** Clock controls reveal the accepted shapes, never the expected row or endpoints. */
+    public class ClockInputs internal constructor(
+        public val rows: Boolean,
+        public val intervals: Boolean,
+    )
+
     /** A reader may display generic controls. The option labels and accepted values stay in the engine. */
     public class FileAnswers internal constructor(
         public val line: Boolean,
@@ -189,7 +195,7 @@ public fun TitleSession.argumentMessage(
 ): Target.Message? = visibleArgumentMessage(frame, thread, seq)
 
 /** A locked, hidden or superseded question has no active controls. */
-public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAnswers? {
+private fun TitleSession.activeTargets(frame: SessionState): List<Target>? {
     if (state.value !== frame || frame.decisionContext == null) return null
     val question = frame.interaction ?: return null
     if (question.present != Present.TOOL && question.present != Present.ACTION) return null
@@ -197,14 +203,21 @@ public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAn
         frame.view.pack
             ?.interactions
             ?.getOrNull(question.index) ?: return null
-    return definition.fileAnswers(
-        frame.view.raw.pending
-            .attempt(question.index),
+    val tried = frame.view.raw.pending.attempt(question.index).tried
+    return definition.options.filterIndexed { index, _ -> index !in tried }.flatMap { it.targets }
+}
+
+public fun TitleSession.clockInputs(frame: SessionState): InteractionView.ClockInputs? {
+    val targets = activeTargets(frame) ?: return null
+    if (frame.interaction?.tool != "clock") return null
+    return InteractionView.ClockInputs(
+        rows = targets.any { it is InfoTarget || it is LogRowTarget || it is Target.Line || it is Target.Pin },
+        intervals = targets.any { it is Target.Time },
     )
 }
 
-private fun InteractionDef.fileAnswers(attempt: Attempt): InteractionView.FileAnswers {
-    val targets = options.filterIndexed { index, _ -> index !in attempt.tried }.flatMap { it.targets }
+public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAnswers? {
+    val targets = activeTargets(frame) ?: return null
     return InteractionView.FileAnswers(
         line = targets.any { it is Target.Line },
         text = targets.any { it is Target.Text },

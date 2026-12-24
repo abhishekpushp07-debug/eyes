@@ -2,6 +2,7 @@ package studio.engine
 
 import kotlinx.serialization.json.Json
 import studio.engine.director.Pace
+import studio.engine.query.clockInputs
 import studio.engine.query.infoAt
 import studio.engine.query.interactionView
 import studio.engine.query.selectors
@@ -11,6 +12,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.actTargets
 import studio.engine.world.World
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
@@ -45,11 +47,12 @@ internal class InfoEvidenceTest {
         type: Presentation,
         visible: Long,
         target: Target = row,
+        tool: String? = null,
     ): EpisodePack {
         val info = InfoPage(group, creator.id, StoryInstant(CREATED_AT), "", emptyList(), emptyList(), visible)
         val created = SysEvent("group.created", mapOf("who" to creator.name))
         val option = OptionDef("OK", targets = listOf(target))
-        val ask = InteractionDef(type, null, Resolution.COMMIT, "Choose", null, listOf(option))
+        val ask = InteractionDef(type, tool, Resolution.COMMIT, "Choose", null, listOf(option))
         val ops =
             listOf(
                 Op.Enter(OpContext.InThread(group)),
@@ -63,6 +66,29 @@ internal class InfoEvidenceTest {
     private fun open(pack: EpisodePack) = CheckedVm.run(pack, World.start(title, pack)).world
 
     @Test
+    fun clockInputsDistinguishDeductionRowsAndIntervalsAndRejectStaleFrames() {
+        val gap = Target.Time(StoryClock(FIRST), StoryClock(FIRST.inc()))
+        for (target in listOf(row, gap, Target.Pick(FIRST))) {
+            val pack = episode(Presentation.TOOL, CREATED_AT, target, "clock")
+            SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
+                val session = rig.open()
+                session.intent(Intent.SetPace(Pace.INSTANT))
+                session.intent(Intent.Unlock())
+                session.intent(Intent.Focus(OpContext.InThread(group)))
+                rig.time.advanceUntilIdle()
+                val active = session.state.value
+                val inputs = checkNotNull(session.clockInputs(active))
+                assertEquals(target == row, inputs.rows)
+                assertEquals(target == gap, inputs.intervals)
+                session.intent(Intent.Pause)
+                rig.time.advanceUntilIdle()
+                assertNull(session.clockInputs(active))
+                assertNull(session.clockInputs(session.state.value))
+            }
+        }
+    }
+
+    @Test
     fun standaloneRowsRequireALiveQuestionThatAcceptsInfoAndTheOriginalPage() {
         for (target in listOf(row, Target.Text("other"))) {
             val pack = episode(Presentation.TOOL, CREATED_AT, target)
@@ -73,6 +99,7 @@ internal class InfoEvidenceTest {
                 session.intent(Intent.Focus(OpContext.InThread(group)))
                 rig.time.advanceUntilIdle()
                 val active = session.state.value
+                assertNull(session.clockInputs(active))
                 val prompt = checkNotNull(active.interaction)
                 val source = checkNotNull(active.view.pack)
                 val page = checkNotNull(active.view.raw.infoAt(source, group, active.view.revealed))
