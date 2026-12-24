@@ -9,11 +9,17 @@ import studio.ui.kit.components.PrimaryButton
 
 /** Install per playback. Only a held key reaches these slots. The conversation owns the delayed send. */
 public class EvidenceActions(
+    internal val answers: EvidenceAnswers? = null,
+    internal val source: (String) -> (() -> Unit)? = { null },
+    internal val shownTo: (String) -> List<String> = { emptyList() },
+    internal val savedAt: (String) -> String? = { null },
+    internal val media: EvidenceMedia? = null,
+)
+
+public class EvidenceAnswers(
     private val destinations: @Composable (String) -> List<PinDestination>,
     private val route: (String) -> Unit,
     private val attach: (String, String) -> Unit,
-    internal val source: (String) -> (() -> Unit)? = { null },
-    internal val shownTo: (String) -> List<String> = { emptyList() },
 ) {
     @Composable
     internal fun Answers(key: String) {

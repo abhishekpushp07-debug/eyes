@@ -32,8 +32,7 @@ import studio.apps.evidence.card.PinCard
 import studio.apps.evidence.card.PinCardData
 import studio.apps.evidence.detail.DetailActions
 import studio.apps.evidence.detail.EvidenceActions
-import studio.apps.evidence.detail.PinDetail
-import studio.apps.evidence.detail.PinDetailView
+import studio.apps.evidence.detail.MountedPinDetail
 import studio.apps.evidence.mine.PlayerPins
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -51,6 +50,7 @@ import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.PhotoServices
 
 /** Resolve labels only for the revealed inventory. An unbound title can still show a held identifier. */
 public fun evidenceApp(
@@ -129,13 +129,9 @@ private fun EvidenceScreen(
             }
         BoardContent(board, tile = render)
     } else {
-        val origin = links?.source?.invoke(current.key)
-        val history = links?.shownTo?.invoke(current.key).orEmpty()
         val actions =
             DetailActions(
                 back = { selected = null },
-                showSource = if (origin == null) null else { _ -> origin() },
-                destinations = { links?.Answers(current.key) },
                 rename = { value ->
                     saved.rename(current, value).also { if (it) names = saved.snapshot() }
                 },
@@ -149,7 +145,7 @@ private fun EvidenceScreen(
                     }
                 },
             )
-        PinDetailView(PinDetail(current, current.source.episode, history, null), actions)
+        MountedPinDetail(current, actions, links, (host.services as? PhotoServices)?.images)
     }
 }
 
