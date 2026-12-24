@@ -478,3 +478,11 @@ stored_path	original_path	git_blob
 .drafts/files/phase13/boundary/proofs/runs/trial-nbo09jr1/negative/build-logic/convention/src/test/kotlin/SizeReportTaskTest.kt	phase13/boundary/proofs/runs/trial-nbo09jr1/negative/build-logic/convention/src/test/kotlin/SizeReportTaskTest.kt	4ec3902f1153e91b86f41144343368e05c3fa737
 .drafts/files/phase13/boundary/proofs/runs/trial-nbo09jr1/negative/build-logic/convention/src/main/kotlin/SizeReportTask.kt	phase13/boundary/proofs/runs/trial-nbo09jr1/negative/build-logic/convention/src/main/kotlin/SizeReportTask.kt	13aff1ca8939d8ea1e438acaf8123c985f9a20e2
 .drafts/files/phase13/boundary/proofs/runs/trial-nbo09jr1/negative/build-logic/convention/src/main/kotlin/CheckReleaseContentsTask.kt	phase13/boundary/proofs/runs/trial-nbo09jr1/negative/build-logic/convention/src/main/kotlin/CheckReleaseContentsTask.kt	41979fb300d5ceeea347ccb7f4344f92b162acbf
+.drafts/files/phase11/routes/local.kt	phase11/routes/local.kt	29d2d4035ea07fe64761ce21ce319a64fd0ae070
+.drafts/files/phase13/rules/staged/03/app/src/main/kotlin/studio/app/DeferredStartup.kt	phase13/rules/staged/03/app/src/main/kotlin/studio/app/DeferredStartup.kt	047cb0f302873d70971b1226aef0c9f3b54e4fa9
+.drafts/files/durable-host/engine/src/main/kotlin/studio/engine/session/SessionActor.kt	durable-host/engine/src/main/kotlin/studio/engine/session/SessionActor.kt	af69307cb737753b53b16e12aa48df8750ffe9a5
+.drafts/files/gate12/build-logic/convention/src/main/kotlin/StudioAndroidComposePlugin.kt	gate12/build-logic/convention/src/main/kotlin/StudioAndroidComposePlugin.kt	2cbb2ada70efb03acf44e9858296dabb1245ab36
+.drafts/files/gate12/ui/testkit/src/main/kotlin/studio/ui/testkit/Shot.kt	gate12/ui/testkit/src/main/kotlin/studio/ui/testkit/Shot.kt	3739af8934c1ac4243e00015887a7d9198f2b9da
+.drafts/files/gate12/ui/kit/src/test/kotlin/studio/ui/kit/BasicsShotsTest.kt	gate12/ui/kit/src/test/kotlin/studio/ui/kit/BasicsShotsTest.kt	56f9f480d15d19edb1cf0243773266fd37dc3f81
+.drafts/files/gate12/build-logic/convention/src/main/kotlin/ComposeReportCheckTask.kt	gate12/build-logic/convention/src/main/kotlin/ComposeReportCheckTask.kt	dada2c97d655464dca229ad96a00947b2138e6c7
+.drafts/files/gate12/ui/kit/src/test/kotlin/studio/ui/kit/ButtonsShotsTest.kt	gate12/ui/kit/src/test/kotlin/studio/ui/kit/ButtonsShotsTest.kt	e26a09e8f7e9170aa1cfa9942410f574b8ed89a3
