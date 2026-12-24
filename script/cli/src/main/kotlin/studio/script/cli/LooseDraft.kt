@@ -1,7 +1,9 @@
 package studio.script.cli
 
+import studio.kernel.Fold
 import studio.kernel.Problem
 import studio.kernel.SourceRef
+import studio.kernel.TitleId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.lex.Lexer
@@ -12,24 +14,18 @@ import studio.script.compiler.parse.RawMessage
 import studio.script.compiler.report.EmojiAudit
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.MediaTags
+import studio.script.compiler.sem.EventGrammar
+import studio.script.compiler.sem.EventKinds
+import studio.script.model.TitleManifest
 import studio.script.model.Vocab
 
 private val film = Regex("""\[video, [0-9]+\.[0-5][0-9]]""")
-private val annotations =
-    listOf(
-        "MEDIA:",
-        "HOW:",
-        "HINT 1:",
-        "HINT 2:",
-        "REAL TIME:",
-        "TICKS:",
-        "SEEN:",
-        "DRAFT:",
-        "LOCKED:",
-        "FUSE:",
-        "IF NO ANSWER:",
-    )
-private val boundary = Regex("""^(?:\d{2}:\d{2} · )?(?:(?:Call|Scene|Page) · .+|.+ · your day page)$""")
+private val annotations = listOf("MEDIA:", "HINT 1:", "HINT 2:", "REAL TIME:", "TICKS:", "SEEN:", "DRAFT:")
+private val boundary = Regex("""^(?:\d{1,2}:\d{2} · )?(?:(?:Scene|Page) · .+|.+ · your day page)$""")
+private const val DRAFT_VERSION = 1
+private val events =
+    EventGrammar(TitleManifest(TitleId("draft"), "Draft", DRAFT_VERSION, DRAFT_VERSION, seasons = emptyList()))
+private val search = Regex("""HOW:\s+search\s+"([^"]*)"""")
 
 internal class LooseDraft(
     val number: Int,
@@ -38,7 +34,9 @@ internal class LooseDraft(
     val pieces = mutableListOf(mutableListOf<RawLine>())
     private val problems = linkedSetOf<LooseProblem>()
     private val vocab = Vocab()
-    private var phone = false
+    private var phone: String? = null
+    private val history = mutableMapOf<String?, MutableList<String>>()
+    private val searches = mutableListOf<LooseProblem>()
     private var away: Int? = null
     private var fuse: Int? = null
     private var needsThread = false
@@ -128,7 +126,8 @@ internal class LooseDraft(
         val message = (line as? RawLine.Candidate)?.let { MessageParser.parse(it, "chapter.txt", vocab).getOrNull() }
         if (line !is RawLine.Note) same?.let { match(it, message) }
         if (message == null) {
-            pieces.last().add(if (line is RawLine.Thread) line.copy(text = line.text.removePrefix("CALL · ")) else line)
+            val entry = if (line is RawLine.Thread) line.copy(text = line.text.removePrefix("CALL · ")) else line
+            pieces.last().add(entry)
         } else {
             if (needsThread) issue("LOOSE_THREAD_NEEDED", line.line)
             countMessage(message)
@@ -143,6 +142,8 @@ internal class LooseDraft(
         when (line) {
             is RawLine.Prompt -> {
                 questions++
+                problems.addAll(searches)
+                searches.clear()
                 finishFuse()
             }
 
@@ -153,7 +154,8 @@ internal class LooseDraft(
             }
 
             is RawLine.Event -> {
-                if (boundary.matches(line.text.trim())) needsThread = true
+                val body = line.text.trim()
+                if (boundary.matches(body) || events.classify(body).kind == EventKinds.CALL_ENDED) needsThread = true
             }
 
             is RawLine.Thread -> {
@@ -168,6 +170,7 @@ internal class LooseDraft(
 
     private fun countMessage(message: RawMessage) {
         messages++
+        history.getOrPut(phone) { mutableListOf() }.add(Fold.normalize(message.text))
         films += film.findAll(message.text).count()
         val ref = SourceRef("chapter.txt", message.line)
         val item = Item.Message(message.time, message.who, message.text, message.me, ref)
@@ -186,7 +189,7 @@ internal class LooseDraft(
         val text = line.text.trim()
         when {
             text.startsWith("PHONE:") -> {
-                nextPhone()
+                nextPhone(text.substringAfter(':').substringBefore(',').trim())
                 return true
             }
 
@@ -205,20 +208,27 @@ internal class LooseDraft(
                 same = line
             }
 
-            annotations.none(text::startsWith) -> {
+            !draftNote(text, line.line) -> {
                 return false
             }
         }
-        timerOrLock(text, line.line)
         notes++
         return true
     }
 
-    private fun timerOrLock(
+    private fun draftNote(
         text: String,
         line: Int,
-    ) {
+    ): Boolean {
         when {
+            text.startsWith("HOW:") -> {
+                search.matchEntire(text)?.let {
+                    val key = Fold.normalize(it.groupValues[FIRST])
+                    val found = history[phone].orEmpty().count { body -> key.isNotEmpty() && key in body }
+                    if (found != FIRST) searches.add(LooseProblem(SEARCH_COUNT, line, found))
+                }
+            }
+
             text.startsWith("FUSE:") -> {
                 finishFuse()
                 fuse = line
@@ -231,7 +241,12 @@ internal class LooseDraft(
             text.startsWith("LOCKED:") -> {
                 lockNext = true
             }
+
+            else -> {
+                return annotations.any(text::startsWith)
+            }
         }
+        return true
     }
 
     private fun match(
@@ -249,16 +264,16 @@ internal class LooseDraft(
         if (previous != null && previous != content) issue("LOOSE_SAME_MISMATCH", message.line)
     }
 
-    private fun nextPhone() {
+    private fun nextPhone(name: String) {
         finishPiece()
         lockedEnding = false
         lockNext = false
         val first = pieces.first()
-        if (phone || first.any { it !is RawLine.Header && it !is RawLine.Note }) {
+        if (phone != null || first.any { it !is RawLine.Header && it !is RawLine.Note }) {
             val header = first.firstOrNull() as? RawLine.Header
             pieces.add(listOfNotNull<RawLine>(header).toMutableList())
         }
-        phone = true
+        phone = name
     }
 
     private fun finishFuse() {
@@ -267,6 +282,7 @@ internal class LooseDraft(
     }
 
     private fun finishPiece() {
+        searches.clear()
         finishFuse()
         needsThread = false
         away?.let { issue("LOOSE_AWAY_UNCLOSED", it) }

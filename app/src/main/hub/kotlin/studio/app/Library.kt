@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +40,10 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
 
+internal typealias LibraryOwner = HubController
+
+internal fun RootHost.createLibrary(data: StartupData): LibraryOwner = HubController(scope, hubSource(data), ::open)
+
 @Composable
 internal fun Library(
     host: RootHost,
@@ -52,16 +55,8 @@ internal fun Library(
         HubSkeleton()
         return
     }
-    val controller = remember(host, loaded) { HubController(host.scope, host.hubSource(loaded), host::open) }
-    DisposableEffect(host, controller) {
-        host.prepareLibrary = controller::returnToLibrary
-        onDispose { host.prepareLibrary = null }
-    }
+    val controller = host.library ?: return
     val state by controller.state.collectAsState()
-    val route by host.state.collectAsState()
-    LaunchedEffect(route) {
-        if ((route as? RootState.Hub)?.failedTitle != null) controller.returned()
-    }
     LaunchedEffect(state !is HubState.Loading) {
         if (state !is HubState.Loading) {
             withFrameNanos { }
@@ -119,7 +114,7 @@ private fun LibraryPage(
 
         else -> {
             Column(Modifier.fillMaxWidth()) {
-                LaunchMessage(route, state, host, catalogReady)
+                LaunchMessage(route, state, controller, catalogReady)
                 HubScreen(
                     state,
                     onTitle = { id -> host.detail.value = id },
@@ -151,7 +146,7 @@ internal fun TitleSession.applyReadingSettings(
 private fun LaunchMessage(
     route: RootState,
     state: HubState,
-    host: RootHost,
+    controller: HubController,
     catalogReady: Boolean,
 ) {
     if (route !is RootState.Hub || state !is HubState.Ready) return
@@ -165,14 +160,22 @@ private fun LaunchMessage(
     if (route.message == BootResult.Failure.AlreadyOpen.message) {
         Column(Modifier.padding(Studio.dimens.space16).semantics { liveRegion = LiveRegionMode.Polite }) {
             Text(BootResult.Failure.AlreadyOpen.message)
-            PrimaryButton("Try again", { host.open(failed) }, Modifier.fillMaxWidth())
+            PrimaryButton("Try again", { controller.open(failed) }, Modifier.fillMaxWidth())
         }
         return
     }
+    BootFailure(route) { controller.open(failed) }
+}
+
+@Composable
+internal fun BootFailure(
+    route: RootState.Hub,
+    retry: () -> Unit,
+) {
     val context = LocalContext.current
     var hint by remember(route) { mutableStateOf<String?>(null) }
     BootProblemCard(bootProblem(route.message)) {
-        hint = context.handleBootFailure(route.message) { host.open(failed) }
+        hint = context.handleBootFailure(route.message, retry)
     }
     hint?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
 }

@@ -1,0 +1,3 @@
+sim/src/main/kotlin/studio/sim/CanonicalWalk.kt Test-only canonical transcript walks validate replay and recording parity.
+sim/src/main/kotlin/studio/sim/Exhaustive.kt Test-only exploration enumerates the complete mini fixture state space.
+sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises a real TitleSession with simulated time.
