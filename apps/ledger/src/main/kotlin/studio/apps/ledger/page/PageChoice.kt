@@ -1,5 +1,8 @@
 package studio.apps.ledger.page
 
+import studio.engine.query.InteractionView
+import studio.engine.query.OptionView
+import studio.engine.vm.Input
 import java.util.Collections
 
 /**
@@ -28,4 +31,11 @@ internal class PageChoice<Option>(
         submitted = true
         select(chosen.option)
     }
+}
+
+
+/** An inline card can dispatch only Choose. It has no sheet or navigation dependency. */
+internal fun InteractionView.onPage(select: (Input.Choose) -> Unit): PageChoice<OptionView> {
+    val tried = options.filterTo(mutableSetOf()) { it.tried }
+    return PageChoice(prompt, options, tried, null) { selected -> select(Input.Choose(index, selected.index)) }
 }
