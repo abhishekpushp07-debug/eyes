@@ -12,7 +12,7 @@ private const val NONE = 0
 
 internal val LocalViewerCoverage = staticCompositionLocalOf<ViewerCoverage?> { null }
 
-/** A viewer covers this visit until its exit animation and dialog disposal finish. */
+/** Each sheet and viewer covers this visit through its own exit and disposal. */
 @Stable
 internal class ViewerCoverage {
     private var dialogs by mutableIntStateOf(NONE)

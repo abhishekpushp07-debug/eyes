@@ -1,11 +1,17 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
@@ -21,6 +27,8 @@ import studio.apps.chat.live.MessageInfo
 import studio.apps.chat.live.ReceiptTimes
 import studio.apps.chat.live.messageInfo
 import studio.apps.chat.live.rememberChatCues
+import studio.apps.chat.media.LocalViewerCoverage
+import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.media.pictureInfo
 import studio.apps.chat.media.readPicture
 import studio.engine.query.InteractionView
@@ -38,6 +46,7 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.phone.plugin.AppPluginHost
 
 private const val NO_SELECTION = -1
+private const val EMPTY_WIDTH = 0
 
 /** Keep the selected id independent of the newest row and retire all actions when its frame leaves. */
 @Composable
@@ -69,10 +78,14 @@ internal fun messageActions(
                 }
             }
         }
-    OverlayHost(overlay, onDismiss = {
-        details = null
-        if (!selection.state.clear()) return@OverlayHost
-    }) { timeline(overlay != null) }
+    val cover = remember(selection) { ViewerCoverage() }
+    if (overlay != null) cover.cover()
+    CompositionLocalProvider(LocalViewerCoverage provides cover) {
+        OverlayHost(overlay, onDismiss = {
+            details = null
+            if (!selection.state.clear()) return@OverlayHost
+        }) { timeline(overlay != null) }
+    }
 }
 
 @Composable
@@ -145,3 +158,14 @@ private suspend fun AppPluginHost.saved(target: MessageTarget): Boolean =
         .first()
         .saved
         .any { it.thread == target.thread && it.seq.toLong() == target.seq }
+
+/** Measure the padded rows while letting a modal occupy the entire conversation. */
+@Composable
+internal fun conversationViewport(content: @Composable (Int, Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val inset = Studio.dimens.space12
+        val edge = with(LocalDensity.current) { inset.roundToPx() }
+        val width = (constraints.maxWidth - edge - edge).coerceAtLeast(EMPTY_WIDTH)
+        content(width, Modifier.fillMaxSize().padding(horizontal = inset))
+    }
+}

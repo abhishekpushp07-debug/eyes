@@ -1,7 +1,6 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,21 +68,19 @@ internal fun messengerTimeline(
         }
     val visit = remember(playback, route, swap, state) { ConversationVisit(route, playback, swap, state) }
     val cues = rememberChatCues(host)
-    val selection = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
-    liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
-        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Studio.dimens.space12)) {
-            val width = constraints.maxWidth
-            val graphics = rememberMessageGraphics(host, definition, width, player.id, selection)
-            val gestures = rememberQuoteGestures(cues)
-            val display =
-                remember(host, graphics, width, selection, visit) {
-                    Display(host, graphics, width, selection, visit)
-                }
-            val messages = remember(current.items) { RevealedRows(current) }
-            messageActions(host, selection, graphics, messages) { modal ->
+    val selected = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
+    conversationViewport { width, content ->
+        val painter = rememberMessageGraphics(host, definition, width, player.id, selected)
+        val messages = remember(current.items) { RevealedRows(current) }
+        val display = remember(host, painter, width, selected, visit) { Display(host, painter, width, selected, visit) }
+        messageActions(host, selected, painter, messages) { modal ->
+            liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
+                val gestures = rememberQuoteGestures(cues)
                 val obscured = covered || modal || LocalViewerCoverage.current?.open == true
-                visit.publish(messages, player.id, obscured) { batch ->
-                    display.body(current, messages, gestures, batch, obscured)
+                Box(content) {
+                    visit.publish(messages, player.id, obscured) { batch ->
+                        display.body(current, messages, gestures, batch, obscured)
+                    }
                 }
             }
         }
