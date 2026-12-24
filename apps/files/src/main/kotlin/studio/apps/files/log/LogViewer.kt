@@ -1,5 +1,6 @@
 package studio.apps.files.log
 
+import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -44,13 +45,15 @@ internal class LogViewer<T : Comparable<T>>(
     }
 }
 
+/** StoryClock is a value class around one Int. Every displayed cell belongs to a frozen list. */
+@Immutable
 internal data class LogEntry(
     val time: StoryClock,
     val text: String,
     val columns: ImmutableList<String> = persistentListOf(),
     val matched: Boolean = false,
 ) {
-    fun fields(): List<String> = listOf(time.format(), text) + columns
+    fun fields(): ImmutableList<String> = persistentListOf(time.format(), text).addingAll(columns)
 }
 
 /** Search and the reader use the same cells, in the order the player sees them. */

@@ -176,7 +176,7 @@ private fun selectionBar(
 
 @Composable
 private fun logLine(
-    cells: List<String>,
+    cells: ImmutableList<String>,
     modifier: Modifier,
 ) {
     Column(modifier.fillMaxWidth()) {
