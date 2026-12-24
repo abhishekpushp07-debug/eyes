@@ -26,6 +26,7 @@ import studio.engine.query.ArgumentView
 import studio.engine.query.argumentFiles
 import studio.engine.query.argumentView
 import studio.engine.session.TitleSession
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
@@ -57,11 +58,12 @@ public class CrossPlugin(
             remember(state.playback, request.interaction.index, claims) {
                 CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
             }
-        val evidence = remember(view, state) {
+        val separator = Studio.lexicon.text(LexKeys.MEDIA_SEPARATOR)
+        val evidence = remember(view, state, separator) {
             view.evidence + session.argumentFiles(state).flatMap { source ->
                 val name = source.file.details.name
                 val card = Target.File(source.file.id) to name
-                listOf(card) + source.passages.map { (target, line) -> target to "$name · $line" }
+                listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
             }
         }
         val current = remember(state.view, board) { board.apply { retry() } }
@@ -90,70 +92,116 @@ internal fun argumentBoard(
     submit: (Target) -> Unit,
 ) {
     val lex = Studio.lexicon
-    val pick = lex.text(LexKeys.EVIDENCE_ATTACH)
+    val editor = remember(board) { BoardEditor(board) }
+    val names = remember(evidence) { evidence.toMap() }
     val labels =
         SlotLabels(lex.text(LexKeys.ORDER_EARLIER), lex.text(LexKeys.ORDER_LATER), lex.text(LexKeys.EVIDENCE_REMOVE))
+    val slots =
+        remember(editor, names, lex, editor.revision) {
+            editor.slotLabels(names, lex)
+        }
+    val cards =
+        BoardClaims(
+            board.claims,
+            board.selected,
+            { index, id -> lex.numbered(index, claims.getValue(id)) },
+            editor::choose,
+        )
+    val confirm = lex.text(LexKeys.DECISION_CONFIRM)
+    val summary = listOfNotNull(board.selected?.let(claims::get)) + board.order.filled.mapNotNull(names::get)
+    val button =
+        BoardCommit(confirm, board.canCommit, summary.joinToString(lex.text(LexKeys.MEDIA_SEPARATOR))) {
+            editor.commit(submit)
+        }
     val palette = Studio.colors
     val body = Studio.type.body.copy(color = palette.onSurfaceHigh)
-    val gather = remember(board) { EvidenceGather(board.order) }
-    val names = remember(evidence) { evidence.toMap() }
-    var request by remember(board) { mutableStateOf<EvidenceRequest?>(null) }
-    var revision by remember(board) { mutableIntStateOf(START) }
-    val slots =
-        remember(board, names, revision) {
-            List(board.order.capacity) { index ->
-                val item = board.order.at(index)
-                val text = names[item] ?: pick
-                SlotLabel("$index", "${index.inc()}. $text", item != null)
-            }
+    Column(Modifier.fillMaxSize().background(palette.surface0).padding(INSET.dp)) {
+        BasicText(prompt, style = Studio.type.header.copy(color = palette.onSurfaceHigh))
+        val pending = editor.request
+        if (pending == null) {
+            crossSurface(cards, button, body) { orderSlots(slots, editor.actions, labels, body) }
+        } else {
+            chooseEvidence(editor, pending, evidence)
         }
+    }
+}
+
+private fun Lexicon.numbered(
+    index: Int,
+    label: String,
+): String = text(LexKeys.ARGUMENT_NUMBERED, "index" to index.toString(), "text" to label)
+
+private class BoardEditor(
+    private val board: CrossState<ClaimId, Target>,
+) {
+    private val gather = EvidenceGather(board.order)
+    var request by mutableStateOf<EvidenceRequest?>(null)
+        private set
+    var revision by mutableIntStateOf(START)
+        private set
+
     val actions =
         SlotActions(
             { index -> if (gather.find(index)) request = gather.waiting },
             { from, to -> board.order.move(from, to).also { revision++ } },
             { index -> board.order.remove(index).also { revision++ } },
         )
-    val cards =
-        BoardClaims(
-            board.claims,
-            board.selected,
-            { index, id -> "$index. ${claims.getValue(id)}" },
-            { id -> if (board.choose(id)) revision++ },
-        )
-    val confirm = lex.text(LexKeys.DECISION_CONFIRM)
-    val summary = listOfNotNull(board.selected?.let(claims::get)) + board.order.filled.mapNotNull(names::get)
-    val button =
-        BoardCommit(confirm, board.canCommit, summary.joinToString(" · ")) {
-            board.commit({ Target.Sequence(it) }, Target::Against, submit)
-            revision++
+
+    fun slotLabels(
+        names: Map<Target, String>,
+        lex: Lexicon,
+    ): List<SlotLabel> =
+        List(board.order.capacity) { index ->
+            val item = board.order.at(index)
+            val text = names[item] ?: lex.text(LexKeys.EVIDENCE_ATTACH)
+            SlotLabel(board.order.identity(index).toString(), lex.numbered(index.inc(), text), item != null)
         }
-    Column(Modifier.fillMaxSize().background(palette.surface0).padding(INSET.dp)) {
-        BasicText(prompt, style = Studio.type.header.copy(color = palette.onSurfaceHigh))
-        val pending = request
-        if (pending == null) {
-            crossSurface(cards, button, body) { orderSlots(slots, actions, labels, body) }
-        } else {
-            val option = Modifier.fillMaxWidth().heightIn(min = HEIGHT.dp)
+
+    fun choose(id: ClaimId) {
+        if (board.choose(id)) revision++
+    }
+
+    fun commit(submit: (Target) -> Unit) {
+        board.commit({ Target.Sequence(it) }, Target::Against, submit)
+        revision++
+    }
+
+    fun cancel() {
+        gather.cancel()
+        request = null
+    }
+
+    fun attach(
+        pending: EvidenceRequest,
+        item: Target,
+    ) {
+        if (gather.attach(pending, item)) {
+            revision++
+            request = null
+        }
+    }
+}
+
+@Composable
+private fun chooseEvidence(
+    editor: BoardEditor,
+    pending: EvidenceRequest,
+    evidence: List<Pair<Target, String>>,
+) {
+    val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    val option = Modifier.fillMaxWidth().heightIn(min = HEIGHT.dp)
+    BasicText(
+        Studio.lexicon.text(LexKeys.CHAT_BACK),
+        option.clickable(role = Role.Button, onClick = editor::cancel),
+        body,
+    )
+    LazyColumn {
+        items(evidence) { (item, label) ->
             BasicText(
-                lex.text(LexKeys.CHAT_BACK),
-                option.clickable {
-                    gather.cancel()
-                    request = null
-                },
+                label,
+                option.clickable(role = Role.Button) { editor.attach(pending, item) },
                 body,
             )
-            LazyColumn {
-                items(evidence) { (item, label) ->
-                    BasicText(
-                        label,
-                        option.clickable(role = Role.Button) {
-                            if (gather.attach(pending, item)) revision++
-                            request = null
-                        },
-                        body,
-                    )
-                }
-            }
         }
     }
 }

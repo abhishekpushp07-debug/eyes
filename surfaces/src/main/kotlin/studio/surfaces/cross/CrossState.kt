@@ -57,12 +57,16 @@ internal class OrderRow<T : Any>(
 ) {
     private val allowed = lengths.filter { it > EMPTY }.toSet()
     private val slots = MutableList<T?>(allowed.maxOrNull() ?: EMPTY) { null }
+    private val ids = slots.indices.toMutableList()
     private var locked = false
     var revision = INITIAL_REVISION
         private set
     val capacity: Int get() = slots.size
 
     fun at(index: Int): T? = slots.getOrNull(index)
+
+    /** Equal evidence in two slots still needs distinct placement keys. */
+    fun identity(index: Int): Int = ids[index]
 
     val filled: List<T> get() = slots.filterNotNull()
     val complete: Boolean get() = slots.count { it != null } in allowed
@@ -94,6 +98,7 @@ internal class OrderRow<T : Any>(
     ): Boolean {
         if (!canEdit(from) || !canEdit(to) || slots[from] == null) return false
         slots.add(to, slots.removeAt(from))
+        ids.add(to, ids.removeAt(from))
         revision++
         return true
     }
@@ -102,6 +107,7 @@ internal class OrderRow<T : Any>(
         if (!canEdit(index) || slots[index] == null) return false
         slots.removeAt(index)
         slots.add(null)
+        ids.add(ids.removeAt(index))
         revision++
         return true
     }

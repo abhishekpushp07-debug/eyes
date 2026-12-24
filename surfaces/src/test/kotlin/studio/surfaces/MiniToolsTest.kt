@@ -60,7 +60,7 @@ internal class MiniToolsTest {
             }
         val journal = mutableListOf<Input.Submit>()
         val transform = SharedTransform(ONE, ZERO)
-        var misses = 0
+        var misses = NONE
 
         fun confirm(point: ImagePoint) {
             answer.place(point, transform)
@@ -69,7 +69,7 @@ internal class MiniToolsTest {
             )
         }
         confirm(ZERO)
-        assertEquals(1, misses)
+        assertEquals(SINGLE, misses)
         assertTrue(journal.isEmpty())
         val options = listOf("hatch", "cart")
         assertEquals(first.interactions[index].options.size, options.size)
@@ -93,7 +93,7 @@ internal class MiniToolsTest {
             claim: String,
             vararg pins: String,
         ) {
-            val state = CrossState<ClaimId, Target>(claims, setOf(1, 2))
+            val state = CrossState<ClaimId, Target>(claims, setOf(SINGLE, PAIR))
             assertTrue(state.choose(ClaimId(claim)))
 
             fun commit() =
@@ -114,7 +114,7 @@ internal class MiniToolsTest {
         submit("machine", "P03", "P04")
         submit("machine", "P04", "P03")
         val count = second.interactions[index].options.size
-        assertEquals(count * 2, journal.size)
+        assertEquals(count * PAIR, journal.size)
         journal.forEachIndexed { number, input -> assertPicked(second, prompt, input, number % count) }
     }
 
@@ -181,6 +181,10 @@ internal class MiniToolsTest {
         const val ROOT = "build/titles/mini"
         const val LIMIT = 256
         const val ONE = 1f
-        val ZERO = ImagePoint(0f, 0f)
+        const val NONE = 0
+        const val SINGLE = 1
+        const val PAIR = 2
+        const val ORIGIN = 0f
+        val ZERO = ImagePoint(ORIGIN, ORIGIN)
     }
 }

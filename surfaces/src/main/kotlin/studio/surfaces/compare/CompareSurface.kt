@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -96,14 +97,14 @@ internal class Wipe(
 
 /** Pass the shared zoom gesture modifier on the frame. Only drawing and semantics observe divider motion. */
 @Composable
-internal fun compareSurface(
-    images: CompareImages,
+internal fun CompareImages.compareSurface(
     labels: CompareLabels,
     style: TextStyle,
     onTap: (ImagePoint) -> Unit,
     frame: Modifier = Modifier,
-    wipe: Wipe = remember(images.earlier, images.later) { Wipe() },
+    wipe: Wipe = remember(earlier, later) { Wipe() },
 ) {
+    val images = this
     Column {
         Canvas(
             frame
@@ -128,14 +129,7 @@ private fun Modifier.divider(
         contentDescription = label
         progressBarRangeInfo = ProgressBarRangeInfo(wipe.fraction, MINIMUM..MAXIMUM)
         setProgress { wipe.set(it) }
-    }.onKeyEvent { event ->
-        when {
-            event.type != KeyEventType.KeyDown -> false
-            event.key == Key.DirectionLeft -> wipe.set(wipe.fraction - STEP)
-            event.key == Key.DirectionRight -> wipe.set(wipe.fraction + STEP)
-            else -> false
-        }
-    }.focusable()
+    }.onKeyEvent { event -> wipe.onKey(event) }.focusable()
         .pointerInput(wipe) {
             awaitEachGesture {
                 val touch = awaitFirstDown()
@@ -153,6 +147,14 @@ private fun Modifier.divider(
                 } while (true)
             }
         }
+
+private fun Wipe.onKey(event: KeyEvent): Boolean =
+    when {
+        event.type != KeyEventType.KeyDown -> false
+        event.key == Key.DirectionLeft -> set(fraction - STEP)
+        event.key == Key.DirectionRight -> set(fraction + STEP)
+        else -> false
+    }
 
 private fun DrawScope.drawComparison(
     images: CompareImages,

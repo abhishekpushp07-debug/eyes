@@ -29,7 +29,6 @@ internal fun docPair(
     details: List<DetailRow>,
     detailsLabel: String,
     swapLabel: String,
-    modifier: Modifier = Modifier,
     expanded: Boolean = false,
     drawPage: @Composable (right: Boolean) -> Unit,
 ) {
@@ -37,7 +36,7 @@ internal fun docPair(
     var open by remember(details) { mutableStateOf(expanded) }
     var swapped by remember(details) { mutableStateOf(false) }
     val body = Studio.type.bodySmall.copy(color = Studio.colors.onSurfaceHigh)
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = maxWidth < NARROW.dp
         Column(verticalArrangement = Arrangement.spacedBy(GAP.dp)) {
             if (stacked) {

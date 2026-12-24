@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,9 +21,7 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
@@ -38,10 +35,8 @@ import studio.engine.query.argumentFiles
 import studio.engine.query.argumentView
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
-import studio.kernel.AssetId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
-import studio.surfaces.CompareDescriptions
 import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
@@ -91,7 +86,8 @@ public class ComparePlugin(
             fallback.Surface(request, host)
             return
         }
-        comparison(state, feedback, view, first, last) {
+        val frame = remember(view, first, last) { ComparisonFrame(view, first, last) }
+        comparison(state, feedback, frame) {
             if (session.state.value === state) host.submit(it)
         }
     }
@@ -128,41 +124,12 @@ internal fun JsonObject.label(key: String): String = (this[key] as? JsonPrimitiv
 private fun comparison(
     publication: SessionState,
     feedback: ComparisonFeedback,
-    view: ArgumentView,
-    first: ImageBitmap,
-    last: ImageBitmap,
+    frame: ComparisonFrame,
     submit: (Target) -> Unit,
 ) {
-    val tapped = view.fields.label("tapOn")
-    val spots = remember(view) { view.images[tapped]?.places().orEmpty() }
-    val ring = remember(view) { mutableStateOf<ImagePoint?>(null) }
-    val pose = remember(view) { mutableStateOf(SharedTransform(ONE, ImagePoint(ZERO_F, ZERO_F))) }
-    var miss by remember(view) { mutableIntStateOf(ZERO) }
-    var showList by remember(view) { mutableStateOf(false) }
-    val entries = remember(publication, miss) { feedback.options(publication) }
-    var narration by remember(view) { mutableStateOf<String?>(null) }
-    var choseElsewhere by remember(view) { mutableStateOf(false) }
+    val entries = remember(publication, frame.miss) { feedback.options(publication) }
     val colors = Studio.colors
     val lex = Studio.lexicon
-    val earlier = view.images[view.fields.label("earlier")]
-    val later = view.images[view.fields.label("later")]
-    val left = earlier?.label("taken").orEmpty().ifBlank { lex.text(LexKeys.COMPARE_EARLIER) }
-    val right = later?.label("taken").orEmpty().ifBlank { lex.text(LexKeys.COMPARE_LATER) }
-    val labels =
-        CompareLabels(lex.text(LexKeys.COMPARE_DIVIDER), lex.text(LexKeys.COMPARE_HOLD), left, "$left · $right")
-    val elsewhere = lex.text(LexKeys.COMPARE_ELSEWHERE)
-    val descriptions =
-        CompareDescriptions(
-            earlier?.label("alt").orEmpty().ifBlank { left },
-            later?.label("alt").orEmpty().ifBlank { right },
-            spots.map { it to it.label },
-            elsewhere,
-        ) { place ->
-            choseElsewhere = place == null
-            ring.value = place?.center ?: ImagePoint(ZERO_F, ZERO_F)
-        }
-    val describeEarlier = lex.text(LexKeys.COMPARE_DESCRIBE_EARLIER)
-    val describeLater = lex.text(LexKeys.COMPARE_DESCRIBE_LATER)
     val body = Studio.type.body.copy(color = colors.onSurfaceHigh)
     Column(
         Modifier.fillMaxSize().background(colors.surface0).padding(INSET.dp),
@@ -173,67 +140,27 @@ private fun comparison(
             style = Studio.type.header.copy(color = colors.onSurfaceHigh),
         )
         if (entries.isNotEmpty()) {
-            val key = if (showList) LexKeys.CHAT_BACK else LexKeys.DECISION_SHOW_OPTIONS
-            answerAction(lex.text(key), body) { showList = !showList }
+            val key = if (frame.showList) LexKeys.CHAT_BACK else LexKeys.DECISION_SHOW_OPTIONS
+            answerAction(lex.text(key), body) { frame.showList = !frame.showList }
         }
-        if (showList) {
+        if (frame.showList) {
             for (row in entries) {
                 if (!row.tried) answerAction(row.label, body) { feedback.confirm(publication, row, submit) }
             }
             return@Column
         }
-        val frame =
-            Modifier
-                .zoom {
-                    factor,
-                    dx,
-                    dy,
-                    center,
-                    ->
-                    pose.value = pose.value.change(factor, dx, dy, center)
-                }.semantics {
-                    customActions = listOf(
-                        CustomAccessibilityAction(describeEarlier) {
-                            narration = descriptions.earlier
-                            true
-                        },
-                        CustomAccessibilityAction(describeLater) {
-                            narration = descriptions.later
-                            true
-                        },
-                    ) +
-                        descriptions.choices.map { action ->
-                            CustomAccessibilityAction(action.label) {
-                                action.activate()
-                                true
-                            }
-                        }
-                }
-        compareSurface(CompareImages(first, last, pose, ring), labels, body, {
-            choseElsewhere = false
-            ring.value = pose.value.image(it)
-        }, frame)
-        BasicText(labels.showingBoth, style = body)
-        narration?.let { BasicText(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body) }
-        ring.value?.let { point ->
+        frame.pictures(body)
+        frame.narration?.let { BasicText(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body) }
+        frame.ring.value?.let { point ->
             answerBar(lex.text(LexKeys.COMPARE_CONFIRM), lex.text(LexKeys.DECISION_CONFIRM), body) {
-                if (ring.value !== point) return@answerBar
-                val spot = if (choseElsewhere) null else spots.firstOrNull { it.contains(point) }
-                ring.value = null
-                if (spot ==
-                    null
-                ) {
-                    miss = feedback.record(publication)
-                } else {
-                    submit(Target.Hotspot(AssetId(tapped), spot.id))
-                }
+                frame.confirm(point, { feedback.record(publication) }, submit)
             }
         }
-        if (miss > ZERO) {
+        if (frame.miss > ZERO) {
             BasicText(lex.text(LexKeys.TOOL_MISS_DEFAULT), style = body)
-            LaunchedEffect(miss) {
+            LaunchedEffect(frame, frame.miss) {
                 delay(MISS_MS)
-                miss = ZERO
+                frame.miss = ZERO
             }
         }
     }
@@ -259,11 +186,11 @@ public fun comparePictures(
     val images = remember(pose) { CompareImages(earlier, later, pose, mutableStateOf(null)) }
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     val frame = modifier.zoom { factor, dx, dy, center -> pose.value = pose.value.change(factor, dx, dy, center) }
-    compareSurface(images, labels, style, {}, frame)
+    images.compareSurface(labels, style, {}, frame)
 }
 
 @Composable
-private fun Modifier.zoom(change: (Float, Float, Float, ImagePoint) -> Unit): Modifier {
+internal fun Modifier.zoom(change: (Float, Float, Float, ImagePoint) -> Unit): Modifier {
     var size by remember { mutableStateOf(IntSize.Zero) }
     val transform =
         rememberTransformableState { centroid, zoom, pan, _ ->
@@ -280,7 +207,7 @@ private fun Modifier.zoom(change: (Float, Float, Float, ImagePoint) -> Unit): Mo
     return onSizeChanged { size = it }.transformable(transform)
 }
 
-private fun SharedTransform.change(
+internal fun SharedTransform.change(
     zoom: Float,
     dx: Float,
     dy: Float,

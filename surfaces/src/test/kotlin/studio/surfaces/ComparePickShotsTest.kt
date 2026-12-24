@@ -27,10 +27,10 @@ internal class ComparePickShotsTest {
 internal fun pickSample(filled: Boolean) {
     val picker =
         remember {
-            ComparePick(listOf("Service log", "Gate log"), setOf("document")) { "document" }
+            ComparePick(listOf(ArgumentSample.SERVICE, ArgumentSample.GATE), setOf("document")) { "document" }
                 .apply { if (filled) pick(candidates.first()) }
         }
-    comparePick(picker, "Choose a document", { it }, {}) {
+    comparePick(picker, ArgumentSample.CHOOSE, { it }, {}) {
         if (it == null) samplePaper(false) else samplePair()
     }
 }

@@ -38,6 +38,8 @@ internal fun JsonObject.places(): List<Place> =
         Place(id, row.label("altLabel").ifBlank { id }, outline)
     }
 
+private fun List<Float>.isPolygon(): Boolean = size >= POLYGON && size % PAIR == ORIGIN
+
 private fun outline(
     shape: String,
     values: List<Float>,
@@ -51,7 +53,7 @@ private fun outline(
             path.addCircle(x, y, values.last() * min(WIDTH, HEIGHT), Path.Direction.CW)
         }
 
-        shape == "polygon" && values.size >= POLYGON && values.size % PAIR == ORIGIN -> {
+        shape == "polygon" && values.isPolygon() -> {
             path.moveTo(x, y)
             for (i in PAIR until values.size step PAIR) path.lineTo(values[i] * WIDTH, values[i.inc()] * HEIGHT)
             path.close()

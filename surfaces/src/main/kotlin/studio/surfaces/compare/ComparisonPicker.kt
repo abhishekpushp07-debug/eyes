@@ -26,9 +26,11 @@ internal data class ComparisonItem(
     val kind: String,
     val title: String,
     val text: String,
-    val image: String? = null,
-    val template: String? = null,
+    private val source: ArgumentFile? = null,
 ) {
+    val image: String? get() = (source?.file?.source as? FileContent.Image)?.id?.value
+    val template: String? get() = source?.template
+
     fun matches(reference: String): Boolean =
         when (target) {
             is Target.Pin -> reference == "pin(${target.id.value})"
@@ -65,8 +67,7 @@ private fun ArgumentFile.item(): ComparisonItem {
         is FileContent.OldChat -> "old-chat"
     }
     val contents = passages.joinToString("\n") { it.second }
-    val image = (source as? FileContent.Image)?.id?.value
-    return ComparisonItem(Target.File(file.id), kind, file.details.name, contents, image, template)
+    return ComparisonItem(Target.File(file.id), kind, file.details.name, contents, this)
 }
 
 @Composable
