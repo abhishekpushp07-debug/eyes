@@ -34,7 +34,7 @@ internal class MediaSessionFixture(
     private val voice: Boolean = false,
     outgoing: Boolean = false,
     unknown: Boolean = false,
-    systemPhoto: Boolean = false,
+    systemMedia: SysEvent? = null,
 ) {
     private val base = ArtworkEpisode()
     private val lexicon = mapOf(LexKeys.CHAT_PHOTO to "Foto", LexKeys.NOTICE_PHOTO to "Image")
@@ -84,8 +84,8 @@ internal class MediaSessionFixture(
             } else {
                 Op.Say(player, Body.Text("Continue"))
             },
-            if (systemPhoto) {
-                Op.Sys(SysEvent("msg.media", mapOf("kind" to "photo", "desc" to "Evening sky")))
+            if (systemMedia != null) {
+                Op.Sys(systemMedia)
             } else {
                 Op.Say(sender, later)
             },
@@ -103,7 +103,7 @@ internal class MediaSessionFixture(
             if (mixedAlbum) add(AssetRef("real", "image", false, hash = "a".repeat(64), op = 3))
             add(AssetRef("wide", "image", true, "4:3", op = 3))
             if (outgoing) add(AssetRef("outgoing", "image", false, hash = hash, op = 4))
-            if (systemPhoto) return@buildList
+            if (systemMedia != null) return@buildList
             if (mixedAlbum) {
                 add(AssetRef("second", "image", false, hash = "b".repeat(64), op = 5))
             } else {

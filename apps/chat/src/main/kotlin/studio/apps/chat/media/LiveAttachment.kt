@@ -261,7 +261,7 @@ private fun mountedVoice(row: Attachment) {
 @Composable
 private fun mountedFile(row: Attachment) {
     val file = row.body as? Body.Doc ?: return unavailable(row)
-    docCardView(DocCard(file.name, FIRST, row.host.lex.text(LexKeys.CHAT_DOCUMENT)))
+    messageDocument(file, row.host.lex)
 }
 
 @Composable

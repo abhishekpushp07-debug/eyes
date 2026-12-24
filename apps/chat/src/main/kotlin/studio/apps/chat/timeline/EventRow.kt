@@ -5,7 +5,9 @@ import androidx.compose.runtime.remember
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.media.RIDE_SHARE
+import studio.apps.chat.media.attachmentBody
 import studio.apps.chat.media.liveRide
+import studio.apps.chat.media.messageDocument
 import studio.apps.chat.thread.MembershipKind
 import studio.apps.chat.thread.MembershipLine
 import studio.engine.query.mediaPreview
@@ -13,6 +15,7 @@ import studio.engine.session.Intent
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
+import studio.script.model.ir.Body
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
@@ -77,34 +80,30 @@ private fun eventPill(
         liveRide(item)
         return
     }
+    val document = remember(item) { event.attachmentBody() as? Body.Doc }
+    if (document != null) {
+        messageDocument(document, host.lex)
+        return
+    }
     val line =
         remember(item, host, thread) {
-            val frame =
-                host
-                    .chatPlayback()
-                    ?.session
-                    ?.state
-                    ?.value
-            val preview = frame?.view?.mediaPreview(thread, item, host.lex)
-            when {
-                preview != null -> {
-                    preview.text
-                }
-
-                event.kind == "msg.media" -> {
-                    event.fields["desc"].orEmpty().ifBlank {
-                        host.lex.text(
-                            LexKeys.MEDIA_ATTACHMENT,
-                        )
-                    }
-                }
-
-                else -> {
-                    event.message(host, events)
-                }
+            if (event.kind == "msg.media") {
+                host.mediaEventLabel(thread, item)
+            } else {
+                event.message(host, events)
             }
         }
     eventLabel(line)
+}
+
+private fun AppPluginHost.mediaEventLabel(
+    thread: ThreadId,
+    item: Item.Pill,
+): String {
+    val playback = chatPlayback()
+    val frame = playback?.session?.state?.value
+    val preview = frame?.view?.mediaPreview(thread, item, lex)
+    return preview?.text ?: item.event.fields["desc"].orEmpty().ifBlank { lex.text(LexKeys.MEDIA_ATTACHMENT) }
 }
 
 @Composable

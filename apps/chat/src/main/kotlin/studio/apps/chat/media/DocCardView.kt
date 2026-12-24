@@ -20,13 +20,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
+import studio.script.model.ir.Body
 
 private const val CARD_WIDTH = 276
 private const val ONE_PAGE = 1
 private const val SINGLE_LINE = 1
 private const val SNIPPET = 2
 private const val FAINT = 0.78f
+
+@Composable
+internal fun messageDocument(
+    document: Body.Doc,
+    words: Lexicon,
+) {
+    val kind = words.text(LexKeys.CHAT_DOCUMENT)
+    docCardView(DocCard(document.name.ifBlank { kind }, ONE_PAGE, kind))
+}
 
 @Composable
 internal fun docCardView(

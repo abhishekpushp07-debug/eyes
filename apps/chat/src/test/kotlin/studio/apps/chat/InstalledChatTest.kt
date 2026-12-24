@@ -24,6 +24,7 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -167,7 +168,20 @@ class InstalledChatTest {
 
     @Test
     fun mediaEventsWithOnlyADescriptionUseTheirRevealedPreview() {
-        val photo = MediaSessionFixture(systemPhoto = true)
+        checkEvent("photo", "Evening sky")
+    }
+
+    @Test
+    fun systemDocumentsExposeTheirOwnNameAndFileCard() {
+        checkEvent("document", "notes.txt")
+    }
+
+    private fun checkEvent(
+        kind: String,
+        description: String,
+    ) {
+        val event = SysEvent("msg.media", mapOf("kind" to kind, "desc" to description))
+        val photo = MediaSessionFixture(systemMedia = event)
         photo.playing().use { time ->
             photo.unlock(time)
             val graph = InstalledChat(time.director, photo.title, photo.pack)
@@ -176,12 +190,17 @@ class InstalledChatTest {
             val frame = time.director.state.value
             val row = frame.view.items(photo.context).last() as Item.Pill
             val label = checkNotNull(frame.view.mediaPreview(photo.thread, row, graph.host.lex)).text
-            assertTrue("Evening sky" in label)
+            assertTrue(description in label)
             val registry = PillRegistry.standard(graph.host.lex)
             withConversation(content = {
                 StudioTheme { eventRow(row, graph.host, registry, photo.thread) }
             }) { view ->
-                assertTrue(label in view.chatTexts())
+                if (kind == "document") {
+                    assertTrue(description in view.chatTexts())
+                    assertTrue(view.chatNodes().any { SemanticsActions.OnClick in it.config })
+                } else {
+                    assertTrue(label in view.chatTexts())
+                }
             }
             graph.host.close()
         }
