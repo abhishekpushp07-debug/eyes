@@ -1,6 +1,5 @@
 package studio.apps.chat.info
 
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -66,7 +65,7 @@ internal fun ChatPlugin.messengerInfo(
 }
 
 @Composable
-private fun groupDetails(
+private fun ChatPlugin.groupDetails(
     host: ChatHost,
     group: ThreadLabel,
     members: List<String>,
@@ -80,35 +79,31 @@ private fun groupDetails(
             val words = GroupLexicon(lex, ::stamp)
             GroupProjection(words, cast.contacts, player.id)
         }
-    val query = remember(host, group.id) { host.session.groupInfo(group.id) }
-    val visible by query.collectAsStateWithLifecycle(initialValue = null)
+    val profile =
+        remember(group, members, lex) {
+            val roster = InfoSection(lex.text(LexKeys.CHAT_MEMBERS), members.map { InfoLine(it) })
+            GroupProfile(group, emptySet(), GroupInfo(group, "", null, listOf(roster)))
+        }
     val interaction by host.session.interaction.collectAsStateWithLifecycle(initialValue = null)
-    val details = visible?.let { projection.render(group, it, emptySet()) }
-    if (details == null) {
-        val roster = InfoSection(lex.text(LexKeys.CHAT_MEMBERS), members.map { InfoLine(it) })
-        val basic = GroupInfo(group, "", null, listOf(roster))
-        groupInfoScreen(basic, style, rememberScrollState(), InfoActions({}))
-    } else {
+    sessionGroupInfo(host.session, profile, projection, style) { visible ->
         val choice = interaction
         val read = Target.Thread(group.id)
-        val actions =
-            InfoActions(
-                read = {
-                    if (choice?.actTargets?.contains(read) == true) host.intent(Intent.Play(Input.Act(read)))
-                },
-                answer =
-                    if (choice?.tool == null) {
-                        null
-                    } else {
-                        { row ->
-                            val target = BoundRow(group.id, row.key)
-                            if (visible?.target(row.key) == target) {
-                                host.intent(Intent.Play(Input.Submit(choice.index, target)))
-                            }
+        InfoActions(
+            read = {
+                if (choice?.actTargets?.contains(read) == true) host.intent(Intent.Play(Input.Act(read)))
+            },
+            answer =
+                if (choice?.tool == null) {
+                    null
+                } else {
+                    { row ->
+                        val target = BoundRow(group.id, row.key)
+                        if (visible.target(row.key) == target) {
+                            host.intent(Intent.Play(Input.Submit(choice.index, target)))
                         }
-                    },
-            )
-        groupInfoScreen(details, style, rememberScrollState(), actions)
+                    }
+                },
+        )
     }
 }
 
