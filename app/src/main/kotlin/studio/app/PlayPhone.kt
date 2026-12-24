@@ -64,19 +64,21 @@ internal fun PlayPhone(
         val frame = remember { owner.state.value }
         if (frame.playback != playback || frame.status == SessionStatus.BOOTING) {
             PhonePreview(title.manifest.name, true, { wallpaper }, leave)
-            return@key
-        }
-        val loaded = loadedEpisode(graph, frame, title, wallpaper, leave)
-        val pack = loaded?.pack ?: return@key
-        val phone =
-            remember(pack, lifecycle, images) {
-                val audio = AppAudio(context, lifecycle, graph.packs, images)
-                PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
-                    val media = audio.forSession(owner, title, pack)
-                    ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
-                }
+        } else {
+            val loaded = loadedEpisode(graph, frame, title, wallpaper, leave)
+            val pack = loaded?.pack
+            if (pack != null) {
+                val phone =
+                    remember(pack, lifecycle, images) {
+                        val audio = AppAudio(context, lifecycle, graph.packs, images)
+                        PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
+                            val media = audio.forSession(owner, title, pack)
+                            ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
+                        }
+                    }
+                StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
             }
-        StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
+        }
     }
 }
 
