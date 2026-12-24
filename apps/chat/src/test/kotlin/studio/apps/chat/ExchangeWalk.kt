@@ -56,7 +56,7 @@ private class ExchangeWalk(
     fun walk(): FlowCounts {
         var result: FlowCounts? = null
         withConversation(ChatViewport(412, 915), content = {
-            StudioTheme(title.manifest.phone, reduceMotion = true) { StoryPhone(phone, null, {}) {} }
+            StudioTheme(title.manifest.phone, reduceMotion = true) { StoryPhone(phone, null, emit = {}, leave = {}) }
         }) { view ->
             val driver = SemanticDriver(view)
             while (time.nowMs < 600_000L && observed.size < plan.samples.size) {
