@@ -166,7 +166,15 @@ internal class BoundPhoneSearch(
         private val minutes: LongArray,
     ) {
         private val source = WeakReference(frame)
-        val days = minutes.mapTo(linkedSetOf()) { StoryInstant(it).date }.toPersistentList()
+        val days =
+            buildList {
+                var previous = Long.MIN_VALUE
+                for (minute in minutes) {
+                    val day = minute.floorDiv(MINUTES_PER_DAY)
+                    if (day != previous) add(StoryInstant(minute).date)
+                    previous = day
+                }
+            }.toPersistentList()
 
         fun current(frame: SessionState): Boolean = source.get() === frame
 
@@ -191,6 +199,7 @@ internal class BoundPhoneSearch(
     }
 
     private companion object {
+        const val MINUTES_PER_DAY = 1_440L
         const val HALF_SHIFT = 1
         const val NONE = 0
     }

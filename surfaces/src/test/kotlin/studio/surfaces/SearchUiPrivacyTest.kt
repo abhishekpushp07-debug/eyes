@@ -12,6 +12,8 @@ import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.Fold
 import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
+import studio.script.model.ir.FileContent
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.surfaces.search.SearchResults
@@ -36,6 +38,7 @@ class SearchUiPrivacyTest {
                             if (cuts.size < POINTS && page.visible(frame) && cuts.add(frame.view.revealed)) {
                                 // Keep virtual time at this frame while the real worker dispatcher completes.
                                 runBlocking {
+                                    probes.checkDates(index, frame)
                                     for (text in probes.at(frame)) {
                                         val now = typed.size * STEP_MS
                                         typed.add(text)
@@ -110,7 +113,12 @@ class SearchUiPrivacyTest {
 private class HiddenProbes(
     private val run: ToolSession,
 ) {
-    private val later = run.pack.ops.filterIsInstance<Op.Say>().asReversed().flatMap { Fold.tokens(it.body.displayText()) }
+    private val later =
+        run.pack.ops.filterIsInstance<Op.Say>().asReversed().flatMap {
+            Fold.tokens(
+                it.body.displayText(),
+            )
+        }
     private val skipped =
         run.pack.interactions
             .flatMap { it.options.drop(FIRST_CHOICE) }
@@ -121,13 +129,40 @@ private class HiddenProbes(
             .filterNot { it in later }
             .sortedByDescending { it.length }
 
+    suspend fun checkDates(
+        index: PhoneSearch,
+        frame: SessionState,
+    ) {
+        val shown =
+            run.session
+                .revealedFiles(frame)
+                ?.files
+                .orEmpty()
+                .mapNotNull { (it.source as? FileContent.OldChat)?.id }
+        val times =
+            run.title.cast.threads
+                .filter { it.kind != ThreadKind.ARCHIVE || it.id in shown }
+                .flatMap { frame.view.items(OpContext.InThread(it.id)) }
+                .filterIsInstance<Item.Bubble>()
+                .mapNotNull { it.at }
+                .sorted()
+        assertEquals(times.map { it.date }.distinct(), index.days())
+        for ((minute, count) in times.groupingBy { it }.eachCount()) {
+            assertEquals(count, index.countBetween(minute, minute))
+        }
+    }
+
     suspend fun at(frame: SessionState): List<String> {
         val visible =
             run.title.cast.threads
                 .flatMap { frame.view.items(OpContext.InThread(it.id)) }
                 .filterIsInstance<Item.Bubble>()
                 .flatMap { Fold.tokens(it.body.displayText()) }
-        val pins = run.session.selectors.pins.first().held
+        val pins =
+            run.session.selectors.pins
+                .first()
+                .held
+
         fun absent(word: String) = word.isNotBlank() && visible.none { it.startsWith(word) }
         val future = later.first(::absent)
         val alternate = skipped.first(::absent)

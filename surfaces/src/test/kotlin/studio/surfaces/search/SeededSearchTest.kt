@@ -8,9 +8,12 @@ import kotlinx.coroutines.runBlocking
 import studio.engine.director.Pace
 import studio.engine.search.PhoneSearch
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.PinId
 import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
@@ -25,6 +28,12 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -54,22 +63,8 @@ internal class SeededSearchTest {
     @Test
     fun anExistingChatsFirstMessageOpensByItsNegativeKeyButAnArchiveStaysHidden() {
         val title = title()
-        val header = PackHeader(manifest.id, SeasonId("s"), FIRST, "", date, "")
-        val options = listOf(OptionDef("Done"))
-        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, options)
-        val pack = EpisodePack(header, listOf(Op.Ask(INDEX), Op.Lock("", true)), listOf(ask))
-        VirtualDirector(
-            { scope, time ->
-                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, time, dispatcher = dispatcher)
-            },
-            { it.state },
-        ).use { run ->
+        playing(title).use { run ->
             val session = run.director
-            session.intent(Intent.SetPace(Pace.INSTANT))
-            session.intent(Intent.Unlock())
-            session.intent(Intent.Focus(OpContext.InThread(chat)))
-            run.advanceUntilIdle()
             val jumps = mutableListOf<Pair<ThreadId, Long>>()
             val page = SearchResults(session, SearchSurface { thread, seq -> jumps.add(thread to seq) })
             PhoneSearch(session, title).use { index ->
@@ -108,7 +103,56 @@ internal class SeededSearchTest {
             assertFalse(published)
         }
 
-    private fun title(): TitlePack {
+    @Test
+    fun theSameFileGrantRevealsTheArchivedWordItsDateAndItsCount() {
+        checkArchive(FileVisibility.Granted(PinId("later"), SeasonId("s")))
+        checkArchive(FileVisibility.Always)
+    }
+
+    private fun checkArchive(gate: FileVisibility) {
+        val title = title(gate)
+        playing(title).use { run ->
+            PhoneSearch(run.director, title).use { index ->
+                val earlier = at + PREVIOUS_DAY
+                val visible = gate == FileVisibility.Always
+                val days = if (visible) listOf(earlier.date, date) else listOf(date)
+                val count = if (visible) FIRST else INDEX
+                assertEquals(days, runBlocking { index.days() })
+                assertEquals(count, index.countBetween(earlier, earlier))
+                assertEquals(count, index.query(TERM, thread = archive).size)
+                assertEquals(count, index.query("", earlier, earlier).size)
+                assertEquals(count.inc(), index.countBetween(earlier, at))
+            }
+        }
+    }
+
+    private fun playing(title: TitlePack): VirtualDirector<TitleSession, SessionState> {
+        val header = PackHeader(manifest.id, SeasonId("s"), FIRST, "", date, "")
+        val options = listOf(OptionDef("Done"))
+        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, options)
+        val pack = EpisodePack(header, listOf(Op.Ask(INDEX), Op.Lock("", true)), listOf(ask))
+        return VirtualDirector(
+            { scope, time ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, pack, time, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).also { run ->
+            val session = run.director
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            session.intent(Intent.Unlock())
+            session.intent(Intent.Focus(OpContext.InThread(chat)))
+            run.advanceUntilIdle()
+        }
+    }
+
+    private fun directory(gate: FileVisibility): FileDirectory {
+        val details = FileDetails("box", "Paper", date)
+        val file = FileDef(AssetId("old"), details, FileContent.OldChat(archive), gate)
+        return FileDirectory(listOf(FileFolder("box", "Box")), listOf(file))
+    }
+
+    private fun title(gate: FileVisibility? = null): TitlePack {
         val host = AppId("chat")
         val members = listOf(sender.id)
         val room = ThreadDef(chat, "Lobby", ThreadKind.CHAT, "Lobby", host, members, preexisting = true)
@@ -126,6 +170,7 @@ internal class SeededSearchTest {
             emptyMap(),
             false,
             seeds = seeds,
+            files = gate?.let(::directory),
         )
     }
 

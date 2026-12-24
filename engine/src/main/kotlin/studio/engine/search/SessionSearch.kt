@@ -58,10 +58,11 @@ internal class SessionSearch(
     /** Capture the eligible view while locked. Only the caller on the search dispatcher walks these rows. */
     fun times(frame: SessionState): Sequence<StoryInstant>? {
         val history = earlier ?: return null
-        if (!visible(frame)) return null
+        val scope = files() ?: return null
+        if (session.state.value !== frame || !frame.open()) return null
         return sequence {
             yieldAll(history.times())
-            for (thread in ordinary) {
+            for (thread in scope.eligibleThreads(frame)) {
                 for (row in frame.view.items(OpContext.InThread(thread))) {
                     if (row is Item.Bubble) row.at?.let { yield(it) }
                 }
@@ -88,11 +89,8 @@ internal class SessionSearch(
         val scope = files() ?: return clear()
         val state = session.state.value
         if (!state.open()) return clear()
-        val eligible = ordinary + scope.visibleArchives()
         val contexts = otherContexts.filterNotTo(linkedSetOf()) { it is OpContext.InThread }
-        for (thread in state.view.incomingMessages().keys) {
-            if (thread in eligible) contexts.add(OpContext.InThread(thread))
-        }
+        scope.eligibleThreads(state).mapTo(contexts) { OpContext.InThread(it) }
         val base = snapshot?.search ?: RevealedSearch.empty(earlier)
         val transcripts = session.shownTranscripts.snapshot(state)
         val updated = base.update(state.view, contexts, displayed + transcripts.values)
@@ -146,6 +144,14 @@ internal class SessionSearch(
     private fun SessionState.open(): Boolean =
         playback == this@SessionSearch.playback && status == SessionStatus.PLAYING &&
             !director.locked && director.gate == null && director.mode != DirectorMode.PAUSED
+
+    private fun RevealedFiles.eligibleThreads(state: SessionState): Set<ThreadId> {
+        val permitted = ordinary + visibleArchives()
+        return state.view
+            .incomingMessages()
+            .keys
+            .intersect(permitted)
+    }
 
     private fun RevealedFiles.visibleArchives(): Set<ThreadId> =
         visible.files.mapNotNullTo(mutableSetOf()) { file ->
