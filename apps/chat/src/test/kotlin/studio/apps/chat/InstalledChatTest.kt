@@ -1,11 +1,13 @@
 package studio.apps.chat
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -138,6 +140,30 @@ class InstalledChatTest {
                 view.layoutChat()
                 assertFalse(old())
                 assertTrue(view.mediaLabels().any { it.contains("Next") })
+                checkNext(time, graph)
+            }
+        }
+    }
+
+    @Test
+    fun boundsChangeRetiresTheOldTokenAndRedrawsSendWithoutANewPublication() {
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val graph = InstalledChat(time.director, episode.title, episode.pack)
+            val inset = mutableStateOf(0.dp)
+            withConversation(content = {
+                StudioTheme {
+                    liveConversation(graph.host, episode.thread, Modifier.padding(top = inset.value)) {}
+                }
+            }) { view ->
+                val before = time.director.state.value
+                val old = view.sendAction()
+                inset.value = 24.dp
+                view.layoutChat()
+                assertTrue(before === time.director.state.value)
+                assertFalse(old())
+                assertTrue(graph.cues.isEmpty())
+                assertTrue(view.sendAction()())
                 checkNext(time, graph)
             }
         }
