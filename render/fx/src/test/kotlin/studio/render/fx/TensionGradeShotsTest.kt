@@ -1,8 +1,5 @@
 package studio.render.fx
 
-import android.graphics.Paint
-import android.graphics.Picture
-import android.graphics.RuntimeShader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,15 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.asImageBitmap
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.render.fx.grade.GradeParams
-import studio.render.fx.grade.TensionGrade
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
@@ -28,6 +21,7 @@ import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.captureHardware
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -37,9 +31,9 @@ internal class TensionGradeShotsTest {
         for (tier in listOf(DeviceTier.LOW, DeviceTier.HIGH)) {
             val form = if (tier == DeviceTier.LOW) "gradient" else "shader"
             for (level in listOf(REST, HALF, PEAK)) {
-                Shot.capture("grade-$form-$level", ShotConfig(WIDTH, HEIGHT)) {
+                Shot.captureHardware("grade-$form-$level", ShotConfig(WIDTH, HEIGHT)) {
                     StudioTheme(dark = false) {
-                        CompositionLocalProvider(LocalDeviceTier provides tier) { Conversation(level, tier) }
+                        CompositionLocalProvider(LocalDeviceTier provides tier) { Conversation(level) }
                     }
                 }
             }
@@ -47,24 +41,14 @@ internal class TensionGradeShotsTest {
     }
 
     @Composable
-    private fun Conversation(
-        level: Float,
-        tier: DeviceTier,
-    ) {
+    private fun Conversation(level: Float) {
         val space = Studio.dimens
         val colors = Studio.colors
         Column(
             Modifier
                 .fillMaxSize()
-                .then(
-                    if (tier ==
-                        DeviceTier.HIGH
-                    ) {
-                        shaderStill(level)
-                    } else {
-                        Modifier.fx(Effects.GRADE, GradeParams({ level }))
-                    },
-                ).background(colors.surface2)
+                .fx(Effects.GRADE, GradeParams({ level }))
+                .background(colors.surface2)
                 .padding(space.space24),
             verticalArrangement = Arrangement.spacedBy(space.space16),
         ) {
@@ -85,31 +69,6 @@ internal class TensionGradeShotsTest {
             Text("18:40?", right.padding(space.space12), color = colors.onBubbleOut)
         }
     }
-
-    // The shot harness uses a bitmap canvas. Record the actual AGSL overlay into a hardware picture first.
-    private fun shaderStill(level: Float): Modifier =
-        Modifier.drawWithCache {
-            val assets = RuntimeEnvironment.getApplication().assets
-            val text = assets.open(TensionGrade.SOURCE).bufferedReader().use { it.readText() }
-            val shader =
-                RuntimeShader(text).apply {
-                    setFloatUniform("size", size.width, size.height)
-                    setFloatUniform("strength", TensionGrade.darkness(level), TensionGrade.grain(level, true))
-                    setColorUniform("tint", android.graphics.Color.BLACK)
-                    setFloatUniform("frame", REST)
-                }
-            val picture = Picture()
-            picture
-                .beginRecording(
-                    size.width.toInt(),
-                    size.height.toInt(),
-                ).drawPaint(Paint().apply { this.shader = shader })
-            val image = picture.readback().asImageBitmap()
-            onDrawWithContent {
-                drawContent()
-                drawImage(image)
-            }
-        }
 
     private companion object {
         const val WIDTH = 320
