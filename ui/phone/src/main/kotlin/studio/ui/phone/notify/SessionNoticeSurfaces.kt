@@ -116,6 +116,9 @@ internal class AlertLabel(
     val description: (Arrival<NoticeTarget>) -> String,
 )
 
+private fun NoticeFrame.alertPanel(): AlertPanel? =
+    if (opening == null && lock == null && recap == null) AlertPanel(playback, center.banner, leading, burst) else null
+
 /** A persistent pill should announce the sender without repeating the banner preview. */
 @Composable
 internal fun sessionAlerts(
@@ -127,18 +130,7 @@ internal fun sessionAlerts(
 ) {
     key(notices) {
         val frame = notices.state.collectAsState()
-        val visible =
-            remember {
-                derivedStateOf {
-                    frame.value.run {
-                        if (opening == null && lock == null && recap == null) {
-                            AlertPanel(playback, center.banner, leading, burst)
-                        } else {
-                            null
-                        }
-                    }
-                }
-            }
+        val visible = remember(frame) { derivedStateOf { frame.value.alertPanel() } }
         val current = visible.value
         if (current != null) {
             val playback = current.playback

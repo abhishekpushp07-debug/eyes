@@ -132,7 +132,7 @@ private fun <C : Any> lockRows(
                 }
             }
     LazyColumn(list, verticalArrangement = Arrangement.spacedBy(SPACE.dp, Alignment.Bottom)) {
-        items(rows, key = { it.newest.seq }) { group ->
+        items(rows, key = { it.newest.seq }, contentType = { "notice" }) { group ->
             val insertion = Modifier.animateItem(fadeInSpec = insertionSpec, placementSpec = null)
             noticeCard(group, style.card, insertion.then(decorate(group.newest.seq))) { row ->
                 if (latest.rows.any { it.newest.context == row.context }) open(row.context)

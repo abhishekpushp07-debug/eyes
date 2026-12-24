@@ -3,36 +3,48 @@
 
 package studio.ui.phone
 
-import androidx.compose.foundation.background
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.kernel.StoryInstant
+import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.BannerBurst
 import studio.ui.phone.notify.BannerMotion
 import studio.ui.phone.notify.BurstLine
 import studio.ui.phone.notify.bannerOverlay
 import studio.ui.phone.notify.burstSurface
+import studio.ui.phone.shell.ShadeContent
+import studio.ui.phone.shell.ShadePull
+import studio.ui.phone.shell.StatusProfile
+import studio.ui.phone.shell.rememberShadePull
+import studio.ui.phone.shell.shadeLayer
+import studio.ui.phone.shell.shadePanel
+import studio.ui.phone.shell.statusBar
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK])
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
 internal class NotifyIsolationTest {
     private val rows = IntArray(200)
     private var measures = 0
@@ -41,7 +53,16 @@ internal class NotifyIsolationTest {
     private val banner = mutableStateOf<Arrival<String>?>(null)
     private val badge = mutableStateOf(0)
     private val minute = mutableStateOf(0)
-    private val shade = mutableStateOf(false)
+    private lateinit var pull: ShadePull
+    private val profile = StatusProfile("Phone", 75, StoryInstant(0L))
+    private val clock =
+        object : State<StoryInstant> {
+            override val value: StoryInstant
+                get() {
+                    clockDraws++
+                    return StoryInstant(minute.value.toLong())
+                }
+        }
     private val burst = mutableStateOf(emptyList<BurstLine>())
     private val style = noticeStyle(false)
     private val motion = BannerMotion(0, true)
@@ -63,9 +84,11 @@ internal class NotifyIsolationTest {
                 assertTrue(view.shellNodes().any { it.noticeDescription() == "Contact, Line $index, opens chat" })
             }
             banner.value = null
-            shade.value = true
             view.settleShell()
-            shade.value = false
+            view.pullShade()
+            assertTrue("Shade" in view.shellText())
+            pull.dismiss()
+            view.settleShell(50)
             val event = BannerBurst("\"a\" \"b\" \"c\" \"d\"")
             for (at in listOf(0L, 350L, 700L, 1_050L, 1_400L)) {
                 burst.value = event.visible(at)
@@ -80,12 +103,18 @@ internal class NotifyIsolationTest {
 
     @Composable
     private fun screen() {
-        Box(Modifier.fillMaxSize()) {
-            placeholder()
-            clock()
-            badge()
-            bannerOverlay(banner, style, motion) {}
-            extras()
+        pull = rememberShadePull(MotionTokens.returning())
+        shadeLayer(pull, {
+            Box(Modifier.fillMaxSize()) {
+                placeholder()
+                statusBar(clock, profile, TextStyle.Default, pull.handle) {}
+                badge()
+                bannerOverlay(banner, style, motion) {}
+                extras()
+            }
+        }) { fraction ->
+            val content = ShadeContent("Shade", "Empty", listOf(listOf(1L)), Color.Gray, TextStyle.Default)
+            shadePanel(content, fraction, { it }, {}) { BasicText("Notice") }
         }
     }
 
@@ -105,10 +134,25 @@ internal class NotifyIsolationTest {
         }
     }
 
-    @Composable
-    private fun clock() {
-        BasicText("Minute ${minute.value}")
-        SideEffect { clockDraws++ }
+    private fun ComposeView.pullShade() {
+        val start = SystemClock.uptimeMillis()
+        val sequence =
+            listOf(
+                MotionEvent.ACTION_DOWN to 8f,
+                MotionEvent.ACTION_MOVE to 670f,
+                MotionEvent.ACTION_UP to 670f,
+            )
+        for ((action, y) in sequence) {
+            val touch = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, width / 2f, y, 0)
+            try {
+                dispatchTouchEvent(touch)
+            } finally {
+                touch.recycle()
+            }
+            settleShell()
+        }
+        settleShell(50)
+        assertTrue(pull.ready)
     }
 
     @Composable
@@ -119,7 +163,6 @@ internal class NotifyIsolationTest {
 
     @Composable
     private fun extras() {
-        if (shade.value) Box(Modifier.fillMaxWidth().background(Color.Gray)) { BasicText("Shade") }
         burstSurface(burst.value, style.palette, motion)
     }
 }
