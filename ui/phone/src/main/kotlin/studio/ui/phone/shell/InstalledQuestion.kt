@@ -80,7 +80,9 @@ internal fun installedQuestion(
 
 /** A newly earned list entry pulses once, when the question bar is actually visible. */
 @Stable
-private class OptionPulse(initiallyOffered: Boolean) {
+private class OptionPulse(
+    initiallyOffered: Boolean,
+) {
     private val opacity = Animatable(OPAQUE)
     private var announced = initiallyOffered
     val layer = Modifier.graphicsLayer { alpha = opacity.value }

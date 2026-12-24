@@ -40,11 +40,19 @@ public class ToolFeedback internal constructor(
         val prompt = frame.interaction ?: return false
         if (!active(frame)) return false
         return when (prompt.tool) {
-            COMPARE -> comparison.confirm(frame, option) { target ->
-                owner.playFrom(frame, Input.Submit(prompt.index, target)) { accepted, _ -> completed(accepted) }
+            COMPARE -> {
+                comparison.confirm(frame, option) { target ->
+                    owner.playFrom(frame, Input.Submit(prompt.index, target)) { accepted, _ -> completed(accepted) }
+                }
             }
-            SEARCH -> search.confirm(frame, option, completed)
-            else -> false
+
+            SEARCH -> {
+                search.confirm(frame, option, completed)
+            }
+
+            else -> {
+                false
+            }
         }
     }
 

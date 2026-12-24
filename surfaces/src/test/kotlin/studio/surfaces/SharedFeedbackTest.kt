@@ -43,7 +43,10 @@ internal class SharedFeedbackTest {
                 check(nodes().single { it.label == show }.clickable)
             }
             val option = controls.options(frame).first()
-            val expected = phone.choice.options[option.index].targets.single() as Target.Hotspot
+            val expected =
+                phone.choice.options[option.index]
+                    .targets
+                    .single() as Target.Hotspot
             var accepted = false
             phone.play(Input.Submit(prompt.index, expected)) {
                 check(controls.confirm(frame, option) { accepted = it })
