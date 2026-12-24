@@ -96,7 +96,6 @@ internal class InstalledSurfaces(
             return
         }
         val colors = Studio.colors
-        val type = Studio.type
         Box(
             Modifier
                 .fillMaxSize()
@@ -107,23 +106,32 @@ internal class InstalledSurfaces(
             contentAlignment = Alignment.Center,
         ) {
             if (request.interaction.present == Presentation.DIALOG) {
-                val prompt = request.interaction
-                val words = prompt.options.map { it.label }
-                val style =
-                    PromptStyle(
-                        colors.surface1,
-                        type.header.copy(color = colors.onSurfaceHigh),
-                        type.body.copy(color = colors.onSurfaceHigh),
-                        type.body.copy(color = colors.accent),
-                    )
-                systemPrompt(SystemPrompt(mount.host.title.manifest.name, prompt.prompt, words), style, {
-                    Icon(Icons.Phone, null)
-                }, receiver::choose)
+                dialog(request.interaction, receiver)
             } else {
                 Box(Modifier.background(colors.surface1, Studio.shapes.card).padding(Studio.dimens.space24)) {
                     plugins.surface(request.kind).Surface(request, receiver)
                 }
             }
         }
+    }
+
+    @Composable
+    private fun dialog(
+        prompt: InteractionView,
+        receiver: SurfaceLayer<Target, InteractionView>,
+    ) {
+        val colors = Studio.colors
+        val type = Studio.type
+        val words = prompt.options.map { it.label }
+        val style =
+            PromptStyle(
+                colors.surface1,
+                type.header.copy(color = colors.onSurfaceHigh),
+                type.body.copy(color = colors.onSurfaceHigh),
+                type.body.copy(color = colors.accent),
+            )
+        systemPrompt(SystemPrompt(mount.host.title.manifest.name, prompt.prompt, words), style, {
+            Icon(Icons.Phone, null)
+        }, receiver::choose)
     }
 }

@@ -23,17 +23,24 @@ import studio.ui.phone.plugin.AudioServices
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
 
+public class ChatTools(
+    internal val autoSend: Boolean = false,
+    internal val proof: ProofPresentation? = null,
+    internal val search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
+)
+
 /** One installation per playback. The session writer never crosses the public plugin boundary. */
 public class ChatServices(
     private val owner: TitleSession,
     private val pack: EpisodePack,
     photos: PhotoServices,
     voices: AudioServices,
-    internal val autoSend: Boolean = false,
-    internal val proof: ProofPresentation? = null,
-    internal val search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
+    tools: ChatTools = ChatTools(),
 ) : PhotoServices by photos,
     AudioServices by voices {
+    internal val autoSend = tools.autoSend
+    internal val proof = tools.proof
+    internal val search = tools.search
     public var transcripts: Boolean by mutableStateOf(false)
     public var nudgesEnabled: Boolean by mutableStateOf(true)
     internal val idle = MountedIdle()
@@ -54,9 +61,15 @@ public class ChatServices(
         if (search == null || playback(host) == null) return false
         val frame = owner.state.value
         val screen = frame.director
-        if (!active.owns(frame) || screen.locked || screen.gate != null || screen.mode == DirectorMode.PAUSED) return false
+        if (!active.owns(frame) || screen.locked || screen.gate != null ||
+            screen.mode == DirectorMode.PAUSED
+        ) {
+            return false
+        }
         if (thread == null) return true
-        val known = host.title.cast.threads.singleOrNull { it.id == thread } ?: return false
+        val known =
+            host.title.cast.threads
+                .singleOrNull { it.id == thread } ?: return false
         return known.kind != ThreadKind.ARCHIVE && frame.view.items(OpContext.InThread(thread)).isNotEmpty()
     }
 

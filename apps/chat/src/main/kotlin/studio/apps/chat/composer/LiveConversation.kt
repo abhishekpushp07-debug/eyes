@@ -97,12 +97,7 @@ private fun mountedArea(
     scroll: () -> Unit,
     timeline: @Composable () -> Unit,
 ) {
-    val definitions = host.title.cast.threads
-    val request =
-        remember(sender) {
-            val archive = definitions.firstOrNull { it.id == sender.thread }?.kind == ThreadKind.ARCHIVE
-            BottomRequest(sender.thread, readOnly = archive)
-        }
+    val request = remember(host, sender) { host.requestFor(sender) }
     val state = frame.value
     val projected =
         remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
@@ -116,11 +111,7 @@ private fun mountedArea(
         return
     }
     val rows: @Composable () -> Unit = {
-        if (current.readOnly) {
-            CompositionLocalProvider(LocalArchivedConversation provides true, content = timeline)
-        } else {
-            quoteTimeline(host, sender, frame, timeline)
-        }
+        mountedTimeline(current.readOnly, host, sender, frame, timeline)
     }
     bottomArea(current, Studio.reduceMotion, timeline = rows) { kind ->
         idleHints(sender, state, kind)
@@ -284,4 +275,24 @@ private fun progress(
         }
     }
     autoSendProgress(timer, style.accent) { time.longValue }
+}
+
+@Composable
+private fun mountedTimeline(
+    archived: Boolean,
+    host: AppPluginHost,
+    sender: LiveSending,
+    frame: State<SessionState>,
+    timeline: @Composable () -> Unit,
+) {
+    if (archived) {
+        CompositionLocalProvider(LocalArchivedConversation provides true, content = timeline)
+    } else {
+        quoteTimeline(host, sender, frame, timeline)
+    }
+}
+
+private fun AppPluginHost.requestFor(sender: LiveSending): BottomRequest {
+    val entry = title.cast.threads.firstOrNull { it.id == sender.thread }
+    return BottomRequest(sender.thread, readOnly = entry?.kind == ThreadKind.ARCHIVE)
 }

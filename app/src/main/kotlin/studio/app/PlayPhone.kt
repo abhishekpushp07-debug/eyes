@@ -21,10 +21,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import studio.apps.chat.ChatServices
+import studio.apps.chat.ChatTools
 import studio.apps.evidence.drop.EvidenceDockTab
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.surfaces.search.phoneSearch
 import studio.ui.kit.Studio
@@ -33,6 +35,7 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.PhoneTools
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -60,45 +63,61 @@ internal fun PlayPhone(
     DisposableEffect(images) { onDispose(images::close) }
     key(owner, playback, title) {
         val frame = remember { owner.state.value }
-        if (frame.playback != playback || frame.status == SessionStatus.BOOTING) {
-            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
-            return@key
-        }
-        val cached = remember { graph.cache.find(frame.episode, title) }
-        val episode by produceState(cached) {
-            if (cached == null) {
-                value = withContext(graph.dispatchers.io) { graph.packs.episode(frame.episode).getOrNull() }
+        val pack =
+            if (frame.visiblePlayback() == playback &&
+                playback != null
+            ) {
+                graph.loadEpisode(frame, title)
+            } else {
+                null
             }
-        }
-        val pack = episode
         if (pack == null) {
             PhonePreview(title.manifest.name, true, { wallpaper }, leave)
-            return@key
-        }
-        val phone =
-            remember(pack, lifecycle, images) {
-                val audio = AppAudio(context, lifecycle, graph.packs, images)
-                val links = MessageLinks()
-                val plugins = PluginWiring.install(title, pack, owner, links, images)
-                PhoneInstallation(owner, title, plugins, graph.clock, links, dock = { playbackDock(it) }) {
-                    val media = audio.forSession(owner, title, pack)
-                    ChatServices(
-                        owner,
-                        pack,
-                        media,
-                        media,
-                        host.preferences.value.autoSend,
-                        proof = InstalledProof(pack, media),
-                        search = { thread, close ->
-                            phoneSearch(owner, title, { id, seq ->
-                                close()
-                                links.openFromChat(id, seq)
-                            }, thread)
-                        },
-                    )
+        } else {
+            val phone =
+                remember(pack, lifecycle, images) {
+                    val audio = AppAudio(context, lifecycle, graph.packs, images)
+                    host.installPhone(owner, title, pack, audio, images)
                 }
+            StoryPhone(phone, wallpaper, rememberSignals(), leave)
+        }
+    }
+}
+
+@Composable
+private fun AppGraph.loadEpisode(
+    frame: SessionState,
+    title: TitlePack,
+): EpisodePack? {
+    val cached = remember { cache.find(frame.episode, title) }
+    val episode by produceState(cached) {
+        if (cached == null) {
+            value = withContext(dispatchers.io) { packs.episode(frame.episode).getOrNull() }
+        }
+    }
+    return episode
+}
+
+private fun RootHost.installPhone(
+    owner: TitleSession,
+    title: TitlePack,
+    pack: EpisodePack,
+    audio: AppAudio,
+    images: AppImages,
+): PhoneInstallation {
+    val links = MessageLinks()
+    val plugins = PluginWiring.install(title, pack, owner, PlaybackTools(links, graph.dispatchers.default, images))
+    val phoneTools = PhoneTools(graph.clock, links) { playbackDock(it) }
+    return PhoneInstallation(owner, title, plugins, phoneTools) {
+        val media = audio.forSession(owner, title, pack)
+        val chatTools =
+            ChatTools(preferences.value.autoSend, InstalledProof(pack, media)) { thread, close ->
+                phoneSearch(owner, title, graph.dispatchers.default, { id, seq ->
+                    close()
+                    links.openFromChat(id, seq)
+                }, thread)
             }
-        StoryPhone(phone, wallpaper, rememberSignals(), leave)
+        ChatServices(owner, pack, media, media, chatTools)
     }
 }
 

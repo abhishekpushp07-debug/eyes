@@ -64,7 +64,7 @@ internal fun ChatPlugin.sessionHeader(
                 }
             val frame = if (kind.indicator() && LocalChatSkin.current.typing) typing.visibleFrame(anonymous) else null
             val value = rememberUpdatedState(frame?.header(visible) ?: visible)
-            val pips = if (definition.kind == ThreadKind.ARCHIVE) null else host.proofPips(thread)
+            val pips = host.proofPips(definition)
             threadHeader(value, frame?.style(base) ?: base, words.header, actions, pips)
         }
     }
@@ -126,7 +126,9 @@ private fun HeaderHost.headerActions(thread: ThreadId): HeaderActions =
     )
 
 @Composable
-private fun HeaderHost.proofPips(thread: ThreadId): PatiencePips? {
+private fun HeaderHost.proofPips(definition: ThreadDef): PatiencePips? {
+    if (definition.kind == ThreadKind.ARCHIVE) return null
+    val thread = definition.id
     val prompt by session.interaction.collectAsStateWithLifecycle(initialValue = null)
     val active = prompt ?: return null
     if (active.present != Presentation.PROOF || active.anchor?.thread != thread) return null

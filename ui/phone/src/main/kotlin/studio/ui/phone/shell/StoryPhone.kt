@@ -57,16 +57,28 @@ private const val STILL = 0f
 private const val BLUR = 20
 private const val EPOCH = 0L
 
+public class PhoneTools(
+    internal val clock: WallClock,
+    internal val links: MessageLinks = MessageLinks(),
+    internal val dock: @Composable BoxScope.(AppPluginHost) -> Unit = {},
+)
+
 /** An installation is scoped to a single episode playback. Plugins receive selectors and capabilities only. */
 public class PhoneInstallation(
     internal val owner: TitleSession,
     internal val title: TitlePack,
     internal val plugins: Plugins,
-    internal val clock: WallClock,
-    internal val messageLinks: MessageLinks = MessageLinks(),
-    internal val dock: @Composable BoxScope.(AppPluginHost) -> Unit = {},
+    internal val tools: PhoneTools,
     internal val services: () -> PlaybackServices,
 ) {
+    public constructor(
+        owner: TitleSession,
+        title: TitlePack,
+        plugins: Plugins,
+        clock: WallClock,
+        services: () -> PlaybackServices,
+    ) : this(owner, title, plugins, PhoneTools(clock), services)
+
     internal val apps =
         title.manifest.apps
             .mapNotNull { app -> plugins.app(app.kind)?.let { app to it } }
@@ -98,11 +110,11 @@ public fun StoryPhone(
         val surfaces = remember { InstalledSurfaces(session, scope, installation.plugins) }
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
         DisposableEffect(mount, installation) {
-            val links = installation.messageLinks
+            val links = installation.tools.links
             links.attach(installation, mount)
             onDispose { links.detach(mount) }
         }
-        val notices = remember { SessionNotices(session, title, installation.clock, scope) }
+        val notices = remember { SessionNotices(session, title, installation.tools.clock, scope) }
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         bindNavigation(session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
@@ -169,10 +181,9 @@ private fun installedPages(
     val session = installation.owner
     val title = installation.title
     val mount = surfaces.mount
-    val colors = Studio.colors
     val pull = rememberShadePull(Studio.motion.sheetUp.spec)
     val date = storyDate(session)
-    shellSignals(mount, installation.clock, pull)
+    shellSignals(mount, installation.tools.clock, pull)
     val reduced = Studio.motion.reduced
     val ending =
         remember(theme, title, reduced) {
@@ -192,20 +203,35 @@ private fun installedPages(
                     state,
                     status = { installedStatus(installation, pull, mount.host.services as? ImageServices) },
                 ) {
-                    Column(Modifier.fillMaxSize().background(colors.surface0)) {
-                        Box(Modifier.weight(FULL)) {
-                            shellLayers(mount.controller::state, slots, surfaces::back)
-                            if (!state.locked && state.modal == null) {
-                                if (state.scene == null) installation.dock(this, mount.host)
-                                sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
-                            }
-                        }
-                        if (!state.locked && state.scene == null) {
-                            homePill(title.lexicon["phone.home"] ?: "Home", colors.onSurfaceHigh, mount.host.nav::home)
-                        }
-                    }
+                    pageLayers(installation, surfaces, slots, notices, theme)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun pageLayers(
+    installation: PhoneInstallation,
+    surfaces: InstalledSurfaces,
+    slots: ShellSlots<AppRoute>,
+    notices: SessionNotices,
+    theme: NoticeTheme,
+) {
+    val mount = surfaces.mount
+    val state = mount.controller.state
+    val colors = Studio.colors
+    val title = installation.title
+    Column(Modifier.fillMaxSize().background(colors.surface0)) {
+        Box(Modifier.weight(FULL)) {
+            shellLayers(mount.controller::state, slots, surfaces::back)
+            if (!state.locked && state.modal == null) {
+                if (state.scene == null) installation.tools.dock(this, mount.host)
+                sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+            }
+        }
+        if (!state.locked && state.scene == null) {
+            homePill(title.lexicon["phone.home"] ?: "Home", colors.onSurfaceHigh, mount.host.nav::home)
         }
     }
 }

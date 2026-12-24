@@ -54,16 +54,9 @@ internal fun installedQuestion(
         }
     }
     val intro =
-        if (prompt != null && prompt.index != seen && state.modal == null) {
-            BottomSheet(tool) {
-                Column(Modifier.padding(Studio.dimens.space16)) {
-                    Text(prompt.prompt, style = Studio.type.header)
-                    PrimaryButton(tool, { open(kind) }, Modifier.fillMaxWidth())
-                }
-            }
-        } else {
-            null
-        }
+        prompt
+            ?.takeIf { it.index != seen && state.modal == null }
+            ?.let { introSheet(it.prompt, tool) { open(kind) } }
     OverlayHost(intro, { seen = prompt?.index }) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
@@ -71,9 +64,9 @@ internal fun installedQuestion(
             }
             val actions: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-                    if (kind.isNotBlank()) QuietButton(tool, { open(kind) }, Modifier.weight(1f))
+                    if (kind.isNotBlank()) QuietButton(tool, { open(kind) }, Modifier.weight(ACTION_WIDTH))
                     if (prompt?.options?.isNotEmpty() == true) {
-                        QuietButton(options, { open("card") }, Modifier.weight(1f))
+                        QuietButton(options, { open("card") }, Modifier.weight(ACTION_WIDTH))
                     }
                 }
             }
@@ -81,3 +74,17 @@ internal fun installedQuestion(
         }
     }
 }
+
+private fun introSheet(
+    question: String,
+    tool: String,
+    open: () -> Unit,
+): BottomSheet =
+    BottomSheet(tool) {
+        Column(Modifier.padding(Studio.dimens.space16)) {
+            Text(question, style = Studio.type.header)
+            PrimaryButton(tool, open, Modifier.fillMaxWidth())
+        }
+    }
+
+private const val ACTION_WIDTH = 1f

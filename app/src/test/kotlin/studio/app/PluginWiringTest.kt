@@ -60,11 +60,24 @@ internal class PluginWiringTest {
             },
             { it.state },
         ).use { time ->
-            val installed = PluginWiring.install(title, episode, time.director, MessageLinks())
+            val dispatcher = requireNotNull(time.scope.coroutineContext[ContinuationInterceptor])
+            val installed =
+                PluginWiring.install(
+                    title,
+                    episode,
+                    time.director,
+                    PlaybackTools(MessageLinks(), dispatcher),
+                )
             for (kind in PluginWiring.pendingTools) assertEquals(kind, installed.surface(kind).kind)
             assertSame(installed.surface("card"), installed.surface("unknown"))
             assertSame(plugins.surface("card"), plugins.surface("search"))
-            val otherPhone = PluginWiring.install(title, episode, time.director, MessageLinks())
+            val otherPhone =
+                PluginWiring.install(
+                    title,
+                    episode,
+                    time.director,
+                    PlaybackTools(MessageLinks(), dispatcher),
+                )
             assertNotSame(installed.surface("search"), otherPhone.surface("search"))
             for (kind in listOf("files", "evidence", "ledger")) {
                 if (title.manifest.apps.any { it.kind == kind }) assertEquals(kind, installed.app(kind)?.kind)

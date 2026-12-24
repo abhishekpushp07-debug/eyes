@@ -20,12 +20,12 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.surfaces.cardSurface
-import studio.surfaces.sessionCard
 import studio.surfaces.clock.clockSurface
 import studio.surfaces.coach.coached
 import studio.surfaces.compare.ComparePlugin
 import studio.surfaces.cross.CrossPlugin
 import studio.surfaces.search.searchSurface
+import studio.surfaces.sessionCard
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
@@ -37,6 +37,13 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.MessageLinks
+import kotlin.coroutines.CoroutineContext
+
+internal class PlaybackTools(
+    val links: MessageLinks,
+    val background: CoroutineContext,
+    val images: AppImages? = null,
+)
 
 internal object PluginWiring {
     val pendingApps: Set<String> = setOf("external")
@@ -47,8 +54,7 @@ internal object PluginWiring {
         title: TitlePack,
         pack: EpisodePack,
         owner: TitleSession,
-        links: MessageLinks,
-        images: AppImages? = null,
+        tools: PlaybackTools,
     ): Plugins {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
@@ -68,8 +74,11 @@ internal object PluginWiring {
                     card,
                     PlaceholderSurface("dialog"),
                     clockSurface(owner, title, pack).coached(owner, coach),
-                    searchSurface(owner, title, links::open).coached(owner, coach),
-                    ComparePlugin(owner, card) { name -> images?.comparison(title, pack, name) }.coached(owner, coach),
+                    searchSurface(owner, title, tools.background, tools.links::open).coached(owner, coach),
+                    ComparePlugin(
+                        owner,
+                        card,
+                    ) { name -> tools.images?.comparison(title, pack, name) }.coached(owner, coach),
                     CrossPlugin(owner, card).coached(owner, coach),
                 ),
         )
