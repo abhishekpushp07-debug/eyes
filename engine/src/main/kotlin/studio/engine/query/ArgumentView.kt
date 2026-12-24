@@ -1,8 +1,5 @@
 package studio.engine.query
 
-import kotlinx.collections.immutable.PersistentList
-import kotlinx.collections.immutable.PersistentMap
-import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.collections.immutable.toPersistentSet
@@ -20,24 +17,14 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 
-/** A visible prompt, public metadata and revealed sources. Option-to-target assignments stay in the VM. */
-public class ArgumentView internal constructor(
-    public val fields: JsonObject,
-    public val images: PersistentMap<String, JsonObject>,
-    public val lengths: PersistentSet<Int>,
-    public val evidence: PersistentList<Pair<Target, String>>,
-    art: ComparisonArt,
-) {
-    public val development: Boolean = art.development
-    public val placeholders: Boolean = art.placeholders
-}
+public typealias ArgumentView = InteractionView.ArgumentView
 
 internal class ComparisonArt(
     val development: Boolean,
     val placeholders: Boolean,
 )
 
-public fun SessionState.argumentView(request: InteractionView): ArgumentView? {
+internal fun SessionState.visibleArgumentView(request: InteractionView): ArgumentView? {
     val prompt = interaction ?: return null
     val pack = view.pack ?: return null
     if (prompt != request || !acceptsArgument(prompt)) return null

@@ -15,15 +15,9 @@ import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 
-/** A disclosed file and its individually addressable passages. Candidate order follows the directory. */
-public class ArgumentFile internal constructor(
-    public val file: FileDef,
-    public val template: String?,
-    public val passages: PersistentList<Pair<Target, String>>,
-)
+public typealias ArgumentFile = Selectors.ArgumentFile
 
-/** Filter by publication before looking up any metadata. Never join records from a different episode. */
-public fun TitleSession.argumentFiles(frame: SessionState): PersistentList<ArgumentFile> {
+internal fun TitleSession.visibleArgumentFiles(frame: SessionState): PersistentList<ArgumentFile> {
     if (frame !== state.value) return persistentListOf()
     val prompt = frame.interaction ?: return persistentListOf()
     if (frame.argumentView(prompt) == null) return persistentListOf()

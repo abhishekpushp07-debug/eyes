@@ -11,13 +11,15 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 
 /** A miss outside every region is presentation state. No story input or save is produced. */
-public class ComparisonFeedback(
+public typealias ComparisonFeedback = InteractionView.ComparisonFeedback
+
+internal class BoundComparisonFeedback(
     private val owner: TitleSession,
-) {
+) : ComparisonFeedback {
     private val playback = owner.state.value.playback
     private val misses = mutableMapOf<Int, Int>()
 
-    public fun record(frame: SessionState): Int {
+    override fun record(frame: SessionState): Int {
         val index = eligible(frame) ?: return NONE
         val previous = misses[index] ?: NONE
         val count = if (previous == Int.MAX_VALUE) previous else previous.inc()
@@ -25,7 +27,7 @@ public class ComparisonFeedback(
         return count
     }
 
-    public fun options(frame: SessionState): PersistentList<OptionView> {
+    override fun options(frame: SessionState): PersistentList<OptionView> {
         val index = eligible(frame) ?: return persistentListOf()
         val pack = frame.view.pack ?: return persistentListOf()
         val tried =
@@ -36,7 +38,7 @@ public class ComparisonFeedback(
     }
 
     /** Option mappings stay private. Confirming sends one real, authorised hotspot via the mounted host. */
-    public fun confirm(
+    override fun confirm(
         frame: SessionState,
         option: OptionView,
         submit: (Target) -> Unit,

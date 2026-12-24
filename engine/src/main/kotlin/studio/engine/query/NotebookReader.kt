@@ -24,35 +24,27 @@ internal class PageLocation(
     val date: StoryDate,
 )
 
-/** A null part denotes an unfilled slot. Answers and result data stay in the engine. */
-public class NotebookPage internal constructor(
-    location: PageLocation,
-    public val lines: PersistentList<PersistentList<String?>>,
-    public val bank: PersistentList<String>,
-    public val written: PersistentList<String>? = null,
-) {
-    public val episode: EpisodeKey = location.episode
-    public val number: Int = location.number
-    public val date: StoryDate = location.date
-}
+public typealias NotebookPage = Selectors.NotebookPage
 
 /** One reader per playback. Neither an old publication nor an equal copy can authorize a page. */
-public class NotebookReader(
+public typealias NotebookReader = Selectors.NotebookReader
+
+internal class BoundNotebookReader(
     private val session: TitleSession,
     manifest: TitleManifest,
-) {
+) : NotebookReader {
     private val playback = session.state.value.playback
     private val title = manifest.id
     private val notebook = manifest.apps.singleOrNull { it.kind == "ledger" }?.let { OpContext.InApp(it.id) }
 
-    public fun badged(state: SessionState): Boolean = pending(state) != null
+    override fun badged(state: SessionState): Boolean = pending(state) != null
 
-    public fun page(state: SessionState): NotebookPage? {
+    override fun page(state: SessionState): NotebookPage? {
         val index = pending(state) ?: return null
         return if (focused(state)) project(state, index) else null
     }
 
-    public fun signed(state: SessionState): PersistentList<NotebookPage> {
+    override fun signed(state: SessionState): PersistentList<NotebookPage> {
         if (!focused(state)) return persistentListOf()
         return state.view.raw.pages.keys
             .sortedDescending()
@@ -61,17 +53,17 @@ public class NotebookReader(
     }
 
     /** Signed pages from earlier completed episodes, newest first. Nothing from the editor is retained. */
-    public suspend fun previous(state: SessionState): PersistentList<NotebookPage> {
+    override suspend fun previous(state: SessionState): PersistentList<NotebookPage> {
         if (state.episode.title != title || !focused(state)) return persistentListOf()
         return session.pastPages(state)
     }
 
-    public fun inline(state: SessionState): InteractionView? {
+    override fun inline(state: SessionState): InteractionView? {
         if (!focused(state) || state.view.raw.context != notebook) return null
         return state.interaction?.takeIf { it.options.isNotEmpty() }
     }
 
-    public fun synced(state: SessionState): String? {
+    override fun synced(state: SessionState): String? {
         val context = notebook ?: return null
         if (!focused(state)) return null
         val pill = state.view.items(context).lastOrNull { it is Item.Pill && it.event.kind == "ledger.synced" }

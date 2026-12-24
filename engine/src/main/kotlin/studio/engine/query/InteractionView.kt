@@ -1,10 +1,14 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.serialization.json.JsonObject
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.engine.vm.actTargets
 import studio.engine.vm.dismissible
 import studio.engine.vm.offerOptions
@@ -40,7 +44,42 @@ public data class InteractionView(
     val dismissible: Boolean,
     val hints: Int,
     val actTargets: PersistentSet<Target>,
-)
+) {
+    /** Only the last hint that was actually journaled is available to the renderer. */
+    public class DecisionInfo internal constructor(
+        public val heavy: Boolean,
+        public val remaining: Int,
+        public val revealed: String?,
+    )
+
+    /** A visible prompt, public metadata and revealed sources. Option-to-target assignments stay in the VM. */
+    public class ArgumentView internal constructor(
+        public val fields: JsonObject,
+        public val images: PersistentMap<String, JsonObject>,
+        public val lengths: PersistentSet<Int>,
+        public val evidence: PersistentList<Pair<Target, String>>,
+        art: ComparisonArt,
+    ) {
+        public val development: Boolean = art.development
+        public val placeholders: Boolean = art.placeholders
+    }
+
+    public interface ComparisonFeedback {
+        public fun record(frame: SessionState): Int
+
+        public fun options(frame: SessionState): PersistentList<OptionView>
+
+        public fun confirm(
+            frame: SessionState,
+            option: OptionView,
+            submit: (Target) -> Unit,
+        ): Boolean
+
+        public companion object {
+            public operator fun invoke(owner: TitleSession): ComparisonFeedback = BoundComparisonFeedback(owner)
+        }
+    }
+}
 
 /** Return only facts already available to the player. Closed prompts disappear from this query. */
 public fun World.interactionView(
@@ -85,3 +124,7 @@ private fun InteractionDef.fullyBound(): Boolean =
         options.all { option ->
             option.targets.any { it !is Target.Pick }
         }
+
+public fun SessionState.decisionInfo(request: InteractionView): DecisionInfo? = visibleDecisionInfo(request)
+
+public fun SessionState.argumentView(request: InteractionView): ArgumentView? = visibleArgumentView(request)

@@ -2,19 +2,26 @@ package studio.engine.search
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.query.Selectors
 import studio.kernel.AssetId
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
 
 /** A single revealed directory snapshot. The line loader is never called for a hidden file. */
-public class FileSearch(
+public typealias FileSearch = Selectors.FileSearch
+
+internal class BoundFileSearch(
     displayed: FileDirectory,
     lines: (FileDef) -> List<String>,
-) {
+) : FileSearch {
     private val index = build(displayed, lines)
 
-    public fun find(text: String): PersistentList<AssetId> =
-        index.query(Query(text)).map { it.entry.location.context }.distinct().toPersistentList()
+    override fun find(text: String): PersistentList<AssetId> =
+        index
+            .query(Query(text))
+            .map { it.entry.location.context }
+            .distinct()
+            .toPersistentList()
 
     private fun build(
         directory: FileDirectory,

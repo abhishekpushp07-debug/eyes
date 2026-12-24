@@ -3,6 +3,7 @@ package studio.engine.search
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.query.Selectors
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.matchingOption
@@ -15,26 +16,23 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
-/** A revealed address and folded token offsets. Resolve the bubble again in the current view before rendering. */
-public class MessageMatch internal constructor(
-    public val thread: ThreadId,
-    public val seq: Int,
-    public val offsets: PersistentList<Int>,
-)
+public typealias MessageMatch = Selectors.MessageMatch
 
 /** Own one instance per active save. A restart invalidates the prior instance even if sequence numbers repeat. */
-public class PhoneSearch(
+public typealias PhoneSearch = Selectors.PhoneSearch
+
+internal class BoundPhoneSearch(
     private val session: TitleSession,
     title: TitlePack,
-) : AutoCloseable {
+) : PhoneSearch {
     private var index: SessionSearch? = SessionSearch(session, title) { session.fileProjection(session.state.value) }
 
     @Synchronized
-    public fun query(
+    override fun query(
         text: String,
-        from: StoryInstant? = null,
-        to: StoryInstant? = null,
-        thread: ThreadId? = null,
+        from: StoryInstant?,
+        to: StoryInstant?,
+        thread: ThreadId?,
     ): PersistentList<MessageMatch> {
         val search = index ?: return persistentListOf()
         val frame = session.state.value
@@ -52,7 +50,7 @@ public class PhoneSearch(
 
     /** The time strip can sample a window without parsing, ranking or allocating a result list. */
     @Synchronized
-    public fun countBetween(
+    override fun countBetween(
         from: StoryInstant,
         to: StoryInstant,
     ): Int {
@@ -62,17 +60,20 @@ public class PhoneSearch(
 
     /** Expose a kind, never a subset of eligible answers or the contents of the target table. */
     @Synchronized
-    public fun acceptsMessages(frame: SessionState): Boolean {
+    override fun acceptsMessages(frame: SessionState): Boolean {
         if (session.state.value !== frame || index?.ready() != true) return false
         val open = frame.interaction ?: return false
         if (open.present != Presentation.TOOL && open.present != Presentation.ACTION) return false
-        val definition = frame.view.pack?.interactions?.getOrNull(open.index) ?: return false
+        val definition =
+            frame.view.pack
+                ?.interactions
+                ?.getOrNull(open.index) ?: return false
         return definition.options.any { option -> option.targets.any { it is Target.Message } }
     }
 
     /** Resolve only on confirmation. An unrelated row is a UI miss and never reaches the journal. */
     @Synchronized
-    public fun confirm(
+    override fun confirm(
         frame: SessionState,
         thread: ThreadId,
         seq: Int,
@@ -82,7 +83,10 @@ public class PhoneSearch(
         if (!acceptsMessages(frame)) return false
         val address = Location<Ctx>(OpContext.InThread(thread), seq.toLong(), SearchField.MESSAGE)
         val input = index?.messageAnswer(address) { true } ?: return false
-        val definition = frame.view.pack?.interactions?.getOrNull(input.interaction) ?: return false
+        val definition =
+            frame.view.pack
+                ?.interactions
+                ?.getOrNull(input.interaction) ?: return false
         val selected = frame.view.raw.selection(input.target, seq) ?: return false
         if (session.state.value !== frame) return false
         if (definition.matchingOption(selected) == null) {

@@ -9,14 +9,24 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.director.LockState
 import studio.engine.director.Notice
+import studio.engine.search.BoundFileSearch
+import studio.engine.search.BoundPhoneSearch
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
+import studio.engine.world.EpisodeKey
+import studio.kernel.AssetId
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.TitleManifest
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
+import studio.script.model.pack.TitlePack
 
 public val TitleSession.selectors: Selectors get() = Selectors(state)
 
@@ -68,6 +78,95 @@ public class Selectors(
     }
 
     private fun <T> select(project: (SessionState) -> T): Flow<T> = states.map { project(it) }.distinctUntilChanged()
+
+    /** A disclosed file and its individually addressable passages. Candidate order follows the directory. */
+    public class ArgumentFile internal constructor(
+        public val file: FileDef,
+        public val template: String?,
+        public val passages: PersistentList<Pair<Target, String>>,
+    )
+
+    /** A null part denotes an unfilled slot. Answers and result data stay in the engine. */
+    public class NotebookPage internal constructor(
+        location: PageLocation,
+        public val lines: PersistentList<PersistentList<String?>>,
+        public val bank: PersistentList<String>,
+        public val written: PersistentList<String>? = null,
+    ) {
+        public val episode: EpisodeKey = location.episode
+        public val number: Int = location.number
+        public val date: StoryDate = location.date
+    }
+
+    public interface NotebookReader {
+        public fun badged(state: SessionState): Boolean
+
+        public fun page(state: SessionState): NotebookPage?
+
+        public fun signed(state: SessionState): PersistentList<NotebookPage>
+
+        public suspend fun previous(state: SessionState): PersistentList<NotebookPage>
+
+        public fun inline(state: SessionState): InteractionView?
+
+        public fun synced(state: SessionState): String?
+
+        public companion object {
+            public operator fun invoke(
+                session: TitleSession,
+                manifest: TitleManifest,
+            ): NotebookReader = BoundNotebookReader(session, manifest)
+        }
+    }
+
+    /** A revealed address and folded token offsets. Resolve the bubble again in the current view before rendering. */
+    public class MessageMatch internal constructor(
+        public val thread: ThreadId,
+        public val seq: Int,
+        public val offsets: PersistentList<Int>,
+    )
+
+    public interface PhoneSearch : AutoCloseable {
+        public fun query(
+            text: String,
+            from: StoryInstant? = null,
+            to: StoryInstant? = null,
+            thread: ThreadId? = null,
+        ): PersistentList<MessageMatch>
+
+        public fun countBetween(
+            from: StoryInstant,
+            to: StoryInstant,
+        ): Int
+
+        public fun acceptsMessages(frame: SessionState): Boolean
+
+        public fun confirm(
+            frame: SessionState,
+            thread: ThreadId,
+            seq: Int,
+            miss: () -> Unit,
+            completed: (Boolean) -> Unit,
+        ): Boolean
+
+        public companion object {
+            public operator fun invoke(
+                session: TitleSession,
+                title: TitlePack,
+            ): PhoneSearch = BoundPhoneSearch(session, title)
+        }
+    }
+
+    public interface FileSearch {
+        public fun find(text: String): PersistentList<AssetId>
+
+        public companion object {
+            public operator fun invoke(
+                displayed: FileDirectory,
+                lines: (FileDef) -> List<String>,
+            ): FileSearch = BoundFileSearch(displayed, lines)
+        }
+    }
 }
 
 private fun sameGroupInfo(
@@ -104,3 +203,5 @@ private fun SessionState.visiblePins(): Pins {
 }
 
 private const val START = 0
+
+public fun TitleSession.argumentFiles(frame: SessionState): PersistentList<ArgumentFile> = visibleArgumentFiles(frame)
