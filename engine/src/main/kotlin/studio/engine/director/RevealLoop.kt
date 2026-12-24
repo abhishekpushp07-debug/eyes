@@ -100,6 +100,10 @@ public class RevealLoop(
         mailbox.trySend { this.tapSend() }
     }
 
+    internal fun setAutoSend(enabled: Boolean) {
+        mailbox.trySend { changeAutoSend(enabled) }
+    }
+
     override fun setPace(pace: Pace) {
         mailbox.trySend { changePace(pace) }
     }
@@ -129,7 +133,7 @@ internal class Playback(
     val clock: WallClock,
     val sleeper: Sleeper,
     initial: DirectorState,
-    val autoSend: Boolean,
+    var autoSend: Boolean,
     val send: () -> Unit,
     val profile: PacingProfile,
     val progress: Progress,

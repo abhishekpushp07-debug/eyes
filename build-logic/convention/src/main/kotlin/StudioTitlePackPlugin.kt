@@ -49,7 +49,11 @@ class StudioTitlePackPlugin : Plugin<Project> {
                     ),
                 ),
             )
-            val selected = providers.gradleProperty("studio.titles").orNull
+            val solo = providers.gradleProperty("studio.solo").orNull
+            if (solo != null && !Regex("[a-z][a-z0-9_-]*").matches(solo)) {
+                throw GradleException("studio.solo requires one title id")
+            }
+            val selected = solo ?: providers.gradleProperty("studio.titles").orNull
             for (isRelease in listOf(false, true)) {
                 val mode = if (isRelease) "Release" else ""
                 val output = if (isRelease) "releaseTitles" else "titles"

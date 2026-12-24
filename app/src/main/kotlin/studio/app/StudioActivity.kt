@@ -1,22 +1,72 @@
 package studio.app
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.activity.enableEdgeToEdge
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 
 public class StudioActivity : ComponentActivity() {
+    private var wake: ScreenWake? = null
+    internal var host: RootHost? = null
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val label = applicationInfo.loadLabel(packageManager).toString()
-        setContent {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                BasicText(label)
+        enableEdgeToEdge()
+        updateWindow(resources.configuration)
+        val app = application as StudioApp
+        if (app.openTools(this)) return
+        val graph = traced("graph") { app.graph.also { it.installLogging() } }
+        val scope = CoroutineScope(SupervisorJob() + graph.dispatchers.main)
+        val root = RootHost(graph, scope, savedInstanceState?.getString(SAVED_ID))
+        host = root
+        wake = ScreenWake(root, window)
+        val link = if (savedInstanceState == null) launchLink else null
+        traced("content") {
+            setContent {
+                RecoveryHost(root, ::finish) {
+                    RootScreen(root, link, ::reportFullyDrawn, ::finish)
+                }
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        host?.onStart()
+        wake?.start()
+    }
+
+    override fun onStop() {
+        wake?.stop()
+        host?.onStop()
+        super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(SAVED_ID, host?.state?.value?.savedId)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        host?.onTrim()
+    }
+
+    override fun onDestroy() {
+        wake?.stop()
+        wake = null
+        host?.destroy(isFinishing)
+        super.onDestroy()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateWindow(newConfig)
+    }
 }
+
+private const val SAVED_ID = "studio.title"

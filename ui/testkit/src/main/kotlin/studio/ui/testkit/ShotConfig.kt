@@ -18,11 +18,12 @@ public data class ShotConfig(
 ) {
     init {
         require(widthDp >= MIN_DP && heightDp >= MIN_DP)
-        require(fontScale == STANDARD_FONT || fontScale == LARGE_FONT)
+        require(fontScale == STANDARD_FONT || fontScale == LARGE_FONT || fontScale == ACCESSIBLE_FONT)
     }
 
     public companion object {
         public const val LARGE_FONT: Float = 1.3f
+        public const val ACCESSIBLE_FONT: Float = 1.5f
         public val PhoneSmall: ShotConfig = ShotConfig(SMALL_WIDTH, SMALL_HEIGHT)
         public val PhoneTall: ShotConfig = ShotConfig(TALL_WIDTH, TALL_HEIGHT)
         public val FoldOpen: ShotConfig = ShotConfig(FOLD_WIDTH, FOLD_HEIGHT)

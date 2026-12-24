@@ -676,6 +676,7 @@ public final class studio/engine/session/TitleSession {
 	public final fun getCues ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun intent (Lstudio/engine/session/Intent;)V
+	public final fun setAutoSend (Z)V
 }
 
 public abstract interface class studio/engine/vm/Block {
