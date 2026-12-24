@@ -6,7 +6,9 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.StoryClock
+import studio.kernel.StoryDate
 import studio.kernel.ThreadId
+import java.time.Month
 
 public data class DocBinding(
     val kind: String,
@@ -14,6 +16,19 @@ public data class DocBinding(
     val block: BindingBlock,
 ) {
     public companion object {
+        private const val ABBREVIATION = 3
+
+        private fun validDate(value: String): Boolean {
+            val name = value.substringAfter(' ').substringBefore(' ')
+            val full = Month.entries.find { it.name.equals(name, ignoreCase = true) }
+            val date = if (full == null) value else value.replace(" $name ", " ${name.take(ABBREVIATION)} ")
+            return StoryDate.parse(date).getOrNull() != null
+        }
+
+        private fun validRemoval(value: String): Boolean =
+            StoryClock.parse(value.substringAfterLast(' ')).getOrNull() != null &&
+                (' ' !in value || validDate(value.substringBeforeLast(' ')))
+
         private fun validLog(block: BindingBlock): Boolean =
             block.children("rows").isNotEmpty() &&
                 block.children("rows").all {
@@ -37,8 +52,9 @@ public data class DocBinding(
 
                 "info" -> {
                     ThreadId(id) in anchors.tree.resolved.threads.threads &&
+                        block["created"]?.let(::validDate) != false &&
                         block.children("members").all {
-                            it["name"] != null && it["removed"] != null
+                            it["name"] != null && validRemoval(it["removed"].orEmpty())
                         }
                 }
 
