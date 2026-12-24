@@ -6,12 +6,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -22,27 +21,35 @@ import studio.apps.chat.composer.BottomKind
 import studio.apps.chat.composer.LiveSending
 import studio.ui.kit.Studio
 
-private const val NONE = 0f
+private const val START = 0L
 private const val STILL = 1f
 private const val PULSE = 0.07f
-private const val TINT = 0.11f
 
 /** One clock per installed playback. Only an accepted input renews both hint allowances. */
-internal class MountedIdle {
+internal class MountedIdle(
+    private val now: () -> Long = SystemClock::uptimeMillis,
+) {
     val timer = IdleTimer()
-    var power by mutableFloatStateOf(NONE)
+    var displayed by mutableStateOf<Nudge?>(null)
+        private set
+    var frameMs by mutableLongStateOf(START)
         private set
 
-    val scale get() = STILL + PULSE * power
+    val scale: Float
+        get() {
+            val hint = displayed?.takeIf { it.target == NudgeTarget.SEND } ?: return STILL
+            return STILL + PULSE * hint.brightness(hint.fraction(frameMs))
+        }
 
     suspend fun show(nudge: Nudge) {
+        frameMs = nudge.startedAtMs
+        displayed = nudge
         try {
             do {
-                val progress = withFrameNanos { nudge.fraction(SystemClock.uptimeMillis()) }
-                power = nudge.brightness(progress)
-            } while (progress < STILL)
+                frameMs = withFrameNanos { now() }
+            } while (nudge.fraction(frameMs) < STILL)
         } finally {
-            power = NONE
+            displayed = null
         }
     }
 }
@@ -55,15 +62,11 @@ internal fun Modifier.resetIdleOnTouch(idle: MountedIdle): Modifier =
         }
     }
 
+@Composable
 internal fun Modifier.nudgeGlow(
     idle: MountedIdle,
     color: Color,
-): Modifier =
-    drawWithContent {
-        drawContent()
-        val alpha = idle.power * TINT
-        if (alpha > NONE) drawRect(color, alpha = alpha)
-    }
+): Modifier = nudgeHighlight(idle.displayed, color, Studio.reduceMotion) { idle.frameMs }
 
 @Composable
 internal fun idleHints(
