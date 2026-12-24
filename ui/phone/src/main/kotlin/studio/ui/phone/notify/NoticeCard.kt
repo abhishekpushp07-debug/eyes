@@ -63,6 +63,7 @@ internal fun <C : Any> noticeCard(
     style: NoticeStyle<C>,
     modifier: Modifier = Modifier,
     announce: Boolean = false,
+    isCurrent: () -> Boolean = { true },
     onTap: ((Arrival<C>) -> Unit)?,
 ) {
     val row = group.newest
@@ -75,7 +76,7 @@ internal fun <C : Any> noticeCard(
         if (onTap == null) {
             Modifier
         } else {
-            Modifier.clickable(role = Role.Button) { if (shade?.shown != true) onTap(row) }
+            Modifier.clickable(role = Role.Button) { if (shade?.shown != true && isCurrent()) onTap(row) }
         }
     val card =
         modifier
@@ -89,7 +90,7 @@ internal fun <C : Any> noticeCard(
                 if (onTap != null) {
                     role = Role.Button
                     onClick {
-                        if (shade?.shown == true) return@onClick false
+                        if (shade?.shown == true || !isCurrent()) return@onClick false
                         onTap(row)
                         true
                     }
