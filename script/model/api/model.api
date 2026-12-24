@@ -362,6 +362,7 @@ public final class studio/script/model/LexKeys {
 	public static final field CHAT_DESCRIPTION_READ Ljava/lang/String;
 	public static final field CHAT_DOCUMENT Ljava/lang/String;
 	public static final field CHAT_EARLIER Ljava/lang/String;
+	public static final field CHAT_EARLIER_MESSAGE Ljava/lang/String;
 	public static final field CHAT_FORWARDED Ljava/lang/String;
 	public static final field CHAT_GROUP_CREATED Ljava/lang/String;
 	public static final field CHAT_GROUP_PREVIEW Ljava/lang/String;
