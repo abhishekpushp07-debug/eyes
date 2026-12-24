@@ -12,3 +12,14 @@ Further checks must use the joined code and the exact episode bindings, includin
 A device is required for frame budgets and the owner's impression. Development packs warn of missing assets.
 The two earlier marks are P20.24 and P21.10. New marks need the earlier dependencies, per-pocket checks and a second reviewer.
 The final main integration requires all 25 phases completed or pending device. Keep builders, local secrets and LFS out of Git.
+
+## Edition 6 plan
+
+Goals are to let a player choose and send proof in Phase 20, solve questions using revealed information in Phase 21,
+then compare, question and sign the day's notebook in Phase 22. Phase 25 follows E and has its own plan then.
+Acceptance for each phase uses its Book 1 exit gate, every pocket's Done when checks, and a complete After this phase playthrough before the gate.
+Phase 20 has worker 2 choices building, 3 search checking and 4 argument watching.
+Phase 21 has worker 3 search building, 4 argument checking and 1 lead watching.
+Phase 22 has worker 4 argument building, 1 lead checking and 2 choices watching.
+Each builder edits their phase's named files only. The lead owns merge seams, shared surfaces, FirstRightInput, notes, marks and gates.
+For lead changes 2 checks and 3 watches. No self review. Each complete pocket will have numbers and reviewer names here.
