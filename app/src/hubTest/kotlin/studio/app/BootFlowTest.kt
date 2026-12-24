@@ -42,7 +42,9 @@ internal class BootFlowTest {
     @Test
     fun libraryToLockedPhoneAndBack() {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
-            open(owner.get())
+            val session = open(owner.get())
+            swipeToUnlock(owner.get())
+            awaitFrame { !session.state.value.director.locked }
             leave(owner.get())
         }
     }
@@ -60,11 +62,38 @@ internal class BootFlowTest {
         awaitFrame { original.state.value.status == SessionStatus.CLOSED }
         Robolectric.buildActivity(StudioActivity::class.java).setup(saved).use { next ->
             val activity = next.get()
-            awaitFrame { activity.shows("Locked") }
+            awaitFrame { activity.showsLockedPhone() }
             val restored = assertIs<RootState.InTitle>(activity.host?.state?.value)
-            assertEquals(MINI_ID, restored.titleId)
+            assertEquals(referenceId(), restored.titleId)
             assertNotSame(original, restored.session)
             leave(activity)
+        }
+    }
+
+    // The miniature opens in a non-interruptible scene. The reference title starts on the real lock.
+    private fun StudioActivity.showsLockedPhone(): Boolean {
+        val state = (host?.state?.value as? RootState.InTitle)?.session?.state?.value ?: return false
+        val minute = state.storyClock ?: state.view.nextTimed ?: return false
+        return state.director.locked && shows(minute.clock.format()) && shows(minute.date.format())
+    }
+
+    private fun swipeToUnlock(activity: StudioActivity) {
+        val down = SystemClock.uptimeMillis()
+        for (step in FIRST..DRAG_STEPS) {
+            val action =
+                when (step) {
+                    FIRST -> MotionEvent.ACTION_DOWN
+                    DRAG_STEPS -> MotionEvent.ACTION_UP
+                    else -> MotionEvent.ACTION_MOVE
+                }
+            val y = LOCK_START - step * DRAG_STEP
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, LOCK_X, y, FIRST)
+            try {
+                activity.dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+            frames.step()
         }
     }
 
@@ -72,11 +101,11 @@ internal class BootFlowTest {
         val app = activity.application as FlowApp
         val name =
             app.packs
-                .installed(MINI_ID)
+                .installed(referenceId())
                 .catalog.name
         val other =
             app.packs
-                .installed(referenceId())
+                .installed(MINI_ID)
                 .catalog.name
         awaitFrame { activity.shows(name) && activity.shows(other) }
         val librarySettings =
@@ -89,13 +118,13 @@ internal class BootFlowTest {
         activity.tap("Play")
         awaitFrame { activity.host?.state?.value is RootState.Booting && activity.shows(name) }
         app.allowEpisode.complete(Unit)
-        awaitFrame { activity.shows("Locked") && activity.shows(name) }
+        awaitFrame { activity.showsLockedPhone() }
         assertFalse(activity.shows(other))
         activity.tapAt(librarySettings)
         assertEquals(false, activity.host?.settingsVisible?.value)
-        assertTrue(activity.shows("Locked"))
+        assertTrue(activity.showsLockedPhone())
         val route = assertIs<RootState.InTitle>(activity.host?.state?.value)
-        assertEquals(MINI_ID, route.titleId)
+        assertEquals(referenceId(), route.titleId)
         return route.session
     }
 
@@ -113,7 +142,7 @@ internal class BootFlowTest {
         val name =
             (activity.application as FlowApp)
                 .packs
-                .installed(MINI_ID)
+                .installed(referenceId())
                 .catalog.name
         activity.onBackPressedDispatcher.onBackPressed()
         awaitFrame { activity.nodes().any { it.hasText("Continue") && it.hasText(name) } }
@@ -185,3 +214,7 @@ private fun View.composeRoot(): ViewRootForTest? =
 private const val WAIT_NANOS = 12_000_000_000L
 private const val FRAME_MS = 16L
 private const val FIRST = 0
+private const val DRAG_STEPS = 12
+private const val LOCK_X = 200f
+private const val LOCK_START = 500f
+private const val DRAG_STEP = 25f
