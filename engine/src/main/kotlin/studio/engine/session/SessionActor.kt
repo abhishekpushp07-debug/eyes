@@ -257,6 +257,7 @@ internal class SessionActor(
     suspend fun apply(
         input: Input,
         outcome: OpContext? = null,
+        beforeReveal: (suspend () -> Unit)? = null,
     ) {
         if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
         val before = world
@@ -266,7 +267,7 @@ internal class SessionActor(
         journal = journal.append(input, before, step)
         world = step.world
         if (world !== before) {
-            // Enqueue focus before the first reveal, and only after the VM accepts the choice.
+            beforeReveal?.invoke()
             if (outcome != null && outcome != OpContext.InScene) loop.focus(outcome)
             loop.onStep(step)
             loop.sync()

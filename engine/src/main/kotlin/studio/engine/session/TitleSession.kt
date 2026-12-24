@@ -114,6 +114,17 @@ public class TitleSession(
         actor.playFrom(expected, input, completed)
     }
 
+    /** A mounted decision must release the old sheet on the UI thread before revealing its first beat. */
+    public fun playMounted(
+        expected: SessionState,
+        input: Input,
+        beforeReveal: suspend () -> Unit,
+        rejected: () -> Unit,
+    ) {
+        require(input is Input.Choose || input is Input.Submit)
+        actor.playFrom(expected, input, { accepted, _ -> if (!accepted) rejected() }, beforeReveal)
+    }
+
     public val state: StateFlow<SessionState> get() = actor.state
     public val cues: Flow<Cue> get() = actor.cues
 

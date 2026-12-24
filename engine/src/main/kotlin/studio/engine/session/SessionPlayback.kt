@@ -38,6 +38,7 @@ internal fun SessionActor.playFrom(
     expected: SessionState,
     input: Input,
     completed: (Boolean, String?) -> Unit,
+    beforeReveal: (suspend () -> Unit)? = null,
 ) {
     mailbox.queueControl(completed) {
         val screen = loop.state.value
@@ -53,7 +54,7 @@ internal fun SessionActor.playFrom(
             else -> {
                 val before = world
                 val outcome = if (input is Input.Choose || input is Input.Submit) expected.decisionContext else null
-                apply(input, outcome)
+                apply(input, outcome, beforeReveal)
                 val accepted = before !== world
                 val line =
                     if (accepted && input is Input.Choose) {

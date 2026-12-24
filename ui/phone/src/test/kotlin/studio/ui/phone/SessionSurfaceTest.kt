@@ -167,9 +167,19 @@ internal class SessionSurfaceTest {
             val request = SurfaceRequest("card", prompt, SurfaceStyle.Sheet, required = true, canPin = false)
             val mount = controller.mount(actor, fixture.title, mounted, Unit, {})
             val sheet = assertNotNull(mount.sessionSurface(actor, request, time.scope))
+            var observed = false
+            time.observe(actor.state) { published ->
+                if (!observed && (published.view.items(chat).lastOrNull() as? Item.Bubble)?.body == consequence.body) {
+                    assertEquals(expected, controller.state.current)
+                    assertNull(controller.state.overlay)
+                    assertEquals(chat, published.director.focus)
+                    observed = true
+                }
+            }
             sheet.present()
             sheet.choose(FIRST)
             time.advanceUntilIdle()
+            assertEquals(true, observed)
             assertEquals(expected, controller.state.current)
             assertNull(controller.state.overlay)
             val next = actor.state.value
