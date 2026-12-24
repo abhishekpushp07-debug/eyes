@@ -156,6 +156,7 @@ internal class SessionActor(
             is Intent.View -> update(intent.state)
             is Intent.Read -> update(output.current.withReadMark(intent, loop.state.value).viewState)
             is Intent.Route -> update(output.current.withRoute(intent))
+            is Intent.Scroll -> update(output.current.withScroll(intent, loop.state.value))
             Intent.Close -> close()
             else -> handleDirectorOrRecovery(intent)
         }

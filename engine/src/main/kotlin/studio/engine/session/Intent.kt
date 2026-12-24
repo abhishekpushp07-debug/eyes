@@ -24,6 +24,14 @@ public sealed interface Intent {
         val playback: Long,
     ) : Intent
 
+    /** A settled message anchor. A null anchor means that this conversation reached the bottom. */
+    public data class Scroll(
+        val thread: ThreadId,
+        val anchor: ScrollAnchor?,
+        val playback: Long,
+        val rowHeight: Int,
+    ) : Intent
+
     /** Update only navigation. A dwell mark or scroll change may already be ahead in the mailbox. */
     public data class Route(
         val route: String,

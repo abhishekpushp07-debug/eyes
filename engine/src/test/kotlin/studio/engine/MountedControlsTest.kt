@@ -3,6 +3,7 @@ package studio.engine
 import kotlinx.coroutines.CoroutineDispatcher
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.ScrollAnchor
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -37,6 +38,59 @@ internal class MountedControlsTest {
     private val options = listOf(reply, OptionDef("Silent"))
     private val ask = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Pick", null, options)
     private val incoming = Op.Say(peer, Body.Text("Incoming"))
+
+    @Test
+    fun aSettledPositionMergesWithReadAndNavigationWithoutTouchingTheJournal() {
+        open(List(COUNT) { incoming }).use { time ->
+            val session = time.director
+            val state = session.state.value
+            val seq = state.view.items(chat).last().seq
+            val anchor = ScrollAnchor(seq, SECOND)
+            val save = Intent.Scroll(chat.id, anchor, state.playback, COUNT)
+            session.intent(Intent.Route("app/chat", chat.id, state.playback))
+            session.intent(Intent.Focus(chat))
+            session.intent(Intent.View(chat.id, seq, state.playback))
+            session.intent(save)
+            time.advanceUntilIdle()
+            val current = session.state.value.viewState
+            assertEquals(anchor, current.scroll[chat.id])
+            assertEquals(seq, current.readThrough[chat.id])
+            assertEquals("app/chat", current.route)
+            val clear = save.copy(anchor = null)
+            session.intent(clear.copy(playback = state.playback.dec()))
+            session.intent(Intent.Route("home", null, state.playback))
+            session.intent(clear)
+            time.advanceUntilIdle()
+            assertEquals(anchor, session.state.value.viewState.scroll[chat.id])
+            session.intent(Intent.Route("app/chat", chat.id, state.playback))
+            session.intent(clear)
+            time.advanceUntilIdle()
+            assertTrue(session.state.value.viewState.scroll.isEmpty())
+            assertTrue(session.journal.inputs.isEmpty())
+        }
+    }
+
+    @Test
+    fun rejectedScrollAnchorsCannotExposeOtherRowsOrReviveAnOldVisit() {
+        open(listOf(incoming)).use { time ->
+            val session = time.director
+            val state = session.state.value
+            val seq = state.view.items(chat).last().seq
+            val anchor = ScrollAnchor(seq, SECOND)
+            val save = Intent.Scroll(chat.id, anchor, state.playback, COUNT)
+            session.intent(Intent.Route("app/chat", chat.id, state.playback))
+            session.intent(Intent.Focus(chat))
+            session.intent(save.copy(anchor = anchor.copy(seq = seq.inc())))
+            session.intent(save.copy(anchor = anchor.copy(seq = Int.MIN_VALUE)))
+            session.intent(save.copy(anchor = anchor.copy(offset = -SECOND)))
+            session.intent(save.copy(anchor = anchor.copy(offset = COUNT)))
+            session.intent(save.copy(playback = state.playback.dec()))
+            session.intent(Intent.Focus(null))
+            session.intent(save)
+            time.advanceUntilIdle()
+            assertTrue(session.state.value.viewState.scroll.isEmpty())
+        }
+    }
 
     @Test
     fun navigationIsNotExposureAndStaleOrUnrevealedMarksAreIgnored() {

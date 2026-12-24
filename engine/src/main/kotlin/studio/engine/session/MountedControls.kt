@@ -15,6 +15,21 @@ internal fun SessionState.withRoute(intent: Intent.Route): ViewState =
         viewState
     }
 
+/** Merge just this thread's position into the latest route, read marks and search history. */
+internal fun SessionState.withScroll(
+    intent: Intent.Scroll,
+    screen: DirectorState,
+): ViewState {
+    val thread = OpContext.InThread(intent.thread)
+    if (intent.playback != playback || status != SessionStatus.PLAYING || !screen.interactive()) return viewState
+    if (screen.focus != thread || director.focus != thread || viewState.openThread != thread.id) return viewState
+    val saved = viewState.scroll
+    val row = intent.anchor ?: return viewState.copy(scroll = saved.removing(thread.id))
+    if (row.offset !in START until intent.rowHeight || row.seq > screen.revealed) return viewState
+    if (view.items(thread).binarySearchBy(row.seq) { it.seq } < START) return viewState
+    return viewState.copy(scroll = saved.putting(thread.id, row))
+}
+
 /** Read marks are UI state. Never journal them as story actions, or infer them from navigation. */
 internal fun SessionState.withReadMark(
     intent: Intent.Read,
