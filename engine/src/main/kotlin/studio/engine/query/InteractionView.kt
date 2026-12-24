@@ -192,8 +192,14 @@ public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAn
     if (state.value !== frame || frame.decisionContext == null) return null
     val question = frame.interaction ?: return null
     if (question.present != Present.TOOL && question.present != Present.ACTION) return null
-    val definition = frame.view.pack?.interactions?.getOrNull(question.index) ?: return null
-    return definition.fileAnswers(frame.view.raw.pending.attempt(question.index))
+    val definition =
+        frame.view.pack
+            ?.interactions
+            ?.getOrNull(question.index) ?: return null
+    return definition.fileAnswers(
+        frame.view.raw.pending
+            .attempt(question.index),
+    )
 }
 
 private fun InteractionDef.fileAnswers(attempt: Attempt): InteractionView.FileAnswers {

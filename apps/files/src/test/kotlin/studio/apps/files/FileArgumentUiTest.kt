@@ -146,7 +146,12 @@ internal class FileArgumentUiTest {
             (getChildAt(ZERO) as RootForTest).measureAndLayoutForTest()
         }
         val nodes = (getChildAt(ZERO) as RootForTest).semanticsOwner.getAllSemanticsNodes(true)
-        val labels = nodes.associateWith { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { span -> span.text } }
+        val labels =
+            nodes.associateWith {
+                it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { span ->
+                    span.text
+                }
+            }
         assertTrue(labels.values.none { direct in it })
         val button = labels.keys.single { label in labels.getValue(it) }
         assertTrue(button.config[SemanticsActions.OnClick].action?.invoke() == true)
