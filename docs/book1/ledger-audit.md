@@ -1,6 +1,6 @@
 # Book 1 ledger audit · in progress
 
-On D `30624c96` with E through `03f5b19b`, the ledger has 625 unique IDs.
+On D `30624c96` with E through `e71580d6`, the ledger has 625 unique IDs.
 The rows say 365 done, 16 pending-device, 244 waiting and zero blocked.
 The audit does not yet accept all those claims.
 
@@ -46,9 +46,14 @@ The two owner-authorized workflow waits still require local evidence.
 
 ## Differences from the work orders
 
-The reader found zero explicit deviation labels at this checkpoint. Several
-older rows describe changes in free text. Reconcile these with the phase
-reports before acceptance. The E review separates the screen preview from
-the complete journey so preview images cannot stand in for a missing ending.
-The internal review uses isolated media inputs and preserves the strict
-compiler contract. No production voice performance is claimed.
+The reader found two explicit reasons at this revision.
+
+| Pocket | Measured difference and reason |
+| --- | --- |
+| [P24.10](phase-24-report.md) | The Android loader has no ASTC override. Preflight budgets for the actual provider choices of ETC2, BC3 or RGBA8. Hardware confirmation is open. |
+| [P25.03](phase-25-report.md) | 90 authored questions include eight conditional alternatives outside the first-right path. The model settled the exact 82 reachable IDs. The interface run is pending. |
+
+Older rows still describe changes in free text. Reconcile these with their
+owners before acceptance. The screen preview, isolated media and paired
+title comparison are limited evidence. The full journey, final release
+and physical checks remain open.
