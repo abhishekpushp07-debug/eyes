@@ -18,15 +18,23 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.PageDef
 import studio.script.model.ir.PagePart
 
+internal class PageLocation(
+    val episode: EpisodeKey,
+    val number: Int,
+    val date: StoryDate,
+)
+
 /** A null part denotes an unfilled slot. Answers and result data stay in the engine. */
 public class NotebookPage internal constructor(
-    public val episode: EpisodeKey,
-    public val number: Int,
-    public val date: StoryDate,
+    location: PageLocation,
     public val lines: PersistentList<PersistentList<String?>>,
     public val bank: PersistentList<String>,
     public val written: PersistentList<String>? = null,
-)
+) {
+    public val episode: EpisodeKey = location.episode
+    public val number: Int = location.number
+    public val date: StoryDate = location.date
+}
 
 /** One reader per playback. Neither an old publication nor an equal copy can authorize a page. */
 public class NotebookReader(
@@ -89,7 +97,8 @@ public class NotebookReader(
                 ?.values
                 ?.map { page.bank[it] }
                 ?.toPersistentList()
-        return NotebookPage(view.raw.episode, index, date, page.visibleLines(), page.bank.toPersistentList(), words)
+        val location = PageLocation(view.raw.episode, index, date)
+        return NotebookPage(location, page.visibleLines(), page.bank.toPersistentList(), words)
     }
 
     private fun current(state: SessionState): Boolean =
@@ -122,7 +131,8 @@ internal fun EpisodePack.signedPage(
     val page = pages.getOrNull(number) ?: return null
     val values = world.pages[number]?.values ?: return null
     val words = values.map { page.bank.getOrNull(it) ?: return null }.toPersistentList()
-    return NotebookPage(world.episode, number, header.date, page.visibleLines(), words, words)
+    val location = PageLocation(world.episode, number, header.date)
+    return NotebookPage(location, page.visibleLines(), words, words)
 }
 
 private fun SessionState.settled(): Boolean {

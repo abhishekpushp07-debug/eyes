@@ -66,9 +66,7 @@ internal class PageLayout(
             for ((index, item) in measured.withIndex()) {
                 val (run, natural) = item
                 val advance = if (run is PageRun.Blank) slotWidth else natural
-                val next = measured.getOrNull(index.inc())
-                val tail = if (next != null && next.first.closesWord()) next.second else ORIGIN
-                val overflow = advance + tail > width - x
+                val overflow = advance + closingWidth(index) > width - x
                 if (run == PageRun.LineBreak || (x > ORIGIN && overflow && !run.closesWord())) {
                     line++
                     x = ORIGIN
@@ -79,6 +77,11 @@ internal class PageLayout(
                 }
             }
         }
+
+    private fun closingWidth(index: Int): Int {
+        val next = measured.getOrNull(index.inc()) ?: return ORIGIN
+        return if (next.first.closesWord()) next.second else ORIGIN
+    }
 
     private companion object {
         const val ORIGIN = 0

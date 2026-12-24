@@ -78,28 +78,37 @@ public class LedgerPlugin private constructor(
         val prose = Studio.type.narration.copy(color = colors.onPaper, fontStyle = FontStyle.Italic)
         val ink = PageInk(colors.paper, colors.outline, colors.accent, prose, prose)
         if (page == null) {
-            val pages = remember(state) { reader.signed(state) }
-            val signed = pages.firstOrNull()
-            val question = remember(state, host) { inline(state, host) }
-            val synced = reader.synced(state)
-            if (signed != null && question != null) {
-                readPage(signed.display(), signed.written.orEmpty(), ink, synced, question)
-            } else {
-                var past by remember(reader, state.playback) { mutableStateOf<List<NotebookPage>>(emptyList()) }
-                LaunchedEffect(reader, state) { past = reader.previous(state) }
-                val archive = remember(pages, past) { pages + past }
-                notebookHome(title, state, ink, archive, synced?.takeIf { signed != null })
-            }
+            archive(state, host, ink)
             return
         }
         val token = host.title.manifest.vocab.unknownToken
         val label = host.lex.text(LexKeys.LEDGER_COMMIT)
-        editPage(page, ink, draft, token, label) { input, result ->
+        draft.editPage(page, ink, token, label) { input, result ->
             if (!owns(host) || reader.page(state)?.number != input.page) {
                 result(false)
             } else {
                 owner.playFrom(state, input) { accepted, _ -> scope.launch { result(accepted) } }
             }
+        }
+    }
+
+    @Composable
+    private fun archive(
+        state: SessionState,
+        host: AppPluginHost,
+        ink: PageInk,
+    ) {
+        val pages = remember(state) { reader.signed(state) }
+        val signed = pages.firstOrNull()
+        val question = remember(state, host) { inline(state, host) }
+        val synced = reader.synced(state)
+        if (signed != null && question != null) {
+            readPage(signed.display(), signed.written.orEmpty(), ink, synced, question)
+        } else {
+            var past by remember(reader, state.playback) { mutableStateOf<List<NotebookPage>>(emptyList()) }
+            LaunchedEffect(reader, state) { past = reader.previous(state) }
+            val archive = remember(pages, past) { pages + past }
+            notebookHome(title, state, ink, archive, synced?.takeIf { signed != null })
         }
     }
 

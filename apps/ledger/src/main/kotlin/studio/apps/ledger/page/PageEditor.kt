@@ -21,6 +21,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
 import studio.engine.query.OptionView
 import studio.engine.vm.Input
+import studio.kernel.Lexicon
+import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 
 /** Each plugin owns one playback. Only the currently open page can restore its draft. */
@@ -42,14 +44,14 @@ internal class NoteDraft {
 private typealias Sign = (Input.Fill, (Boolean) -> Unit) -> Unit
 
 @Composable
-internal fun editPage(
+internal fun NoteDraft.editPage(
     page: LedgerPage,
     ink: PageInk,
-    draft: NoteDraft,
     token: String?,
     label: String,
     sign: Sign,
 ) {
+    val draft = this
     val id = "${page.episode}:${page.number}"
     val dispatch by rememberUpdatedState(sign)
     key(id) {
@@ -97,10 +99,11 @@ private fun editor(
         changed?.invoke(words)
     }
 
+    val lex = Studio.lexicon
     val actions =
         PageActions(
             selected,
-            { index, total, word -> "$index / $total · ${word.orEmpty()}" },
+            lex::announceBlank,
             { index ->
                 entry.commit.cancel()
                 if (state.values[index] != null) state.clear(index)
@@ -129,6 +132,18 @@ private fun editor(
         }
     }
 }
+
+private fun Lexicon.announceBlank(
+    index: Int,
+    total: Int,
+    word: String?,
+): String =
+    text(
+        LexKeys.LEDGER_BLANK,
+        "index" to index.toString(),
+        "count" to total.toString(),
+        "word" to word.orEmpty(),
+    )
 
 @Composable
 internal fun readPage(

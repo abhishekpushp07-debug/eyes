@@ -56,21 +56,8 @@ internal fun renderDayPage(
     modifier: Modifier = Modifier,
 ) {
     require(words.size == page.blanks)
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val minimum = with(density) { TOUCH_DP.dp.roundToPx() }
-    val metrics =
-        remember(page.runs, page.bank, ink, measurer, minimum) {
-            PageLayout(
-                runs = page.runs,
-                bank = page.bank,
-                measureText = { measurer.measure(it, ink.prose, softWrap = false).size.width },
-                measureEntry = {
-                    val width = measurer.measure(it, ink.handwriting, softWrap = false).size.width
-                    width.coerceAtLeast(minimum)
-                },
-            )
-        }
+    val minimum = with(LocalDensity.current) { TOUCH_DP.dp.roundToPx() }
+    val metrics = pageMetrics(page, ink, minimum)
     Column(modifier.background(ink.paper)) {
         BasicText(page.date, style = ink.prose)
         Layout(
@@ -100,6 +87,26 @@ internal fun renderDayPage(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun pageMetrics(
+    page: LedgerPage,
+    ink: PageInk,
+    minimum: Int,
+): PageLayout {
+    val measurer = rememberTextMeasurer()
+    return remember(page.runs, page.bank, ink, measurer, minimum) {
+        PageLayout(
+            runs = page.runs,
+            bank = page.bank,
+            measureText = { measurer.measure(it, ink.prose, softWrap = false).size.width },
+            measureEntry = {
+                val width = measurer.measure(it, ink.handwriting, softWrap = false).size.width
+                width.coerceAtLeast(minimum)
+            },
+        )
     }
 }
 
