@@ -30,7 +30,7 @@ Give each this task: "You are checker N. Follow part 3 of CLAUDE-CHECK.md on the
 
 ## 3. What a checker does
 
-The work orders are `docs/book1/phase-NN.md`. The code is on `origin/studio/b-08-13`; prepare your copy as in part 1. For every phase take five pockets: those named above, the gate pocket, and one or two of your own choice.
+The work orders of all 25 phases are on the branch `orders`: `git checkout origin/orders -- docs/book1` (never commit them). Read one pocket, not the whole phase: `awk '/^## /{p=($2=="P08.21")} p' docs/book1/phase-08.md`. The code is on `origin/studio/b-08-13`; prepare your copy as in part 1. For every phase take five pockets: those named above, the gate pocket, and one or two of your own choice.
 
 1. Read the work order, then the code. Does it do what is asked, also at the edges: empty, very long, twice, out of order, killed in the middle?
 2. Break it on purpose: change one line of the code so that it is wrong, run the tests of that pocket, and put the line back with `git checkout`. If the tests stay green, the test is a fault.
