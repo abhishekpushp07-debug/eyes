@@ -1,0 +1,226 @@
+package studio.script.cli
+
+import studio.kernel.Problem
+import studio.kernel.Severity
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.Compiler
+import studio.script.compiler.bind.Binder
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.lex.Lexer
+import studio.script.compiler.parse.EpisodeParser
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.ManifestRules
+import studio.script.compiler.read.TitleSource
+import studio.script.compiler.report.ArtBrief
+import studio.script.compiler.report.ReviewSheet
+import studio.script.compiler.report.Stats
+import studio.script.compiler.report.VoiceBrief
+import studio.script.compiler.report.WritingBrief
+import studio.script.compiler.resolve.SeasonAssembler
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.invariantSeparatorsPathString
+
+internal class Commands(
+    private val root: Path,
+    private val output: PrintStream,
+) {
+    private val guidance by lazy {
+        val path = root.resolve("docs/dsl-diagnostics.md")
+        if (Files.isRegularFile(path)) {
+            Files
+                .readAllLines(path)
+                .mapNotNull { row ->
+                    guideRow.matchEntire(row)?.destructured?.let { (code, text) -> code to text }
+                }.toMap()
+        } else {
+            emptyMap()
+        }
+    }
+
+    fun run(args: Args): Int {
+        if (args.command == "diff") {
+            val (old, new) = args.operands
+            return Diff.write(root.resolve(old), root.resolve(new), output)
+        }
+        if (args.command == "save") return SaveDump(output).write(args.operands.map(root::resolve))
+        val operand = args.operands.single()
+        if (args.command == "explain") return explain(operand)
+        val path = titlePath(operand) ?: return CONTENT_ERROR
+        val loaded = ManifestReader.read(path).flatMap(ManifestRules::validate)
+        val source = loaded.getOrNull()
+        if (source == null) {
+            val problems = loaded.problemsOrEmpty()
+            return if (args.command ==
+                "doctor"
+            ) {
+                Doctor(output, ::diagnostic).explainFailure(problems)
+            } else {
+                diagnostics(problems)
+            }
+        }
+        if (args.command ==
+            "doctor"
+        ) {
+            return Doctor(output, ::diagnostic).run(source, reports(source), loaded.problemsOrEmpty())
+        }
+        return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
+    }
+
+    private fun execute(
+        source: TitleSource,
+        args: Args,
+    ): List<Problem> {
+        val options = CompileOptions(strict = args.strict, release = args.release)
+        return when (args.command) {
+            "check" -> {
+                Compiler.compile(source, options).problems
+            }
+
+            "compile" -> {
+                val emitted = Emitter.emit(source, root.resolve(args.out ?: "build/titles"), options)
+                emitted.getOrNull()?.let { output.appendLine("Compiled $it") }
+                emitted.problemsOrEmpty()
+            }
+
+            "stats" -> {
+                stats(source)
+            }
+
+            else -> {
+                brief(source, args.command)
+            }
+        }
+    }
+
+    private fun titlePath(operand: String): Path? {
+        val input = Path.of(operand)
+        val named = root.resolve("titles").resolve(input)
+        val fixture = root.resolve("titles/_fixtures").resolve(input)
+        val path =
+            when {
+                input.isAbsolute || input.nameCount != SINGLE_COMPONENT || operand == "." -> {
+                    root
+                        .resolve(
+                            input,
+                        ).normalize()
+                }
+
+                Files.isDirectory(named) -> {
+                    named
+                }
+
+                Files.isDirectory(fixture) -> {
+                    fixture
+                }
+
+                else -> {
+                    named
+                }
+            }
+        val real = if (Files.exists(path)) path.toRealPath() else path
+        if (privatePath(real.toString())) {
+            output.appendLine("Protected title path")
+            return null
+        }
+        return real
+    }
+
+    private fun explain(code: String): Int {
+        val text = guidance[code] ?: if (code == "PARSE_LINE") "Check the prefix or message time and speaker." else null
+        if (text == null) {
+            output.appendLine("Unknown diagnostic code")
+            return USAGE
+        }
+        output.appendLine(text)
+        return SUCCESS
+    }
+
+    private fun stats(source: TitleSource): List<Problem> {
+        val keywords = Stats.proofKeywords(source.titleDir.resolve("rules.toml"))
+        val parsed =
+            source.scripts.associate { path ->
+                val file = source.titleDir.relativize(path).invariantSeparatorsPathString
+                path to EpisodeParser.parse(Lexer.lines(Files.readString(path)), file, source.manifest.vocab)
+            }
+        output.appendLine("Episode\tWords\tMessages\tPins\tProof\tOther choices")
+        for (season in source.manifest.seasons) {
+            val directory = source.titleDir.resolve("seasons/${season.id}")
+            val episodes = parsed.filterKeys { it.parent == directory }.values.mapNotNull { it.getOrNull() }
+            for (row in Stats.season(episodes, keywords.getOrNull().orEmpty())) {
+                output.appendLine(
+                    listOf(
+                        row.episode,
+                        row.words,
+                        row.messages,
+                        row.pins,
+                        row.proof,
+                        row.otherChoices,
+                    ).joinToString("\t"),
+                )
+            }
+        }
+        return keywords.problemsOrEmpty() + parsed.values.flatMap { it.problemsOrEmpty() }
+    }
+
+    private fun brief(
+        source: TitleSource,
+        command: String,
+    ): List<Problem> {
+        val seasons = source.manifest.seasons.map { Binder.bind(source, SeasonAssembler.assemble(source, it)) }
+        val directory = reports(source)
+        val count =
+            when (command) {
+                "art-brief" -> {
+                    for (tree in seasons) {
+                        val overrides = tree.episodes.flatMap { it.bindings.overrides.choices.keys }.toSet()
+                        val reports =
+                            if (seasons.size ==
+                                SINGLE_COMPONENT
+                            ) {
+                                directory
+                            } else {
+                                directory.resolve(tree.season.id.value)
+                            }
+                        ReviewSheet.write(source, tree, reports, overrides)
+                    }
+                    ArtBrief.write(source, seasons, directory).size
+                }
+
+                "voice-brief" -> {
+                    VoiceBrief.write(seasons, directory).size
+                }
+
+                else -> {
+                    WritingBrief.write(source, seasons, directory).size
+                }
+            }
+        output.appendLine("$count rows in $directory")
+        return seasons.flatMap { it.problems }
+    }
+
+    fun reports(source: TitleSource): Path = root.resolve("build/reports/titles").resolve(source.manifest.id.value)
+
+    fun diagnostics(problems: List<Problem>): Int {
+        problems.forEach { output.appendLine(diagnostic(it)) }
+        return if (problems.any { it.severity == Severity.ERROR }) CONTENT_ERROR else SUCCESS
+    }
+
+    fun diagnostic(problem: Problem): String {
+        val ref = problem.ref
+        val file = ref?.file?.takeUnless { privatePath(it) } ?: "title"
+        val location = ref?.let { "$file:${it.line}: " } ?: "$file: "
+        val code = problem.code.name
+        val message = guidance[code] ?: code.lowercase().replace('_', ' ')
+        return "$location${problem.severity.name.lowercase()} $code $message"
+    }
+
+    private fun privatePath(path: String): Boolean =
+        path.split('/', '\\').any { it.equals("builders", ignoreCase = true) }
+
+    private companion object {
+        const val SINGLE_COMPONENT = 1
+        val guideRow = Regex("""\| `([A-Z_0-9]+)` \| (.*?) \|""")
+    }
+}

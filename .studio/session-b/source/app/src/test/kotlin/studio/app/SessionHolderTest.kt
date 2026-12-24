@@ -11,10 +11,32 @@ import studio.engine.director.DirectorMode
 import studio.engine.session.SessionStatus
 import studio.testkit.TestDispatchers
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 internal class SessionHolderTest {
+    @Test
+    fun hubActionsCannotReplaceALiveReader() =
+        runTest {
+            val fixture = TestGraph(TestDispatchers(testScheduler).dispatchers, TestPacks())
+            val holder = SessionHolder(fixture.graph, this)
+            val slot = fixture.graph.store(MINI_ID)
+            try {
+                val session = assertIs<BootResult.Ready>(holder.open(MINI_ID)).session
+                assertTrue(session.flush())
+                assertFalse(holder.reset(MINI_ID))
+                assertFalse(holder.restart(MINI_ID))
+                assertTrue(slot.exists())
+                assertEquals(SessionStatus.PLAYING, session.state.value.status)
+            } finally {
+                holder.close()
+            }
+            assertTrue(holder.restart(MINI_ID))
+            assertTrue(holder.reset(MINI_ID))
+            assertFalse(slot.exists())
+        }
+
     @Test
     fun foregroundFollowsTheActivity() =
         runTest {
@@ -50,6 +72,14 @@ internal class SessionHolderTest {
                     holder.open(second) {
                         assertTrue(lease.isCancelled && lease.isCompleted)
                         assertEquals(SessionStatus.CLOSED, first.state.value.status)
+                        assertEquals(
+                            MINI_ID,
+                            fixture.graph
+                                .store(MINI_ID)
+                                .load()
+                                .getOrNull()
+                                ?.titleId,
+                        )
                     }
                 assertEquals(second, assertIs<BootResult.Ready>(result).pack.manifest.id)
             } finally {

@@ -1,0 +1,150 @@
+package studio.engine.vm
+
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.MAX_OPS_PER_INPUT
+import studio.engine.world.Status
+import studio.engine.world.World
+import studio.engine.world.advance
+import studio.engine.world.current
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+
+public sealed interface Block {
+    public data object NeedsSend : Block
+
+    public data class NeedsChoice(
+        val interaction: Int,
+    ) : Block
+
+    public data class NeedsPage(
+        val page: Int,
+    ) : Block
+
+    public data object Ended : Block
+
+    public data object Faulted : Block
+}
+
+/** Main op indices appear once on execution. A waiting send is recorded only when accepted. */
+public data class Step(
+    val world: World,
+    val emits: PersistentList<Emit>,
+    val block: Block,
+    val visited: PersistentList<Int> = persistentListOf(),
+) {
+    public val lastGood: World? get() = world.lastGood
+}
+
+public object Vm {
+    public fun run(
+        pack: EpisodePack,
+        world: World,
+    ): Step {
+        val execution = Execution(pack, world)
+        return try {
+            execution.finish()
+        } catch (_: RuntimeException) {
+            execution.contentFault()
+        }
+    }
+
+    public fun apply(
+        pack: EpisodePack,
+        world: World,
+        input: Input,
+    ): Outcome<Step> {
+        if (world.status != Status.RUNNING) return invalid("Episode is no longer running")
+        val execution = Execution(pack, world)
+        return try {
+            val issue = execution.accept(input)
+            if (issue != null) invalid(issue) else Outcome.Ok(execution.finish())
+        } catch (_: RuntimeException) {
+            Outcome.Ok(execution.contentFault())
+        }
+    }
+
+    private fun invalid(reason: String): Outcome.Err =
+        Outcome.Err(listOf(Problem(ProblemCode.ENGINE_INPUT_INVALID, Severity.ERROR, reason)))
+}
+
+internal fun Execution.finish(): Step {
+    drive()
+    return Step(world, emits.toPersistentList(), block ?: Block.Faulted, visited.toPersistentList())
+}
+
+/** Advance to the next input boundary, whether the caller needs a published Step or only the final world. */
+internal fun Execution.drive() {
+    var remaining = MAX_OPS_PER_INPUT
+    while (block == null) {
+        block = waiting()
+        if (block != null) break
+        if (remaining-- <= NONE) {
+            fault(ProblemCode.ENGINE_RUNAWAY, "Instruction budget exceeded")
+        } else {
+            executeNext()
+        }
+    }
+}
+
+private fun Execution.waiting(): Block? {
+    if (world.status == Status.ENDED) return Block.Ended
+    if (world.status == Status.FAULTED) return Block.Faulted
+    if (world.cursor.frame != null) return null
+    expire()
+    return pendingBlock()
+}
+
+private fun Execution.pendingBlock(): Block? {
+    val interaction = world.pending.interaction
+    val page = world.pending.page
+    if ((interaction != null && interaction !in pack.interactions.indices) ||
+        (page != null && page !in pack.pages.indices)
+    ) {
+        fault(ProblemCode.ENGINE_OP_INVALID, "Pending item is outside the compiled table")
+        return Block.Faulted
+    }
+    return interaction?.let { Block.NeedsChoice(it) } ?: page?.let { Block.NeedsPage(it) }
+}
+
+private fun Execution.executeNext() {
+    val op = world.cursor.current(pack)
+    if (op == null) {
+        fault(ProblemCode.ENGINE_OP_INVALID, "No instruction at cursor or missing ending lock")
+        return
+    }
+    if (op is Op.Say && world.cast.contacts.none { it.id == op.from }) {
+        fault(ProblemCode.ENGINE_OP_INVALID, "Compiled speaker is absent from the cast")
+        return
+    }
+    if (world.cursor.frame == null) {
+        if (waitsForSend(op)) {
+            block = Block.NeedsSend
+            return
+        }
+        if (publish) visited.add(world.cursor.pc)
+    } else if (!outcomeAllowed(op)) {
+        fault(ProblemCode.ENGINE_OP_INVALID, "Instruction is invalid in an outcome")
+        return
+    }
+    origin = world.cursor.pc.takeIf { world.cursor.frame == null }
+    execute(op)
+}
+
+private fun outcomeAllowed(op: Op) = op is Op.Say || op is Op.Sys || op is Op.Narrate || op is Op.Hold
+
+internal fun Execution.advance() {
+    world = world.copy(cursor = world.cursor.advance(pack))
+}
+
+internal fun Execution.fault(
+    code: ProblemCode,
+    message: String,
+) = raiseFault(code, message)
+
+private const val NONE = 0

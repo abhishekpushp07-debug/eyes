@@ -1,0 +1,67 @@
+package studio.platform
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import studio.engine.director.Pace
+import studio.kernel.TitleId
+
+public enum class Quality { AUTO, LOW, HIGH }
+
+private const val FULL = 1f
+private const val MUTED = 0f
+private const val DEFAULT_STEP = 0
+
+@Suppress("LongParameterList")
+public data class Settings(
+    val pace: Pace = Pace.NORMAL,
+    val autoSend: Boolean = false,
+    val haptics: Boolean = true,
+    val interfaceVolume: Float = FULL,
+    val voiceVolume: Float = FULL,
+    val ambienceVolume: Float = FULL,
+    val reduceMotion: Boolean = false,
+    val textSizeStep: Int = DEFAULT_STEP,
+    val quality: Quality = Quality.AUTO,
+    val lastTitle: TitleId? = null,
+) {
+    init {
+        require(interfaceVolume in MUTED..FULL && voiceVolume in MUTED..FULL && ambienceVolume in MUTED..FULL)
+        require(lastTitle == null || TitleId.of(lastTitle.value).getOrNull() != null)
+    }
+
+    internal fun json(): JsonObject =
+        buildJsonObject {
+            put("pace", pace.name)
+            put("autoSend", autoSend)
+            put("haptics", haptics)
+            put("interfaceVolume", interfaceVolume)
+            put("voiceVolume", voiceVolume)
+            put("ambienceVolume", ambienceVolume)
+            put("reduceMotion", reduceMotion)
+            put("textSizeStep", textSizeStep)
+            put("quality", quality.name)
+            lastTitle?.let { put("lastTitle", it.value) }
+        }
+}
+
+internal fun JsonObject.settings(): Settings =
+    Settings(
+        pace = Pace.valueOf(value("pace").content),
+        autoSend = value("autoSend").boolean,
+        haptics = value("haptics").boolean,
+        interfaceVolume = value("interfaceVolume").float,
+        voiceVolume = value("voiceVolume").float,
+        ambienceVolume = value("ambienceVolume").float,
+        reduceMotion = value("reduceMotion").boolean,
+        textSizeStep = value("textSizeStep").int,
+        quality = Quality.valueOf(value("quality").content),
+        lastTitle = get("lastTitle")?.let { TitleId(it.jsonPrimitive.content) },
+    )
+
+private fun JsonObject.value(name: String): JsonPrimitive = requireNotNull(get(name)).jsonPrimitive

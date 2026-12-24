@@ -1,0 +1,54 @@
+package studio.script.cli
+
+import java.io.IOException
+import java.io.PrintStream
+import java.nio.file.InvalidPathException
+import java.nio.file.Path
+import kotlin.system.exitProcess
+
+internal const val SUCCESS = 0
+internal const val CONTENT_ERROR = 1
+internal const val USAGE = 2
+
+/** Run in-process for tools and tests. Brief content goes to report files. */
+public fun runCli(
+    args: Array<String>,
+    root: Path,
+    output: PrintStream,
+): Int =
+    try {
+        if (args.firstOrNull() in setOf("sim", "step")) {
+            writerCommands(root).run(args, root, ::readlnOrNull, output)
+        } else {
+            runCompiler(args, root, output)
+        }
+    } catch (_: InvalidPathException) {
+        output.appendLine("Invalid path")
+        USAGE
+    } catch (_: IOException) {
+        output.appendLine("Unable to read or write title files")
+        CONTENT_ERROR
+    }
+
+private fun runCompiler(
+    args: Array<String>,
+    root: Path,
+    output: PrintStream,
+): Int {
+    val request = Args.parse(args)
+    if (request == null) {
+        output.appendLine(
+            "Usage: studioc <check|compile|stats|art-brief|voice-brief|writing-brief|explain|doctor> <title|code>",
+        )
+        output.appendLine("Usage: studioc diff <old-title-dir> <new-title-dir>")
+        output.appendLine("Usage: studioc save <file> [--against <compiled-title-dir>]")
+        output.appendLine("Usage: studioc sim <title> [--runs N] [--seed S] [--episode E]")
+        output.appendLine("Usage: studioc step <title> <episode> [--journal file]")
+        return USAGE
+    }
+    return Commands(root.toAbsolutePath().normalize(), output).run(request)
+}
+
+public fun main(args: Array<String>) {
+    exitProcess(runCli(args, Path.of(""), System.out))
+}

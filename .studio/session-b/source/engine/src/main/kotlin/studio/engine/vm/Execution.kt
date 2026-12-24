@@ -1,0 +1,70 @@
+package studio.engine.vm
+
+import studio.engine.world.AttemptState
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.engine.world.append
+import studio.kernel.PinId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+
+/** One call owns this accumulator. Its inputs and published results are immutable. */
+internal class Execution(
+    val pack: EpisodePack,
+    val start: World,
+    val publish: Boolean = true,
+) {
+    var world = start
+    val emits = mutableListOf<Emit>()
+    val visited = mutableListOf<Int>()
+    var block: Block? = null
+    var origin: Int? = null
+
+    fun item(value: Item) {
+        world = world.append(value)
+        if (publish) emits.add(Emit.ItemAdded(world.context, value, origin))
+    }
+
+    fun bubble(op: Op.Say) {
+        item(Item.Bubble(world.nextSeq, op.at ?: world.clock, op.from, op.body, op.meta))
+    }
+
+    fun attempt(
+        index: Int,
+        option: Int?,
+        pin: PinId? = null,
+    ) {
+        val pending = world.pending
+        val previous = pending.attempt(index)
+        val next =
+            previous.copy(
+                tries = previous.tries.inc(),
+                tried = if (option == null) previous.tried else previous.tried.adding(option),
+                pins = if (pin == null) previous.pins else previous.pins.adding(pin),
+            )
+        world = world.copy(pending = pending.update(index, next))
+    }
+
+    fun close(
+        interaction: Int,
+        reason: CloseReason,
+        option: Int? = null,
+    ) {
+        val pending = world.pending
+        val state =
+            when (reason) {
+                CloseReason.CHOSEN -> AttemptState.RESOLVED
+                CloseReason.EXHAUSTED -> AttemptState.EXHAUSTED
+                CloseReason.EXPIRED -> AttemptState.EXPIRED
+                CloseReason.TIMED_OUT -> AttemptState.TIMED_OUT
+            }
+        val record = pending.attempt(interaction).copy(state = state, settled = option)
+        val next =
+            pending.update(interaction, record).copy(
+                interaction = pending.interaction?.takeUnless { it == interaction },
+                optional = pending.optional.removing(interaction),
+            )
+        world = world.copy(pending = next)
+        emits.add(Emit.Closed(interaction, reason))
+    }
+}

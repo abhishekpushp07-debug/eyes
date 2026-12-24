@@ -1,0 +1,142 @@
+package studio.engine.session
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import studio.engine.save.AtomicStore
+import studio.engine.save.SaveFile
+import studio.engine.world.EpisodeKey
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.TitleId
+import studio.kernel.WallClock
+import studio.script.model.pack.TitlePack
+import java.io.IOException
+
+/** One live session per installed title, even when multiple launchers share a file root. */
+private object OpenTitles {
+    private val ids = mutableSetOf<TitleId>()
+
+    fun take(id: TitleId): Boolean = synchronized(ids) { ids.add(id) }
+
+    fun release(id: TitleId) {
+        synchronized(ids) { ids.remove(id) }
+    }
+}
+
+@Suppress("LongParameterList")
+public class Loader(
+    private val scope: CoroutineScope,
+    private val source: PackSource,
+    private val stores: (TitleId) -> AtomicStore,
+    private val clock: WallClock,
+    private val io: CoroutineDispatcher,
+    private val dispatcher: CoroutineDispatcher? = null,
+    private val seed: Long = 0L,
+    private val autoSend: Boolean = false,
+    private val debug: Boolean = false,
+) {
+    public suspend fun open(titleId: TitleId): Outcome<TitleSession> {
+        if (!OpenTitles.take(titleId)) {
+            return issue(ProblemCode.SAVE_SESSION_OPEN, "This title is already open")
+        }
+        var session: TitleSession? = null
+        return try {
+            val boot = withContext(io) { read(titleId) }
+            when (boot) {
+                is Outcome.Err -> {
+                    boot
+                }
+
+                is Outcome.Ok -> {
+                    val launched = launch(boot.value)
+                    session = launched
+                    launched.state.first { it.status != SessionStatus.BOOTING }
+                    Outcome.Ok(launched)
+                }
+            }
+        } finally {
+            if (session == null) OpenTitles.release(titleId)
+        }
+    }
+
+    private fun launch(start: Start): TitleSession {
+        val (title, storage, resume) = start
+        storage.boot = resume
+        storage.source = source
+        storage.debug = debug
+        storage.release = { OpenTitles.release(title.manifest.id) }
+        return TitleSession(
+            scope = scope,
+            title = title,
+            pack = resume.pack,
+            clock = clock,
+            carry = resume.carry,
+            seed = resume.seed,
+            dispatcher = dispatcher,
+            autoSend = autoSend,
+            storage = storage,
+        )
+    }
+
+    private suspend fun read(id: TitleId): Outcome<Start> =
+        try {
+            val store = stores(id)
+            val loaded = if (store.exists()) store.load() else Outcome.Ok(null)
+            val title = source.title(id)
+            when {
+                loaded is Outcome.Err -> {
+                    loaded
+                }
+
+                title is Outcome.Err -> {
+                    title
+                }
+
+                else -> {
+                    val installed = checkNotNull(title.getOrNull())
+                    val file = loaded.getOrNull()
+                    if (installed.manifest.id != id || (file != null && file.titleId != id)) {
+                        issue(ProblemCode.SAVE_CORRUPT, "Save belongs to another title")
+                    } else {
+                        source.restore(installed, file, seed).map { Start(installed, SessionStorage(store, io), it) }
+                    }
+                }
+            }
+        } catch (_: IOException) {
+            issue(ProblemCode.SAVE_UNRECOVERABLE, "Cannot read the automatic save")
+        }
+}
+
+private data class Start(
+    val title: TitlePack,
+    val storage: SessionStorage,
+    val restored: Restored,
+)
+
+internal suspend fun PackSource.restore(
+    title: TitlePack,
+    file: SaveFile?,
+    seed: Long,
+): Outcome<Restored> {
+    val manifest = title.manifest
+    val season = manifest.seasons.firstOrNull()?.id ?: return issue(ProblemCode.PACK_WRONG_EPISODE, "Missing season")
+    val finished = file?.season?.results?.size ?: INITIAL
+    val current = file?.current
+    val key = current?.key ?: EpisodeKey(manifest.id, season, finished.coerceAtLeast(FIRST))
+    return if (key.title != manifest.id || key.episode < FIRST) {
+        issue(ProblemCode.SAVE_CORRUPT, "Invalid saved episode")
+    } else {
+        episode(key).flatMap { pack -> rebuild(title, pack, file, seed) }
+    }
+}
+
+internal fun issue(
+    code: ProblemCode,
+    message: String,
+): Outcome.Err = Outcome.Err(listOf(Problem(code, Severity.ERROR, message)))
+
+private const val FIRST = 1

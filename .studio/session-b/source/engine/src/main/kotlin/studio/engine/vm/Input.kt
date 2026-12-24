@@ -1,0 +1,175 @@
+@file:UseSerializers(JournalPin::class, JournalThread::class)
+
+package studio.engine.vm
+
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonTransformingSerializer
+import kotlinx.serialization.json.intOrNull
+import studio.engine.world.PlayerPin
+import studio.kernel.PinId
+import studio.kernel.ThreadId
+import studio.script.model.ir.Target
+
+/** Prefer delivered message references so a journal need not duplicate story text. */
+@Serializable
+public sealed interface Input {
+    @Serializable
+    @SerialName("send")
+    public data object Send : Input
+
+    @Serializable
+    @SerialName("choose")
+    public data class Choose(
+        val interaction: Int,
+        val option: Int,
+    ) : Input
+
+    @Serializable
+    @SerialName("present")
+    public data class Present(
+        val interaction: Int,
+        val pin: PinId,
+    ) : Input {
+        public constructor(interaction: Int, pin: PlayerPin) : this(interaction, pin.evidenceId)
+    }
+
+    /** A message can be selected by thread and sequence, without sending a copy of the text. */
+    @Serializable
+    @SerialName("submit")
+    public data class Submit(
+        val interaction: Int,
+        @Serializable(with = JournalTarget::class)
+        val target: Target,
+        val seq: Int? = null,
+        val saved: Boolean = false,
+    ) : Input {
+        public constructor(interaction: Int, pin: PlayerPin) :
+            this(interaction, Target.Message(pin.thread, ""), pin.seq, saved = true)
+        public constructor(interaction: Int, target: Int) : this(interaction, Target.Pick(target))
+        public constructor(
+            interaction: Int,
+            thread: ThreadId,
+            seq: Int,
+        ) : this(interaction, Target.Message(thread, ""), seq)
+    }
+
+    @Serializable
+    @SerialName("fill")
+    @ConsistentCopyVisibility
+    public data class Fill private constructor(
+        val page: Int,
+        @Serializable(with = BankValues::class)
+        val values: PersistentList<Int>,
+    ) : Input {
+        public constructor(page: Int, values: List<Int>) : this(page, values.toPersistentList())
+    }
+
+    @Serializable
+    @SerialName("pin")
+    public data class PinIt(
+        val pin: PinId,
+    ) : Input
+
+    @Serializable
+    @SerialName("save")
+    public data class SavePin(
+        val thread: ThreadId,
+        val seq: Int,
+    ) : Input
+
+    @Serializable
+    @SerialName("drop")
+    public data class DropPin(
+        val thread: ThreadId,
+        val seq: Int,
+    ) : Input
+
+    @Serializable
+    @SerialName("act")
+    public data class Act(
+        @Serializable(with = JournalTarget::class)
+        val target: Target,
+    ) : Input {
+        public constructor(target: Int) : this(Target.Pick(target))
+    }
+
+    @Serializable
+    @SerialName("dismiss")
+    public data class Dismiss(
+        val interaction: Int,
+    ) : Input
+
+    @Serializable
+    @SerialName("hint")
+    public data class Hint(
+        val interaction: Int,
+    ) : Input
+
+    @Serializable
+    @SerialName("timeout")
+    public data class Timeout(
+        val interaction: Int,
+    ) : Input
+}
+
+private object BankValues : KSerializer<PersistentList<Int>> {
+    private val list = ListSerializer(Int.serializer())
+    override val descriptor = list.descriptor
+
+    override fun serialize(
+        encoder: Encoder,
+        value: PersistentList<Int>,
+    ) = list.serialize(encoder, value)
+
+    override fun deserialize(decoder: Decoder) = list.deserialize(decoder).toPersistentList()
+}
+
+internal object JournalPin : KSerializer<PinId> {
+    override val descriptor = PrimitiveSerialDescriptor("journal.pin", PrimitiveKind.STRING)
+
+    override fun serialize(
+        encoder: Encoder,
+        value: PinId,
+    ) = encoder.encodeString(value.value)
+
+    override fun deserialize(decoder: Decoder): PinId {
+        val raw = decoder.decodeString()
+        return PinId.of(raw).getOrNull() ?: playerEvidence(raw)?.evidenceId
+            ?: throw SerializationException("Invalid pin id")
+    }
+}
+
+private object JournalThread : KSerializer<ThreadId> {
+    override val descriptor = PrimitiveSerialDescriptor("journal.thread", PrimitiveKind.STRING)
+
+    override fun serialize(
+        encoder: Encoder,
+        value: ThreadId,
+    ) = encoder.encodeString(value.value)
+
+    override fun deserialize(decoder: Decoder) =
+        ThreadId.of(decoder.decodeString()).getOrNull() ?: throw SerializationException("Invalid thread id")
+}
+
+/** Numeric targets from older journals retain their flattened, option-major numbering. */
+private object JournalTarget : JsonTransformingSerializer<Target>(Target.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement {
+        val number = (element as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull ?: return element
+        return Json.encodeToJsonElement(Target.serializer(), Target.Pick(number))
+    }
+}
