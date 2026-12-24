@@ -1,6 +1,6 @@
-# Session B: repairs 11 to 39, and four small things on the chapter checker
+# Session B: repairs 11 to 39, and five small things on the chapter checker
 
-Edition 4, 25 December 2026, 02:08 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you. Branch: `studio/b-08-13`, as before.
+Edition 5, 25 December 2026, 02:37 (India). New against edition 4 (02:08): repair 38 comes first for worker 4, because the whole line waits for it; the chapter checker has a fifth small thing; and the line that ends a call is the app's own (`Voice call ended · ...`), which I had written wrongly for the writer. What holds for everybody is in `ORDERS.md`; this page holds only for you. Branch: `studio/b-08-13`, as before.
 
 Repairs 1 to 10 are in, and I have read each one in the code: all ten are right. The chapter checker does what was asked. Thank you.
 
@@ -13,7 +13,7 @@ The evidence, and the repair the checker tried, stand in its reports. For these 
 | 1, lead | Session and director: 27, 28, 29, 30, then 31. The marks, the merge of every repair, the hand note |
 | 2 | VM and world: 16 first (27 needs it), 12, 11, 15, 17, then 25, 26 |
 | 3 | Compiler: 13, 14, 18, then 19 to 24 |
-| 4 | The chapter checker (below), then 37, 38, 39, then the robot: 32 to 36 |
+| 4 | **38 first**: the gate of Phase 14 is held by this one test, and the marks of the ten phases after it wait for that gate. Then 37, the chapter checker (below), 39, then the robot: 32 to 36 |
 
 The ring holds as always: who builds does not check; the next one checks, the third one watches. Each repair is its own commit that begins with the pocket's number. Push after every two or three: C, D and E stand on you.
 
@@ -55,7 +55,7 @@ The ring holds as always: who builds does not check; the next one checks, the th
 ## The gate, the clock tests, and code that no screen uses
 
 37. **P01.15** · `.github/workflows/gate.yml`. It runs on a push to `main` and by hand; by hand works only for a file that is on the default branch, so the whole gate has never run on GitHub (the list of runs holds two: the campaign and the chapter check). Repair: add `gate/**` to the branches of `push`, with one run at a time for each branch, and one line in `docs/gate.md`: "for a gate on GitHub's machine, push your head to `gate/<your letter>`". Then push your head to `gate/b` and write the result and its minutes into your hand note. It is the first whole gate on a machine that belongs to none of us.
-38. **P06.22, P07.17** · `PackBudgetTest.kt`, and the replay speed test. E measured 24 to 28 ms for Episode 1 on the joined branch, and 6 to 8.5 ms after 125 more reads: 25 warm-up reads are too few, so the test times code that is not yet compiled by the JVM. The limit of 15 ms stays. Repair: warm up until the median of the last 25 reads no longer falls (at most 500 reads), then measure; write the first, cold read into the report as a number of its own (the phone's limit is P10.08). And the tests that hold a clock in their hand (these two, and others you know) run in a stage of their own after the module tests, with one worker and without coverage, so that a loaded machine does not fail them: P07.17 gave 15,222 inputs a second inside the joined gate and 35,123 alone.
+38. **P06.22, P07.17** · `PackBudgetTest.kt`, and the replay speed test. E measured 24 to 28 ms for Episode 1 on the joined branch, and 6 to 8.5 ms after 125 more reads. C measured 62.8, 27.9 and 34.3 ms, and with a JVM that compiles earlier 14.0 ms for Episode 1 against 3 to 6 ms for the five others: the episode that is measured first pays for warming the reader. 25 warm-up reads are too few, so the test times code that the JVM has not compiled yet. The limit of 15 ms stays. Repair: warm up until the median of the last 25 reads no longer falls (at most 500 reads), then measure; write the first, cold read into the report as a number of its own (the phone's limit is P10.08). And the tests that hold a clock in their hand (these two, and others you know) run in a stage of their own after the module tests, with one worker and without coverage, so that a loaded machine does not fail them: P07.17 gave 15,222 inputs a second inside the joined gate and 35,123 alone.
 39. **Code that no screen uses.** `python3 -I mounted.py` (on the branch `orders`; `ORDERS.md` says how) names main files that only their own tests call. Yours, by the list of 01:40:
    - `ui/hub/HubController.kt` (P13.09, marked done): the order says "owned by the root host", and no file of the app names it.
    - `ui/hub/Problems.kt` and `app/TitleUpdate.kt` (P13.14, marked done): the boot card, the fault screen and the two toasts are drawn only in their own shot test; the app shows a failure through other code. Decide for each which code stays, delete the other, and let the shots of P13.14 be taken from what the app really shows. "No path ends in a system crash dialog" needs one test through the app: a pack that cannot be read, a story fault, a save from the backup.
@@ -63,13 +63,15 @@ The ring holds as always: who builds does not check; the next one checks, the th
    - `sim/CanonicalWalk.kt`, `sim/Exhaustive.kt`, `sim/LiveSession.kt`: tools that tests drive. Put them into `config/unmounted-allow.txt` with the reason, if no command of `studioc` should run them.
    Until then P13.09 and P13.14 go back to `waiting`.
 
-## The chapter checker: four things, then I install it
+## The chapter checker: five things, then I install it
 
 I have read the code and the workflow, and I downloaded the log of your practice run: of 1,126 chapter lines not one stands in it, and the report holds only counts, codes, line numbers and the fixed sentences. Exactly as ordered. Before it goes onto the writer's branch:
 
 1. A chapter folder without its `eNN.txt` is skipped, not a failure: a writer keeps his plan there first. Today `require(Files.isRegularFile(script))` fails the whole run. With no chapter at all the report says `0 chapters, 0 problems` and the run is green.
-2. Since edition 4 of his page the writer has five more notes: `# SEEN:`, `# DRAFT:`, `# FUSE:`, `# IF NO ANSWER:`, `# LOCKED:`. Count them as notes. `@ CALL · <name>` is a call with spoken lines: for now an ordinary chat.
-3. Four checks of the loose mode with codes and fixed sentences of their own, because the writer cannot see these in any other way: a message that follows the end of a call (`* Call · ...`), or any `* ` line that your loose title takes for a scene or a page, without a new `@` line (repair 14, from his side); an answer whose outcome begins with a quoted line and names nobody (repair 13, from his side); `# FUSE:` without `# IF NO ANSWER:`; a `# ` line between a question and its answers.
+2. Since edition 4 of his page the writer has five more notes: `# SEEN:`, `# DRAFT:`, `# FUSE:`, `# IF NO ANSWER:`, `# LOCKED:`. Count them as notes. `@ CALL · <name>` is a call with spoken lines: for now an ordinary chat, opened by `Calling · <name> · ringing` or `Incoming voice call · <name>` and closed by the app's own `call.ended` line.
+3. Four checks of the loose mode with codes and fixed sentences of their own, because the writer cannot see these in any other way: a message that follows the end of a call (`* Voice call ended · ...`), or any `* ` line that your loose title takes for a scene or a page, without a new `@` line (repair 14, from his side); an answer whose outcome begins with a quoted line and names nobody (repair 13, from his side); `# FUSE:` without `# IF NO ANSWER:`; a `# ` line between a question and its answers.
 4. The run takes 4 minutes and 10 seconds, and 3 minutes 53 of them build the checker again. Keep the built checker (`script/cli/build/install`) in the cache of GitHub under the commit id of the engine; with the same engine a second run takes under one minute. The cache action pinned by its commit id, like the two others. The build still happens before the chapters are fetched, and nothing of a chapter ever goes into the cache.
+
+5. `# HOW: search "<words>"` before a question: count the messages (dated old lines too) that hold these words, above the note, in the pieces of the same phone. If it is not exactly one, report it with a code of its own and the number found; never the words.
 
 A second example that must pass with zero problems: `git show FETCH_HEAD:orders/fixtures/e02.txt`. Then write CHAPTER CHECKER READY 2, with the minutes of a first and of a second run, into `docs/hand/B.md`. I install it with the commit id of the reviewed compiler in the place of the branch name.

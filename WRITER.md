@@ -1,8 +1,8 @@
 # For the chat that writes the story: what the app needs with every chapter
 
-Edition 5, 25 December 2026, 02:08 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+Edition 6, 25 December 2026, 02:37 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
 
-New in edition 5: two rules of writing that tonight's check of the app brought up (the last section), and the state of the machine check. From edition 4: answers to Q2 and Q4 to Q14 of your `chapters/QUESTIONS.md` (all fourteen are answered now), three bars the app holds for a first chapter, and two more files for the whole story: `chapters/TITLE.md` and `chapters/RULES.md`. From edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
+New in edition 6: **one correction of mine: the line that ends a call** (Q9); the answer to Q15; your three small things; and a table of the lines the app already understands word for word. All four stand in the section "Edition 6" at the end. From edition 5: two rules of writing that the check of the app brought up, and the state of the machine check. From edition 4: answers to Q2 and Q4 to Q14 of your `chapters/QUESTIONS.md` (all fourteen are answered now), three bars the app holds for a first chapter, and two more files for the whole story: `chapters/TITLE.md` and `chapters/RULES.md`. From edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
 
 ## How the story gets into the app
 
@@ -181,11 +181,11 @@ Today it shows as a line. With the phones (Phase 52) every phone gets a Drafts f
 @ CALL · Ravi
 15:20 Ravi: Gate par hoon.
 15:20 ME: Wahin ruko.
-* Call · Ravi · 15.20 · 0.52
+* Voice call ended · Ravi · 0 min 52 sec
 @ Ravi
 ```
 
-Spoken lines are written like messages, without quotation marks; after the call, name the chat again with `@`. Today's reader takes `@ CALL · Ravi` for an ordinary chat, without a fault. A call without words stays one `* Call ·` line.
+Spoken lines are written like messages, without quotation marks; after the call, name the chat again with `@`. Today's reader takes `@ CALL · Ravi` for an ordinary chat, without a fault. A call without words stays one line: `* Voice call ended · Ravi · 6 min 40 sec`. (Corrected in edition 6: I had written `* Call · Ravi · 15.20 · 0.52` here, and that was wrong.)
 
 **Q10, the wall of cameras, and the films of one chapter.** Your `# HOW:` line and your rows are right. Add to the wall's row where no camera looks: a gap is evidence too, and the app draws it. The opening film is counted apart (at most 12 MB for itself). The other films of a chapter share 8 MB in the size that is always on the phone, so short films of 6 to 10 seconds fit easily; camera pictures are small. Keep the cameras as films.
 
@@ -238,3 +238,56 @@ Both are faults that the app's own practice story has today. They are being repa
 
 1. **In an answer, say who speaks.** After `=>` a spoken line names its speaker, `Ravi: "..."`, or it is a `* ` line. A quoted line with no name in front, as the first thing after `=>`, was shown in the player's own bubble.
 2. **When the player has left a chat, name the chat again.** A `* ` line can take him out of it: a place where people stand face to face, a call that ends, a page that opens. The first message after such a line needs its `@` line once more, even when it is the same chat as before. Without it the message stood in no chat, and a question after it opened in the wrong one.
+
+## Edition 6: a correction, Q15, your three small things, and the lines the app knows
+
+**A correction to Q9: how a call ends.** In edition 4 I gave you `* Call · Ravi · 15.20 · 0.52`. That was my mistake. The app has had a line for this since its first book, and the calls of Phase 28 stand on it:
+```
+* Voice call ended · Ravi · 0 min 52 sec
+* Voice call ended · Ravi · 0 min 05 sec · line kat gayi
+```
+The length is always written `N min N sec`; a note may follow after one more `·`. Written my old way the line would be shown as plain words, and for the app the call would never end. The rest of Q9 stands: `* HH:MM · Incoming voice call · Name`, the chat `@ CALL · Name` with the spoken lines, the line above, then the chat named again.
+
+**Q15, a call that the player himself starts.** No question is needed, so none with a single answer. The app knows the line of a call going out, and it ties the player's own press to it:
+```
+# HOW: place a call
+* 16:40 · Calling · Ravi · ringing
+% IF KHOLA | he takes it at the first ring
+@ CALL · Ravi
+16:40 Ravi: Haan, bolo.
+* Voice call ended · Ravi · 0 min 05 sec
+% END
+@ Ravi
+```
+The call button waits for his thumb; if he does not press, the story dials by itself after a while, so nothing can stand still. On the road where nobody takes it, write nothing after the `Calling` line: the app lets it ring until the story moves on. On the road where it is taken, the call chat follows, as above. As for your second question: the compiler accepts a question with one answer (only a question with none is a fault, and a proof needs two). But a question with one answer is no choice. Wherever the player is to do a thing with his own hand, write the thing as a `* ` line and say `# HOW:` before it.
+
+**Your three small things.** All three are taken; none is dear.
+
+1. **The name on the keyboard.** The app has it already: the keyboard that is drawn while the holder types carries one label, on its space bar. One label for each phone comes with the three phones (Phase 52). Write it into `chapters/TITLE.md`, one line for each phone. The app never points at it, and a screen reader will say it once when the keyboard appears, so that it is not there for the eye alone.
+2. **A list of contacts on each phone.** Every contact gets a page of his own (Phases 16, 28 and 29: the name as saved on this phone, the number, the calls). The list of all of them comes with the three phones. Your "saved as" column in `CAST.md` is all it needs. Where the player is to open the list by himself, write `# HOW: contacts` before the question that it answers.
+3. **A search over the chats of the phone in the hand.** It is real (Phase 21, being finished these days): the player types into a search field of the phone and gets rows with chat, line and date. It finds only what this phone has shown up to that minute. Write the moment as you propose, with the words in the note: `# HOW: search "<the words>"`, then the question with its list of answers; the list is the road in words. "Exactly one line" is yours to hold: the words must stand once in the chats of that phone up to that minute. The machine check will count it for you.
+
+**Lines the app already understands, word for word.** Each is a `* ` line; a time in front (`* 09:12 · ...`) is allowed on every one. Written exactly so, the app stages them by itself: the dots of typing, the grey line of a group, the call screen. Any other `* ` line is shown as plain words, which is right for everything that is told and not staged. I tried every line below against the app's own patterns today.
+
+| What happens | The line |
+|---|---|
+| somebody types, stops | `Ravi is typing…` · `You are typing…` · `typing stopped` |
+| last seen, online | `Ravi · last seen today at 09.12` · `Ravi · online` |
+| a group is made, joined | `Asha created this group · Ravi, Maa, Asha` · `Maa joined using this group's invite link` |
+| added, removed, left | `Asha added Ravi` · `Asha removed Ravi` · `Ravi left` |
+| a message is deleted | `This message was deleted` |
+| a private message; a photo or paper sent | `Ravi sent you a private message` · `Ravi sent a photo · chai ka cup` (or `a document`) |
+| a message that was typed earlier and leaves now | `1 message · typed 09.10 · sent now, network wapas aaya` |
+| calls missed | `Missed voice call · Ravi · 09.12` · `3 missed voice calls · Ravi` |
+| a call going out, coming in (Phase 28), ended | `Calling · Ravi · ringing` · `Incoming voice call · Ravi` · `Voice call ended · Ravi · 0 min 52 sec` |
+| a reminder | `Reminder · "Dawai"` |
+| a draft typed and deleted | `Draft, deleted at 09.15 · "Main nahi aaungi."` |
+| a ride | `Ravi shared a ride with you: "2 min door"` · `Ride shared by Ravi · "Pahunch gaye"` |
+| an app asks for permission | `Bank wants permission · contacts, files` |
+| the recorder | `Recorder · on` · `Recorder · stopped · 2 min 10 sec` |
+| a notice of another app that `TITLE.md` names | `Instagram · Ravi ne ek photo daali` |
+| several banners at once | `Banners over whatever you have open: Ravi, Maa` |
+| an e-mail | `From ravi@example.com, 2 Jan 2030 · "Kal milte hain."` |
+| where the holder is | `You are at Station Road · gate ke paas` |
+
+The day page and a place where people meet face to face have lines of their own, which each story names for itself: write yours into `chapters/RULES.md`, with one example each.

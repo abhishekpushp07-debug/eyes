@@ -1,6 +1,6 @@
 # Hand-over: you are the planner (CTO) now
 
-Written on 24 December 2026, 22:55 (India), by the planner before you; last changed on 25 December, 02:08. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
+Written on 24 December 2026, 22:55 (India), by the planner before you; last changed on 25 December, 02:37. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
 
 **One planner at a time.** When you take over, change the first lines of `ORDERS.md` to say since when you are the planner, and push. If somebody else took over after you, stop giving orders.
 
@@ -95,6 +95,8 @@ Read on 25 December from the writer's plan and questions, as needs only; no word
 - Calls with captions (`@ CALL · <name>`, sealed in P28.02); a wall of cameras with blind gaps (Phase 54); one movement of the hand over pictures of a thing (built for Phase 56).
 - Several stretches of real time in one chapter, some longer than 150 seconds, with a question that has a fuse and a written path for "no answer". The sealed P33.01 allows one stretch of at most 150 seconds. **Decision for the day Book 2 is built: both limits become values of the title, with 1 and 150 as defaults.** P33.01's text stays; the decision goes into `ORDERS.md` then.
 - Three bars for a first chapter: something to do inside the first 45 seconds; every question answerable in words; nothing essential in sound, colour or real time alone.
+- Asked at 02:25 and taken (`WRITER.md`, edition 6): a label on the keyboard for each phone (Book 1 has one label for the title, on the space bar of the drawn keyboard; a screen reader must say it once when the keyboard appears); a list of contacts on each phone; the search of Phase 21 for each phone by itself; a call that the player starts (`Calling · <name> · ringing`, sealed in P28.03 and P28.16). All of these belong to Phase 52, the phones.
+- The lines that the app stages by itself are the 29 patterns of `script/compiler/.../sem/DefaultGrammar.kt`. Give a writer only forms that were tried against them: in edition 4 the planner invented a line for the end of a call, and the app's own is `Voice call ended · <name> · N min N sec`. Corrected in edition 6.
 
 ## What was decided
 
@@ -105,6 +107,7 @@ Read on 25 December from the writer's plan and questions, as needs only; no word
 - One chain of joins: B, C, D, E; everybody merges only the branch right before their own. Session C's version of `engine/session` counts.
 - Skills: a work order wins over every skill. Session E reported on 24 December that the owner's `nano-coding`, `nano-code2video` and `lean-context` are installed in ChatGPT; the files here count where they differ. In his Claude account `nano-code2video` is saved; `nano-coding` and `lean-context` were shown to him that evening on a card to save.
 - After Phase 19 Session C gives the owner a first app file for his phone.
+- 25 December, 02:37, edition 9: the gate of Phase 14 (P14.25) was held by P06.22, a test that times the reading of a pack before the JVM is warm (the episode measured first: 14 to 63 ms; the five others: 3 to 6 ms). The limit of 15 ms stays; B repairs the measurement (repair 38); until then P06.22 is judged by its own focused run and does not hold the gate. When the marks stand still, look at the first unmarked gate pocket and read its note in `docs/blockers/`.
 - 25 December, edition 8: three rules for all sessions (a test must notice; mounted, or not done; a picture shows the real thing), a gate on GitHub's own machine at each phase gate by a push to `gate/<letter>` (the workflow could not be started before: it stood only on a session branch), clock tests measured warm and in a stage of their own (limits unchanged), and the chapter checker gets a cache so that one push of the writer costs under a minute of GitHub's counted time.
 - The chapter checker of Session B is reviewed: its log and report of the practice run hold no line of a chapter (1,126 lines tested). It is installed on `story/tareekh` only after its four follow-ups (`orders/B.md`), as `.github/workflows/story-check.yml` with the commit id of the reviewed compiler in the place of the branch name, in one `[skip ci]` commit that touches nothing else.
 
