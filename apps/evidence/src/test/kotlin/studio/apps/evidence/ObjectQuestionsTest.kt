@@ -2,9 +2,15 @@ package studio.apps.evidence
 
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
+import studio.apps.evidence.board.BoardClue
+import studio.apps.evidence.board.BoardState
+import studio.apps.evidence.objectviewer.ObjectDescription
+import studio.apps.evidence.objectviewer.ObjectEntry
+import studio.apps.evidence.objectviewer.ObjectPin
 import studio.apps.evidence.objectviewer.ObjectQuestions
 import studio.apps.evidence.objectviewer.SessionHotspots
 import studio.engine.director.Pace
+import studio.engine.query.selectors
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -14,6 +20,7 @@ import studio.kernel.EngineApi
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.TitleId
+import studio.render.scene3d.api.ViewerState
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
@@ -40,6 +47,45 @@ internal class ObjectQuestionsTest {
     private val box = AssetId("box")
     private val photo = AssetId("photo")
     private val pack = episode(OPENING)
+
+    @Test
+    fun aRestoredAnswerWaitsForTheNewFrameAndRequiresFreshConfirmation() {
+        session().use { run ->
+            val player = run.director
+            val frame = player.state.value
+            val held = sampleInventory(OPENING).single().copy(player = false)
+            val scope = player.selectors::clueScope
+            val saved = BoardClue(held, scope)
+            saved.preview("box", "front", false, FIRST_PAGE)
+            val board = BoardState(listOf(held))
+            val clue = assertNotNull(BoardClue.restore(saved.save(), board, scope))
+            val sample = SampleObject(enabled = false)
+            val detail = ObjectDescription("Box", "Two sides")
+            val source = ObjectQuestions(player, box, pack)
+            val pin = ObjectPin(detail, sample.pin.model, emptyList(), sample.scene, source)
+            val entry = ObjectEntry(pin, clue)
+            entry.restore(true, SampleObject.FULL)
+            val open = assertNotNull(entry.opening)
+            entry.bind(open, frame)
+            assertNull(open.state.answer)
+            assertEquals(saved.save(), clue.save())
+            open.update(ViewerState.Showing, SampleObject.FRAME)
+            entry.bind(open, frame)
+            run.advanceUntilIdle()
+            assertSame(frame, player.state.value)
+            assertEquals("front", open.state.answer)
+            open.state.dismissAnswer()
+            entry.bind(open, frame)
+            assertNull(open.state.answer)
+            open.state.select("front")
+            open.state.confirm()
+            run.advanceUntilIdle()
+            entry.bind(open, player.state.value)
+            assertNull(clue.save())
+            assertNull(open.state.answer)
+            entry.dispose()
+        }
+    }
 
     @Test
     fun twoToolsAcceptEveryPartButTheNextPhotoCannotArmTheBox() {
@@ -139,6 +185,7 @@ internal class ObjectQuestionsTest {
 
     private companion object {
         const val OPENING = 1
+        const val FIRST_PAGE = 0
         const val YEAR = 2028
         const val MONTH = 1
         const val DAY = 1

@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import studio.apps.evidence.board.LocalBoardClue
 import studio.render.scene3d.api.Availability
 import studio.render.scene3d.host.SceneSurface
 import studio.render.scene3d.host.viewerGestures
@@ -50,6 +51,7 @@ import studio.ui.kit.components.SecondaryButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
+import studio.ui.phone.plugin.evidenceViewer
 
 private const val OPAQUE = 1f
 private const val TRANSPARENT = 0f
@@ -68,33 +70,30 @@ public fun ObjectViewer(
     val pin = currentPin()
     val first = pin.stills.firstOrNull() ?: return
     var origin by remember(pin) { mutableStateOf(Rect.Zero) }
-    var opened by remember(pin) { mutableStateOf<ObjectSession?>(null) }
-    val questions = remember(pin) { pin.questions() }
-    DisposableEffect(pin) {
-        onDispose {
-            opened?.state?.dispose()
-            questions?.close()
-        }
-    }
+    val clue = LocalBoardClue.current
+    val entry = remember(pin, clue) { ObjectEntry(pin, clue) }
+    DisposableEffect(entry) { onDispose(entry::dispose) }
     val availability by pin.scene.availability.collectAsState()
     val use3d = enabled && eligibleTier && allowance > OFF && availability !is Availability.Unavailable
+    SideEffect(entry) { entry.restore(use3d, allowance) }
     Thumbnail(first, use3d) { bounds ->
-        if (opened == null) {
+        if (entry.opening == null) {
             origin = bounds
-            opened =
-                ObjectSession(pin, enabled, eligibleTier, allowance) { q, asset, region ->
-                    questions?.confirm(q, asset, region)
-                }
+            entry.open(use3d, allowance)
         }
     }
-    opened?.let { opening ->
+    entry.opening?.let { opening ->
         val publication =
             pin.session
                 ?.state
                 ?.collectAsState()
                 ?.value
-        SideEffect(opening, publication) { opening.state.question(publication?.let { questions?.bind(it) }) }
-        OpenObject(opening, allowance, origin) { opened = null }
+        val state = opening.state
+        SideEffect(opening, publication, state.phase, state.answer, opening.photos.index) {
+            entry.bind(opening, publication)
+        }
+        val dismiss = remember(opening) { { entry.dismiss(opening, SystemClock.uptimeMillis()) } }
+        OpenObject(opening, allowance, origin, dismiss, entry::closed)
     }
 }
 
@@ -122,11 +121,12 @@ private fun OpenObject(
     opening: ObjectSession,
     allowance: Int,
     origin: Rect,
+    dismiss: () -> Unit,
     close: () -> Unit,
 ) {
+    evidenceViewer()
     val state = opening.state
     val reduce = Studio.reduceMotion || usingScreenReader()
-    val dismiss = remember(state) { { state.close(SystemClock.uptimeMillis()) } }
     val opacity = remember(opening) { mutableFloatStateOf(OPAQUE) }
     val expanding = remember(opening, reduce) { Animatable(if (reduce) OPAQUE else TRANSPARENT) }
     val motion = Studio.motion

@@ -8,7 +8,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.evidence.board.BoardClue
+import studio.apps.evidence.board.BoardState
+import studio.apps.evidence.objectviewer.ObjectEntry
 import studio.apps.evidence.objectviewer.ObjectStill
+import studio.apps.evidence.objectviewer.ViewerPhase
 import studio.apps.evidence.objectviewer.resolveHeldObject
 import studio.kernel.AssetId
 import studio.kernel.PinId
@@ -31,6 +35,68 @@ import kotlin.test.assertNull
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class ObjectBindingTest {
+    @Test
+    fun closingBeforeTheFirstFrameForgetsTheViewerBeforeTheNextComposition() {
+        val photos = boxImages()
+        val pack = boxPack(photos)
+        val pixels = photos.associate { it.asset to it.image }
+        val scene = FakeScene3d()
+        val pin = assertNotNull(pack.resolveHeldObject(pack.pins.single().id, scene, pixels))
+        val held = sampleInventory(BACK).single().copy(player = false)
+        val saved = BoardClue(held) { "active" }
+        saved.preview("box", "front", false, FRONT)
+        val board = BoardState(listOf(held))
+        val clue = assertNotNull(BoardClue.restore(saved.save(), board) { "active" })
+        val entry = ObjectEntry(pin, clue)
+        entry.restore(true, SampleObject.FULL)
+        val loading = assertNotNull(entry.opening)
+        assertEquals(ViewerPhase.LOADING, loading.state.phase)
+        entry.dismiss(loading, SampleObject.FRAME)
+        assertEquals(listOf(held.key), clue.save())
+        assertEquals(ViewerPhase.CLOSED, loading.state.phase)
+        entry.closed()
+        entry.open(false, SampleObject.FULL)
+        entry.bind(assertNotNull(entry.opening), null)
+        val next = clue.save()
+        entry.dismiss(loading, SampleObject.FRAME)
+        assertEquals(next, clue.save())
+        entry.dispose()
+    }
+
+    @Test
+    fun restoredPageHonoursFreshPolicyAndNeverReopensAClosedOrDifferentModel() {
+        val images = boxImages()
+        val pack = boxPack(images)
+        val scene = FakeScene3d()
+        val pixels = images.associate { it.asset to it.image }
+        val pin = assertNotNull(pack.resolveHeldObject(pack.pins.single().id, scene, pixels))
+        val held = sampleInventory(BACK).single().copy(player = false)
+        val board = BoardState(listOf(held))
+        val saved = BoardClue(held) { "active" }
+
+        fun recover(allow: Boolean): ObjectEntry {
+            val clue = assertNotNull(BoardClue.restore(saved.save(), board) { "active" })
+            return ObjectEntry(pin, clue).apply { restore(allow, SampleObject.FULL) }
+        }
+
+        saved.preview("box", "front", false, FRONT)
+        val disabled = recover(false)
+        val first = assertNotNull(disabled.opening)
+        disabled.bind(first, null)
+        assertEquals(ViewerPhase.STILLS, first.state.phase)
+        assertNull(first.state.answer)
+        disabled.dispose()
+        saved.preview("box", null, true, BACK)
+        val stills = recover(true)
+        assertEquals(BACK, assertNotNull(stills.opening).photos.index)
+        stills.dispose()
+        saved.preview("other", null, false, FRONT)
+        assertNull(recover(true).opening)
+        saved.closeViewer()
+        assertNull(recover(true).opening)
+        assertNull(scene.lastViewer)
+    }
+
     @Test
     fun aHeldPinNeedsItsOwnGrantAndEveryPhoto() {
         val photos = boxImages()

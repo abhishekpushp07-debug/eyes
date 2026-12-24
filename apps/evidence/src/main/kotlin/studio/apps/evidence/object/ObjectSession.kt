@@ -2,7 +2,12 @@ package studio.apps.evidence.objectviewer
 
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import studio.apps.evidence.board.BoardClue
+import studio.apps.evidence.board.RestoredViewer
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
 import studio.render.scene3d.api.Availability
@@ -119,5 +124,81 @@ internal class ObjectSession(
             CameraStep.CLOSER, CameraStep.FARTHER -> camera.zoom(step.distanceFactor.toFloat())
             else -> camera.orbit((step.yawDegrees * unit).toFloat(), (step.pitchDegrees * unit).toFloat())
         }
+    }
+}
+
+/** The board saves identifiers only. A recreated detail owns a new renderer and a fresh question bridge. */
+internal class ObjectEntry(
+    private val pin: ObjectPin,
+    private val clue: BoardClue?,
+) {
+    private val questions = pin.questions()
+    private var pending: RestoredViewer? = null
+    var opening by mutableStateOf<ObjectSession?>(null)
+        private set
+
+    fun restore(
+        allow3d: Boolean,
+        allowance: Int,
+    ) {
+        val saved = clue?.takeViewer(pin.model.asset.value, allow3d, pin.stills.size) ?: return
+        pending = saved
+        open(!saved.stills, allowance)
+        opening?.photos?.page(saved.page)
+    }
+
+    fun open(
+        use3d: Boolean,
+        allowance: Int,
+    ) {
+        opening =
+            ObjectSession(pin, use3d, true, allowance) { q, asset, region ->
+                questions?.confirm(q, asset, region)
+            }
+    }
+
+    fun bind(
+        session: ObjectSession,
+        publication: SessionState?,
+    ) {
+        if (session !== opening) return
+        val state = session.state
+        state.question(publication?.let { questions?.bind(it) })
+        val board = clue ?: return
+        when (state.phase) {
+            ViewerPhase.CLOSED, ViewerPhase.CLOSING -> {
+                return board.closeViewer()
+            }
+
+            ViewerPhase.LOADING -> {
+                if (pending != null) return
+            }
+
+            ViewerPhase.STILLS, ViewerPhase.SHOWING -> {
+                pending?.takeRegion { state.hasQuestion && (it in pin.parts || it == pin.miss) }?.let(state::select)
+                pending = null
+            }
+        }
+        board.preview(pin.model.asset.value, state.answer, state.phase == ViewerPhase.STILLS, session.photos.index)
+    }
+
+    /** Save can run before the closing frame. Destruction alone must preserve the board selection. */
+    fun dismiss(
+        session: ObjectSession,
+        timeMs: Long,
+    ) {
+        if (session !== opening) return
+        pending = null
+        clue?.closeViewer()
+        session.state.close(timeMs)
+    }
+
+    fun closed() {
+        opening = null
+    }
+
+    fun dispose() {
+        opening?.state?.dispose()
+        questions?.close()
     }
 }
