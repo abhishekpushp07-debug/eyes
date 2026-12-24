@@ -51,7 +51,9 @@ before the label.
 The watcher also inspected 85 additional motion frames across sending
 and attachments, including 11 flight and 11 draft samples. The revised
 flight keeps its type legible throughout the 220 ms movement. The final
-frame leaves the previous row clear.
+frame leaves the previous row clear. The joined build matched all 45
+conversation and detail references in the live suite, plus the two call
+and delay images. Those 47 comparisons include the six corrected images.
 
 ### Installed episode checks
 
@@ -77,12 +79,43 @@ conversation for a proof. A failed route exposed two owners of focus.
 The shell now owns focus when a conversation closes, and the test checks
 the destination, open thread and focus after every notice tap.
 
-The seven episode tests and two installed plugin tests passed together
-on the archived debug classpath with the corrected sources. The shell,
+All seven episode tests and both installed plugin tests passed on the
+joined debug build. The two walks reproduced the input counts, action
+counts and virtual times from the earlier focused run. The shell,
 notices and chat use the installed components. Test stand-ins cover
 the four other app destinations, decision sheets, later tools, pin
 offers and the page word bank. Their production interfaces belong to
 later phases.
+
+### Arrivals and message details
+
+Opening a viewer or information sheet pauses automatic following.
+Arrivals count toward the chip on return, even when all the rows
+fit on screen. Replacing a viewer keeps the conversation covered.
+
+A revealed delay notice supplies the original typing time to the next
+message and its details. The test uses a typing time of 23:59 before
+a 00:01 delivery. Calls use the same wording as the notice layer.
+An ending replaces the adjacent ringing row only for the same caller.
+
+Opening details on a single revealed photograph can resolve its active
+file action once. Reopening after the action has advanced, selecting an
+unrelated file or using a stale row does not resolve another action.
+The compiler keeps capture time, file send time and device name separate
+from picture descriptions and regions. Only explicitly bound stills
+receive those details. A voice note or unrelated operation cannot carry
+them. When details are absent, the encoded asset keeps its original form.
+
+The message sheet and viewer request the same revealed photograph.
+An album has no single file at the message level, so its message sheet
+does not select an arbitrary image.
+The message date anchors the file send time, and the file send time
+anchors capture. A photograph taken at 23:58 and sent at 00:01 before
+a 00:02 message uses the previous date for capture. A message with no
+time can still show a supplied device name and report the read. It
+cannot supply a date for either clock. The reviewer checked the two
+dates and device in the installed 360 dp viewer. Three taps through the
+open viewer made no change to the underlying session.
 
 ### Cue checks
 
@@ -99,7 +132,7 @@ replies or the emotional effect of a disappearing draft.
 
 Kotlin names omit the file extension. The changed files cover this
 integration and include shared code when two pockets depend on it.
-Across the focused runs, 128 distinct test methods passed in 53 suites.
+Across the focused runs, 147 distinct test methods passed in 60 suites.
 A method can cover several scenarios or images. Suites shared by two
 pockets count once in the total. The last column gives the passing
 method count and an observation from that pocket. The phase gate
@@ -113,13 +146,13 @@ and final reference comparisons are recorded separately.
 | P18.04 | `OptionTray`, `ReplyChips`, `LocalizedReplyChips`, `OptionTrayTest`, `OptionTrayShotsTest`, `LocalizedReplyChipsTest` | `OptionTrayTest`, `OptionTrayShotsTest`, `OptionRetryTest`, `OptionTrayLineTest`, `LocalizedReplyChipsTest`, `OpenInteractionTest` | 17 passed. 3 tray images cover 2 to 4 options. The 45-word test reached the fourth option at 1.3× type. |
 | P18.05 | `LiveScenes` | `DraftGhostShotsTest`, `DraftKeyboardTest` | 3 passed. 4 draft images cover entry through deletion. All 91 samples in the tap test kept send disabled. |
 | P18.06 | `TypingPresence`, `ChatPlayback`, `PlaybackFixture` | `TypingPresenceTest`, `TypingSwapTest`, `ChatPlaybackTest`, `DirectorTypingTest` | 8 passed. 3 observers agreed within one frame for 1 sender, 2 senders and no sender. |
-| P18.07 | `Receipts` | `ReceiptsUiTest`, `SessionReceiptTest`, `DirectorReceiptsTest` | 5 passed. The preview switched to read as typing appeared. A second off-screen update left the row at 1 composition. |
-| P18.08 | `ArrivalRouting`, `VisitViewport` | `ArrivalRoutingTest`, `VisitPauseTest`, `VisitViewportTest` | 5 passed. 5 arrivals covered inline display, a reader above the end, another thread, no thread and a covered conversation. |
+| P18.07 | `Receipts`, `SessionReceiptTest` | `ReceiptsUiTest`, `SessionReceiptTest`, `DirectorReceiptsTest` | 5 passed. The preview switched to read as typing appeared. A second off-screen update left the row at 1 composition. |
+| P18.08 | `ArrivalRouting`, `VisitViewport`, `ViewerCoverage`, `LiveAttachment`, `LiveConversation`, `FollowLatest`, `DisplayTracker`, `MessengerTimeline`, `FollowLatestTest` | `ArrivalRoutingTest`, `VisitPauseTest`, `VisitViewportTest`, `FollowLatestTest` | 9 passed. 5 arrival routes. A 24-row history kept its previous anchor under a sheet. A single-row history counted 2 arrivals under cover. |
 | P18.09 | `SwipeLayer`, `ReplyBubble`, `QuoteGestures`, `QuotePreview`, `SwipeLayerTest` | `SwipeReplyTest`, `SwipeLayerTest`, `ReplyBubbleTest`, `LocalizedReplyBubbleTest` | 7 passed. A 60 dp drag fired once. A 40 dp drag and a diagonal drag fired 0 times. The moving bubble composed once. |
 | P18.10 | `MessageMenu`, `MessageActions` | `MessageMenuTest` | 1 passed. 1 save, 1 confirmation cue and 1 valid answer. Stale selections produced 0 extra submissions. |
-| P18.11 | `MessageInfo`, `MessageInfoShotsTest` | `MessageInfoShotsTest` | 1 passed. 3 images cover plain, delayed and photo details. Refreshing metadata left 1 open action. |
-| P18.12 | `DelayedClock`, `DelayedMessageShotsTest` | `DelayedMessageShotsTest` | 1 passed. 1 image shows the delay pill and clock marker together. |
-| P18.13 | `CallPills`, `CallPillsShotsTest` | `CallPillsShotsTest` | 1 passed. 1 image compares 4 call states. The ended call retains its original row key. |
+| P18.11 | `AssetRef`, `PackReader`, `Placeholders`, `MessageInfo`, `MessageActions`, `PictureRead`, `PhotoViewer`, `ArtPlaceholderView`, `LiveAttachment`, `MessageInfoShotsTest`, `PictureReadTest`, `PictureDetailsTest`, `PictureDetailsBindingTest`, `PictureDetailsUiTest` | `MessageInfoShotsTest`, `PictureReadTest`, `PictureDetailsTest`, `PictureMetadataTest`, `PictureDetailsBindingTest`, `PictureBindingTest`, `PictureDetailsUiTest` | 14 passed. 9 binding and pack checks, 5 chat checks and 3 images. The matching file action resolved once. Unrelated and stale actions resolved 0 times. |
+| P18.12 | `DelayedClock`, `Delivery`, `MessageGraphics`, `MessengerTimeline`, `EventRow`, `MessageActions`, `DelayedMessageShotsTest` | `DelayedMessageShotsTest` | 2 passed. 1 image shows the delay pill and clock marker. The mounted row used the previous day for 23:59 and retained 00:01 for delivery. |
+| P18.13 | `CallPills`, `ConversationCalls`, `CallRows`, `EventRow`, `MessengerTimeline`, `CallPillsShotsTest` | `CallPillsShotsTest` | 2 passed. 1 image compares 4 call states. The ended call retains its original row key. 3 mounted labels matched the notice layer and 1 ending showed narration. |
 | P18.14 | `BottomArea`, `LiveConversation`, `ChatServices` | `BottomAreaTest`, `BottomInsetsTest` | 3 passed. 6 exclusive controls. The list retained the same position through 3 height checks. |
 | P18.15 | `LiveScenes` | `UnknownNumberShotsTest` | 1 passed. 2 full conversation images cover the unknown number in both themes. |
 | P18.16 | `GroupBehaviourShotsTest` | `GroupBehaviourShotsTest`, `GroupLexiconTest` | 2 passed. 1 group image covers 4 senders, a mention and a removed member. |
@@ -133,97 +166,37 @@ and final reference comparisons are recorded separately.
 | P18.24 | `IdleNudge`, `MountedIdle`, `IdleNudgeTest` | `IdleNudgeTest` | 4 passed. 2 active deadlines at 20 and 60 seconds. Paused and disabled states emitted 0 nudges. |
 | P18.25 | `docs/book1/phase-18-report.md` | Phase gate | Awaiting gate |
 
-## Earlier checks
+## Earlier component measurements
 
-The entries below preserve the evidence and open issues at each earlier
-revision. The integrated review above gives the latest measurements.
+The earlier 69-case run covered 41 chat and model suites with generated
+messages, a controlled clock and local callbacks. The integrated results
+above include the later installed walks and the on-disk journal checks.
 
-### Earlier isolated results
-
-The isolated chat build compiled release Kotlin and passed 69 tests across 41 named suites in the chat and model modules. It used generated sample messages with an Android host, a controlled frame clock and a local callback recorder. Production replay, approved images and device scores remain open.
-
-### Episode proof
-
-| Required evidence | Result |
+| Exercise | Earlier result |
 | --- | --- |
-| Opening inputs | 0 of 40 production inputs exercised |
-| Conversation checkpoints | 0 of 10 verified. Each must include the thread, last three message kinds and senders, bottom control, clock and badges |
-| Final world hash | The private engine walk matched on all 35 prefixes. Equality at the required UI endpoint is unverified |
-| Semantic actions and virtual time | No production measurement. The isolated driver activated two enabled controls and rejected a disabled one |
-
-The integration run needs the director, real notices and chat selectors, an independent engine replay and private choices. The comparator checks the input count, terminal line, checkpoint data and hash. It cannot supply those observations.
-
-### Local measurements
-
-| Exercise | Observation |
-| --- | --- |
-| Send press | An enabled semantics tap changed the button pixels and advanced the flight by the first 16 ms test frame, before any session reply |
-| Flight | Four native layer samples at 0, 70, 140 and 220 ms. Early and late rejections returned to the original field |
-| Repeated actions | 10 taps in 100 ms produced 1 send. Two concurrent option presses produced 1 choice |
-| Seeded storm | 500 events, 145 accepted, 145 distinct callback versions. A production journal count is still required |
-| Composer | 1 initial composition and 0 more over 30 unrelated parent updates. The composer updated when its own selector changed |
-| Bottom control | 2 compositions total, one composer and one option tray. The viewport shrank by 158 px and the anchor stayed at index 50 with a 13 px offset |
-| Images | 24 synthetic live renders, 636,340 bytes in total. 20 tall day and night states plus 4 small states at 1.3× text. 0 approved production goldens compared |
-| Retry and message selection | A confirmed retry reopened the tray with prior choices disabled. A stale row could neither consume the send lock nor trigger the info action. |
+| Send cancellation | Both early and late rejection returned the field to its original state. |
+| Retry and selection | A confirmed retry disabled prior choices. A stale row could neither consume the send lock nor open info. |
 | Read tracking | Pausing after 299 ms cancelled a pending 300 ms exposure. Returning required a fresh dwell. |
-| Soft keyboard | The four bottom-control states had no text input connection. Navigation and keyboard insets were applied once during dismissal. |
-| Localization | 23 keys, including complete screen-reader phrases. Compose checks exercised translated word order, disabled choices and the alternate reply action. |
-| Idle hints | At most two indications per input at 20 and 60 active seconds. Paused and disabled samples emitted none |
+| Soft keyboard | None of the four bottom controls had a text input connection. Dismissal applied navigation and keyboard insets once. |
+| Localization | 23 keys covered screen-reader phrases, translated word order, disabled choices and the alternate reply action. |
 
-Record all ten [phone scores](../../tools/device/feel-check-chat.md) on the device. Use 1 for very poor and 5 for excellent. All ten are pending-device. The [motion sheet](../chat-motion.md) names the timings to review.
+An earlier 500-event guard test included 133 stale presses, 75 resize
+invalidations and 56 competing taps. All 12 accepted actions in that
+exercise reached its journal exactly once. The integrated send test
+uses a different sequence with 145 accepted versions.
 
-### Clean-clone check
+Three pace cases, four director deadline cases and two gesture cases
+showed that tapping outside a control can shorten an arrival or finish
+composition. It cannot send a ready line. The gesture ignored scrolling,
+long presses, competing pointers and a replaced publication.
 
-The corrected reference and all 69 scoped tests pass. The full gate ran 750
-tasks (371 executed, 379 cached) in 87 seconds. It remains blocked. Three of
-187 compiler tests failed because the restored inputs do not include the full
-Episode 1 binding. The ledger check points to the same P06.09 failure. The
-binding reference test checks every nested key, including the mixed-case
-table names. No check was excluded.
+A separate 17-case timeline run covered interrupted fades, same-key
+replacement and late disposal. A displaced owner could not settle a
+newer transition. The read marker was present at the first typing
+publication and at the first mounted typing composition.
 
-### P07 replay
+## Device checks
 
-The available first-right route ended after 35 accepted inputs. All 35
-prefixes agreed with the independent replayer on the world, hash and blocking
-state. The target line fell inside a step. No extra inputs were manufactured.
-The private evidence contains ten sampled engine observations. The production
-UI still has to supply its own observations and the requested route.
-
-### P08 integration
-
-The P08.21 view supplies options and tried flags. The chosen words are
-resolved separately, only on an enabled pick. Silent or rejected choices
-never create a speech flight. Proof locations respect both thread and reveal
-boundaries. Held control and rewind checks cover retired taps, disabled
-accessibility actions and speech that became hidden while queued.
-
-With the supplied private inputs, seven Episode 1 engine assertions failed
-on both the combined checkout and an unmodified P08.25 checkout. All seven
-failure names, exception types and messages matched. This affects two action
-checks, two tool checks, two player pin checks and an interaction view check.
-The approved private binding is missing. No test or visibility check was
-removed. The earlier phase gate numbers above refer to the phase checkpoint.
-
-A separate component walk matched all 35 P08.25 prefix hashes. Eighteen
-semantic actions produced eighteen expected player deliveries, with thirteen
-sends and five replies. The remaining seventeen inputs used the engine
-policy. They covered cards, tools, proofs, a fill and forwarded messages.
-The full phone route and the 40-input criterion are still open.
-
-### P09 integration
-
-Mounted controls and an independent replay agreed on 36 public states across 35 inputs, with 22 semantic actions and 13 direct engine actions. The 40-input proof remains open. Input confirmation rechecks the active publication, focused context and untried option. Finishing composition cannot send the same line on a stale tap.
-
-### P11 integration
-
-The P11 opening reached the first exchange in 147,400 virtual ms. Ten notice taps, two home taps, seven sends, one reply and four decision choices matched 12 accepted commands. The independent longer trial compared 41 accepted commands and 42 states in 599,500 virtual ms. It used 33 control-driven inputs, eight direct policy inputs and one direct route. The first 40 commands therefore do not meet the UI-only requirement. A separate send-first traversal reached the first page on 84,480 paths at depths 23 to 31. This result covers the tested priority policy. It makes no claim about arbitrary input orders.
-
-A live guard test replayed 500 events with 133 stale presses, 75 resize invalidations and 56 competing taps. All 12 accepted actions reached the journal exactly once. An independent engine agreed at each prefix. The version adapter in this private trial still needs a home in the installed player.
-
-Three pace cases, four real director deadline cases and two mounted gesture cases passed. Tapping the conversation outside a control can shorten an arrival or finish composition. It cannot send an already ready line. The gesture ignores scrolling, long presses, competing pointers and a replaced publication.
-
-### Additional verification after P12.25
-
-Seventeen scoped checks across the timeline and open conversation passed. Cancelling a visible fade settled the glyph without a new director publication. A displaced owner could not settle a newer transition. A guarded direct session projected read at the first typing publication and at the first mounted typing composition. Same-key replacement retired its old layer before a late disposal. Late registration, rewind, skin suppression and the original input style were checked.
-
-The installed preview and timestamp sources, the required UI-only walk, device checks and the complete binding for the phase gate remain outstanding.
+Record the ten [phone scores](../../tools/device/feel-check-chat.md)
+from 1 for very poor to 5 for excellent. All ten remain pending-device.
+The [motion sheet](../chat-motion.md) lists the timings to review.
