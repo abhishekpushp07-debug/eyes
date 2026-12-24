@@ -1,0 +1,200 @@
+package studio.app
+
+import android.app.ActivityManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import studio.app.cues.CueRouter
+import studio.app.cues.CueTarget
+import studio.app.cues.resolveCue
+import studio.engine.director.DirectorMode
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.media.audio.TitleSound
+import studio.media.haptics.DeviceHaptics
+import studio.media.haptics.Pattern
+import studio.media.tension.Band
+import studio.platform.Settings
+import studio.platform.device.deviceTierName
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.effects.DeviceTier
+import studio.ui.kit.effects.LocalDeviceTier
+import studio.ui.kit.tokens.HapticSpec
+import studio.ui.kit.tokens.Haptics
+
+@Composable
+internal fun PhoneFeedback(
+    host: RootHost,
+    content: @Composable () -> Unit,
+) {
+    val activity = LocalActivity.current as? ComponentActivity ?: return content()
+    val level = currentTier(activity, host)
+    val route by host.state.collectAsState()
+    val loaded by host.startup.collectAsState()
+    val settings by host.settingsVisible.collectAsState()
+    val session = (route as? RootState.InTitle)?.session
+    val demo = BuildConfig.BUILD_TYPE == "benchmark" && activity.intent.getBooleanExtra("studio.effects.enabled", false)
+    val player =
+        if (loaded != null && (session != null || settings || BuildConfig.DEBUG || demo)) {
+            remember(host, session) { Feedback(host, activity) }.also { BindFeedback(host, activity, session, it) }
+        } else {
+            null
+        }
+    val preferences by host.preferences.collectAsState()
+    ProvideFeedback(level, player, hapticAction(preferences, player), content)
+}
+
+private fun hapticAction(
+    preferences: PhonePreferences,
+    player: Feedback?,
+): ((HapticSpec) -> Unit)? =
+    when {
+        !preferences.haptics -> { _ -> }
+        player != null -> player::play
+        else -> null
+    }
+
+@Composable
+private fun currentTier(
+    activity: ComponentActivity,
+    host: RootHost,
+): DeviceTier {
+    val view = LocalView.current
+    val forced by host.forcedTier.collectAsState()
+    val measured =
+        remember(activity) {
+            val manager = activity.getSystemService(ActivityManager::class.java) ?: return@remember DeviceTier.LOW
+            DeviceTier.valueOf(deviceTierName(manager, view.display?.refreshRate ?: UNKNOWN_RATE))
+        }
+    return DeviceTier.entries.find { it.name == forced } ?: measured
+}
+
+@Composable
+private fun ProvideFeedback(
+    level: DeviceTier,
+    player: Feedback?,
+    play: ((HapticSpec) -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    val layer = Modifier.fillMaxSize()
+    val target =
+        if (player == null) {
+            layer
+        } else {
+            layer.pointerInput(player) {
+                try {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            player.touch.touch(event.changes.any { it.pressed })
+                        }
+                    }
+                } finally {
+                    player.touch.touch(false)
+                }
+            }
+        }
+    CompositionLocalProvider(LocalDeviceTier provides level, LocalHapticPlayer provides play) {
+        Box(target) { content() }
+    }
+}
+
+private const val UNKNOWN_RATE = 0f
+
+@Composable
+private fun BindFeedback(
+    host: RootHost,
+    activity: ComponentActivity,
+    session: TitleSession?,
+    player: Feedback,
+) {
+    FeedbackLifecycle(player, activity)
+    LaunchedEffect(player) {
+        launch { withContext(host.graph.dispatchers.io) { player.audio.preload() } }
+        launch { player.render() }
+        launch { host.previews.collect { (id, gain) -> player.audio.cue(id, gain) } }
+        launch {
+            host.graph.settings.state.collect {
+                player.settings = it
+                player.audio.update(it)
+                player.refresh()
+            }
+        }
+        if (session == null) {
+            host.tension.reset()
+        } else {
+            launch { player.follow(host, session) }
+            launch {
+                session.cues.collect { cue ->
+                    val state = session.state.value
+                    if (visibleForCue(state.status, state.director.mode)) {
+                        player.router.cue(
+                            cue.id,
+                            state.playback to state.director.revealed,
+                            state.director.focus == cue.context,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeedbackLifecycle(
+    player: Feedback,
+    activity: ComponentActivity,
+) {
+    DisposableEffect(player) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME || event == Lifecycle.Event.ON_PAUSE) {
+                    player.visible = event == Lifecycle.Event.ON_RESUME
+                    player.refresh()
+                }
+            }
+        val unplug =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) player.audio.unplug()
+                }
+            }
+        activity.lifecycle.addObserver(observer)
+        activity.registerReceiver(unplug, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        onDispose {
+            activity.unregisterReceiver(unplug)
+            activity.lifecycle.removeObserver(observer)
+            player.close()
+        }
+    }
+}

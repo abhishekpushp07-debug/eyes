@@ -50,6 +50,27 @@ internal class RootHost(
     val settingsVisible = MutableStateFlow(false)
     val preferences = MutableStateFlow(PhonePreferences())
 
+    val forcedTier = MutableStateFlow<String?>(null)
+    val previews = kotlinx.coroutines.flow.MutableSharedFlow<Pair<String, Float?>>(extraBufferCapacity = PREVIEW_BUFFER)
+    var tensionGain = NO_TENSION
+        private set
+    val tension = studio.media.tension.TensionState(android.os.SystemClock::elapsedRealtime) { tensionGain = it }
+
+    fun forceTier(name: String?) {
+        if (BuildConfig.DEBUG) forcedTier.value = name
+    }
+
+    fun previewCue(id: String) {
+        previews.tryEmit(id to null)
+    }
+
+    fun sample(
+        id: String,
+        volume: Float,
+    ) {
+        previews.tryEmit(id to volume)
+    }
+
     fun start(link: TitleLink?) {
         val closing = graph.closingHost
         scope.launch {
@@ -188,3 +209,6 @@ private const val EXTRA_SCALE = 1.5f
 
 private fun Settings.phone(): PhonePreferences =
     PhonePreferences(pace == Pace.FAST, autoSend, haptics, reduceMotion, textSizeStep)
+
+private const val PREVIEW_BUFFER = 1
+private const val NO_TENSION = 0f

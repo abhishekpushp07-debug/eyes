@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,12 +34,15 @@ import studio.ui.hub.HubSettings
 import studio.ui.hub.HubState
 import studio.ui.hub.SettingsScreen
 import studio.ui.hub.TitleScreen
+import studio.ui.hub.settings.LocalSoundPreview
+import studio.ui.hub.settings.SoundChannel
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.kit.tokens.Sounds
 
 @Composable
 internal fun Library(
@@ -108,13 +112,15 @@ private fun LibraryPage(
     BackHandler(enabled = showSettings || (route is RootState.Hub && title != null), onBack = close)
     when {
         showSettings -> {
-            SettingsScreen(
-                settings,
-                if (canResetTitles && route is RootState.Hub) installed else persistentListOf(),
-                update,
-                controller::reset,
-                close,
-            )
+            PreviewSound(host) {
+                SettingsScreen(
+                    settings,
+                    if (canResetTitles && route is RootState.Hub) installed else persistentListOf(),
+                    update,
+                    controller::reset,
+                    close,
+                )
+            }
         }
 
         title != null -> {
@@ -180,4 +186,21 @@ private fun LaunchMessage(
         if (update) unavailable = !context.showUpdate() else host.open(failed)
     }
     if (unavailable) Text("Check for updates in your app store.", Modifier.padding(Studio.dimens.space16))
+}
+
+@Composable
+private fun PreviewSound(
+    host: RootHost,
+    content: @Composable () -> Unit,
+) {
+    val sample: (SoundChannel, Float) -> Unit = { channel, volume ->
+        val cue =
+            when (channel) {
+                SoundChannel.INTERFACE -> Sounds.send
+                SoundChannel.VOICES -> Sounds.receive
+                SoundChannel.ATMOSPHERE -> Sounds.card
+            }
+        host.sample(cue, volume)
+    }
+    CompositionLocalProvider(LocalSoundPreview provides sample, content = content)
 }
