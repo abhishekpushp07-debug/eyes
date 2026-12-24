@@ -7,6 +7,28 @@ import kotlin.test.assertTrue
 
 internal class EngineApiTest {
     @Test
+    fun schedulingAndExecutionTypesStayInternal() {
+        val dump = Fixtures.read("engine/api/engine.api")
+        val symbols =
+            Regex("""(?m)^public [^\n]*?class studio/engine/([^ ]+) """)
+                .findAll(dump)
+                .map { it.groupValues.last() }
+                .toSet()
+        val hidden =
+            setOf(
+                "director/ClockSleeper",
+                "session/PackCache",
+                "vm/ResolveActKt",
+                "world/CarryKt",
+                "world/OutcomeFrame",
+                "world/PageResult",
+                "world/PinUse",
+                "world/ProofAnchor",
+            )
+        assertEquals(emptySet(), symbols.intersect(hidden))
+    }
+
+    @Test
     fun publicTypesAreDocumentedWithoutExposingGradesOrMutableResults() {
         val dump = Fixtures.read("engine/api/engine.api")
         val classes =

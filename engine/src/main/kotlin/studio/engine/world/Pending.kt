@@ -11,7 +11,7 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.Presentation
 
-public data class ProofAnchor(
+internal data class ProofAnchor(
     val thread: ThreadId,
     val seq: Int?,
     val contact: ContactId,
@@ -20,22 +20,24 @@ public data class ProofAnchor(
 public enum class AttemptState { OPEN, RESOLVED, EXHAUSTED, EXPIRED, TIMED_OUT }
 
 @Suppress("LongParameterList")
-public data class Attempt(
-    val tries: Int = 0,
+@ConsistentCopyVisibility
+public data class Attempt internal constructor(
+    internal val tries: Int = 0,
     val tried: PersistentSet<Int> = persistentSetOf(),
-    val dismissed: Boolean = false,
+    internal val dismissed: Boolean = false,
     val pins: PersistentList<PinId> = persistentListOf(),
-    val hints: Int = 0,
+    internal val hints: Int = 0,
     val misses: Int = 0,
-    val settled: Int? = null,
-    val anchor: ProofAnchor? = null,
-    val presentation: Presentation? = null,
-    val state: AttemptState = AttemptState.OPEN,
+    internal val settled: Int? = null,
+    internal val anchor: ProofAnchor? = null,
+    internal val presentation: Presentation? = null,
+    internal val state: AttemptState = AttemptState.OPEN,
 )
 
-public data class Pending(
+@ConsistentCopyVisibility
+public data class Pending internal constructor(
     val interaction: Int? = null,
-    val page: Int? = null,
+    internal val page: Int? = null,
     val optional: PersistentSet<Int> = persistentSetOf(),
     val offers: PersistentMap<PinId, PinOffer> = persistentMapOf(),
     val attempts: PersistentMap<Int, Attempt> = persistentMapOf(),

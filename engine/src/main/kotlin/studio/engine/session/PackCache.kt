@@ -9,7 +9,7 @@ import studio.kernel.ContentHash
 import studio.kernel.Outcome
 
 /** Share in-flight decodes too. Dropping a cache reference never cancels a caller's active read. */
-public class PackCache<P>(
+internal class PackCache<P>(
     private val scope: CoroutineScope,
     private val dispatchers: AppDispatchers,
     private val decode: suspend (ContentHash) -> Outcome<P>,
