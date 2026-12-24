@@ -42,6 +42,20 @@ class RegionsTest {
     }
 
     @Test
+    fun aDisplayedPolygonKeepsItsCoordinatesWhenTheCallerReusesTheList() {
+        val source = mutableListOf(start, ImagePoint(0.75f, 0.5f), ImagePoint(0.25f, 0.75f))
+        val polygon = RegionShape.Polygon(source)
+        val displayed = triangle.copy(shape = polygon)
+        val regions = Regions(ZoomGeometry(frame, frame), 1f)
+        source.clear()
+        assertEquals(triangle, displayed)
+        assertEquals("triangle", regions.hit(regions.screen(center), listOf(displayed)))
+        val replacement = polygon.copy(vertices = polygon.vertices.cleared())
+        assertNull(regions.hit(regions.screen(center), listOf(displayed.copy(shape = replacement))))
+        assertEquals(triangle, displayed)
+    }
+
+    @Test
     fun starCenterUsesNonzeroWindingInBothDirections() {
         val regions = Regions(ZoomGeometry(frame, frame), 1f)
         val star =
