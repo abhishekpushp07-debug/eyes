@@ -96,7 +96,7 @@ internal fun PlayPhone(
                 val phone =
                     remember(pack, lifecycle, images) {
                         val audio = AppAudio(context, lifecycle, graph.packs, images)
-                        host.installPhone(owner, title, pack, audio, images, dock)
+                        host.installPhone(source, pack, audio, images, dock)
                     }
                 CompositionLocalProvider(LocalEvidenceAnchors provides dock.anchors) {
                     StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
@@ -133,13 +133,14 @@ private fun loadedEpisode(
 }
 
 private fun RootHost.installPhone(
-    owner: TitleSession,
-    title: TitlePack,
+    source: PhonePlayback,
     pack: EpisodePack,
     audio: AppAudio,
     images: AppImages,
     dock: PlaybackDock,
 ): PhoneInstallation {
+    val owner = source.owner
+    val title = source.title
     val links = MessageLinks()
     val feedback = SearchFeedback(owner)
     val details = ProofLinks(owner, links::openEvidence)

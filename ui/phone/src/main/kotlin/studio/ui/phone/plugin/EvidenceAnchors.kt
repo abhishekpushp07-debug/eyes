@@ -14,6 +14,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import studio.kernel.ThreadId
 
+private const val NO_VIEWERS = 0
+
 public val LocalEvidenceAnchors: ProvidableCompositionLocal<EvidenceAnchors?> = staticCompositionLocalOf { null }
 
 /** One phone playback. Only placed rows and group pages can supply a flight origin. */
@@ -22,8 +24,8 @@ public class EvidenceAnchors(
     private val hint: @Composable (ThreadId, Int?) -> Modifier = { _, _ -> Modifier },
 ) {
     private val sources = mutableMapOf<Pair<ThreadId, Int?>, Source>()
-    internal var viewers by mutableIntStateOf(0)
-    public val viewing: Boolean get() = viewers > 0
+    internal var viewers by mutableIntStateOf(NO_VIEWERS)
+    public val viewing: Boolean get() = viewers > NO_VIEWERS
 
     public fun source(
         thread: ThreadId,

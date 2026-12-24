@@ -22,6 +22,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.Lexicon
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.LexKeys
@@ -84,16 +85,26 @@ private class GroupSaveAction(
                 Text(host.lex.text(LexKeys.EVIDENCE_LIMIT))
             } else {
                 PrimaryButton(host.lex.text(LexKeys.DECISION_CONFIRM), {
-                    if (selected != request || owner.state.value !== frame) return@PrimaryButton
-                    dismiss()
-                    if (grant != null) {
-                        owner.playFrom(frame, Input.PinIt(grant)) { _, _ -> }
-                    } else {
-                        scope.launch {
-                            if (owner.setInfoPin(frame, request, saving) && saving) cues.request(ChatEvent.PIN)
-                        }
-                    }
+                    confirm(request, grant, saving, scope, cues)
                 })
+            }
+        }
+    }
+
+    private fun confirm(
+        request: InfoAddress,
+        grant: PinId?,
+        saving: Boolean,
+        scope: CoroutineScope,
+        cues: ChatCues,
+    ) {
+        if (selected != request || owner.state.value !== frame) return
+        dismiss()
+        if (grant != null) {
+            owner.playFrom(frame, Input.PinIt(grant)) { _, _ -> }
+        } else {
+            scope.launch {
+                if (owner.setInfoPin(frame, request, saving) && saving) cues.request(ChatEvent.PIN)
             }
         }
     }

@@ -5,10 +5,11 @@ import studio.engine.session.SessionState.PinArrival
 import studio.engine.session.SessionStatus
 import studio.engine.world.Item
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 
 internal fun SessionState.visibleArrival(id: PinId): PinArrival? {
-    if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return null
+    if (!allowsArrival()) return null
     val grant = view.raw.inventory.pins[id] ?: return null
     if (grant.grantedSeq > view.revealed) return null
     val contexts =
@@ -21,13 +22,16 @@ internal fun SessionState.visibleArrival(id: PinId): PinArrival? {
         val rows = view.items(context)
         val item = rows.getOrNull(rows.binarySearchBy(grant.grantedSeq) { it.seq }) as? Item.PinDrop ?: continue
         if (item.pin != id) return null
-        val group =
-            view.pack
-                ?.infoPages
-                ?.singleOrNull { grant.source == "info(${it.thread.value})" }
-                ?.thread
-        val visible = group?.takeIf { key -> view.pack?.let { view.raw.infoAt(it, key, view.revealed) } != null }
-        return PinArrival(rows, item, visible)
+        return PinArrival(rows, item, visibleGroup(grant.source))
     }
     return null
+}
+
+private fun SessionState.allowsArrival(): Boolean =
+    status == SessionStatus.PLAYING && !director.locked && director.gate == null
+
+private fun SessionState.visibleGroup(source: String?): ThreadId? {
+    val pack = view.pack ?: return null
+    val page = pack.infoPages.singleOrNull { source == "info(${it.thread.value})" } ?: return null
+    return page.thread.takeIf { view.raw.infoAt(pack, it, view.revealed) != null }
 }
