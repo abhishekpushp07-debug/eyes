@@ -33,7 +33,8 @@ internal class ComparisonFrame(
     private val spots = view.images[tapped]?.places().orEmpty()
     private val first = view.images[view.fields.label("earlier")]
     private val last = view.images[view.fields.label("later")]
-    private var elsewhere = false
+    var elsewhere = false
+        private set
     private val answer =
         CompareAnswer(tapped) { asset, point ->
             if (elsewhere) {
@@ -52,6 +53,17 @@ internal class ComparisonFrame(
     fun tap(at: ImagePoint) {
         elsewhere = false
         answer.place(at, pose.value)
+    }
+
+    fun restore(
+        point: ImagePoint,
+        other: Boolean,
+    ): Boolean {
+        if (point.x !in ORIGIN..NORMAL || point.y !in ORIGIN..NORMAL) return false
+        if (other && point != ImagePoint(ORIGIN, ORIGIN)) return false
+        elsewhere = other
+        answer.select(point)
+        return true
     }
 
     fun confirm(
