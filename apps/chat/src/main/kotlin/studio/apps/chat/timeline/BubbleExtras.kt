@@ -3,7 +3,6 @@ package studio.apps.chat.timeline
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.rememberControlAction
+import studio.ui.kit.tokens.MotionTokens
 
 private const val DELETE_MS = 150
 private const val BAR = 3
@@ -48,7 +48,7 @@ internal fun deletionFade(
         targetState = deleted,
         modifier = modifier,
         transitionSpec = {
-            (fadeIn(tween(DELETE_MS)) togetherWith fadeOut(tween(DELETE_MS))) using
+            (fadeIn(MotionTokens.timed(DELETE_MS)) togetherWith fadeOut(MotionTokens.timed(DELETE_MS))) using
                 SizeTransform(clip = true) { _, _ -> snap(delayMillis = DELETE_MS) }
         },
         label = "chat.deletion",
