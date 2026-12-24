@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -156,13 +155,18 @@ internal class InstalledShellShotsTest {
     @Test
     fun interruptionSafeSpringAtFixedTimes() {
         for (open in listOf(false, true)) {
-            for (ms in listOf(0L, 80L, 160L, 320L)) {
+            for (ms in listOf(0L, 32L, 64L, 80L, 112L, 144L, 160L, 200L, 248L, 280L, 320L)) {
                 frame("spring-$open-$ms") {
-                    shell.home(shell.primary)
+                    val layout = shell.launcher(shell.mini)
+                    val messages =
+                        shell.mini.manifest.apps
+                            .single { it.kind == "messages" }
+                    val tile = (layout.grid + layout.dock).flatten().single { it.first.id == messages.id }.second
+                    shell.home(layout)
                     val motion = Studio.motion.appOpen.spec
                     val animation =
                         TargetBasedAnimation(motion, Float.VectorConverter, if (open) 0f else 1f, if (open) 1f else 0f)
-                    val icon = Rect(26f, 12f, 82f, 68f)
+                    val icon = { tile.bounds }
                     windowLayer(WindowMotion(icon, motion, false), { animation.getValueFromNanos(ms * 1_000_000L) }) {
                         shell.app()
                     }

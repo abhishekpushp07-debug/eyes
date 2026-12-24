@@ -3,6 +3,8 @@ package studio.ui.phone.shell
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -21,7 +23,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.AppId
 import studio.kernel.AssetId
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Badge
 import studio.ui.kit.components.Pressable
+import studio.ui.kit.tokens.ColorTokens
 
 internal data class HomeApp(
     val id: AppId,
@@ -44,6 +49,7 @@ private const val ROUNDING_PERCENT = 25
 private val iconSize = ICON_DP.dp
 private val iconShape = RoundedCornerShape(ROUNDING_PERCENT)
 private const val LABEL_LINES = 2
+private const val LABEL_GAP = 4
 private const val EMPTY_BADGE = 0
 
 @Composable
@@ -71,6 +77,7 @@ internal fun appIcon(
             }
             BasicText(
                 app.label,
+                modifier = Modifier.padding(top = LABEL_GAP.dp),
                 maxLines = LABEL_LINES,
                 style = style.copy(textAlign = TextAlign.Center),
                 overflow = TextOverflow.Ellipsis,
@@ -86,4 +93,19 @@ private fun iconBadge(
 ) {
     val value = count.value
     if (value > EMPTY_BADGE) draw(value)
+}
+
+/** Derive the tile from the manifest position so dock moves and badge updates keep its identity. */
+internal fun ColorTokens.tileTints(): List<Color> = listOf(accent, link, pin, danger, proofRight)
+
+@Composable
+internal fun homeBadge(count: Int) {
+    val gap = Studio.dimens.space8
+    Badge(
+        count,
+        Modifier
+            .offset(x = gap, y = -gap)
+            .background(Studio.colors.surface0, Studio.shapes.pill)
+            .padding(Studio.dimens.space2),
+    )
 }

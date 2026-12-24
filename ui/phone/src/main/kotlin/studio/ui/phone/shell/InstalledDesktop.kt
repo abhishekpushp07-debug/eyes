@@ -31,7 +31,6 @@ import studio.script.model.AppDef
 import studio.script.model.ir.AssetRef
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Badge
 import studio.ui.kit.components.Icon
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
@@ -58,6 +57,13 @@ internal fun rememberDesktop(
     apps: Map<AppDef, AppPlugin>,
 ): InstalledDesktop {
     val colors = Studio.colors
+    val tints =
+        remember(colors, host.title) {
+            val palette = colors.tileTints()
+            host.title.manifest.apps
+                .mapIndexed { index, app -> app.id to palette[index % palette.size] }
+                .toMap()
+        }
     val icons = mutableMapOf<AppId, IconContent>()
     for ((app, plugin) in apps) {
         key(app.id) {
@@ -65,7 +71,7 @@ internal fun rememberDesktop(
             val badge = updates.collectAsState(remember(owner, plugin) { plugin.badge(owner.state.value) })
             icons[app.id] =
                 remember(host, plugin, colors, badge) {
-                    IconContent(badge, colors.accent) { asset ->
+                    IconContent(badge, tints.getValue(app.id)) { asset ->
                         Icon(plugin.defaultIcon, null, Modifier.size(symbol), colors.onAccent)
                         val hash = asset?.let { host.title.assets[it.value] }
                         val slot = (host.services as? ImageServices)?.images
@@ -112,10 +118,10 @@ internal fun InstalledDesktop.desktop(
         Box(covered.fillMaxSize()) {
             homeScreen(layout, Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh), {
                 host.nav.open(it, AppRoute(it))
-            }, wallpaper) { Badge(it) }
+            }, wallpaper) { homeBadge(it) }
         }
         if (current != null) {
-            val bounds = icons[current.app]?.bounds?.translate(-origin) ?: Rect.Zero
+            val bounds = { icons[current.app]?.bounds?.translate(-origin) ?: Rect.Zero }
             val motion = Studio.motion
             val window = WindowMotion(bounds, motion.appOpen.spec, motion.reduced, travel)
             appWindow(route != null, window) {
