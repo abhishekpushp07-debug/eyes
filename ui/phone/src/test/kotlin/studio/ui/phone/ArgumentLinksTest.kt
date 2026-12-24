@@ -139,19 +139,19 @@ internal class ArgumentLinksTest {
                 val view = checkNotNull(frame.argumentView(checkNotNull(frame.interaction)))
                 check(
                     view.evidence.none { (target, label) ->
-                        PRIVATE_TITLE in label || PRIVATE_WORDS in label || SECRET in label ||
+                        PRIVATE_TITLE in label || PRIVATE_WORDS in label || EXCERPT in label ||
                             (target is Target.Message && PRIVATE_WORDS in target.fragment)
                     },
                 )
                 check(view.evidence.any { (target, name) -> target == Target.Thread(chat.id) && name == MASK })
-                check(owner.argumentFiles(frame).any { file -> file.passages.any { it.second == SECRET } } == granted)
+                check(owner.argumentFiles(frame).any { file -> file.passages.any { it.second == EXCERPT } } == granted)
                 val links = ArgumentLinks(owner, { pinned = it }, { pinned })
                 val binding = checkNotNull(links.find(frame, chosen::add))
                 check(links.offer(Target.Thread(group.id)) == null)
                 val offered = links.message(group.id, SEED)
                 check((offered != null) == granted)
                 if (offered != null) {
-                    check(offered() && chosen.single() == Target.Message(group.id, SECRET))
+                    check(offered() && chosen.single() == Target.Message(group.id, EXCERPT))
                 }
                 binding.close()
             }
@@ -178,7 +178,7 @@ internal class ArgumentLinksTest {
                     preexisting = true,
                 )
             }
-        val seed = SeedEntry(SEED.toLong(), group.id, StoryInstant(MINUTE), sender, SECRET)
+        val seed = SeedEntry(SEED.toLong(), group.id, StoryInstant(MINUTE), sender, EXCERPT)
         val header = program.episode.header
         val details = FileDetails(FOLDER, "Past messages", header.date)
         val rule = if (granted) FileVisibility.Always else FileVisibility.Granted(PinId("P01"), header.season)
@@ -195,7 +195,7 @@ internal class ArgumentLinksTest {
         const val SEED = -1
         const val PRIVATE_TITLE = "Private title"
         const val PRIVATE_WORDS = "Unopened transcript"
-        const val SECRET = "A gated archive"
+        const val EXCERPT = "A gated archive"
         const val FOLDER = "records"
         const val MASK = "••••"
         const val START = 0L
