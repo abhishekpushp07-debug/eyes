@@ -155,6 +155,8 @@ private fun BoxScope.playbackDock(host: AppPluginHost) {
         count = pins.held.size + pins.saved.size,
         visible = true,
         open = { host.nav.open(app.id, AppRoute(app.id)) },
-        tucked = WindowInsets.ime.getBottom(LocalDensity.current) > 0,
+        tucked = WindowInsets.ime.getBottom(LocalDensity.current) > NO_INSET,
     )
 }
+
+private const val NO_INSET = 0

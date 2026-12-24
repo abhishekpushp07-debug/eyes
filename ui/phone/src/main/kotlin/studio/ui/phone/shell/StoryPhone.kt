@@ -3,7 +3,6 @@ package studio.ui.phone.shell
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import kotlinx.coroutines.flow.map
 import studio.engine.session.TitleSession
 import studio.kernel.StoryInstant
 import studio.kernel.WallClock
-import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
@@ -43,11 +41,8 @@ import studio.ui.phone.notify.sessionAlerts
 import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
-import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
-import studio.ui.phone.plugin.PlaybackServices
-import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.scene.SceneBackdrop
 import studio.ui.phone.scene.SceneText
 import studio.ui.phone.scene.sceneLayer
@@ -56,42 +51,6 @@ private const val FULL = 1f
 private const val STILL = 0f
 private const val BLUR = 20
 private const val EPOCH = 0L
-
-public class PhoneTools(
-    internal val clock: WallClock,
-    internal val links: MessageLinks = MessageLinks(),
-    internal val dock: @Composable BoxScope.(AppPluginHost) -> Unit = {},
-)
-
-/** An installation is scoped to a single episode playback. Plugins receive selectors and capabilities only. */
-public class PhoneInstallation(
-    internal val owner: TitleSession,
-    internal val title: TitlePack,
-    internal val plugins: Plugins,
-    internal val tools: PhoneTools,
-    internal val services: () -> PlaybackServices,
-) {
-    public constructor(
-        owner: TitleSession,
-        title: TitlePack,
-        plugins: Plugins,
-        clock: WallClock,
-        services: () -> PlaybackServices,
-    ) : this(owner, title, plugins, PhoneTools(clock), services)
-
-    internal val apps =
-        title.manifest.apps
-            .mapNotNull { app -> plugins.app(app.kind)?.let { app to it } }
-            .toMap()
-    internal val routes =
-        InstalledRoutes(
-            apps.keys.map { it.id }.toSet(),
-            title.cast.threads.associate {
-                it.id to
-                    it.host
-            },
-        )
-}
 
 /** The app recreates the installation on a playback change, including a restart of the same episode. */
 @Composable

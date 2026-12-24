@@ -40,12 +40,8 @@ internal fun installedQuestion(
     val prompt = current?.takeIf { !state.locked && state.scene == null }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
-    val label =
-        installation.title.manifest.vocab.tools.entries
-            .firstOrNull { it.value == kind }
-            ?.key
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
-    val tool = label ?: kind.ifBlank { options }
+    val tool = installation.toolLabel(kind, options)
     var seen by remember(installation) { mutableStateOf<Int?>(null) }
     val open = { selected: String ->
         if (prompt != null) {
@@ -74,6 +70,14 @@ internal fun installedQuestion(
         }
     }
 }
+
+private fun PhoneInstallation.toolLabel(
+    kind: String,
+    fallback: String,
+): String =
+    title.manifest.vocab.tools.entries
+        .firstOrNull { it.value == kind }
+        ?.key ?: kind.ifBlank { fallback }
 
 private fun introSheet(
     question: String,
