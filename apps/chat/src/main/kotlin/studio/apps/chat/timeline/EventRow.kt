@@ -40,52 +40,44 @@ internal fun eventRow(
     events: PillRegistry,
     thread: ThreadId,
 ) {
+    when (item) {
+        is Item.Narration -> pastNarration(item, host)
+        is Item.PlayerAction -> boundAction(item.label, item.glyph, null, host.lex)
+        is Item.CardEarned -> Pill(item.text)
+        is Item.PinDrop -> Pill(host.lex.text(LexKeys.EVIDENCE_TITLE), Icons.Pin)
+        is Item.SceneHeader -> host.title.places[item.place.value]?.let { Pill(it) }
+        is Item.Deleted -> deletedEvent(host)
+        is Item.Pill -> eventPill(item, host, thread, events)
+        is Item.Bubble -> return
+    }
+}
+
+@Composable
+private fun deletedEvent(host: AppPluginHost) {
+    val ink = Studio.colors
+    val label = Studio.type.bodySmall.copy(color = ink.onSurfaceMedium)
+    val radius = LocalChatSkin.current.radiusDp.dp
+    val inset = Studio.dimens.space8 + Studio.dimens.space2
+    Box(Modifier.background(ink.surface1, RoundedCornerShape(radius)).padding(inset)) {
+        messageDecoration(host.lex.text(LexKeys.CHAT_DELETED), label, true)
+    }
+}
+
+@Composable
+private fun pastNarration(
+    item: Item.Narration,
+    host: AppPluginHost,
+) {
+    if (item.forwardedCount != null) {
+        boundAction("", ActionGlyph.FORWARDED, item.forwardedCount, host.lex)
+        return
+    }
     val ink = Studio.colors
     val type = Studio.type
     val label = type.bodySmall.copy(color = ink.onSurfaceMedium)
-    when (item) {
-        is Item.Narration -> {
-            if (item.forwardedCount != null) {
-                boundAction("", ActionGlyph.FORWARDED, item.forwardedCount, host.lex)
-                return
-            }
-            val palette = NarrationInk(type.narration.copy(color = ink.onSurfaceHigh), label, ink.surface1, ink.outline)
-            val row = NarrationProgress(item.beats, hasNextBeat = false, history = true)
-            storyNarration(row, palette, host.lex.text(LexKeys.LIVE_FINISH)) { host.intent(Intent.Hurry) }
-        }
-
-        is Item.PlayerAction -> {
-            boundAction(item.label, item.glyph, null, host.lex)
-        }
-
-        is Item.CardEarned -> {
-            Pill(item.text)
-        }
-
-        is Item.PinDrop -> {
-            Pill(host.lex.text(LexKeys.EVIDENCE_TITLE), studio.ui.kit.icons.Icons.Pin)
-        }
-
-        is Item.SceneHeader -> {
-            host.title.places[item.place.value]?.let { Pill(it) }
-        }
-
-        is Item.Deleted -> {
-            val radius = LocalChatSkin.current.radiusDp.dp
-            val inset = Studio.dimens.space8 + Studio.dimens.space2
-            Box(Modifier.background(ink.surface1, RoundedCornerShape(radius)).padding(inset)) {
-                messageDecoration(host.lex.text(LexKeys.CHAT_DELETED), label, true)
-            }
-        }
-
-        is Item.Pill -> {
-            eventPill(item, host, thread, events)
-        }
-
-        is Item.Bubble -> {
-            return
-        }
-    }
+    val palette = NarrationInk(type.narration.copy(color = ink.onSurfaceHigh), label, ink.surface1, ink.outline)
+    val row = NarrationProgress(item.beats, hasNextBeat = false, history = true)
+    storyNarration(row, palette, host.lex.text(LexKeys.LIVE_FINISH)) { host.intent(Intent.Hurry) }
 }
 
 @Composable
