@@ -61,7 +61,10 @@ internal class WideLogTest {
 
     private fun List<SemanticsNode>.cell(label: String) =
         single {
-            it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == label
+            it.config
+                .getOrNull(SemanticsProperties.Text)
+                ?.singleOrNull()
+                ?.text == label
         }.boundsInRoot
 
     private fun ComposeView.nodes(): List<SemanticsNode> {
