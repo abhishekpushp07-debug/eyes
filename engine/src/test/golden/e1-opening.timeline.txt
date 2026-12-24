@@ -91,7 +91,6 @@
 39736	reveal	philomena
 42036	reveal	philomena
 42336	reveal	philomena
-42336	cue	philomena
 42336	notice	group-court-room-6
 45665	reveal	group-court-room-6
 45965	reveal	group-court-room-6
