@@ -136,20 +136,32 @@ internal suspend fun AppPluginHost.saveMessage(
     val playback = chatPlayback() ?: return
     val state = playback.session.state
     val before = state.value
-    val offered = session.matchingOffer(target.thread, target.seq.toInt())
-    if (offered == null && saved(target)) return
-    if (offered == null && !session.canSavePin()) return atLimit()
-    val input = offered?.let { Input.PinIt(it) } ?: Input.SavePin(target.thread, target.seq.toInt())
+    val input = pinInput(target, atLimit) ?: return
     intent(Intent.Play(input))
     val result =
         state.first {
-            it !== before &&
-                (it.lastRejection != null || !playback.owns(it) ||
-                    if (offered == null) saved(target) else offered in session.pins.first().held)
+            it !== before && (it.lastRejection != null || !playback.owns(it) || holds(input, target))
         }
     if (result.lastRejection == null && result.saveHealth == SaveHealth.OK && chatPlayback() === playback) {
         cues.request(ChatEvent.PIN)
     }
+}
+
+private suspend fun AppPluginHost.holds(
+    input: Input,
+    target: MessageTarget,
+): Boolean = if (input is Input.PinIt) input.pin in session.pins.first().held else saved(target)
+
+private suspend fun AppPluginHost.pinInput(
+    target: MessageTarget,
+    atLimit: () -> Unit,
+): Input? {
+    val offered = session.matchingOffer(target.thread, target.seq.toInt())
+    if (offered != null) return Input.PinIt(offered)
+    if (saved(target)) return null
+    if (session.canSavePin()) return Input.SavePin(target.thread, target.seq.toInt())
+    atLimit()
+    return null
 }
 
 private suspend fun AppPluginHost.saved(target: MessageTarget): Boolean =

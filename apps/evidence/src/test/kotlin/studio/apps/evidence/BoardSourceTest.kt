@@ -21,6 +21,7 @@ import studio.apps.evidence.picker.ProofPin
 import studio.engine.director.Pace
 import studio.engine.query.Selectors
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -71,7 +72,6 @@ import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
-import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -124,7 +124,7 @@ internal class BoardSourceTest {
             session.intent(Intent.Play(Input.SavePin(chat.id, row.seq)))
             run.advanceUntilIdle()
             assertNull(session.state.value.lastRejection)
-            SessionPhoneHost(session, title, ObserveOnly, photos) {}.use { host ->
+            SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
                 verifyBoard(host, row.seq)
                 verifyPicker(host.session)
             }
@@ -147,7 +147,10 @@ internal class BoardSourceTest {
             run.advance(START)
             session.intent(Intent.SetPace(Pace.INSTANT))
             session.intent(Intent.Unlock())
-            val archive = title.manifest.apps.single { it.kind == "files" }.id
+            val archive =
+                title.manifest.apps
+                    .single { it.kind == "files" }
+                    .id
             session.intent(Intent.Focus(OpContext.InApp(archive)))
             run.advanceUntilIdle()
             session.playFrom(session.state.value, Input.SavePin(chat.id, prior.seq.toInt())) { ok, _ -> assertTrue(ok) }
@@ -155,22 +158,38 @@ internal class BoardSourceTest {
             session.intent(Intent.Focus(OpContext.InApp(route.app)))
             run.advanceUntilIdle()
             assertNull(session.state.value.lastRejection)
-            SessionPhoneHost(session, title, ObserveOnly, photos) {}.use { host ->
-                assertEquals(prior.seq, runBlocking { host.session.pins.first().saved.single().seq.toLong() })
-                val plugin = evidenceApp()
-                withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
-                    view.press(host.lex.text(LexKeys.EVIDENCE_MINE))
-                    val tile = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-                    assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
-                    view.settleShell()
-                    val words = view.shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
-                    assertTrue(words.any { it.text == prior.text })
-                    view.press(host.lex.text(LexKeys.EVIDENCE_REMOVE))
-                    run.advanceUntilIdle()
-                    assertNull(session.state.value.lastRejection)
-                    assertTrue(runBlocking { host.session.pins.first().saved.isEmpty() })
-                }
+            SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
+                verifySeed(run, host, prior)
             }
+        }
+    }
+
+    private fun verifySeed(
+        run: VirtualDirector<TitleSession, SessionState>,
+        host: SessionPhoneHost<AppRoute, SurfaceRequest, PhotoServices>,
+        prior: SeedEntry,
+    ) {
+        val inventory = runBlocking { host.session.pins.first() }
+        assertEquals(
+            prior.seq,
+            inventory.saved
+                .single()
+                .seq
+                .toLong(),
+        )
+        val plugin = evidenceApp()
+        withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
+            view.press(host.lex.text(LexKeys.EVIDENCE_MINE))
+            val tile = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
+            assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
+            view.settleShell()
+            val words = view.shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+            assertTrue(words.any { it.text == prior.text })
+            view.press(host.lex.text(LexKeys.EVIDENCE_REMOVE))
+            run.advanceUntilIdle()
+            assertNull(run.director.state.value.lastRejection)
+            val after = runBlocking { host.session.pins.first() }
+            assertTrue(after.saved.isEmpty())
         }
     }
 
@@ -235,7 +254,16 @@ internal class BoardSourceTest {
         val api = EngineApi.CURRENT
         val manifest = TitleManifest(id, LABEL, FIRST, api, seasons = emptyList(), attention = AttentionMode.FREE)
         val contacts = listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME), Contact(sender, LABEL))
-        val thread = ThreadDef(chat.id, LABEL, ThreadKind.CHAT, LABEL, AppId("chat"), contacts.map { it.id }, preexisting = preexisting)
+        val thread =
+            ThreadDef(
+                chat.id,
+                LABEL,
+                ThreadKind.CHAT,
+                LABEL,
+                AppId("chat"),
+                contacts.map { it.id },
+                preexisting = preexisting,
+            )
         val catalog = CatalogEntry(id, LABEL, FIRST, "", null, emptyList(), api)
         val words = mapOf(LexKeys.NOTICE_PHOTO to "Image")
         return TitlePack(manifest, Cast(contacts, listOf(thread)), words, catalog, emptyMap(), emptyMap(), false)
@@ -261,19 +289,4 @@ internal class BoardSourceTest {
         const val START = 0L
         const val LABEL = "Station"
     }
-}
-
-private object ObserveOnly : PhoneNavigator<AppRoute, SurfaceRequest> {
-    override fun open(
-        app: AppId,
-        route: AppRoute,
-    ): Nothing = error("Unexpected navigation")
-
-    override fun push(route: AppRoute): Nothing = error("Unexpected navigation")
-
-    override fun home(): Nothing = error("Unexpected navigation")
-
-    override fun back(): Nothing = error("Unexpected navigation")
-
-    override fun showSurface(request: SurfaceRequest): Nothing = error("Unexpected navigation")
 }

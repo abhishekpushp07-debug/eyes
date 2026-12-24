@@ -37,8 +37,9 @@ private fun HeldPin.details(
     image: PinThumbnail?,
 ): PinDetail {
     val row = if (image == null) this else copy(source = source.copy(thumbnail = image.asset))
-    val time = links?.savedAt?.invoke(key)?.takeIf { it.isNotBlank() } ?: source.episode
-    return PinDetail(row, time, links?.shownTo?.invoke(key).orEmpty(), model)
+    val history = links?.history?.invoke(key)
+    val time = history?.savedAt?.takeIf { it.isNotBlank() } ?: source.episode
+    return PinDetail(row, time, history?.shownTo.orEmpty(), model)
 }
 
 @Composable

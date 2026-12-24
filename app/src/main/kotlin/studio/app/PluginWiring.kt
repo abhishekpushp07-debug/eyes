@@ -17,6 +17,7 @@ import studio.apps.evidence.evidenceApp
 import studio.apps.evidence.picker.EvidenceRecents
 import studio.apps.files.filesApp
 import studio.apps.ledger.LedgerPlugin
+import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.script.model.ir.EpisodePack
@@ -71,8 +72,7 @@ internal object PluginWiring {
         val evidence =
             EvidenceActions(
                 answers = details.answers,
-                savedAt = details::savedAt,
-                shownTo = details::shownTo,
+                history = owner.selectors::pinFacts,
                 media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent),
                 bookmarks = EvidenceBookmarks(owner, title.manifest),
             )

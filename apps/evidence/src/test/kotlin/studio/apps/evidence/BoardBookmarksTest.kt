@@ -84,7 +84,12 @@ internal class BoardBookmarksTest {
     @Test
     fun aSignedPageAppearsUnderMineAndRemovalLeavesTheStoryAlone() {
         val title = fixture()
-        val notebook = OpContext.InApp(title.manifest.apps.single { it.kind == "ledger" }.id)
+        val notebook =
+            OpContext.InApp(
+                title.manifest.apps
+                    .single { it.kind == "ledger" }
+                    .id,
+            )
         val episode = episode(notebook)
         reading(title, episode).use { time ->
             val session = time.director
@@ -112,30 +117,31 @@ internal class BoardBookmarksTest {
         title: TitlePack,
         time: VirtualDirector<TitleSession, SessionState>,
     ) {
-            val session = time.director
-            val initial = session.state.value.committedInputs
-            val installed = EvidenceBookmarks(session, title.manifest)
-            val actions = EvidenceActions(source = { error("A page is not a message") }, bookmarks = installed)
-            val plugin = evidenceApp(actions)
-            SessionPhoneHost(session, title, NotebookNavigation, Unit) {}.use { host ->
-                val proof = runBlocking { host.session.pins.first() }
-                assertTrue(proof.saved.isEmpty() && proof.held.isEmpty())
-                withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
-                    view.settle(time)
-                    view.clickLabel(host.lex.text(LexKeys.EVIDENCE_MINE))
-                    view.settle(time)
-                    val card = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-                    assertTrue(assertNotNull(card.config[SemanticsActions.OnClick].action).invoke())
-                    view.settle(time)
-                    assertTrue("Found red" in view.labels())
-                    assertTrue(view.labels().none { "blue" in it })
-                    view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
-                    view.settle(time)
-                    assertTrue(session.state.value.viewState.pagePins.isEmpty())
-                    assertTrue("Found red" !in view.labels())
-                }
+        val session = time.director
+        val initial = session.state.value.committedInputs
+        val installed = EvidenceBookmarks(session, title.manifest)
+        val actions = EvidenceActions(source = { error("A page is not a message") }, bookmarks = installed)
+        val plugin = evidenceApp(actions)
+        SessionPhoneHost(session, title, EvidenceNavigation, Unit) {}.use { host ->
+            val proof = runBlocking { host.session.pins.first() }
+            assertTrue(proof.saved.isEmpty() && proof.held.isEmpty())
+            withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
+                view.settle(time)
+                view.clickLabel(host.lex.text(LexKeys.EVIDENCE_MINE))
+                view.settle(time)
+                val card = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
+                assertTrue(assertNotNull(card.config[SemanticsActions.OnClick].action).invoke())
+                view.settle(time)
+                assertTrue("Found red" in view.labels())
+                assertTrue(view.labels().none { "blue" in it })
+                view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
+                view.settle(time)
+                val remaining = session.state.value.viewState.pagePins
+                assertTrue(remaining.isEmpty())
+                assertTrue("Found red" !in view.labels())
             }
-            assertEquals(initial, session.state.value.committedInputs)
+        }
+        assertEquals(initial, session.state.value.committedInputs)
     }
 
     @Test
@@ -145,7 +151,10 @@ internal class BoardBookmarksTest {
         val pack = notesEpisode()
         reading(title, pack).use { time ->
             val session = time.director
-            val browser = title.manifest.apps.single { it.kind == "files" }.id
+            val browser =
+                title.manifest.apps
+                    .single { it.kind == "files" }
+                    .id
             session.intent(Intent.SetPace(Pace.INSTANT))
             session.intent(Intent.Unlock())
             session.intent(Intent.Focus(OpContext.InApp(browser)))
@@ -155,24 +164,33 @@ internal class BoardBookmarksTest {
             time.advanceUntilIdle()
             session.intent(Intent.Focus(OpContext.InApp(route.app)))
             time.advanceUntilIdle()
-            val actions = EvidenceActions(bookmarks = EvidenceBookmarks(session, title.manifest))
-            val plugin = evidenceApp(actions)
-            SessionPhoneHost(session, title, NotebookNavigation, Unit) {}.use { host ->
-                withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
-                    view.settle(time)
-                    view.clickLabel(host.lex.text(LexKeys.EVIDENCE_MINE))
-                    view.settle(time)
-                    val card = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
-                    assertTrue(assertNotNull(card.config[SemanticsActions.OnClick].action).invoke())
-                    view.settle(time)
-                    assertTrue("Desk notes · 1" in view.labels())
-                    assertTrue("First text" in view.labels())
-                    assertTrue("Second text" !in view.labels())
-                    view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
-                    view.settle(time)
-                    assertTrue(session.state.value.viewState.linePins.isEmpty())
-                    assertTrue("First text" !in view.labels())
-                }
+            verifyLine(title, time)
+        }
+    }
+
+    private fun verifyLine(
+        title: TitlePack,
+        time: VirtualDirector<TitleSession, SessionState>,
+    ) {
+        val session = time.director
+        val actions = EvidenceActions(bookmarks = EvidenceBookmarks(session, title.manifest))
+        val plugin = evidenceApp(actions)
+        SessionPhoneHost(session, title, EvidenceNavigation, Unit) {}.use { host ->
+            withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
+                view.settle(time)
+                view.clickLabel(host.lex.text(LexKeys.EVIDENCE_MINE))
+                view.settle(time)
+                val card = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
+                assertTrue(assertNotNull(card.config[SemanticsActions.OnClick].action).invoke())
+                view.settle(time)
+                assertTrue("Desk notes · 1" in view.labels())
+                assertTrue("First text" in view.labels())
+                assertTrue("Second text" !in view.labels())
+                view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
+                view.settle(time)
+                val remaining = session.state.value.viewState.linePins
+                assertTrue(remaining.isEmpty())
+                assertTrue("First text" !in view.labels())
             }
         }
     }
@@ -262,7 +280,7 @@ internal class BoardBookmarksTest {
     }
 }
 
-private object NotebookNavigation : PhoneNavigator<AppRoute, SurfaceRequest> {
+internal object EvidenceNavigation : PhoneNavigator<AppRoute, SurfaceRequest> {
     override fun open(
         app: AppId,
         route: AppRoute,
