@@ -27,6 +27,7 @@ import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
@@ -150,11 +151,56 @@ internal class SeededSearchTest {
         }
     }
 
-    private fun playing(title: TitlePack): VirtualDirector<TitleSession, SessionState> {
+    @Test
+    fun aSharedConversationKeepsItsLiveReplyAndReleasesOnlyUniqueFileAddresses() {
+        val locked = FileVisibility.Granted(PinId("later"), SeasonId("s"))
+        verifyShared(title(locked, kind = ThreadKind.CHAT), false)
+        verifyShared(title(FileVisibility.Always, kind = ThreadKind.CHAT, duplicate = true), false)
+        verifyShared(title(FileVisibility.Always, kind = ThreadKind.CHAT), true)
+    }
+
+    private fun verifyShared(
+        title: TitlePack,
+        released: Boolean,
+    ) {
+        playing(title, live = true).use { run ->
+            val session = run.director
+            val page = SearchResults(session, SearchSurface { _, _ -> error("Unexpected navigation") })
+            PhoneSearch(session, title).use { index ->
+                val past = at + PREVIOUS_DAY
+                val expected = if (released) FIRST else INDEX
+                assertEquals(expected.inc(), runBlocking { index.days() }.size)
+                assertEquals(expected, index.countBetween(past, past))
+                assertEquals(expected, index.query("", past, past).size)
+                assertEquals(expected.inc(), index.query(TERM, thread = archive).size)
+                page.change(TERM, SearchScope(thread = archive), START)
+                runBlocking {
+                    assertTrue(page.refresh(SearchState.DEBOUNCE_MS) { index.lookup(it, session.state.value) })
+                }
+                assertEquals(expected.inc(), page.rows.size)
+                assertTrue(page.rows.single { it.address.seq > START }.conversation != "Paper")
+                if (released) assertEquals("Paper", page.rows.single { it.address.seq == HIDDEN }.conversation)
+            }
+        }
+    }
+
+    private fun playing(
+        title: TitlePack,
+        live: Boolean = false,
+    ): VirtualDirector<TitleSession, SessionState> {
         val header = PackHeader(manifest.id, SeasonId("s"), FIRST, "", date, "")
         val options = listOf(OptionDef("Done"))
         val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, options)
-        val pack = EpisodePack(header, listOf(Op.Ask(INDEX), Op.Lock("", true)), listOf(ask))
+        val ops =
+            buildList {
+                if (live) {
+                    add(Op.Enter(OpContext.InThread(archive)))
+                    add(Op.Say(sender.id, Body.Text(TERM), at))
+                }
+                add(Op.Ask(INDEX))
+                add(Op.Lock("", true))
+            }
+        val pack = EpisodePack(header, ops, listOf(ask))
         return VirtualDirector(
             { scope, time ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
@@ -170,17 +216,25 @@ internal class SeededSearchTest {
         }
     }
 
-    private fun directory(gate: FileVisibility): FileDirectory {
+    private fun directory(
+        gate: FileVisibility,
+        duplicate: Boolean,
+    ): FileDirectory {
         val details = FileDetails("box", "Paper", date)
         val file = FileDef(AssetId("old"), details, FileContent.OldChat(archive), gate)
-        return FileDirectory(listOf(FileFolder("box", "Box")), listOf(file))
+        val files = if (duplicate) listOf(file, file.copy(id = AssetId("copy"))) else listOf(file)
+        return FileDirectory(listOf(FileFolder("box", "Box")), files)
     }
 
-    private fun title(gate: FileVisibility? = null): TitlePack {
+    private fun title(
+        gate: FileVisibility? = null,
+        kind: ThreadKind = ThreadKind.ARCHIVE,
+        duplicate: Boolean = false,
+    ): TitlePack {
         val host = AppId("chat")
         val members = listOf(sender.id)
         val room = ThreadDef(chat, "Lobby", ThreadKind.CHAT, "Lobby", host, members, preexisting = true)
-        val old = ThreadDef(archive, "Old", ThreadKind.ARCHIVE, "Old", host, members)
+        val old = ThreadDef(archive, "Old", kind, "Old", host, members)
         val cast = Cast(listOf(player, sender), listOf(room, old))
         val past = SeedEntry(HIDDEN, archive, at + PREVIOUS_DAY, sender.id, TERM)
         val shown = SeedEntry(VISIBLE, chat, at, sender.id, TERM)
@@ -194,7 +248,7 @@ internal class SeededSearchTest {
             emptyMap(),
             false,
             seeds = seeds,
-            files = gate?.let(::directory),
+            files = gate?.let { directory(it, duplicate) },
         )
     }
 

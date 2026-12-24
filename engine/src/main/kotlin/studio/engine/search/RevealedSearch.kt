@@ -3,7 +3,6 @@ package studio.engine.search
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-import studio.engine.director.ItemsPrefix
 import studio.engine.director.RevealedWorld
 import studio.engine.query.InteractionView
 import studio.engine.vm.Input
@@ -31,8 +30,12 @@ internal class RevealedSearch private constructor(
         view: RevealedWorld,
         contexts: Set<Ctx>,
         displayed: List<DisplayedText> = emptyList(),
+    ): RevealedSearch = update(contexts.associateWith(view::items), displayed)
+
+    fun update(
+        available: Map<Ctx, List<Item>>,
+        displayed: List<DisplayedText>,
     ): RevealedSearch {
-        val available = contexts.associateWith(view::items)
         val base = if (extendsRows(available)) this else empty(earlier)
         val next = mutableMapOf<Ctx, PersistentList<Item>>()
         var index = base.messages
@@ -75,7 +78,7 @@ internal class RevealedSearch private constructor(
         return Input.Submit(interaction.index, ctx.id, original.seq)
     }
 
-    private fun extendsRows(available: Map<Ctx, ItemsPrefix>): Boolean =
+    private fun extendsRows(available: Map<Ctx, List<Item>>): Boolean =
         rows.all { (context, seen) ->
             val next = available[context] ?: return@all false
             next.size >= seen.size && seen.indices.all { seen[it] === next[it] }

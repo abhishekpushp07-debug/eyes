@@ -222,11 +222,16 @@ private fun SessionState.attach(
     if (thread == null && address.earlier == null) return null
     val source = bubble(address) ?: return null
     if (!address.matches(scope, source)) return null
-    val heading = thread?.title ?: source.at?.date?.format() ?: return null
-    val archive = thread?.kind == ThreadKind.ARCHIVE
-    if (archive && !source.archived()) return null
-    return FoundRow(address, heading, source, if (archive) this else null)
+    val file = address.archiveName(thread, source)
+    if (thread?.kind == ThreadKind.ARCHIVE && file == null) return null
+    val heading = file ?: thread?.title ?: source.at?.date?.format() ?: return null
+    return FoundRow(address, heading, source, if (file != null) this else null)
 }
+
+private fun SearchAddress.archiveName(
+    thread: SearchChat?,
+    source: Item.Bubble,
+): String? = if (earlier == null && source.archived()) thread?.archive else null
 
 private fun SearchAddress.matches(
     scope: SearchScope,
