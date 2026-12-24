@@ -1,6 +1,8 @@
 package studio.apps.chat
 
+import kotlinx.coroutines.launch
 import studio.apps.chat.live.IdleNudge
+import studio.apps.chat.live.IdleTimer
 import studio.apps.chat.live.Nudge
 import studio.apps.chat.live.NudgeTarget
 import studio.apps.chat.live.WaitSample
@@ -12,6 +14,34 @@ import kotlin.test.assertTrue
 // Virtual active milliseconds exercise threshold edges without sleeping.
 @Suppress("MagicNumber")
 class IdleNudgeTest {
+    @Test
+    fun pausedClocksRetainTimeAndTouchesDoNotRenewTheFirstPulse() {
+        MediaSessionFixture().playing().use { time ->
+            val clock = IdleTimer()
+            val events = mutableListOf<Long>()
+
+            fun start() =
+                time.scope.launch {
+                    clock.await(8L, NudgeTarget.SEND, time.clock::monotonicMs) { events.add(it.startedAtMs) }
+                }
+            val early = start()
+            time.advance(12_000L)
+            early.cancel()
+            time.advance(20_000L)
+            val resumed = start()
+            time.advance(8_000L)
+            assertEquals(listOf(40_000L), events)
+            clock.touch()
+            resumed.cancel()
+            val afterTouch = start()
+            time.advance(59_999L)
+            assertEquals(listOf(40_000L), events)
+            time.advance(1L)
+            assertEquals(listOf(40_000L, 100_000L), events)
+            afterTouch.cancel()
+        }
+    }
+
     @Test
     fun twoQuietNudgesOnlyDuringThisWait() {
         val collector = IdleNudge()

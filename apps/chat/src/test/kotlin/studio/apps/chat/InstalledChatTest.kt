@@ -39,7 +39,7 @@ internal class InstalledChat(
     val voices = SessionVoiceTest.RecordingVoice()
     override val images: PhotoSlot = SessionPhotosTest.RecordingImages()
     val cues = mutableListOf<String>()
-    val services = ChatServices(session, pack, this, voices, transcripts = true)
+    val services = ChatServices(session, pack, this, voices).apply { transcripts = true }
     val host = SessionPhoneHost(session, title, this, services) { cues.add(it) }
 
     override fun open(

@@ -1,5 +1,9 @@
 package studio.apps.chat.live
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -62,5 +66,46 @@ internal class IdleNudge {
         }
         first = true
         return Nudge(wait.target, activeMs)
+    }
+}
+
+private const val ZERO = 0L
+private val DEADLINES = longArrayOf(FIRST_NUDGE_MS, LAST_NUDGE_MS)
+
+/** Cancellation pauses active time. A touch clears elapsed time without replenishing emitted hints. */
+internal class IdleTimer {
+    private val nudges = IdleNudge()
+    private var owner: Long? = null
+    private var elapsed = ZERO
+    var revision by mutableLongStateOf(ZERO)
+        private set
+
+    fun touch() {
+        elapsed = ZERO
+        revision++
+    }
+
+    suspend fun await(
+        input: Long,
+        target: NudgeTarget,
+        now: () -> Long,
+        show: suspend (Nudge) -> Unit,
+    ) {
+        if (owner != input) {
+            owner = input
+            elapsed = ZERO
+        }
+        val version = revision
+        val start = now() - elapsed
+        try {
+            for (due in DEADLINES) {
+                delay((start + due - now()).coerceAtLeast(ZERO))
+                if (version != revision) return
+                val current = now()
+                nudges.advance(WaitSample(input, target, current - start), current)?.let { show(it) }
+            }
+        } finally {
+            if (version == revision) elapsed = now() - start
+        }
     }
 }

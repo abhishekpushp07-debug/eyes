@@ -24,8 +24,11 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
-import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.ChatEvent
+import studio.apps.chat.live.idleHints
+import studio.apps.chat.live.nudgeGlow
+import studio.apps.chat.live.rememberChatCues
+import studio.apps.chat.live.resetIdleOnTouch
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.rememberChatMedia
 import studio.engine.director.Pace
@@ -62,7 +65,7 @@ internal fun liveConversation(
     val frame = playback.session.state.collectAsState()
     val actions =
         remember(host, controls, thread) {
-            LiveSending(playback, thread, controls) { host.chatPlayback() === playback }
+            LiveSending(playback, thread, controls, host.services as ChatServices) { host.chatPlayback() === playback }
         }
     val bounds = remember(actions) { FlightBounds(actions) }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -75,7 +78,7 @@ internal fun liveConversation(
     val media = rememberChatMedia(host, thread, size)
     CompositionLocalProvider(LocalFlight provides bounds, media) {
         mediaTheme(words = host.lex) {
-            Box(watch) {
+            Box(watch.resetIdleOnTouch(actions.service.idle)) {
                 val body = Modifier.fillMaxSize().conversationBodyTap(frame, controls, thread)
                 mountedArea(host, frame, actions, scrollToBottom) {
                     Box(body) { timeline() }
@@ -105,10 +108,10 @@ private fun mountedArea(
         remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
             sender.project(state, request)
         }
-    val cues = rememberChatCues(host)
     val current = if (sender.busy) request else projected.request
     holdChosenLine(sender, flightDuration(host, state), scroll)
     bottomArea(current, Studio.reduceMotion, timeline = { quoteTimeline(host, sender, frame, timeline) }) { kind ->
+        idleHints(sender, state, kind)
         val style = studioComposerStyle()
         val token = sender.drawn()
         when (kind) {
@@ -117,15 +120,11 @@ private fun mountedArea(
             }
 
             BottomKind.OPTIONS -> {
-                projected.tray?.let { tray ->
-                    replyChips(tray.options, style, host.lex) {
-                        if (sender.pick(token, tray, it)) cues.request(ChatEvent.CHOOSE)
-                    }
-                }
+                projected.tray?.let { liveReplies(host, sender, token, it) }
             }
 
             BottomKind.TOOL, BottomKind.PROOF -> {
-                pendingStrip(host, state, sender)
+                Box(Modifier.nudgeGlow(sender.service.idle, style.accent)) { pendingStrip(host, state, sender) }
             }
 
             BottomKind.READ_ONLY -> {
@@ -133,6 +132,22 @@ private fun mountedArea(
             }
 
             BottomKind.ACTIONS -> {}
+        }
+    }
+}
+
+@Composable
+private fun liveReplies(
+    host: AppPluginHost,
+    sender: LiveSending,
+    token: InputToken,
+    tray: OptionTray,
+) {
+    val style = studioComposerStyle()
+    val cues = rememberChatCues(host)
+    Box(Modifier.nudgeGlow(sender.service.idle, style.accent)) {
+        replyChips(tray.options, style, host.lex) {
+            if (sender.pick(token, tray, it)) cues.request(ChatEvent.CHOOSE)
         }
     }
 }
@@ -195,7 +210,7 @@ private fun liveComposer(
             ComposerActions(
                 { sender.send(token, owner, duration, cue, scroll) },
                 reduced,
-                pressed = { if (sender.pressed()) press else NORMAL },
+                pressed = { if (sender.pressed()) press else sender.service.idle.scale },
             )
         }
     val source = LocalFlight.current

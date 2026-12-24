@@ -1,6 +1,10 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import studio.apps.chat.live.ChatPlayback
+import studio.apps.chat.live.MountedIdle
 import studio.apps.chat.media.AssetFailures
 import studio.apps.chat.media.SessionPhotos
 import studio.apps.chat.media.SessionVoice
@@ -20,9 +24,11 @@ public class ChatServices(
     photos: PhotoServices,
     voices: AudioServices,
     internal val autoSend: Boolean = false,
-    internal val transcripts: Boolean = false,
 ) : PhotoServices by photos,
     AudioServices by voices {
+    public var transcripts: Boolean by mutableStateOf(false)
+    public var nudgesEnabled: Boolean by mutableStateOf(true)
+    internal val idle = MountedIdle()
     private val active = ChatPlayback(owner, owner.state.value.playback)
     private val failures = AssetFailures()
     public val unavailableAssets: Int get() = failures.count
@@ -40,14 +46,16 @@ public class ChatServices(
         val bound = host as SessionPhoneHost<*, *, ChatServices>
         val photos = bound.sessionPhotos(owner, pack) ?: return null
         val voice = bound.sessionVoice(owner, pack, failures) ?: return null
-        return ChatMedia(photos, voice, transcripts)
+        return ChatMedia(photos, voice, this)
     }
 }
 
 internal class ChatMedia(
     val photos: SessionPhotos,
     val voice: SessionVoice,
-    val transcripts: Boolean,
-)
+    private val service: ChatServices,
+) {
+    val transcripts: Boolean get() = service.transcripts
+}
 
 internal fun AppPluginHost.chatPlayback(): ChatPlayback? = (services as? ChatServices)?.playback(this)

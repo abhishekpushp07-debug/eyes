@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import studio.apps.chat.ChatServices
 import studio.apps.chat.live.ChatPlayback
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
@@ -19,6 +20,7 @@ internal class LiveSending(
     val playback: ChatPlayback,
     val thread: ThreadId,
     private val controls: SessionControls,
+    val service: ChatServices,
     private val active: () -> Boolean,
 ) {
     private val owner = OpContext.InThread(thread)
