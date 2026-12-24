@@ -1,6 +1,5 @@
 package studio.apps.chat.list
 
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -15,6 +14,7 @@ import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.semantics
 import studio.kernel.ThreadId
+import studio.ui.kit.components.StudioLazyColumn
 
 private const val TOP = 0
 private const val COLUMNS = 1
@@ -49,7 +49,7 @@ internal fun threadList(
         previous.value = first
     }
     val list = modifier.semantics { collectionInfo = CollectionInfo(cells.size, COLUMNS) }
-    LazyColumn(list, state = scroll) {
+    scroll.StudioLazyColumn(reverseLayout = false, modifier = list) {
         items(cells, key = { it.id.value }, contentType = { ConversationType }) { item ->
             val placement = remember(movement) { movement() }
             listedThread(item, placement, row)
