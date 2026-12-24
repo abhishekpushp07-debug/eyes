@@ -13,6 +13,7 @@ import studio.apps.chat.ChatPlugins
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
 import studio.apps.evidence.evidenceApp
+import studio.apps.evidence.picker.EvidenceRecents
 import studio.apps.files.filesApp
 import studio.apps.ledger.LedgerPlugin
 import studio.engine.session.SessionState
@@ -47,6 +48,7 @@ internal class PlaybackTools(
     val background: CoroutineContext,
     val feedback: SearchFeedback,
     val images: AppImages? = null,
+    val recent: EvidenceRecents = EvidenceRecents(),
 )
 
 internal object PluginWiring {
@@ -63,7 +65,8 @@ internal object PluginWiring {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
         val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback)
-        val evidence = EvidenceActions(media = EvidenceMedia(openMessage = tools.links::openFromChat))
+        val evidence =
+            EvidenceActions(media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent))
         val inventory =
             evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
         return Plugins(

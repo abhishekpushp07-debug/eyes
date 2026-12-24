@@ -5,11 +5,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import studio.apps.chat.proof.ConversationProof
 import studio.apps.chat.proof.ProofPresentation
-import studio.apps.evidence.picker.PickerInventory
+import studio.apps.evidence.picker.EvidenceRecents
+import studio.apps.evidence.picker.PickerSources
 import studio.apps.evidence.picker.ProofPicker
-import studio.apps.evidence.picker.ProofPin
 import studio.apps.evidence.picker.revealedProofPins
 import studio.engine.query.Pins
+import studio.engine.query.Selectors
 import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.ui.kit.Studio
@@ -19,6 +20,8 @@ import studio.ui.phone.plugin.PhotoServices
 internal class InstalledProof(
     private val pack: EpisodePack,
     private val media: PhotoServices,
+    private val selectors: Selectors,
+    private val recent: EvidenceRecents,
 ) : ProofPresentation {
     @Composable
     override fun Picker(
@@ -32,7 +35,8 @@ internal class InstalledProof(
         val explain = rememberUpdatedState(unrelated)
         val picker =
             remember(proof, rows) {
-                ProofPicker(PickerInventory(rows, emptyList(), media.images), proof.shown, proof::picking) { key ->
+                val current = rows.inventory(media.images, recent)
+                ProofPicker(current, rows.shown(proof.shown), proof::picking) { key ->
                     proof.choose(key, explain.value)
                 }
             }
@@ -44,14 +48,16 @@ internal class InstalledProof(
         key: String,
         inventory: Pins,
     ) {
-        rows(inventory).firstOrNull { it.key == key }?.Row()
+        rows(inventory)[key]?.Row()
     }
 
     @Composable
-    private fun rows(inventory: Pins): List<ProofPin> {
+    private fun rows(inventory: Pins): PickerSources {
         val mine = Studio.lexicon.text(LexKeys.EVIDENCE_MINE)
         return remember(this, inventory, mine) {
-            revealedProofPins(inventory, pack.header.name, mine) { id -> pack.pins.singleOrNull { it.id == id } }
+            val labels =
+                revealedProofPins(inventory, pack.header.name, mine) { id -> pack.pins.singleOrNull { it.id == id } }
+            PickerSources(selectors, inventory, labels)
         }
     }
 }
