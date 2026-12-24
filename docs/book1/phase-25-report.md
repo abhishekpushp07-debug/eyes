@@ -45,3 +45,10 @@ reference images in 11 modules. The watcher reviewed widths 388 and 1,360.
 The seven tests passed. Omitting journey frames caused one failure, and restoring
 the line returned 7/7. The full contact sheet still needs the six Episode 1
 captures from the joined player. The preview is separate and cannot fill that gap.
+
+## P25.07 · Phone budgets
+
+Dry run enumerated eight measurement scripts, both tiers and the host-only
+checks. Three tests passed. A rounded limit comparison missed an overrun
+and was rejected. A ready signal in the log precedes the visible lock screen.
+Lock time requires a visual observation. No phone readings have been supplied.
