@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.SaveHealth
 import studio.kernel.TitleId
 import studio.platform.Settings
 import studio.script.model.pack.TitlePack
@@ -150,10 +151,17 @@ internal class RootHost(
             withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
             library?.returnToLibrary()
             detail.value = null
-            current.value = current.value.next(RootEvent.Exit)
+            val title = current.value as? RootState.InTitle
+            val failed = title != null && title.session.state.value.saveHealth is SaveHealth.FAILING
+            current.value =
+                if (title != null && failed) {
+                    RootState.Hub(BootResult.Failure.Storage.message, title.titleId)
+                } else {
+                    current.value.next(RootEvent.Exit)
+                }
             display.value = null
             exiting = false
-            after()
+            if (!failed) after()
         }
     }
 

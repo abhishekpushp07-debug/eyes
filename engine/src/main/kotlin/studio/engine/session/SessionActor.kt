@@ -170,7 +170,8 @@ internal class SessionActor(
         save()
         val ok = writer.flush()
         // Close may finish the actor before the worker's queued acknowledgement is read.
-        if (ok) output.acknowledge(output.current, journal.inputs.size, SaveHealth.OK)
+        val health = writer.health
+        if (ok || health is SaveHealth.FAILING) output.acknowledge(output.current, journal.inputs.size, health)
         return ok
     }
 
