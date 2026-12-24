@@ -57,10 +57,11 @@ internal fun lockStyle(dark: Boolean): LockStyle<String> =
         TextStyle(color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Light),
         TextStyle(color = Color.White, fontSize = 16.sp),
         0,
-    ) {
-        val background = if (dark) Color(0xFF253045) else Color(0xFF557789)
-        Box(Modifier.fillMaxSize().background(background))
-    }
+        wallpaper = {
+            val background = if (dark) Color(0xFF253045) else Color(0xFF557789)
+            Box(Modifier.fillMaxSize().background(background))
+        },
+    )
 
 internal fun lockSample(
     minute: Long,

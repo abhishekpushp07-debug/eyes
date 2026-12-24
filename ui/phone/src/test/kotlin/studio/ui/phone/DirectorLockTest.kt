@@ -92,19 +92,22 @@ internal class DirectorLockTest {
 
     @Test
     fun aMidEpisodeLockKeepsThePauseLineAndBlocksLaterMessagesUntilUnlock() {
-        val ops = listOf(Op.Enter(chat), line, Op.Lock("Pause", false), Op.Enter(group), line)
-        NoticePlayback(ops).use { playback ->
-            val notices = playback.select()
-            val center = NotificationCenter<NoticeTarget>().advance(notices, 0L)
-            val lock = assertNotNull(playback.state.midLock(playback.view, center))
-            assertEquals("Pause", lock.lockText)
-            assertEquals(1, lock.rows.size)
-            assertTrue(playback.view.items(group).isEmpty())
-            assertNull(playback.state.beginEnding(0L, SleepWake(false), "Phone"))
-            playback.director.unlock()
-            playback.advance()
-            assertNull(playback.state.midLock(playback.view, center))
-            assertEquals(1, playback.view.items(group).size)
+        for (first in listOf(line, line.copy(at = null))) {
+            val ops = listOf(Op.Enter(chat), first, Op.Lock("Pause", false), Op.Enter(group), line)
+            NoticePlayback(ops).use { playback ->
+                val notices = playback.select()
+                val center = NotificationCenter<NoticeTarget>().advance(notices, 0L)
+                val lock = assertNotNull(playback.state.midLock(playback.view, center))
+                assertEquals(first.at, lock.minute)
+                assertEquals("Pause", lock.lockText)
+                assertEquals(1, lock.rows.size)
+                assertTrue(playback.view.items(group).isEmpty())
+                assertNull(playback.state.beginEnding(0L, SleepWake(false), "Phone"))
+                playback.director.unlock()
+                playback.advance()
+                assertNull(playback.state.midLock(playback.view, center))
+                assertEquals(1, playback.view.items(group).size)
+            }
         }
     }
 }

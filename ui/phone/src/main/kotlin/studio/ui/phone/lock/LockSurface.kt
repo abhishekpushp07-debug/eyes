@@ -1,6 +1,7 @@
 package studio.ui.phone.lock
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -52,6 +54,7 @@ internal class LockStyle<C : Any>(
     val date: TextStyle,
     val insertionMs: Int,
     val wallpaper: @Composable () -> Unit,
+    val unlockLabel: String = "Unlock",
 )
 
 @Composable
@@ -63,6 +66,7 @@ internal fun <C : Any> lockSurface(
     onUnlock: (Unlock<C>) -> Unit,
 ) {
     val shade = LocalShadePull.current
+    val home: () -> Unit = { if (shade?.shown != true) onUnlock(Unlock.Home) }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         style.wallpaper()
         val content =
@@ -71,11 +75,18 @@ internal fun <C : Any> lockSurface(
                 .background(Color.Black.copy(alpha = LOCK_DIM))
                 .padding(start = SIDE.dp, end = SIDE.dp, top = TOP.dp, bottom = FOOT.dp)
         Column(content, horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(screen.clock, style = style.clock)
-            BasicText(screen.date, style = style.date)
+            if (screen.minute == null) {
+                BasicText(
+                    style.unlockLabel,
+                    Modifier.clickable(role = Role.Button, onClick = home).padding(Studio.dimens.space16),
+                    style = style.date,
+                )
+            }
+            screen.clock?.let { BasicText(it, style = style.clock) }
+            screen.date?.let { BasicText(it, style = style.date) }
             screen.lockText?.let { BasicText(it, style = style.date) }
             Box(Modifier.weight(EMPTY_WEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                unlockArea(Modifier.matchParentSize()) { if (shade?.shown != true) onUnlock(Unlock.Home) }
+                unlockArea(Modifier.matchParentSize(), home)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     widgets()
                     lockRows(screen, style, decorate) { onUnlock(Unlock.Open(it)) }

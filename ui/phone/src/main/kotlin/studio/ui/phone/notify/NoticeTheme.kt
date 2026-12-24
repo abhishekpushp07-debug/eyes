@@ -70,7 +70,15 @@ internal class NoticeTheme(
     val pill = AlertLabel(words["notice.new"] ?: "1 new", labels::pill)
     val alert = NoticeStyle(palette, card.icon, labels::banner)
     val motion = BannerMotion(movement.bannerIn.durationMs ?: OPEN_TIME_MS, movement.reduced, movement.bannerIn.spec)
-    val lock = LockStyle(card, clock, date, motion.durationMs, wallpaper)
+    val lock =
+        LockStyle(
+            card,
+            clock,
+            date,
+            motion.durationMs,
+            wallpaper,
+            words["lock.unlock"]?.takeIf { it.isNotBlank() } ?: "Unlock",
+        )
     val ending =
         LockStyle(
             NoticeStyle<Unit>(palette, { Icon(Icons.Lock, null, Modifier.size(ICON_DP.dp)) }, labels::banner),

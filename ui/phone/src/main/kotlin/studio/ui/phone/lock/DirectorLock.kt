@@ -17,7 +17,7 @@ internal fun DirectorState.opening(
     selection: NoticeSelection<NoticeTarget>,
 ): ColdOpen<NoticeTarget>? {
     if (!locked || ending != null || lockText != null || revealed != view.revealed) return null
-    val minute = view.storyClock ?: view.nextTimed ?: return null
+    val minute = view.storyClock ?: view.nextTimed
     val center = NotificationCenter<NoticeTarget>().advance(selection, START_MS)
     val first =
         center.lockStack
@@ -82,6 +82,5 @@ internal fun DirectorState.midLock(
 ): LockScreen<NoticeTarget>? {
     val text = lockText ?: return null
     if (!locked || ending != null || revealed != view.revealed) return null
-    val minute = view.storyClock ?: return null
-    return LockScreen(minute, center.lockStack, lockText = text)
+    return LockScreen(view.storyClock, center.lockStack, lockText = text)
 }

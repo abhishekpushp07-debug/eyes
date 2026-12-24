@@ -14,7 +14,7 @@ private const val FIRST = 1
 /** The director owns the initial gap, wait, burst exception and nudge delay. */
 @Immutable
 internal data class ColdOpen<C : Any>(
-    val firstMinute: StoryInstant,
+    val firstMinute: StoryInstant?,
     val rows: PersistentList<NoticeGroup<C>> = persistentListOf(),
     val nudged: Boolean = false,
     val opened: C? = null,
