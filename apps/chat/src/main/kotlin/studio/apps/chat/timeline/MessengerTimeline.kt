@@ -84,7 +84,6 @@ internal fun messengerTimeline(
         host.title.cast.contacts
             .singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
-    revealSelectedMessage(route.at, current, state)
     val playback = host.chatPlayback()
     val divider = remember(playback, thread) { playback?.divider(thread) }
     val cues = rememberChatCues(host)
@@ -104,7 +103,7 @@ internal fun messengerTimeline(
                 ) { Display(host, graphics, width, selection, divider) }
             messageActions(host, selection, graphics, current.items) { modal ->
                 if (playback != null && !covered && !modal) observeViewport(playback, state, thread)
-                display.body(current, state, gestures)
+                display.body(current, state, gestures, route.at)
             }
         }
     }
@@ -127,6 +126,7 @@ private class Display(
         frame: Frame,
         state: LazyListState,
         gestures: QuoteGestures,
+        at: Long?,
     ) {
         val speaker =
             frame.typing?.contact?.let { id ->
@@ -141,6 +141,7 @@ private class Display(
                 graphics.warm(frame.items)
                 Timeline(Stream(frame.items, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
             }
+        revealSelectedMessage(at, frame, state, rows.size)
         val follow = rememberFollowLatest(state, rows, graphics.cast.player)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
         val day = clock?.date
