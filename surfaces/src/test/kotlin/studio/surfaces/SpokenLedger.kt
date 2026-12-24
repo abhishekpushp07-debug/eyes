@@ -88,7 +88,7 @@ private fun pageFixture(source: EpisodePack): EpisodePack {
     return EpisodePack(source.header, ops, source.interactions, source.pages).withHashes()
 }
 
-private object NoSheet : PhoneNavigator<AppRoute, SurfaceRequest> {
+internal object NoSheet : PhoneNavigator<AppRoute, SurfaceRequest> {
     override fun open(
         app: AppId,
         route: AppRoute,
@@ -102,7 +102,7 @@ private object NoSheet : PhoneNavigator<AppRoute, SurfaceRequest> {
 
     override fun showSurface(request: SurfaceRequest): Unit = unexpected()
 
-    private fun unexpected(): Nothing = error("A notebook entry does not navigate or open a sheet")
+    private fun unexpected(): Nothing = error("Unexpected navigation or sheet")
 }
 
 private const val FIRST = 0

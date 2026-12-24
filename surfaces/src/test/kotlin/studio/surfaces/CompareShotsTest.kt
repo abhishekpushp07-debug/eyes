@@ -82,7 +82,7 @@ internal fun overlaySample(
     BasicText(ArgumentSample.TIMES, style = text)
 }
 
-private fun gate(later: Boolean): androidx.compose.ui.graphics.ImageBitmap {
+internal fun gate(later: Boolean): androidx.compose.ui.graphics.ImageBitmap {
     val image = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(image)
     canvas.drawColor(Color.parseColor(if (later) "#274558" else "#48687A"))
