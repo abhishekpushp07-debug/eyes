@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -78,17 +77,21 @@ internal fun rememberDesktop(
     for ((app, plugin) in apps) {
         key(app.id) {
             val updates = remember(owner, plugin) { owner.state.map(plugin::badge).distinctUntilChanged() }
-            val badge = updates.collectAsState(remember(owner, plugin) { plugin.badge(owner.state.value) })
+            val badge: @Composable () -> Int = {
+                val initial = remember(owner, plugin) { plugin.badge(owner.state.value) }
+                updates.collectAsState(initial).value
+            }
             icons[app.id] =
                 remember(host, plugin, colors, badge) {
                     IconContent(badge, tints.getValue(app.id)) { asset ->
-                        Icon(plugin.defaultIcon, null, Modifier.size(symbol), colors.onAccent)
                         val hash = asset?.let { host.title.assets[it.value] }
                         val slot = (host.services as? ImageServices)?.images
                         if (asset != null && hash != null && slot != null) {
                             val px = with(LocalDensity.current) { symbol.roundToPx() }
                             val ref = remember(asset, hash) { AssetRef(asset.value, "image", false, hash = hash) }
                             slot.Image(PhoneImage(ref), IntSize(px, px), Modifier.size(symbol), null)
+                        } else {
+                            Icon(plugin.defaultIcon, null, Modifier.size(symbol), colors.onAccent)
                         }
                     }
                 }
@@ -113,7 +116,7 @@ internal fun TitlePack.launcher(
     return HomeLayout(entries, icons)
 }
 
-/** Keep the launcher under the window. A closing page is retired only after the reverse spring. */
+/** Retain only the last route and measured icon bounds when a page is covered. */
 @Composable
 internal fun InstalledDesktop.desktop(
     route: AppRoute?,
@@ -123,18 +126,16 @@ internal fun InstalledDesktop.desktop(
     var previous by remember { mutableStateOf(route) }
     LaunchedEffect(route) { if (route != null) previous = route }
     val current = route ?: previous
-    val covered = if (route == null) Modifier else Modifier.clearAndSetSemantics {}
+    val motion = Studio.motion
+    val bounds = { current?.let { anchor(it.app) } ?: Rect.Zero }
+    val window = WindowMotion(bounds, motion.appOpen.spec, motion.reduced, travel())
     Box(Modifier.fillMaxSize().onPlaced { placed(it.positionInRoot()) }) {
-        Box(covered.fillMaxSize()) {
+        appWindow(route != null, window, launcher = {
             homeScreen(layout, Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh), {
                 host.nav.open(it, AppRoute(it))
             }, wallpaper) { homeBadge(it) }
-        }
-        if (current != null) {
-            val bounds = { anchor(current.app) }
-            val motion = Studio.motion
-            val window = WindowMotion(bounds, motion.appOpen.spec, motion.reduced, travel())
-            appWindow(route != null, window) {
+        }) {
+            if (current != null) {
                 Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
                     key(current.app) { renderers[current.app]?.Screen(current, host) }
                 }

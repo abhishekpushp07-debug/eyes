@@ -1,6 +1,7 @@
 package studio.ui.phone
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,5 +64,39 @@ internal class AppTransitionsTest {
             assertEquals(0f, travel.value)
             assertTrue(!travel.isRunning)
         }
+    }
+
+    @Test
+    fun eachCoveredPageDisposesItsCollectorsAndRestoresOnlyOnReverse() {
+        val open = mutableStateOf(false)
+        val motion = WindowMotion(Rect.Zero, MotionTokens.Default.appOpen.spec, reduced = false)
+        var homes = 0
+        var pages = 0
+        withShell({
+            appWindow(open.value, motion, launcher = {
+                DisposableEffect(Unit) {
+                    homes++
+                    onDispose { homes-- }
+                }
+            }) {
+                DisposableEffect(Unit) {
+                    pages++
+                    onDispose { pages-- }
+                }
+            }
+        }) { view ->
+            assertEquals(1 to 0, homes to pages)
+            open.value = true
+            view.settleShell(4)
+            assertEquals(1 to 1, homes to pages)
+            view.settleShell(48)
+            assertEquals(0 to 1, homes to pages)
+            open.value = false
+            view.settleShell(4)
+            assertEquals(1 to 1, homes to pages)
+            view.settleShell(48)
+            assertEquals(1 to 0, homes to pages)
+        }
+        assertEquals(0 to 0, homes to pages)
     }
 }

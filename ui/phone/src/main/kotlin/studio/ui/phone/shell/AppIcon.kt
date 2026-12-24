@@ -38,17 +38,22 @@ internal data class HomeApp(
 
 @Stable
 internal class IconContent(
-    val badge: State<Int>,
+    val badge: @Composable () -> Int,
     val background: Color,
     val draw: @Composable (AssetId?) -> Unit,
 ) {
-    private var placed: LayoutCoordinates? = null
+    constructor(
+        badge: State<Int>,
+        background: Color,
+        draw: @Composable (AssetId?) -> Unit,
+    ) : this({ badge.value }, background, draw)
+
+    var bounds: Rect = Rect.Zero
+        private set
 
     fun place(coordinates: LayoutCoordinates) {
-        placed = coordinates
+        bounds = coordinates.boundsInRoot()
     }
-
-    val bounds: Rect get() = placed?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero
 }
 
 private const val ICON_DP = 56
@@ -95,10 +100,10 @@ internal fun appIcon(
 
 @Composable
 private fun iconBadge(
-    count: State<Int>,
+    count: @Composable () -> Int,
     draw: @Composable (Int) -> Unit,
 ) {
-    val value = count.value
+    val value = count()
     if (value > EMPTY_BADGE) draw(value)
 }
 
