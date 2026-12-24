@@ -143,7 +143,7 @@ private fun rememberMount(
             }
         val links =
             PluginRoutes<AppRoute, studio.ui.phone.plugin.SurfaceRequest>(
-                routes::destination,
+                { context -> routes.destination(context, session.state.value) },
                 { _, route -> route.thread },
                 surfaces::present,
             )
