@@ -1,9 +1,19 @@
 package studio.apps.chat
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import org.junit.runner.RunWith
@@ -15,7 +25,13 @@ import studio.apps.chat.list.RowActions
 import studio.apps.chat.list.ThreadCell
 import studio.apps.chat.list.threadList
 import studio.apps.chat.list.threadRow
+import studio.script.model.Cast
+import studio.script.model.Lexicons
+import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
 import studio.ui.kit.tokens.MotionTokens
+import studio.ui.testkit.Shot
+import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -63,6 +79,79 @@ internal class ListMotionShotsTest {
         }
     }
 
+    @Test
+    fun placementAndEntryProduceTheExpectedMotionStrips() {
+        val strip = Bitmap.createBitmap(STRIP_WIDTH, STRIP_HEIGHT, Bitmap.Config.ARGB_8888)
+        try {
+            for ((index, reduced) in listOf(false, true).withIndex()) {
+                motionRows(strip, index * STRIPS_PER_MODE, reduced)
+            }
+            Shot.capture("chat-list-motion", ShotConfig(STRIP_WIDTH, STRIP_HEIGHT)) {
+                Image(strip.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
+            }
+        } finally {
+            strip.recycle()
+        }
+    }
+
+    private fun motionRows(
+        strip: Bitmap,
+        start: Int,
+        reduced: Boolean,
+    ) {
+        val cells = List(5) { cell(it) }
+        val order = mutableStateOf(cells.dropLast(1))
+        val cast = Cast(emptyList())
+        val scroll = LazyListState()
+        val actions = RowActions({})
+        withConversation(ChatViewport(FRAME_WIDTH, FRAME_HEIGHT), content = {
+            StudioTheme(reduceMotion = reduced) {
+                val style = rememberChatStyle(cast, Lexicons.defaults)
+                Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+                    threadList(order, scroll, movement = style.motion.movement) { row, typing, placement ->
+                        val appear = style.motion.appear(row.label.id == cells.last().id)
+                        threadRow(row, typing, style.row, actions, placement.then(appear))
+                    }
+                }
+            }
+        }) { view ->
+            view.recordStrip(strip, start, expectMotion = !reduced) { order.value = listOf(cells[3]) + cells.take(3) }
+            view.recordStrip(strip, start.inc(), expectMotion = true) { order.value += cells.last() }
+        }
+    }
+
+    private fun ComposeView.recordStrip(
+        strip: Bitmap,
+        row: Int,
+        expectMotion: Boolean,
+        change: () -> Unit,
+    ) {
+        val frames = mutableListOf(captureChat())
+        try {
+            change()
+            repeat(SAMPLES - 1) {
+                settleChat(FRAME_STEP)
+                chatNodes()
+                frames.add(captureChat())
+            }
+            val first = frames.first()
+            val last = frames.last()
+            assertTrue(!first.sameAs(last), "The changed list must paint differently")
+            val samples = frames.subList(2, frames.lastIndex)
+            val moving = samples.any { !it.sameAs(first) && !it.sameAs(last) }
+            assertEquals(expectMotion, moving, "Only animated changes have intermediate painted frames")
+            val canvas = Canvas(strip)
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+            frames.forEachIndexed { index, frame ->
+                val x = index * TILE_WIDTH
+                val y = row * TILE_HEIGHT
+                canvas.drawBitmap(frame, null, Rect(x, y, x + TILE_WIDTH, y + TILE_HEIGHT), paint)
+            }
+        } finally {
+            frames.forEach(Bitmap::recycle)
+        }
+    }
+
     private fun ComposeView.assertSeparatePortraits() {
         val frame = captureChat()
         // At x=30 the avatar crosses at most its diameter. Two transparent rows form a longer run.
@@ -78,5 +167,17 @@ internal class ListMotionShotsTest {
     private fun cell(index: Int): ThreadCell {
         val row = sampleRow(index)
         return ThreadCell(row.label.id, mutableStateOf(row), mutableStateOf(false))
+    }
+
+    private companion object {
+        const val FRAME_WIDTH = 360
+        const val FRAME_HEIGHT = 420
+        const val TILE_WIDTH = FRAME_WIDTH / 2
+        const val TILE_HEIGHT = FRAME_HEIGHT / 2
+        const val SAMPLES = 11
+        const val FRAME_STEP = 3
+        const val STRIPS_PER_MODE = 2
+        const val STRIP_WIDTH = TILE_WIDTH * SAMPLES
+        const val STRIP_HEIGHT = TILE_HEIGHT * STRIPS_PER_MODE * 2
     }
 }
