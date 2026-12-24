@@ -1,15 +1,7 @@
 package studio.surfaces.compare
 
-import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
-
-@Immutable
-internal data class DetailRow(
-    val field: String,
-    val left: String?,
-    val right: String?,
-)
 
 /** Align by declared field name, preserving each template's original values and declaration order. */
 internal fun pairedDetails(
