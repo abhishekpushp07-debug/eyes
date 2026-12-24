@@ -55,3 +55,9 @@ Four mounted notice tests exercise the opening, persistent pill, banner swipe, e
 ## P11 integration
 
 The P11.14 bot and mounted lock, banner and home controls passed six private checkpoints. Six notice taps, two home visits, two sends and two first choices yielded the same accepted inputs and final world hash as the independent engine run. Dwell advanced 32 marks. Read persistence and approved overlay references remain open.
+
+## Additional verification after P12.25
+
+Eighteen focused phone cases passed. Four ending cases cover the full hold, reduced motion, retained input suppression and lifecycle delivery. No cue was emitted before resume. Resuming repeatedly delivered one event for each of the two cue stages. A 2,880 ms pause did not advance the visible hold. Two Continue taps emitted one return.
+
+Lock and shade matched through 50 deliveries and 12 mark changes. The focused banner stayed visible for ten seconds. The pill avoided a second live region. The recap boundary distinguished one, six and seven hours. Real accessibility events, haptics, the installed title owner, durable completion and final visual references remain open.

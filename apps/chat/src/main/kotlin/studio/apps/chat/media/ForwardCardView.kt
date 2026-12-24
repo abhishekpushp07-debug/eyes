@@ -1,11 +1,11 @@
 package studio.apps.chat.media
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import studio.script.model.LexKeys
 
@@ -20,11 +20,23 @@ internal fun forwardCardView(
     open: (ForwardTarget) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val visible = (card as? ForwardCard.Bundle)?.visible(threadVisible, preview)
+    key(card, visible?.target, open) {
+        mountedForward(card, visible, open, modifier)
+    }
+}
+
+@Composable
+private fun mountedForward(
+    card: ForwardCard,
+    visible: ForwardPreview?,
+    open: (ForwardTarget) -> Unit,
+    modifier: Modifier,
+) {
     val palette = LocalMediaPalette.current
     val words = LocalMediaWords.current
-    val visible = (card as? ForwardCard.Bundle)?.visible(threadVisible, preview)
     val target = visible?.target
-    val action = if (target == null) Modifier else Modifier.clickable { open(target) }
+    val action = if (target == null) Modifier else Modifier.mediaAction { open(target) }
     Column(
         modifier
             .fillMaxWidth()

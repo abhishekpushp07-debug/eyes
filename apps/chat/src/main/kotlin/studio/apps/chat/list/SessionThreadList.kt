@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.Lifecycle
@@ -34,6 +35,7 @@ private class ListPage(
     private val anonymous = cast.anonymousContacts()
     private val hidden = cast.threads.filter { it.isAnonymousNumber(anonymous) }.mapTo(mutableSetOf()) { it.id }
     val cells = ConversationCells(plugin, strings.kinds, hidden)
+    val published = mutableStateOf(false)
 }
 
 /** The list needs only the plugin's selector facade. A row tap stays on the same app stack. */
@@ -52,7 +54,10 @@ internal fun ChatPlugin.sessionThreadList(
         val owner = LocalLifecycleOwner.current
         LaunchedEffect(owner, source, page) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                source.session.conversationRows.collect(page.cells::update)
+                source.session.conversationRows.collect { rows ->
+                    page.cells.update(rows)
+                    page.published.value = true
+                }
             }
         }
         val actions =
@@ -63,7 +68,8 @@ internal fun ChatPlugin.sessionThreadList(
             remember(this, source, style) {
                 SessionListStyle(sessionAvatarStyle(source, style.row), style.messagesAccent, style.motion)
             }
-        page.content(scroll, listStyle, actions)
+        // Measuring an empty placeholder resets the previous route's saved key and offset.
+        if (page.published.value) page.content(scroll, listStyle, actions)
     }
 }
 

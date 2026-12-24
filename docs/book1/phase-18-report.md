@@ -81,3 +81,9 @@ The P11 opening reached the first exchange in 147,400 virtual ms. Ten notice tap
 A live guard test replayed 500 events with 133 stale presses, 75 resize invalidations and 56 competing taps. All 12 accepted actions reached the journal exactly once. An independent engine agreed at each prefix. The version adapter in this private trial still needs a home in the installed player.
 
 Three pace cases, four real director deadline cases and two mounted gesture cases passed. Tapping the conversation outside a control can shorten an arrival or finish composition. It cannot send an already ready line. The gesture ignores scrolling, long presses, competing pointers and a replaced publication.
+
+## Additional verification after P12.25
+
+Seventeen scoped checks across the timeline and open conversation passed. Cancelling a visible fade settled the glyph without a new director publication. A displaced owner could not settle a newer transition. A guarded direct session projected read at the first typing publication and at the first mounted typing composition. Same-key replacement retired its old layer before a late disposal. Late registration, rewind, skin suppression and the original input style were checked.
+
+The installed preview and timestamp sources, the required UI-only walk, device checks and the complete binding for the phase gate remain outstanding.

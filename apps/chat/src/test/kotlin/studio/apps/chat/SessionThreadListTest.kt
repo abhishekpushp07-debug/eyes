@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -16,11 +17,17 @@ import studio.apps.chat.list.ListMotion
 import studio.apps.chat.list.SessionListStyle
 import studio.apps.chat.list.sessionThreadList
 import studio.engine.session.Intent
+import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AppId
 import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.testkit.VirtualDirector
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PhoneNavigator
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -108,6 +115,52 @@ internal class SessionThreadListTest {
                 locked.close()
             }
         }
+
+    @Test
+    @Suppress("MagicNumber") // The nonzero offset must survive leaving and remounting a long list.
+    fun returningToTheListWaitsForItsFirstPublicationBeforeMeasuring() {
+        val first = fixture.cast.threads.single()
+        val extra =
+            List(18) {
+                ThreadDef(ThreadId("row-$it"), "Row $it", ThreadKind.CHAT, "Row $it", first.host, first.members, true)
+            }
+        val threads = extra + first
+        val title = fixture.title.copy(cast = Cast(fixture.cast.contacts, threads))
+        val chat = ChatPlugin.fromManifest(first.host, ChatKind.CHAT, threads)
+        val playing: MediaSession =
+            VirtualDirector(
+                { scope, clock ->
+                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                    TitleSession(scope, title, fixture.pack, clock, dispatcher = dispatcher)
+                },
+                { it.state },
+            )
+        playing.use { time ->
+            fixture.unlock(time)
+            SessionPhoneHost(time.director, title, actions, Unit) {}.use { host ->
+                val listed = mutableStateOf(true)
+                withConversation(content = {
+                    if (listed.value) chat.sessionThreadList(host, scroll, style)
+                }) { view ->
+                    scroll.requestScrollToItem(5, 8)
+                    view.layoutChat()
+                    val before = firstRowKey()
+                    assertEquals(8, scroll.firstVisibleItemScrollOffset)
+                    listed.value = false
+                    view.layoutChat()
+                    listed.value = true
+                    view.layoutChat()
+                    assertEquals(before, firstRowKey())
+                    assertEquals(8, scroll.firstVisibleItemScrollOffset)
+                }
+            }
+        }
+    }
+
+    private fun firstRowKey(): Any {
+        val visible = scroll.layoutInfo.visibleItemsInfo
+        return visible.first().key
+    }
 
     private class Routes : PhoneNavigator<ChatRoute, String> {
         val routes = mutableListOf<ChatRoute>()

@@ -1,7 +1,6 @@
 package studio.apps.chat.media
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,13 +32,24 @@ internal fun docCardView(
     modifier: Modifier = Modifier,
     viewer: ((DocCard) -> Unit)? = null,
 ) {
-    var sheet by remember(document) { mutableStateOf<String?>(null) }
+    key(document, viewer) {
+        mountedDocument(document, modifier, viewer)
+    }
+}
+
+@Composable
+private fun mountedDocument(
+    document: DocCard,
+    modifier: Modifier,
+    viewer: ((DocCard) -> Unit)?,
+) {
+    var sheet by remember { mutableStateOf<String?>(null) }
     val palette = LocalMediaPalette.current
     val container =
         modifier
             .width(CARD_WIDTH.dp)
             .background(palette.surface, MediaTokens.rounded)
-            .clickable { document.open(viewer) { sheet = it } }
+            .mediaAction { document.open(viewer) { sheet = it } }
             .padding(MediaTokens.inset)
     Column(container) {
         BasicText(
