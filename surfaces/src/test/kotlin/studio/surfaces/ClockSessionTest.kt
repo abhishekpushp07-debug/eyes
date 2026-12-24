@@ -34,6 +34,7 @@ internal class ClockSessionTest {
     fun aHiddenOrForeignPageNeverManufacturesPointsOrAvailableAnswers() {
         ClockFixture(reveal = ONE.toLong()).use { run ->
             val hidden = checkNotNull(run.open(run.info, rows))
+            check(hidden.groupPage() == null)
             check(hidden.statements.isEmpty() && hidden.dots.isEmpty() && !hidden.row(ZERO))
             val foreign = ClockSource.Info(ThreadId("foreign")) { error("Hidden contact") }
             val other = checkNotNull(run.open(foreign, rows))
@@ -54,10 +55,12 @@ internal class ClockSessionTest {
             check(unbound.statements.isEmpty() && unbound.dots.isEmpty())
             check(unbound.question?.options?.size == THREE)
             val deduction = checkNotNull(run.open(run.info))
+            check(deduction.groupPage()?.page?.thread == GROUP)
             check(deduction.statements.size == FOUR && deduction.question?.options?.size == THREE)
             check(!deduction.row(ZERO) && !deduction.intervals)
             check(!deduction.choose(THREE) && deduction.choose(TWO))
             run.assertOnly(Input.Choose(ZERO, TWO))
+            check(deduction.groupPage() == null)
         }
     }
 

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
 import studio.script.model.LexKeys
+import studio.script.model.ir.VisibleInfo
 import studio.ui.kit.Studio
 
 /** Theme roles and the accessible action label come from the owner of this presentation. */
@@ -46,17 +47,23 @@ internal fun clockPanel(
     action: ClockAction,
     style: ClockStyle,
     modifier: Modifier = Modifier,
+    renderInfo: (@Composable (VisibleInfo) -> Unit)? = null,
 ) {
     val question = action.question ?: return
     val rows = action.statements
     val points = action.points
+    val group = action.groupPage()
     Column(modifier) {
         LazyColumn(Modifier.weight(FILL)) {
             item(contentType = "question") {
                 BasicText(question.prompt, Modifier.padding(INSET.dp).semantics { heading() }, style.title)
             }
-            itemsIndexed(rows, contentType = { _, _ -> "statement" }) { number, statement ->
-                statementRow(statement, number, action, style)
+            if (group != null && renderInfo != null) {
+                item(contentType = "info") { renderInfo(group) }
+            } else {
+                itemsIndexed(rows, contentType = { _, _ -> "statement" }) { number, statement ->
+                    statementRow(statement, number, action, style)
+                }
             }
             itemsIndexed(question.options, contentType = { _, _ -> "answer" }) { index, row ->
                 style.action.clockButton(row.label, enabled = !row.tried) { action.choose(index) }
@@ -81,6 +88,8 @@ internal class ClockAction(
 
     var last by mutableStateOf<ClockDot?>(null)
         private set
+
+    fun groupPage() = clock.groupPage()
 
     fun times(index: Int) = events[index].orEmpty()
 

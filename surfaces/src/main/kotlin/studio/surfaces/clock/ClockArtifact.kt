@@ -40,6 +40,7 @@ internal data class ClockStatement(
 
 internal class ClockArtifact(
     rows: List<ClockStatement>,
+    val info: VisibleInfo? = null,
     val visible: () -> Boolean = { true },
 ) {
     val statements: PersistentList<ClockStatement> = rows.toPersistentList()
@@ -55,7 +56,7 @@ internal sealed interface ClockSource {
     ) : ClockSource {
         override suspend fun read(session: TitleSession): ClockArtifact? {
             val visible = session.selectors.groupInfo(thread).first() ?: return null
-            return ClockArtifact(visible.statements(contact))
+            return ClockArtifact(visible.statements(contact), visible)
         }
     }
 
