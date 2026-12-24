@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.LexKeys
@@ -34,14 +36,14 @@ import studio.ui.kit.components.Text
 internal data class LogEntry(
     val time: StoryClock,
     val text: String,
-    val columns: List<String> = emptyList(),
+    val columns: ImmutableList<String> = persistentListOf(),
 )
 
 @Composable
 internal fun logScreen(
     file: AssetId,
-    rows: List<LogEntry>,
-    headers: List<String>,
+    rows: ImmutableList<LogEntry>,
+    headers: ImmutableList<String>,
     initialRow: Int? = null,
     submit: ((Target) -> Unit)? = null,
 ) {
@@ -84,7 +86,7 @@ internal fun logScreen(
 }
 
 private fun logView(
-    rows: List<LogEntry>,
+    rows: ImmutableList<LogEntry>,
     initialRow: Int?,
 ): LogViewer<Int> =
     LogViewer(rows.map { it.time.minuteOfDay }).apply {

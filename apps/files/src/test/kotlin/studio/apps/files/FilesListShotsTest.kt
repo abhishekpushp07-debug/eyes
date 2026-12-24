@@ -1,8 +1,10 @@
 package studio.apps.files
 
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.files.list.FileCatalog
 import studio.apps.files.list.fileListing
 import studio.kernel.AssetId
 import studio.kernel.SeasonId
@@ -36,9 +38,9 @@ internal class FilesListShotsTest {
 
     @Test
     fun groupedSearchAndNarration() {
-        fileFrames("files-folders") { fileListing(directory, emptyList(), { emptyList() }, { true }) }
-        fileFrames("files-query") { fileListing(directory, emptyList(), { emptyList() }, { true }, "register") }
-        fileFrames("files-narration") { fileListing(directory, listOf("Five files are ready."), { emptyList() }, { true }) }
+        fileFrames("files-folders") { fileListing(FileCatalog(directory), { emptyList() }, { true }) }
+        fileFrames("files-query") { fileListing(FileCatalog(directory), { emptyList() }, { true }, "register") }
+        fileFrames("files-narration") { fileListing(FileCatalog(directory, persistentListOf("Five files are ready.")), { emptyList() }, { true }) }
     }
 
     private fun entry(

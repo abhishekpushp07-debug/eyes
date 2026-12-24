@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import studio.engine.search.FileSearch
 import studio.kernel.AssetId
 import studio.script.model.LexKeys
@@ -36,14 +39,21 @@ import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 
+/** FileDirectory freezes its contents when constructed or decoded. */
+@Immutable
+internal data class FileCatalog(
+    val directory: FileDirectory,
+    val narration: ImmutableList<String> = persistentListOf(),
+)
+
 @Composable
 internal fun fileListing(
-    directory: FileDirectory,
-    narration: List<String>,
+    catalog: FileCatalog,
     lines: (FileDef) -> List<String>,
     open: (AssetId) -> Boolean,
     initialQuery: String = "",
 ) {
+    val directory = catalog.directory
     val input = remember(directory) { TextFieldState(initialQuery) }
     val query = input.text.toString()
     var obsolete by remember(directory) { mutableStateOf(false) }
@@ -61,7 +71,7 @@ internal fun fileListing(
         Text(Studio.lexicon.text(LexKeys.FILES_TITLE), style = Studio.type.title)
         fileField(input)
         LazyColumn {
-            items(narration) {
+            items(catalog.narration) {
                 Text(it, Modifier.padding(vertical = Studio.dimens.space8), color = Studio.colors.onSurfaceMedium)
             }
             for (folder in directory.folders) {

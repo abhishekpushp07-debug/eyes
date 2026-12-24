@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
 import studio.script.model.LexKeys
@@ -37,7 +38,7 @@ internal class ArchiveActions(
 @Composable
 internal fun archiveScreen(
     title: String,
-    days: List<ArchiveDay<StoryDate, SeedEntry>>,
+    days: ImmutableList<ArchiveDay<StoryDate, SeedEntry>>,
     player: ContactId,
     actions: ArchiveActions,
     initialSelection: Long? = null,

@@ -1,5 +1,6 @@
 package studio.apps.files
 
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -39,8 +40,8 @@ internal class ArchiveThreadShotsTest {
             }
         val layout = ArchiveThread(entries) { it.at.date }
         val actions = ArchiveActions({}, {})
-        fileFrames("archive-days") { archiveScreen("Dispatch", layout.days, me, actions) }
-        fileFrames("archive-selected") { archiveScreen("Dispatch", layout.days, me, actions, entries.last().seq) }
+        fileFrames("archive-days") { archiveScreen("Dispatch", layout.days.toPersistentList(), me, actions) }
+        fileFrames("archive-selected") { archiveScreen("Dispatch", layout.days.toPersistentList(), me, actions, entries.last().seq) }
     }
 
     private companion object {

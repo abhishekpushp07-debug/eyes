@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -140,9 +142,9 @@ private class EpisodeFiles(
             }
 
             is FileContent.Log -> {
-                val rows = remember(content) { log(content) }
+                val rows = remember(content) { log(content).toPersistentList() }
                 val send = answer.takeIf { kinds.any { it is LogRowTarget || it is Target.Time } }
-                val headers = listOf(Studio.lexicon.text(LexKeys.SEARCH_TIME), Studio.lexicon.text(LexKeys.FILES_ENTRY))
+                val headers = persistentListOf(Studio.lexicon.text(LexKeys.SEARCH_TIME), Studio.lexicon.text(LexKeys.FILES_ENTRY))
                 logScreen(file.id, rows, headers, submit = send)
             }
 
@@ -164,7 +166,7 @@ private class EpisodeFiles(
         kinds: List<Target>,
         answer: ((Target) -> Unit)?,
     ) {
-        val pages = remember(content) { pages(content) }
+        val pages = remember(content) { pages(content).toPersistentList() }
         val line = kinds.any { it is Target.Line }
         val submit = answer.takeIf { line || kinds.any { it is Target.Text } }
         val pin =
@@ -191,7 +193,7 @@ private class EpisodeFiles(
                     { seq -> book.answer(seq, index)?.let { send(frame, it) } }
                 },
             )
-        archiveScreen(file.details.name, book.days, user.id, actions)
+        archiveScreen(file.details.name, remember(book) { book.days.toPersistentList() }, user.id, actions)
     }
 
     @Composable

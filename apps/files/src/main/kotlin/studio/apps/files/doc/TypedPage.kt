@@ -1,5 +1,7 @@
 package studio.apps.files.doc
 
+import androidx.compose.runtime.Immutable
+
 internal data class DocumentLine(
     val index: Int,
     val paragraph: Int,
@@ -7,6 +9,8 @@ internal data class DocumentLine(
     val prefix: String,
 )
 
+/** The template has only value fields. Lines are built once and the builder is frozen. */
+@Immutable
 internal class TypedPage(
     val template: DocTemplate,
     paragraphs: List<String>,

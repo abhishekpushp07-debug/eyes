@@ -33,6 +33,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.IntSize
+import kotlinx.collections.immutable.ImmutableList
 import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.script.model.LexKeys
@@ -57,7 +58,7 @@ internal class DocumentLocation(
 @Composable
 internal fun documentScreen(
     file: AssetId,
-    pages: List<TypedPage>,
+    pages: ImmutableList<TypedPage>,
     actions: DocumentActions,
     location: DocumentLocation? = null,
     initialSelection: Int? = null,

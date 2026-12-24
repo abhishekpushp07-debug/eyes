@@ -1,5 +1,6 @@
 package studio.apps.files
 
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -18,7 +19,7 @@ internal class DocViewerShotsTest {
     private val actions = DocumentActions({}, {})
     private val template = DocTemplates.resolve("typewriter")
     private val pages =
-        listOf(
+        persistentListOf(
             TypedPage(
                 template,
                 listOf(

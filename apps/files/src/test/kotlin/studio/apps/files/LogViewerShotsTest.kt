@@ -1,5 +1,7 @@
 package studio.apps.files
 
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -18,11 +20,11 @@ internal class LogViewerShotsTest {
         val rows =
             List(COUNT) { index ->
                 val action = if (index % PAIR == EVEN) "Arrival" else "Departure"
-                LogEntry(StoryClock(START + index * STEP), action, listOf("D-${index.inc()}"))
+                LogEntry(StoryClock(START + index * STEP), action, persistentListOf("D-${index.inc()}"))
             }
-        val header = listOf("Time", "Event", "Desk")
-        fileFrames("log-register") { logScreen(file, rows, header) }
-        fileFrames("log-gap") { logScreen(file, rows, header, PAIR) {} }
+        val header = persistentListOf("Time", "Event", "Desk")
+        fileFrames("log-register") { logScreen(file, rows.toPersistentList(), header) }
+        fileFrames("log-gap") { logScreen(file, rows.toPersistentList(), header, PAIR) {} }
     }
 
     private companion object {

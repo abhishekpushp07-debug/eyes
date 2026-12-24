@@ -5,7 +5,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.StateFlow
+import studio.apps.files.list.FileCatalog
 import studio.apps.files.list.FilesList
 import studio.apps.files.list.fileListing
 import studio.engine.session.SessionState
@@ -59,7 +61,7 @@ internal class FilesPlugin(
             val displayed by flow.collectAsState()
             val current = displayed
             val page = page(route, host, current)
-            if (current != null && page != null) fileListing(current, emptyList(), lines, page::open)
+            if (current != null && page != null) fileListing(FileCatalog(current), lines, page::open)
         }
     }
 
@@ -81,7 +83,7 @@ internal class FilesPlugin(
                 .filterIsInstance<Item.Narration>()
                 .sortedBy { it.seq }
                 .flatMap { it.beats }
-        fileListing(directory, narration, lines, { id ->
+        fileListing(FileCatalog(directory, narration.toPersistentList()), lines, { id ->
             val file = directory.files.singleOrNull { it.id == id }
             val valid = session.revealedFiles(frame) === directory && file != null
             if (valid) activate(host, checkNotNull(file))
