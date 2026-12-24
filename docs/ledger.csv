@@ -564,7 +564,7 @@ P23.12,done,:/^P23.12:,2026-12-24,tier_tests=1; descriptions=12; override=1; tie
 P23.13,done,:/^P23.13:,2026-12-24,registry_tests=3; fallback_apis=2; graph_modules=22; graph_failures=0,isolated failures and old API fallback
 P23.14,waiting,:/^P23.14:,2026-12-24,grade_tests=1; capture_tests=1; captures=6,two rendering paths and three tension levels Waiting for P23.06.
 P23.15,done,:/^P23.15:,2026-12-24,glass_tests=3; capture_tests=1; captures=4; joined_pixels=512000; changed_pixels=0,solid and blurred wallpaper behind shade and sheet
-P23.16,waiting,:/^P23.16:,2026-12-24,parallax_tests=1; hit_tests=1; source_tests=6; pixel_tests=1; angle_cases=121; lock_frames=17,"joined lock and preview, pixel displacement agrees with tilt Waiting for P19.05."
+P23.16,waiting,:/^P23.16:,2026-12-24,parallax_tests=1; hit_tests=1; source_tests=6; pixel_tests=1; angle_cases=121; lock_frames=17; photo_tests=13; resize_cases=7; gesture_mutation_failures=2; photo_states=39; tilt_px=6; full_loads=1; stable_parameters=7,"joined lock and preview, pixel displacement agrees with tilt Waiting for P19.05."
 P23.17,done,:/^P23.17:,2026-12-24,sensor_tests=2,"recentering, filtering and subscriber lifecycle"
 P23.18,done,:/^P23.18:,2026-12-24,fault_tests=3; timing_checks=10; delayed_ms=1040,"rate limit, reduced motion, no delayed restart after sleep"
 P23.19,done,:/^P23.19:,2026-12-24,frame_tests=2; ring_slots=600; ADR0009=1,activity frame tags and sliding window
@@ -572,7 +572,7 @@ P23.20,done,:/^P23.20:,2026-12-24,governor_tests=4; deterioration_ms=3000,"therm
 P23.21,done,:/^P23.21:,2026-12-24,rate_tests=2,refresh hints across API levels
 P23.22,waiting,:/^P23.22:,2026-12-24,safety_tests=3; live_motion_tests=2; startup_frames=17; reduced_tilt_reads=0; paused_tilt_subscriptions=0; joined_motion_tests=2; transition_frames=5; joined_window_tests=2; width_changes=2,"luminance, motion choices and render safety Waiting for P23.14, P23.16, P23.08."
 P23.23,waiting,:/^P23.23:,2026-12-24,staging_tests=1; paths=3; hash_changes=0; added_ms=5300; staged_ms=667961/639247/674461; joined_binding_tests=30; verified_pack_files=12; joined_boot_paths=5,"three deterministic routes through the practice episode Waiting for P23.11, P23.14, P22.21."
-P23.24,pending-device,:/^P23.24:,2026-12-24,benchmark_compiles=2; audition_tests=1; scripted_checks=25; phones=0,physical frame results and signed feel sheet outstanding
+P23.24,pending-device,:/^P23.24:,2026-12-24,benchmark_compiles=2; audition_tests=1; scripted_checks=25; phones=0; mounted_benchmarks=4; feed_rows=2000; peak_enabled=1; peak_disabled=0; active_photo_strips=10; effect_driver_checks=25,physical frame results and signed feel sheet outstanding
 P23.25,waiting,:/^P23.25:,2026-12-24,gate_exit=1; tasks=776; tests=1517; passed=1504; failed=13; skipped=0; phones=0; bytes=220090; cues_shader_download=17303; all_asset_download=176357,"Shared gate failures are listed in the phase report. Phone benchmark and feel sheet remain pending-device. Waiting for P23.22, P23.23, gate."
 P24.01,waiting,:/^P24.01:,2026-12-24,ADR0010=1; guide=1; alternatives=3,Filament isolated to the renderer Waiting for P23.25.
 P24.02,waiting,:/^P24.02:,2026-12-24,fake_tests=4; api_class_files=16; native_types=0,public boundary and fake selection Waiting for P24.01.
@@ -596,8 +596,8 @@ P24.19,waiting,:/^P24.19:,2026-12-24,accounting_tests=6; cycles=50; critical_rep
 P24.20,waiting,:/^P24.20:,2026-12-24,fault_tests=4; injected_faults=10,"one terminal reason and a recoverable still Waiting for P24.03, P24.09, P24.18."
 P24.21,waiting,:/^P24.21:,2026-12-24,native_checks=6; packaged=8; minimum_alignment=16384; arm64_delta=3181883; arm32_delta=2877676; arm64_room=3318117,"paired release trial, see docs/size.md Waiting for P24.03."
 P24.22,waiting,:/^P24.22:,2026-12-24,accessibility_tests=2; actions=7; feedback_tests=2; current_ticks_per_press=1; stale_ticks=0,"named actions and parts Waiting for P24.17, P24.18."
-P24.23,pending-device,:/^P24.23:,2026-12-24,android_test_suites=2; expected_methods=4; host_script_cases=4; phones=0,actual rendering and lifecycle require hardware
-P24.24,pending-device,:/^P24.24:,2026-12-24,benchmark_compiles=1; host_script_cases=9; phones=0; benchmark_compile_exit=0; manifest_activities=4,measurements outstanding for both classes
+P24.23,pending-device,:/^P24.23:,2026-12-24,android_test_suites=2; expected_methods=4; host_script_cases=4; phones=0; fixture_rays=1600; face_centers=4; ray_misses=0,actual rendering and lifecycle require hardware
+P24.24,pending-device,:/^P24.24:,2026-12-24,benchmark_compiles=1; host_script_cases=9; phones=0; benchmark_compile_exit=0; manifest_activities=4; history_tests=2; orbit_regressions=8; missed_attempts=30; pinch_frames_excluded=50; script_cases=13; rejected_cases=11; target_invocations=3,measurements outstanding for both classes
 P24.25,waiting,:/^P24.25:,2026-12-24,gate_exit=1; tasks=774; failed_tasks=13; tests=1789; passed=1765; failed=24; skipped=0; candidates=9; phones=0,"Full run and subsequent targeted repairs reported separately. Rendering and benchmark pending-device. Waiting for P24.20, P24.21, P24.22, gate."
 P25.01,blocked,:/^P25.01:,2026-12-23,direct_open=1 | kotlin_files=0 | component_cases=0 | python_cases=0,"Slice facts, exact limits, JUnit and generated JSON reader drafted. P24.25 and producer registration remain unavailable. See docs/blockers/P25.01.md."
 P25.02,blocked,:/^P25.02:,2026-12-23,direct_open=4 | kotlin_files=0 | component_cases=0 | python_cases=0,"Typed route comparisons, engine world snapshots and cue counts drafted. Composition root, three real routes and twelve scenarios unavailable. See docs/blockers/P25.02.md."
