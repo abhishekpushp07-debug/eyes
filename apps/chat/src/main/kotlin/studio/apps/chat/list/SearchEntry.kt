@@ -1,7 +1,10 @@
 package studio.apps.chat.list
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import studio.kernel.ThreadId
 
+@Immutable
 internal sealed interface SearchScope {
     data object All : SearchScope
 
@@ -10,6 +13,7 @@ internal sealed interface SearchScope {
     ) : SearchScope
 }
 
+@Stable
 internal class SearchEntry(
     private val allowed: Boolean,
     private val request: ((SearchScope) -> Unit)?,

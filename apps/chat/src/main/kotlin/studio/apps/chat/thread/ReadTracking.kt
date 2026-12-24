@@ -1,5 +1,6 @@
 package studio.apps.chat.thread
 
+import androidx.compose.runtime.Immutable
 import studio.kernel.ThreadId
 
 private const val FIRST_LIVE = 0L
@@ -12,6 +13,7 @@ internal data class ReadAnchor(
     val fraction: Float,
 )
 
+@Immutable
 internal data class UnreadDivider(
     val first: Long,
     val count: Int,

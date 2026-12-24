@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -21,6 +22,7 @@ import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.ui.phone.plugin.isAnonymousNumber
 
+@Stable
 internal class SessionListStyle(
     val row: RowStyle,
     val messagesAccent: Color,

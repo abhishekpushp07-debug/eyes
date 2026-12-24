@@ -7,11 +7,11 @@ import studio.ui.phone.plugin.PhoneHost
 
 /** Route-local selectors are built once per host and resolved route. */
 @Composable
-internal fun <H : PhoneHost<*, *, *, *, *, *>, S> ChatPlugin.chatContent(
-    host: H,
+internal fun <S, T, I, R> ChatPlugin.chatContent(
+    host: PhoneHost<S, T, I, ChatRoute, *, *>,
     requested: ChatRoute,
-    selectors: (H, ChatRoute) -> S,
-    screen: @Composable (H, ChatRoute, S) -> Unit,
+    selectors: (PhoneHost<S, T, I, ChatRoute, *, *>, ChatRoute) -> R,
+    screen: @Composable (PhoneHost<S, T, I, ChatRoute, *, *>, ChatRoute, R) -> Unit,
 ) {
     val resolved = route(requested)
     key(host, appId, resolved) {
