@@ -6,11 +6,11 @@
 
 | Lines | Messages | Questions | Answers | Flags set | Flags read |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 774 | 228 | 25 | 61 | 11 | 30 |
+| 785 | 228 | 24 | 60 | 11 | 30 |
 
 | Phone pieces | Pictures | Voice notes | Films | Writer notes |
 | ---: | ---: | ---: | ---: | ---: |
-| 5 | 27 | 9 | 4 | 91 |
+| 5 | 27 | 9 | 4 | 98 |
 
 | Code | Line | Guidance |
 | --- | ---: | --- |
