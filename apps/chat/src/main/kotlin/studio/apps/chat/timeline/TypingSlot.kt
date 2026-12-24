@@ -1,11 +1,9 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,17 +27,10 @@ internal fun typingSlot(
         if (previous.row == null) fadingDots(previous, style, Modifier, previous::elapsed)
         return
     }
-    Column {
-        for (speaker in frame.speakers) {
-            key(speaker.id) {
-                val row = remember(presence, speaker, style) { style.copy(description = presence.description(speaker)) }
-                val measure =
-                    Modifier.onSizeChanged {
-                        val state = playback.session.state.value
-                        if (playback.owns(state)) swap.measured(speaker, PixelSize(it.width, it.height), state)
-                    }
-                typingRow(speaker.name.takeIf { presence.group }, row, measure, still = swap.still)
-            }
+    typingRows(presence, style, swap.still) { speaker ->
+        Modifier.onSizeChanged {
+            val state = playback.session.state.value
+            if (playback.owns(state)) swap.measured(speaker, PixelSize(it.width, it.height), state)
         }
     }
 }
