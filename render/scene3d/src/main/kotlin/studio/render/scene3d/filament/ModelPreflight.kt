@@ -61,7 +61,10 @@ internal class ModelPreflight(
         val offset = view["byteOffset"]?.jsonPrimitive?.int ?: START
         val size = view.number("byteLength")
         require(size >= KTX_HEADER && offset in START..binary.limit() - size)
-        require(binary.getInt(offset) == KTX_TAG)
+        require(binary.getLong(offset) == KTX_MAGIC && binary.getInt(offset + Long.SIZE_BYTES) == KTX_SUFFIX)
+        // gltfio transcodes Basis data. A device-specific KTX2 payload cannot substitute for it.
+        require(binary.getInt(offset + KTX_FORMAT) == VK_FORMAT_UNDEFINED)
+        require(binary.getInt(offset + TYPE_SIZE) == Byte.SIZE_BYTES)
         val width = binary.getInt(offset + WIDTH)
         val height = binary.getInt(offset + HEIGHT)
         require(binary.getInt(offset + DEPTH) == START)
@@ -72,11 +75,23 @@ internal class ModelPreflight(
         val bytes = binary.getInt(offset + DFD_LENGTH)
         require(bytes in MIN_DESCRIPTOR..size && descriptor in KTX_HEADER..size - bytes)
         require(levels.toLong() * LEVEL_BYTES + KTX_HEADER <= descriptor)
+        val codec = binary.get(offset + descriptor + COLOR_MODEL).toUByte().toInt()
+        require(supportedCodec(codec, binary.getInt(offset + SUPERCOMPRESSION)))
         val transfer = binary.get(offset + descriptor + TRANSFER)
         require(transfer == SRGB || transfer == LINEAR)
         val format = caps.providerFormat(srgb = transfer == SRGB)
         return TextureSpec(width, height, levels, alpha = true, providerFormat = format)
     }
+
+    private fun supportedCodec(
+        codec: Int,
+        scheme: Int,
+    ): Boolean =
+        when (codec) {
+            ETC1S -> scheme == BASIS_LZ
+            UASTC -> scheme == UNCOMPRESSED || scheme == ZSTD
+            else -> false
+        }
 
     private fun JsonObject.array(key: String): JsonArray = this[key]?.jsonArray ?: JsonArray(emptyList())
 
@@ -91,8 +106,12 @@ internal class ModelPreflight(
         const val JSON_START = 20
         const val JSON_TAG = 0x4e4f534a
         const val BIN_TAG = 0x004e4942
-        const val KTX_TAG = 0x58544bab
+        const val KTX_MAGIC = -0x44cfcddfa7abb455L
+        const val KTX_SUFFIX = 0x0a1a0a0d
         const val KTX_HEADER = 80
+        const val KTX_FORMAT = 12
+        const val VK_FORMAT_UNDEFINED = 0
+        const val TYPE_SIZE = 16
         const val WIDTH = 20
         const val HEIGHT = 24
         const val DEPTH = 28
@@ -101,9 +120,16 @@ internal class ModelPreflight(
         const val SINGLE_FACE = 1
         const val LEVELS = 40
         const val LEVEL_BYTES = 24
+        const val SUPERCOMPRESSION = 44
+        const val UNCOMPRESSED = 0
+        const val BASIS_LZ = 1
+        const val ZSTD = 2
         const val DFD_OFFSET = 48
         const val DFD_LENGTH = 52
         const val MIN_DESCRIPTOR = 16
+        const val COLOR_MODEL = 12
+        const val ETC1S = 163
+        const val UASTC = 166
         const val TRANSFER = 14
         const val LINEAR: Byte = 1
         const val SRGB: Byte = 2
