@@ -1,5 +1,10 @@
 package studio.ui.phone.media
 
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -27,19 +32,20 @@ public data class SettleTarget(
 )
 
 /** Pixel-space gesture model. Only the layer reads its visual translation, including overscroll. */
+@Stable
 public class ZoomGeometry(
     public val contentSize: ImagePoint,
     public val viewport: ImagePoint,
 ) {
     public val center: ImagePoint = viewport * HALF
     public val fitted: ImagePoint = fit(contentSize, viewport)
-    public var scale: Float = FIT
+    public var scale: Float by mutableFloatStateOf(FIT)
         private set
-    public var offset: ImagePoint = ImagePoint.Origin
+    public var offset: ImagePoint by mutableStateOf(ImagePoint.Origin)
         private set
-    public var dismissal: Float = ZERO
+    public var dismissal: Float by mutableFloatStateOf(ZERO)
         private set
-    private var stretch = ImagePoint.Origin
+    private var stretch by mutableStateOf(ImagePoint.Origin)
     public val translation: ImagePoint get() = offset + stretch + ImagePoint(ZERO, dismissal)
     public val backdropAlpha: Float
         get() = (FIT - abs(dismissal) / viewport.y.coerceAtLeast(FIT)).coerceIn(ZERO, FIT)
