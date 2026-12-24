@@ -41,6 +41,7 @@ import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.EvidenceAnchors
+import studio.ui.phone.plugin.LocalDirectedCues
 
 /** The dock observes held keys, not the pack's grant list. Opening the board never replays old arrivals. */
 @Stable
@@ -148,12 +149,15 @@ public fun BoxScope.PlaybackEvidenceDock(
     val current = latest ?: return
     DisposableEffect(installation) { onDispose { installation.hintsVisible(null) } }
     LaunchedEffect(installation, current.pins.offered) { installation.hintsVisible(current.pins) }
+    val directed = rememberUpdatedState(LocalDirectedCues.current)
     val touch = rememberUpdatedState(LocalHapticPlayer.current)
     val fallback = rememberUpdatedState(LocalHapticFeedback.current)
     val layer =
         remember(installation) {
             val dock =
                 EvidenceDock(START, current.count) { pattern ->
+                    // The director also owns a silent or overridden pin.saved cue.
+                    if (directed.value) return@EvidenceDock
                     val play = touch.value
                     if (play != null) {
                         play(pattern)

@@ -63,6 +63,7 @@ import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.Haptics
 import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -93,7 +94,13 @@ internal class MountedDockTest {
     @Test
     fun anOffscreenSourceStillAdvancesTheCountWithoutTravel() = checkDock(false)
 
-    private fun checkDock(visible: Boolean) {
+    @Test
+    fun aDirectedGrantTravelsWithoutASecondConfirmation() = checkDock(visible = true, directed = true)
+
+    private fun checkDock(
+        visible: Boolean,
+        directed: Boolean = false,
+    ) {
         val title = fixture()
         val pack = episode()
         VirtualDirector(
@@ -116,7 +123,7 @@ internal class MountedDockTest {
                     .single()
             assertNull(owner.state.value.pinArrival(pin.id))
             SessionPhoneHost(owner, title, EvidenceNavigation, photos) {}.use { host ->
-                val display = Display(owner, title.manifest)
+                val display = Display(owner, title.manifest, directed)
                 withShell({ display.Content(host, message.seq.takeIf { visible }) }) { view ->
                     owner.intent(Intent.Play(Input.Choose(ZERO, ZERO)))
                     run.advanceUntilIdle()
@@ -132,6 +139,7 @@ internal class MountedDockTest {
     private inner class Display(
         owner: TitleSession,
         manifest: TitleManifest,
+        private val directed: Boolean,
     ) {
         private var shown by mutableStateOf(true)
         private var viewer by mutableStateOf(false)
@@ -150,6 +158,7 @@ internal class MountedDockTest {
         ) {
             StudioTheme {
                 CompositionLocalProvider(
+                    LocalDirectedCues provides directed,
                     LocalEvidenceAnchors provides dock.anchors,
                     LocalHapticPlayer provides { touches += it },
                 ) {
@@ -182,7 +191,7 @@ internal class MountedDockTest {
             viewer = false
             shown = true
             view.settleShell()
-            assertEquals(listOf(Haptics.confirm), touches)
+            assertEquals(if (directed) emptyList() else listOf(Haptics.confirm), touches)
         }
     }
 
