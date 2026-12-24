@@ -17,7 +17,7 @@ internal class InputGuard(
 ) {
     private var generation = INITIAL
     private var observedVersion: Long? = null
-    private var claimedVersion: Long? = null
+    private var claimedToken: InputToken? = null
     private var pressedAtMs = INITIAL
 
     /** A rewind can revisit a previously observed version number. Never reuse its old controls. */
@@ -26,7 +26,7 @@ internal class InputGuard(
         if (version != observedVersion) {
             observedVersion = version
             generation++
-            claimedVersion = null
+            claimedToken = null
         }
         return version
     }
@@ -45,7 +45,7 @@ internal class InputGuard(
         nowMs: Long,
     ): Boolean {
         if (token.version != observe() || token.generation != generation) return false
-        return claimedVersion != token.version || nowMs - pressedAtMs >= LOCK_MS
+        return claimedToken?.version != token.version || nowMs - pressedAtMs >= LOCK_MS
     }
 
     /** Claim synchronously before posting. Every option in a tray shares this same guard. */
@@ -67,13 +67,14 @@ internal class InputGuard(
     ): Boolean {
         synchronized(this) {
             if (!enabled(token, nowMs)) return false
-            claimedVersion = token.version
+            claimedToken = token
             pressedAtMs = nowMs
         }
         val accepted = accept(token.version)
         if (!accepted) {
             synchronized(this) {
-                if (generation == token.generation && pressedAtMs == nowMs) claimedVersion = null
+                // A resize retires the drawn token while its acceptance callback can still be running.
+                if (claimedToken == token && pressedAtMs == nowMs) claimedToken = null
             }
         }
         return accepted
