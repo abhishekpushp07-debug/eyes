@@ -7,16 +7,20 @@ import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -33,6 +37,8 @@ import studio.surfaces.search.TimeControls
 import studio.surfaces.search.TimeSearch
 import studio.surfaces.search.TimeStrip
 import studio.ui.kit.StudioTheme
+import studio.ui.testkit.ShotConfig
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 
 @RunWith(RobolectricTestRunner::class)
@@ -52,6 +58,36 @@ internal class ToolSemanticsTest {
                 check(controls.first().single { it.label == "Select as start" }.action())
                 check(controls.last().single { it.label == "Select as end" }.action())
                 run.assertOnly(Input.Submit(ZERO, interval))
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-mdpi")
+    fun smallClockCanScrollToAndSubmitItsLastDeductionAtLargeType() {
+        val small = ShotConfig.PhoneSmall
+        ClockFixture().use { run ->
+            val page = checkNotNull(run.open(run.info))
+            val action = ClockAction(page)
+            val content: @Composable () -> Unit = {
+                CompositionLocalProvider(LocalDensity provides Density(ONE.toFloat(), ShotConfig.LARGE_FONT)) {
+                    val plain = TextStyle.Default
+                    val style = ClockStyle(plain, plain, plain, "Choose time", "min")
+                    clockPanel(action, style, Modifier.fillMaxSize())
+                }
+            }
+            inspectNodes(small.widthDp, content, small.heightDp) { view, nodes ->
+                val scroll = nodes.mapNotNull { it.config.getOrNull(SemanticsActions.ScrollToIndex)?.action }.single()
+                check(scroll(page.statements.size + THREE))
+                shadowOf(Looper.getMainLooper()).idleFor(FRAME_MS * FOUR, TimeUnit.MILLISECONDS)
+                val root = view.getChildAt(ZERO) as RootForTest
+                root.measureAndLayoutForTest()
+                val answer = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Neither shift" } == true
+                }
+                check(answer.boundsInRoot.height >= TOUCH && answer.boundsInRoot.bottom <= small.heightDp)
+                check(answer.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
+                run.assertOnly(Input.Choose(ZERO, TWO))
             }
         }
     }
@@ -135,6 +171,7 @@ internal class ToolSemanticsTest {
     private fun inspectNodes(
         width: Int,
         content: @Composable () -> Unit,
+        height: Int = HEIGHT,
         verify: (ComposeView, List<SemanticsNode>) -> Unit,
     ) {
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
@@ -144,9 +181,9 @@ internal class ToolSemanticsTest {
             shadowOf(Looper.getMainLooper()).idle()
             view.measure(
                 MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
             )
-            view.layout(ZERO, ZERO, width, HEIGHT)
+            view.layout(ZERO, ZERO, width, height)
             val root = view.getChildAt(ZERO) as RootForTest
             root.measureAndLayoutForTest()
             verify(view, root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true))
