@@ -1,17 +1,23 @@
 package studio.apps.chat
 
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.info.GroupFilter
+import studio.apps.chat.info.GroupInfo
 import studio.apps.chat.info.INFO_AVATAR_DP
+import studio.apps.chat.info.InfoActions
 import studio.apps.chat.info.InfoAnswerable
 import studio.apps.chat.info.groupInfoArtifact
 import studio.apps.chat.info.groupInfoScreen
 import studio.apps.chat.info.groupProjection
+import studio.apps.chat.info.searchablePage
 import studio.apps.chat.list.ThreadLabel
 import studio.engine.vm.Input
 import studio.kernel.AppId
@@ -29,6 +35,7 @@ import studio.script.model.ir.PinnedEntry
 import studio.script.model.ir.reveal
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -78,6 +85,37 @@ internal class GroupInfoArtifactTest {
         }
         assertEquals(FIRST.toInt(), reads)
         assertEquals(listOf(Input.Submit(QUESTION, InfoTarget(group.id, pin.row))), submissions)
+    }
+
+    @Test
+    fun clearingAndReplacingThePageCannotRestoreAWordingFromAnOlderProjection() {
+        val first = GroupInfo(groupLabel, "Created", "Arrival", emptyList())
+        val current = mutableStateOf(first)
+        val filter = GroupFilter(EmptyCoroutineContext)
+        var reads = QUESTION
+        val actions = InfoActions({ reads++ })
+        withConversation(content = {
+            StudioTheme(dark = false) {
+                filter.searchablePage(current.value, sampleStyle(), actions)
+            }
+        }) { view ->
+            view.settleChat()
+            val search = view.chatNodes().single { it.config.getOrNull(SemanticsActions.OnClick) != null }
+            assertTrue(search.config[SemanticsActions.OnClick].action?.invoke() == true)
+            view.settleChat()
+            val set = view.chatNodes().mapNotNull { it.config.getOrNull(SemanticsActions.SetText)?.action }.single()
+            assertTrue(set(AnnotatedString("arr")))
+            view.settleChat()
+            assertTrue("Arrival" in view.chatTexts() && "Created" !in view.chatTexts())
+            assertTrue(set(AnnotatedString("")))
+            view.settleChat()
+            assertTrue(view.chatTexts().containsAll(listOf("Created", "Arrival")))
+            assertEquals(FIRST.toInt(), reads)
+            current.value = GroupInfo(groupLabel, "Replaced", null, emptyList())
+            view.settleChat()
+            assertTrue("Arrival" !in view.chatTexts() && "Replaced" in view.chatTexts())
+            assertTrue(view.chatNodes().none { it.config.getOrNull(SemanticsActions.SetText) != null })
+        }
     }
 
     private companion object {
