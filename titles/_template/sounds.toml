@@ -14,5 +14,8 @@
 # file = "audio/pressure.ogg"
 # gain = 0.25
 #
+# [heartbeat]
+# mode = "auto"   # auto at peak tension, bound for cue requests only, off for neither
+#
 # [contact]
 # visitor = "ui.notify"

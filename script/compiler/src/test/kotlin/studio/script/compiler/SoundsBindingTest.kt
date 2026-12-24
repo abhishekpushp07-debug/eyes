@@ -2,6 +2,10 @@ package studio.script.compiler
 
 import studio.kernel.ProblemCode
 import studio.script.compiler.bind.SoundsBinding
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.ManifestReader
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
@@ -62,6 +66,38 @@ internal class SoundsBindingTest {
                     .single()
                     .code,
             )
+        }
+
+    @Test
+    fun heartbeatPolicySurvivesTheBindingAndRejectsTypos() =
+        temporary { root ->
+            val file = root.resolve("sounds.toml")
+            for (mode in listOf("auto", "bound", "off")) {
+                Files.writeString(file, "[heartbeat]\nmode = '$mode'\n")
+                val map = assertNotNull(SoundsBinding.read(root).getOrNull())
+                assertEquals("{\"mode\":\"$mode\"}", map.overrides?.get("heartbeat").toString())
+                assertEquals(COUNT, map.cues.size)
+            }
+            for (entry in listOf("mode = 'always'", "mode = false", "mood = 'auto'", "mode = 'off'\nextra = 1")) {
+                Files.writeString(file, "[heartbeat]\n$entry\n")
+                val errors = SoundsBinding.read(root).problemsOrEmpty()
+                assertEquals(ProblemCode.ASSET_INVALID, errors.single().code)
+            }
+        }
+
+    @Test
+    fun heartbeatWithoutAnAudioOverrideReachesTheVerifiedEpisode() =
+        temporary { root ->
+            val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+            check(mini.toFile().copyRecursively(root.toFile()))
+            Files.writeString(root.resolve("sounds.toml"), "[heartbeat]\nmode = 'bound'\n")
+            val title = assertNotNull(ManifestReader.read(root).getOrNull())
+            val season = title.manifest.seasons.first()
+            val expected = PackExpectation(title.manifest.id, season.id, season.episodes.first().number, title.cast)
+            val result = Emitter.prepare(title, CompileOptions())
+            val bytes = assertNotNull(result.files["s1/e01.pack"])
+            val episode = assertNotNull(PackReader.read(bytes, expected).getOrNull())
+            assertEquals("""{"mode":"bound"}""", episode.direction["sounds"]?.get("heartbeat").toString())
         }
 
     private fun temporary(check: (Path) -> Unit) {

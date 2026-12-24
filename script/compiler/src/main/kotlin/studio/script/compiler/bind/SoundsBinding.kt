@@ -98,8 +98,15 @@ private class SoundReader(
         data: JsonObject,
         defaults: Map<String, SoundAsset>,
     ): SoundMap {
-        val keys = setOf("cue", "bed", "tension", "contact")
+        val keys = setOf("cue", "bed", "tension", "contact", "heartbeat")
         for (key in data.keys - keys) reject("Unknown sounds table $key")
+        if ("heartbeat" in data) {
+            val pulse = table(data, "heartbeat")
+            val mode = pulse["mode"] as? JsonPrimitive
+            if (pulse.size != ONE || mode?.isString != true || mode.content !in setOf("auto", "bound", "off")) {
+                reject("Expected [heartbeat] mode = auto, bound or off")
+            }
+        }
         val cues = defaults + entries(data, "cue", Channel.CUE)
         val beds = entries(data, "bed", Channel.BED)
         val tension = data["tension"]?.let { asset(table(data, "tension"), Channel.TENSION) }
