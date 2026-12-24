@@ -17,6 +17,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -60,10 +61,14 @@ internal fun messageDecoration(
     label: String,
     style: TextStyle,
     deleted: Boolean,
-    glyph: @Composable () -> Unit,
+    glyph: (@Composable () -> Unit)? = null,
 ) {
     Row {
-        glyph()
+        if (glyph != null) {
+            glyph()
+        } else {
+            BasicText(if (deleted) "×" else "→", Modifier.clearAndSetSemantics {}, style = style)
+        }
         BasicText(
             label,
             Modifier.padding(start = INSET.dp),

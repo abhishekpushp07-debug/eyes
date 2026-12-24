@@ -23,6 +23,31 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber")
 class BubbleExtrasShotsTest {
     @Test
+    fun builtInMarksMatchTheReferenceGlyphsWithoutRepeatingTheLabels() {
+        val reference = mutableStateOf(true)
+        withConversation(content = {
+            Column {
+                if (reference.value) {
+                    messageDecoration("Forwarded", TextStyle.Default, false) { BasicText("→") }
+                    messageDecoration("Deleted", TextStyle.Default, true) { BasicText("×") }
+                } else {
+                    messageDecoration("Forwarded", TextStyle.Default, false)
+                    messageDecoration("Deleted", TextStyle.Default, true)
+                }
+            }
+        }) { view ->
+            val expected = view.captureChat()
+            reference.value = false
+            view.layoutChat()
+            val actual = view.captureChat()
+            assertTrue(expected.sameAs(actual))
+            assertEquals(listOf("Forwarded", "Deleted"), view.chatTexts())
+            expected.recycle()
+            actual.recycle()
+        }
+    }
+
+    @Test
     fun replyHasASenderBarAndDeletionReplacesTheLiveContent() {
         val quote = QuotedLine(23L, "Guest", "A quoted line", Color.Red)
         val deleted = mutableStateOf(false)

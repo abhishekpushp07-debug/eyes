@@ -212,7 +212,7 @@ private class Display(
         val item = items[index]
         val previous = items.getOrNull(index.dec())
         val next = items.getOrNull(index.inc())
-        val outgoing = (item as? Item.Bubble)?.from == graphics.cast.player
+        val outgoing = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == graphics.cast.player
         val from = (item as? Item.Bubble)?.from
         val first = from == null || (previous as? Item.Bubble)?.from != from
         val last = from == null || (next as? Item.Bubble)?.from != from
@@ -263,8 +263,7 @@ private class Display(
                 host.lex.text(LexKeys.CHAT_FORWARDED),
                 Studio.type.meta.copy(color = Studio.colors.onSurfaceLow),
                 false,
-            ) {
-            }
+            )
         }
         if (item.body is Body.Text) {
             val modifier = layer.selectMessage(key, selection.state, menu)
