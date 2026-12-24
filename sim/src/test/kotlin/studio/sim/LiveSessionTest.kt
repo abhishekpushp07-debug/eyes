@@ -27,6 +27,7 @@ internal fun runLiveSession(
     data: CompiledInputs,
     seed: Long,
     pace: Pace,
+    observe: (SessionState, Input) -> Unit = { _, _ -> },
 ): SessionRun {
     val pack = data.episodes.first()
     val time =
@@ -40,7 +41,7 @@ internal fun runLiveSession(
     return time.use {
         val session = time.director
         session.intent(Intent.SetPace(pace))
-        val bot = LiveSession(session, data.title, pack, time::advance)
+        val bot = LiveSession(session, data.title, pack, time::advance) { observe(session.state.value, it) }
         val record = bot.run(Random<Input>(), Rng(seed))
         val state = session.state.value
         val summary = "$record ${state.status} ${state.director.mode} ${state.director.locked}"

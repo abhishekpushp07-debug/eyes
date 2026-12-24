@@ -31,7 +31,7 @@ internal class CampaignEvidenceTest {
                 observe = { _, episode, trace ->
                     if (episode == data.episodes.size) hashes.add(WorldHash.of(trace.world))
                 },
-            ) { episode, previous, policy, rng ->
+            ) { _, episode, previous, policy, rng ->
                 val pack = data.episodes[episode.dec()]
                 val start = World.start(data.title, pack, previous?.result?.carry ?: Carry())
                 VmRun(pack, data.title.manifest.vocab).play(start, policy, rng)
