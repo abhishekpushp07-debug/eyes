@@ -87,7 +87,7 @@ internal class EndingReplayTest {
     private fun presentation(): EndingPresentation {
         val base = lockStyle(false)
         val notice = NoticeStyle<Unit>(base.card.palette, {}, { it.preview })
-        val style = LockStyle(notice, base.clock, base.date, base.insertionMs, base.wallpaper)
+        val style = LockStyle(notice, base.heading, base.insertionMs, base.wallpaper)
         return EndingPresentation(style, "Phone", LABEL, SleepWake(false))
     }
 
