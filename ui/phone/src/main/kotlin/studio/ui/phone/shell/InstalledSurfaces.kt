@@ -57,6 +57,8 @@ internal class InstalledSurfaces(
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null
 
+    val showingSheet: Boolean get() = mount.controller.state.modal != null && shown?.usesSheet == true
+
     val arguments =
         ArgumentLinks(session, { host?.pin(it) }) {
             shown?.kind == "cross" && host != null && mount.controller.state.overlay
@@ -151,7 +153,7 @@ internal class InstalledSurfaces(
             }
             return
         }
-        if (request.kind == "card" && request.interaction.present != Presentation.DIALOG) {
+        if (request.usesSheet) {
             val heading = Studio.lexicon.text(LexKeys.DECISION_TITLE)
             val sheet = BottomSheet(heading, required = overlay.required) { controls(request, receiver) }
             OverlayHost(sheet, receiver::dismiss) {}
@@ -213,6 +215,8 @@ internal class InstalledSurfaces(
 /** Choose from the published director frame. Shell navigation may receive the scene one frame later. */
 internal fun PluginRequest.forScene(active: Boolean): PluginRequest =
     if (active && kind == "card" && style != SurfaceStyle.Full) copy(style = SurfaceStyle.Full) else this
+
+private val PluginRequest.usesSheet: Boolean get() = kind == "card" && interaction.present != Presentation.DIALOG
 
 private fun PluginRequest.layer(key: String): SurfaceRequest<InteractionView> {
     val canRoam = interaction.present == Presentation.TOOL

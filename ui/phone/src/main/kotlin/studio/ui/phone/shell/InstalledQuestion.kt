@@ -53,12 +53,11 @@ internal fun installedQuestion(
             surfaces.present(PluginRequest(selected, prompt))
         }
     }
-    val intro =
-        prompt
-            ?.takeIf { it.index != seen && state.modal == null }
-            ?.let { introSheet(it.prompt, tool) { open(kind) } }
+    val fresh = prompt?.takeIf { it.index != seen && state.modal == null }
+    val intro = fresh?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
+    reportPhoneFrame(surfaces, intro != null, bar != null)
     OverlayHost(intro, { seen = prompt?.index }) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {

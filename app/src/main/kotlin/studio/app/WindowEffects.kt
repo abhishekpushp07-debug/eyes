@@ -29,10 +29,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.director.DirectorMode
-import studio.engine.session.SessionState
 import studio.platform.device.DeviceTilt
 import studio.render.fx.Effects
 import studio.render.fx.LocalFxAllowance
@@ -52,6 +50,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.effects.LocalGlassAllowed
+import studio.ui.phone.shell.LocalPhoneFrame
 
 internal val LocalMetrics = staticCompositionLocalOf<LiveFrames?> { null }
 
@@ -60,6 +59,7 @@ internal class LiveFrames(
     tier: DeviceTier,
 ) {
     val frames = FrameWatch()
+    val pages = WindowFrameTags()
     val governor = Governor(tier)
     var level by mutableIntStateOf(governor.allowance.level)
         private set
@@ -178,6 +178,7 @@ private fun WithEffects(
     val level = if (active) metrics.level else DISABLED
     CompositionLocalProvider(
         LocalMetrics provides metrics,
+        LocalPhoneFrame provides metrics.pages.publish,
         LocalFxAllowance provides level,
         LocalGlassAllowed provides Allowance(level).blur,
         LocalTilt provides tilt,
@@ -215,10 +216,7 @@ private fun ObserveWindow(
             }
 
             session != null -> {
-                session.state
-                    .map { it.frameTag() }
-                    .distinctUntilChanged()
-                    .collect(metrics::navigate)
+                metrics.pages.observe(session.state.map { it.frameTag() }).collect(metrics::navigate)
             }
 
             state is RootState.Booting -> {
@@ -244,24 +242,6 @@ private fun ObserveWindow(
             onDispose { power?.removeThermalStatusListener(thermal) }
         }
     }
-}
-
-private fun SessionState.frameTag(): FrameTag {
-    val screen =
-        when {
-            director.locked -> "lock"
-            director.scene != null -> "scene"
-            director.focus != null -> "chat"
-            else -> "home"
-        }
-    val surface =
-        when {
-            director.gate != null -> "gate"
-            director.recap != null -> "recap"
-            director.ending != null -> "ending"
-            else -> null
-        }
-    return FrameTag(screen, surface)
 }
 
 private fun Int.heat() =
