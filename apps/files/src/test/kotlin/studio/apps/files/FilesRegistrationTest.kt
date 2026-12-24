@@ -115,26 +115,32 @@ internal class FilesRegistrationTest {
     fun queriesUseOnlyTheRevealedSnapshotAndCancelQueuedIndexing() =
         runBlocking {
             val tasks = ArrayDeque<Runnable>()
-            val queue = object : CoroutineDispatcher() {
-                override fun dispatch(context: CoroutineContext, block: Runnable) {
-                    tasks.add(block)
+            val queue =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) {
+                        tasks.add(block)
+                    }
                 }
-            }
-            val queries = FileQueries(queue) { item ->
-                events.add(item)
-                listOf("receipt")
-            }
+            val queries =
+                FileQueries(queue) { item ->
+                    events.add(item)
+                    listOf("receipt")
+                }
             val lookup = queries.forDirectory(all)
             val stale = launch(start = CoroutineStart.UNDISPATCHED) { lookup("receipt") }
             stale.cancel()
             tasks.removeFirst().run()
             stale.join()
             check(stale.isCancelled && events.isEmpty())
-            val current = launch(start = CoroutineStart.UNDISPATCHED) {
-                check(lookup("receipt")["a"] == listOf(file))
-                check(lookup("received").isEmpty())
-                check(queries.forDirectory(hidden)("receipt").isEmpty())
-            }
+            val current =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    check(lookup("receipt")["a"] == listOf(file))
+                    check(lookup("received").isEmpty())
+                    check(queries.forDirectory(hidden)("receipt").isEmpty())
+                }
             repeat(THREE) {
                 tasks.removeFirst().run()
                 kotlinx.coroutines.yield()
