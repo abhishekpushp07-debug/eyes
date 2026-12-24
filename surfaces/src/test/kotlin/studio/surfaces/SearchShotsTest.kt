@@ -102,7 +102,10 @@ internal fun searchFrame(
         val session = run.director
         session.intent(Intent.SetPace(Pace.INSTANT))
         session.intent(Intent.Unlock())
-        run.advanceUntilIdle()
+        for (thread in title.cast.threads) {
+            session.intent(Intent.Focus(OpContext.InThread(thread.id)))
+            run.advanceUntilIdle()
+        }
         val page = SearchResults(session, SearchSurface { _, _ -> })
         val scope =
             if (range) {
@@ -114,11 +117,23 @@ internal fun searchFrame(
                 SearchScope()
             }
         PhoneSearch(session, title).use { index ->
-            for (text in listOf("courier", "key", query).filter(String::isNotBlank)) {
+            for (text in listOf("courier", "key", query).filter { range || it.isNotBlank() }) {
                 page.change(text, scope, BEGIN)
                 runBlocking { check(page.refresh(DEBOUNCE) { index.lookup(it, session.state.value) }) }
             }
-            if (range || query.isNotEmpty()) check(page.rows.isEmpty() == (query == "snow"))
+            if (range || query.isNotEmpty()) {
+                check(page.rows.isEmpty() == (query == "snow")) {
+                    "Search rows for '$query' at reveal ${session.state.value.view.revealed}: ${page.rows.size}"
+                }
+            }
+            if (range && query.isBlank()) {
+                check(
+                    page.rows
+                        .map { it.address.thread }
+                        .distinct()
+                        .size == THREE,
+                )
+            }
             page.drawSearch(name, config, index, scope, query)
         }
         page.close()
