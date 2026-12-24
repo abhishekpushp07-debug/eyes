@@ -1,6 +1,5 @@
 package studio.app
 
-import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -62,13 +61,6 @@ public class StudioActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         updateWindow(newConfig)
     }
-
-    private fun updateWindow(configuration: Configuration) {
-        val compact = !isInMultiWindowMode && configuration.screenWidthDp < EXPANDED
-        val target = if (compact) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        if (requestedOrientation != target) requestedOrientation = target
-    }
 }
 
 private const val SAVED_ID = "studio.title"
-private const val EXPANDED = 600
