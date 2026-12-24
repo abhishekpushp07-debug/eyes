@@ -21,7 +21,13 @@ internal class ActionMarksTest {
     fun glyphsBelongToSilentActsAndForwardCountsBelongToBoundThreadNarration() {
         val (title, pack) = sample()
         val run = Execution(pack, World.start(title, pack))
-        run.enter(OpContext.InThread(title.cast.threads.first().id))
+        run.enter(
+            OpContext.InThread(
+                title.cast.threads
+                    .first()
+                    .id,
+            ),
+        )
         run.playerLine(OptionDef("Open", glyph = ActionGlyph.OPENED))
         run.playerLine(OptionDef("Reply", say = "Hello"))
         run.narrate(Op.Narrate(listOf("Forwarded"), forwardedCount = COUNT))
@@ -38,10 +44,22 @@ internal class ActionMarksTest {
     fun hiddenActionsRetainNarrationWithoutAForwardCard() {
         val (title, pack) = sample()
         val run = Execution(pack, World.start(title, pack).copy(showActions = false))
-        run.enter(OpContext.InThread(title.cast.threads.first().id))
+        run.enter(
+            OpContext.InThread(
+                title.cast.threads
+                    .first()
+                    .id,
+            ),
+        )
         run.playerLine(OptionDef("Open", glyph = ActionGlyph.OPENED))
         run.narrate(Op.Narrate(listOf("Visible"), forwardedCount = COUNT))
-        val row = assertIs<Item.Narration>(run.emits.filterIsInstance<Emit.ItemAdded>().single().item)
+        val row =
+            assertIs<Item.Narration>(
+                run.emits
+                    .filterIsInstance<Emit.ItemAdded>()
+                    .single()
+                    .item,
+            )
         assertEquals(listOf("Visible"), row.beats)
         assertNull(row.forwardedCount)
     }

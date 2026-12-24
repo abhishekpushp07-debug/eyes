@@ -45,7 +45,10 @@ public object Lowering {
         source: TitleSource,
         season: SeasonTree,
         episode: SeasonEpisode,
-    ): Outcome<LoweredEpisode> = SeedBinding.compileTitle(source, listOf(season)).flatMap { lower(source, season, episode, it) }
+    ): Outcome<LoweredEpisode> =
+        SeedBinding.compileTitle(source, listOf(season)).flatMap {
+            lower(source, season, episode, it)
+        }
 
     internal fun lower(
         source: TitleSource,

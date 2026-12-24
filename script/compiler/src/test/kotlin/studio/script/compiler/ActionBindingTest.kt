@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 
 internal class ActionBindingTest {
     private val problems = mutableListOf<Problem>()
-    private val ref = SourceRef("episode", 1)
+    private val ref = SourceRef("episode", FIRST_LINE)
 
     @Test
     fun actionMarksAreExplicitAndCannotTurnSpeechIntoAnAction() {
@@ -44,10 +44,10 @@ internal class ActionBindingTest {
 
     @Test
     fun onlyThreadNarrationCanCarryAForwardCount() {
-        val mark = block("stage", "at='note'\nforwardedCount=2")
+        val mark = block("stage", "at='note'\nforwardedCount=$COUNT")
         val overrides = Overrides(stage = mapOf(ref to StagingBinding(Item.Event("note", ref), mark)))
         val chat = OpContext.InThread(ThreadId("room"))
-        assertEquals(2, overrides.forwardedCount(ref, EventKinds.NARRATION, chat, problems))
+        assertEquals(COUNT, overrides.forwardedCount(ref, EventKinds.NARRATION, chat, problems))
         assertNull(Overrides().forwardedCount(ref, EventKinds.NARRATION, chat, problems))
         assertTrue(problems.isEmpty())
         assertNull(overrides.forwardedCount(ref, EventKinds.NARRATION, OpContext.InScene, problems))
@@ -55,5 +55,10 @@ internal class ActionBindingTest {
         problems.clear()
         assertNull(overrides.forwardedCount(ref, EventKinds.LOCATION, chat, problems))
         assertEquals(ProblemCode.BIND_INVALID, problems.single().code)
+    }
+
+    private companion object {
+        const val FIRST_LINE = 1
+        const val COUNT = 2
     }
 }

@@ -186,6 +186,10 @@ private class WorldEncoding {
         lockKeeps: Boolean,
     ): String = if (lockKeeps) "$kind.keep" else kind
 
+    private fun Item.Narration.tag(): String = forwardedCount?.let { "narration.forward.$it" } ?: "narration"
+
+    private fun Item.PlayerAction.tag(): String = glyph?.let { "action.$it" } ?: "action"
+
     private fun item(item: Item) {
         fields(item.seq.toString(), item.at?.epochMinute?.toString())
         when (item) {
@@ -208,7 +212,7 @@ private class WorldEncoding {
             }
 
             is Item.Narration -> {
-                value(item.forwardedCount?.let { "narration.forward.$it" } ?: "narration")
+                value(item.tag())
                 list(item.beats, ::value)
             }
 
@@ -221,7 +225,7 @@ private class WorldEncoding {
             }
 
             is Item.PlayerAction -> {
-                fields(item.glyph?.let { "action.$it" } ?: "action", item.label)
+                fields(item.tag(), item.label)
             }
 
             is Item.CardEarned -> {
