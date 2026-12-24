@@ -239,3 +239,22 @@ in 205 suites, 431 passed and none were skipped. The forty-input walk tried to
 save a message while another conversation held focus. The list checkpoint also
 disagreed with the saved ending order. The tests caught both differences before
 publication of a new baseline.
+
+The walk now uses Home, the installed app and its conversation row before
+holding the exact saved message. It checks the playback, revealed view,
+conversation, focus and accepted input count on arrival. On the gate revision
+with this repair, 102 semantic actions drove 40 saved inputs through all 10
+checkpoints in 541,000 virtual milliseconds. The journal and final world matched.
+
+For the list, the independent engine run and the installed selector agreed
+on the order of all 16 ending rows. The refreshed recording contains only
+numbers. At the first checkpoint, ordinal 18 shows an event (149 graphemes)
+in place of the old text preview (48). At the last checkpoint, ordinal 24 has
+activity and ranks thirteenth. The middle checkpoint did not change.
+The mounted three-checkpoint comparison passed on `36128056` in 1 min 34 s.
+
+The lock screen's six-notice test also caught an outdated expectation at
+the fifth tap. The new route checks a destination-only question at prefix 32,
+before the reply at 33. It requires an empty preview and no message source.
+The opening passed on `0183ecc5` with the original six taps and world hash check.
+No practice script, save, threshold or engine behavior changed for these repairs.
