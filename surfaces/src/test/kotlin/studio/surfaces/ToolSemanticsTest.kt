@@ -111,7 +111,14 @@ internal class ToolSemanticsTest {
             val content: @Composable () -> Unit = {
                 CompositionLocalProvider(LocalDensity provides Density(ONE.toFloat(), ShotConfig.LARGE_FONT)) {
                     val plain = TextStyle.Default
-                    val style = ClockStyle(plain, plain, plain, "Choose time", "min")
+                    val style =
+                        ClockStyle(
+                            plain,
+                            plain,
+                            plain,
+                            Studio.lexicon.text(LexKeys.CLOCK_CHOOSE),
+                            Studio.lexicon.text(LexKeys.CLOCK_MINUTES),
+                        )
                     clockPanel(action, style, Modifier.fillMaxSize())
                 }
             }
