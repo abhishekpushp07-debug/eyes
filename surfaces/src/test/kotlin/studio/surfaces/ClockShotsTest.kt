@@ -38,7 +38,12 @@ internal fun clockFrame(
     ClockFixture(target).use { run ->
         val answers = ClockAnswers(rows = target is InfoTarget, intervals = target is Target.Time)
         val clock = checkNotNull(run.open(run.info, answers))
-        if (answers.intervals) check(clock.tap(clock.dots.first()))
+        val action = ClockAction(clock)
+        if (answers.intervals) {
+            action.tap(clock.dots.first())
+            action.tap(clock.dots.single { it.at.clock == TO })
+            check(action.first?.at?.clock == FROM && action.last?.at?.clock == TO)
+        }
         Shot.capture("clock-$name", config) {
             StudioTheme(dark = config.dark) {
                 val style =
@@ -50,7 +55,7 @@ internal fun clockFrame(
                         "min",
                     )
                 clockPanel(
-                    ClockAction(clock),
+                    action,
                     style,
                     Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space12),
                 )

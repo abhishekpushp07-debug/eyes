@@ -85,8 +85,10 @@ internal class ClockFixture(
 ) : AutoCloseable {
     private val player = Contact(ContactId("self"), "You", kind = ContactKind.ME)
     private val other = Contact(ContactId("sender"), "Nia")
+    private val dispatcher = Contact(ContactId("dispatch"), "Dispatch")
+    private val relief = Contact(ContactId("relief"), "Lin")
     private val thread = ThreadDef(GROUP, "Dispatch", ThreadKind.GROUP, "Dispatch", AppId("chat"), preexisting = true)
-    private val cast = Cast(listOf(player, other), listOf(thread))
+    private val cast = Cast(listOf(player, other, dispatcher, relief), listOf(thread))
     private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
     private val date = StoryDate(YEAR, ONE, ONE)
     private val first = StoryInstant(date, FROM)
@@ -107,11 +109,11 @@ internal class ClockFixture(
         InteractionDef(Presentation.TOOL, tool, resolution, "Which shift overlaps the call?", null, options)
     private val entries =
         listOf(
-            PastMember("a", other.id, first, StoryInstant(date, TO)),
+            PastMember("a", other.id, first + ENTRY, StoryInstant(date, TO)),
             PastMember("b", player.id, first + MID, first + LATER),
-            PastMember("c", other.id, first + NEXT, first + last),
+            PastMember("c", relief.id, first + NEXT, first + last),
         )
-    private val page = InfoPage(GROUP, other.id, first, "", emptyList(), entries, reveal)
+    private val page = InfoPage(GROUP, dispatcher.id, first, "", emptyList(), entries, reveal)
     private val episode =
         EpisodePack(
             header,
@@ -146,7 +148,16 @@ internal class ClockFixture(
     var loads = ZERO
         private set
     val results = mutableListOf<Boolean>()
-    val info = ClockSource.Info(GROUP) { if (it == player.id) "B" else "A" }
+    val info =
+        ClockSource.Info(GROUP) {
+            when (it) {
+                dispatcher.id -> "Dispatch call opened"
+                other.id -> "Nia · first shift"
+                player.id -> "You · second shift"
+                relief.id -> "Lin · relief shift"
+                else -> error("Unknown member")
+            }
+        }
 
     init {
         session.intent(Intent.SetPace(Pace.INSTANT))
@@ -213,8 +224,9 @@ internal class ClockFixture(
 
     private companion object {
         const val YEAR = 2024
-        const val MID = 10L
-        const val LATER = 20L
+        const val ENTRY = 3L
+        const val MID = 16L
+        const val LATER = 24L
         const val NEXT = 30L
 
         fun records(): Map<String, JsonObject> =

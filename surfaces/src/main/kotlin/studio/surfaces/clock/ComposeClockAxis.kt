@@ -42,7 +42,6 @@ import kotlin.math.ceil
 @Composable
 internal fun clockAxis(
     points: ImmutableList<ClockDot>,
-    first: ClockDot?,
     action: ClockAction,
     style: ClockStyle,
 ) {
@@ -62,11 +61,12 @@ internal fun clockAxis(
         val y = BASELINE.dp.toPx()
         drawLine(ink, Offset(ZERO, y), Offset(size.width, y), density)
         labels(axis, style, text)
-        val start = viewport.origin ?: first
-        if (start != null) band(axis, start, viewport.end, accent, text to style)
+        val start = viewport.origin ?: action.first
+        val end = if (viewport.origin == null) action.last else viewport.end
+        if (start != null) band(axis, start, end, accent, text to style)
         for (cluster in axis.clusters(viewport.events)) {
             val center = Offset(cluster.x.toFloat() * density, y)
-            val color = if (start in cluster.rows) accent else ink
+            val color = if (start in cluster.rows || end in cluster.rows) accent else ink
             drawCircle(color, RADIUS.dp.toPx(), center)
             if (cluster.rows.size > SINGLE) {
                 val number = text.measure(cluster.rows.size.toString(), style.body)
@@ -255,6 +255,7 @@ private fun DrawScope.band(
     drawCircle(color, MARKER.dp.toPx(), Offset(a, y))
     if (last == null) return
     val b = axis.position(last.at.epochMinute).toFloat() * density
+    drawCircle(color, MARKER.dp.toPx(), Offset(b, y))
     val height = MARKER.dp.toPx() * HALF
     drawRect(color.copy(alpha = TINT), Offset(minOf(a, b), y - height / HALF), Size(abs(b - a), height))
     val duration = abs(first.at - last.at).toString() + " " + label.second.minutes

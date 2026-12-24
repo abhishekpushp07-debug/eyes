@@ -1,7 +1,9 @@
 package studio.surfaces.clock
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -47,20 +50,19 @@ internal fun clockPanel(
     val question = action.question ?: return
     val rows = action.statements
     val points = action.points
-    val first = action.first
     Column(modifier) {
         LazyColumn(Modifier.weight(FILL)) {
-            item {
+            item(contentType = "question") {
                 BasicText(question.prompt, Modifier.padding(INSET.dp).semantics { heading() }, style.title)
             }
-            itemsIndexed(rows) { number, statement ->
-                statementRow(statement, number, action, style, first)
+            itemsIndexed(rows, contentType = { _, _ -> "statement" }) { number, statement ->
+                statementRow(statement, number, action, style)
             }
-            itemsIndexed(question.options) { index, row ->
+            itemsIndexed(question.options, contentType = { _, _ -> "answer" }) { index, row ->
                 style.action.clockButton(row.label, enabled = !row.tried) { action.choose(index) }
             }
         }
-        if (points.isNotEmpty()) clockAxis(points, first, action, style)
+        if (points.isNotEmpty()) clockAxis(points, action, style)
     }
 }
 
@@ -72,9 +74,15 @@ internal class ClockAction(
     val question = clock.question
     val statements = clock.statements
     val points = clock.dots
+    private val events = points.groupBy(ClockDot::statement)
     val intervals = clock.intervals
     var first by mutableStateOf(clock.start)
         private set
+
+    var last by mutableStateOf<ClockDot?>(null)
+        private set
+
+    fun times(index: Int) = events[index].orEmpty()
 
     fun choose(index: Int) = clock.choose(index)
 
@@ -82,23 +90,35 @@ internal class ClockAction(
 
     fun row(index: Int) = clock.row(index)
 
-    private fun changed() {
-        first = clock.start
-    }
+    fun begin(dot: ClockDot): Boolean =
+        clock.selectStart(dot).also { accepted ->
+            if (accepted) select(clock.start)
+        }
 
-    fun begin(dot: ClockDot): Boolean = clock.selectStart(dot).also { if (it) changed() }
-
-    fun end(dot: ClockDot): Boolean = clock.selectEnd(dot).also { if (it) changed() }
+    fun end(dot: ClockDot): Boolean =
+        clock.selectEnd(dot).also { accepted ->
+            if (accepted) select(first, dot)
+        }
 
     fun tap(dot: ClockDot) {
-        if (clock.tap(dot)) changed()
+        val start = clock.start
+        if (!clock.tap(dot)) return
+        if (start != null && dot != start) select(start, dot) else select(clock.start)
     }
 
     fun drag(
         from: ClockDot,
         to: ClockDot,
     ) {
-        if (clock.drag(from, to)) changed()
+        if (clock.drag(from, to)) select(from, to)
+    }
+
+    private fun select(
+        from: ClockDot?,
+        to: ClockDot? = null,
+    ) {
+        first = from
+        last = to
     }
 }
 
@@ -108,35 +128,60 @@ private fun statementRow(
     index: Int,
     action: ClockAction,
     style: ClockStyle,
-    first: ClockDot?,
 ) {
-    if (action.rowAllowed(index)) {
-        style.action.clockButton(row.text) { action.row(index) }
-    } else {
-        BasicText(row.text, Modifier.padding(INSET.dp), style.body)
-    }
-    row.date?.let { BasicText(it.format(), Modifier.padding(horizontal = INSET.dp), style.body) }
-    for (time in listOfNotNull(row.at, row.until).distinct()) {
-        val point = ClockDot(index, time)
+    val points = action.times(index)
+    val marked = action.first?.statement == index || action.last?.statement == index
+    val fill = if (marked) Studio.colors.surface2 else Studio.colors.surface1
+    Column(Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space4).background(fill)) {
+        if (action.rowAllowed(index)) {
+            style.action.clockButton(row.text) { action.row(index) }
+        } else {
+            BasicText(row.text, Modifier.padding(INSET.dp), style.body)
+        }
+        val inset = Modifier.padding(horizontal = INSET.dp).padding(bottom = Studio.dimens.space8)
+        row.date?.let { BasicText(it.format(), inset, style.body) }
+        if (points.isEmpty()) return@Column
+        val day = points.first().at.date
+        val sameDay = points.last().at.date == day
         if (action.intervals) {
-            val text = time.stamp()
-            val words = Studio.lexicon
-            val controls =
-                Modifier.semantics {
-                    selected = first == point
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(words.text(LexKeys.CLOCK_START)) { action.begin(point) },
-                            CustomAccessibilityAction(words.text(LexKeys.CLOCK_END)) { action.end(point) },
-                        )
+            if (sameDay) BasicText(day.format(), Modifier.padding(horizontal = INSET.dp), style.body)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                points.forEachIndexed { position, point ->
+                    if (position != FIRST) BasicText("–", style = style.body)
+                    endpoint(point, action, style, sameDay, Modifier.weight(FILL))
                 }
-            style.action.clockButton(text, controls, style.selectTime) {
-                action.tap(point)
             }
         } else {
-            BasicText(time.stamp(), Modifier.padding(horizontal = INSET.dp), style.body)
+            val end = points.last().at
+            val stamp = if (sameDay) end.clock.format() else end.stamp()
+            val range = if (points.size == SINGLE) "" else " – $stamp"
+            BasicText(points.first().at.stamp() + range, inset, style.body)
         }
     }
+}
+
+@Composable
+private fun endpoint(
+    point: ClockDot,
+    action: ClockAction,
+    style: ClockStyle,
+    sameDay: Boolean,
+    modifier: Modifier,
+) {
+    val words = Studio.lexicon
+    val selectedPoint = point == action.first || point == action.last
+    val fill = if (selectedPoint) Studio.colors.surface3 else Studio.colors.surface1
+    val controls =
+        modifier.background(fill).semantics {
+            selected = selectedPoint
+            customActions =
+                listOf(
+                    CustomAccessibilityAction(words.text(LexKeys.CLOCK_START)) { action.begin(point) },
+                    CustomAccessibilityAction(words.text(LexKeys.CLOCK_END)) { action.end(point) },
+                )
+        }
+    val text = if (sameDay) point.at.clock.format() else point.at.stamp()
+    style.action.clockButton(text, controls, style.selectTime) { action.tap(point) }
 }
 
 private fun StoryInstant.stamp() = date.format() + "  " + clock.format()
@@ -158,6 +203,8 @@ private fun TextStyle.clockButton(
     BasicText(text, button, style = this)
 }
 
+private const val FIRST = 0
+private const val SINGLE = 1
 private const val FILL = 1f
 private const val INSET = 12
 private const val MIN_TOUCH = 48
