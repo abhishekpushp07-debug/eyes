@@ -1,9 +1,11 @@
 package studio.ui.phone.lock
 
 import studio.engine.director.DirectorState
+import studio.engine.world.Item
 import studio.kernel.StoryInstant
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.DirectorNotices
+import studio.ui.phone.notify.NoticePrefix
 import studio.ui.phone.notify.NoticeTarget
 
 /** Keep only rows actually shown during this playback, plus room for the current outstanding request. */
@@ -21,9 +23,13 @@ internal data class SeenNotices(
         source: DirectorNotices,
         awayMs: Long,
         minute: StoryInstant,
+        prefix: NoticePrefix? = null,
     ): Recap<NoticeTarget>? {
         val recap = state.recap ?: return null
-        val waiting = recap.lastNotices.lastOrNull()?.let { source.arrival(it, state.revealed) }
+        val waiting =
+            recap.lastNotices.lastOrNull()?.let {
+                source.arrival(it, state.revealed, deleted = prefix?.item(it) as? Item.Deleted)
+            }
         return Recap.after(awayMs, minute, recent, waiting)
     }
 

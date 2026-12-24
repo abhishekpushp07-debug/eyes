@@ -32,13 +32,27 @@ internal data class BadgeCounts(
     val threads: Map<ThreadId, Int> = emptyMap(),
 )
 
+/** Only the lock and single-banner queue require these presentation overrides. */
+internal data class NoticePresentation(
+    val batches: Set<Int> = emptySet(),
+    val lockPreviews: Map<Long, String> = emptyMap(),
+)
+
 internal data class NoticeSelection<C : Any>(
     val notices: List<Arrival<C>>,
     val badges: BadgeCounts,
     val focus: C? = null,
     val locked: Boolean = false,
-    val batches: Set<Int> = emptySet(),
-)
+    val presentation: NoticePresentation = NoticePresentation(),
+) {
+    val batches: Set<Int> get() = presentation.batches
+
+    fun lockGroup(rows: List<Arrival<C>>): NoticeGroup<C> {
+        val row = rows.first()
+        val retained = presentation.lockPreviews[row.seq]?.let { row.copy(preview = it) }
+        return NoticeGroup(retained ?: row, rows.size)
+    }
+}
 
 internal data class BannerWindow(
     val foreground: Boolean = true,
@@ -88,7 +102,7 @@ internal data class NotificationCenter<C : Any>(
         window: BannerWindow = BannerWindow(),
     ): NotificationCenter<C> {
         val groups = shadeGroups(selection.notices, selection.focus, { it.seq }, { it.context })
-        val stack = groups.map { NoticeGroup(it.first(), it.size) }
+        val stack = groups.map(selection::lockGroup)
         val through = maxOf(queue.seenThrough, selection.notices.maxOfOrNull { it.seq } ?: Long.MIN_VALUE)
         val visible = groups.flatten().associateBy { it.seq }
         val next =

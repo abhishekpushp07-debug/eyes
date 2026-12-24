@@ -11,6 +11,7 @@ import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.ContactKind
+import studio.script.model.LexKeys
 import studio.script.model.Lexicons
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
@@ -52,20 +53,29 @@ internal class NoticePrefix(
     private val threads: List<ThreadReadState>,
     val passive: List<Arrival<NoticeTarget>>,
     val batches: Set<Int>,
+    private val history: (OpContext.InThread) -> List<Item> = view::items,
 ) {
     val through: Int get() = view.revealed
 
     /** A director can request attention before delivery. Never inspect beyond the paired prefix. */
-    fun media(
-        notice: Notice,
-        words: Lexicon,
-    ): MediaPreview? {
+    fun item(notice: Notice): Item? {
         val thread = notice.context as? OpContext.InThread ?: return null
         val seq = notice.seq ?: return null
         if (seq > through || notice.part != FIRST) return null
-        val items = view.items(thread)
+        val items = history(thread)
         val item = items.getOrNull(items.binarySearchBy(seq) { it.seq }) ?: return null
         if (item is Item.Bubble && item.from != notice.sender) return null
+        if (item is Item.Deleted && item.from != notice.sender) return null
+        return item
+    }
+
+    fun media(
+        notice: Notice,
+        item: Item?,
+        words: Lexicon,
+    ): MediaPreview? {
+        if (item == null || item is Item.Deleted) return null
+        val thread = notice.context as? OpContext.InThread ?: return null
         return view.mediaPreview(thread.id, item, words)
     }
 
@@ -141,9 +151,17 @@ internal class DirectorNotices(
     ): NoticeSelection<NoticeTarget> {
         require(prefix.through == state.revealed)
         if (state.ending != null) return NoticeSelection(emptyList(), prefix.badges(readThrough), locked = true)
+        val retained = mutableMapOf<Long, String>()
         val notices =
             state.notices.mapNotNull {
-                val row = arrival(it, state.revealed, prefix.media(it, words)) ?: return@mapNotNull null
+                val item = prefix.item(it)
+                val deleted = item as? Item.Deleted
+                val media = prefix.media(it, item, words)
+                val row = arrival(it, state.revealed, media, deleted) ?: return@mapNotNull null
+                if (deleted?.lockKeeps == true) {
+                    val original = arrival(it, state.revealed, null, deleted, PreviewSurface.LOCK)
+                    if (original != null) retained[row.seq] = original.preview
+                }
                 if (it.kind == SourceKind.CALL) prefix.call(it, row) else row
             }
         val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed }
@@ -152,7 +170,7 @@ internal class DirectorNotices(
             prefix.badges(readThrough),
             state.focus?.let(NoticeTarget::Open),
             state.locked,
-            prefix.batches,
+            NoticePresentation(prefix.batches, retained),
         )
     }
 
@@ -182,6 +200,8 @@ internal class DirectorNotices(
         notice: Notice,
         revealed: Int,
         media: MediaPreview? = null,
+        deleted: Item.Deleted? = null,
+        surface: PreviewSurface = PreviewSurface.BANNER,
     ): Arrival<NoticeTarget>? {
         val id = notice.occurrence(revealed) ?: return null
         if (notice.kind == SourceKind.REMINDER) return null
@@ -194,8 +214,10 @@ internal class DirectorNotices(
                 notice.preview,
                 groupSender = sender?.takeIf { notice.kind == SourceKind.GROUP },
                 mediaPhrase = media?.text,
+                deletedPhrase = deleted?.let { words.text(LexKeys.CHAT_DELETED) },
+                lockKeeps = deleted?.lockKeeps == true,
             )
-        val text = Previews.text(source, PreviewSurface.BANNER)
+        val text = Previews.text(source, surface)
         return Arrival(id, NoticeTarget.Open(notice.context), label, text, media?.glyph)
     }
 }
