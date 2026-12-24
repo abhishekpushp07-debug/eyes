@@ -20,6 +20,25 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK])
 internal class SearchEntryTest {
     @Test
+    fun freeSearchRequiresAVisibleConversationAndAnAttachedUnlockedPlayback() {
+        val episode = MediaSessionFixture(voice = true)
+        episode.playing().use { time ->
+            time.advance(0L)
+            val session = time.director
+            val graph = InstalledChat(session, episode.title, episode.pack) { _, _ -> }
+            assertFalse(graph.services.canSearch(graph.host, null))
+            episode.unlock(time)
+            val before = session.state.value.committedInputs
+            assertTrue(graph.services.canSearch(graph.host, null))
+            assertTrue(graph.services.canSearch(graph.host, episode.thread))
+            assertFalse(graph.services.canSearch(graph.host, ThreadId("unavailable")))
+            graph.host.close()
+            assertFalse(graph.services.canSearch(graph.host, episode.thread))
+            assertEquals(before, session.state.value.committedInputs)
+        }
+    }
+
+    @Test
     fun requiresSurfaceAndStoryAvailability() {
         val requests = mutableListOf<SearchScope>()
         val disabled = SearchEntry(false, requests::add, "Later")

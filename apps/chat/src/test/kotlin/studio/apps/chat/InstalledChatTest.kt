@@ -84,24 +84,6 @@ class InstalledChatTest {
     private val episode = MediaSessionFixture(voice = true)
 
     @Test
-    fun freeSearchRequiresAVisibleConversationAndAnAttachedUnlockedPlayback() {
-        episode.playing().use { time ->
-            time.advance(0L)
-            val session = time.director
-            val graph = InstalledChat(session, episode.title, episode.pack) { _, _ -> }
-            assertFalse(graph.services.canSearch(graph.host, null))
-            episode.unlock(time)
-            val before = session.state.value.committedInputs
-            assertTrue(graph.services.canSearch(graph.host, null))
-            assertTrue(graph.services.canSearch(graph.host, episode.thread))
-            assertFalse(graph.services.canSearch(graph.host, ThreadId("unavailable")))
-            graph.host.close()
-            assertFalse(graph.services.canSearch(graph.host, episode.thread))
-            assertEquals(before, session.state.value.committedInputs)
-        }
-    }
-
-    @Test
     fun sameFrameBurstIssuesOneCueAndOneSendAgainstTheMountedVersion() {
         episode.playing().use { time ->
             episode.unlock(time)

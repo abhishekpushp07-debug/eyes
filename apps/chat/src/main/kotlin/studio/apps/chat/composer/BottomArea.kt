@@ -18,8 +18,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
+import studio.ui.phone.plugin.AppPluginHost
 
 private const val FILL = 1f
 private const val INSET = 12
@@ -34,6 +36,11 @@ internal data class PendingArea(
     val kind: PendingKind,
     val revealed: Boolean,
 )
+
+internal fun AppPluginHost.requestFor(thread: ThreadId): BottomRequest {
+    val entry = title.cast.threads.firstOrNull { it.id == thread }
+    return BottomRequest(thread, readOnly = entry?.kind == ThreadKind.ARCHIVE)
+}
 
 internal data class BottomRequest(
     val thread: ThreadId,

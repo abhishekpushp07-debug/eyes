@@ -36,7 +36,6 @@ import studio.engine.director.Pace
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.PacingProfile
-import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
@@ -99,7 +98,7 @@ private fun mountedArea(
     scroll: () -> Unit,
     timeline: @Composable () -> Unit,
 ) {
-    val request = remember(host, sender) { host.requestFor(sender) }
+    val request = remember(host, sender) { host.requestFor(sender.thread) }
     val state = frame.value
     val projected =
         remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
@@ -110,8 +109,7 @@ private fun mountedArea(
     val bottom = rememberUpdatedState(current)
     val proof = rememberLiveProof(host, rememberUpdatedState(sender), bottom, scroll)
     if (proof != null) {
-        proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, timeline)
-        return
+        return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, timeline)
     }
     val rows: @Composable () -> Unit = {
         mountedTimeline(current.readOnly, host, sender, frame, timeline)
@@ -296,9 +294,4 @@ private fun mountedTimeline(
     } else {
         quoteTimeline(host, sender, frame, timeline)
     }
-}
-
-private fun AppPluginHost.requestFor(sender: LiveSending): BottomRequest {
-    val entry = title.cast.threads.firstOrNull { it.id == sender.thread }
-    return BottomRequest(sender.thread, readOnly = entry?.kind == ThreadKind.ARCHIVE)
 }
