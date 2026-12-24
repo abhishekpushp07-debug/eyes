@@ -1,6 +1,7 @@
 package studio.script.cli
 
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.Compiler
 import studio.script.compiler.bind.Binder
@@ -49,7 +50,8 @@ internal class Doctor(
                 .sumOf { pack -> pack.header.assetRefs.count { it.placeholder } }
         val missing = maxOf(assets.missing.size, placeholders)
         val errors = problems.firstOrNull { it.severity == Severity.ERROR }
-        errors?.let { output.appendLine(format(it)) }
+        val diagnostic = errors ?: problems.firstOrNull { it.code == ProblemCode.SEMANTIC_CONTEXT_LEAK }
+        diagnostic?.let { output.appendLine(format(it)) }
         val manifest = source.manifest
         output.appendLine(
             "${manifest.name} (${manifest.id.value}) · version ${manifest.version}, engine API ${manifest.engineApi}",

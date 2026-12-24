@@ -51,6 +51,18 @@ class CliTest {
         assertTrue("choice.extraKey" in run("check", copy.toString()).second)
     }
 
+    @Test
+    fun checkAndDoctorExplainWhenNoDirectChatCanBeInferred() {
+        for (command in listOf("check", "doctor")) {
+            val (status, output) = run(command, "mini")
+            assertEquals(SUCCESS, status)
+            val warning = output.lineSequence().single { "SEMANTIC_CONTEXT_LEAK" in it }
+            assertTrue("e1.story:74:" in warning)
+            assertTrue("no unique one-to-one chat" in warning)
+            assertFalse("branch" in warning)
+        }
+    }
+
     private fun run(vararg args: String): Pair<Int, String> {
         val output = ByteArrayOutputStream()
         val code = PrintStream(output).use { runCli(arrayOf(*args), Fixtures.repoRoot(), it) }
