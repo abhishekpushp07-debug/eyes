@@ -13,6 +13,7 @@ tasks.withType<Test>().configureEach {
     dependsOn(":compileTitles")
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
     inputs.dir(layout.projectDirectory.dir("src/test/golden"))
+    inputs.file(layout.projectDirectory.file("expected-hash.txt"))
     inputs.file(rootProject.file("titles/_fixtures/mini/COVERAGE.md"))
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
     inputs
