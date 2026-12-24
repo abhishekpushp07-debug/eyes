@@ -1,10 +1,17 @@
 package studio.app
 
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
+import studio.engine.session.TitleSession
+import studio.kernel.SeasonId
 import studio.kernel.TitleId
 import studio.script.model.AppDef
+import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.testkit.Fixtures
+import studio.testkit.VirtualDirector
+import studio.ui.phone.shell.MessageLinks
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -35,6 +42,30 @@ internal class PluginWiringTest {
         for (app in AppDef.defaults) assertNotNull(plugins.apps[app.kind])
     }
 
+    @Test
+    fun thePlayingPhoneInstallsItsOwnToolsWithTheCardAsFallback() {
+        val folder = Fixtures.repoRoot().resolve("build/titles/tareekh").toFile()
+        val id = assertNotNull(TitleId.of(folder.name).getOrNull())
+        val title = assertNotNull(PackReader.readTitle(folder.resolve("title.pack").readBytes(), id).getOrNull())
+        val expected = PackExpectation(id, SeasonId("s1"), FIRST, title.cast)
+        val episode = assertNotNull(PackReader.read(folder.resolve("s1/e01.pack").readBytes(), expected).getOrNull())
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, episode, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).use { time ->
+            val installed = PluginWiring.install(title, episode, time.director, MessageLinks())
+            for (kind in PluginWiring.pendingTools) assertEquals(kind, installed.surface(kind).kind)
+            assertEquals("card", installed.surface("unknown").kind)
+            for (kind in listOf("files", "evidence", "ledger")) {
+                if (title.manifest.apps.any { it.kind == kind }) assertEquals(kind, installed.app(kind)?.kind)
+            }
+            assertTrue(plugins.surfaces.keys.none { it in PluginWiring.pendingTools })
+        }
+    }
+
     /** The template is a source skeleton. It does not ship a compiled title pack. */
     private fun addTemplate(
         apps: MutableSet<String>,
@@ -57,3 +88,5 @@ internal class PluginWiringTest {
         if (!customApps) AppDef.defaults.mapTo(apps) { it.kind }
     }
 }
+
+private const val FIRST = 1

@@ -23,6 +23,7 @@ import studio.engine.session.TitleSession
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
@@ -69,9 +70,18 @@ internal fun PlayPhone(
         val phone =
             remember(pack, lifecycle, images) {
                 val audio = AppAudio(context, lifecycle, graph.packs, images)
-                PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
+                val links = MessageLinks()
+                val plugins = PluginWiring.install(title, pack, owner, links)
+                PhoneInstallation(owner, title, plugins, graph.clock, links) {
                     val media = audio.forSession(owner, title, pack)
-                    ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
+                    ChatServices(
+                        owner,
+                        pack,
+                        media,
+                        media,
+                        host.preferences.value.autoSend,
+                        proof = InstalledProof(pack, media),
+                    )
                 }
             }
         StoryPhone(phone, wallpaper, rememberSignals(), leave)

@@ -15,6 +15,7 @@ import studio.script.model.pack.TitlePack
 public data class AppRoute(
     val app: AppId,
     val thread: ThreadId? = null,
+    val at: Long? = null,
 )
 
 /** The installation owns the service set. The shell supplies typed routing and selectors. */

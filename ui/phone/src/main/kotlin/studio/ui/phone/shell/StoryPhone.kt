@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +61,7 @@ public class PhoneInstallation(
     internal val title: TitlePack,
     internal val plugins: Plugins,
     internal val clock: WallClock,
+    internal val messageLinks: MessageLinks = MessageLinks(),
     internal val services: () -> PlaybackServices,
 ) {
     internal val apps =
@@ -92,6 +94,11 @@ public fun StoryPhone(
         val signal by rememberUpdatedState(emit)
         val surfaces = remember { InstalledSurfaces(session, scope, installation.plugins) }
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
+        DisposableEffect(mount, installation) {
+            val links = installation.messageLinks
+            links.attach(installation, mount)
+            onDispose { links.detach(mount) }
+        }
         val notices = remember { SessionNotices(session, title, installation.clock, scope) }
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         bindNavigation(session, mount.controller, mount.navigation, mount.thread) { travel.value }
@@ -175,17 +182,23 @@ private fun installedPages(
     }, mount.controller::leave) {
         sessionRecap(notices, theme) {
             sessionShade(notices, pull, theme.shade(date), mount.navigation::open) {
-                Column(Modifier.fillMaxSize().background(colors.surface0)) {
-                    val state = mount.controller.state
-                    if (!state.locked) installedStatus(installation, pull, mount.host.services as? ImageServices)
-                    Box(Modifier.weight(FULL)) {
-                        shellLayers(mount.controller::state, slots, surfaces::back)
-                        if (!state.locked && state.modal == null) {
-                            sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+                val state = mount.controller.state
+                installedQuestion(
+                    installation,
+                    surfaces,
+                    state,
+                    status = { installedStatus(installation, pull, mount.host.services as? ImageServices) },
+                ) {
+                    Column(Modifier.fillMaxSize().background(colors.surface0)) {
+                        Box(Modifier.weight(FULL)) {
+                            shellLayers(mount.controller::state, slots, surfaces::back)
+                            if (!state.locked && state.modal == null) {
+                                sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+                            }
                         }
-                    }
-                    if (!state.locked && state.scene == null) {
-                        homePill(title.lexicon["phone.home"] ?: "Home", colors.onSurfaceHigh, mount.host.nav::home)
+                        if (!state.locked && state.scene == null) {
+                            homePill(title.lexicon["phone.home"] ?: "Home", colors.onSurfaceHigh, mount.host.nav::home)
+                        }
                     }
                 }
             }
