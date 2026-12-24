@@ -34,6 +34,7 @@ import studio.script.model.LexKeys
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.cards.CardCollection
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -115,13 +116,13 @@ public class LedgerPlugin private constructor(
         val pages = remember(state) { reader.signed(state) }
         val signed = pages.firstOrNull()
         if (signed != null && signed.number == signing) {
-            closeDay(signed.display(), signed.written.orEmpty(), ink, title.manifest.vocab.unknownToken, finish)
+            closeDay(signed.display(), checkNotNull(signed.written), ink, title.manifest.vocab.unknownToken, finish)
             return
         }
         val question = signed?.let { inline(state, host, it.number) }
         val synced = reader.synced(state)
         if (signed != null && question != null && !question.readOnly) {
-            readPage(signed.display(), signed.written.orEmpty(), ink, synced, question)
+            readPage(signed.display(), checkNotNull(signed.written), ink, synced, question)
         } else {
             var past by remember(reader, state) { mutableStateOf<List<NotebookPage>>(emptyList()) }
             LaunchedEffect(reader, state) { past = reader.previous(state) }
@@ -129,7 +130,8 @@ public class LedgerPlugin private constructor(
                 remember(state, pages, past, synced, question) {
                     NotebookArchive(reader, state, pages + past, synced?.takeIf { signed != null }, question)
                 }
-            notebookHome(title, state, ink, archive)
+            val collection = remember(title, state.view) { CardCollection(title, state) }
+            notebookHome(collection, ink, archive)
         }
     }
 

@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 
 internal class BankActions(
-    val targets: Map<Int, Rect>,
+    private val targets: Map<Int, Rect>,
     val tap: (String) -> Unit,
     private val drop: (String, Int) -> Unit,
 ) {

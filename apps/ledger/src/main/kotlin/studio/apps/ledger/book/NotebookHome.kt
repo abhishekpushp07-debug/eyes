@@ -30,24 +30,22 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.coroutines.launch
 import studio.apps.ledger.page.PageInk
 import studio.apps.ledger.page.readPage
-import studio.engine.session.SessionState
 import studio.script.model.LexKeys
-import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
+import studio.ui.phone.cards.CardCollection
 import studio.ui.phone.cards.CardShelf
 
 @Composable
 internal fun notebookHome(
-    title: TitlePack,
-    state: SessionState,
+    collection: CardCollection,
     ink: PageInk,
     archive: NotebookArchive,
 ) {
     val lex = Studio.lexicon
     val colors = Studio.colors
-    var showCards by rememberSaveable(state.playback) { mutableStateOf(false) }
+    var showCards by rememberSaveable(archive.playback) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(colors.surface0)) {
-        if (title.manifest.cardSeries.isNotEmpty()) {
+        if (collection.available) {
             Row(Modifier.fillMaxWidth().selectableGroup()) {
                 val tabs = listOf(lex.text(LexKeys.NOTEBOOK_PAGES), lex.text(LexKeys.NOTEBOOK_CARDS))
                 tabs.forEachIndexed { index, label ->
@@ -67,7 +65,7 @@ internal fun notebookHome(
             }
         }
         if (showCards) {
-            CardShelf(title, state, Modifier.fillMaxSize().padding(PAD.dp))
+            CardShelf(collection, Modifier.fillMaxSize().padding(PAD.dp))
         } else {
             earlierPages(archive, ink)
         }

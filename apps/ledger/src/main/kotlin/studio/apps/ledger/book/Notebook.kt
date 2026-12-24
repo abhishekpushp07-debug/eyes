@@ -1,11 +1,12 @@
 package studio.apps.ledger.book
 
+import androidx.compose.runtime.Immutable
 import studio.apps.ledger.page.PageRun
 import java.util.Collections
 
 /** Only revealed lines and the player's own words enter history, indexing and pins. */
-internal class NotebookPage<Id>(
-    val id: Id,
+internal class NotebookPage(
+    val id: String,
     val date: String,
     runs: List<PageRun>,
     words: List<String>,
@@ -23,15 +24,16 @@ internal class NotebookPage<Id>(
 }
 
 /** Feed chronological history, including null entries for episodes without a page. */
-internal class Notebook<Id>(
-    history: List<NotebookPage<Id>?>,
+@Immutable
+internal class Notebook(
+    history: List<NotebookPage?>,
 ) {
-    val pages: List<NotebookPage<Id>> =
+    val pages: List<NotebookPage> =
         Collections.unmodifiableList(history.asReversed().filterNotNull().distinctBy { it.id })
 
     fun pin(
-        id: Id,
-        save: (NotebookPage<Id>) -> Unit,
+        id: String,
+        save: (NotebookPage) -> Unit,
     ) {
         pages.firstOrNull { it.id == id }?.let(save)
     }

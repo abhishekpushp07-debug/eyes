@@ -1,5 +1,9 @@
 package studio.apps.ledger.page
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
+import androidx.compose.runtime.setValue
 import java.util.Collections
 
 /** The saved value is just the list of words, with null for each unfilled gap. */
@@ -8,14 +12,15 @@ internal class FillState(
     blankCount: Int,
     restored: List<String?> = emptyList(),
 ) {
-    var values: List<String?> =
+    // A same-word edit still invalidates the exact snapshot captured at press time.
+    var values by mutableStateOf<List<String?>>(
         Collections.unmodifiableList(
-            List(blankCount) { index ->
-                restored.getOrNull(index)?.takeIf { it in bank.chips }
-            },
-        )
+            List(blankCount) { index -> restored.getOrNull(index)?.takeIf { it in bank.chips } },
+        ),
+        referentialEqualityPolicy(),
+    )
         private set
-    var selected: Int? = null
+    var selected by mutableStateOf<Int?>(null)
         private set
 
     fun select(index: Int) {

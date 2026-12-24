@@ -9,6 +9,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateMapOf
+import kotlinx.collections.immutable.PersistentList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,13 +33,14 @@ import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 
 /** Each plugin owns one playback. Only the currently open page can restore its draft. */
+@Stable
 internal class NoteDraft(
     initial: String? = null,
     restored: List<String?> = emptyList(),
     private val persist: (List<String?>) -> Unit = {},
 ) {
-    private var page: String? = initial
-    private var values: List<String?> = restored
+    private var page by mutableStateOf(initial)
+    private var values by mutableStateOf(restored.toPersistentList())
 
     fun restore(id: String): List<String?> = if (page == id) values else emptyList()
 
@@ -45,7 +49,7 @@ internal class NoteDraft(
         words: List<String?>,
     ) {
         page = id
-        values = words.toList()
+        values = words.toPersistentList()
         if (values.isNotEmpty()) persist(values)
     }
 }
@@ -112,7 +116,7 @@ private fun editor(
     label: String,
 ) {
     val state = entry.draft
-    val bounds = remember(entry) { mutableMapOf<Int, Rect>() }
+    val bounds = remember(entry) { mutableStateMapOf<Int, Rect>() }
     var selected by remember(entry) { mutableStateOf<Int?>(null) }
     var words by remember(entry) { mutableStateOf(entry.words) }
 
@@ -148,7 +152,7 @@ private fun editor(
             },
         )
     pageColumn(ink) {
-        renderDayPage(page, words, ink, actions.takeIf { changed != null })
+        renderDayPage(page, words.toPersistentList(), ink, actions.takeIf { changed != null })
         renderWordBank(entry.bank, ink, bank.takeIf { changed != null })
         if (changed != null) renderSignControl(entry.commit, label, ink.prose)
     }
@@ -169,7 +173,7 @@ private fun Lexicon.announceBlank(
 @Composable
 internal fun readPage(
     page: LedgerPage,
-    words: List<String>,
+    words: PersistentList<String>,
     ink: PageInk,
     synced: String?,
     question: PageChoice<OptionView>?,

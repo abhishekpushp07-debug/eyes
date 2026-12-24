@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,7 +45,7 @@ internal class DayPageShotsTest {
                 ledgerShot(
                     "day-empty",
                     config,
-                ) { page, ink -> renderDayPage(page, List(page.blanks) { null }, ink, null) }
+                ) { page, ink -> renderDayPage(page, List(page.blanks) { null }.toPersistentList(), ink, null) }
                 ledgerShot("day-full", config) { page, ink -> renderDayPage(page, answers, ink, null) }
             }
             ledgerShot("day-signed", config) { page, ink -> readPage(page, answers, ink, "Saved to the archive", null) }
@@ -56,12 +58,12 @@ internal class DayPageShotsTest {
     ) {
         ledgerShot("day-$name") { page, ink ->
             val words = answers.mapIndexed { index, word -> word.takeIf { index < filled } }
-            renderDayPage(page, words, ink, null)
+            renderDayPage(page, words.toPersistentList(), ink, null)
         }
     }
 }
 
-internal val answers = listOf("gate", "clock", "early", "hatch", "receipt", "slot", "desk", "Nell")
+internal val answers = persistentListOf("gate", "clock", "early", "hatch", "receipt", "slot", "desk", "Nell")
 internal val chips = answers + listOf("late", "door", "east", "cart", "Kit", "unsure")
 internal val ledgerSample =
     LedgerPage(

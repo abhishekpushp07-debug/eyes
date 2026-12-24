@@ -16,7 +16,7 @@ internal class NotebookTest {
         val book = Notebook(listOf(first, null, last))
         val injected = NotebookPage("missing", "Z", runs, listOf("other"))
         assertThrows(UnsupportedOperationException::class.java) {
-            (book.pages as MutableList<NotebookPage<String>>).add(injected)
+            (book.pages as MutableList<NotebookPage>).add(injected)
         }
         assertEquals(listOf(last, first), book.pages)
         val pins = mutableListOf<String>()

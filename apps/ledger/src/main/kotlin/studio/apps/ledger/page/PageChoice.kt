@@ -1,5 +1,6 @@
 package studio.apps.ledger.page
 
+import androidx.compose.runtime.Stable
 import studio.engine.query.InteractionView
 import studio.engine.query.OptionView
 import studio.engine.vm.Input
@@ -9,6 +10,7 @@ import java.util.Collections
  * The decision owner supplies revealed narration and tried options on each update.
  * Keep the card in place and return taps to that owner's normal selection path.
  */
+@Stable
 internal class PageChoice<Option>(
     val prompt: String,
     options: List<Option>,

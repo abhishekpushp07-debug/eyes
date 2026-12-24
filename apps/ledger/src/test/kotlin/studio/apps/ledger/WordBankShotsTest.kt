@@ -1,6 +1,8 @@
 package studio.apps.ledger
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.mutableStateMapOf
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,10 +19,10 @@ internal class WordBankShotsTest {
     @Test
     fun selectedGapAndReusableWords() {
         ledgerShot("word-bank") { page, ink ->
-            val actions = PageActions(SELECTED, { index, total, _ -> "$index / $total" }, {}, mutableMapOf())
+            val actions = PageActions(SELECTED, { index, total, _ -> "$index / $total" }, {}, mutableStateMapOf())
             val bank = WordBank(chips, chips.last())
             Column {
-                renderDayPage(page, List(page.blanks) { null }, ink, actions)
+                renderDayPage(page, List(page.blanks) { null }.toPersistentList(), ink, actions)
                 renderWordBank(bank, ink, BankActions(actions.targets, {}, { _, _ -> }))
             }
         }

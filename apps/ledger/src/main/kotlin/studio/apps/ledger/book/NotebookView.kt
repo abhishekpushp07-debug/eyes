@@ -18,9 +18,9 @@ import studio.apps.ledger.page.PageInk
 
 @Composable
 internal fun renderNotebook(
-    notebook: Notebook<String>,
+    notebook: Notebook,
     ink: PageInk,
-    open: (NotebookPage<String>) -> Unit,
+    open: (NotebookPage) -> Unit,
     modifier: Modifier = Modifier,
     today: (@Composable () -> Unit)? = null,
 ) {

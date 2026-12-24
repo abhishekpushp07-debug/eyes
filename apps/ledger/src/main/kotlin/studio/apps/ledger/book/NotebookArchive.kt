@@ -1,5 +1,6 @@
 package studio.apps.ledger.book
 
+import androidx.compose.runtime.Stable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.ledger.page.LedgerPage
@@ -21,6 +22,8 @@ internal class ArchiveEntry(
     val id: String = with(layout) { "${episode.season.value}:${episode.episode}:$number" }
 }
 
+/** Frame-bound entries never mutate. Calls revalidate that frame with the actor. */
+@Stable
 internal class NotebookArchive(
     private val reader: NotebookReader,
     private val frame: SessionState,
@@ -28,6 +31,7 @@ internal class NotebookArchive(
     val synced: String?,
     val reply: PageChoice<OptionView>?,
 ) {
+    val playback: Long = frame.playback
     val entries: PersistentList<ArchiveEntry> = pages.mapNotNull { it.entry() }.toPersistentList()
 
     suspend fun find(query: String): PersistentList<ArchiveEntry> {

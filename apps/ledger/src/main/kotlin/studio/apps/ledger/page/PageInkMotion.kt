@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import kotlinx.collections.immutable.PersistentList
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.kit.tokens.TypeTokens
@@ -69,7 +70,7 @@ internal fun penStroke(
 @Composable
 internal fun closeDay(
     page: LedgerPage,
-    words: List<String>,
+    words: PersistentList<String>,
     ink: PageInk,
     token: String?,
     finish: () -> Unit,
@@ -88,7 +89,7 @@ internal fun closeDay(
 @Composable
 internal fun signedPaper(
     page: LedgerPage,
-    words: List<String>,
+    words: PersistentList<String>,
     ink: PageInk,
     bank: WordBank?,
     progress: () -> Float,
