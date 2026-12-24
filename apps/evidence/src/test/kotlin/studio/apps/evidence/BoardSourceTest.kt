@@ -128,6 +128,7 @@ internal class BoardSourceTest {
                 verifyBoard(host, row.seq)
                 verifyPicker(host.session)
                 checkRestoredClue(session, title, photos, pin)
+                checkExpiredClue(host, pin, run)
             }
         }
     }

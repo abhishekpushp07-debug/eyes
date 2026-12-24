@@ -21,11 +21,18 @@ internal val LocalBoardClue = staticCompositionLocalOf<BoardClue?> { null }
 @Stable
 internal class BoardClue(
     pin: HeldPin,
-    private val active: () -> Boolean = { true },
+    private val current: () -> String?,
 ) {
     val key = pin.key
+    val scope = current()
     private val held = !pin.player
     private var viewer: UnconfirmedViewer? = null
+    private var expired = false
+
+    private fun active(): Boolean {
+        if (scope == null || scope != current()) expired = true
+        return !expired
+    }
 
     /** The viewer must validate the model, active question and selectable region before calling select. */
     fun pending(model: String): UnconfirmedViewer? = viewer?.takeIf { it.model == model && active() }
@@ -34,7 +41,7 @@ internal class BoardClue(
         model: String,
         region: String?,
     ) {
-        if (held) viewer = UnconfirmedViewer(model, region)
+        if (held && active()) viewer = UnconfirmedViewer(model, region)
     }
 
     fun closeViewer() {
@@ -42,7 +49,7 @@ internal class BoardClue(
     }
 
     fun save(): List<String>? {
-        if (!held) return null
+        if (!held || !active()) return null
         val open = viewer ?: return arrayListOf(key)
         return arrayListOf(key, open.model, open.region.orEmpty())
     }
@@ -55,11 +62,11 @@ internal class BoardClue(
         fun restore(
             saved: List<*>?,
             board: BoardState,
-            active: () -> Boolean = { true },
+            current: () -> String?,
         ): BoardClue? {
             val key = saved?.firstOrNull() as? String ?: return null
             val pin = board[key]?.takeUnless { it.player } ?: return null
-            val clue = BoardClue(pin, active)
+            val clue = BoardClue(pin, current)
             if (saved.size == VIEWER) {
                 val model = saved[MODEL] as? String ?: return null
                 val region = saved.last() as? String ?: return null
@@ -80,18 +87,20 @@ internal fun rememberBoardClue(
     board: BoardState,
 ): MutableState<BoardClue?> {
     val registry = LocalSaveableStateRegistry.current
-    val scope = remember(registry, host) { host.session.clueScope() }
     val choice =
-        remember(registry, host, scope) {
+        remember(registry, host) {
+            val scope = host.session.clueScope()
             val saved = scope?.let { registry?.consumeRestored(it) as? List<*> }
-            // A model's images may finish loading after the question has changed.
-            mutableStateOf(BoardClue.restore(saved, board) { host.session.clueScope() == scope })
+            val clue = BoardClue.restore(saved, board, host.session::clueScope)
+            mutableStateOf(clue?.takeIf { it.scope == scope })
         }
-    DisposableEffect(registry, choice) {
+    // Capture each tap's question, including a new question that arrives while the board stays mounted.
+    val selected = choice.value
+    DisposableEffect(registry, selected) {
         val entry =
-            scope?.let { key ->
+            selected?.scope?.let { key ->
                 registry?.registerProvider(key) {
-                    if (host.session.clueScope() == key) choice.value?.save() else null
+                    if (choice.value === selected) selected.save() else null
                 }
             }
         onDispose { entry?.unregister() }
