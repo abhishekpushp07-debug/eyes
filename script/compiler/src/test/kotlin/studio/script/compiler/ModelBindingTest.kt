@@ -17,6 +17,7 @@ import studio.script.compiler.bind.ModelSource
 import studio.script.compiler.bind.validate
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.testkit.Fixtures
@@ -66,9 +67,7 @@ internal class ModelBindingTest {
         val expected = PackExpectation(title.manifest.id, season.id, season.episodes.first().number, title.cast)
         val bytes = checkNotNull(result.files["s1/e01.pack"]) { result.compilation.problems.toString() }
         val episode = checkNotNull(PackReader.read(bytes, expected).getOrNull())
-        assertTrue(episode.direction.keys.any { it.startsWith("model.") })
-        val images = episode.header.assetRefs.filter { it.id.startsWith("box-") }
-        assertEquals(setOf("box-front", "box-back"), images.map { it.id }.toSet())
+        assertGrantStills(episode)
         val tree = result.seasons.first().tree
         val episodeTree = tree.episodes.first()
         val bindings = episodeTree.bindings.overrides
@@ -91,6 +90,17 @@ internal class ModelBindingTest {
         rejects(BLOCK.replace("rig='desk'", "pitch=91"), ModelIssue.BIND_MODEL_CAMERA_INVALID)
         rejects(BLOCK.substringBefore("[[model.stills]]"), ModelIssue.BIND_MODEL_NO_STILLS, strict = true)
         rejects("[[pin]]\nid='P01'\nmodel='box'\n", ModelIssue.BIND_MODEL_NO_STILLS)
+    }
+
+    private fun assertGrantStills(episode: EpisodePack) {
+        val grant =
+            episode.direction.keys
+                .single { it.startsWith("model.") }
+                .substringAfter('.')
+                .toInt()
+        val images = episode.header.assetRefs.filter { it.id.startsWith("box-") }
+        assertEquals(setOf("box-front", "box-back"), images.map { it.id }.toSet())
+        assertTrue(images.all { it.op == grant && it.picture == null && it.details == null })
     }
 
     @Test
