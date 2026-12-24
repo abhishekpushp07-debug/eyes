@@ -1,8 +1,12 @@
 package studio.sim
 
 import org.junit.Test
+import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
+import studio.engine.vm.Input
 import studio.kernel.Rng
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -17,37 +21,52 @@ internal class SessionBotTest {
         data: CompiledInputs,
         runs: Int,
     ) {
+        var optional = ZERO
+        var claimed = ZERO
         val timings =
             List(runs) { index ->
-                runLiveSession(data, index.toLong(), Pace.INSTANT).virtualMs
+                val pace = if (index % SHARE == ZERO) Pace.NORMAL else Pace.INSTANT
+                runLiveSession(data, index.toLong(), pace) { state, input ->
+                    val thread = (input as? Input.Act)?.target
+                    if (thread is Target.Thread) {
+                        assertEquals(OpContext.InThread(thread.id), state.director.focus)
+                        if (state.director.ready != null ||
+                            state.director.mode == DirectorMode.WAITING_FOCUS
+                        ) {
+                            optional++
+                        }
+                    }
+                    if (input is Input.PinIt && state.director.ready != null) claimed++
+                }.virtualMs
             }
+        if (data === LocalSimulation.reference) {
+            assertTrue(optional > ZERO, "No action taken while waiting to send")
+            assertTrue(claimed > ZERO, "No offer claimed while waiting to send")
+        }
+        System.out.appendLine("Normal runs ${runs / SHARE}, waiting actions $optional, waiting claims $claimed")
         System.out.appendLine("Virtual durations for $runs runs in ms: ${timings.joinToString()}")
     }
 
     @Test
     fun followsNewestNoticeComposesAndChoosesWithoutTouchingAWorld() {
         val durations = mutableSetOf<Long>()
+        val visited = mutableSetOf<String?>()
         repeat(RUNS) { seed ->
             var time = ZERO_LONG
             var stage = ZERO
             val selected = mutableListOf<Int>()
             val bot =
                 SessionBot<String, Int>(
-                    state = {
-                        when (stage) {
-                            ZERO -> frame(ZERO, notices = listOf("a"))
-                            ONE -> frame(ONE, notices = listOf("b", "c"))
-                            TWO -> frame(TWO, ready = THREE)
-                            THREE -> frame(THREE, moves = listOf(Move(FOUR, MoveKind.CHOOSE)))
-                            else -> frame(FOUR, stop = Stop.ENDED)
-                        }
-                    },
+                    state = { stagedFrame(stage) },
                     advance = { time += it },
                     unlock = {
                         assertEquals("a", it)
                         stage++
                     },
-                    focus = { if (it == "c") stage++ },
+                    focus = {
+                        visited.add(it)
+                        if (it == "c") stage++
+                    },
                     play = {
                         selected.add(it)
                         stage++
@@ -60,6 +79,7 @@ internal class SessionBotTest {
             durations.add(time)
         }
         assertEquals(setOf(DIRECT_TIME, WANDER_TIME), durations)
+        assertTrue("other" in visited)
     }
 
     @Test
@@ -99,15 +119,25 @@ internal class SessionBotTest {
         assertTrue(result.revealed == ONE)
     }
 
+    private fun stagedFrame(stage: Int) =
+        when (stage) {
+            ZERO -> frame(ZERO, notices = listOf("a"))
+            ONE -> frame(ONE, notices = listOf("b", "c"))
+            TWO -> frame(TWO, ready = THREE)
+            THREE -> frame(THREE, moves = listOf(Move(FOUR, MoveKind.CHOOSE)))
+            else -> frame(FOUR, stop = Stop.ENDED)
+        }
+
     private fun frame(
         seq: Int,
         notices: List<String> = emptyList(),
         ready: Int? = null,
         moves: List<Move<Int>> = emptyList(),
         stop: Stop? = null,
-    ) = SessionFrame(seq, SessionAttention(seq == ZERO, notices), ready, moves, stop)
+    ) = SessionFrame(seq, SessionAttention(seq == ZERO, notices, chats = listOf("other")), ready, moves, stop)
 }
 
+private const val SHARE = 10
 private const val DEADLINE = 300_000L
 private const val DIRECT_TIME = 2000L
 private const val FIRST_REVEAL = 1500
