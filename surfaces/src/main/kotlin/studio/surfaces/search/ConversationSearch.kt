@@ -84,9 +84,10 @@ internal fun ConversationSearch(
     actions: SearchActions,
     words: SearchWords,
     initialText: String = "",
+    retainedInput: TextFieldState? = null,
 ) {
     val frame by page.session.state.collectAsState()
-    val input = remember(page) { TextFieldState(initialText) }
+    val input = remember(page) { retainedInput ?: TextFieldState(initialText) }
     if (!page.visible(frame)) return
     if (page.minimized) {
         QuietButton(words.restore, page::restore)

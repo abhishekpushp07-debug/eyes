@@ -4,15 +4,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
 import studio.engine.query.ThreadRow
 import studio.engine.query.selectors
 import studio.engine.search.PhoneSearch
@@ -22,6 +26,7 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
@@ -47,6 +52,7 @@ private class SearchPlugin(
     private val jump: (ThreadId, Int) -> Unit,
 ) : SurfacePlugin {
     override val kind = "search"
+    private var saved: SearchMemory? = null
 
     @Composable
     override fun Surface(
@@ -55,6 +61,11 @@ private class SearchPlugin(
     ) {
         val frame by session.state.collectAsState()
         if (request.kind != kind || request.interaction != frame.interaction) return
+        val memory =
+            remember(session, frame.playback, request.interaction.index) {
+                saved?.takeIf { it.playback == frame.playback && it.interaction == request.interaction.index }
+                    ?: SearchMemory(frame.playback, request.interaction.index).also { saved = it }
+            }
         val page =
             remember(session, frame.playback, request.interaction.index) {
                 SearchResults(session, SearchSurface { id, seq -> jump(id, seq.toInt()) })
@@ -79,22 +90,36 @@ private class SearchPlugin(
                     }
                 }
             }
-        searchPanel(page, index, threads, days, host)
+        memory.searchPanel(page, index, threads, days, host)
     }
 }
 
+/** Retain only the user controls when the app navigates away. Re-query the current view on return. */
+private class SearchMemory(
+    val playback: Long,
+    val interaction: Int,
+) {
+    val input = TextFieldState()
+    var thread by mutableStateOf<ThreadId?>(null)
+    var kind by mutableStateOf<SearchKind?>(null)
+    var time by mutableStateOf<TimeSearch<StoryDate>?>(null)
+}
+
 @Composable
-private fun searchPanel(
+private fun SearchMemory.searchPanel(
     page: SearchResults,
     index: PhoneSearch,
     threads: List<ThreadRow>,
     days: Set<StoryDate>,
     host: SurfaceHost<Target>,
 ) {
-    var thread by remember(page) { mutableStateOf<ThreadId?>(null) }
-    var kind by remember(page) { mutableStateOf<SearchKind?>(null) }
-    var time by remember(page) { mutableStateOf<TimeSearch<StoryDate>?>(null) }
-    var missed by remember(page) { mutableStateOf(false) }
+    var misses by remember(page) { mutableIntStateOf(FIRST) }
+    LaunchedEffect(misses) {
+        if (misses > FIRST) {
+            delay(MISS_MS)
+            misses = FIRST
+        }
+    }
     val conversation = threads.firstOrNull { it.id == thread }
     val window = time?.takeIf { it.day in days }
     val actions =
@@ -110,7 +135,7 @@ private fun searchPanel(
             category = FilterChip(kind?.name?.lowercase()?.replaceFirstChar { it.titlecase() } ?: "Kind", kind != null) {
                 kind = SearchKind.entries.getOrNull(kind?.ordinal?.inc() ?: FIRST)
             },
-            missed = { missed = true },
+            missed = { misses++ },
             completed = { accepted -> if (accepted) host.dismiss() },
         )
     val scope =
@@ -128,11 +153,14 @@ private fun searchPanel(
                 TimeControls(days, index::countBetween, { time = it }, { if (it == Handle.START) "From" else "To" }, words.count),
             )
         }
-        if (!page.minimized && missed) Text("Try another message", style = Studio.type.label)
-        ConversationSearch(page, scope, actions, words)
+        if (!page.minimized && misses > FIRST) {
+            Text(Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT), style = Studio.type.label)
+        }
+        ConversationSearch(page, scope, actions, words, retainedInput = input)
     }
 }
 
 private val words =
     SearchWords("Search", "Minimize", "Resume search", "No matches", { "$it results" }, "Use as answer", "Confirm")
 private const val FIRST = 0
+private const val MISS_MS = 2_000L
