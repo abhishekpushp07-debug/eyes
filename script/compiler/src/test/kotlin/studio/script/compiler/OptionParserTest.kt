@@ -1,6 +1,7 @@
 package studio.script.compiler
 
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.lex.RawLine
@@ -26,6 +27,28 @@ internal class OptionParserTest {
         assertEquals("{rig}", parse("[ok] show => {rig}").outcome)
         assertEquals(OptionResult.WRONG, parse("[x] turn").result)
         assertEquals(OptionKind.X, parse("[x] turn").kind)
+    }
+
+    @Test
+    fun trailingArrowSeparatesAnEmptyOutcome() {
+        assertEquals(parse("[ok] Wait"), parse("[ok] Wait =>"))
+        assertEquals("a=>b", parse("[ok] a=>b").label)
+    }
+
+    @Test
+    fun emptyLabelsWarnAndKeepTheOutcome() {
+        for (value in listOf("[ok]", "[ok] =>", "[ok] => Done {GOOD}")) {
+            val result = OptionParser.parse(line(value), FILE, true)
+            val option = assertNotNull(result.getOrNull())
+            val warning = result.problemsOrEmpty().single()
+            assertEquals(ProblemCode.PARSE_OPTION_LABEL_EMPTY, warning.code)
+            assertEquals(Severity.WARNING, warning.severity)
+            assertEquals(SourceRef(FILE, LINE), warning.ref)
+            assertEquals("", option.label)
+        }
+        val withText = parse("[ok] => Done {GOOD}")
+        assertEquals("Done", withText.outcome)
+        assertEquals(listOf("GOOD"), withText.flags)
     }
 
     @Test

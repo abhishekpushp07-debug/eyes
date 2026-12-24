@@ -110,6 +110,7 @@ public enum class ProblemCode {
     ASSET_MISSING,
     PARSE_CHOICE_EMPTY,
     SEMANTIC_CHOICE_NO_RIGHT,
+    PARSE_OPTION_LABEL_EMPTY,
 }
 
 public enum class Severity {

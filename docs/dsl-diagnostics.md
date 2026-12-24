@@ -14,6 +14,7 @@
 | `PARSE_KEY_UNKNOWN` | Unrecognized setting. Check the key spelling and table. |
 | `PARSE_LINE` | The line has no recognized form. Check its prefix or message time and speaker. |
 | `PARSE_OPTION` | The option has an invalid tag. Use ok, x or a valid pin tag. |
+| `PARSE_OPTION_LABEL_EMPTY` | The answer has no label. Add visible words before the arrow. |
 | `PARSE_OPTION_ORPHAN` | The option has no prompt. Put it directly after a prompt or its options. |
 | `PARSE_PIN` | The pin is incomplete. Supply its ID, title and description. |
 | `PARSE_QUOTE_UNBALANCED` | A quote has no partner. Close the quoted text. |
