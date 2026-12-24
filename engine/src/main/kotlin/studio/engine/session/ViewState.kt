@@ -19,6 +19,7 @@ import studio.engine.save.SavedMap
 import studio.engine.save.SavedThreadId
 import studio.engine.world.EpisodeKey
 import studio.kernel.ThreadId
+import studio.script.model.ir.Target
 
 @Serializable
 public data class ScrollAnchor(
@@ -53,11 +54,15 @@ public data class ViewState(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
         val pagePins: PersistentList<PagePin> = persistentListOf(),
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val linePins: PersistentList<Target.Line> = persistentListOf(),
     )
 
     public val coached: PersistentList<String> get() = player.coached
     public val draft: Draft? get() = player.draft
     public val pagePins: PersistentList<PagePin> get() = player.pagePins
+    public val linePins: PersistentList<Target.Line> get() = player.linePins
 
     /** A save belongs to one title. The season and episode disambiguate reused page numbers. */
     @Serializable

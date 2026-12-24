@@ -13,6 +13,8 @@ import studio.engine.director.Gate
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.files.RevealedFiles
+import studio.engine.files.documentBookmarks
+import studio.engine.files.editLine
 import studio.engine.query.NotebookPage
 import studio.engine.search.ShownTranscripts
 import studio.engine.vm.Input
@@ -26,6 +28,7 @@ import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -75,6 +78,31 @@ public class TitleSession(
 
     /** A directory belongs to one current reveal boundary and expires with that frame. */
     public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
+
+    public class SavedLine internal constructor(
+        public val line: Target.Line,
+        public val label: String,
+        public val excerpt: String,
+    )
+
+    /** Resolve saved addresses through the live directory. The save itself never contains document text. */
+    public fun savedLines(frame: SessionState): PersistentList<SavedLine> {
+        val files = revealedFiles(frame) ?: return persistentListOf()
+        val lines = frame.documentBookmarks(files)
+        return if (state.value === frame) lines else persistentListOf()
+    }
+
+    public suspend fun setLinePin(
+        frame: SessionState,
+        line: Target.Line,
+        saved: Boolean,
+    ): Boolean =
+        actor.mailbox.barrier(actor.reader) {
+            val files = revealedFiles(frame) ?: return@barrier false
+            val next = frame.editLine(files, line, saved) ?: return@barrier false
+            actor.update(next)
+            true
+        }
 
     public fun playFrom(
         expected: SessionState,

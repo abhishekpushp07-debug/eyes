@@ -76,6 +76,9 @@ public class Selectors(
     /** Read once when a newly held pin appears on the board. */
     public fun pinOrigin(id: PinId): PinOrigin? = states.value.pinOrigin(id)
 
+    /** All personal evidence uses the same budget, including saved pages and document lines. */
+    public fun canSavePin(): Boolean = states.value.hasPinRoom()
+
     public fun timeline(ctx: Ctx): Flow<Timeline> =
         states.map { it.timeline(ctx) }.distinctUntilChanged { old, next ->
             // Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
