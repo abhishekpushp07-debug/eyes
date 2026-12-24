@@ -54,3 +54,5 @@ A carried bookmark contains the thread and sequence only. The selector requires 
 ## Approved measurement
 
 The owner revised the NORMAL range from 14–22 to 10–22 minutes on 24 December 2026. The longest wait at each pace must stay within 15 seconds and be explained by a hold, a silence or the player's draft, composition or send. A contact typing alone does not qualify. The FAST ceiling remains 60% of NORMAL. The tables above record the five longest observed intervals per pace.
+
+The integrated gate passed in 14 minutes 24 seconds. All 325 ledger rows were verified. The independent replay reproduced the two durations and all 500 focus seeds.

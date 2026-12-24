@@ -38,3 +38,5 @@ ADB reported zero connected devices. The shell script passed syntax validation. 
 - P10.25 requires `tools/device/kill-test.sh` on an unlocked test phone. All 20 force-stop and restart rounds must match the prior world hash and reveal sequence. Confirm visually that the same chat returns at the same position.
 
 Phase 25 measures the 80 ms load target on the floor device. The phase gate is recorded in the P10.25 ledger entry.
+
+The Phase 10 gate passed in 29 seconds with 737 tasks up to date. The integrated test run measured a late load at 4,129 µs and a fresh history at 2,421 µs. The first table retains the separate pocket measurements.
