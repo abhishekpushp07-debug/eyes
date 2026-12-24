@@ -34,13 +34,14 @@ internal class SceneSessionTest {
         NoticePlayback(actions, follow = true).use { fixture ->
             fixture.session().use { time ->
                 val session = time.director
-                time.advance(START)
-                val opening = session.state.value
-                val active = app.withDirector(opening)
+                val gap = NoticeProgram(actions, follow = true).title.manifest.pacing.bubbleGapMs
+                time.advance(gap.dec())
+                val before = session.state.value
+                assertNull(app.withDirector(before).scene)
+                assertNull(before.director.sceneUi(before.view) { it.value })
+                time.advance(TICK)
+                val active = app.withDirector(session.state.value)
                 assertEquals(place, active.scene)
-                assertNull(opening.director.sceneUi(opening.view) { it.value })
-                session.advanceScene(opening)
-                time.advance(START)
                 revealBeats(time)
                 val finished = session.state.value
                 assertEquals(
@@ -108,5 +109,6 @@ internal class SceneSessionTest {
 
     private companion object {
         const val START = 0L
+        const val TICK = 1L
     }
 }
