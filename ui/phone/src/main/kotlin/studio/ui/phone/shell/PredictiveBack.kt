@@ -8,22 +8,23 @@ import kotlinx.coroutines.CancellationException
 /** Only the destination changes composition. Progress goes straight to the caller's layer state. */
 @Composable
 internal fun <R> shellBackHandler(
-    state: PhoneUiState<R>,
+    readState: () -> PhoneUiState<R>,
     preview: (PhoneUiState<R>?) -> Unit,
     progress: (Float) -> Unit,
     commit: (BackTarget) -> Unit,
 ) {
-    val current = rememberUpdatedState(state)
+    val current = rememberUpdatedState(readState)
     val finish = rememberUpdatedState(commit)
     PredictiveBackHandler { events ->
-        val gesture = BackHandling(current.value)
+        val gesture = BackHandling(current.value())
         val previewable = gesture.target == BackTarget.Pop || gesture.target == BackTarget.DismissOverlay
         try {
             if (previewable) preview(gesture.destination)
             events.collect { event ->
                 if (previewable) progress(event.progress.coerceIn(GESTURE_START, GESTURE_END))
             }
-            gesture.commit(current.value, finish.value)
+            // A new conversation can replace the route before Compose runs its next frame.
+            gesture.commit(current.value(), finish.value)
         } catch (cancelled: CancellationException) {
             gesture.cancel()
             throw cancelled

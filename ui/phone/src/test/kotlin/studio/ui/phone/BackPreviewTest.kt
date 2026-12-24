@@ -37,7 +37,7 @@ internal class BackPreviewTest {
                 SideEffect { owners.add(lifecycle) }
                 BasicText("Home")
             },
-            { BasicText("Inbox") },
+            { BasicText(it.route) },
             {},
             {},
         )
@@ -46,7 +46,7 @@ internal class BackPreviewTest {
     fun cancellationDisposesTheInertPreviewAndOnlyCommitActivatesIt() {
         controller.dispatch(PhoneAction.OpenApp(fixtureApp, "Inbox"))
         val start = controller.state
-        withShell({ shellLayers(controller.state, slots, controller::back) }) { view ->
+        withShell({ shellLayers(controller::state, slots, controller::back) }) { view ->
             val back = (view.context as ComponentActivity).onBackPressedDispatcher
             val edge = BackEventCompat(ORIGIN, ORIGIN, ORIGIN, BackEventCompat.EDGE_LEFT)
             val drag = BackEventCompat(ORIGIN, ORIGIN, HALF, BackEventCompat.EDGE_LEFT)
@@ -70,6 +70,35 @@ internal class BackPreviewTest {
             view.settleShell()
             assertEquals(Lifecycle.State.DESTROYED, second.currentState)
             assertEquals(Lifecycle.State.RESUMED, owners.last().currentState)
+            assertEquals(listOf("Home"), view.shellText())
+        }
+    }
+
+    @Test
+    fun replacingAConversationBeforeTheNextFrameInvalidatesTheDrag() {
+        controller.dispatch(PhoneAction.OpenApp(fixtureApp, "Inbox"))
+        withShell({ shellLayers(controller::state, slots, controller::back) }) { view ->
+            val back = (view.context as ComponentActivity).onBackPressedDispatcher
+            val edge = BackEventCompat(ORIGIN, ORIGIN, ORIGIN, BackEventCompat.EDGE_LEFT)
+            val drag = BackEventCompat(ORIGIN, ORIGIN, HALF, BackEventCompat.EDGE_LEFT)
+            for (cancel in listOf(false, true)) {
+                back.dispatchOnBackStarted(edge)
+                back.dispatchOnBackProgressed(drag)
+                view.settleShell()
+                val preview = owners.last()
+                assertEquals(Lifecycle.State.CREATED, preview.currentState)
+                val next = if (cancel) "Second" else "First"
+                controller.dispatch(PhoneAction.OpenApp(fixtureApp, next))
+                val replacement = controller.state
+                // Both routes pop to Home. No composition frame separates replacement and delivery.
+                if (cancel) back.dispatchOnBackCancelled() else back.onBackPressed()
+                view.settleShell()
+                assertSame(replacement, controller.state)
+                assertEquals(listOf(next), view.shellText())
+                assertEquals(Lifecycle.State.DESTROYED, preview.currentState)
+            }
+            back.onBackPressed()
+            view.settleShell()
             assertEquals(listOf("Home"), view.shellText())
         }
     }
