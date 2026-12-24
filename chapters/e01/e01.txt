@@ -55,7 +55,7 @@
 
 @ Philo (diary)
 07:12 Philo: Ma'am, aaj: 12.30 Sessions, bail ka order. 4.00 Zarine ma'am ke saath. Raat 9.30 Juhu, shaadi mein Daksh sir ka show; rider ki copy aapke bag mein hai. Aur kal raat aapne phir tablet nahi li. — P
-07:13 ME: Main 44 ki hoon. 74 ki nahi.
+07:13 ME: Main 40 ki hoon. 70 ki nahi.
 07:13 Philo: BP ko umar nahi pata hoti, ma'am. — P
 * 07:14 · Office IT · "Khata by Ledgerline is installed on this device under office policy. Allow it to save your drafts, so that your timesheet can be made."
 * Khata wants permission · keyboard · save drafts
