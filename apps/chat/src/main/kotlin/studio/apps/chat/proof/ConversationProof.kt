@@ -3,6 +3,8 @@ package studio.apps.chat.proof
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +15,7 @@ import androidx.compose.ui.Modifier
 import studio.engine.query.Pins
 import studio.engine.session.HistoryItem
 import studio.engine.session.TitleSession
+import studio.engine.world.Item
 import studio.kernel.ThreadId
 
 /** One live proof. Neither the picker nor an accessibility action receives anchor or option metadata. */
@@ -23,10 +26,15 @@ public class ConversationProof internal constructor(
 ) {
     private var stage by mutableStateOf(controller.stage)
 
-    public val quote: Int? get() = (stage as? ProofStage.Picking)?.quote?.toInt()
+    public val thread: ThreadId get() = controller.thread
+    public val quote: Int? get() = when (val current = stage) {
+        is ProofStage.Picking -> current.quote.toInt()
+        is ProofStage.Attached -> current.proof.line.toInt()
+        else -> null
+    }
     public val attachment: String? get() = (stage as? ProofStage.Attached)?.pin
 
-    public fun picking(): Boolean = controller.picking()
+    public fun picking(): Boolean = stage is ProofStage.Picking && controller.picking()
 
     public fun choose(
         key: String,
@@ -35,6 +43,19 @@ public class ConversationProof internal constructor(
         val attached = controller.select(key, now(), unrelated)
         refresh()
         return attached
+    }
+
+    public fun useFromDetail(key: String): Boolean {
+        if (!controller.route()) return false
+        val accepted = controller.attachFromDetail(key, now())
+        if (!accepted) controller.dismiss()
+        refresh()
+        return accepted
+    }
+
+    internal fun focusChanged() {
+        controller.refresh(now())
+        refresh()
     }
 
     public fun dismiss() {
@@ -56,9 +77,26 @@ public class ConversationProof internal constructor(
             content()
             return
         }
-        val seq = row.item.seq
-        val action = Modifier.attachEvidence(controller, seq, ::refresh)
-        ProofSwipe(outgoing, reserved, tick, { if (controller.swipe(seq)) refresh() }, action, content)
+        CurrentBubble(row.item, outgoing, reserved, tick, content)
+    }
+
+    @Composable
+    internal fun CurrentBubble(
+        item: Item,
+        outgoing: Boolean,
+        reserved: (Float) -> Boolean,
+        tick: () -> Unit,
+        content: @Composable () -> Unit,
+    ) {
+        if (!controller.permits(thread, item)) {
+            content()
+            return
+        }
+        val seq = item.seq
+        key(controller, thread, seq) {
+            val action = Modifier.attachEvidence(controller, seq, ::refresh)
+            ProofSwipe(outgoing, reserved, tick, { if (controller.swipe(seq)) refresh() }, action, content)
+        }
     }
 
     internal fun refresh() {
@@ -83,6 +121,7 @@ public fun rememberConversationProof(
         remember(controller) {
             ConversationProof(controller, owner.shown(controller.index), SystemClock::uptimeMillis)
         }
+    LaunchedEffect(proof, state.director.focus) { proof.focusChanged() }
     if (proof.attachment != null) {
         SendAttachment(controller, SystemClock::uptimeMillis) {
             proof.refresh()

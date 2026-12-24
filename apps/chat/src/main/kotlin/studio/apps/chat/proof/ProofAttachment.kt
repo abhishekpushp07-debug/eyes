@@ -175,10 +175,13 @@ internal class ProofAttachment private constructor(
     fun permits(
         conversation: ThreadId,
         row: HistoryItem,
+    ): Boolean = !row.history && row.seq >= 0 && permits(conversation, row.item)
+
+    fun permits(
+        conversation: ThreadId,
+        item: Item,
     ): Boolean {
-        val item = row.item
-        if (row.history || row.seq < 0 || item !is Item.Bubble || item.seq < 0) return false
-        if (conversation != thread || !focused()) return false
+        if (item !is Item.Bubble || item.seq < 0 || conversation != thread || !focused()) return false
         val rows = source.items(context)
         return rows.getOrNull(rows.binarySearchBy(item.seq) { it.seq }) === item
     }
