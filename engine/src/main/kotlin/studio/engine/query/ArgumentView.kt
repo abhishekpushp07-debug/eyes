@@ -99,14 +99,21 @@ private fun SessionState.evidence(pack: EpisodePack): List<Pair<Target, String>>
             if (rows.none { it.seq >= FIRST_ARGUMENT_ROW }) continue
             val name = sourceLabel(thread.id) ?: continue
             add(Target.Thread(thread.id) to name)
-            for (row in rows) {
-                if (row is Item.Bubble && row.seq >= FIRST_ARGUMENT_ROW) {
-                    val text = row.visibleFragment()
-                    add(Target.Message(thread.id, text) to (name + " · " + text))
-                }
-            }
+            addMessages(thread.id, name, rows)
         }
     }
+
+private fun MutableList<Pair<Target, String>>.addMessages(
+    id: ThreadId,
+    name: String,
+    rows: List<Item>,
+) {
+    for (row in rows) {
+        if (row !is Item.Bubble || row.seq < FIRST_ARGUMENT_ROW) continue
+        val text = row.visibleFragment()
+        add(Target.Message(id, text) to (name + " · " + text))
+    }
+}
 
 private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String>> =
     buildList {

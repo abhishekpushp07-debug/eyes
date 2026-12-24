@@ -21,7 +21,10 @@ import studio.script.model.ir.OpContext
 internal fun SessionState.pinOrigin(id: PinId): PinOrigin? {
     if (status != SessionStatus.PLAYING && status != SessionStatus.EPISODE_ENDED) return null
     val bookmark = playerEvidence(id.value)
-    if (bookmark != null) return savedOrigin(bookmark)
+    return if (bookmark != null) savedOrigin(bookmark) else grantedOrigin(id)
+}
+
+private fun SessionState.grantedOrigin(id: PinId): PinOrigin? {
     val grant = view.raw.inventory.pins[id] ?: return null
     if (grant.grantedSeq > view.revealed) return null
     val pack = view.pack ?: return null
