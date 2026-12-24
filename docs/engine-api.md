@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 238 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 241 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
@@ -124,6 +124,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.Director` | Receives a VM step and controls when its items become visible. |
 | `studio.engine.director.DirectorMode` | Identifies the current presentation phase. |
 | `studio.engine.director.DirectorState` | Captures the visible prefix, attention, typing and outstanding events. |
+| `studio.engine.director.DirectorState$ThreadBeats` | Shows the revealed narration prefix for the focused conversation while playback is advancing. |
 | `studio.engine.director.DraftGhost` | Gives the text and progress of a scripted deleted draft. |
 | `studio.engine.director.DraftPhase` | Distinguishes typing, resting and deleting a draft. |
 | `studio.engine.director.EpisodeEnding` | Holds the final text during the ending interval. |
@@ -166,6 +167,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.Timeline` | Describes a revealed item prefix with the active typing and composer. |
 | `studio.engine.query.ConversationRow` | Adds preview ownership, avatar, speaker, glyph, time and receipt to the visible conversation row. |
 | `studio.engine.query.Selectors$MediaPreview` | Provides the localized preview and glyph for one visible media item. |
+| `studio.engine.query.Selectors$Conversation` | Exposes the revealed rows and the currently released narration beats as one frame. |
 | `studio.engine.query.MediaPreviewQueryKt` | Reads an exact revealed item before formatting its preview or resolving its active playback address. |
 | `studio.engine.query.RevealedMessagesKt` | Projects incoming message sequences by conversation from the current revealed prefix. |
 | `studio.engine.session.Intent$Read` | Advances a displayed row mark only for its original playback and focused thread. |

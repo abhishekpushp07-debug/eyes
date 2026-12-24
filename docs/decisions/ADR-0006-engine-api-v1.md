@@ -14,7 +14,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 
 ## Public JVM inventory
 
-### director (41)
+### director (42)
 
 - `studio.engine.director.Ambient`
 - `studio.engine.director.Ambient$$serializer`
@@ -27,6 +27,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.DirectorSnapshot$$serializer`
 - `studio.engine.director.DirectorSnapshot$Companion`
 - `studio.engine.director.DirectorState`
+- `studio.engine.director.DirectorState$ThreadBeats`
 - `studio.engine.director.DraftGhost`
 - `studio.engine.director.DraftPhase`
 - `studio.engine.director.EpisodeEnding`
@@ -58,7 +59,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.Tension$Companion`
 - `studio.engine.director.Typing`
 
-### query (14)
+### query (15)
 
 - `studio.engine.query.AnchorView`
 - `studio.engine.query.ConversationRow`
@@ -71,6 +72,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.RevealedMessagesKt`
 - `studio.engine.query.Selectors`
 - `studio.engine.query.Selectors$MediaPreview`
+- `studio.engine.query.Selectors$Conversation`
 - `studio.engine.query.SelectorsKt`
 - `studio.engine.query.ThreadRow`
 - `studio.engine.query.Timeline`
@@ -137,7 +139,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.ViewState$$serializer`
 - `studio.engine.session.ViewState$Companion`
 
-### vm (74)
+### vm (75)
 
 - `studio.engine.vm.Block`
 - `studio.engine.vm.Block$Ended`
