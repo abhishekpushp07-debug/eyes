@@ -28,7 +28,7 @@ internal class BoundComparisonFeedback(
         elapsedMs: Long,
     ) {
         val index = eligible(frame) ?: return
-        durations[index] = maxOf(durations[index] ?: 0L, elapsedMs)
+        durations[index] = maxOf(durations[index] ?: NO_ELAPSED_MS, elapsedMs)
     }
 
     override fun record(frame: SessionState): Int {
@@ -46,7 +46,7 @@ internal class BoundComparisonFeedback(
             frame.view.raw.pending
                 .attempt(index)
                 .tried
-        return pack.comparisonOptions(index, misses[index] ?: NONE, tried, durations[index] ?: 0L)
+        return pack.comparisonOptions(index, misses[index] ?: NONE, tried, durations[index] ?: NO_ELAPSED_MS)
     }
 
     /** Option mappings stay private. Confirming sends one real, authorised hotspot via the mounted host. */
@@ -78,6 +78,7 @@ internal class BoundComparisonFeedback(
 
     private companion object {
         const val NONE = 0
+        const val NO_ELAPSED_MS = 0L
     }
 }
 
@@ -95,13 +96,15 @@ internal fun EpisodePack.comparisonOptions(
         }.toPersistentList()
 }
 
+private const val FIRST_MISS = 1
+
 /** Journaled tool misses from an entirely published frame. No targets or message content are exposed. */
 internal fun SessionState.visibleToolMisses(): PersistentMap<Int, Int> {
     val source = view.raw
     if (view.revealed != source.seq || director.revealed != view.revealed) return persistentMapOf()
     val counts = persistentMapOf<Int, Int>().builder()
     for ((index, attempt) in source.pending.attempts) {
-        if (attempt.misses > 0) counts[index] = attempt.misses
+        if (attempt.misses >= FIRST_MISS) counts[index] = attempt.misses
     }
     return counts.build()
 }

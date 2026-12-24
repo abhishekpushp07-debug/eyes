@@ -27,10 +27,7 @@ internal class SharedFeedbackTest {
             val prompt = checkNotNull(frame.interaction)
             val host = SpokenTarget()
             val controls = SearchFeedback(phone.session).choices
-            val plugin =
-                ComparePlugin(phone.session, host, controls) {
-                    remember(it) { ImageBitmap(WIDTH, HEIGHT) }
-                }
+            val plugin = ComparePlugin(phone.session, host, controls) { remember(it) { ImageBitmap(WIDTH, HEIGHT) } }
             val request = SurfaceRequest(plugin.kind, prompt)
             val lex = Lexicons.defaults
             val show = lex.text(LexKeys.DECISION_SHOW_OPTIONS)
@@ -47,10 +44,7 @@ internal class SharedFeedbackTest {
             }
             check(controls.statistics(frame) == mapOf(prompt.index to DEFAULT_LIMIT))
             val option = controls.options(frame).first()
-            val expected =
-                phone.choice.options[option.index]
-                    .targets
-                    .single() as Target.Hotspot
+            val expected = phone.hotspot(option.index)
             var accepted = false
             phone.play(Input.Submit(prompt.index, expected)) {
                 check(controls.confirm(frame, option) { accepted = it })
@@ -61,6 +55,9 @@ internal class SharedFeedbackTest {
             check(!controls.confirm(frame, option) { error("Retired prompt replayed") })
         }
     }
+
+    private fun ToolSession.hotspot(index: Int): Target.Hotspot =
+        choice.options[index].targets.single() as Target.Hotspot
 
     private companion object {
         const val DEFAULT_LIMIT = 3
