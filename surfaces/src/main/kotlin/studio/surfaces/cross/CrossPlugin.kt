@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -40,6 +41,7 @@ import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
 import studio.surfaces.compare.label
 import studio.ui.kit.Studio
+import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
@@ -76,6 +78,7 @@ public class CrossPlugin(
             CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
         }
         val current = remember(board) { BoardEditor(board, retry.restore(attempt, board, evidence)) }
+        current.roam { state }
         Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
             if (current.reportMiss) {
                 crossMiss(state.toolMissLine) {
@@ -90,6 +93,17 @@ public class CrossPlugin(
                 }
             }
         }
+    }
+}
+
+/** Attaching from another app only edits the waiting slot. The board still owns confirmation. */
+@Composable
+private fun BoardEditor.roam(frame: () -> SessionState) {
+    val pending = request ?: return
+    val links = LocalArgumentLinks.current ?: return
+    DisposableEffect(this, pending, links) {
+        val binding = links.find(frame()) { target -> attach(pending, target) }
+        onDispose { binding?.close() }
     }
 }
 
@@ -234,11 +248,11 @@ internal class BoardEditor(
     fun attach(
         pending: EvidenceRequest,
         item: Target,
-    ) {
-        if (gather.attach(pending, item)) {
-            current = snapshot()
-            request = null
-        }
+    ): Boolean {
+        if (!gather.attach(pending, item)) return false
+        current = snapshot()
+        request = null
+        return true
     }
 }
 

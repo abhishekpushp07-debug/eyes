@@ -33,6 +33,7 @@ import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.LocalArgumentLinks
 
 /** Keep the selected id independent of the newest row and retire all actions when its frame leaves. */
 @Composable
@@ -120,8 +121,17 @@ private fun ConversationSelection.options(
         )
     val menu = MessageMenu(thread, state, host.lex, actions)
     val style = Studio.type.label.copy(color = Studio.colors.accent)
-    selectionActions(this, actions.acceptsMessage(), style, menu::label) { key, action ->
-        if (!menu.choose(key, action)) return@selectionActions
+    val links = LocalArgumentLinks.current
+    val attach = state.key?.let { links?.message(thread, it.toInt()) }
+    val label: (SelectionAction) -> String = { action ->
+        if (action == SelectionAction.USE_AS_ANSWER && attach != null) host.lex.text(LexKeys.ARGUMENT_USE) else menu.label(action)
+    }
+    selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { key, action ->
+        if (action == SelectionAction.USE_AS_ANSWER && attach != null) {
+            if (state.key == key && attach()) state.clear()
+        } else {
+            menu.choose(key, action)
+        }
     }
 }
 
