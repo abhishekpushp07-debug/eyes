@@ -55,6 +55,8 @@ public class PackAudio(
         }
     }
 
+    internal fun volume(gain: Float) = owner.volume(gain)
+
     public fun pause() {
         owner.pause()
     }

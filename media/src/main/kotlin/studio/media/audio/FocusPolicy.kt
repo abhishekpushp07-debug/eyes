@@ -54,6 +54,7 @@ internal class FocusPolicy {
 
     fun foreground(visible: Boolean) {
         background = !visible
+        if (!visible) transient = false // Backgrounding abandons the focus request and its callback.
         if (visible) permanent = false
         rampMs = if (visible) RESUME_MS else IMMEDIATE
     }

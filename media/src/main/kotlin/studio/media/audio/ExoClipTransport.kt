@@ -82,6 +82,10 @@ internal class ExoClipTransport(
         player.play()
     }
 
+    override fun volume(gain: Float) {
+        player.volume = gain
+    }
+
     override fun resume() = player.play()
 
     override fun pause() = player.pause()

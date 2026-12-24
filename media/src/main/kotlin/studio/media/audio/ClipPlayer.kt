@@ -24,6 +24,8 @@ internal interface ClipTransport : AutoCloseable {
     fun seek(positionMs: Long)
 
     fun speed(value: ClipSpeed)
+
+    fun volume(gain: Float) = Unit
 }
 
 /** Single writer on the player application thread. The graph disposes it at session teardown. */
@@ -35,6 +37,7 @@ internal class ClipPlayer(
     private var generation = START
     private var closed = false
     private var loaded = false
+    private var gain = UNITY
     private val changes = MutableStateFlow(ClipState())
     override val state: StateFlow<ClipState> = changes.asStateFlow()
     private val current: ClipState get() = changes.value
@@ -43,7 +46,11 @@ internal class ClipPlayer(
 
     override fun play(clip: PackKey) {
         if (closed) return
-        val player = transport ?: create().also { transport = it }
+        val player =
+            transport ?: create().also {
+                transport = it
+                it.volume(gain)
+            }
         if (current.clip == clip && continueCurrent(player)) return
         val token = ++generation
         if (loaded) player.stop()
@@ -89,6 +96,11 @@ internal class ClipPlayer(
             changes.value = current.copy(phase = ClipPhase.PAUSED)
             if (loaded && token == generation && current.phase == ClipPhase.PAUSED) transport?.pause()
         }
+    }
+
+    fun volume(level: Float) {
+        gain = level.normalizedGain()
+        transport?.volume(gain)
     }
 
     fun onBackground() = pause()

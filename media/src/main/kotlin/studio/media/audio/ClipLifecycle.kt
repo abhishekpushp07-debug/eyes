@@ -23,6 +23,8 @@ internal class ClipLifecycle(
         }
     }
 
+    fun volume(gain: Float) = player.volume(gain)
+
     override fun play(clip: PackKey) {
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && allowed(clip)) player.play(clip)
     }
