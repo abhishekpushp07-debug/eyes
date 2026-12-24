@@ -36,6 +36,8 @@ An installed route can request a jump to a revealed message. Nearby targets scro
 
 The first six Episode 1 captures ran before the revealed rows arrived. The host now waits for a measured message action before capturing the direct and group routes. A second worker reviewed all six corrected images, 24 scripted conversations and 21 typography cases. A fresh comparison of all 51 references passed.
 
+After the movement and overlay fixes, the independent checker passed 13 focused tests, including a second comparison of the six episode images. All three group images matched exactly. The direct images differed by seven pixels in day mode, eight at night and one at large text. All three passed the unchanged comparison settings.
+
 The installed walk opened a thread through the real plugin, read a contact sheet, checked message details and returned to the list. The shell now owns focus throughout a route change. The mounted walk showed that closing the conversation after opening Files cleared the new focus and halted playback. After removing the extra focus writer, the same tap entered Files and reached the next choice. The separate `E1ChatFlowTest` player walk passed all seven checks, including the opening through the first proof and a separate 40-input comparison on the mounted phone.
 
 The conversation movement review sampled 11 frames each for typing, arrival after typing, hesitation, delivery, read receipts, following the newest row, date fade, deletion, near and far jumps and the target highlight. From 96 to 176 ms a wide deletion label was cut off at the old bubble width. The replacement now keeps the original layout size for the 150 ms cross-fade and lets the new label draw across its measured width.
