@@ -21,13 +21,14 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import studio.app.LocalMetrics
 import studio.app.RootHost
 import studio.app.RootState
 import studio.engine.director.Pace
@@ -37,6 +38,8 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.kit.effects.DeviceTier
+import studio.ui.kit.effects.LocalDeviceTier
 
 @Composable
 internal fun DebugMenu(
@@ -68,10 +71,20 @@ internal fun DebugMenu(
     }
     Box(Modifier.fillMaxSize().developerGesture { menu.visible = true }) {
         content()
-        StudioTheme {
-            if (menu.visible) Panel(host, active, menu)
-            if (menu.frames) FrameTime()
-        }
+        StudioTheme { DebugPanels(host, active, menu) }
+    }
+}
+
+@Composable
+private fun DebugPanels(
+    host: RootHost,
+    active: TitleSession?,
+    menu: Tools,
+) {
+    if (menu.visible && !menu.cues) Panel(host, active, menu)
+    if (menu.frames) FrameTime()
+    if (menu.cues) {
+        CueAudition(host::previewCue) { menu.cues = false }
     }
 }
 
@@ -80,6 +93,8 @@ private class Tools(
 ) {
     var visible by mutableStateOf(launch.menu)
     var frames by mutableStateOf(false)
+    var cues by mutableStateOf(false)
+    var tier by mutableStateOf<DeviceTier?>(null)
     var policy by mutableStateOf(launch.policy)
     var seed by mutableLongStateOf(launch.seed)
     var play by mutableStateOf(launch.play)
@@ -125,6 +140,12 @@ private fun Panel(
         Text("Studio tools", style = Studio.type.header)
         QuietButton("Close", { menu.visible = false })
         QuietButton("Frame time · ${menu.frames}", { menu.frames = !menu.frames })
+        QuietButton("Sounds and touch", { menu.cues = true })
+        QuietButton("Device · ${menu.tier?.name ?: "Auto"} (${LocalDeviceTier.current})", {
+            menu.tier = menu.tier?.let { DeviceTier.entries.getOrNull(it.ordinal.inc()) }
+                ?: if (menu.tier == null) DeviceTier.LOW else null
+            host.forceTier(menu.tier?.name)
+        })
         QuietButton("Trim memory", { host.onTrim() })
         if (session == null) {
             Text("Open a title for episode controls.")
@@ -200,17 +221,20 @@ private fun Modifier.developerGesture(open: () -> Unit): Modifier =
 
 @Composable
 private fun FrameTime() {
-    var elapsed by remember { mutableLongStateOf(ZERO) }
-    LaunchedEffect(Unit) {
-        var previous = withFrameNanos { it }
+    val metrics = LocalMetrics.current ?: return
+    val tag = metrics.tag
+    var reading by remember(tag) { mutableStateOf("Waiting for frames") }
+    LaunchedEffect(metrics, tag) {
         while (true) {
-            val frame = withFrameNanos { it }
-            elapsed = (frame - previous) / NANOS_PER_MS
-            previous = frame
+            delay(REFRESH_MS)
+            metrics.frames.summary(tag)?.times?.let {
+                reading =
+                    "P50 ${it.p50Ns / NANOS_PER_MS} · P95 ${it.p95Ns / NANOS_PER_MS} · max ${it.worstNs / NANOS_PER_MS} ms"
+            }
         }
     }
     Text(
-        "$elapsed ms",
+        "${tag.screen} ${tag.surface.orEmpty()} · ${metrics.level} ${metrics.governor.reason}\n$reading",
         Modifier.windowInsetsPadding(WindowInsets.safeDrawing).background(Studio.colors.surface2),
         style = Studio.type.mono,
     )
@@ -218,5 +242,5 @@ private fun FrameTime() {
 
 private const val FIRST = 1
 private const val THREE = 3
-private const val ZERO = 0L
+private const val REFRESH_MS = 1_000L
 private const val NANOS_PER_MS = 1_000_000L
