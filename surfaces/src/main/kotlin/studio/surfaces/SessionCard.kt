@@ -3,7 +3,6 @@ package studio.surfaces
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -36,19 +35,18 @@ private class SessionCard(
         request: SurfaceRequest,
         host: SurfaceHost<Target>,
     ) {
-        val frame by owner.state.collectAsState()
+        val frame = owner.state.collectAsState().value
         val prompt = request.interaction
         if (frame.interaction != prompt || frame.director.locked || frame.director.gate != null) return
         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
         val remaining = info?.remaining ?: 0
         val card =
-            remember(info, request, owner, keywords) {
+            remember(info, request, owner, keywords, frame.view, frame.playback) {
                 val hint: ((SurfaceRequest) -> Unit)? =
                     if (remaining > 0) {
                         { shown ->
-                            val current = owner.state.value
-                            if (shown == request && current.interaction == prompt) {
-                                owner.playFrom(current, Input.Hint(prompt.index)) { _, _ -> }
+                            if (shown == request) {
+                                owner.playFrom(frame, Input.Hint(prompt.index)) { _, _ -> }
                             }
                         }
                     } else {
