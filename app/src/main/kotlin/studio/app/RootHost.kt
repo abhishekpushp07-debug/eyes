@@ -51,7 +51,9 @@ internal class RootHost(
     val preferences = MutableStateFlow(PhonePreferences())
 
     fun start(link: TitleLink?) {
+        val closing = graph.closingHost
         scope.launch {
+            closing?.join()
             val previous = withContext(graph.dispatchers.io) { graph.recovery.load() }
             if (previous != null) current.value = RootState.Hub()
             val selection = current.value
@@ -165,11 +167,15 @@ internal class RootHost(
 
     fun destroy(finishing: Boolean = false) {
         exiting = true
-        scope.launch {
-            holder.close()
-            if (finishing) withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
-            scope.cancel()
-        }
+        val closing = graph.closingHost
+        graph.closingHost =
+            scope.launch {
+                // Another recreation can arrive before the first writer has finished flushing.
+                closing?.join()
+                holder.close()
+                if (finishing) withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
+                scope.cancel()
+            }
     }
 }
 

@@ -6,6 +6,7 @@ import android.os.SystemClock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -70,6 +71,9 @@ internal class AppGraph(
     val packs: PackSource by lazy { ports.source() }
     val catalog: CatalogLoader by lazy { CatalogLoader(packs, ::store, dispatchers.io) }
     private val opening = Mutex()
+
+    /** Main-thread lifecycle callbacks share the outgoing writer across activity recreation. */
+    var closingHost: Job? = null
 
     @Volatile private var current: SettingsStore? = null
     val settings: SettingsStore get() = checkNotNull(current) { "Settings are still loading" }
