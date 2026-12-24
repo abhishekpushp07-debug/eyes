@@ -12,11 +12,9 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
@@ -45,7 +43,6 @@ import studio.ui.phone.plugin.SurfaceRequest
 import kotlin.math.roundToLong
 
 private const val NO_DURATION = 0L
-private const val NORMAL = 1f
 private const val ARCHIVE = "You can’t reply to this conversation"
 
 /** The route owns both the controls and the row layer. Disposing either retires all retained presses. */
@@ -237,9 +234,11 @@ private fun autoSendProgress(
     owner: SessionState,
     style: ComposerStyle,
 ) {
-    if (owner.director.ready?.autoSendRemainingMs == null) return
+    val remaining = owner.director.ready?.autoSendRemainingMs ?: return
     val profile = host.title.manifest.pacing
-    progress(profile.paced(profile.maxReadMs, owner.director.pace), style)
+    val total = profile.paced(profile.maxReadMs, owner.director.pace)
+    val paused = owner.director.mode == DirectorMode.PAUSED
+    autoSendProgress(SendProgress(owner.committedInputs, total, remaining, paused), style.accent)
 }
 
 @Composable
@@ -270,19 +269,3 @@ private fun PacingProfile.paced(
         Pace.FAST -> (time * fastMultiplier).roundToLong()
         Pace.INSTANT -> NO_DURATION
     }
-
-/** This is a draw clock only. The director is the only owner of the auto-send deadline. */
-@Composable
-private fun progress(
-    duration: Long,
-    style: ComposerStyle,
-) {
-    val timer = remember(duration) { AutoSend {}.apply { ready(SystemClock.uptimeMillis(), duration, true) } }
-    val time = remember(timer) { mutableLongStateOf(SystemClock.uptimeMillis()) }
-    LaunchedEffect(timer) {
-        while (timer.progress(time.longValue) < NORMAL) {
-            withFrameNanos { time.longValue = SystemClock.uptimeMillis() }
-        }
-    }
-    autoSendProgress(timer, style.accent) { time.longValue }
-}
