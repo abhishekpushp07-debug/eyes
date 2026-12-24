@@ -167,21 +167,23 @@ private fun verifyCardGroups(pattern: String) {
 }
 
 private const val DEFAULT_PATIENCE = 3
+private const val SINGLE_MODE = 1
+private const val MINIMUM_POSITIVE = 1
 
 private fun ValidationScope.checkToolMisses(defaults: ToolMisses) {
     for (kind in listOf("compare", "cross", "search")) {
         val rule = defaults[kind] ?: continue
         val modes = listOfNotNull(rule.limit, rule.optionPolicy, rule.optionDelayMs)
-        check(modes.size <= 1, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind")) {
+        check(modes.size <= SINGLE_MODE, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind")) {
             "Choose just one list rule for $kind"
         }
         check(rule.optionPolicy in setOf(null, "always", "never"), ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.optionPolicy")) {
             "The list rule for $kind must be always or never"
         }
-        check(rule.optionDelayMs == null || rule.optionDelayMs > 0, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.optionDelayMs")) {
+        check(rule.optionDelayMs == null || rule.optionDelayMs >= MINIMUM_POSITIVE, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.optionDelayMs")) {
             "The list delay for $kind must be positive"
         }
-        check(rule.limit == null || rule.limit > 0, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.limit")) {
+        check(rule.limit == null || rule.limit >= MINIMUM_POSITIVE, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.limit")) {
             "The missed attempt limit for $kind must be positive"
         }
         check(rule.line == null || rule.line.isNotBlank(), ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.line")) {

@@ -17,7 +17,7 @@ internal class ToolMissDefaultsTest {
     @Test
     fun choiceWinsOneFieldAtATimeAndUnboundPromptsStayUnchanged() {
         val bound = bindingFile("[[choice]]\nat='Look'\nmissLine='Try again'").blocks("choice").single().data
-        val early = JsonObject(mapOf("missLimit" to JsonPrimitive(1)))
+        val early = JsonObject(mapOf("missLimit" to JsonPrimitive(EARLY)))
         val original = mapOf("choice.0" to bound, "choice.1" to early)
         val questions =
             listOf("search", "compare", "cross").map {
@@ -25,14 +25,18 @@ internal class ToolMissDefaultsTest {
             }
         val timeline = PackTimeline(questions.indices.map { Op.Ask(it) }, questions, emptyList(), original)
         assertSame(original, timeline.missDefaults(ToolMisses()))
-        val compare = ToolMisses.Rule("Look closer", 2)
-        val search = ToolMisses.Rule("Choose a message", 2)
+        val compare = ToolMisses.Rule("Look closer", optionPolicy = "never")
+        val search = ToolMisses.Rule("Choose a message", NORMAL)
         val result = timeline.missDefaults(ToolMisses(compare, compare, search))
         assertEquals(setOf("choice.0", "choice.1"), result.keys)
         assertEquals(JsonPrimitive("Try again"), result.getValue("choice.0")["missLine"])
-        assertEquals(JsonPrimitive(2), result.getValue("choice.0")["missLimit"])
+        assertEquals(JsonPrimitive(NORMAL), result.getValue("choice.0")["missLimit"])
         assertEquals(JsonPrimitive("Look closer"), result.getValue("choice.1")["missLine"])
-        assertEquals(JsonPrimitive(1), result.getValue("choice.1")["missLimit"])
+        assertEquals(JsonPrimitive(EARLY), result.getValue("choice.1")["missLimit"])
+        assertEquals(early.keys + "missLine", result.getValue("choice.1").keys)
         assertEquals(early, original.getValue("choice.1"))
     }
 }
+
+private const val EARLY = 1
+private const val NORMAL = 2

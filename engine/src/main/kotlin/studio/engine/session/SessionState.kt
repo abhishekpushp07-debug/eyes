@@ -68,7 +68,7 @@ public data class SessionState(
             if (prompt.tool == null || decisionContext == null) return null
             val choice = view.pack?.choiceDirection(prompt.index) ?: return null
             val value = (choice["optionDelayMs"] as? JsonPrimitive)?.intOrNull ?: return null
-            return value.toLong().takeIf { it > 0L }
+            return value.takeIf { it > INITIAL }?.toLong()
         }
 
     public val storyClock: StoryInstant? get() = view.storyClock

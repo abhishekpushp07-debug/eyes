@@ -30,9 +30,15 @@ class ManifestReaderTest {
     fun missDefaultsAreScopedToAToolAndRequireValidContent() {
         fun read(setting: String) = ManifestReader.readManifest(source("$TITLE\n[toolMiss.compare]\n$setting"))
         val title = assertNotNull(read("line='Look closer'\nlimit=1").getOrNull())
-        assertEquals(1, title.toolMiss.compare?.limit)
+        assertEquals(ONE, title.toolMiss.compare?.limit)
         assertEquals("Look closer", title.toolMiss.compare?.line)
         assertNull(title.toolMiss.search)
+        val delayed = assertNotNull(read("optionDelayMs=300").getOrNull())
+        assertEquals(WAIT_MS, delayed.toolMiss.compare?.optionDelayMs)
+        assertEquals("never", read("optionPolicy='never'").getOrNull()?.toolMiss?.compare?.optionPolicy)
+        assertNull(read("optionPolicy='sometimes'").getOrNull())
+        assertNull(read("optionDelayMs=0").getOrNull())
+        assertNull(read("limit=1\noptionPolicy='always'").getOrNull())
         assertNull(read("limit=0").getOrNull())
         assertNull(read("line='   '").getOrNull())
     }
@@ -186,6 +192,7 @@ class ManifestReaderTest {
     private companion object {
         const val INVALID_UTF8: Byte = -1
         const val ONE = 1
+        const val WAIT_MS = 300
         const val API_LINE = 4
         const val NESTED_LINE = 7
         const val INVALID_VALUES = 4
