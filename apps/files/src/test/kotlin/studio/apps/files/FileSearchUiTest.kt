@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileListingState
 import studio.apps.files.list.FileQueries
 import studio.apps.files.log.LogAnswers
@@ -114,26 +115,38 @@ internal class FileSearchUiTest {
             val state = FileListingState(FileDirectory(folders, listOf(file, other)), queries)
             val original = checkNotNull(state["work"]).single()
             val prior = checkNotNull(state["old"]).single()
-            assertTrue(state.ready && state.accepts(original) && state.accepts(prior) && pending.isEmpty())
+            state.assertVisible(original, prior)
+            assertTrue(pending.isEmpty())
             state.input.setTextAndPlaceCursorAtEnd("alpha")
             val first = launch(start = CoroutineStart.UNDISPATCHED) { state.refresh() }
-            val waitingFirst = !state.ready && !state.accepts(original) && !state.empty
+            val waitingFirst = state.pending(original)
             state.input.setTextAndPlaceCursorAtEnd("beta")
             val second = launch(start = CoroutineStart.UNDISPATCHED) { state.refresh() }
-            val waitingSecond = !state.ready && !state.accepts(prior)
+            val waitingSecond = state.pending(prior)
             pending.removeLast().run()
             second.join()
             val secondOnly = state.ready && state["work"] == null && !state.accepts(prior)
             val hit = state["old"]?.singleOrNull()
             pending.removeFirst().run()
             first.join()
-            assertTrue(waitingFirst && waitingSecond && secondOnly)
+            assertTrue(waitingFirst)
+            assertTrue(waitingSecond)
+            assertTrue(secondOnly)
             val found = checkNotNull(hit)
-            assertTrue(state["work"] == null && state.accepts(found))
+            assertTrue(state["work"] == null)
+            assertTrue(state.accepts(found))
             state.input.setTextAndPlaceCursorAtEnd("")
-            assertTrue(state.ready && state.accepts(original) && state.accepts(prior) && !state.accepts(found))
+            state.assertVisible(original, prior)
+            assertTrue(!state.accepts(found))
             assertTrue(pending.isEmpty())
         }
+
+    private fun FileListingState.pending(hit: FileHit) = !ready && !accepts(hit) && !empty
+
+    private fun FileListingState.assertVisible(vararg rows: FileHit) {
+        assertTrue(ready)
+        for (row in rows) assertTrue(accepts(row))
+    }
 
     @Test
     fun aRejectedTapCannotBlankTheNextFrameWithTheSameDirectory() {
