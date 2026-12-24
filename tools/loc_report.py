@@ -9,10 +9,11 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 IDENT = r"[A-Za-z_][A-Za-z_0-9]*"
+RECEIVER = r"(?:[\w.]+(?:<[\w.,*?<>\s]+>)?\??\.)?"
+NAME = r"(?:<[^{};]+?>\s*)?" + RECEIVER + "(" + IDENT + ")"
 PUBLIC = re.compile(r"\bpublic\s+(?:(?:data|sealed|value|open|enum|suspend|inline|override|const)\s+)*"
-                    r"(?:class|object|interface|fun|val|var|typealias)\s+(?:<[^{};]+?>\s*)?"
-                    r"(?:[\w.<>?]+\.)?(" + IDENT + r")")
-FUN = re.compile(r"\bfun\s+(?:<[^{};]+?>\s*)?(?:[\w.<>?]+\.)?(" + IDENT + r")\s*\(")
+                    r"(?:class|object|interface|fun|val|var|typealias)\s+" + NAME)
+FUN = re.compile(r"\bfun\s+" + NAME + r"\s*\(")
 CONCRETE = re.compile(r"\b(?:class|object)\s+(" + IDENT + r")\b")
 PAIRS = {"(": ")", "[": "]", "<": ">"}
 HEADER_TOKEN = re.compile(r"->|[()<>\[\]{},;:=]|" + IDENT + r"(?:\." + IDENT + r")*")
@@ -155,6 +156,10 @@ def sources(root, tracked):
                 yield relative, path
 
 
+def production_source(relative):
+    return any("/src/" + source + "/" in relative for source in ("main", "hub", "solo", "release"))
+
+
 def inventory(root, tracked, seams):
     totals = collections.Counter()
     long_files, long_functions, public = [], [], []
@@ -176,7 +181,7 @@ def inventory(root, tracked, seams):
         # Benchmark, test and flavor callers matter even when reviewing only production APIs.
         for token in set(re.findall(IDENT, code)):
             references[token].add(module)
-        if not any("/src/" + source + "/" in relative for source in ("main", "hub", "solo", "release")):
+        if not production_source(relative):
             continue
         production[module] += lines
         public.extend((module, relative, name) for name in dict.fromkeys(PUBLIC.findall(code)))
@@ -197,7 +202,10 @@ def inventory(root, tracked, seams):
     }
 
 
-def when_arrows(code):
+BRANCH_BODY = re.compile(r"\s*(?:\{\s*)?")
+
+
+def when_sites(code):
     """Approximate branch sites, excluding lambdas nested under a branch."""
     stack = []
     opens = set()
@@ -222,7 +230,20 @@ def when_arrows(code):
             if stack:
                 stack.pop()
         elif stack and stack[-1]:
-            yield code.count("\n", 0, match.start()) + 1
+            arrow = code.count("\n", 0, match.start()) + 1
+            # The condition can execute even when the first statement under its arrow never does.
+            body = BRANCH_BODY.match(code, match.end())
+            at = body.end()
+            first = arrow + body[0].count("\n")
+            stop = code.find("\n", at)
+            line = code[at:stop if stop >= 0 else len(code)]
+            if not line or line.startswith("}") or "->" in line:
+                first = arrow
+            yield arrow, first
+
+
+def when_arrows(code):
+    return (arrow for arrow, _ in when_sites(code))
 
 
 def missed_when_lines(xml):
@@ -260,15 +281,15 @@ def main():
         missed = set(coverage)
         candidates = []
         for name, path in sources(args.root, files):
-            if "/src/main/" not in name:
+            if not production_source(name):
                 continue
             code = cleaned(path.read_text(encoding="utf-8"))
             package = re.search(r"(?m)^package\s+([\w.]+)", code)
             if package:
                 prefix = package[1].replace(".", "/")
-                for number in sorted(set(when_arrows(code))):
-                    if (prefix, Path(name).name, number) in missed:
-                        candidates.append([name, number])
+                branches = {arrow for arrow, first in when_sites(code)
+                            if any((prefix, path.name, n) in missed for n in (arrow, first))}
+                candidates.extend([name, number] for number in sorted(branches))
     report["unexecuted_when_candidates"] = candidates
     print(json.dumps(report, indent=2, sort_keys=True))
 
