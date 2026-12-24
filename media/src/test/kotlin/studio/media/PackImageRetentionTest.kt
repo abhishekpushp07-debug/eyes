@@ -32,23 +32,48 @@ class PackImageRetentionTest {
         }
         val scheduled = mutableListOf<() -> Unit>()
         val retention =
-            PackImageRetention(cache) { delay, block ->
+            PackImageRetention({ cache }) { delay, block ->
                 assertEquals(DELAY_MS, delay)
                 scheduled.add(block)
             }
-        retention.viewerOpened(viewer)
-        retention.viewerClosed()
-        retention.viewerOpened(viewer)
+        val thumbnail = retention.track(visible, viewer = false)
+        retention.track(viewer, viewer = true).close()
+        val reopened = retention.track(viewer, viewer = true)
         scheduled.single().invoke()
-        retention.onTrim(setOf(visible))
+        retention.onTrim()
         assertNotNull(cache[viewer])
         assertNull(cache[offscreen])
         assertNotNull(cache[visible])
-        retention.viewerClosed()
+        reopened.close()
         scheduled.last().invoke()
         assertEquals(setOf(visible), cache.keys)
-        retention.onTrim(emptySet())
+        thumbnail.close()
+        retention.onTrim()
         assertEquals(EMPTY, cache.size)
+    }
+
+    @Test
+    fun aSharedKeySurvivesReorderedDisposalsAndAColdTrimNeverCreatesALoader() {
+        val jobs = mutableListOf<() -> Unit>()
+        val retention = PackImageRetention({ null }) { _, job -> jobs.add(job) }
+        retention.onTrim()
+        val shared = MemoryCache.Key("shared")
+        val row = retention.track(shared, viewer = false)
+        val first = retention.track(shared, viewer = true)
+        val second = retention.track(shared, viewer = true)
+        first.close()
+        first.close()
+        assertEquals(0, jobs.size)
+        second.close()
+        jobs.single().invoke()
+        assertEquals(true, retention.visible(shared))
+        retention.onTrim()
+        row.close()
+        assertEquals(false, retention.visible(shared))
+        val other = retention.track(shared, viewer = true)
+        retention.detach()
+        other.close()
+        assertEquals(1, jobs.size)
     }
 
     private companion object {

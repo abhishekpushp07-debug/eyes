@@ -225,7 +225,7 @@ internal class PackImages(
         return ImageRequest
             .Builder(app)
             .data(PackInput(key.uri, expected))
-            .memoryCacheKey("${key.uri}@${widthPx}x$heightPx${expected?.hex.orEmpty()}")
+            .memoryCacheKey(imageMemoryKey(key.uri, widthPx, heightPx, expected))
             .size(widthPx, heightPx)
             .scale(Scale.FIT)
             .build()
@@ -255,3 +255,10 @@ internal class PackImages(
         const val MAX_SIDE = 4096
     }
 }
+
+internal fun imageMemoryKey(
+    uri: String,
+    widthPx: Int,
+    heightPx: Int,
+    expected: ContentHash?,
+): String = "${uri}@${widthPx}x$heightPx${expected?.hex.orEmpty()}"

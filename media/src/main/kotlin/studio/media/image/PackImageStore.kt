@@ -2,7 +2,10 @@ package studio.media.image
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import coil3.BitmapImage
+import coil3.memory.MemoryCache
 import coil3.request.Disposable
 import coil3.request.SuccessResult
 import kotlinx.coroutines.CoroutineDispatcher
@@ -39,6 +42,33 @@ public class PackImageStore(
     private val pending = mutableMapOf<Target, Disposable>()
     private val fetcher = PackFetcher { title, asset -> openAsset(title, asset).getOrNull() }
     private val images = PackImages(context, fetcher, worker, floorTier)
+
+    private val expiry = lazy { Handler(Looper.getMainLooper()) }
+    private val retention = PackImageRetention({ images.memory }) { delay, task ->
+        expiry.value.postDelayed({ task() }, delay)
+    }
+
+    /** Attach before decoding on the UI thread. Disposing the handle twice is harmless. */
+    public fun track(
+        image: PackedImage,
+        widthPx: Int,
+        heightPx: Int,
+        viewer: Boolean,
+    ): AutoCloseable = retention.track(image.key(widthPx, heightPx), viewer)
+
+    /** Drop offscreen entries and speculative reads without starting a cold loader. */
+    public fun trim() {
+        val hidden = synchronized(pending) {
+            pending.filterKeys { !retention.visible(it.image.key(it.width, it.height)) }.values.toList()
+        }
+        hidden.forEach(Disposable::dispose)
+        retention.onTrim()
+    }
+
+    private fun PackedImage.key(
+        widthPx: Int,
+        heightPx: Int,
+    ): MemoryCache.Key = MemoryCache.Key(imageMemoryKey(uri, widthPx, heightPx, hash))
 
     public suspend fun load(
         image: PackedImage,
@@ -85,6 +115,8 @@ public class PackImageStore(
     ): Unit = images.releaseFrames(token, bytes)
 
     override fun close() {
+        retention.detach()
+        if (expiry.isInitialized()) expiry.value.removeCallbacksAndMessages(null)
         images.close()
         val warm = synchronized(pending) { pending.values.toList().also { pending.clear() } }
         warm.forEach(Disposable::dispose)

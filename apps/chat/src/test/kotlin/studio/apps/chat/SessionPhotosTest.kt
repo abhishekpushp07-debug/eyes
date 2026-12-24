@@ -14,6 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.MediaLines
+import studio.apps.chat.media.LocalPhotoViewer
 import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.SessionArtwork
 import studio.apps.chat.media.SessionPhotos
@@ -47,6 +48,22 @@ class SessionPhotosTest {
     private val episode = MediaSessionFixture(mixedAlbum = true)
     private val window = IntSize(640, 480)
     private val slot = RecordingImages()
+
+    @Test
+    fun aThumbnailAndTheSameFullImageDeclareSeparateLifetimes() {
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val photos = photos(time)
+            val item = PhotoPage(episode.thread, first(time), 0)
+            withConversation(content = {
+                photos.thumbnail(item, window)
+                photos.fullImage(item, window, Modifier)
+            }) { view ->
+                view.layoutChat()
+                assertEquals(setOf(false, true), slot.lifetimes.toSet())
+            }
+        }
+    }
 
     @Test
     fun onlyThisAttachedPlaybackCanBindThePictureSlot() {
@@ -232,6 +249,7 @@ class SessionPhotosTest {
         ChatImageErrors {
         override var onImageUnavailable: ((AssetRef) -> Unit)? = null
         val viewers = mutableListOf<String>()
+        val lifetimes = mutableListOf<Boolean>()
         val prefetched = mutableListOf<Pair<String, IntSize>>()
         var suspendViewer = false
         var cancelled = 0
@@ -272,7 +290,9 @@ class SessionPhotosTest {
             modifier: Modifier,
             contentDescription: String?,
         ) {
-            assertTrue(!contentDescription.isNullOrBlank())
+            val viewer = LocalPhotoViewer.current
+            lifetimes.add(viewer)
+            if (!viewer) assertTrue(!contentDescription.isNullOrBlank())
             val label = if (speakLabel) checkNotNull(contentDescription) else asset.ref.id
             Box(modifier.semantics { this.contentDescription = label })
         }

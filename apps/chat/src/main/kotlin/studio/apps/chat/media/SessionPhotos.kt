@@ -3,6 +3,9 @@ package studio.apps.chat.media
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -40,6 +43,9 @@ import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
+
+/** Only a full-size picture has delayed viewer expiry. Thumbnails use normal cache retention. */
+public val LocalPhotoViewer: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /** A director pause may leave both the Android lifecycle and the same playback active. */
 internal fun SessionState.allowsMedia(): Boolean =
@@ -245,7 +251,9 @@ internal class SessionPhotos(
             if (asset.placeholder) {
                 artwork.resolve(target.thread, target.item, target.page)?.draw(modifier)
             } else {
-                slot.Image(PhoneImage(asset), size, modifier, asset.picture?.alt)
+                CompositionLocalProvider(LocalPhotoViewer provides true) {
+                    slot.Image(PhoneImage(asset), size, modifier, asset.picture?.alt)
+                }
             }
         }
     }
