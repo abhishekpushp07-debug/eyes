@@ -19,6 +19,7 @@ internal class RootStateTest {
         assertSame(opening, opening.next(RootEvent.Failed(TitleId("other"), "Unavailable")))
         val failed = assertIs<RootState.Hub>(opening.next(RootEvent.Failed(id, "Unavailable")))
         assertEquals("Unavailable", failed.message)
+        assertEquals(id, failed.failedTitle)
         assertNull(failed.savedId)
         assertEquals(hub, opening.next(RootEvent.Exit))
         assertEquals(hub, RootState.restore("../bad"))

@@ -1,7 +1,10 @@
 package studio.app
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -13,10 +16,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.ui.hub.BootProblem
+import studio.ui.hub.BootProblemCard
 import studio.ui.hub.HubController
 import studio.ui.hub.HubScreen
 import studio.ui.hub.HubSettings
@@ -26,6 +32,8 @@ import studio.ui.hub.TitleScreen
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
+import studio.ui.kit.layout.safeBottom
+import studio.ui.kit.layout.safeTop
 
 @Composable
 internal fun Library(
@@ -49,7 +57,8 @@ internal fun Library(
     val route by host.state.collectAsState()
     var away by remember(host) { mutableStateOf(false) }
     LaunchedEffect(route) {
-        if (route is RootState.Hub && away) controller.returned()
+        val hub = route as? RootState.Hub
+        if (hub != null && (away || hub.failedTitle != null)) controller.returned()
         away = route !is RootState.Hub
     }
     LaunchedEffect(state !is HubState.Loading) {
@@ -61,7 +70,9 @@ internal fun Library(
     val preferences by host.preferences.collectAsState()
     PreferenceHost(host) { settings, update ->
         StudioTheme(textScale = settings.textScale, reduceMotion = settings.reduceMotion || preferences.reduceMotion) {
-            LibraryPage(host, controller, settings, update)
+            Box(Modifier.fillMaxSize().background(Studio.colors.surface0).safeTop().safeBottom()) {
+                LibraryPage(host, controller, settings, update)
+            }
         }
     }
 }
@@ -84,25 +95,32 @@ private fun LibraryPage(
     }
     BackHandler(enabled = showSettings || (route is RootState.Hub && title != null), onBack = close)
     when {
-        showSettings -> SettingsScreen(
-            settings,
-            if (canResetTitles && route is RootState.Hub) installed else persistentListOf(),
-            update,
-            controller::reset,
-            close,
-        )
-        title != null -> TitleScreen(title, close, controller::open, controller::restartEpisode, controller::reset)
-        else -> Column(Modifier.fillMaxWidth()) {
-            if (state is HubState.Ready && host.startup.value?.catalog?.getOrNull() != null) {
-                (route as? RootState.Hub)?.message?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
-            }
-            HubScreen(
-                state,
-                onTitle = { id -> host.detail.value = id },
-                onSettings = { host.settingsVisible.value = true },
-                onRetry = controller::refresh,
-                onContinue = controller::open,
+        showSettings -> {
+            SettingsScreen(
+                settings,
+                if (canResetTitles && route is RootState.Hub) installed else persistentListOf(),
+                update,
+                controller::reset,
+                close,
             )
+        }
+
+        title != null -> {
+            TitleScreen(title, close, controller::open, controller::restartEpisode, controller::reset)
+        }
+
+        else -> {
+            Column(Modifier.fillMaxWidth()) {
+                val hub = route as? RootState.Hub
+                if (hub != null && state is HubState.Ready) LaunchMessage(hub, host)
+                HubScreen(
+                    state,
+                    onTitle = { id -> host.detail.value = id },
+                    onSettings = { host.settingsVisible.value = true },
+                    onRetry = controller::refresh,
+                    onContinue = controller::open,
+                )
+            }
         }
     }
 }
@@ -120,4 +138,28 @@ internal fun TitleSession.applyReadingSettings(
 ) {
     if (settings.autoSend != previous.autoSend) setAutoSend(settings.autoSend)
     if (settings.fast != previous.fast) intent(Intent.SetPace(if (settings.fast) Pace.FAST else Pace.NORMAL))
+}
+
+@Composable
+private fun LaunchMessage(
+    hub: RootState.Hub,
+    host: RootHost,
+) {
+    val failed = hub.failedTitle
+    if (failed == null) {
+        if (host.startup.value
+                ?.catalog
+                ?.getOrNull() != null
+        ) {
+            hub.message?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
+        }
+        return
+    }
+    val context = LocalContext.current
+    val update = hub.message == BootResult.Failure.NeedsNewerApp.message
+    var unavailable by remember(hub) { mutableStateOf(false) }
+    BootProblemCard(if (update) BootProblem.UPDATE else BootProblem.RETRY) {
+        if (update) unavailable = !context.showUpdate() else host.open(failed)
+    }
+    if (unavailable) Text("Check for updates in your app store.", Modifier.padding(Studio.dimens.space16))
 }

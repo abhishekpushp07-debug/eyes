@@ -7,6 +7,7 @@ import studio.kernel.TitleId
 internal sealed interface RootState {
     data class Hub(
         val message: String? = null,
+        val failedTitle: TitleId? = null,
     ) : RootState
 
     data class Booting(
@@ -67,7 +68,7 @@ private fun RootState.Booting.advance(event: RootEvent): RootState =
     when (event) {
         is RootEvent.Open -> this
         is RootEvent.Ready -> if (event.title == titleId) RootState.InTitle(titleId, event.session) else this
-        is RootEvent.Failed -> if (event.title == titleId) RootState.Hub(event.message) else this
+        is RootEvent.Failed -> if (event.title == titleId) RootState.Hub(event.message, event.title) else this
         RootEvent.Exit -> RootState.Hub()
     }
 
