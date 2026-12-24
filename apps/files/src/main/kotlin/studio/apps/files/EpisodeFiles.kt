@@ -57,6 +57,7 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
+import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PageBackHandler
@@ -233,6 +234,7 @@ private class EpisodeFiles(
         file: FileDef,
         content: FileContent.Image,
     ) {
+        evidenceButton(LocalArgumentLinks.current?.offer(Target.File(file.id)))
         val service = (host.services as? ImageServices)?.images
         val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }
         if (asset != null && service != null) {

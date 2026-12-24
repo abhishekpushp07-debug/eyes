@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
+import studio.apps.files.evidenceButton
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
 import studio.script.model.LexKeys
@@ -31,6 +32,7 @@ import studio.script.model.ir.SeedEntry
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.phone.plugin.LocalArgumentLinks
 
 internal class ArchiveActions(
     val save: (Long) -> Unit,
@@ -93,9 +95,13 @@ internal fun archiveScreen(
         selection?.let { seq ->
             Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
                 QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { actions.save(seq) })
-                actions.answer?.let { answer ->
-                    QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { answer(seq) })
-                }
+                val entry =
+                    remember(days, seq) {
+                        days.firstNotNullOfOrNull { day -> day.messages.firstOrNull { it.seq == seq } }
+                    }
+                val links = LocalArgumentLinks.current
+                val attach = entry?.let { links?.message(it.thread, it.seq.toInt()) }
+                evidenceButton(attach, actions.answer?.let { send -> { send(seq) } })
             }
         }
     }

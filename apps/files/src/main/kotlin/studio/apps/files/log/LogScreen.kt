@@ -27,14 +27,15 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.apps.files.evidenceButton
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.LexKeys
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
-import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.phone.plugin.LocalArgumentLinks
 
 internal data class LogEntry(
     val time: StoryClock,
@@ -139,7 +140,8 @@ private fun selectionBar(
         } ?: entry.time.format()
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(value, Modifier.weight(FILL), Studio.type.mono)
-        if (submit != null) QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { submit(target) })
+        val attach = if (gap == null) LocalArgumentLinks.current?.offer(target) else null
+        evidenceButton(attach, submit?.let { send -> { send(target) } })
     }
 }
 
