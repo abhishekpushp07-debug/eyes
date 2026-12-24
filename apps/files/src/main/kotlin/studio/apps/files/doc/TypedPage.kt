@@ -1,5 +1,9 @@
 package studio.apps.files.doc
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+
 internal data class DocumentLine(
     val index: Int,
     val paragraph: Int,
@@ -7,20 +11,24 @@ internal data class DocumentLine(
     val prefix: String,
 )
 
+@Immutable
 internal class TypedPage(
     val template: DocTemplate,
     paragraphs: List<String>,
 ) {
     /** Logical lines keep the same target indices when wrapping or zooming changes. */
-    val lines: List<DocumentLine> =
-        buildList {
-            paragraphs.forEachIndexed { paragraph, text ->
-                text.lineSequence().forEachIndexed { line, content ->
-                    val prefix = if (line == FIRST) number(paragraph + ONE) else ""
-                    add(DocumentLine(size, paragraph, content, prefix))
-                }
+    val lines: PersistentList<DocumentLine>
+
+    init {
+        val result = persistentListOf<DocumentLine>().builder()
+        paragraphs.forEachIndexed { paragraph, text ->
+            text.lineSequence().forEachIndexed { line, content ->
+                val prefix = if (line == FIRST) number(paragraph + ONE) else ""
+                result.add(DocumentLine(result.size, paragraph, content, prefix))
             }
         }
+        lines = result.build()
+    }
 
     private fun number(ordinal: Int): String =
         when (template.numbering) {
