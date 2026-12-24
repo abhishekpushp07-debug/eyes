@@ -10,9 +10,22 @@ tools/release/build-internal.sh "$HOME/private-builds/internal"
 
 Signing uses the four Phase 1 environment variables `STUDIO_KEYSTORE`, `STUDIO_KEYSTORE_PASSWORD`, `STUDIO_KEY_ALIAS` and `STUDIO_KEY_PASSWORD`. Keep them out of shell history and logs. A partial set fails. With all four absent, this command explicitly requests an unsigned release through `studio.internalUnsigned`. Ordinary release tasks still require signing. An unsigned APK cannot be installed. The script never substitutes the debug key.
 
-The full gate runs with its usual test fixtures. Release assembly uses only the approved titles. The size check, release audit, spoiler scans on both archives and slice check must all pass before the script exports anything. Gradle intermediates stay in the local build directories on failure.
+The full gate runs with its usual test fixtures. Release assembly uses only the approved titles. The final campaign, size check, release audit, spoiler scans on both archives and slice check must all pass before the script exports anything. Gradle intermediates stay in the local build directories on failure.
 
 The private folder contains the AAB, the single unfiltered release APK, the R8 mapping and `provenance.json`. Provenance records SHA-256 for each packaged episode, the commit, version, signing status, UTC date and pinned tool versions. The script checks that both archives carry the exact same packs. Repeat to a fresh destination and compare the two JSON `packs` objects for reproducibility. Keep the mapping with its matching build. Use `tools/device/first-run.sh` on the signed APK for installation and launch checks.
+
+## Evidence for a fresh checkout
+
+Use one full checkout on the private runner. Run the ordinary gate with the
+complete debug catalog. Select the approved titles for the release tasks only.
+The release invocation includes `:sim:finalCampaign` and writes both its own
+JUnit result and `build/reports/campaign-final.json`. Keep these files beside the
+size and release reports until the slice reader finishes. Missing results fail.
+
+The final verification can also run `gate sliceCheck` after preparing that
+release evidence on the same checkout. Leave the release selection unset for
+this invocation. The two-title test needs both titles, and the miniature test
+fixture must never be selected for release. Do not run the campaign twice.
 
 ## Review media
 

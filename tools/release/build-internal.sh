@@ -36,7 +36,7 @@ if [[ -n ${STUDIO_REVIEW_MEDIA:-} ]]; then
     release+=("-Pstudio.internalReviewMedia=$media" "-Pstudio.applicationId=studio.eyes.review")
     echo "Internal review media selected. Do not distribute publicly." >&2
 fi
-./gradlew "${release[@]}" :script:cli:installDist :app:assembleRelease :app:bundleRelease :app:sizeBudget :app:releaseAudit
+./gradlew "${release[@]}" :script:cli:installDist :app:assembleRelease :app:bundleRelease :app:sizeBudget :app:releaseAudit :sim:finalCampaign
 base=app/build/outputs
 bundle=$base/bundle/release/app-release.aab
 mapping=$base/mapping/release/mapping.txt
