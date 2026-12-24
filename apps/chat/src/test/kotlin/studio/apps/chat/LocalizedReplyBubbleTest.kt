@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.sp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.gesture.ReplyBubble
 import studio.apps.chat.gesture.SwipeReply
 import studio.apps.chat.gesture.SwipeTarget
 import studio.apps.chat.gesture.showWithLexicon
@@ -18,6 +17,7 @@ import studio.apps.chat.timeline.BubbleInput
 import studio.apps.chat.timeline.BubbleSpec
 import studio.apps.chat.timeline.BubbleStyle
 import studio.apps.chat.timeline.RowCacheBudget
+import studio.apps.chat.timeline.conversationBubble
 import studio.apps.chat.timeline.rememberBubblePaths
 import studio.apps.chat.timeline.rememberRowLayouts
 import studio.script.model.LexKeys
@@ -44,8 +44,13 @@ class LocalizedReplyBubbleTest {
         val input = BubbleInput(1, style.description, null, "09:00")
         withConversation(content = {
             val cache = rememberRowLayouts(360, 0, RowCacheBudget(3, 6), style = { TextStyle(fontSize = 16.sp) })
-            val bubble = ReplyBubble(cache.prepare(input), style, rememberBubblePaths())
-            Box { bubble.showWithLexicon(target, words.value, {}) }
+            val prepared = cache.prepare(input)
+            val paths = rememberBubblePaths()
+            Box {
+                target.showWithLexicon(words.value, true, {}) {
+                    conversationBubble(prepared, style, paths)
+                }
+            }
         }) { view ->
             fun action() =
                 view

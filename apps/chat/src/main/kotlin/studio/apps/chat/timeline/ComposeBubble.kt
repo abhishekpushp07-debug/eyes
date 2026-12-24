@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
+import studio.apps.chat.gesture.LocalMessageReply
 
 private const val PATHS = 64
 private const val CLEAR = 0f
@@ -82,6 +83,7 @@ internal fun conversationBubble(
     Spacer(
         modifier
             .size(width, height)
+            .then(LocalMessageReply.current)
             .semantics { contentDescription = style.description }
             .drawWithCache {
                 val path = paths.outline(BubbleShape(size, style.corners))
