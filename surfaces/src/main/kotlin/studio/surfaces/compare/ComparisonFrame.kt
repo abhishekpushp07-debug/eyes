@@ -34,7 +34,15 @@ internal class ComparisonFrame(
     private val first = view.images[view.fields.label("earlier")]
     private val last = view.images[view.fields.label("later")]
     private var elsewhere = false
-    val ring = mutableStateOf<ImagePoint?>(null)
+    private val answer =
+        CompareAnswer(tapped) { asset, point ->
+            if (elsewhere) {
+                null
+            } else {
+                spots.firstOrNull { it.contains(point) }?.let { Target.Hotspot(AssetId(asset), it.id) }
+            }
+        }
+    val ring = answer.selection
     val pose = mutableStateOf(SharedTransform(NORMAL, ImagePoint(ORIGIN, ORIGIN)))
     val images = CompareImages(earlier, later, pose, ring)
     var narration by mutableStateOf<String?>(null)
@@ -43,7 +51,7 @@ internal class ComparisonFrame(
 
     fun tap(at: ImagePoint) {
         elsewhere = false
-        ring.value = pose.value.image(at)
+        answer.place(at, pose.value)
     }
 
     fun confirm(
@@ -51,14 +59,7 @@ internal class ComparisonFrame(
         onMiss: () -> Int,
         submit: (Target) -> Unit,
     ) {
-        if (ring.value !== point) return
-        val spot = if (elsewhere) null else spots.firstOrNull { it.contains(point) }
-        ring.value = null
-        if (spot == null) {
-            miss = onMiss()
-        } else {
-            submit(Target.Hotspot(AssetId(tapped), spot.id))
-        }
+        answer.confirm(point, submit) { miss = onMiss() }
     }
 
     private fun earlier(lex: Lexicon): String =
@@ -83,7 +84,7 @@ internal class ComparisonFrame(
                 lex.text(LexKeys.COMPARE_ELSEWHERE),
             ) { place ->
                 elsewhere = place == null
-                ring.value = place?.center ?: ImagePoint(ORIGIN, ORIGIN)
+                answer.select(place?.center ?: ImagePoint(ORIGIN, ORIGIN))
             }
         return listOf(
             CustomAccessibilityAction(lex.text(LexKeys.COMPARE_DESCRIBE_EARLIER)) {
