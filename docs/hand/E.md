@@ -12,28 +12,27 @@ Only worker 1 integrates, marks and pushes. Each builder edits the files of the 
 
 Use the latest orders and E page after each phase and at hourly checks. Pull only from D. The writer's branches stay closed.
 The archived records preserve old measurements. E-waiting.csv lists checked work whose prerequisites have not yet been marked.
-- P23.01 · waiting · mixer_tests=3, ADR0008=1 · check 2 · watch —
-- P23.02 · waiting · pool_tests=2, preload=13 · check 2 · watch —
-- P23.03 · waiting · binding_tests=3, defaults=13, title_override_tests=1 · check 2 · watch —
-- P23.04 · waiting · reproduced=13, decoded=13, bytes=56490, longest_ms=295 · check 2 · watch 3
-- P23.05 · waiting · loop_tests=2, beds=2 · check 2 · watch —
-- P23.06 · waiting · state_tests=2 · check 2 · watch —
-- P23.07 · waiting · focus_tests=5, transport_tests=6, voice_bus_tests=5, headphone_tests=3, clip_lifecycle_tests=3 · check 2 · watch —
-- P23.08 · waiting · settings_tests=1, captures=4, store_tests=2 · check 2 · watch 3
-- P23.09 · waiting · haptic_tests=5, capability_sets=4, permission_modes=2 · check 2 · watch 3
-- P23.10 · waiting · heartbeat_tests=1 · check 2 · watch 3
-- P23.11 · waiting · router_tests=9, defaults=13, aliases=11, focus_states=2, chat_cue_tests=2, burst_matches=80, duplicate_pairs=0, final_lock_tests=2 · check 2 · watch —
-- P23.12 · waiting · tier_tests=1, descriptions=12, override=1, tier_table=1 · check 2 · watch —
-- P23.13 · waiting · registry_tests=3, fallback_apis=2 · check 3 · watch —
-- P23.14 · waiting · grade_tests=1, capture_tests=1, captures=6 · check 3 · watch 4
-- P23.15 · waiting · glass_tests=3, capture_tests=1, captures=4 · check 3 · watch 4
-- P23.16 · waiting · parallax_tests=1, hit_tests=1, source_tests=6, pixel_tests=1, angle_cases=121, lock_frames=17 · check 3 · watch 4
-- P23.17 · waiting · sensor_tests=2 · check 3 · watch 4
-- P23.18 · waiting · fault_tests=3, timing_checks=10, delayed_ms=1040 · check 3 · watch 4
-- P23.19 · waiting · frame_tests=2, ring_slots=600, ADR0009=1 · check 3 · watch —
-- P23.20 · waiting · governor_tests=4, deterioration_ms=3000 · check 3 · watch —
-- P23.21 · waiting · rate_tests=2 · check 3 · watch —
-- P23.22 · waiting · safety_tests=3 · check 3 · watch —
-- P23.23 · waiting · staging_tests=1, paths=3, hash_changes=0, added_ms=5300, staged_ms=667961/639247/674461 · check 3 · watch 4
-- P23.24 · pending-device · benchmark_compiles=2, audition_tests=1, phones=0 · check 3 · watch 4
-- P23.25 · waiting · gate_exit=1, tasks=776, tests=1517, passed=1504, failed=13, skipped=0, phones=0, bytes=220090 · check 2 · watch 3
+- P24.01 · waiting · ADR0010=1, guide=1, alternatives=3 · check 4 · watch —
+- P24.02 · waiting · fake_tests=4, api_class_files=16, native_types=0 · check 4 · watch —
+- P24.03 · waiting · holder_tests=9, probe_descriptions=5 · check 4 · watch —
+- P24.04 · waiting · surface_tests=2 · check 4 · watch 1
+- P24.05 · waiting · loop_tests=3, idle_frames=0 · check 4 · watch —
+- P24.06 · waiting · inspector_tests=6 · check 4 · watch —
+- P24.07 · waiting · binding_tests=6, reference_tests=1, fixture_hotspots=2, stills=2 · check 4 · watch —
+- P24.08 · waiting · generations=2, identical=1, fixture_bytes=1744, triangles=12, vertices=24, hotspots=2 · check 4 · watch 1
+- P24.09 · waiting · loader_tests=10, cancellation_stages=4 · check 4 · watch —
+- P24.10 · waiting · texture_tests=4, es3_bytes=699076, bc3_bytes=436960, malformed_rejected=6 · check 4 · watch —
+- P24.11 · waiting · light_tests=2 · check 4 · watch 1
+- P24.12 · waiting · rigs=3, raw_bytes=388108, sources=3, licenses=3 · check 4 · watch 1
+- P24.13 · waiting · orbit_tests=5 · check 1 · watch 2
+- P24.14 · waiting · gesture_tests=5 · check 1 · watch 2
+- P24.15 · waiting · hotspot_tests=4 · check 1 · watch 2
+- P24.16 · waiting · quality_tests=2 · check 1 · watch —
+- P24.17 · waiting · viewer_tests=5, viewer_state_tests=4, binding_tests=2, scope_tests=2, shot_tests=5, captures=3, robot_routes=5, saved_hash_differences=0 · check 1 · watch 2
+- P24.18 · waiting · stills_tests=2, swipe_tests=3, session_tests=7, saved_setting_tests=3, setting_captures=4 · check 1 · watch 2
+- P24.19 · waiting · accounting_tests=6, cycles=50 · check 1 · watch —
+- P24.20 · waiting · fault_tests=4, injected_faults=10 · check 1 · watch —
+- P24.21 · waiting · native_checks=6, packaged=8, minimum_alignment=16384, arm64_delta=3181883, arm32_delta=2877676, arm64_room=3318117 · check 1 · watch —
+- P24.22 · waiting · accessibility_tests=2, actions=7 · check 1 · watch 2
+- P24.23 · pending-device · android_test_suites=2, phones=0 · check 1 · watch 2
+- P24.24 · pending-device · benchmark_compiles=1, phones=0 · check 1 · watch 2

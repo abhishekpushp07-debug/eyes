@@ -23,3 +23,25 @@ P23.21,P23.13,rate_tests=2,refresh hints across API levels
 P23.22,P23.14 P23.16 P23.18 P23.08,safety_tests=3,"luminance, motion choices and render safety"
 P23.23,P23.11 P23.14 P22.21,staging_tests=1; paths=3; hash_changes=0; added_ms=5300; staged_ms=667961/639247/674461,three deterministic routes through the practice episode
 P23.25,P23.22 P23.23 gate,gate_exit=1; tasks=776; tests=1517; passed=1504; failed=13; skipped=0; phones=0; bytes=220090,Shared gate failures are listed in the phase report. Phone benchmark and feel sheet remain pending-device.
+P24.01,P23.25,ADR0010=1; guide=1; alternatives=3,Filament isolated to the renderer
+P24.02,P24.01 P13.04,fake_tests=4; api_class_files=16; native_types=0,public boundary and fake selection
+P24.03,P24.02,holder_tests=9; probe_descriptions=5,"reject before replacement, retire before reuse"
+P24.04,P24.03,surface_tests=2,swap chain destruction and resize
+P24.05,P24.04,loop_tests=3; idle_frames=0,frame requests stop when still
+P24.06,P24.01,inspector_tests=6,invalid and truncated models rejected
+P24.07,P24.06,binding_tests=6; reference_tests=1; fixture_hotspots=2; stills=2,packaged textures require KTX2
+P24.08,P24.07,generations=2; identical=1; fixture_bytes=1744; triangles=12; vertices=24; hotspots=2,deterministic geometry and two matching projections
+P24.09,P24.03 P24.06,loader_tests=10; cancellation_stages=4,failed asset destruction invalidates the engine
+P24.10,P24.09,texture_tests=4; es3_bytes=699076; bc3_bytes=436960; malformed_rejected=6,"sRGB ETC2, driver-dependent linear maps and guarded small RGBA8 Native gltfio chooses the shipping format, with its exact bytes checked before allocation."
+P24.11,P24.09,light_tests=2,rig lookup and behavior
+P24.12,P24.11,rigs=3; raw_bytes=388108; sources=3; licenses=3,separate custom rig also exercised
+P24.13,P24.02,orbit_tests=5,"friction, clamp and reset"
+P24.14,P24.13 P24.05,gesture_tests=5,includes edge gestures
+P24.15,P24.13 P24.09,hotspot_tests=4,"center, edge and overlap resolution"
+P24.16,P24.05 P23.20,quality_tests=2,tier and allowance transitions
+P24.17,P24.02 P24.14 P20.07,viewer_tests=5; viewer_state_tests=4; binding_tests=2; scope_tests=2; shot_tests=5; captures=3; robot_routes=5; saved_hash_differences=0,"Media resolution, question ownership and held-grant checks. Robot uses a temporary D adapter."
+P24.18,P24.17 P19.07,stills_tests=2; swipe_tests=3; session_tests=7; saved_setting_tests=3; setting_captures=4,"Same answer regions in photos, optional 3D and old preferences"
+P24.19,P24.09 P24.10 P24.03,accounting_tests=6; cycles=50,release to baseline
+P24.20,P24.03 P24.09 P24.18,fault_tests=4; injected_faults=10,one terminal reason and a recoverable still
+P24.21,P24.03 P01.24 P13.22,native_checks=6; packaged=8; minimum_alignment=16384; arm64_delta=3181883; arm32_delta=2877676; arm64_room=3318117,"paired release trial, see docs/size.md"
+P24.22,P24.17 P24.18,accessibility_tests=2; actions=7,named actions and parts
