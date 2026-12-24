@@ -39,32 +39,59 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
     ui: CoroutineScope,
     choices: ToolChoices? = null,
 ): SurfaceLayer<Target, InteractionView>? {
-    val original = owner.state.value
-    val prompt = original.interaction ?: return null
-
-    if (prompt != request.view || !attached(owner, ui)) return null
-    val extra = choices?.forHiddenOptions(original, prompt)
-    return SurfaceLayer.awaiting<Target, InteractionView>(
-        request.forDisplay(),
-        extra?.size ?: prompt.options.size,
-        controller,
-        ui,
-    ) { result, complete ->
-        val current = owner.state.value
-        val finish = outcomeReceipt(current, result, ui, complete)
-        if (current.view !== original.view || !attached(owner, ui)) {
-            complete(false)
-        } else if (request.returnsToQuestion(result)) {
-            // Back closes the instrument, never the question in the journal.
-            complete(true)
-        } else if (result is SurfaceResult.Choose && extra != null) {
-            val choice = extra.getOrNull(result.index)
-            choices.submitExtra(current, choice, finish::post)
-        } else {
-            owner.submitInput(current, prompt.input(result), finish)
+    var bound = owner.state.value
+    val prompt = request.view
+    if (!isMounted(owner, ui) || bound.interaction != prompt) return null
+    val extra = choices?.forHiddenOptions(bound, prompt)
+    val layer =
+        SurfaceLayer.awaiting<Target, InteractionView>(
+            request.forDisplay(),
+            extra?.size ?: prompt.options.size,
+            controller,
+            ui,
+        ) { result, complete ->
+            val current = owner.state.value
+            val finish = outcomeReceipt(current, result, ui, complete)
+            if (current.view !== bound.view || !isMounted(owner, ui)) {
+                complete(false)
+            } else if (request.returnsToQuestion(result)) {
+                // Back closes the instrument, never the question in the journal.
+                complete(true)
+            } else if (result is SurfaceResult.Choose && extra != null) {
+                val choice = extra.getOrNull(result.index)
+                choices.submitExtra(current, choice, finish::post)
+            } else {
+                owner.submitInput(current, prompt.input(result), finish)
+            }
         }
+    // A saved message changes the visible inventory while a tool is minimized. Rebind only on
+    // that owner's explicit reopen, never during delivery of a retained click.
+    layer.onReopen {
+        val frame = owner.state.value
+        if (!mayReopen(owner, ui, frame, bound)) return@onReopen false
+        bound = frame
+        true
     }
+    return layer
 }
+
+private fun PhoneMount<*, *, *>.isMounted(
+    owner: TitleSession,
+    ui: CoroutineScope,
+): Boolean = ui.isActive && host.attachedTo(owner)
+
+private fun PhoneMount<*, *, *>.mayReopen(
+    owner: TitleSession,
+    ui: CoroutineScope,
+    frame: SessionState,
+    previous: SessionState,
+): Boolean = isMounted(owner, ui) && frame.sameQuestion(previous)
+
+private fun SessionState.sameQuestion(previous: SessionState): Boolean =
+    playback == previous.playback &&
+        episode == previous.episode &&
+        view.revealed == previous.view.revealed &&
+        interaction == previous.interaction
 
 /** A rejected press stays on the sheet. A late receipt must never navigate beneath its successor. */
 private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeReceipt(
@@ -92,11 +119,6 @@ private class MountedOutcome(
         ui.launch { deliver(true) }.join()
     }
 }
-
-private fun <R, Request, Services> PhoneMount<R, Request, Services>.attached(
-    owner: TitleSession,
-    ui: CoroutineScope,
-) = ui.isActive && host.attachedTo(owner)
 
 private fun TitleSession.submitInput(
     current: SessionState,
