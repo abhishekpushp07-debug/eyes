@@ -53,6 +53,7 @@ public class BindingFile private constructor(
                         "until",
                         "tool",
                         "missLimit",
+                        "missLine",
                         "deadline",
                         "option",
                         "thread",

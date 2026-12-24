@@ -3,6 +3,8 @@ package studio.surfaces
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import studio.engine.query.argumentView
 import studio.script.model.LexKeys
@@ -46,10 +48,13 @@ internal fun spokenComparison() {
     }
 }
 
-internal fun comparisonFixture(source: EpisodePack): EpisodePack {
+internal fun comparisonFixture(source: EpisodePack): EpisodePack = comparisonFixture(source, null)
+
+internal fun comparisonFixture(source: EpisodePack, missLine: String?): EpisodePack {
     val id = source.interactions.indexOfFirst { it.tool == COMPARE }
     val pc = source.ops.indexOfFirst { it is Op.Ask && it.interaction == id }
-    val fields = source.direction.getValue("choice.$pc")
+    val original = source.direction.getValue("choice.$pc")
+    val fields = if (missLine == null) original else JsonObject(original + ("missLine" to JsonPrimitive(missLine)))
     val refs = listOf("earlier", "later").map { AssetRef(fields.getValue(it).jsonPrimitive.content, "image", false) }
     val ops = listOf(Op.Ask(id), Op.Lock("End", true))
     val script =

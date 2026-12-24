@@ -19,8 +19,11 @@ import studio.ui.phone.plugin.SurfaceRequest
 internal class SharedFeedbackTest {
     @Test
     fun offRegionMissesReachTheSameQuestionBarAndResolveOneRealHotspot() {
-        ToolSession(::comparisonFixture).use { phone ->
+        val miss = "Look at the other parts of the image."
+        ToolSession({ comparisonFixture(it, miss) }).use { phone ->
             val frame = phone.state
+            check(frame.toolMissLine == miss)
+            check(frame.copy(director = frame.director.copy(locked = true)).toolMissLine == null)
             val prompt = checkNotNull(frame.interaction)
             val host = SpokenTarget()
             val controls = SearchFeedback(phone.session).choices

@@ -94,7 +94,30 @@ public data class EventPatternDef(
         }
 }
 
+/** Optional defaults for bound tools. A choice may replace either value independently. */
+@Serializable
+public data class ToolMisses(
+    val compare: Rule? = null,
+    val cross: Rule? = null,
+    val search: Rule? = null,
+) {
+    @Serializable
+    public data class Rule(
+        val line: String? = null,
+        val limit: Int? = null,
+    )
+
+    public operator fun get(tool: String?): Rule? =
+        when (tool) {
+            "compare" -> compare
+            "cross" -> cross
+            "search" -> search
+            else -> null
+        }
+}
+
 internal fun ValidationScope.checkRules(title: TitleManifest) {
+    checkToolMisses(title.toolMiss)
     checkApps(title.apps)
     uniqueIds("meters", title.meters.map { it.id })
     uniqueIds("cardSeries", title.cardSeries.map { it.id })
@@ -142,3 +165,15 @@ private fun verifyCardGroups(pattern: String) {
 }
 
 private const val DEFAULT_PATIENCE = 3
+
+private fun ValidationScope.checkToolMisses(defaults: ToolMisses) {
+    for (kind in listOf("compare", "cross", "search")) {
+        val rule = defaults[kind] ?: continue
+        check(rule.limit == null || rule.limit > 0, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.limit")) {
+            "The missed attempt limit for $kind must be positive"
+        }
+        check(rule.line == null || rule.line.isNotBlank(), ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.line")) {
+            "The missed attempt message for $kind cannot be blank"
+        }
+    }
+}

@@ -27,6 +27,17 @@ class ManifestReaderTest {
     val temporary = TemporaryFolder()
 
     @Test
+    fun missDefaultsAreScopedToAToolAndRequireValidContent() {
+        fun read(setting: String) = ManifestReader.readManifest(source("$TITLE\n[toolMiss.compare]\n$setting"))
+        val title = assertNotNull(read("line='Look closer'\nlimit=1").getOrNull())
+        assertEquals(1, title.toolMiss.compare?.limit)
+        assertEquals("Look closer", title.toolMiss.compare?.line)
+        assertNull(title.toolMiss.search)
+        assertNull(read("limit=0").getOrNull())
+        assertNull(read("line='   '").getOrNull())
+    }
+
+    @Test
     fun readsMiniAndDiscoversBothScripts() {
         val dir = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
         val result = ManifestReader.read(dir)

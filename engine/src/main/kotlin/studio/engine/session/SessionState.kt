@@ -2,10 +2,12 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.query.InteractionView
+import studio.engine.vm.choiceDirection
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Status
 import studio.engine.world.World
@@ -47,6 +49,16 @@ public data class SessionState(
             } else {
                 null
             }
+
+    /** A bound tool may replace its generic miss message only while the player can see its question. */
+    public val toolMissLine: String?
+        get() {
+            val prompt = interaction ?: return null
+            if (prompt.tool == null || decisionContext == null) return null
+            val fields = view.pack?.choiceDirection(prompt.index) ?: return null
+            val value = fields["missLine"] as? JsonPrimitive ?: return null
+            return value.content.takeIf { value.isString && it.isNotBlank() }
+        }
 
     public val storyClock: StoryInstant? get() = view.storyClock
 }

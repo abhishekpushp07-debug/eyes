@@ -172,7 +172,7 @@ private fun comparison(
             }
         }
         if (frame.miss > ZERO) {
-            BasicText(lex.text(LexKeys.TOOL_MISS_DEFAULT), style = body)
+            BasicText(publication.toolMissLine ?: lex.text(LexKeys.TOOL_MISS_DEFAULT), style = body)
             LaunchedEffect(frame, frame.miss) {
                 delay(MISS_MS)
                 frame.miss = ZERO

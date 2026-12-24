@@ -27,6 +27,8 @@ public class SearchFeedback(
 
     internal fun attachedTo(owner: TitleSession): Boolean = owner === session
 
+    internal fun missLine(): String? = session.state.value.takeIf(::active)?.toolMissLine
+
     internal fun record(frame: SessionState) {
         if (session.state.value !== frame || frame.playback != playback) return
         val open = frame.interaction ?: return
