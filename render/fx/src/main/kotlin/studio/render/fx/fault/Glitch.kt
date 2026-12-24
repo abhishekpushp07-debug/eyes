@@ -3,6 +3,7 @@ package studio.render.fx.fault
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import android.os.SystemClock
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import studio.ui.kit.effects.DeviceTier
 public class FaultGate {
     private var lastGlitch: Long? = null
 
+    /** Use elapsedRealtime for both requests and draws so sleep counts towards expiry. */
     public fun request(
         cue: String,
         nowMs: Long,
@@ -37,11 +39,11 @@ public class FaultGate {
                 val last = lastGlitch
                 if (last != null && nowMs - last < COOLDOWN_MS) return null
                 lastGlitch = nowMs
-                Fault(cue, GLITCH_MS)
+                Fault(cue, GLITCH_MS, nowMs)
             }
 
             Effects.SHAKE -> {
-                Fault(cue, SHAKE_MS)
+                Fault(cue, SHAKE_MS, nowMs)
             }
 
             else -> {
@@ -55,7 +57,10 @@ public class FaultGate {
 public class Fault internal constructor(
     public val id: String,
     internal val duration: Int,
+    private val requestedAt: Long,
 ) : FxParams {
+    internal fun elapsed(nowMs: Long): Int = (nowMs - requestedAt).coerceIn(START.toLong(), duration.toLong()).toInt()
+
     internal fun active(elapsed: Int): Boolean = elapsed in START until duration
 }
 
@@ -102,10 +107,9 @@ internal class Glitch(
 /** Remove the entire target layer at the end, including on cancellation or a motion-policy change. */
 internal fun Fault.temporary(layer: (() -> Int) -> Modifier): Modifier =
     Modifier.composed {
-        var time by remember(this@temporary) { mutableIntStateOf(START) }
+        var time by remember(this@temporary) { mutableIntStateOf(elapsed(SystemClock.elapsedRealtime())) }
         LaunchedEffect(this@temporary) {
-            val start = withFrameMillis { it }
-            while (active(time)) time = withFrameMillis { (it - start).toInt() }
+            while (active(time)) time = withFrameMillis { elapsed(SystemClock.elapsedRealtime()) }
         }
         val running = remember(this@temporary) { androidx.compose.runtime.computedStateOf { active(time) } }
         if (running.value) layer { time } else Modifier

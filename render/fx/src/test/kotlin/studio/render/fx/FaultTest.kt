@@ -14,6 +14,20 @@ import kotlin.test.assertTrue
 
 internal class FaultTest {
     @Test
+    fun lateFramesUseTheRequestTimeAndCannotReplayAnExpiredFault() {
+        val gate = FaultGate()
+        for (id in listOf(Effects.GLITCH, Effects.SHAKE)) {
+            val fault = assertNotNull(gate.request(id, COOLDOWN, false))
+            assertEquals(FIRST, fault.elapsed(COOLDOWN))
+            assertEquals(FRAME_MS, fault.elapsed(COOLDOWN + FRAME_MS))
+            assertTrue(fault.active(fault.elapsed(COOLDOWN + fault.duration.dec())))
+            assertFalse(fault.active(fault.elapsed(COOLDOWN + fault.duration)))
+            assertFalse(fault.active(fault.elapsed(COOLDOWN + STOPPED_MS)))
+            assertEquals(fault.duration, fault.elapsed(Long.MAX_VALUE))
+        }
+    }
+
+    @Test
     fun onlyBoundCuesRunAndOnlyWhileActive() {
         val gate = FaultGate()
         assertNull(gate.request("member.removed", START, false))
@@ -39,6 +53,8 @@ internal class FaultTest {
     }
 
     private companion object {
+        const val FRAME_MS = 16
+        const val STOPPED_MS = 1_040L
         const val OLD = 31
         const val ALL = 4
         const val FIRST = 0

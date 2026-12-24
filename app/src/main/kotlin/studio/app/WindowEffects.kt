@@ -285,7 +285,7 @@ internal fun PhoneEffects(
     LaunchedEffect(session, reduced) {
         session.cues.collect { cue ->
             if (session.state.value.director.mode != DirectorMode.PAUSED) {
-                gate.request(cue.id, SystemClock.uptimeMillis(), reduced)?.let { fault = it }
+                gate.request(cue.id, SystemClock.elapsedRealtime(), reduced)?.let { fault = it }
             }
         }
     }
