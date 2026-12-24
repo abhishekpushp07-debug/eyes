@@ -6,8 +6,39 @@ import org.junit.Test
 import studio.app.cues.CuePair
 import studio.app.cues.CueRouter
 import studio.app.cues.CueTarget
+import studio.app.cues.resolveCue
+import studio.ui.kit.tokens.Sounds
 
 internal class CueRouterTest {
+    @Test
+    fun everyStudioTokenAndDirectorEventResolvesForBothAttentionStates() {
+        val events =
+            listOf(
+                "message.sent",
+                "message.incoming",
+                "message.elsewhere",
+                "member.removed",
+                "pin.saved",
+                "card.earned",
+                "reminder",
+                "call",
+                "episode.end",
+                "fx.shake",
+                "sting.removed",
+            )
+        for (focused in listOf(false, true)) {
+            for (id in Sounds.all + events) {
+                val pair = requireNotNull(resolveCue(id, focused))
+                assertTrue(pair.sound in Sounds.all)
+                assertEquals(pair.sound == Sounds.receive, pair.haptic == null)
+            }
+            assertEquals(CuePair(null, null), resolveCue("none", focused))
+            assertEquals(null, resolveCue("ui.unknown", focused))
+        }
+        assertEquals(CuePair(Sounds.receive, null), resolveCue("message.incoming", true))
+        assertEquals(CuePair(Sounds.removed, "thud"), resolveCue("fx.shake", false))
+    }
+
     private val calls = mutableListOf<String>()
     private val target =
         object : CueTarget {
