@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.graphicsLayer
@@ -63,6 +64,17 @@ internal class StillPages(
     var offset by mutableStateOf(Offset.Zero)
         private set
     var viewport = IntSize.Zero
+        set(next) {
+            if (field == next) return
+            val previous = field
+            field = next
+            if (offset == Offset.Zero) return
+            // Keep the same image point at the centre across rotation, within the new pan limits.
+            val previousWidth = extent(previous).width
+            val size = extent()
+            val ratio = if (previousWidth > ZERO) size.width / previousWidth else ZERO
+            offset = clamped(offset * ratio, size)
+        }
     val activeQuestion: HotspotQuestion? get() = state.activeQuestion
 
     init {
@@ -100,16 +112,22 @@ internal class StillPages(
         val pivot = if (anchor.isSpecified) anchor else Offset.Zero
         val translated = pivot + (offset - pivot) * (next / zoom) + pan
         zoom = next
-        val size = extent()
-        val x = maxOf(ZERO, (size.width - viewport.width) * HALF)
-        val y = maxOf(ZERO, (size.height - viewport.height) * HALF)
-        offset = Offset(translated.x.coerceIn(-x, x), translated.y.coerceIn(-y, y))
+        offset = clamped(translated, extent())
     }
 
-    private fun extent(): androidx.compose.ui.geometry.Size {
+    private fun clamped(
+        value: Offset,
+        size: Size,
+    ): Offset {
+        val x = maxOf(ZERO, (size.width - viewport.width) * HALF)
+        val y = maxOf(ZERO, (size.height - viewport.height) * HALF)
+        return Offset(value.x.coerceIn(-x, x), value.y.coerceIn(-y, y))
+    }
+
+    private fun extent(bounds: IntSize = viewport): Size {
         val image = images[index].image
         val size = IntSize(image.width, image.height).toSize()
-        val fit = minOf(viewport.width / size.width, viewport.height / size.height)
+        val fit = minOf(bounds.width / size.width, bounds.height / size.height)
         return size * (fit * zoom)
     }
 
@@ -136,7 +154,7 @@ internal class StillPages(
 private fun ImageRegion.hit(
     x: Double,
     y: Double,
-    size: androidx.compose.ui.geometry.Size,
+    size: Size,
 ): Double? {
     if (coords.any { it !in ORIGIN..UNIT }) return null
     return when {

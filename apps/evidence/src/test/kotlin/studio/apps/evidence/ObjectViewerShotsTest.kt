@@ -30,6 +30,8 @@ import studio.apps.evidence.objectviewer.objectPin
 import studio.render.scene3d.api.Availability
 import studio.render.scene3d.fake.FakeScene3d
 import studio.render.scene3d.host.viewerGestures
+import studio.script.model.ir.ImageRegion
+import studio.script.model.ir.PictureMetadata
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
@@ -108,6 +110,38 @@ internal class ObjectViewerShotsTest {
         assertEquals("back", sample.state.answer)
         sample.state.confirm()
         assertEquals(listOf(sample.back), sample.sent)
+    }
+
+    @Test
+    fun aPannedRegionStaysVisibleAfterLeavingTheCameraAndRotating() {
+        val images = boxImages().toMutableList()
+        val corner = ImageRegion("front", "circle", listOf(INTERIOR, INTERIOR, RADIUS), "Front")
+        images[FRONT] = images[FRONT].copy(metadata = PictureMetadata("Front", listOf(corner)))
+        val sample = SampleObject(images = images)
+        sample.present()
+        sample.state.question(sample.question)
+        sample.opening.move(CameraStep.RIGHT)
+        sample.state.showStills()
+        val photos = sample.opening.photos
+        photos.viewport = IntSize(WIDTH, WIDTH)
+        photos.transform(Offset(CENTER / HALF, CENTER / HALF), ZOOM)
+        photos.tap(FRONT, Offset(CENTER, CENTER))
+        assertEquals("front", sample.state.answer)
+        sample.state.dismissAnswer()
+
+        // Shrinking the frame must preserve the image point under its centre.
+        val side = WIDTH / SHRINK
+        val middle = side.toFloat() / HALF
+        photos.viewport = IntSize(side, side)
+        photos.tap(FRONT, Offset(middle, middle))
+        assertEquals("front", sample.state.answer)
+        sample.state.dismissAnswer()
+
+        // When the whole width fits, the horizontal translation must be zero.
+        photos.viewport = IntSize(WIDTH, side)
+        photos.tap(FRONT, Offset(CENTER - middle / HALF, middle))
+        sample.state.confirm()
+        assertEquals(listOf(sample.front), sample.sent)
     }
 
     @Test
@@ -198,6 +232,9 @@ internal class ObjectViewerShotsTest {
         }
 
     private companion object {
+        const val SHRINK = 4
+        const val INTERIOR = 0.375
+        const val RADIUS = 0.05
         const val MOVES = 60
         const val HALF = 2
         const val EPSILON = 0.0001
