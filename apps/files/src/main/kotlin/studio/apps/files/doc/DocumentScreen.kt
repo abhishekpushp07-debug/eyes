@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.selected
@@ -118,9 +119,10 @@ private fun pageLayer(
     var size by remember(page) { mutableStateOf(IntSize.Zero) }
     val zoom = remember(page, size) { ZoomState(size, size) }
     val gesture =
-        rememberTransformableState { factor, pan, _ ->
+        rememberTransformableState { centroid, factor, pan, _ ->
             if (factor != FIT || zoom.layer.scale > FIT) {
-                zoom.onGesture(Offset(size.width / HALF, size.height / HALF), pan, factor)
+                val center = if (centroid.isSpecified) centroid else Offset(size.width / HALF, size.height / HALF)
+                zoom.onGesture(center, pan, factor)
             }
         }
     Box(

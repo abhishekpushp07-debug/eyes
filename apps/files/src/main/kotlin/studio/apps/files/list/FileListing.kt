@@ -3,6 +3,7 @@ package studio.apps.files.list
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +43,10 @@ internal fun fileListing(
     open: (AssetId) -> Boolean,
     initialQuery: String = "",
 ) {
-    var query by remember(directory) { mutableStateOf(initialQuery) }
+    val input = remember(directory) { TextFieldState(initialQuery) }
+    val query = input.text.toString()
+    var obsolete by remember(directory) { mutableStateOf(false) }
+    if (obsolete) return
     val listing = remember(directory) { FilesList.project(directory.files, FileDef::id) { true } }
     val index = remember(directory, lines) { lazy { FileSearch(directory, lines) } }
     val groups =
@@ -52,7 +58,7 @@ internal fun fileListing(
         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
     ) {
         Text("Files", style = Studio.type.title)
-        fileField(query) { query = it }
+        fileField(input)
         LazyColumn {
             items(narration) {
                 Text(it, Modifier.padding(vertical = Studio.dimens.space8), color = Studio.colors.onSurfaceMedium)
@@ -67,7 +73,7 @@ internal fun fileListing(
                         Studio.colors.accent,
                     )
                 }
-                items(children, key = { it.id.value }) { file -> fileRow(file) { open(file.id) } }
+                items(children, key = { it.id.value }) { file -> fileRow(file) { obsolete = !open(file.id) } }
             }
             if (groups.isEmpty() && query.isNotBlank()) item { Text("No matches", style = Studio.type.bodySmall) }
         }
@@ -75,10 +81,7 @@ internal fun fileListing(
 }
 
 @Composable
-private fun fileField(
-    query: String,
-    change: (String) -> Unit,
-) {
+private fun fileField(input: TextFieldState) {
     Row(
         Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(Studio.dimens.space12),
         verticalAlignment = Alignment.CenterVertically,
@@ -86,14 +89,15 @@ private fun fileField(
     ) {
         Icon(Icons.Search, null, Modifier.size(Studio.dimens.space24))
         BasicTextField(
-            value = query,
-            onValueChange = change,
-            singleLine = true,
+            state = input,
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search files" },
             textStyle = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
-            decorationBox = { field ->
-                if (query.isEmpty()) Text("Search files", color = Studio.colors.onSurfaceMedium)
-                field()
+            decorator = { field ->
+                Box {
+                    if (input.text.isEmpty()) Text("Search files", color = Studio.colors.onSurfaceMedium)
+                    field()
+                }
             },
         )
     }
