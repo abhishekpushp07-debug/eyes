@@ -99,7 +99,7 @@ external = [
 ]
 
 [":ui:phone"]
-projects = [":ui:kit", ":engine"]
+projects = [":ui:kit", ":engine", ":kernel", ":script:model"]
 external = [
     "org.jetbrains.kotlin:kotlin-stdlib",
     "androidx.compose:compose-bom",

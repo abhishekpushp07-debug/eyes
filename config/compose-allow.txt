@@ -14,3 +14,5 @@ kit.studio.ui.kit.Studio.<get-haptics> | Read-only getter for the current haptic
 kit.studio.ui.kit.Studio.<get-sounds> | Read-only getter for the current sounds composition local.
 kit.studio.ui.kit.Studio.<get-profile> | Read-only getter for the current profile composition local.
 kit.studio.ui.kit.Studio.<get-lexicon> | Read-only getter for the current lexicon composition local.
+phone.studio.ui.phone.plugin.AppPlugin.Screen | Abstract interface method with no body to skip. Concrete screen implementations are checked separately.
+phone.studio.ui.phone.plugin.SurfacePlugin.Surface | Abstract surface contract. Its parameters must remain stable and each concrete implementation must be skippable.

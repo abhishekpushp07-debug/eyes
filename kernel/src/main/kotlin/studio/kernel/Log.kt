@@ -15,4 +15,5 @@ public enum class LogEvent(
     public val tag: String,
 ) {
     LEXICON_MISSING_KEY("Lexicon"),
+    PLUGIN_APP_UNAVAILABLE("Plugin"),
 }
