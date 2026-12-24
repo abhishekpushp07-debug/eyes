@@ -34,4 +34,19 @@ class SpansTest {
         assertTrue(spans.all { it.label == "link, not available" })
         assertTrue(parser.collect("2024 @").isEmpty())
     }
+
+    @Test
+    fun aliasesInBareWebAddressesStayInsideTheInertLink() {
+        val addresses = listOf("example.test?to=@Ari", "example.test#@Ari", "example.test:8080/@Ari")
+        for (address in addresses) {
+            val text = "$address, @Ari"
+            assertEquals(
+                listOf(
+                    MessageSpan.InertLink(0, address.length, "link, not available"),
+                    MessageSpan.Mention(address.length + 2, text.length, player, true),
+                ),
+                parser.collect(text),
+            )
+        }
+    }
 }
