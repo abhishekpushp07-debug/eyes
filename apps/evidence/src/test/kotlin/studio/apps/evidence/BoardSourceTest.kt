@@ -5,6 +5,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.runner.RunWith
@@ -12,7 +14,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
+import studio.apps.evidence.picker.EvidenceRecents
+import studio.apps.evidence.picker.PickerSources
+import studio.apps.evidence.picker.ProofPin
 import studio.engine.director.Pace
+import studio.engine.query.Selectors
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -71,6 +77,7 @@ internal class BoardSourceTest {
     private val sender = ContactId("peer")
     private val id = TitleId("board")
     private val pin = PinDef(PinId("map"), "Map", "Location")
+    private val recent = EvidenceRecents()
     private val route = AppRoute(AppId("evidence"))
     private val date = StoryDate(YEAR, FIRST, FIRST)
     private val photos =
@@ -110,6 +117,7 @@ internal class BoardSourceTest {
             assertNull(session.state.value.lastRejection)
             SessionPhoneHost(session, title, ObserveOnly, photos) {}.use { host ->
                 verifyBoard(host, row.seq)
+                verifyPicker(host.session)
             }
         }
     }
@@ -119,7 +127,8 @@ internal class BoardSourceTest {
         seq: Int,
     ) {
         val selected = mutableListOf<Pair<ThreadId, Int>>()
-        val media = EvidenceMedia(openMessage = { thread, message -> selected += thread to message })
+        val media =
+            EvidenceMedia(openMessage = { thread, message -> selected += thread to message }, recent = recent)
         val plugin = evidenceApp(EvidenceActions(media = media), "Episode") { id -> pin.takeIf { it.id == id } }
         withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
             fun click(label: String) {
@@ -140,6 +149,25 @@ internal class BoardSourceTest {
             click(host.lex.text(LexKeys.EVIDENCE_SOURCE))
             assertEquals(listOf(chat.id to seq), selected)
         }
+    }
+
+    private fun verifyPicker(selectors: Selectors) {
+        val inventory = runBlocking { selectors.pins.first() }
+        val saved = Input.Present(INDEX, inventory.saved.single()).pin.value
+        val rows =
+            listOf(
+                ProofPin(saved, "Bookmark", "Mine", player = true),
+                ProofPin(pin.id.value, pin.title, "Episode"),
+                ProofPin("future", "Future", "Hidden"),
+            )
+        val sources = PickerSources(selectors, inventory, rows)
+        val picker = sources.inventory(photos.images, recent)
+        assertEquals(listOf(pin.id.value), picker.newest.map { it.key })
+        assertEquals(listOf(pin.id.value), picker.recent)
+        assertEquals("cover", picker.image(pin.id.value)?.id)
+        assertNull(picker.image("future"))
+        assertEquals(LABEL, sources[saved]?.source)
+        assertEquals(setOf(pin.id.value), sources.shown(setOf(saved)))
     }
 
     private fun fixture(): TitlePack {
