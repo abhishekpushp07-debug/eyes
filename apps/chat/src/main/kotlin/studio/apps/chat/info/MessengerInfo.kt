@@ -55,7 +55,9 @@ internal fun ChatPlugin.messengerInfo(
         }
 
         definition.kind == ThreadKind.GROUP -> {
-            groupDetails(local, header.label, header.members, rowStyle)
+            groupSaves(host, id) {
+                groupDetails(local, header.label, header.members, rowStyle)
+            }
         }
 
         else -> {

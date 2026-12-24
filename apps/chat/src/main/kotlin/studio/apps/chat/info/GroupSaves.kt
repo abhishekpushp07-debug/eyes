@@ -1,0 +1,121 @@
+package studio.apps.chat.info
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import studio.apps.chat.chatPlayback
+import studio.apps.chat.list.ThreadLabel
+import studio.apps.chat.live.ChatCues
+import studio.apps.chat.live.ChatEvent
+import studio.apps.chat.live.rememberChatCues
+import studio.engine.query.infoGrant
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.kernel.Lexicon
+import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.LexKeys
+import studio.script.model.ThreadKind
+import studio.script.model.ir.VisibleInfo
+import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.PrimaryButton
+import studio.ui.kit.components.Text
+import studio.ui.phone.plugin.AppPluginHost
+import studio.script.model.ir.InfoTarget as InfoAddress
+
+/** Provided only by the live Messenger. Embedded pages and the clock stay read-only. */
+internal val LocalInfoSave = staticCompositionLocalOf<((InfoTarget) -> Unit)?> { null }
+
+@Composable
+internal fun groupSaves(
+    host: AppPluginHost,
+    group: ThreadId,
+    content: @Composable () -> Unit,
+) {
+    val playback = host.chatPlayback() ?: return content()
+    val owner = playback.session
+    val frame by owner.state.collectAsStateWithLifecycle()
+    val action = remember(owner, frame, group) { GroupSaveAction(owner, frame, group) }
+    val panel = action.sheet(host, rememberCoroutineScope(), rememberChatCues(host))
+    OverlayHost(panel, action::dismiss) {
+        CompositionLocalProvider(LocalInfoSave provides action::open, content = content)
+    }
+}
+
+@Stable
+private class GroupSaveAction(
+    private val owner: TitleSession,
+    private val frame: SessionState,
+    private val thread: ThreadId,
+) {
+    private var selected by mutableStateOf<InfoAddress?>(null)
+
+    fun open(row: InfoTarget) {
+        if (owner.state.value === frame) selected = InfoAddress(thread, row.key)
+    }
+
+    fun dismiss() {
+        selected = null
+    }
+
+    fun sheet(
+        host: AppPluginHost,
+        scope: CoroutineScope,
+        cues: ChatCues,
+    ): BottomSheet? {
+        val request = selected ?: return null
+        val grant = frame.infoGrant(request)
+        val saving = grant != null || request !in frame.viewState.infoPins
+        val full = grant == null && saving && !host.session.canSavePin()
+        val label = if (saving) LexKeys.EVIDENCE_SAVE else LexKeys.EVIDENCE_REMOVE
+        return BottomSheet(host.lex.text(label)) {
+            if (full) {
+                Text(host.lex.text(LexKeys.EVIDENCE_LIMIT))
+            } else {
+                PrimaryButton(host.lex.text(LexKeys.DECISION_CONFIRM), {
+                    if (selected != request || owner.state.value !== frame) return@PrimaryButton
+                    dismiss()
+                    if (grant != null) {
+                        owner.playFrom(frame, Input.PinIt(grant)) { _, _ -> }
+                    } else {
+                        scope.launch {
+                            if (owner.setInfoPin(frame, request, saving) && saving) cues.request(ChatEvent.PIN)
+                        }
+                    }
+                })
+            }
+        }
+    }
+}
+
+/** Reuse the masked, localized page rather than storing or rebuilding private contact text. */
+public fun Cast.groupInfoExcerpt(
+    words: Lexicon,
+    visible: VisibleInfo,
+    target: InfoAddress,
+): Pair<String, String>? {
+    val group = threads.singleOrNull { it.id == target.thread && it.kind == ThreadKind.GROUP } ?: return null
+    val label = ThreadLabel(group.id, group.kind, group.title)
+    val page = groupProjection(words)?.render(label, visible, emptySet()) ?: return null
+    val row = InfoTarget(target.row)
+    val text =
+        when (row) {
+            page.targets?.creation -> page.creation
+            page.targets?.description -> page.description
+            else -> page.sections.flatMap { it.rows }.singleOrNull { it.bookmark == row }?.excerpt()
+        }
+    return text?.takeIf { it.isNotBlank() }?.let { group.title to it }
+}
+
+private fun InfoLine.excerpt(): String = (listOf(text) + details).joinToString("\n")
