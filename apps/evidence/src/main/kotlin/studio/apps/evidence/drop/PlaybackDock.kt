@@ -1,5 +1,6 @@
 package studio.apps.evidence.drop
 
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,6 +18,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.flow.combine
@@ -100,6 +102,7 @@ private class DockLayer(
     private val installation: PlaybackDock,
     private var previous: Pins,
     val dock: EvidenceDock,
+    val speech: GrantSpeech,
 ) {
     var frame: LayoutCoordinates? = null
     var tab: LayoutCoordinates? = null
@@ -112,11 +115,14 @@ private class DockLayer(
         val grants = (next.pins.held - previous.held).mapNotNull(installation::arrival).sortedBy { it.row.seq }
         val bookmark = (next.pins.saved - previous.saved).singleOrNull()
         previous = next.pins
+        speech.revokeMissing(next.pins.held)
         for (entry in grants) {
             val origin = installation.selectors.pinOrigin(entry.row.pin)
             val thread = origin?.thread ?: entry.group
             val flight = thread?.let { travel(installation.source(it, origin?.seq), lift) }
-            dock.receive(entry.rows, entry.row, next.count, flight, motion)
+            if (dock.receive(entry.rows, entry.row, next.count, flight, motion)) {
+                speech.accept(entry.row, installation.title)
+            }
         }
         if (grants.isEmpty() && bookmark != null) {
             val flight = travel(installation.source(bookmark.thread, bookmark.seq), lift)
@@ -150,8 +156,10 @@ public fun BoxScope.PlaybackEvidenceDock(
     LaunchedEffect(installation, current.pins.offered) { installation.hintsVisible(current.pins) }
     val touch = rememberUpdatedState(LocalHapticPlayer.current)
     val fallback = rememberUpdatedState(LocalHapticFeedback.current)
+    val context = LocalContext.current
     val layer =
-        remember(installation) {
+        remember(installation, context) {
+            val manager = context.getSystemService(AccessibilityManager::class.java)
             val dock =
                 EvidenceDock(START, current.count) { pattern ->
                     val play = touch.value
@@ -161,7 +169,8 @@ public fun BoxScope.PlaybackEvidenceDock(
                         fallback.value.performHapticFeedback(HapticFeedbackType.Confirm)
                     }
                 }
-            DockLayer(installation, current.pins, dock)
+            val speech = GrantSpeech(manager, host.lex) { row -> installation.arrival(row.pin)?.row === row }
+            DockLayer(installation, current.pins, dock, speech)
         }
     val density = LocalDensity.current
     val tucked = installation.anchors.viewing || WindowInsets.ime.getBottom(density) > NONE
@@ -173,7 +182,8 @@ public fun BoxScope.PlaybackEvidenceDock(
     Box(Modifier.matchParentSize().onPlaced { layer.frame = it }) {
         val label: (PinId) -> String = { pin -> if (pin in current.pins.held) installation.title(pin) else mine }
         PinFlightLayer(layer.dock, label, Studio.type.label)
-        DockTab(state, { host.nav.open(app, AppRoute(app)) }, Modifier.onPlaced { layer.tab = it })
+        val tab = Modifier.onPlaced { layer.tab = it }
+        layer.speech.announce { DockTab(state, { host.nav.open(app, AppRoute(app)) }, tab, it) }
     }
 }
 
