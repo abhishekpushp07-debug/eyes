@@ -2,7 +2,7 @@
 
 ## Opening
 
-`OpeningBotTest` loads the compiled Episode 1 with `Loader`. It drives the mounted phone through
+`E1OpeningUiTest` loads the compiled Episode 1 with `Loader`. It drives the mounted phone through
 semantic actions. The independent engine run supplies the expected arrivals and world hash.
 The test keeps names, message text, journal contents and the hash out of its report.
 
@@ -80,7 +80,7 @@ The owner’s device verdicts remain pending. Phase gate and pocket status are r
 
 ## Pocket checks
 
-The table groups the 116 phone checks by their main assertion. A shared test appears once.
+The table groups the 117 phone checks by their main assertion. A shared test appears once.
 Three platform checks and four engine interleaving checks run separately. The file names omit
 `.kt` and the common package prefix. Phone code lives under `studio.ui.phone.lock` and
 `studio.ui.phone.notify`, phone tests under `studio.ui.phone`. For example, the test name
@@ -99,14 +99,14 @@ are counted separately from the methods that verify them.
 | P15.08 | SleepWake, ScreenMotion | SleepWake, SleepWakeShots | 3 passed. Sleep takes 350 ms and full wake takes 800 ms. |
 | P15.09 | NotifyCues, ArrivalCues, NoticeCuePlayer, NotificationHaptics, notification-cues.md | NotifyCues, ArrivalCues | 7 passed. Nine event kinds across three situations, with per-channel title overrides. |
 | P15.10 | ReminderRow, ReminderSurface | ReminderRow, ReminderShots | 3 passed. Banner, lock row and pill. |
-| P15.11 | CallRows, CallSurface, DirectorNotices | CallRows, CallRowsShots | 3 passed. Four presentations include grouped calls and duration. |
+| P15.11 | CallRows, CallSurface, DirectorNotices | CallRows, CallRowsShots | 4 passed. Conversation labels match the four lock presentations, including grouped calls and duration. |
 | P15.12 | AppNotices, AppNoticeSurface, engine/Attention, NoticePlayback | AppNotices, AppNoticesShots | 3 passed. Two external apps and passive dismissal. |
 | P15.13 | BannerBurst, BurstSurface, PlaybackNotices, engine/Interleave | BannerBurst, engine/Interleave | 3 phone and 4 engine checks passed. Four arrivals, three visible at once. |
 | P15.14 | Previews | Previews, AnonymousNotice, HiddenContactNotice | 7 passed. Group, media, hidden contact and two-line previews. |
 | P15.15 | SessionNotices, SessionShade | NoticeConsistency, ConsistencyNoticeWindow, SessionNotices, SessionShade | 8 passed. No disagreement across 50 deliveries and 12 read changes. |
 | P15.16 | LockWidgets, WidgetSlot | LockWidgets, MountedWidgets | 3 passed. One countdown tick and visibility changes. |
 | P15.17 | platform/SystemNotifier | platform/SystemNotifier | 3 platform checks passed. No notification permission. |
-| P15.18 | OpeningNotices, OpeningPlan, OpeningRoutes, OpeningSlot, E1OpeningUiTest, sim/Bot, RunTrace, SessionTypes, ui/phone/build.gradle.kts | OpeningBot, OpeningTrace | 3 passed. Six checkpoints, two choices, two sends and a matching replay. |
+| P15.18 | OpeningNotices, OpeningPlan, OpeningRoutes, OpeningSlot, OpeningComparison, sim/Bot, RunTrace, SessionTypes, ui/phone/build.gradle.kts | E1OpeningUi, OpeningTrace | 3 passed. Six checkpoints, two choices, two sends and a matching replay. |
 | P15.19 | NotifyA11y | NotifyA11y, NotifySemantics | 4 passed. Labels, actions and announcement suppression. |
 | P15.20 | LockSurface, SessionNoticeSurfaces | NotifyIsolation | 1 passed. No additional row compositions or list measurements. |
 | P15.21 | ArrivalScenes, notice-*.png | ArrivalGoldens, NoticeMotionGoldens, NotifyShots | 5 passed. All 68 references matched. |
