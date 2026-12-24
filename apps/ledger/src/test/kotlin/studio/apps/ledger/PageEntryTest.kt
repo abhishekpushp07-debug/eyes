@@ -1,8 +1,12 @@
 package studio.apps.ledger
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
+import studio.apps.ledger.page.BankActions
 import studio.apps.ledger.page.LedgerPage
 import studio.apps.ledger.page.NoteDraft
 import studio.apps.ledger.page.PageEntry
@@ -28,6 +32,22 @@ internal class PageEntryTest {
             entry.commit.advance(HOLD)
         }
         assertEquals(Input.Fill(ledgerSample.number, answers.map(chips::indexOf)), delivered.single())
+    }
+
+    @Test
+    fun titleTokenMovesToTheEndAndBothTapAndDropKeepItReusable() {
+        val unknown = chips.first()
+        val entry = checkNotNull(ledgerSample.openEntry(unknown, emptyList()) { error("Unexpected submission") })
+        val state = entry.draft
+        val targets = mapOf(SECOND to Rect(Offset.Zero, RADIUS))
+        val actions = BankActions(targets, { state.write(it) }, state::write)
+        assertEquals(chips.drop(1) + unknown, entry.bank.chips)
+        state.select(FIRST)
+        actions.tap(unknown)
+        actions.release(unknown, Offset(RADIUS, RADIUS))
+        assertNull(state.values[SECOND])
+        actions.release(unknown, Offset.Zero)
+        assertEquals(listOf(unknown, unknown), state.values.take(TWICE))
     }
 
     @Test
@@ -62,6 +82,9 @@ internal class PageEntryTest {
 
     private companion object {
         val FORBIDDEN = setOf("PageResult", "World", "Blank", "PageDef", "EpisodePack", "PageCommitted")
+        const val FIRST = 0
+        const val SECOND = 1
+        const val RADIUS = 24f
         const val TWICE = 2
         const val START = 0L
         const val HOLD = 600L
