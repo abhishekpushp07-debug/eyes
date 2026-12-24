@@ -24,7 +24,12 @@ public class Outcomes(
                 if (hint != null) add(Op.Hold(hint.storyMinutes))
                 when (segment.kind) {
                     "say", "say.me", "say.cont", "say.led" -> {
-                        val speaker = if (segment.kind == "say.me") player else segment.speaker ?: player
+                        val speaker = if (segment.kind == "say.me") player else segment.speaker
+                        if (speaker == null) {
+                            val lead = segment.lead?.let { "$it: " }.orEmpty()
+                            add(Op.Narrate(listOf("$lead\"${segment.text}\"")))
+                            continue
+                        }
                         add(
                             Op.Say(
                                 speaker,

@@ -1,11 +1,13 @@
 package studio.script.compiler
 
+import studio.kernel.ContactId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.Segment
+import studio.script.model.ContactKind
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,6 +21,10 @@ internal class BeatsTest {
         val source = fixture.source
         val grammar = EventGrammar(source.manifest)
         val beats = Beats(source.manifest, source.cast, grammar, fixture.episodes)
+        val player =
+            source.cast.contacts
+                .single { it.kind == ContactKind.ME }
+                .id
         val rows = mutableListOf<String>()
         for (episode in fixture.episodes) {
             var context: Context = Context.InScene
@@ -31,8 +37,21 @@ internal class BeatsTest {
                 }
                 if (item is Item.Choice) {
                     val prefix = episode.number.toString() + "\t" + item.ref.line + "\t"
-                    val segments = item.options.flatMap { beats.split(it.outcome, context) }
-                    rows.addAll(segments.map { prefix + it.kind + "\t" + spelling(it) })
+                    for (option in item.options) {
+                        var last: ContactId? = null
+                        for (part in beats.split(option.outcome, context)) {
+                            val speaker =
+                                when (part.kind) {
+                                    "say.me" -> player
+                                    "say" -> assertNotNull(source.cast.resolve(assertNotNull(part.alias))).id
+                                    "say.cont", "say.led" -> last
+                                    else -> null
+                                }
+                            assertEquals(speaker, part.speaker, "Segment ${rows.size}")
+                            if (part.kind != "narration" && part.kind != "sys") last = speaker
+                            rows.add(prefix + part.kind + "\t" + spelling(part))
+                        }
+                    }
                 }
             }
         }
@@ -44,6 +63,15 @@ internal class BeatsTest {
                 .drop(HEADER)
         assertEquals(TOTAL, rows.size)
         assertTrue(rows == expected, "Mismatch at segment " + rows.indices.firstOrNull { rows[it] != expected[it] })
+    }
+
+    @Test
+    fun aForeignSpeakerEndsThePreviousSpeakersTurn() {
+        val source = AstFixture.load("titles/_fixtures/mini").source
+        val context = Context.InThread(assertNotNull(source.cast.thread("Nell")).id)
+        val parts = Beats(source.manifest, source.cast).split("""Nell: "One" · Kit: "Two" · "Three"""", context)
+        assertEquals(listOf("say", "narration.foreign", "say.cont"), parts.map { it.kind })
+        assertEquals(listOf(ContactId("nell"), null, null), parts.map { it.speaker })
     }
 
     @Test
