@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import studio.apps.chat.ChatPlugins
 import studio.apps.chat.info.groupInfoArtifact
 import studio.apps.chat.info.groupInfoExcerpt
+import studio.apps.chat.info.groupInfoSource
 import studio.apps.evidence.board.EvidenceBookmarks
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
@@ -115,7 +116,8 @@ internal object PluginWiring {
                 answers = details.answers,
                 history = owner.selectors::pinFacts,
                 media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent),
-                bookmarks = EvidenceBookmarks(owner, title.manifest, title.cast::groupInfoExcerpt),
+                bookmarks =
+                    EvidenceBookmarks(owner, title.manifest, title.cast::groupInfoExcerpt, groupInfoSource(title.cast)),
             )
         return evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
     }

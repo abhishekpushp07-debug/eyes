@@ -3,6 +3,7 @@ package studio.apps.evidence.detail
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import studio.apps.evidence.board.GroupOrigin
 import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.card.PinThumbnail
 import studio.apps.evidence.picker.EvidenceRecents
@@ -69,7 +70,10 @@ internal fun MountedPinDetail(
             model = media?.models?.entry,
         )
     key(pin.key) {
-        PinDetailView(detail, callbacks, image) { pinAnswers(grant, pin.key, links?.answers) }
+        GroupOrigin(pin, links?.bookmarks) { source ->
+            val routes = if (source == null) callbacks else callbacks.copy(showSource = source)
+            PinDetailView(detail, routes, image) { pinAnswers(grant, pin.key, links?.answers) }
+        }
     }
 }
 

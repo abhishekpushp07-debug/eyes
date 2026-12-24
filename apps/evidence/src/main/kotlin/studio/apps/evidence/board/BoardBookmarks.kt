@@ -33,7 +33,9 @@ public class EvidenceBookmarks(
     private val owner: TitleSession,
     manifest: TitleManifest,
     private val describe: ((Lexicon, VisibleInfo, InfoTarget) -> Pair<String, String>?)? = null,
+    group: (@Composable (VisibleInfo, String?) -> Unit)? = null,
 ) {
+    internal val groups = group?.let { GroupSources(owner, it) }
     private val reader = NotebookReader(owner, manifest)
 
     internal fun boards(
@@ -92,7 +94,7 @@ private const val PAGE_KEY = "notebook:"
 private const val LINE_KEY = "document:"
 private const val INFO_KEY = "group:"
 
-private val InfoTarget.key: String get() = "$INFO_KEY${thread.value}:$row"
+internal val InfoTarget.key: String get() = "$INFO_KEY${thread.value}:$row"
 
 private val NotebookPage.key: String get() = "$PAGE_KEY${episode.season.value}:${episode.episode}:$number"
 
@@ -138,5 +140,7 @@ internal fun BookmarkDetail(
                 }
             },
         )
-    PinDetailView(PinDetail(pin, "", emptyList(), null), actions)
+    GroupOrigin(pin, bookmarks) { source ->
+        PinDetailView(PinDetail(pin, "", emptyList(), null), actions.copy(showSource = source))
+    }
 }

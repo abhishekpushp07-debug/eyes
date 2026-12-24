@@ -190,7 +190,11 @@ private fun Modifier.answerable(
             onClick = { if (answer != null && target != null) answer(target) else save(bookmark) },
         )
     }
-    return if (answer != null && target != null) button.clickable(role = Role.Button) { answer(target) } else this
+    return if (answer != null && target != null) {
+        button.clickable(role = Role.Button) { answer(target) }
+    } else {
+        focusSource(bookmark)
+    }
 }
 
 @Composable
