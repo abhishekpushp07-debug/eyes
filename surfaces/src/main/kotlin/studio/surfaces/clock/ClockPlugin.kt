@@ -14,6 +14,7 @@ import studio.engine.session.TitleSession
 import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Op
@@ -62,8 +63,8 @@ private class ClockPlugin(
                     Studio.type.title.copy(color = Studio.colors.onSurfaceHigh),
                     Studio.type.body.copy(color = Studio.colors.onSurfaceMedium),
                     Studio.type.label.copy(color = Studio.colors.accent),
-                    "Choose time",
-                    "min",
+                    Studio.lexicon.text(LexKeys.CLOCK_CHOOSE),
+                    Studio.lexicon.text(LexKeys.CLOCK_MINUTES),
                 )
             page?.let {
                 clockPanel(it, style, Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space12))

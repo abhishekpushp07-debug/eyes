@@ -23,6 +23,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
+import studio.script.model.LexKeys
+import studio.ui.kit.Studio
 
 /** Theme roles and the accessible action label come from the owner of this presentation. */
 internal data class ClockStyle(
@@ -100,13 +102,14 @@ private fun statementRow(
         val point = ClockDot(index, time)
         if (clock.intervals) {
             val text = time.stamp()
+            val words = Studio.lexicon
             val controls =
                 Modifier.semantics {
                     selected = first == point
                     customActions =
                         listOf(
-                            CustomAccessibilityAction("Select as start") { action.begin(point) },
-                            CustomAccessibilityAction("Select as end") { action.end(point) },
+                            CustomAccessibilityAction(words.text(LexKeys.CLOCK_START)) { action.begin(point) },
+                            CustomAccessibilityAction(words.text(LexKeys.CLOCK_END)) { action.end(point) },
                         )
                 }
             style.action.clockButton(text, controls, style.selectTime) {
