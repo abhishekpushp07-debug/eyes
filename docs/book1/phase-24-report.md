@@ -4,7 +4,7 @@ A pin with an object binding can open on a still, move into a live view after it
 
 ## What was tested
 
-The fixture has 24 vertices, 12 triangles and two hotspot nodes. Regeneration produced identical 1,744-byte GLBs. The front and back views have matching targets. The model binding tests also cover a missing node, missing stills, a budget overrun and an unconverted texture. Artist inputs accept ordinary images. The packaged model uses KTX2. The shared 20,000-triangle ceiling is stricter than the viewer's 30,000 ceiling.
+The fixture has 24 vertices, 12 triangles and two hotspot nodes. Regeneration produced identical 1,744-byte GLBs. The front and back views have matching targets. The model binding tests also cover a missing node, missing stills, a budget overrun and an unconverted texture. Artist inputs accept ordinary images. The box is untextured. Textured package inputs require KTX2. The shared 20,000-triangle ceiling is stricter than the viewer's 30,000 ceiling.
 
 All ten injected failures ended in stills without a crash. Fifty open and close cycles returned the fake native handles to their starting counts. Idle release returned the count to zero. A replacement now retires the previous viewer before a new lease is acquired. A disallowed probe leaves the current viewer alone. A failed native destruction disables unsafe reuse and preserves the first reported reason.
 
@@ -28,6 +28,8 @@ The two-map fixture costs 699,076 bytes on ETC2 plus raw RGBA8 and 436,960 bytes
 
 The real suites compile for the GLES 3 path. Run [test-3d.sh](../../tools/device/test-3d.sh) to inspect rendering, orbit, picking, rotation, teardown and idle frames with the device and driver recorded. Run [bench-3d.sh](../../tools/device/bench-3d.sh) on both phone classes for the five viewer metrics. These results are pending-device.
 
+A host check reproduced three ways the device scripts could pass incorrectly. These were no instrumentation results, a skipped method and an 8,300,001 ns orbit P95 rounded to 8.3 ms. The revised scripts require all four fresh passing methods, ten pairs of complete trials and unrounded timing. The checker ran four renderer cases and nine timing cases against simulated commands. Three valid inputs passed and ten defective inputs failed. Both scripts also preserved a device command's failure even when the command printed a connected state.
+
 The joined player rehearsal used the compiled board and viewer with a temporary adapter at the detail screen. The launcher still registers a placeholder for evidence. Session D owns the remaining connection. The benchmark has its own activity with the fixture. No practice episode was edited to introduce a 3D item.
 
 ## Playing through the viewer
@@ -47,11 +49,40 @@ The two isolated release builds used the same trial identity and device profiles
 | arm64-v8a | 1,979,526 | 5,161,409 | 3,181,883 |
 | armeabi-v7a | 1,979,274 | 4,856,950 | 2,877,676 |
 
-The arm64 increase leaves 3,318,117 bytes under the 6,500,000 limit. The base has 9,838,591 bytes left under 15,000,000. All eight packaged libraries passed the 16,384-byte alignment check and had zero symbol or debug sections. Compressed lighting entries occupy 52,919 bytes. Neither release contains the benchmark object or its two photographs. The [model brief](../model-brief.md) covers nine optional candidates from 35 compiled pin records.
+The arm64 increase leaves 3,318,117 bytes under the 6,500,000 limit. The base has 9,838,591 bytes left under 15,000,000. All eight packaged libraries passed the 16,384-byte alignment check and had no `.symtab` or debug sections. All eight retain the dynamic symbols in `.dynsym`. Compressed lighting entries occupy 52,919 bytes. Neither release contains the benchmark object or its two photographs. The [model brief](../model-brief.md) covers nine optional candidates from 35 compiled pin records.
+
+## Joined gate
+
+The Phase 24 run started at 7b9bb3d9 with D at 4d9e7c15. It finished in 859 seconds of wall time. Gradle reported 774 actionable tasks, 275 executed, 38 from cache and 461 up to date. Thirteen tasks failed. Across 22 modules, 1,765 of 1,789 cases passed, 24 failed and none were skipped. Each of the two title simulations ran 400 routes and reported zero faults, soft locks, invariant violations or failed rules.
+
+| Area | Passed | Failed | Finding in that run |
+| --- | ---: | ---: | --- |
+| App | 50 | 1 | The debug request for vibration conflicts with the no-permissions test. |
+| Chat | 365 | 4 | Timing, list order, one reference image and the message information sheet. |
+| Evidence | 75 | 1 | A JSON field reader matched the text lookup guard. |
+| Engine | 315 | 2 | Outdated pace bound and 15,221.75 replay inputs per second against 20,000. |
+| Compiler | 236 | 1 | Episodes 1 and 5 took 28.133 and 15.146 ms against a strict 15 ms limit. |
+| Simulation | 68 | 5 | Four route and transcript checks plus the cross-JVM digest. |
+| Phone | 176 | 10 | Nine methods could not find their reference images. The opening robot stopped after 64 actions at prefix 7. |
+| Remaining modules | 480 | 0 | Includes 60 scene3d tests, 22 FX tests and 69 media tests. |
+
+The other six failing tasks were style, static analysis, genericity, Compose stability, benchmark compilation and ledger verification. The ledger reflected five earlier test failures. The Linux argument limit prevented static analysis from running. The branch's passing checks and the focused reruns below do not turn the joined gate green.
+
+### Targeted repairs
+
+The gate began before the routing repair and mixed the new caller with the old benchmark signature. The repaired phone takes the observed route and title state without adding a subscription. The compiler flagged three unstable parameters at that entry before the change and zero afterwards. The joined Compose check still lists 320 issues elsewhere. A separate reviewer passed nine startup, restore, folding and robot checks. Both routes preserved all 193 signal IDs and all 83 audio requests in order.
+
+All 21 focused app, effects and lighting tests passed. The shared genericity check passed after a credit stopped using a reserved word. The two FX formatting findings were corrected. Eleven findings remain in chat and the UI kit.
+
+The JSON reader now names a string field explicitly. Both binding tests and both text checks passed unchanged. The benchmark manifest retains the picker and adds the viewer. The merged manifests contained one of each in benchmark, zero of either in debug and zero of either in release.
+
+On the settled sources the debug app compiled and the benchmark, release and benchmark test compilation checks passed. The latter build completed 135 tasks in 22 seconds. The reviewer also swapped in the pre-E wallpaper in isolation. All nine shell methods still lacked originals and zero of 3,625,260 rendered pixels changed.
+
+The isolated replay of 200 journals and 2,100 inputs reached 35,123.03 inputs per second and passed. The separate pack reader still missed the limit for Episode 1. Its six medians were 23.867, 7.050, 6.272, 6.401, 6.616 and 8.350 ms. The original limits are unchanged. A separate [reader comparison](../questions/E.md#phase-24-joined-checks-with-d-at-4d9e7c15) checked both orders with and without the 161 bytes of staging data. Its warmed timings do not replace the failing reader check.
 
 ## Open items
 
-The upstream launcher connection and device measurements remain outstanding. Model inspection and the verified fallback paths can be exercised separately. See [the ledger](../ledger.csv) for the current prerequisite marks and [E's notes](../questions/E.md) for ownership.
+The upstream launcher connection, earlier marks, shared gate and device measurements remain outstanding. The native texture format limitation above is with the planner. Model inspection and the verified fallback paths can be exercised separately. See [the ledger](../ledger.csv) for the current prerequisite marks and [E's notes](../questions/E.md) for ownership.
 
 ## Results by pocket
 
@@ -70,7 +101,7 @@ The table lists files changed here. A dash indicates retained code that was chec
 | P24.09 · waiting | `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/ModelLoader.kt` `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/ModelPreflight.kt` `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/NativeModel.kt` `render/scene3d/src/test/kotlin/studio/render/scene3d/ModelLoaderTest.kt` | loader_tests=10, cancellation_stages=4 | 4 | — |
 | P24.10 · waiting | `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/TextureChoice.kt` `render/scene3d/src/test/kotlin/studio/render/scene3d/TextureChoiceTest.kt` | texture_tests=4, es3_bytes=699076, bc3_bytes=436960, malformed_rejected=6 | 4 | — |
 | P24.11 · waiting | `render/scene3d/src/main/assets/ground.filamat` `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/StudioLight.kt` `tools/assets/ground.mat` | light_tests=2 | 4 | 1 |
-| P24.12 · waiting | `render/scene3d/src/main/assets/rigs/README.md` `render/scene3d/src/main/assets/rigs/desk.ktx` `render/scene3d/src/main/assets/rigs/night.ktx` `render/scene3d/src/main/assets/rigs/office.ktx` `tools/assets/make_rig.sh` | rigs=3, raw_bytes=388108, sources=3, licenses=3 | 4 | 1 |
+| P24.12 · waiting | `docs/size.md` `render/scene3d/src/main/assets/rigs/README.md` `render/scene3d/src/main/assets/rigs/desk.ktx` `render/scene3d/src/main/assets/rigs/night.ktx` `render/scene3d/src/main/assets/rigs/office.ktx` `tools/assets/make_rig.sh` | rigs=3, raw_bytes=388108, sources=3, licenses=3 | 4 | 1 |
 | P24.13 · waiting | `render/scene3d/src/main/kotlin/studio/render/scene3d/camera/OrbitCamera.kt` `render/scene3d/src/test/kotlin/studio/render/scene3d/OrbitCameraTest.kt` | orbit_tests=5 | 1 | 2 |
 | P24.14 · waiting | `render/scene3d/src/main/kotlin/studio/render/scene3d/host/PointerInput.kt` `render/scene3d/src/main/kotlin/studio/render/scene3d/host/ViewerGestures.kt` | gesture_tests=5 | 1 | 2 |
 | P24.15 · waiting | `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/FilamentScene3d.kt` `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/NativeRenderer.kt` `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/NativeViewer.kt` `render/scene3d/src/main/kotlin/studio/render/scene3d/pick/Picker.kt` | hotspot_tests=4 | 1 | 2 |
@@ -81,5 +112,6 @@ The table lists files changed here. A dash indicates retained code that was chec
 | P24.20 · waiting | `render/scene3d/src/main/kotlin/studio/render/scene3d/filament/Faults.kt` `render/scene3d/src/test/kotlin/studio/render/scene3d/FaultMatrixTest.kt` | fault_tests=4, injected_faults=10 | 1 | — |
 | P24.21 · waiting | `app/build.gradle.kts` `build-logic/convention/src/main/kotlin/SizeReportTask.kt` `build-logic/convention/src/main/kotlin/studio/build/NativeReport.kt` `config/native-allow.txt` `docs/size.md` | native_checks=6, packaged=8, minimum_alignment=16384, arm64_delta=3181883, arm32_delta=2877676, arm64_room=3318117 | 1 | — |
 | P24.22 · waiting | `apps/evidence/src/main/kotlin/studio/apps/evidence/objectviewer/ObjectA11y.kt` | accessibility_tests=2, actions=7 | 1 | 2 |
-| P24.23 · pending-device | `render/scene3d/src/androidTest/kotlin/studio/render/scene3d/FilamentLifecycleTest.kt` `render/scene3d/src/androidTest/kotlin/studio/render/scene3d/FilamentRenderTest.kt` `tools/device/test-3d.sh` | android_test_suites=2, phones=0 | 1 | 2 |
-| P24.24 · pending-device | `benchmark/src/androidTest/kotlin/studio/benchmark/ViewerBenchmark.kt` `render/scene3d/src/benchmark/AndroidManifest.xml` `render/scene3d/src/benchmark/kotlin/studio/render/scene3d/fixture/ViewerActivity.kt` `tools/device/bench-3d.sh` | benchmark_compiles=1, phones=0 | 1 | 2 |
+| P24.23 · pending-device | `render/scene3d/src/androidTest/kotlin/studio/render/scene3d/FilamentLifecycleTest.kt` `render/scene3d/src/androidTest/kotlin/studio/render/scene3d/FilamentRenderTest.kt` `tools/device/test-3d.sh` | android_test_suites=2, expected_methods=4, host_script_cases=4, phones=0 | 1 | 2 |
+| P24.24 · pending-device | `app/build.gradle.kts` `app/src/benchmark/AndroidManifest.xml` `benchmark/src/androidTest/kotlin/studio/benchmark/ViewerBenchmark.kt` `render/scene3d/src/benchmark/kotlin/studio/render/scene3d/fixture/ViewerActivity.kt` `tools/device/bench-3d.sh` | benchmark_compiles=1, host_script_cases=9, phones=0 | 1 | 2 |
+| P24.25 · waiting | `docs/book1/phase-24-report.md` `docs/ledger.csv` `docs/model-brief.md` | gate_exit=1, tasks=774, failed_tasks=13, tests=1789, passed=1765, failed=24, skipped=0, candidates=9, phones=0 | 2 | 3 |

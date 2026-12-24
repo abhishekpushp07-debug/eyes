@@ -22,7 +22,7 @@ P23.20,P23.13 P23.19 P23.12,governor_tests=4; deterioration_ms=3000,"thermal pre
 P23.21,P23.13,rate_tests=2,refresh hints across API levels
 P23.22,P23.14 P23.16 P23.18 P23.08,safety_tests=3,"luminance, motion choices and render safety"
 P23.23,P23.11 P23.14 P22.21,staging_tests=1; paths=3; hash_changes=0; added_ms=5300; staged_ms=667961/639247/674461,three deterministic routes through the practice episode
-P23.25,P23.22 P23.23 gate,gate_exit=1; tasks=776; tests=1517; passed=1504; failed=13; skipped=0; phones=0; bytes=220090,Shared gate failures are listed in the phase report. Phone benchmark and feel sheet remain pending-device.
+P23.25,P23.22 P23.23 gate,gate_exit=1; tasks=776; tests=1517; passed=1504; failed=13; skipped=0; phones=0; bytes=220090; cues_shader_download=17303; all_asset_download=176357,Shared gate failures are listed in the phase report. Phone benchmark and feel sheet remain pending-device.
 P24.01,P23.25,ADR0010=1; guide=1; alternatives=3,Filament isolated to the renderer
 P24.02,P24.01 P13.04,fake_tests=4; api_class_files=16; native_types=0,public boundary and fake selection
 P24.03,P24.02,holder_tests=9; probe_descriptions=5,"reject before replacement, retire before reuse"
@@ -45,3 +45,4 @@ P24.19,P24.09 P24.10 P24.03,accounting_tests=6; cycles=50,release to baseline
 P24.20,P24.03 P24.09 P24.18,fault_tests=4; injected_faults=10,one terminal reason and a recoverable still
 P24.21,P24.03 P01.24 P13.22,native_checks=6; packaged=8; minimum_alignment=16384; arm64_delta=3181883; arm32_delta=2877676; arm64_room=3318117,"paired release trial, see docs/size.md"
 P24.22,P24.17 P24.18,accessibility_tests=2; actions=7,named actions and parts
+P24.25,P24.20 P24.21 P24.22 gate,gate_exit=1; tasks=774; failed_tasks=13; tests=1789; passed=1765; failed=24; skipped=0; candidates=9; phones=0,Full run and subsequent targeted repairs reported separately. Rendering and benchmark pending-device.

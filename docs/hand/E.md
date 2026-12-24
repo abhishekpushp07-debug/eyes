@@ -11,7 +11,7 @@ Only worker 1 integrates, marks and pushes. Each builder edits the files of the 
 - Phase 23 end to end · 2 checks. 3 watches. Phase 24 end to end · 1 checks. 2 watches.
 
 Use the latest orders and E page after each phase and at hourly checks. Pull only from D. The writer's branches stay closed.
-The archived records preserve old measurements. E-waiting.csv lists checked work whose prerequisites have not yet been marked.
+The [Phase 23 report](../book1/phase-23-report.md#results-by-pocket) retains all 25 review rows. E-waiting.csv lists checked work whose prerequisites have not yet been marked.
 - P24.01 · waiting · ADR0010=1, guide=1, alternatives=3 · check 4 · watch —
 - P24.02 · waiting · fake_tests=4, api_class_files=16, native_types=0 · check 4 · watch —
 - P24.03 · waiting · holder_tests=9, probe_descriptions=5 · check 4 · watch —
@@ -34,5 +34,6 @@ The archived records preserve old measurements. E-waiting.csv lists checked work
 - P24.20 · waiting · fault_tests=4, injected_faults=10 · check 1 · watch —
 - P24.21 · waiting · native_checks=6, packaged=8, minimum_alignment=16384, arm64_delta=3181883, arm32_delta=2877676, arm64_room=3318117 · check 1 · watch —
 - P24.22 · waiting · accessibility_tests=2, actions=7 · check 1 · watch 2
-- P24.23 · pending-device · android_test_suites=2, phones=0 · check 1 · watch 2
-- P24.24 · pending-device · benchmark_compiles=1, phones=0 · check 1 · watch 2
+- P24.23 · pending-device · android_test_suites=2, expected_methods=4, host_script_cases=4, phones=0 · check 1 · watch 2
+- P24.24 · pending-device · benchmark_compiles=1, host_script_cases=9, phones=0 · check 1 · watch 2
+- P24.25 · waiting · gate_exit=1, tasks=774, failed_tasks=13, tests=1789, passed=1765, failed=24, skipped=0, candidates=9, phones=0 · check 2 · watch 3
