@@ -4,13 +4,20 @@ plugins {
 
 val solo = providers.gradleProperty("studio.solo").orNull
 val library = if (solo == null) "hub" else "solo"
+val reviewMedia = providers.gradleProperty("studio.internalReviewMedia").isPresent
 val publicId = providers.gradleProperty("studio.applicationId")
+val identityRoot = if (reviewMedia) "src/internalReview/res" else "src/main/res"
 
 // Audition builds are private measuring tools. The ordinary debug hub requests no permissions.
 val hapticAudition = providers.gradleProperty("studio.hapticAudition").orNull == "true"
 
 android {
     namespace = "studio.app"
+    if (reviewMedia) {
+        require(publicId.get().endsWith(".review")) { "Internal review media requires a separate .review identity" }
+        sourceSets.getByName("release").res.directories.add(identityRoot)
+        buildTypes.getByName("release").manifestPlaceholders["studioAppName"] = "Studio Review"
+    }
     buildFeatures.buildConfig = true
     if (hapticAudition) {
         sourceSets.getByName("debug").manifest.srcFile("src/audition/AndroidManifest.xml")
@@ -47,7 +54,7 @@ android {
 
 val checkIdentity =
     tasks.register<CheckIdentityTask>("checkIdentity") {
-        identityStrings.set(layout.projectDirectory.file("src/main/res/values/strings.xml"))
+        identityStrings.set(layout.projectDirectory.file("$identityRoot/values/strings.xml"))
         applicationId.set(publicId)
     }
 

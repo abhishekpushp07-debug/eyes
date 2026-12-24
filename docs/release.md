@@ -1,0 +1,21 @@
+# Internal release
+
+Run on a clean, tagged checkout with the approved application ID and launcher icon, Python 3.11 or newer and the Android build environment. Keep the output directory, mapping and any signing material private and outside the checkout. The tag supplies the version name and the reachable commit count supplies the version code.
+
+Set `STUDIO_TITLES` to the approved comma-separated title IDs. From the repository root run the following with an unused destination in an existing private folder.
+
+```sh
+tools/release/build-internal.sh "$HOME/private-builds/internal"
+```
+
+Signing uses the four Phase 1 environment variables `STUDIO_KEYSTORE`, `STUDIO_KEYSTORE_PASSWORD`, `STUDIO_KEY_ALIAS` and `STUDIO_KEY_PASSWORD`. Keep them out of shell history and logs. A partial set fails. With all four absent, this command explicitly requests an unsigned release through `studio.internalUnsigned`. Ordinary release tasks still require signing. An unsigned APK cannot be installed. The script never substitutes the debug key.
+
+The full gate runs with its usual test fixtures. Release assembly uses only the approved titles. The size check, release audit, spoiler scans on both archives and slice check must all pass before the script exports anything. Gradle intermediates stay in the local build directories on failure.
+
+The private folder contains the AAB, the single unfiltered release APK, the R8 mapping and `provenance.json`. Provenance records SHA-256 for each packaged episode, the commit, version, signing status, UTC date and pinned tool versions. The script checks that both archives carry the exact same packs. Repeat to a fresh destination and compare the two JSON `packs` objects for reproducibility. Keep the mapping with its matching build. Use `tools/device/first-run.sh` on the signed APK for installation and launch checks.
+
+## Review media
+
+For an internal playtest only, set `STUDIO_REVIEW_MEDIA` to an absolute, private directory outside the checkout. Each selected title gets a subdirectory named by its ID. Put only approved additions under `assets/img/eN/*.webp` or `assets/audio/voice/eN/*.ogg` there, optionally with a matching `.peaks.json`. Use the same media IDs the bindings or compiled pack expect.
+
+The staging task copies the normal allow-listed sources into `build/internal-review/titles` and adds those files. Name collisions fail. The original titles stay unchanged. Both strict and release compiler modes, the identity check, spoiler scans, budget and release audits remain active. Provenance marks these handoffs with `reviewMedia`. Never distribute a review handoff publicly. Unset the variable for normal release inputs.
