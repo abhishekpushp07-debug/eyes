@@ -50,6 +50,7 @@ import kotlin.math.roundToInt
 private const val MINIMUM = 0f
 private const val MAXIMUM = 1f
 private const val STEP = 0.05f
+private const val HALF = 0.5f
 private const val LINE_DP = 2
 private const val DISTANCE_DP = 24
 private const val DIAMETER_DP = 48
@@ -70,11 +71,18 @@ internal data class CompareLabels(
     val showingBoth: String,
 )
 
-private class Wipe {
+internal class Wipe(
+    start: Float = HALF,
+    initialHold: Boolean = false,
+) {
     private val selection = CompareState()
     var fraction by mutableFloatStateOf(selection.divider)
         private set
-    var held by mutableStateOf(false)
+    var held by mutableStateOf(initialHold)
+
+    init {
+        set(start)
+    }
 
     fun set(value: Float): Boolean {
         selection.move(value)
@@ -92,8 +100,8 @@ internal fun compareSurface(
     style: TextStyle,
     onTap: (ImagePoint) -> Unit,
     frame: Modifier = Modifier,
+    wipe: Wipe = remember(images.earlier, images.later) { Wipe() },
 ) {
-    val wipe = remember(images.earlier, images.later) { Wipe() }
     Column {
         Canvas(
             frame
