@@ -72,8 +72,15 @@ external = [
 ]
 
 [":render:scene3d"]
-projects = []
+projects = [":kernel"]
 external = [
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+    "org.jetbrains.kotlinx:kotlinx-serialization-json",
     "org.jetbrains.kotlin:kotlin-stdlib",
     "com.google.android.filament:filament-android",
     "com.google.android.filament:gltfio-android",

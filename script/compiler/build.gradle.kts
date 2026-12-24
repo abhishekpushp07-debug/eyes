@@ -106,3 +106,14 @@ tasks.register<JavaExec>("engineTraceFixture") {
     mainClass.set("studio.script.compiler.EngineSourceMapKt")
     args(title.absolutePath, dest.get().asFile.absolutePath)
 }
+
+tasks.register<JavaExec>("inspectGlb") {
+    description = "Report binary glTF mesh, surface, node and extension metadata."
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("studio.script.compiler.assets.GlbInspectorKt")
+    args(providers.gradleProperty("modelFile").orElse("").get())
+}
+
+tasks.withType<Test>().configureEach {
+    inputs.files(rootProject.fileTree("titles/_fixtures/mini/assets/models") { include("*.glb", "*.webp") })
+}
