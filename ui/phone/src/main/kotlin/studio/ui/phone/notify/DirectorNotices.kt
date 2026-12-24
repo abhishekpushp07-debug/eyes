@@ -51,6 +51,7 @@ internal class NoticePrefix(
     private val view: RevealedWorld,
     private val threads: List<ThreadReadState>,
     val passive: List<Arrival<NoticeTarget>>,
+    val batches: Set<Int>,
 ) {
     val through: Int get() = view.revealed
 
@@ -96,15 +97,18 @@ internal class DirectorNotices(
             view.incomingMessages().map { (id, rows) ->
                 ThreadReadState(threads.getValue(id).host, id, rows.map { it.toLong() })
             }
+        val batches = mutableSetOf<Int>()
         val passive =
             buildList {
                 for (context in contexts) {
                     for (item in view.items(context)) {
-                        if (item is Item.Pill) (item.reminder(context) ?: item.externalNotice())?.let(::add)
+                        if (item !is Item.Pill) continue
+                        if (item.event.kind == "banners") batches += item.seq
+                        (item.reminder(context) ?: item.externalNotice())?.let(::add)
                     }
                 }
             }
-        return NoticePrefix(view, messages, passive)
+        return NoticePrefix(view, messages, passive, batches)
     }
 
     private fun Item.Pill.externalNotice(): Arrival<NoticeTarget>? {
@@ -131,6 +135,7 @@ internal class DirectorNotices(
             prefix.badges(readThrough),
             state.focus?.let(NoticeTarget::Open),
             state.locked,
+            prefix.batches,
         )
     }
 

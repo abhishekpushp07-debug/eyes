@@ -37,6 +37,7 @@ private data class AlertPanel(
     val playback: Long,
     val banner: Arrival<NoticeTarget>?,
     val leading: Leading<NoticeTarget>,
+    val burst: BurstFrame?,
 )
 
 /** Mount in the full phone column. The caller routes the context and reports screen focus. */
@@ -128,7 +129,7 @@ internal fun sessionAlerts(
                 derivedStateOf {
                     frame.value.run {
                         if (opening == null && lock == null && recap == null) {
-                            AlertPanel(playback, center.banner, leading)
+                            AlertPanel(playback, center.banner, leading, burst)
                         } else {
                             null
                         }
@@ -138,7 +139,9 @@ internal fun sessionAlerts(
         val current = visible.value
         if (current != null) {
             val playback = current.playback
-            key(playback) {
+            key(playback) alerts@{
+                burstSurface(current.burst?.lines.orEmpty(), style.palette, motion)
+                if (current.burst != null) return@alerts
                 if (current.leading.pill != null && current.banner == null) {
                     val pill = NoticeStyle(style.palette, style.icon, pillLabel.description)
                     leadingPill(current.leading, pill, pillLabel.text, motion.reduceMotion) {

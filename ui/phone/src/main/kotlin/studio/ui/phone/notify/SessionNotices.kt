@@ -32,6 +32,7 @@ internal data class NoticeFrame(
     val lock: LockScreen<NoticeTarget>? = null,
     val leading: Leading<NoticeTarget> = Leading(),
     val recap: Recap<NoticeTarget>? = null,
+    val burst: BurstFrame? = null,
 )
 
 internal data class NoticeControls(

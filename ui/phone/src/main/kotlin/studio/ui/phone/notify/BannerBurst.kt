@@ -16,12 +16,13 @@ internal data class BurstLine(
 )
 
 internal class BannerBurst(
-    text: String,
+    private val lines: List<String>,
 ) {
-    private val lines =
+    constructor(text: String) : this(
         Split.outsideQuotes(text).value.flatMap { part ->
             quotes.findAll(part).map { it.groupValues.last() }.filterNot { it.isBlank() }
-        }
+        },
+    )
 
     val collapseAtMs: Long get() = lines.size * CADENCE_MS
 
@@ -47,3 +48,45 @@ internal class BannerBurst(
             else -> (ms / CADENCE_MS).toInt().inc()
         }
 }
+
+/** A batch shares the director's occurrence order but never enters the four-second single-banner queue. */
+internal data class BurstFrame(
+    val sequence: Int,
+    val lines: List<BurstLine>,
+)
+
+internal class BurstPlayback {
+    private var through = Int.MIN_VALUE
+    private var current: BannerBurst? = null
+    private var start = Long.MIN_VALUE
+    var deadlineMs: Long? = null
+        private set
+
+    fun advance(
+        selection: NoticeSelection<NoticeTarget>,
+        window: BannerWindow,
+        now: Long,
+    ): BurstFrame? {
+        deadlineMs = null
+        val latest = selection.batches.maxOrNull() ?: return null
+        if (selection.locked || !window.foreground) {
+            through = latest
+            current = null
+        } else if (latest > through && !window.openingApp) {
+            through = latest
+            val rows = selection.notices.filter { it.sourceSequence == latest && it.context != selection.focus }
+            current = BannerBurst(rows.map { it.preview })
+            start = now
+        }
+        val burst = current ?: return null
+        val lines = burst.visible(now - start)
+        if (lines.isEmpty()) {
+            current = null
+            return null
+        }
+        deadlineMs = start + lines.first().index.inc() * CADENCE_MS
+        return BurstFrame(through, lines)
+    }
+}
+
+internal val Arrival<*>.sourceSequence: Int get() = (seq shr Int.SIZE_BITS).toInt()
