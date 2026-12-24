@@ -3,12 +3,14 @@
 
 package studio.ui.phone
 
+import studio.engine.query.interactionView
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
+import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.Ctx
@@ -28,6 +30,12 @@ import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import studio.ui.phone.notify.Arrival
 
+internal data class OpeningRoute(
+    val through: Int,
+    val source: Int?,
+    val row: Arrival<Ctx>,
+)
+
 /** Build independent expected data locally. Only the six checks and aggregate results leave memory. */
 internal class OpeningPlan {
     private val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
@@ -36,9 +44,9 @@ internal class OpeningPlan {
     val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$path/s1/e01.pack")).getOrNull())
     val hosts = title.cast.threads.associate { it.id to it.host }
     val start = World.start(title, pack)
-    val events = mutableListOf<Emit.ItemAdded>()
+    private val events = mutableListOf<Emit.ItemAdded>()
     private val markers = linkedSetOf<Int>()
-    val routes = mutableListOf<Int>()
+    val routes = mutableListOf<OpeningRoute>()
     var journal = Journal()
     val world: ContentHash
     val stop get() = markers.last()
@@ -54,9 +62,11 @@ internal class OpeningPlan {
         val joined = linkedSetOf<Ctx>()
         while (true) {
             for (event in step.emits.filterIsInstance<Emit.ItemAdded>()) {
-                if (events.lastOrNull()?.context != event.context) routes += event.item.seq
-                events.add(event)
                 val row = event.item
+                if (routes.lastOrNull()?.row?.context != event.context) {
+                    routes += OpeningRoute(row.seq - 1, row.seq, expected(event))
+                }
+                events.add(event)
                 val firstGroup = event.context in groups && joined.add(event.context) && joined.size == 1
                 val secondGroup =
                     row is Item.Pill && row.event.kind == "group.created" &&
@@ -75,7 +85,7 @@ internal class OpeningPlan {
                     }
 
                     is Block.NeedsChoice -> {
-                        Input.Choose(block.interaction, 0)
+                        firstChoice(step, block.interaction)
                     }
 
                     else -> {
@@ -92,6 +102,21 @@ internal class OpeningPlan {
         world = ContentHash(WorldHash.of(replay.step.world))
         check(world == ContentHash(WorldHash.of(step.world)))
         check(first.clock.format() == "06:00")
+    }
+
+    /** A question can change chats before the first item there. Only its destination is public. */
+    private fun firstChoice(
+        step: Step,
+        index: Int,
+    ): Input.Choose {
+        val context = checkNotNull(step.world.interactionView(pack, index)).context
+        if (context != routes.lastOrNull()?.row?.context && context is OpContext.InThread) {
+            val through = events.last().item.seq
+            val key = (through.toLong() shl Int.SIZE_BITS) + Int.MAX_VALUE
+            val thread = title.cast.threads.single { it.id == context.id }
+            routes += OpeningRoute(through, null, Arrival(key, context, thread.title, ""))
+        }
+        return Input.Choose(index, 0)
     }
 
     fun minute(through: Int): StoryInstant =
@@ -137,8 +162,7 @@ internal class OpeningPlan {
             }
         }
 
-    fun expected(seq: Int): Arrival<Ctx> {
-        val event = events.single { it.item.seq == seq }
+    private fun expected(event: Emit.ItemAdded): Arrival<Ctx> {
         val ctx = event.context as OpContext.InThread
         val thread = title.cast.threads.single { it.id == ctx.id }
         val item = event.item
@@ -154,6 +178,6 @@ internal class OpeningPlan {
                 ""
             }
         val preview = prefix + Graphemes.take(text, 80).replace(Regex("[\\r\\n]+"), " ")
-        return Arrival(seq.toLong() shl 32, ctx, sender, preview)
+        return Arrival(item.seq.toLong() shl Int.SIZE_BITS, ctx, sender, preview)
     }
 }
