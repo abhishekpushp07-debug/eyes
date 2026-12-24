@@ -1,10 +1,14 @@
 package studio.surfaces.search
 
+import androidx.compose.runtime.Immutable
+
 internal const val FIRST_MINUTE = 0
 internal const val LAST_MINUTE = 1439
 
 internal enum class Handle { START, END }
 
+/** Day keys are immutable calendar values. Adjusting a handle always returns a new window. */
+@Immutable
 internal data class TimeSearch<D>(
     val day: D,
     val start: Int = FIRST_MINUTE,

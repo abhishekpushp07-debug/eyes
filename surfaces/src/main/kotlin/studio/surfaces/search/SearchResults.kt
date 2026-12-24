@@ -1,5 +1,9 @@
 package studio.surfaces.search
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,6 +35,7 @@ internal enum class SearchKind(
     DOCUMENT(LexKeys.CHAT_DOCUMENT),
 }
 
+@Immutable
 internal data class SearchScope(
     val thread: ThreadId? = null,
     val kind: SearchKind? = null,
@@ -70,8 +75,9 @@ internal class FoundRow(
 }
 
 /** UI-thread owner. Close on save replacement, even if the actor is being reused. */
+@Stable
 internal class SearchResults(
-    val session: TitleSession,
+    private val session: TitleSession,
     private val navigation: SearchSurface<ThreadId>,
 ) : AutoCloseable {
     private val playback = session.state.value.playback
@@ -85,6 +91,9 @@ internal class SearchResults(
         private set
     var emptyResponse by mutableStateOf(false)
         private set
+
+    @Composable
+    fun frame(): SessionState = session.state.collectAsState().value
 
     fun visible(frame: SessionState): Boolean =
         !closed && frame.playback == playback && frame.status == SessionStatus.PLAYING &&

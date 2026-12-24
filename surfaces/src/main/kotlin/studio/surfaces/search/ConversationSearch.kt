@@ -15,7 +15,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,17 +63,34 @@ internal class FilterChip(
 )
 
 internal class SearchAnswer(
-    val missed: () -> Unit,
+    val missed: (SessionState) -> Unit,
     val completed: (Boolean) -> Unit,
 )
 
+@Stable
 internal class SearchActions(
-    val index: PhoneSearch,
-    val background: CoroutineContext,
+    private val index: PhoneSearch,
+    private val background: CoroutineContext,
     val avatar: @Composable (ThreadId) -> Unit,
     val chips: ImmutableList<FilterChip>,
-    val answer: SearchAnswer? = null,
-)
+    private val answer: SearchAnswer? = null,
+) {
+    suspend fun lookup(
+        request: SearchRequest<SearchScope>,
+        frame: SessionState,
+    ): List<SearchAddress> = withContext(background) { index.lookup(request, frame) }
+
+    fun canAnswer(frame: SessionState): Boolean = answer != null && index.acceptsMessages(frame)
+
+    fun confirm(
+        frame: SessionState,
+        row: FoundRow,
+    ) {
+        if (answer == null) return
+        val item = row.current(frame) ?: return
+        index.confirm(frame, row.address.thread, item.seq, { answer.missed(frame) }, answer.completed)
+    }
+}
 
 @Composable
 internal fun ConversationSearch(
@@ -82,7 +99,7 @@ internal fun ConversationSearch(
     actions: SearchActions,
     input: TextFieldState,
 ) {
-    val frame by page.session.state.collectAsState()
+    val frame = page.frame()
     val words = Studio.lexicon
     if (!page.visible(frame)) return
     if (page.minimized) {
@@ -90,12 +107,12 @@ internal fun ConversationSearch(
         return
     }
     val query = input.text.toString()
-    val latest by rememberUpdatedState(actions.index)
-    LaunchedEffect(page, frame, query, scope, actions.background) {
+    val latest by rememberUpdatedState(actions)
+    LaunchedEffect(page, frame, query, scope) {
         page.change(query, scope, START)
         delay(SearchState.DEBOUNCE_MS)
         page.refresh(SearchState.DEBOUNCE_MS) { request ->
-            withContext(actions.background) { latest.lookup(request, frame) }
+            latest.lookup(request, frame)
         }
     }
     Column(Modifier.semantics { testTagsAsResourceId = true }) {
@@ -168,11 +185,9 @@ private fun Results(
     ResultCount(page, words)
     val control = remember(frame, rows) { Answerable<SessionState, SearchKind, FoundRow> { it.address.kind } }
     var pending by remember(control) { mutableStateOf<Confirmation<SessionState, FoundRow>?>(null) }
-    val answer = actions.answer
-    val enabled = answer != null && actions.index.acceptsMessages(frame)
+    val enabled = actions.canAnswer(frame)
     control.update(frame, if (enabled) setOf(SearchKind.MESSAGE, SearchKind.MEDIA) else emptySet())
     pending?.let { ticket ->
-        if (answer == null) return@let
         val item = ticket.target.current(frame) ?: return@let
         answerBar(
             item.body.displayText(),
@@ -180,9 +195,7 @@ private fun Results(
             Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
         ) {
             pending = null
-            control.confirm(ticket) { state, result ->
-                actions.index.confirm(state, result.address.thread, item.seq, answer.missed, answer.completed)
-            }
+            control.confirm(ticket, actions::confirm)
         }
     }
     StudioLazyColumn(

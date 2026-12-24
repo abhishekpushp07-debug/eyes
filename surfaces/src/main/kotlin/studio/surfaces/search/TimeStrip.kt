@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentSet
 import studio.kernel.Lexicon
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
@@ -41,12 +42,14 @@ import studio.ui.kit.components.Text
 import kotlin.math.roundToInt
 
 internal class TimeControls(
-    val days: Set<StoryDate>,
+    days: Set<StoryDate>,
     val count: (StoryInstant, StoryInstant) -> Int,
     val update: (TimeSearch<StoryDate>) -> Unit,
     val label: (Handle) -> String,
     val countLabel: (Int) -> String,
-)
+) {
+    val days = days.toPersistentSet()
+}
 
 @Composable
 internal fun TimeStrip(

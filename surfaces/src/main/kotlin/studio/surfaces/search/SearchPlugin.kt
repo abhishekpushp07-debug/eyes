@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,21 +50,37 @@ public fun searchSurface(
     title: TitlePack,
     background: CoroutineContext,
     jump: (ThreadId, Int) -> Unit,
-): SurfacePlugin = SearchPlugin(session, title, background, jump)
+    feedback: SearchFeedback,
+): SurfacePlugin = SearchPlugin(session, title, background, jump, feedback)
 
-/** The chat entry is read-only. It never mounts a host for a tool submission. */
-@Composable
-public fun phoneSearch(
-    session: TitleSession,
-    title: TitlePack,
-    background: CoroutineContext,
-    jump: (ThreadId, Int) -> Unit,
-    thread: ThreadId? = null,
+/** The chat entry is read-only. Only the modal search can report misses or submit a result. */
+@Stable
+public class SearchEntry(
+    private val session: TitleSession,
+    private val title: TitlePack,
+    private val background: CoroutineContext,
+    private val jump: (ThreadId, Int) -> Unit,
+    feedback: SearchFeedback,
 ) {
-    val frame by session.state.collectAsState()
-    val memory =
-        remember(session, frame.playback, thread, background) { SearchMemory(frame.playback, null, background, thread) }
-    memory.show(session, title, jump, null)
+    init {
+        require(feedback.attachedTo(session))
+    }
+
+    @Composable
+    public fun Show(
+        thread: ThreadId?,
+        close: () -> Unit,
+    ) {
+        val frame by session.state.collectAsState()
+        val memory =
+            remember(this, frame.playback, thread) {
+                SearchMemory(frame.playback, null, background, initialThread = thread)
+            }
+        memory.show(session, title, { id, seq ->
+            close()
+            jump(id, seq)
+        }, null)
+    }
 }
 
 private class SearchPlugin(
@@ -71,7 +88,12 @@ private class SearchPlugin(
     private val title: TitlePack,
     private val background: CoroutineContext,
     private val jump: (ThreadId, Int) -> Unit,
+    private val feedback: SearchFeedback,
 ) : SurfacePlugin {
+    init {
+        require(feedback.attachedTo(session))
+    }
+
     override val kind = "search"
     private var saved: SearchMemory? = null
 
@@ -85,7 +107,7 @@ private class SearchPlugin(
         val memory =
             remember(session, frame.playback, request.interaction.index) {
                 saved?.takeIf { it.playback == frame.playback && it.interaction == request.interaction.index }
-                    ?: SearchMemory(frame.playback, request.interaction.index, background).also { saved = it }
+                    ?: SearchMemory(frame.playback, request.interaction.index, background, feedback).also { saved = it }
             }
         memory.show(session, title, jump, host)
     }
@@ -132,6 +154,7 @@ private class SearchMemory(
     val playback: Long,
     val interaction: Int?,
     val background: CoroutineContext,
+    val feedback: SearchFeedback? = null,
     initialThread: ThreadId? = null,
 ) {
     val input = TextFieldState()
@@ -156,7 +179,16 @@ private fun SearchMemory.searchPanel(
         }
     }
     val window = time?.takeIf { it.day in days }
-    val answer = host?.let { SearchAnswer({ misses++ }, { if (it) host.dismiss() }) }
+    val answer =
+        host?.let {
+            SearchAnswer(
+                { frame ->
+                    feedback?.record(frame)
+                    misses++
+                },
+                { accepted -> if (accepted) host.dismiss() },
+            )
+        }
     val words = Studio.lexicon
     val actions =
         SearchActions(
@@ -166,21 +198,31 @@ private fun SearchMemory.searchPanel(
             chips = filters(threads, days, window, words),
             answer = answer,
         )
+    val controls =
+        TimeControls(
+            days,
+            index::countBetween,
+            { time = it },
+            { words.text(if (it == Handle.START) LexKeys.SEARCH_FROM else LexKeys.SEARCH_TO) },
+            { words.text(LexKeys.SEARCH_COUNT, "count" to it.toString()) },
+        )
+    panel(page, actions, controls, window, misses > FIRST)
+}
+
+@Composable
+private fun SearchMemory.panel(
+    page: SearchResults,
+    actions: SearchActions,
+    controls: TimeControls,
+    window: TimeSearch<StoryDate>?,
+    missed: Boolean,
+) {
     val layer = if (page.minimized) Modifier else Modifier.fillMaxSize().background(Studio.colors.surface0)
     Column(layer.padding(Studio.dimens.space12)) {
         if (!page.minimized && window != null) {
-            TimeStrip(
-                window,
-                TimeControls(
-                    days,
-                    index::countBetween,
-                    { time = it },
-                    { words.text(if (it == Handle.START) LexKeys.SEARCH_FROM else LexKeys.SEARCH_TO) },
-                    { words.text(LexKeys.SEARCH_COUNT, "count" to it.toString()) },
-                ),
-            )
+            TimeStrip(window, controls)
         }
-        if (!page.minimized && misses > FIRST) {
+        if (!page.minimized && missed) {
             Text(Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT), style = Studio.type.label)
         }
         ConversationSearch(page, scope(window), actions, input)
