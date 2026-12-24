@@ -11,6 +11,7 @@ import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -86,6 +87,66 @@ internal class CrossFeedbackTest {
             }
             check(links.offer(selected) == null)
         }
+    }
+
+    @Test
+    fun aPersonalBookmarkDuringFindRetiresThePickerWithoutErasingTheDraft() {
+        ToolSession(::bookmarkableCross).use { phone ->
+            val host = SpokenTarget()
+            val plugin = CrossPlugin(phone.session, host)
+            val request = SurfaceRequest(plugin.kind, checkNotNull(phone.state.interaction))
+            val pin = phone.pack.pins.first()
+            val links = WaitingSlot()
+            val attach = Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH)
+            spokenScreen({
+                CompositionLocalProvider(LocalArgumentLinks provides links) {
+                    plugin.Surface(request, host)
+                }
+            }) {
+                nodes().first { it.clickable && attach in it.label }.activate()
+                pick(pin.title)
+                nodes().first { it.clickable && pin.title in it.label }.activate()
+                nodes()
+                check(links.offer(Target.Pin(pin.id)) != null)
+                val before = phone.state
+                val chat = before.director.focus as OpContext.InThread
+                phone.play(
+                    Input.SavePin(
+                        chat.id,
+                        before.view
+                            .items(chat)
+                            .first()
+                            .seq,
+                    ),
+                )
+                check(phone.state.view !== before.view && phone.state.interaction == request.interaction)
+                val board = nodes()
+                check(links.offer(Target.Pin(pin.id)) == null)
+                check(board.any { it.clickable && pin.title in it.label })
+                check(host.sent.isEmpty() && phone.state.committedInputs == before.committedInputs.inc())
+                pick(Lexicons.defaults.text(LexKeys.DECISION_CONFIRM))
+                check(host.sent.single() == Target.Pin(pin.id))
+            }
+        }
+    }
+
+    private fun bookmarkableCross(source: EpisodePack): EpisodePack {
+        val fixture = crossFeedbackFixture(source)
+        val peer =
+            source.ops
+                .filterIsInstance<Op.Say>()
+                .first()
+                .from
+        val ops = fixture.ops.toMutableList()
+        ops.add(ops.indexOfFirst { it is Op.Enter }.inc(), Op.Say(peer, Body.Text("Meeting notes")))
+        val direction = mapOf("choice.${ops.indexOfFirst { it is Op.Ask }}" to fixture.direction.values.single())
+        return EpisodePack(
+            source.header,
+            ops,
+            fixture.interactions,
+            pins = fixture.pins,
+            direction = direction,
+        ).withHashes()
     }
 
     private class WaitingSlot : ArgumentOffers {

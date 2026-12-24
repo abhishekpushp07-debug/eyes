@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,20 +67,19 @@ public class CrossPlugin(
         }
         val claims = remember(view) { view.claims().toPersistentMap() }
         val separator = Studio.lexicon.text(LexKeys.MEDIA_SEPARATOR)
-        val evidence =
-            remember(view, state, separator) {
-                view.sources(session, state, separator)
-            }
+        val evidence = remember(view, state, separator) { view.sources(session, state, separator) }
         val index = request.interaction.index
         val attempt =
             remember(state.view, index) {
                 CrossAttempt(state.playback, index, state.recordedToolMisses()[index] ?: NO_MISSES)
             }
+        val draft = remember(session, request.interaction, attempt) { CrossRetry.Draft(attempt) }
         val board =
-            remember(state.view, attempt, claims, evidence) {
+            remember(state.view, draft, claims, evidence) {
                 CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
             }
-        val current = remember(board) { BoardEditor(board, retry.restore(attempt, board, evidence)) }
+        val current = remember(board) { BoardEditor(board, retry.restore(attempt, board, evidence, draft)) }
+        SideEffect { draft.current = board }
         current.roam { state }
         Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
             if (current.reportMiss) {

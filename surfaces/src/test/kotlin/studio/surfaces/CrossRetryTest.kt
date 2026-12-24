@@ -50,6 +50,30 @@ internal class CrossRetryTest {
     }
 
     @Test
+    fun aLiveDraftKeepsOnlyVisibleSelectionsForThisQuestionAndPlayback() {
+        val retry = CrossRetry()
+        val previous = blank()
+        check(previous.choose(claims.last()))
+        check(previous.order.set(FIRST, two))
+        check(previous.order.set(SECOND, one))
+        val draft = CrossRetry.Draft(original)
+        draft.current = previous
+        val next = blank()
+        check(!retry.restore(original, next, available.take(ONCE), draft))
+        check(next.selected == claims.last() && next.order.at(FIRST) == null && next.order.at(SECOND) == one)
+        draft.current = next
+        val restored = blank()
+        check(!retry.restore(original, restored, available, draft))
+        check(!restored.canCommit && restored.order.at(FIRST) == null)
+        val others = listOf(original.copy(index = QUESTION.inc()), original.copy(playback = PLAYBACK.inc()), again)
+        others.forEach { attempt ->
+            val fresh = blank()
+            check(!retry.restore(attempt, fresh, available, draft))
+            check(fresh.selected == null && fresh.order.filled.isEmpty())
+        }
+    }
+
+    @Test
     fun otherQuestionsAndRestartedEpisodesCannotRecoverAnySelection() {
         val retry = entered()
         val blank = blank()
