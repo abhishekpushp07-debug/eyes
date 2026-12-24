@@ -211,7 +211,7 @@ internal class DirectorNotices(
         val label = notice.label(thread, sender, hidden) ?: return null
         val source =
             PreviewSource(
-                notice.preview,
+                if (notice.seq == null) "" else notice.preview,
                 groupSender = sender?.takeIf { notice.kind == SourceKind.GROUP },
                 mediaPhrase = media?.text,
                 deletedPhrase = deleted?.let { words.text(LexKeys.CHAT_DELETED) },
@@ -228,7 +228,7 @@ private fun Item.Pill.reminder(context: Ctx): Arrival<NoticeTarget>? {
 }
 
 /** Bundle positions are stable when focus clears a different thread from the same batch.
- * The composer has no message yet. Its blank attention request sorts just after the revealed prefix.
+ * A waiting input sorts just after the revealed prefix. Its destination is displayed only as a safe label.
  */
 internal fun Notice.occurrence(revealed: Int): Long? =
     when {
@@ -236,7 +236,7 @@ internal fun Notice.occurrence(revealed: Int): Long? =
             order(checkNotNull(seq)) + part
         }
 
-        seq == null && sender == null && kind == SourceKind.MESSAGE && preview.isEmpty() -> {
+        seq == null && sender == null && kind == SourceKind.MESSAGE && part == FIRST -> {
             order(revealed) +
                 Int.MAX_VALUE
         }
