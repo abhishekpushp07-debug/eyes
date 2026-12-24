@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.DirectorMode
 import studio.engine.query.ComparisonFeedback
 import studio.engine.query.OptionView
+import studio.engine.query.delayedOptions
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -21,15 +22,28 @@ public class ToolFeedback internal constructor(
     private val search: ToolChoices,
 ) : ToolChoices {
     private val playback = owner.state.value.playback
+    private val durations = mutableStateMapOf<Int, Long>()
     internal val comparison: ComparisonFeedback = VisibleComparison(owner)
+
+    override fun elapsed(frame: SessionState, elapsedMs: Long) {
+        val prompt = frame.interaction ?: return
+        val wait = frame.toolOptionDelayMs ?: return
+        if (!active(frame) || !showOptions(true, ZERO, elapsedMs, ToolFallback.AfterDelay(wait))) return
+        when (prompt.tool) {
+            SEARCH -> search.elapsed(frame, elapsedMs)
+            COMPARE -> comparison.elapsed(frame, elapsedMs)
+        }
+        durations[prompt.index] = wait
+    }
 
     override fun options(frame: SessionState): PersistentList<OptionView> {
         if (!active(frame)) return persistentListOf()
-        return when (frame.interaction?.tool) {
-            COMPARE -> comparison.options(frame)
-            SEARCH -> search.options(frame)
-            else -> persistentListOf()
-        }
+        val prompt = frame.interaction ?: return persistentListOf()
+        if (prompt.tool == SEARCH) return search.options(frame)
+        val duration = durations[prompt.index]
+        val timed = duration?.let { frame.delayedOptions(it) } ?: persistentListOf()
+        if (timed.isNotEmpty() || prompt.tool != COMPARE) return timed
+        return comparison.options(frame)
     }
 
     override fun confirm(
@@ -39,6 +53,12 @@ public class ToolFeedback internal constructor(
     ): Boolean {
         val prompt = frame.interaction ?: return false
         if (!active(frame)) return false
+        val elapsed = durations[prompt.index]
+        if (elapsed != null && option in frame.delayedOptions(elapsed)) {
+            if (option.tried) return false
+            owner.playFrom(frame, Input.Choose(prompt.index, option.index)) { accepted, _ -> completed(accepted) }
+            return true
+        }
         return when (prompt.tool) {
             COMPARE -> {
                 comparison.confirm(frame, option) { target ->
@@ -71,6 +91,14 @@ private class VisibleComparison(
     private val engine = ComparisonFeedback(owner)
     private val misses = mutableStateMapOf<Int, Int>()
 
+    private val timed = mutableStateMapOf<Int, Long>()
+
+    override fun elapsed(frame: SessionState, elapsedMs: Long) {
+        val index = frame.interaction?.index ?: return
+        engine.elapsed(frame, elapsedMs)
+        timed[index] = elapsedMs
+    }
+
     override fun record(frame: SessionState): Int {
         val prompt = frame.interaction ?: return ZERO
         val count = engine.record(frame)
@@ -80,7 +108,7 @@ private class VisibleComparison(
 
     override fun options(frame: SessionState): PersistentList<OptionView> {
         val prompt = frame.interaction ?: return persistentListOf()
-        if (misses[prompt.index] == null && prompt.options.isEmpty()) return persistentListOf()
+        if (misses[prompt.index] == null && timed[prompt.index] == null && prompt.options.isEmpty()) return persistentListOf()
         return engine.options(frame)
     }
 

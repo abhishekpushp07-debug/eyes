@@ -57,7 +57,7 @@ internal fun installedQuestion(
         prompt
             ?.takeIf { it.index != seen && state.modal == null }
             ?.let { introSheet(it.prompt, tool) { open(kind) } }
-    val offer = prompt != null && installation.hasOptions(prompt)
+    val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     OverlayHost(intro, { seen = prompt?.index }) {
         Column {
@@ -116,10 +116,14 @@ private class OptionPulse(
     }
 }
 
-private fun PhoneInstallation.hasOptions(prompt: InteractionView): Boolean {
+@Composable
+private fun PhoneInstallation.hasOptions(prompt: InteractionView?): Boolean {
+    val choices = tools.choices
+    LaunchedEffect(owner, choices) { choices?.observeDelays(owner.state) }
+    if (prompt == null) return false
     if (prompt.options.isNotEmpty()) return true
     val frame = owner.state.value
-    return prompt == frame.interaction && tools.choices?.options(frame)?.isNotEmpty() == true
+    return prompt == frame.interaction && choices?.options(frame)?.isNotEmpty() == true
 }
 
 private fun PhoneInstallation.toolLabel(

@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.actTargets
+import studio.engine.vm.choiceDirection
 import studio.engine.vm.dismissible
 import studio.engine.vm.offerOptions
 import studio.engine.world.Attempt
@@ -130,3 +131,20 @@ private fun InteractionDef.fullyBound(): Boolean =
 public fun SessionState.decisionInfo(request: InteractionView): DecisionInfo? = visibleDecisionInfo(request)
 
 public fun SessionState.argumentView(request: InteractionView): ArgumentView? = visibleArgumentView(request)
+
+/** Search and overlay comparisons require a fresh target lookup, never a plain numbered answer. */
+public fun SessionState.delayedOptions(elapsedMs: Long): PersistentList<OptionView> {
+    val prompt = interaction ?: return persistentListOf()
+    val delay = toolOptionDelayMs ?: return persistentListOf()
+    val pack = view.pack ?: return persistentListOf()
+    if (elapsedMs < delay || prompt.present != Present.TOOL || prompt.tool == "search") return persistentListOf()
+    val index = prompt.index
+    if (prompt.tool == "compare" && pack.overlayComparison(index)) return persistentListOf()
+    val tried = view.raw.pending.attempt(index).tried
+    return pack.interactions[index].options.mapIndexed { number, option ->
+        OptionView(number, option.label, number in tried)
+    }.toPersistentList()
+}
+
+private fun EpisodePack.overlayComparison(index: Int): Boolean =
+    choiceDirection(index)?.get("form") == kotlinx.serialization.json.JsonPrimitive("overlay")

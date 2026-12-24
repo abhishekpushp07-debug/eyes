@@ -142,7 +142,7 @@ private fun comparison(
     frame: ComparisonFrame,
     submit: (Target) -> Unit,
 ) {
-    val entries = remember(publication, frame.miss) { feedback.options(publication) }
+    val entries = feedback.options(publication)
     val colors = Studio.colors
     val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = colors.onSurfaceHigh)
