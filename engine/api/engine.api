@@ -1011,6 +1011,23 @@ public final class studio/engine/session/Intent$Route : studio/engine/session/In
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/session/Intent$Scroll : studio/engine/session/Intent {
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/session/ScrollAnchor;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-e8XI6iE ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/engine/session/ScrollAnchor;
+	public final fun component3 ()J
+	public final fun component4 ()I
+	public final fun copy-DFuEDCs (Ljava/lang/String;Lstudio/engine/session/ScrollAnchor;JI)Lstudio/engine/session/Intent$Scroll;
+	public static synthetic fun copy-DFuEDCs$default (Lstudio/engine/session/Intent$Scroll;Ljava/lang/String;Lstudio/engine/session/ScrollAnchor;JIILjava/lang/Object;)Lstudio/engine/session/Intent$Scroll;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchor ()Lstudio/engine/session/ScrollAnchor;
+	public final fun getPlayback ()J
+	public final fun getRowHeight ()I
+	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/session/Intent$SetPace : studio/engine/session/Intent {
 	public fun <init> (Lstudio/engine/director/Pace;)V
 	public final fun component1 ()Lstudio/engine/director/Pace;
@@ -1236,6 +1253,7 @@ public final class studio/engine/session/TitleSession {
 	public final fun intent (Lstudio/engine/session/Intent;)V
 	public final fun playFrom (Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input;Lkotlin/jvm/functions/Function2;)V
 	public final fun setAutoSend (Z)V
+	public final fun widgetVisible (I)Lkotlinx/coroutines/flow/Flow;
 }
 
 public final class studio/engine/session/ViewState {
@@ -2324,14 +2342,21 @@ public final class studio/engine/world/Item$CardEarned : studio/engine/world/Ite
 
 public final class studio/engine/world/Item$Deleted : studio/engine/world/Item {
 	public synthetic fun <init> (ILstudio/kernel/StoryInstant;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILstudio/kernel/StoryInstant;Ljava/lang/String;Z)V
+	public synthetic fun <init> (ILstudio/kernel/StoryInstant;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstudio/engine/world/Item$Bubble;)V
 	public final fun component1 ()I
 	public final fun component2-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun component3-0Cjv_1o ()Ljava/lang/String;
+	public final fun component4 ()Z
 	public final fun copy-34UlFnQ (ILstudio/kernel/StoryInstant;Ljava/lang/String;)Lstudio/engine/world/Item$Deleted;
 	public static synthetic fun copy-34UlFnQ$default (Lstudio/engine/world/Item$Deleted;ILstudio/kernel/StoryInstant;Ljava/lang/String;ILjava/lang/Object;)Lstudio/engine/world/Item$Deleted;
+	public final fun copy-HRALMuM (ILstudio/kernel/StoryInstant;Ljava/lang/String;Z)Lstudio/engine/world/Item$Deleted;
+	public static synthetic fun copy-HRALMuM$default (Lstudio/engine/world/Item$Deleted;ILstudio/kernel/StoryInstant;Ljava/lang/String;ZILjava/lang/Object;)Lstudio/engine/world/Item$Deleted;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getFrom-0Cjv_1o ()Ljava/lang/String;
+	public final fun getLockKeeps ()Z
 	public fun getSeq ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

@@ -58,7 +58,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.Tension$Companion`
 - `studio.engine.director.Typing`
 
-### query (9)
+### query (14)
 
 - `studio.engine.query.AnchorView`
 - `studio.engine.query.ConversationRow`
@@ -88,7 +88,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile$$serializer`
 - `studio.engine.save.SaveFile$Companion`
 
-### session (42)
+### session (46)
 
 - `studio.engine.session.CatalogItem`
 - `studio.engine.session.CatalogLoader`
@@ -109,6 +109,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$RestartEpisode`
 - `studio.engine.session.Intent$Resume`
 - `studio.engine.session.Intent$RetryStep`
+- `studio.engine.session.Intent$Scroll`
 - `studio.engine.session.Intent$Route`
 - `studio.engine.session.Intent$SetPace`
 - `studio.engine.session.Intent$Slot`
@@ -136,7 +137,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.ViewState$$serializer`
 - `studio.engine.session.ViewState$Companion`
 
-### vm (73)
+### vm (74)
 
 - `studio.engine.vm.Block`
 - `studio.engine.vm.Block$Ended`
@@ -213,7 +214,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.vm.Vm`
 - `studio.engine.vm.WorldHash`
 
-### world (52)
+### world (53)
 
 - `studio.engine.world.Attempt`
 - `studio.engine.world.AttemptState`

@@ -404,7 +404,9 @@ public final class studio/script/model/LexKeys {
 	public static final field HINT_DEFAULT Ljava/lang/String;
 	public static final field INSTANCE Lstudio/script/model/LexKeys;
 	public static final field LEDGER_COMMIT Ljava/lang/String;
+	public static final field LIVE_ADD Ljava/lang/String;
 	public static final field LIVE_ANNOUNCE Ljava/lang/String;
+	public static final field LIVE_BLOCK Ljava/lang/String;
 	public static final field LIVE_DELAYED Ljava/lang/String;
 	public static final field LIVE_DISABLED Ljava/lang/String;
 	public static final field LIVE_DRAFT_DELETED Ljava/lang/String;
@@ -453,6 +455,7 @@ public final class studio/script/model/LexKeys {
 	public static final field MEDIA_SCAN Ljava/lang/String;
 	public static final field MEDIA_SCREENSHOT Ljava/lang/String;
 	public static final field MEDIA_SEPARATOR Ljava/lang/String;
+	public static final field MEDIA_SHOW_IN_CHAT Ljava/lang/String;
 	public static final field MEDIA_SPOKEN Ljava/lang/String;
 	public static final field MEDIA_VIDEO_LOOP Ljava/lang/String;
 	public static final field MEDIA_VOICE_DURATION Ljava/lang/String;
@@ -474,6 +477,7 @@ public final class studio/script/model/LexKeys {
 	public static final field PACING_SILENCE Ljava/lang/String;
 	public static final field PROOF_BRUSHOFF_DEFAULT Ljava/lang/String;
 	public static final field PROOF_EXHAUSTED_DEFAULT Ljava/lang/String;
+	public static final field SCENE_ADVANCE Ljava/lang/String;
 	public static final field TOOL_MISS_DEFAULT Ljava/lang/String;
 }
 
@@ -483,6 +487,40 @@ public final class studio/script/model/Lexicons {
 	public final fun layered (Ljava/util/Map;Lkotlin/jvm/functions/Function1;)Lstudio/kernel/Checked;
 	public static synthetic fun layered$default (Lstudio/script/model/Lexicons;Ljava/util/Map;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lstudio/kernel/Checked;
 	public final fun storyWords (Ljava/util/Map;)Ljava/util/Map;
+}
+
+public final class studio/script/model/LockWidgetDef {
+	public static final field Companion Lstudio/script/model/LockWidgetDef$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun copy-dc2xwgI (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;)Lstudio/script/model/LockWidgetDef;
+	public static synthetic fun copy-dc2xwgI$default (Lstudio/script/model/LockWidgetDef;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/kernel/StoryInstant;ILjava/lang/Object;)Lstudio/script/model/LockWidgetDef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCondition ()Ljava/lang/String;
+	public final fun getDeadline-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/LockWidgetDef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/LockWidgetDef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/LockWidgetDef;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/LockWidgetDef;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/LockWidgetDef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class studio/script/model/MeterDef {
@@ -589,11 +627,14 @@ public final class studio/script/model/PhoneProfile {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;Ljava/lang/String;ILjava/util/Collection;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;Ljava/lang/String;ILjava/util/Collection;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;Ljava/lang/String;ILjava/util/Collection;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;Ljava/lang/String;ILjava/util/Collection;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Ljava/util/Collection;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;Ljava/lang/String;ILjava/util/Collection;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;Ljava/lang/String;ILjava/util/Collection;Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10-hN8KyHQ ()Ljava/lang/String;
 	public final fun component11-hN8KyHQ ()Ljava/lang/String;
 	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Ljava/util/List;
 	public final fun component2-hN8KyHQ ()Ljava/lang/String;
 	public final fun component3-hN8KyHQ ()Ljava/lang/String;
 	public final fun component4 ()Z
@@ -615,6 +656,7 @@ public final class studio/script/model/PhoneProfile {
 	public final fun getSoundSet-hN8KyHQ ()Ljava/lang/String;
 	public final fun getTokens ()Ljava/util/Map;
 	public final fun getWallpaper-hN8KyHQ ()Ljava/lang/String;
+	public final fun getWidgets ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 	public final fun validate (Ljava/util/List;Ljava/util/Set;)Lstudio/kernel/Outcome;
@@ -2322,17 +2364,27 @@ public final class studio/script/model/ir/Resolution$Companion {
 public final class studio/script/model/ir/SayMeta {
 	public static final field Companion Lstudio/script/model/ir/SayMeta$Companion;
 	public fun <init> ()V
+	public fun <init> (ZLjava/lang/Integer;)V
+	public synthetic fun <init> (ZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (ZLjava/lang/Integer;Z)V
 	public synthetic fun <init> (ZLjava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ZLjava/lang/Integer;ZZ)V
+	public synthetic fun <init> (ZLjava/lang/Integer;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Z
 	public final fun component2 ()Ljava/lang/Integer;
 	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (ZLjava/lang/Integer;)Lstudio/script/model/ir/SayMeta;
 	public final fun copy (ZLjava/lang/Integer;Z)Lstudio/script/model/ir/SayMeta;
+	public final fun copy (ZLjava/lang/Integer;ZZ)Lstudio/script/model/ir/SayMeta;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/SayMeta;ZLjava/lang/Integer;ILjava/lang/Object;)Lstudio/script/model/ir/SayMeta;
 	public static synthetic fun copy$default (Lstudio/script/model/ir/SayMeta;ZLjava/lang/Integer;ZILjava/lang/Object;)Lstudio/script/model/ir/SayMeta;
+	public static synthetic fun copy$default (Lstudio/script/model/ir/SayMeta;ZLjava/lang/Integer;ZZILjava/lang/Object;)Lstudio/script/model/ir/SayMeta;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDated ()Z
 	public final fun getDelayedStoryMinutes ()Ljava/lang/Integer;
 	public final fun getForwarded ()Z
+	public final fun getLockKeeps ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

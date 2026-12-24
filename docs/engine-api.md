@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 237 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 238 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
@@ -247,3 +247,4 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.SaveHealth$OK` | Indicates that the latest requested progress has been stored. |
 | `studio.engine.session.Intent$Route` | Changes only the active phone route and thread in the matching playback. |
 | `studio.engine.session.Intent$RetryStep` | Retries a failed step from the last valid session state. |
+| `studio.engine.session.Intent$Scroll` | Persists a settled, revealed message and its pixel offset for the focused conversation. |
