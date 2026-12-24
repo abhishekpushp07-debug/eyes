@@ -85,7 +85,12 @@ internal class ToolSemanticsTest {
                 val answer = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).single { node ->
                     node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Neither shift" } == true
                 }
-                check(answer.boundsInRoot.height >= TOUCH && answer.boundsInRoot.bottom <= small.heightDp)
+                val bounds = answer.boundsInRoot
+                val measurement =
+                    "clock_last viewport=${view.width}x${view.height} top=${bounds.top} bottom=${bounds.bottom} height=${bounds.height}"
+                System.out.println(measurement)
+                check(view.width == small.widthDp && view.height == small.heightDp) { measurement }
+                check(bounds.height >= TOUCH && bounds.bottom <= small.heightDp) { measurement }
                 check(answer.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
                 run.assertOnly(Input.Choose(ZERO, TWO))
             }
@@ -177,6 +182,12 @@ internal class ToolSemanticsTest {
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
             val view = ComposeView(owner.get())
             owner.get().setContentView(view)
+            // Keep the test viewport through the Activity's next layout after accessibility scrolling.
+            view.layoutParams =
+                view.layoutParams.also {
+                    it.width = width
+                    it.height = height
+                }
             view.setContent { StudioTheme(dark = false) { content() } }
             shadowOf(Looper.getMainLooper()).idle()
             view.measure(
