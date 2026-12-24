@@ -17,3 +17,11 @@
 Open the two-title library, browse a title and play it in its own phone. In a solo installation go straight to the chosen title.
 Apply the Phase 13 exit gate and all P13.01–P13.25 Done when checks, including the end-to-end robot and the independent visual review. Physical checks stay pending until measured.
 Worker 4 builds the hub, startup, recovery UI and tests in the named app, engine and hub files. Worker 1 checks the joined application, the robot and solo paths and owns marks, reports and pushes. Worker 2 watches the frames and reference pictures. Worker 3 checks motion evidence and engineering measurements independently. Reviewers use private copies for probes only.
+
+| Pocket | Checks | Checker | Watcher |
+| --- | --- | --- | --- |
+| P13.01 | 2/2, one launcher, 0 permissions, install pending | W1 | W2 |
+| P13.02 | 1/1, 0 reads during graph construction | W1 | — |
+| P13.03 | 1/1, 0 file calls before first frame, phone 0/10 | W1 | — |
+| P13.04 | 2/2, 1 duplicate rejected | W1 | — |
+| P13.05 | 1/1, 3 sources, 0 omissions | W1 | — |
