@@ -51,7 +51,7 @@ internal fun SessionState.advance(
         this.view.takeIf { it.raw === visible && it.revealed == screen.revealed }
             ?: RevealedWorld(visible, screen.revealed, episode)
     val status = visible.status(screen)
-    val activeView = if (restart) ViewState() else viewState
+    val activeView = if (restart) ViewState(coached = viewState.coached) else viewState
     return copy(
         view = view,
         director = screen,

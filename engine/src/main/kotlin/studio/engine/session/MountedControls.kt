@@ -8,6 +8,16 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 
+internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
+    val prompt = interaction ?: return viewState
+    if (intent.playback != playback || status != SessionStatus.PLAYING || !director.interactive()) return viewState
+    if (prompt.present != Presentation.TOOL || prompt.index != intent.interaction || prompt.tool != intent.kind) {
+        return viewState
+    }
+    if (intent.kind in viewState.coached) return viewState
+    return viewState.copy(coached = viewState.coached.add(intent.kind))
+}
+
 internal fun SessionState.withRoute(intent: Intent.Route): ViewState =
     if (intent.playback == playback && status == SessionStatus.PLAYING) {
         viewState.copy(route = intent.route, openThread = intent.thread)

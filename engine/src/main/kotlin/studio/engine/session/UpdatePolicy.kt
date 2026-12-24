@@ -43,7 +43,7 @@ internal fun restoreCurrent(
 
     val point = DirectorSnapshot(gate = current.director.gate)
     val fresh = current.copy(journal = Journal(), director = point, opIndex = INITIAL)
-    val reset = file.copy(current = fresh, view = ViewState())
+    val reset = file.copy(current = fresh, view = ViewState(coached = file.view.coached))
     return Restored(
         pack,
         reset,
