@@ -47,7 +47,7 @@ class MessageInfoShotsTest {
             for (info in listOf(delayed, photo, photo.copy(sender = "Guest 2"))) {
                 data.value = info
                 view.layoutChat()
-                assertEquals(if (info.file == null) emptyList() else listOf(target), events)
+                assertEquals(if (info.details.file == null) emptyList() else listOf(target), events)
             }
             assertEquals(listOf(target), events)
         }
