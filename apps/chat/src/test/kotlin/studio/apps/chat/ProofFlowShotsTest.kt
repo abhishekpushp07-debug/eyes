@@ -21,6 +21,10 @@ import studio.apps.chat.proof.ProofStage
 import studio.apps.chat.timeline.QuotedLine
 import studio.apps.evidence.picker.ProofPicker
 import studio.apps.evidence.picker.ProofPin
+import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
@@ -34,6 +38,40 @@ internal class ProofFlowShotsTest {
     private val pins =
         listOf("Station map", "Return ticket", "West entrance", "Clock tower", "Forecast", "Timetable")
             .mapIndexed { n, label -> ProofPin(n.toString(), label, CONTACT) }
+
+    @Test
+    fun firstProofQuoteAndResponseInBothThemes() {
+        val packs = ProofPacks()
+        val pack = packs.episode
+        val first = pack.interactions.indexOfFirst { it.present == Presentation.PROOF }
+        val answer = pack.interactions[first].options.first { it.result == ChoiceResult.RIGHT }
+        val reply = answer.outcome.filterIsInstance<Op.Say>().first { it.body is Body.Text }
+        val contact =
+            packs.title.cast.contacts
+                .single { it.id == reply.from }
+                .name
+        val line =
+            pack.ops
+                .takeWhile { it != Op.Ask(first) }
+                .filterIsInstance<Op.Say>()
+                .last { it.from == reply.from }
+        val grant = pack.pins.single { it.id == answer.pins.first() }
+        val pin = ProofPin(grant.id.value, grant.title, pack.header.name)
+        for (dark in listOf(false, true)) {
+            Shot.capture("proof-episode-reply", ShotConfig.PhoneTall.copy(dark = dark)) {
+                StudioTheme(dark = dark) {
+                    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+                        PatienceHeader(contact, null)
+                        val text = (line.body as Body.Text).text
+                        Bubble(text)
+                        val quote = QuotedLine(1L, contact, text, Studio.colors.accent)
+                        ProofQuote(quote, {}, sent = true) { pin.Row() }
+                        Bubble((reply.body as Body.Text).text)
+                    }
+                }
+            }
+        }
+    }
 
     @Test
     fun swipeAttachAndCommit() {
