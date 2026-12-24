@@ -264,8 +264,9 @@ private class OpeningBot(
             state.director.notices
                 .last { it.context == context }
                 .seq
-        check(seq == plan.routes[routes]) { "Out of order at notice $routes" }
-        checkpoint(checkNotNull(seq))
+        val route = plan.routes[routes]
+        check(context == route.row.context && seq == route.source) { "Out of order at notice $routes" }
+        checkpoint(route)
         click(label)
         timer.advance(0L)
         view.settleShell()
@@ -275,16 +276,16 @@ private class OpeningBot(
         check(notices.lockRows().isEmpty() && notices.banner()?.context != context)
     }
 
-    private fun checkpoint(marker: Int) {
+    private fun checkpoint(route: OpeningRoute) {
         view.settleShell()
-        val row = plan.expected(marker)
+        val row = route.row
         val onLock = routes == 0
         val locked = if (onLock) listOf(NoticeGroup(row, 1)) else emptyList()
         val through = state.view.revealed
-        check(through == marker - 1)
+        check(through == route.through)
         val minute = plan.minute(through)
         val badges = plan.unread(through, marks)
-        val prior = plan.events.lastOrNull { it.item.seq < marker }?.context
+        val prior = plan.routes.getOrNull(routes - 1)?.row?.context
         val expectedFocus = prior.takeUnless { wentHome }
         expected += OpeningCheckpoint(expectedFocus, locked, row.takeUnless { onLock }, badges, minute.clock)
         val text = view.shellText()
