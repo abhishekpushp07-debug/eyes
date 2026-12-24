@@ -41,7 +41,9 @@ internal class ArchiveThreadShotsTest {
         val layout = ArchiveThread(entries) { it.at.date }
         val actions = ArchiveActions({}, {})
         fileFrames("archive-days") { archiveScreen("Dispatch", layout.days.toPersistentList(), me, actions) }
-        fileFrames("archive-selected") { archiveScreen("Dispatch", layout.days.toPersistentList(), me, actions, entries.last().seq) }
+        fileFrames("archive-selected") {
+            archiveScreen("Dispatch", layout.days.toPersistentList(), me, actions, entries.last().seq)
+        }
     }
 
     private companion object {

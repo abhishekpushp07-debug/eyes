@@ -144,7 +144,8 @@ private class EpisodeFiles(
             is FileContent.Log -> {
                 val rows = remember(content) { log(content).toPersistentList() }
                 val send = answer.takeIf { kinds.any { it is LogRowTarget || it is Target.Time } }
-                val headers = persistentListOf(Studio.lexicon.text(LexKeys.SEARCH_TIME), Studio.lexicon.text(LexKeys.FILES_ENTRY))
+                val headers =
+                    persistentListOf(Studio.lexicon.text(LexKeys.SEARCH_TIME), Studio.lexicon.text(LexKeys.FILES_ENTRY))
                 logScreen(file.id, rows, headers, submit = send)
             }
 

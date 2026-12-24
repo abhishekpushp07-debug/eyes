@@ -55,7 +55,14 @@ internal fun archiveScreen(
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
         ) {
             for (day in days) {
-                item { Text(day.date.format(), Modifier.padding(Studio.dimens.space8), Studio.type.meta, Studio.colors.onPaper) }
+                item {
+                    Text(
+                        day.date.format(),
+                        Modifier.padding(Studio.dimens.space8),
+                        Studio.type.meta,
+                        Studio.colors.onPaper,
+                    )
+                }
                 items(day.messages, key = { it.seq }) { entry ->
                     archiveRow(entry, entry.sender == player, entry.seq == selection) { selection = entry.seq }
                 }
@@ -64,7 +71,9 @@ internal fun archiveScreen(
         selection?.let { seq ->
             Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
                 QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { actions.save(seq) })
-                actions.answer?.let { answer -> QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { answer(seq) }) }
+                actions.answer?.let { answer ->
+                    QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { answer(seq) })
+                }
             }
         }
     }
@@ -93,7 +102,12 @@ private fun archiveRow(
                 .padding(Studio.dimens.space12),
         ) {
             Text(entry.text)
-            Text(entry.at.clock.format(), Modifier.align(Alignment.End), Studio.type.meta, Studio.colors.onSurfaceMedium)
+            Text(
+                entry.at.clock.format(),
+                Modifier.align(Alignment.End),
+                Studio.type.meta,
+                Studio.colors.onSurfaceMedium,
+            )
         }
     }
 }

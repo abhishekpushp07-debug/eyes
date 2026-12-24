@@ -74,7 +74,13 @@ public class SearchBenchmarkActivity : ComponentActivity() {
         val title = TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
         val context = OpContext.InThread(thread.id)
         val session =
-            TitleSession(lifecycleScope, title, episode(title, context, sender.id), Clock, dispatcher = Dispatchers.Default)
+            TitleSession(
+                lifecycleScope,
+                title,
+                episode(title, context, sender.id),
+                Clock,
+                dispatcher = Dispatchers.Default,
+            )
         session.intent(Intent.SetPace(Pace.INSTANT))
         session.intent(Intent.Unlock())
         session.intent(Intent.Focus(context))
@@ -94,16 +100,19 @@ public class SearchBenchmarkActivity : ComponentActivity() {
         val date = StoryDate(YEAR, FIRST, FIRST)
         val start = StoryInstant(date, StoryClock(ZERO))
         val header = PackHeader(title.manifest.id, SeasonId("sample"), FIRST, "", date, "")
-        val prompt = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, listOf(OptionDef("Done")))
-        val operations = buildList {
-            add(Op.Enter(context))
-            repeat(SIZE) { row ->
-                val text = "Dispatch $row discovered a new route near gate ${row % GATES} after the last inspection."
-                add(Op.Say(sender, Body.Text(text), start + row.toLong()))
+        val prompt =
+            InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, listOf(OptionDef("Done")))
+        val operations =
+            buildList {
+                add(Op.Enter(context))
+                repeat(SIZE) { row ->
+                    val gate = row % GATES
+                    val text = "Dispatch $row discovered a new route near gate $gate after the last inspection."
+                    add(Op.Say(sender, Body.Text(text), start + row.toLong()))
+                }
+                add(Op.Ask(ZERO))
+                add(Op.Lock("", true))
             }
-            add(Op.Ask(ZERO))
-            add(Op.Lock("", true))
-        }
         return EpisodePack(header, operations, listOf(prompt))
     }
 
@@ -131,11 +140,16 @@ private fun SearchRun(
     var opened by remember { mutableStateOf<Item.Bubble?>(null) }
     val page =
         remember(session) {
-            SearchResults(session, SearchSurface { thread, seq ->
-                check(thread == context.id)
-                val rows = session.state.value.view.items(context)
-                opened = rows[rows.binarySearchBy(seq) { it.seq.toLong() }] as Item.Bubble
-            })
+            SearchResults(
+                session,
+                SearchSurface { thread, seq ->
+                    check(thread == context.id)
+                    val rows =
+                        session.state.value.view
+                            .items(context)
+                    opened = rows[rows.binarySearchBy(seq) { it.seq.toLong() }] as Item.Bubble
+                },
+            )
         }
     val index = remember(session) { PhoneSearch(session, title) }
     DisposableEffect(page, index) {
@@ -157,7 +171,13 @@ private fun SearchRun(
                 SearchActions(
                     index,
                     Dispatchers.Default,
-                    { Text(context.id.value.take(FIRST_LETTER).uppercase()) },
+                    {
+                        Text(
+                            context.id.value
+                                .take(FIRST_LETTER)
+                                .uppercase(),
+                        )
+                    },
                     persistentListOf(
                         FilterChip(words.text(LexKeys.SEARCH_TIME), false) {},
                         FilterChip(words.text(LexKeys.SEARCH_CONVERSATION), false) {},

@@ -60,7 +60,12 @@ internal class ToolSemanticsTest {
         inspect({ TimeStrip(window, controls) }) { rows ->
             val handles = rows.filter { it.size == FOUR }
             check(handles.size == TWO)
-            check(handles.all { actions -> actions.map { it.label }.toSet() == setOf("-10 min", "-1 min", "+1 min", "+10 min") })
+            check(
+                handles.all { actions ->
+                    actions.map { it.label }.toSet() ==
+                        setOf("-10 min", "-1 min", "+1 min", "+10 min")
+                },
+            )
         }
     }
 
@@ -73,7 +78,10 @@ internal class ToolSemanticsTest {
             owner.get().setContentView(view)
             view.setContent { StudioTheme(dark = false) { content() } }
             shadowOf(Looper.getMainLooper()).idle()
-            view.measure(MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY))
+            view.measure(
+                MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
+            )
             view.layout(ZERO, ZERO, WIDTH, HEIGHT)
             val root = view.getChildAt(ZERO) as RootForTest
             root.measureAndLayoutForTest()

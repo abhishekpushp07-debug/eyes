@@ -68,11 +68,16 @@ internal fun documentScreen(
         remember(file, pages) {
             DocViewer(file, pages.map { page -> page.lines.map { it.text } }).apply {
                 val page = starts.pageOf(initialSelection)
-                if (initialSelection != null && page in pages.indices) select(page.inc(), initialSelection - starts[page])
+                if (initialSelection != null &&
+                    page in pages.indices
+                ) {
+                    select(page.inc(), initialSelection - starts[page])
+                }
             }
         }
     var selection by remember(viewer) { mutableStateOf(viewer.selected) }
-    val list = rememberLazyListState(starts.pageOf(location?.line).coerceIn(FIRST, pages.lastIndex.coerceAtLeast(FIRST)))
+    val list =
+        rememberLazyListState(starts.pageOf(location?.line).coerceIn(FIRST, pages.lastIndex.coerceAtLeast(FIRST)))
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         if (selection != null) lineActions(viewer, actions)
         LazyColumn(Modifier.padding(Studio.dimens.space12), state = list) {
@@ -85,7 +90,11 @@ internal fun documentScreen(
                     }
                 }
                 Text(
-                    Studio.lexicon.text(LexKeys.FILES_PAGE, "page" to pageIndex.inc().toString(), "count" to pages.size.toString()),
+                    Studio.lexicon.text(
+                        LexKeys.FILES_PAGE,
+                        "page" to pageIndex.inc().toString(),
+                        "count" to pages.size.toString(),
+                    ),
                     Modifier.padding(vertical = Studio.dimens.space12),
                     Studio.type.meta,
                     Studio.colors.onSurfaceMedium,
@@ -107,7 +116,13 @@ private fun lineActions(
         actions.save?.let { save -> QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { save(line) }) }
         actions.answer?.let { use ->
             QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), {
-                if (actions.acceptsLine) use(line) else use(checkNotNull(viewer.answer(null) { Target.Text(Fold.normalize(it)) }))
+                if (actions.acceptsLine) {
+                    use(
+                        line,
+                    )
+                } else {
+                    use(checkNotNull(viewer.answer(null) { Target.Text(Fold.normalize(it)) }))
+                }
             })
         }
     }
@@ -140,7 +155,14 @@ private fun pageLayer(
             },
     ) {
         typedPageView(page, Studio.colors.paper, Studio.colors.onPaper) { line, style ->
-            val writing = if (page.template.face == DocumentFace.SERIF) style.copy(fontStyle = FontStyle.Italic) else style
+            val writing =
+                if (page.template.face ==
+                    DocumentFace.SERIF
+                ) {
+                    style.copy(fontStyle = FontStyle.Italic)
+                } else {
+                    style
+                }
             content(line, writing, zoom)
         }
     }
@@ -174,7 +196,11 @@ private fun ZoomState.fileLine(
             .fillMaxWidth()
             .drawBehind {
                 if (chosen) drawRect(accent)
-                if (style.fontStyle == FontStyle.Italic) drawLine(rule, Offset(FIRST.toFloat(), size.height), Offset(size.width, size.height))
+                if (style.fontStyle ==
+                    FontStyle.Italic
+                ) {
+                    drawLine(rule, Offset(FIRST.toFloat(), size.height), Offset(size.width, size.height))
+                }
             }.combinedClickable(
                 onClick = select,
                 onLongClick = select,

@@ -73,7 +73,11 @@ internal fun TimeStrip(
             val value = window.minute(handle)
             Row(Modifier.horizontalScroll(rememberScrollState())) {
                 Text(
-                    words.text(LexKeys.SEARCH_HANDLE, "label" to controls.label(handle), "time" to StoryClock(value).format()),
+                    words.text(
+                        LexKeys.SEARCH_HANDLE,
+                        "label" to controls.label(handle),
+                        "time" to StoryClock(value).format(),
+                    ),
                     style = Studio.type.label,
                 )
                 for (step in STEPS) {
@@ -110,7 +114,11 @@ private fun RangeTrack(
                             onDragStart = { position = current.minute(handle).toFloat() },
                         ) { event, delta ->
                             event.consume()
-                            position = (position + delta * LAST_MINUTE / width).coerceIn(FIRST_MINUTE.toFloat(), LAST_MINUTE.toFloat())
+                            position =
+                                (position + delta * LAST_MINUTE / width).coerceIn(
+                                    FIRST_MINUTE.toFloat(),
+                                    LAST_MINUTE.toFloat(),
+                                )
                             latest(current.moved(handle, position.roundToInt()))
                         }
                     }.adjustableMinute(window, handle, controls, words),
@@ -145,27 +153,29 @@ private fun Modifier.adjustableMinute(
     handle: Handle,
     controls: TimeControls,
     words: Lexicon,
-): Modifier = semantics {
-    val minute = window.minute(handle)
-    val lower = if (handle == Handle.START) FIRST_MINUTE else window.start
-    val upper = if (handle == Handle.START) window.end else LAST_MINUTE
-    contentDescription = controls.label(handle)
-    stateDescription = StoryClock(minute).format()
-    progressBarRangeInfo = ProgressBarRangeInfo(minute.toFloat(), lower.toFloat()..upper.toFloat())
-    setProgress { value ->
-        if (!value.isFinite()) return@setProgress false
-        val next = window.moved(handle, value.roundToInt())
-        if (next != window) controls.update(next)
-        next != window
-    }
-    customActions = STEPS.map { step ->
-        CustomAccessibilityAction(words.adjustment(step)) {
-            val next = window.moved(handle, minute + step)
+): Modifier =
+    semantics {
+        val minute = window.minute(handle)
+        val lower = if (handle == Handle.START) FIRST_MINUTE else window.start
+        val upper = if (handle == Handle.START) window.end else LAST_MINUTE
+        contentDescription = controls.label(handle)
+        stateDescription = StoryClock(minute).format()
+        progressBarRangeInfo = ProgressBarRangeInfo(minute.toFloat(), lower.toFloat()..upper.toFloat())
+        setProgress { value ->
+            if (!value.isFinite()) return@setProgress false
+            val next = window.moved(handle, value.roundToInt())
             if (next != window) controls.update(next)
             next != window
         }
+        customActions =
+            STEPS.map { step ->
+                CustomAccessibilityAction(words.adjustment(step)) {
+                    val next = window.moved(handle, minute + step)
+                    if (next != window) controls.update(next)
+                    next != window
+                }
+            }
     }
-}
 
 private fun TimeSearch<StoryDate>.minute(handle: Handle) = if (handle == Handle.START) start else end
 

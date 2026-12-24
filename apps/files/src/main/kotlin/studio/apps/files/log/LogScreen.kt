@@ -121,7 +121,10 @@ private fun logLine(
     modifier: Modifier,
 ) {
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(Studio.dimens.space12), horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12)) {
+        Row(
+            Modifier.fillMaxWidth().padding(Studio.dimens.space12),
+            horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+        ) {
             cells.forEachIndexed { index, value ->
                 Text(value, Modifier.weight(if (index == MAIN) DESCRIPTION else FILL), Studio.type.mono)
             }

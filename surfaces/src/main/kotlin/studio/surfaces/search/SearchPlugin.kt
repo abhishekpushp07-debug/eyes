@@ -61,7 +61,8 @@ public fun phoneSearch(
     thread: ThreadId? = null,
 ) {
     val frame by session.state.collectAsState()
-    val memory = remember(session, frame.playback, thread, background) { SearchMemory(frame.playback, null, background, thread) }
+    val memory =
+        remember(session, frame.playback, thread, background) { SearchMemory(frame.playback, null, background, thread) }
     memory.show(session, title, jump, null)
 }
 

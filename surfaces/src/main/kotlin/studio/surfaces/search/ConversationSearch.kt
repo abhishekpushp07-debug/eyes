@@ -174,7 +174,11 @@ private fun Results(
     pending?.let { ticket ->
         if (answer == null) return@let
         val item = ticket.target.current(frame) ?: return@let
-        answerBar(item.body.displayText(), words.text(LexKeys.DECISION_CONFIRM), Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)) {
+        answerBar(
+            item.body.displayText(),
+            words.text(LexKeys.DECISION_CONFIRM),
+            Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
+        ) {
             pending = null
             control.confirm(ticket) { state, result ->
                 actions.index.confirm(state, result.address.thread, item.seq, answer.missed, answer.completed)
@@ -194,7 +198,14 @@ private fun Results(
                 Pressable({ page.open(row) }, Modifier.weight(FILL).testTag("search.result.${index.inc()}")) {
                     ResultLine(row, item, actions)
                 }
-                if (control.offers(row)) QuietButton(words.text(LexKeys.EVIDENCE_USE), { if (control.select(row)) pending = control.pending })
+                if (control.offers(row)) {
+                    QuietButton(words.text(LexKeys.EVIDENCE_USE), {
+                        if (control.select(row)) {
+                            pending =
+                                control.pending
+                        }
+                    })
+                }
             }
         }
     }

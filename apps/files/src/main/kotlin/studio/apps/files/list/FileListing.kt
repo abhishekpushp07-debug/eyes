@@ -86,7 +86,11 @@ internal fun fileListing(
                 }
                 items(children, key = { it.id.value }) { file -> fileRow(file) { obsolete = !open(file.id) } }
             }
-            if (groups.isEmpty() && query.isNotBlank()) item { Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall) }
+            if (groups.isEmpty() &&
+                query.isNotBlank()
+            ) {
+                item { Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall) }
+            }
         }
     }
 }

@@ -40,7 +40,9 @@ internal class FilesListShotsTest {
     fun groupedSearchAndNarration() {
         fileFrames("files-folders") { fileListing(FileCatalog(directory), { emptyList() }, { true }) }
         fileFrames("files-query") { fileListing(FileCatalog(directory), { emptyList() }, { true }, "register") }
-        fileFrames("files-narration") { fileListing(FileCatalog(directory, persistentListOf("Five files are ready.")), { emptyList() }, { true }) }
+        fileFrames("files-narration") {
+            fileListing(FileCatalog(directory, persistentListOf("Five files are ready.")), { emptyList() }, { true })
+        }
     }
 
     private fun entry(

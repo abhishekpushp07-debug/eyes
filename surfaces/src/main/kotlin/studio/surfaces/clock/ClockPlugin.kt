@@ -67,7 +67,11 @@ private class ClockPlugin(
                     Studio.lexicon.text(LexKeys.CLOCK_MINUTES),
                 )
             page?.let {
-                clockPanel(it, style, Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space12))
+                clockPanel(
+                    it,
+                    style,
+                    Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space12),
+                )
             }
         }
     }
@@ -77,15 +81,24 @@ private class ClockPlugin(
         val reference = (pack.direction["choice.$pc"]?.get("artifact") as? JsonPrimitive)?.content ?: return null
         val id = reference.substringAfter('(').substringBeforeLast(')')
         return when (reference.substringBefore('(')) {
-            "info" ->
+            "info" -> {
                 ClockSource.Info(ThreadId(id)) { contact ->
-                    title.cast.contacts.firstOrNull { it.id == contact }?.name.orEmpty()
+                    title.cast.contacts
+                        .firstOrNull { it.id == contact }
+                        ?.name
+                        .orEmpty()
                 }
+            }
 
-            "log", "doc" ->
-                ClockSource.File(title, AssetId(id), { session.revealedFiles(session.state.value) ?: closed }) { origin ->
+            "log", "doc" -> {
+                ClockSource.File(
+                    title,
+                    AssetId(id),
+                    { session.revealedFiles(session.state.value) ?: closed },
+                ) { origin ->
                     pack.takeIf { it.header.season == origin.season && it.header.episode == origin.episode }
                 }
+            }
 
             "pins" -> {
                 val contexts =
@@ -96,7 +109,9 @@ private class ClockPlugin(
                 }
             }
 
-            else -> null
+            else -> {
+                null
+            }
         }
     }
 }

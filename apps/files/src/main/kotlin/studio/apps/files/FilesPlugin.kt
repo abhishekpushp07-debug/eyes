@@ -72,11 +72,19 @@ internal class FilesPlugin(
         session: TitleSession,
     ) {
         val frame by session.state.collectAsState()
-        if (route.thread != null || host.title.manifest.apps.none { it.kind == kind && it.id == route.app }) return
+        if (route.thread != null ||
+            host.title.manifest.apps
+                .none { it.kind == kind && it.id == route.app }
+        ) {
+            return
+        }
         val directory = session.revealedFiles(frame) ?: return
         if (!directory.belongsTo(host.title.files)) return
         val contexts =
-            host.title.cast.threads.filter { it.host == route.app }.map { OpContext.InThread(it.id) } + OpContext.InApp(route.app)
+            host.title.cast.threads
+                .filter { it.host == route.app }
+                .map { OpContext.InThread(it.id) } +
+                OpContext.InApp(route.app)
         val narration =
             contexts
                 .flatMap { frame.view.items(it) }

@@ -39,7 +39,11 @@ internal class E1ToolsUiTest {
     fun findingAndOpeningTheLineSetsTheReasonFlag() =
         withSearch { search ->
             val target = message(ZERO)
-            val flag = choice.options.first().flags.single()
+            val flag =
+                choice.options
+                    .first()
+                    .flags
+                    .single()
             check(flag !in step.world.flags)
             val seq = find(search, target)
             answer(search, target.thread, seq)
@@ -52,7 +56,11 @@ internal class E1ToolsUiTest {
     fun presentingTheVoiceNoteKeepsTheSecondChance() =
         withSearch { search ->
             val target = message(ONE)
-            val flag = choice.options.first().flags.single()
+            val flag =
+                choice.options
+                    .first()
+                    .flags
+                    .single()
             val voice = bubbles(target.thread).single { (it.body as? Body.Media)?.kind == "voice" }
             answer(search, target.thread, voice.seq)
             check(flag !in step.world.flags)
@@ -67,10 +75,12 @@ internal class E1ToolsUiTest {
             val thread = message(ZERO).thread
             val unrelated =
                 bubbles(thread).first { row ->
-                    row.body is Body.Text && choice.options.indices.none { position ->
-                        val target = message(position)
-                        target.thread == thread && Fold.normalize(target.fragment) in Fold.normalize(row.body.displayText())
-                    }
+                    row.body is Body.Text &&
+                        choice.options.indices.none { position ->
+                            val target = message(position)
+                            target.thread == thread &&
+                                Fold.normalize(target.fragment) in Fold.normalize(row.body.displayText())
+                        }
                 }
             val before = state.committedInputs
             val hash = checkNotNull(session.debugHash())
@@ -95,8 +105,14 @@ internal fun ToolSession.toSearch() {
     repeat(LIMIT) {
         if (takeOffer()) return@repeat
         when (val waiting = step.block) {
-            Block.NeedsSend -> play(Input.Send)
-            is Block.NeedsPage -> fill(waiting.page)
+            Block.NeedsSend -> {
+                play(Input.Send)
+            }
+
+            is Block.NeedsPage -> {
+                fill(waiting.page)
+            }
+
             is Block.NeedsChoice -> {
                 val files = FilesPage.open(session, title)
                 when {
@@ -120,19 +136,28 @@ internal fun ToolSession.toSearch() {
                         compared = true
                     }
 
-                    choice.present == Presentation.PROOF -> prove()
-                    else -> play(Input.Choose(index, ZERO))
+                    choice.present == Presentation.PROOF -> {
+                        prove()
+                    }
+
+                    else -> {
+                        play(Input.Choose(index, ZERO))
+                    }
                 }
             }
 
-            else -> error("Search was not reached")
+            else -> {
+                error("Search was not reached")
+            }
         }
     }
     error("Input limit exceeded")
 }
 
 private fun ToolSession.takeOffer(): Boolean {
-    val offer = state.view.offers.keys.firstOrNull()
+    val offer =
+        state.view.offers.keys
+            .firstOrNull()
     if (offer != null) {
         play(Input.PinIt(offer))
         return true
@@ -211,7 +236,8 @@ private fun ToolSession.prove() {
 
 private fun ToolSession.message(position: Int) = choice.options[position].targets.single() as Target.Message
 
-private fun ToolSession.bubbles(thread: ThreadId) = state.view.items(OpContext.InThread(thread)).filterIsInstance<Item.Bubble>()
+private fun ToolSession.bubbles(thread: ThreadId) =
+    state.view.items(OpContext.InThread(thread)).filterIsInstance<Item.Bubble>()
 
 private fun ToolSession.find(
     search: PhoneSearch,
@@ -226,7 +252,8 @@ private fun ToolSession.find(
         check(runBlocking { results.refresh(DEBOUNCE) { search.lookup(it, state) } })
         val row =
             results.rows.single {
-                it.address.thread == target.thread && fragment in Fold.normalize(checkNotNull(it.current(state)).body.displayText())
+                it.address.thread == target.thread &&
+                    fragment in Fold.normalize(checkNotNull(it.current(state)).body.displayText())
             }
         check(results.open(row) && opened == target.thread to row.address.seq)
         return row.address.seq.toInt()

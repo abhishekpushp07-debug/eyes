@@ -83,15 +83,24 @@ internal class ToolSession(
         repeat(LIMIT) {
             time.advanceUntilIdle()
             val director = state.director
+            val idle = !director.locked && director.mode == DirectorMode.IDLE
             when {
-                state.status == SessionStatus.EPISODE_ENDED || (!director.locked && director.mode == DirectorMode.IDLE) -> {
+                state.status == SessionStatus.EPISODE_ENDED || idle -> {
                     verify()
                     return
                 }
 
-                director.locked -> session.intent(Intent.Unlock(director.notices.lastOrNull()))
-                director.mode == DirectorMode.WAITING_FOCUS -> session.intent(Intent.Focus(director.notices.last().context))
-                else -> error("A tool failed to reach the next reveal boundary")
+                director.locked -> {
+                    session.intent(Intent.Unlock(director.notices.lastOrNull()))
+                }
+
+                director.mode == DirectorMode.WAITING_FOCUS -> {
+                    session.intent(Intent.Focus(director.notices.last().context))
+                }
+
+                else -> {
+                    error("A tool failed to reach the next reveal boundary")
+                }
             }
         }
         error("The reveal queue did not settle")
