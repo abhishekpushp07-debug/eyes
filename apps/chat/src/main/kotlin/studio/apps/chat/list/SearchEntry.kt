@@ -17,7 +17,7 @@ internal sealed interface SearchScope {
 internal class SearchEntry(
     private val allowed: Boolean,
     private val request: ((SearchScope) -> Unit)?,
-    private val hint: String,
+    val hint: String,
 ) {
     val enabled: Boolean get() = allowed && request != null
 

@@ -1,5 +1,8 @@
 package studio.apps.chat.thread
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -7,6 +10,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -16,7 +24,10 @@ import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.anonymousContacts
+import studio.apps.chat.list.RowMenu
 import studio.apps.chat.list.RowStyle
+import studio.apps.chat.list.SearchEntry
+import studio.apps.chat.list.rowMenu
 import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.TypingSpeaker
 import studio.apps.chat.sessionAvatarStyle
@@ -28,6 +39,9 @@ import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
 
 private typealias HeaderHost = ChatHost
 
@@ -61,7 +75,28 @@ internal fun ChatPlugin.sessionHeader(
                 }
             val frame = if (kind.indicator() && LocalChatSkin.current.typing) typing.visibleFrame(anonymous) else null
             val value = rememberUpdatedState(frame?.header(visible) ?: visible)
-            threadHeader(value, frame?.style(base) ?: base, words.header, actions)
+            threadHeader(value, frame?.style(base) ?: base, words.header, actions) {
+                host.chatOptions(thread, words, base)
+            }
+        }
+    }
+}
+
+private const val MENU_TARGET = 48
+
+@Composable
+private fun HeaderHost.chatOptions(
+    thread: ThreadId,
+    words: ChatStrings,
+    style: RowStyle,
+) {
+    var opened by remember(this, thread) { mutableStateOf(false) }
+    val target = Modifier.size(MENU_TARGET.dp).clickable(role = Role.Button) { opened = true }
+    Box(target, contentAlignment = Alignment.Center) {
+        Icon(Icons.More, lex.text(LexKeys.CHAT_MORE), tint = style.palette.title.color)
+        if (opened) {
+            val menu = remember(this, thread) { RowMenu(thread, SearchEntry(false, null, words.searchHint), nav::push) }
+            rowMenu(menu, words::option, style, Studio.colors.surface3) { opened = false }
         }
     }
 }

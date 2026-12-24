@@ -76,6 +76,7 @@ internal fun threadHeader(
     style: RowStyle,
     words: HeaderWords,
     actions: HeaderActions,
+    options: @Composable () -> Unit = {},
 ) {
     val data = selector.value
     val subtitle = data.subtitle(LocalChatSkin.current, words, style.typing)
@@ -104,6 +105,7 @@ internal fun threadHeader(
         }
         control("☎︎", actions.callDisabled, style, null)
         control("▸", actions.videoDisabled, style, null)
+        options()
     }
 }
 
