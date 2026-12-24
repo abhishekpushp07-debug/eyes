@@ -42,8 +42,7 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
     val original = owner.state.value
     val prompt = original.interaction ?: return null
 
-    fun attached() = ui.isActive && host.attachedTo(owner)
-    if (!attached() || prompt != request.view) return null
+    if (prompt != request.view || !attached(owner, ui)) return null
     val extra = choices?.forHiddenOptions(original, prompt)
     return SurfaceLayer.awaiting<Target, InteractionView>(
         request.forDisplay(),
@@ -52,8 +51,7 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
         ui,
     ) { result, complete ->
         val current = owner.state.value
-        val input = prompt.input(result)
-        if (!attached() || current.view !== original.view) {
+        if (current.view !== original.view || !attached(owner, ui)) {
             complete(false)
         } else if (request.returnsToQuestion(result)) {
             // Back closes the instrument, never the question in the journal.
@@ -61,14 +59,23 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
         } else if (result is SurfaceResult.Choose && extra != null) {
             val choice = extra.getOrNull(result.index)
             choices.submitExtra(current, choice) { accepted -> ui.launch { complete(accepted) } }
-        } else if (input == null) {
-            complete(false)
         } else {
-            owner.playFrom(current, input) { accepted, _ ->
-                ui.launch { complete(accepted) }
-            }
+            owner.submitInput(current, prompt.input(result)) { accepted -> ui.launch { complete(accepted) } }
         }
     }
+}
+
+private fun <R, Request, Services> PhoneMount<R, Request, Services>.attached(
+    owner: TitleSession,
+    ui: CoroutineScope,
+) = ui.isActive && host.attachedTo(owner)
+
+private fun TitleSession.submitInput(
+    current: SessionState,
+    input: Input?,
+    complete: (Boolean) -> Unit,
+) {
+    if (input == null) complete(false) else playFrom(current, input) { accepted, _ -> complete(accepted) }
 }
 
 private fun ToolChoices.forHiddenOptions(
