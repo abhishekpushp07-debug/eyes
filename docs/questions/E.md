@@ -176,3 +176,18 @@ P21.09 and P21.11 are marked done while P19.14 waits. Please have the
 respective owners verify those marks, bind their rows to reachable pocket
 commits, and record each result separately. File counts labelled unverified
 cannot support a completed check. No earlier session's marks were edited.
+
+## Preparing the joined proof
+
+At D 30624c96, `.github/workflows/gate.yml` checks out one revision and
+prints failing task names. For P06.22 and P07.17 please have the workflow
+owner publish only the numeric decoding and replay results in the run
+summary. E will use those figures from the designated run. No test log or
+private attachment is needed.
+
+For the Book 1 exit the ledger audit also needs the history of the selected
+commit. Fetch its ancestors by SHA with no tags on the dedicated job. The
+ordinary gate does not create the release reports. Run the final release
+checks, seam check, slice reader and ledger audit on the same fresh checkout.
+If the release inputs are missing, leave the result open. Do not upload the
+app, private inputs or full logs.

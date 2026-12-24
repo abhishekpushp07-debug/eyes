@@ -132,3 +132,20 @@ inferred. The final release inspection and the 15 owner answers remain open.
 The log and test use the debug variant to keep the export out of ordinary
 sources. The evidence reader accepts exactly one matching test source and
 refuses stale debug results when only a release source exists.
+
+## Interruption and release tools · 6da19222
+
+- P25.05. Seed 2505 picked 40 of 43 opportunities including seven mandatory
+  states. Two isolated tests rebuilt the application and measured the window.
+  The original 412 × 915 dp window rotated to 915 × 412 and narrowed to
+  206 × 915. Font scale went from 1 to 1.5. A control that removed the width
+  change failed. No claim is made about restored game state yet.
+- P25.11. The scan command passed four archive tests, four folding tests
+  and three command tests. Disabling decoded payload inspection failed two
+  tests. The command is now connected. Ten of 1,073 main files remain
+  unconnected, all outside E. The final package has yet to be inspected.
+- P25.20. Both log tests passed after adding the empty-file check. An
+  isolated version that forgot a failed write let the picker open and
+  failed one test. No log was collected from the owner.
+- P25.01. Five reader tests passed. A control that accepted an ordinary
+  simulation result in place of the final-pack campaign failed the new test.
