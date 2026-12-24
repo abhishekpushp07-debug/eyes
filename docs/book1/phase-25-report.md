@@ -52,3 +52,10 @@ Dry run enumerated eight measurement scripts, both tiers and the host-only
 checks. Three tests passed. A rounded limit comparison missed an overrun
 and was rejected. A ready signal in the log precedes the visible lock screen.
 Lock time requires a visual observation. No phone readings have been supplied.
+
+## P25.19 · Physical checks
+
+The inventory matched 36 rows including 33 DEV checks. Removing P24.23 failed
+the worker's inventory check. The two launch parser tests and the complete
+device dry run passed. Zero phone launches are claimed. Perform the real
+sequence only with the signed build on a dedicated device.
