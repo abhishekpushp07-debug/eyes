@@ -7,10 +7,12 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,12 +32,13 @@ import kotlin.math.abs
 
 private const val REST = 0f
 
+@Stable
 internal class SwipeLayer {
     private val drag = mutableFloatStateOf(REST)
     private val release = Animatable(REST)
     private var returning: Job? = null
     private val springing = mutableStateOf(false)
-    var coordinates: LayoutCoordinates? = null
+    var coordinates by mutableStateOf<LayoutCoordinates?>(null)
 
     val offset: Float get() = if (springing.value) release.value else drag.floatValue
 

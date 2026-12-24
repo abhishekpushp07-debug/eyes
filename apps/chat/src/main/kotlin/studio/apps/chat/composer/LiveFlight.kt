@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -26,13 +30,14 @@ private const val END = 1f
 private const val BOTTOM = 68
 private const val LIMIT = 280
 
+@Stable
 internal class FlightBounds(
     val sender: LiveSending,
 ) {
-    var field: LayoutCoordinates? = null
-    var destination: LayoutCoordinates? = null
-    var sequence: Long? = null
-    var layer: LayoutCoordinates? = null
+    var field by mutableStateOf<LayoutCoordinates?>(null)
+    var destination by mutableStateOf<LayoutCoordinates?>(null)
+    var sequence by mutableStateOf<Long?>(null)
+    var layer by mutableStateOf<LayoutCoordinates?>(null)
 }
 
 internal val LocalFlight = staticCompositionLocalOf<FlightBounds?> { null }
