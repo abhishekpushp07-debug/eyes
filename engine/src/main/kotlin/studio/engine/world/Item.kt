@@ -76,5 +76,7 @@ public sealed interface Item {
         val from: ContactId,
         @IntroducedAt("1.1")
         val lockKeeps: Boolean = false,
-    ) : Item
+    ) : Item {
+        public constructor(original: Bubble) : this(original.seq, original.at, original.from, original.meta.lockKeeps)
+    }
 }

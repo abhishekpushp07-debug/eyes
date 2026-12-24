@@ -29,6 +29,9 @@ public data class StagingBinding(
         ): Outcome<StagingBinding> {
             val item = anchors.at(block["at"].orEmpty(), block.ref)
             val resolved = item.getOrNull() ?: return Outcome.Err(item.problemsOrEmpty())
+            if (block["lockKeeps"] != null && resolved !is Item.Message) {
+                return Outcome.Err(listOf(invalid(block.ref, "Bind lockKeeps to a message")))
+            }
             val value = StagingBinding(resolved, block)
             if ((value.hold ?: MIN) > MAX_HOLD) {
                 val error = invalid(block.ref, "Reduce hold to 12 seconds or less", ProblemCode.BIND_HOLD_TOO_LONG)

@@ -63,7 +63,7 @@ public class BindingFile private constructor(
                 "pin" to setOf("id", "grant", "source", "card", "model", "alt"),
                 "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
                 "art.regions" to setOf("id", "shape", "coords", "altLabel"),
-                "stage" to setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient"),
+                "stage" to setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps"),
                 "doc" to setOf("id", "template", "pages", "pin"),
                 "info" to
                     setOf(
@@ -151,7 +151,7 @@ public class BindingFile private constructor(
                     raw is JsonPrimitive && raw.isString
                 }
 
-                "onTimeout" -> {
+                "onTimeout", "lockKeeps" -> {
                     boolean(raw)
                 }
 

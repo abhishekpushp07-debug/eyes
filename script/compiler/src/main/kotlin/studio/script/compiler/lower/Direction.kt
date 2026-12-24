@@ -36,10 +36,19 @@ internal fun PackTimeline.direct(
                 if (choice != null) extra["choice.$pc"] = choice.fields()
                 updated[op.interaction] = window(op, pc, choice?.until, refs, player)
             }
-            val assets = data.art[ref]?.assets.orEmpty()
-            if (op is Op.Say && assets.isNotEmpty()) op.attach(assets) else op
+            if (op is Op.Say) op.bindMessage(data, ref) else op
         }
     return copy(ops = result, interactions = updated, direction = extra)
+}
+
+private fun Op.Say.bindMessage(
+    data: Overrides,
+    ref: SourceRef,
+): Op.Say {
+    val assets = data.art[ref]?.assets.orEmpty()
+    val bound = if (assets.isEmpty()) this else attach(assets)
+    if (data.stage[ref]?.block?.get("lockKeeps") != "true") return bound
+    return bound.copy(meta = bound.meta.copy(lockKeeps = true))
 }
 
 private fun InteractionBinding.fields(): JsonObject {

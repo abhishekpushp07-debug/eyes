@@ -10,6 +10,8 @@
 
 package studio.script.model.ir
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -160,9 +162,14 @@ public data class SysEvent private constructor(
     }
 }
 
-@Serializable public data class SayMeta(
+@OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
+@Serializable
+public data class SayMeta(
     val forwarded: Boolean = false,
     val delayedStoryMinutes: Int? = null,
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val lockKeeps: Boolean = false,
 )
 
 @Serializable public enum class GrantMode { AUTO, MANUAL }
