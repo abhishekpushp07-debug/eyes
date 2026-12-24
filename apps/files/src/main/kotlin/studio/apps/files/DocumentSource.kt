@@ -15,7 +15,6 @@ import studio.apps.files.doc.documentScreen
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.session.TitleSession.SavedLine
-import studio.engine.world.EpisodeKey
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.ui.phone.plugin.LocalArgumentLinks
@@ -26,10 +25,9 @@ public fun documentSource(
     pack: EpisodePack,
 ): @Composable (SavedLine) -> Unit {
     val playback = owner.state.value.playback
-    val episode = EpisodeKey(pack.header.title, pack.header.season, pack.header.episode)
     return read@{ saved ->
         val frame = owner.state.collectAsState().value
-        if (frame.playback != playback || frame.episode != episode) return@read
+        if (frame.playback != playback || !pack.matches(frame)) return@read
         val file = remember(frame, saved) { owner.savedDocument(frame, saved) } ?: return@read
         val pages = remember(pack, file) { pack.documentPages(file).toPersistentList() }
         if (pages.isEmpty() || owner.state.value !== frame) return@read
@@ -39,6 +37,11 @@ public fun documentSource(
             documentScreen(line.file, pages, DocumentActions(null), focus, line.number)
         }
     }
+}
+
+private fun EpisodePack.matches(frame: SessionState): Boolean {
+    val active = frame.episode
+    return active.title == header.title && active.season == header.season && active.episode == header.episode
 }
 
 private fun TitleSession.savedDocument(
