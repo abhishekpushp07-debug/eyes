@@ -8,6 +8,8 @@ import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.shell.PhoneNavigator
 
+private const val FIRST_INDEX = 0
+
 internal data class ChatDestination(
     val app: AppId,
     val route: ChatRoute.Thread,
@@ -58,6 +60,6 @@ internal fun ThreadDef.chatLinks(view: RevealedWorld?): ChatLinks =
             override fun get(index: Int): Long = rows[index].seq.toLong()
 
             override fun contains(element: Long): Boolean =
-                rows.binarySearchBy(element) { it.seq.toLong() } >= 0
+                rows.binarySearchBy(element) { it.seq.toLong() } >= FIRST_INDEX
         }
     }

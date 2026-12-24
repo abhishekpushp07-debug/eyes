@@ -159,7 +159,12 @@ internal suspend fun AppPluginHost.saveMessage(
 
 private suspend fun AppPluginHost.saved(target: MessageTarget): Boolean {
     val thread = title.cast.threads.singleOrNull { it.id == target.thread } ?: return false
-    val view = chatPlayback()?.session?.state?.value?.view ?: return false
+    val view =
+        chatPlayback()
+            ?.session
+            ?.state
+            ?.value
+            ?.view ?: return false
     return thread.chatLinks(view).savedLine(target, session) != null
 }
 

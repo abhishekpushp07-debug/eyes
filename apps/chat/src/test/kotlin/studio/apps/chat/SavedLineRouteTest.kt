@@ -49,25 +49,27 @@ internal class SavedLineRouteTest {
     }
 
     @Test
-    fun aCarriedSequenceCannotSelectADifferentEpisode() = runBlocking {
-        assertEquals(first.toLong(), links.savedLine(line, select(play(original)))?.route?.at)
-        val later = ArtworkEpisode(episode = origin.episode.inc())
-        assertEquals(
-            first,
-            later.events
-                .first()
-                .item.seq,
-        )
-        assertNull(links.savedLine(line, select(play(later), later)))
-    }
+    fun aCarriedSequenceCannotSelectADifferentEpisode() =
+        runBlocking {
+            assertEquals(first.toLong(), links.savedLine(line, select(play(original)))?.route?.at)
+            val later = ArtworkEpisode(episode = origin.episode.inc())
+            assertEquals(
+                first,
+                later.events
+                    .first()
+                    .item.seq,
+            )
+            assertNull(links.savedLine(line, select(play(later), later)))
+        }
 
     @Test
-    fun onlyAVisibleHeldBookmarkCanResolveAndItNeverFallsBackToANeighbour() = runBlocking {
-        val before = World.start(original.titlePack, original.pack, carry)
-        assertNull(links.savedLine(line, select(before)))
-        assertNull(links.savedLine(line, select(original.step.world)))
-        assertNull(links.savedLine(line, select(play(original), revealed = first.dec())))
-        val other = ChatLinks(app) { listOf(first.toLong().inc()) }
-        assertNull(other.savedLine(line, select(play(original))))
-    }
+    fun onlyAVisibleHeldBookmarkCanResolveAndItNeverFallsBackToANeighbour() =
+        runBlocking {
+            val before = World.start(original.titlePack, original.pack, carry)
+            assertNull(links.savedLine(line, select(before)))
+            assertNull(links.savedLine(line, select(original.step.world)))
+            assertNull(links.savedLine(line, select(play(original), revealed = first.dec())))
+            val other = ChatLinks(app) { listOf(first.toLong().inc()) }
+            assertNull(other.savedLine(line, select(play(original))))
+        }
 }

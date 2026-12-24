@@ -42,7 +42,13 @@ internal class RouteHost(
             is ChatRoute.Thread, ChatRoute.List -> {
                 val destination = destination(app, route) ?: return
                 sheet(null)
-                if (destination.app == app) source.nav.push(destination) else source.nav.open(destination.app, destination)
+                if (destination.app ==
+                    app
+                ) {
+                    source.nav.push(destination)
+                } else {
+                    source.nav.open(destination.app, destination)
+                }
             }
 
             is ChatRoute.Info, is ChatRoute.Media -> {
@@ -63,7 +69,13 @@ internal class RouteHost(
     ): AppRoute? {
         if (route !is ChatRoute.Thread) return AppRoute(host, route.threadOrNull())
         val thread = title.cast.threads.singleOrNull { it.id == route.threadId } ?: return null
-        val view = source.chatPlayback()?.session?.state?.value?.view
+        val view =
+            source
+                .chatPlayback()
+                ?.session
+                ?.state
+                ?.value
+                ?.view
         return thread.chatLinks(view).route(thread.id, route.at)?.asRoute()
     }
 }
