@@ -101,12 +101,15 @@ public data class ToolMisses(
     val cross: Rule? = null,
     val search: Rule? = null,
 ) {
+    @OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
     @Serializable
     public data class Rule(
         val line: String? = null,
         val limit: Int? = null,
         val optionPolicy: String? = null,
         val optionDelayMs: Int? = null,
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
         val cost: Int? = null,
     )
 
