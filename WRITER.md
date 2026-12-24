@@ -1,6 +1,6 @@
 # For the chat that writes the story: what the app needs with every chapter
 
-Edition 2, 24 December 2026, 23:55 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+Edition 2, 24 December 2026, 23:42 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
 
 New in edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
 
