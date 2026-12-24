@@ -216,6 +216,9 @@ internal class DirectorNoticesTest {
             val waiting = playback.select()
             val cue = waiting.notices.single()
             assertEquals("Hi there", cue.preview)
+            val leading = Leading<NoticeTarget>()
+            assertNull(leading.follow(playback.state, waiting, cue, false).pill)
+            assertEquals(cue, leading.follow(playback.state, waiting, null, false).pill)
             assertEquals(
                 1,
                 start

@@ -59,7 +59,7 @@ internal class SessionNavigation<R>(
         if (pending != null) return
         val frame = owner.state.value
         if (frame.director.scene != null) {
-            if (context == null || !frame.director.awaitingInput(context)) return
+            if (context == null || controller.state.modal != null || !frame.director.awaitingInput(context)) return
             pending = destination
             focus(context)
         } else {
