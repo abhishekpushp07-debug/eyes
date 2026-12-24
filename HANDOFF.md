@@ -16,7 +16,7 @@ git fetch origin orders && git show FETCH_HEAD:WRITER.md
 
 Three things in it that change the plan: some of the new kinds of line that were planned cannot be read by the app, and the page says what to write instead; a chapter brings more than its text (papers, a list of media, hints, what carries over); Hindi and English come only after the owner has called the Hinglish chapter final. Read the page again before every chapter: your questions go into `chapters/QUESTIONS.md` on this branch, and the answers appear there.
 
-## NOW: the plan of Chapter 1 has been written three times; the third form waits for the owner's word (25 December 2026, 02:25 IST)
+## NOW: Chapter 1 is written in Hinglish with the owner's final list; its story is frozen and waits for a test with ten players (25 December 2026, 03:40 IST)
 
 Since 24 December, 23:12, a new chat is the writer. This block is its note. Nothing below it was changed.
 
@@ -31,6 +31,13 @@ Since 24 December, 23:12, a new chat is the writer. This block is its note. Noth
 - 01:03, about the first form of the plan: "Kamjor hai . 40/100".
 - 01:33, about the second form: "Nhi yaar. You are rushing depth me nahi ja rhe ho engaging banao na".
 - 01:36: "Suspense mat ghata dena. User must feel ki aur jan na hai aur deep jana hai".
+- 02:30. "WRITER.md ka edition 5 aa gaya hai. Padho, phir aage badho." Taken as his yes to the third form of the plan and as the word to write the chapter; he was told so, and his next two messages confirmed it.
+- 02:46. "Bhai chapter 1 jo likhna toh aise likhna jaise game chlega. Intention logic and brilliance use kro. Give your best. baad me coding team ke liye assets bi banane hain."
+- 02:52. His final list for Chapter 1 (word for word below), opened with "Theek hai, ye final list hai. Iske baad chapter ko aur mat chhedo, seedha test karo." and closed with "Ek line me: chapter me kuch galat nahi hai, sab kuch ek saath hai. Baant do. Use your brilliance understand my intention and lets build the most suspensful worlds most engaging and beautiful game. Also aesthetic to be so beautiful as emily in paris and sherlock holmes in london. Basically game should feel like an dark art powerful ye beautiful dark yet aesthetic. Use your brilliance."
+- 03:28. "WRITER.md ka edition 7 aa gaya hai. Pehle git pull karo, phir padho. Also final pdf bi dena chapter likha jaye 1 toh and assets ?" The PDF was sent to him at once (72 pages in the shape of a phone, every road and what follows each answer). The assets are the next piece of work.
+- 03:36. "But video msgs honge hi nahi kya ?" He was told which films the chapter has (the wall of six cameras, three short clips of old shows, the title film at the end), and that nobody in it speaks to a camera: people speak in voice notes. Two places were proposed where a voice note of the star could become a video message with the same words: 11:21 from the vanity van, and his last message at 21:19 from the lawn. The mother's notes and the confession of 20:39 should stay voice. **His answer is awaited. Do not change a line for it before he says so, and write `media.md` after it.** If he says yes: `[video, 0.09]` in place of `[voice note, 0.09]` with the words kept on the next line needs a form from the planner (a new question), and a face that speaks.
+
+A preference he has saved for chats about his app: when he asks a question or floats an idea, talk it through first, and build only when he asks.
 
 ### What he measures a chapter by
 
@@ -40,43 +47,93 @@ Two more measures, from his words of 01:33 and 01:36: depth (each scene taken do
 
 Read with these: `plan/05_people.md` ("How love is built on a phone", the voices, the saved names, the rule of one kindness an episode), `plan/06_pull.md` (habits and the day each breaks, "phone or face", where each reveal is planted), and Part 02 and Part 03 of the book. For suspense, read before any new idea goes into a chapter: the book's table of truths (T01 to T23, each with the episode that pays it), the table of clues (each with its episode), the card of the next two episodes, and the book's ledger of one line for each episode.
 
+One more measure, from his final list: the look. "Dark art", powerful and beautiful, "dark yet aesthetic"; Bombay shown as beautifully as Paris in "Emily in Paris" and London in "Sherlock Holmes". It belongs in `media.md` and `chapters/TITLE.md`.
+
 ### The order of work he agreed to
 
-One chapter at a time. For each: (1) the plan of about 100 lines, shown to him; (2) after his yes, the whole chapter in Hinglish in the game format, `chapters/eNN/eNN.txt`; (3) when he says "final", the lists for the builders (`papers/`, `media.md`, `hints.md`, `carry.md`, `check.md`, and once `chapters/CAST.md`, `chapters/TITLE.md`, `chapters/RULES.md`), as `WRITER.md` asks; (4) Hindi and English last.
+One chapter at a time. For each: (1) the plan of about 100 lines, shown to him; (2) after his yes, the whole chapter in Hinglish in the game format, `chapters/eNN/eNN.txt`; (3) a test with players who know nothing (his rule since 25 December; see below); (4) when he says "final", or when he asks for them, the lists for the builders (`papers/`, `media.md`, `hints.md`, `carry.md`, `check.md`, and once `chapters/CAST.md`, `chapters/TITLE.md`, `chapters/RULES.md`), as `WRITER.md` asks; (5) Hindi and English last, only after "final".
+
+### His final list for Chapter 1, word for word (25 December, 02:52)
+
+Shuruaat
+- Teen lock screen sirf 5 second. Touch band mat karo
+- Opening film 40 second, ya chapter ke ant me inaam ki tarah. Pehle minute me player kuch kare, dekhe nahi
+- Pehla faisla 45 second ke andar rakho, ye sahi hai. "Galat number" wala jawab waisa hi rakho
+
+Bojh baanto, kaato mat
+- Sister Lata ko Chapter 2 me dhakelo. NICU ka matlab pata chalne par woh voice note bomb banega, abhi woh sirf ek aur naam hai
+- Ratan ka dukh yahin, uski dhamki Chapter 2 me. "Papa ko mat bataana" wali line yahin rakho, ye dil hai
+- Pehle ghante me sirf 5 naam yaad karwao: Mysa, Daksh, Ira, Abhishek, Inspector. Kunal, Revaa, Ratan group me aayein, unka past abhi mat kholo
+
+Khule sawaal 10 se 4. Player ke mann me sirf ye chaar rehne chahiye:
+- Console par pehra tha, phir woh kaise mara?
+- Mitayi hui line adalat tak kaise pahunchi?
+- 2016 me kya hua tha?
+- 9 March ko mera kya hoga?
+Baaki sab, Papa ka phone, tent ka parda, chhupe group ka link, in chaar ke andar chhupao. Sawaal kam, gehrai wahi.
+
+Player ko jeet do
+- Drishya 4 me teeno file par ek hi judge hai, ye player khud dhoondhe. Abhi use bataya jata hai
+- Do photo milane wala khel sahi hai, galat jawab bhi pakka ho jata hai, ye rakho. Par galat chunne wale ko chapter ke ant me ek chhota ishara do ki woh galat tha, warna woh khud ko bewakoof samjhega
+- Crate wali photo me khaali khaana chauthe se barahve par gaya, is par chapter chup rahe, ye sahi hai. Par photo ko zoom karne ka button saaf dikhe, warna suraag fair nahi, chhupa hua hai
+
+Saat minute
+- Har minute ek kaam, ek bhi khaali nahi: Maa ka jawab, note sunna, jawab dena, Zarine, aakhri note, chai wali line, lawn ka faisla
+- Ghadi asli ho, par player ki raftaar se chale. Jo jaldi padh le, use agla minute jaldi do. Intezaar tension nahi, bore hai
+
+Ira aur Gawde
+- Ira par roshni mat daalo, ye sahi hai. Aadha peda baayen haath me, waisa hi rakho
+- Gawde ko ek chhoti si ajeeb baat do jo yaad rahe, jaise woh report kabhi likh kar nahi bhejti, ye hai hi. Bas use ek baar aur dikha do, taaki Chapter 6 me woh nayi na lage
+
+Dil
+- Maa ki ghanti wala ant mat badlo. Ye chapter ka sabse bada pal hai
+- Sandwich khaya to Mysa ka jawab aata hai, ye rakho. Chhota faisla, bada inaam, player ko lagega uski marzi chalti hai
+- Abhishek ki chai wali line saat minute ke beech me saans hai, use mat hatao
+
+Lambai
+- In sab se chapter 50-55 minute se 42-45 minute hoga
+- Ek raaste par 45 minute se zyada hua to Drishya 7 ke teen clip me se ek kaato, do kaafi hain
+
+Test, iske bina kuch pakka nahi
+- 10 logo ko khilao, beech me kuch mat batao
+- Chapter ke baad sirf 3 sawaal: Daksh kaise mara hoga? Sabse zyada shak kis par hai? Chapter 2 khologe ya nahi?
+- Agar 7 se zyada log Chapter 2 kholein, chapter pass hai. Agar 5 se kam, to bojh ab bhi zyada hai, likhai nahi
+
+Where each point stands in the plan and in the chapter is listed in `chapters/e01/plan.md`, under "For the writer", "The owner's final list".
+
+**Moved to Chapter 2 by this list, and to be carried into the plan of Chapter 2:** Sister Lata's voice note from the local train (it was A0104; its meaning turns on the word NICU), Ratan's threat and the three words "Mujhe mat batao" of 24 February 2016, the typed search that finds her own old line, the puzzle of the saved names, and the past of Kunal, Revaa and Ratan. Their words stand in the third form of the plan before the list: `git show bca1b48:chapters/e01/plan.md`, lines 30 to 32. `chapters/e01/chapter_check.py` refuses these words in Chapter 1.
 
 ### What is done
 
-- Read in full: this note, `README.md`, `WRITER.md` editions 1 to 5 (branch `orders`; edition 5 is of 25 December, 02:08, and answers all fourteen questions), the book `plan_v6/v6.md`, the old Chapter 1 `script/e1.txt` and its plan `plan/e01.md`, `plan/05_people.md`, most of `plan/06_pull.md`, `reviews/review_of_third_pass.md`, the three reading copies, the Route Lab, `gen/parse.py`; and on `main` the app's `docs/dsl.md`, `docs/dsl-diagnostics.md`, `tools/reference/` and `titles/tareekh/`.
-- Run on 24 December against this branch at `d4fd354`, all without a fault: `pdf2md.py`, `census.js`, `build6.py`, `v6check_core.py` (FAILS 0), `lab6.py`, `v6check_more.py` (162 checks, FAILS 0), `labtest.py` (24 runs, 0 problems), `sawaal6.py` (parity fails 0), the old `parse.py` (0 unparsed lines), the old `check.py` (547 PASS), `play.py 8000` (all eight endings reached, no branch never entered). Not run: `render6.py`.
-- `chapters/e01/plan.md`, third form: exactly 100 numbered lines in Hinglish, the same text as the owner's Claude doc "Tareekh: Chapter 1 DNA" (he gives feedback by line number), and below them a part "For the writer" in English. The first form (69 beats) is in commit `ba61729`, the second (100 lines built on the people) in `becb430`.
-- `chapters/e01/plan_check.py`: checks the third form: 100 lines numbered 1 to 100; twelve scenes in the order of the clock, each opening on Parda and closing on a question; the 14 clues of Episode 1 each in its line; three flags; 35 lines of the book letter for letter and 12 of the plan's own; a list of words that belong to later chapters and may not stand in this one; no name from the old game; no verb that gives Khata a gender; the spelling rule of Part 11 inside game lines. Result: FAULTS 0, on the file and on the owner's doc as exported. The check was tested by breaking ten things on purpose; it found all ten.
-- `chapters/QUESTIONS.md`: fourteen questions to the planner, all answered in `WRITER.md` (edition 5). One new question (Q15) and three small things the third form asks of the app were added on 25 December, 02:25.
+- Read in full: this note, `README.md`, `WRITER.md` editions 1 to 7 (branch `orders`; edition 7 is of 25 December, 03:27), the book `plan_v6/v6.md`, the old Chapter 1 `script/e1.txt` and its plan `plan/e01.md`, `plan/05_people.md`, most of `plan/06_pull.md`, `reviews/review_of_third_pass.md`, the three reading copies, the Route Lab, `gen/parse.py`; and on `main` the app's `docs/dsl.md`, `docs/dsl-diagnostics.md`, `tools/reference/` and `titles/tareekh/`.
+- `chapters/e01/plan.md`: the plan, third form, with the final list: exactly 100 numbered lines in Hinglish, the same text as the owner's Claude doc "Tareekh: Chapter 1 DNA" (rev 59), and below them "For the writer" in English. `chapters/e01/plan_check.py` holds it to the book: FAULTS 0. Earlier forms: `ba61729`, `becb430`, `bca1b48`.
+- `chapters/e01/e01.txt`: **Chapter 1, Hinglish, the game's notation**: 785 lines, 228 messages, 24 questions (14 choices, 6 with a tool word, 4 proofs), 21 papers, 11 flags of which RIG, BLESSED and WENT travel. Five stretches: Mysa 06:00 to 12:00, Abhishek 12:00 to 18:30, the Inspector 18:30 to 21:15, Mysa 21:15 to 22:28, the Inspector at 22:29. One road is about 38 minutes by a rough count. `chapters/e01/open.txt`: the five seconds of 9 March.
+- Checks on the chapter: the app's reader (`ref_parse.py` from `main`): 636 items, nothing not understood. The planner's machine (`chapters/MACHINE.md`, written by a workflow on every push that touches `chapters/`): "1 chapters, 0 problems". `python3 chapters/e01/chapter_check.py chapters/e01/e01.txt /tmp/ref_parse.py`: FAULTS 0; it holds the clocks, the blocks of a phone that lay away, calls in the form of edition 6, media ids, hints, flags, pins, 45 lines that must stand letter for letter, the words that belong to later chapters, the old names, and the length of one road.
+- After his list the story was not touched again. What changed afterwards is form only, asked for by editions 6 and 7: seven calls end with `* Voice call ended · Name · N min NN sec`; the two calls the player places are `# HOW: place a call` before a `Calling` line (no question with one answer); six pictures got their `# MEDIA:` line; three answers were re-formed so that no quoted piece stands without a speaker.
+- `chapters/QUESTIONS.md`: nineteen questions; Q1 to Q15 answered; Q16 to Q19 open (the title film after the last notification, real time at the player's pace, an answer without an outcome, two told lines under a bell nobody answers).
+- For the owner: a PDF, "Tareekh Chapter 1 Hinglish" (sent in the chat), and a page on which the chapter can be played, "Tareekh · Chapter 1 · test" (an artifact in his Claude account, private until he shares its link). Neither is in this repository.
 
-### What the third form of the plan is built on
+### The test (his rule: "iske bina kuch pakka nahi")
 
-1. Twelve scenes, each told in six kinds of line: Parda (what opens), Khel (what the player does), Dil (whom the player comes to love, by what small thing), Gehrai (what lies underneath for a player who stops, scrolls up or searches), Jhatka (what turns), Khula sawaal (what stays open).
-2. Every screen has a room behind it, and the game never points at it. What the player found himself stays with him; what he did not find catches him in a later chapter.
-3. The chapter closes one question (is the list real?) and opens the rest. Lines 80 to 89 are the ledger of open questions; lines 90 to 94 say where the game keeps silent.
-4. One thread through the three phones: each lead writes a true thing today and does not send it. The court prints one.
-5. Every loved person can also be doubted, the heroine included: the player learns at 21.16 that she heard the star's voice note at 20.40 and told nobody, him neither.
-6. The Inspector cannot be read on the first day: guard or grudge. The daughter's question that tells his heart is kept for a later chapter.
-7. The people nearest to her (the junior, the woman at the desk, the retired judge) get warmth and no light of suspicion.
+Ten players, nothing told to them in between. After the chapter three questions only: "Daksh kaise mara hoga?", "Sabse zyada shak kis par hai?", "Chapter 2 khologe ya nahi?" If more than seven would open Chapter 2, the chapter passes. If fewer than five, the load is still too heavy; the writing is not the fault.
 
-What a later chapter pays for, and so may not be spent in Chapter 1, is listed in `chapters/e01/plan.md` under "For the writer", with the fourteen places where the plan decides or adds something. Tell the owner if one of those is changed.
+The test page plays one road from the chapter file: chats, papers, choices, hints, the three phones, the last lock screen, then the three questions and a button that copies the answers, which the player sends back to the owner. It holds no plan and no solution. Pictures and films are only named on it; they do not exist yet. The results go into `chapters/e01/check.md` when he brings them.
 
 ### What is not done
 
-- The owner has not yet said yes to the third form. No line of `chapters/e01/e01.txt` exists; it starts only after his yes.
-- Not written: `chapters/CAST.md`, `chapters/TITLE.md`, `chapters/RULES.md`, `chapters/e01/open.txt` (all wanted with or before the finished Chapter 1; see `WRITER.md`).
+- The assets for the builders. He asked for them at 03:28. Wanted: `chapters/e01/papers/` (21 papers and the list of drafts), `media.md` (12 pictures, a set of stickers, 9 voice notes, the wall of six cameras, 3 clips, one object, the title film; with the look), `hints.md`, `carry.md`, `check.md`, and once `chapters/CAST.md`, `chapters/TITLE.md` (with the name on each phone's keyboard and the apps: Files, Notes, Gallery, Contacts), `chapters/RULES.md` (what repeats every day, and the fixed shapes of this story's `* ` lines).
+- His word on the two video messages (03:36), and his "final".
+- Hindi and English: only after "final".
 - Not read line by line: the old scripts of Episodes 2 to 15, `plan/e02.md` onward, `plan_v1` to `plan_v4` beyond Episode 1, `received_v5/`. Open each when its chapter comes.
 
 ### How to go on
 
-1. `git fetch origin orders && git show FETCH_HEAD:WRITER.md`. Edition 5 is read. It holds: the forms for everything Chapter 1 needs (`open.txt` for the ten seconds before the film, `# DRAFT:`, `# SEEN:`, `@ CALL · Name`, `# LOCKED:`, `# HOW: group info`, old lines with a date, stickers, real time and `# FUSE:`); three bars for a first chapter (a choice of the player's own inside the first 45 seconds; every question also answerable in words; nothing essential in sound, colour or real time alone); two rules (in an answer, name the speaker; after a `* ` line that leaves a chat, name the chat again); and the machine check that will write `chapters/MACHINE.md` once the planner has put a workflow file on this branch (leave that file alone, and pull before every push). Chapters 1 to 3 enter the app in Phase 55; Chapter 1 is finished first of all, with its real pictures, voices and film, and five strangers play it (Phase 56).
-2. If he changes a line of the plan: change it in `chapters/e01/plan.md` and in his doc, then `python3 chapters/e01/plan_check.py chapters/e01/plan.md`.
-3. After his yes: write `chapters/e01/e01.txt` from the plan in the form of `WRITER.md`, run the checks that `WRITER.md` names, and tell him in simple Hinglish that he can read it.
-4. Write to him in short, plain Hinglish, with no technical words, and give no marks to your own work. A doc for him tells people and moments; clue numbers and flag names stay in this branch.
-5. Never merge this branch, never make the repository public, and write Hindi and English only after "final".
+1. `git pull --rebase origin story/tareekh` before every push: the planner's machine commits its report onto this branch. Leave `.github/workflows/story-check.yml` as it is. A push that changes `chapters/` must not carry "[skip ci]" in its message, or the machine does not run. Then read `chapters/MACHINE.md`.
+2. `git fetch origin orders && git show FETCH_HEAD:WRITER.md` before anything is written. Edition 7 is read.
+3. The chapter is frozen in its story. A change the owner asks for goes into `e01.txt`, then both checks, then the PDF and the test page are made again. After his "final": commit with "chapter 1 final", and every later change gets a line in `chapters/CHANGES.md`.
+4. If he changes a line of the plan: change it in `chapters/e01/plan.md` and in his doc, then `python3 chapters/e01/plan_check.py chapters/e01/plan.md`.
+5. Write to him in short, plain Hinglish, with no technical words, and give no marks to your own work. He reads on a phone.
+6. Never merge this branch, never make the repository public, and write Hindi and English only after "final".
 
 ## START HERE: the sixth pass
 
