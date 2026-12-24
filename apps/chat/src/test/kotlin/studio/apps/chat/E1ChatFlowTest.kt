@@ -23,7 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** Driver and rejection-path tests only. The private production episode has no substitute in this test. */
+/** Drive the installed practice episode, then exercise the comparator with deliberately broken traces. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber")

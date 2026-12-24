@@ -74,6 +74,7 @@ private class ExchangeWalk(
             val goal = EpisodeProof(expected, plan.hash, plan.inputs.size, 97)
             val seen = EpisodeProof(observed, checkNotNull(session.debugHash()), frame.committedInputs, 97)
             result = compareOpening(goal, seen, coverage)
+            System.out.appendLine("Exchange journalSize=${seen.journalSize} worldHash=${seen.worldHash}")
         }
         return checkNotNull(result)
     }
