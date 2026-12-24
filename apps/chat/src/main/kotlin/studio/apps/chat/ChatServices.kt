@@ -15,6 +15,7 @@ import studio.script.model.ir.EpisodePack
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AudioServices
 import studio.ui.phone.plugin.PhotoServices
+import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
 
 /** One installation per playback. The session writer never crosses the public plugin boundary. */
@@ -22,16 +23,26 @@ public class ChatServices(
     private val owner: TitleSession,
     private val pack: EpisodePack,
     photos: PhotoServices,
-    voices: AudioServices,
+    private val voices: AudioServices,
     internal val autoSend: Boolean = false,
-) : PhotoServices by photos,
+) : PhotoServices,
     AudioServices by voices {
     public var transcripts: Boolean by mutableStateOf(false)
     public var nudgesEnabled: Boolean by mutableStateOf(true)
     internal val idle = MountedIdle()
     private val active = ChatPlayback(owner, owner.state.value.playback)
     private val failures = AssetFailures()
+    private val pictures =
+        SessionImages(photos.images, failures) { asset ->
+            active.owns(owner.state.value) && asset.kind == "image" && asset in pack.header.assetRefs
+        }
+    override val images: PhotoSlot get() = pictures
     public val unavailableAssets: Int get() = failures.count
+
+    override fun close() {
+        pictures.detach()
+        voices.close()
+    }
 
     internal fun playback(host: AppPluginHost): ChatPlayback? =
         active.takeIf {

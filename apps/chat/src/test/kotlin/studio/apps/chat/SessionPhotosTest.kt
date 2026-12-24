@@ -227,7 +227,9 @@ class SessionPhotosTest {
 
     internal class RecordingImages(
         private val speakLabel: Boolean = false,
-    ) : PhotoSlot {
+    ) : PhotoSlot,
+        ChatImageErrors {
+        override var onImageUnavailable: ((AssetRef) -> Unit)? = null
         val viewers = mutableListOf<String>()
         val prefetched = mutableListOf<Pair<String, IntSize>>()
         var suspendViewer = false
