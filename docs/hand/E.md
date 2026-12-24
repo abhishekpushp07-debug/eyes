@@ -15,7 +15,7 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P24.24 · pending-device · benchmark_compiles=1, host_script_cases=9, phones=0 · check 1 · watch 2
 - P25.01 · waiting · reader_tests=7, suites=16, bad_readings_caught=20 · final evidence due · builder 1
 - P25.02 · waiting · setup_inputs=32, stages=8, confirmations=3 · checkpoint only · builder 2
-- P25.03 · waiting · plans=2, choices=82/108, endings_each=6 · model only · builder 2
+- P25.03 · waiting · defined=90, first_right_settled=82, bypassed=8 · model only · builder 2
 - P25.04 · waiting · mini_seasons=3, impossible_rules_caught=3, release_runs=0 · builder 4
 - P25.05 · waiting · planned=40, states=7, width_dp=206 · window probes only · builder 2
 - P25.06 · waiting · baseline=17, startup=7, profile_bytes=11416 · seeds · builder 3
