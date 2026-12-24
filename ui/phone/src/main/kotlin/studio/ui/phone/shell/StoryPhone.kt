@@ -30,6 +30,7 @@ import studio.ui.kit.layout.PhoneFrame
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
+import studio.ui.phone.lock.continueLabel
 import studio.ui.phone.lock.sessionEnding
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.SessionNotices
@@ -165,7 +166,7 @@ private fun installedPages(
     val reduced = Studio.motion.reduced
     val ending =
         remember(theme, title, reduced) {
-            val next = title.lexicon["episode.continue"] ?: "Continue"
+            val next = title.continueLabel(session.state.value.episode)
             EndingPresentation(theme.ending, title.manifest.name, next, SleepWake(reduced))
         }
     sessionEnding(session, ending, { stage ->
