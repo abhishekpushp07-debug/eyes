@@ -74,6 +74,24 @@ internal class MountedControlsTest {
     }
 
     @Test
+    fun queuedNavigationPreservesDwellAndRejectsStaleOwners() {
+        open(listOf(incoming)).use { time ->
+            val session = time.director
+            val frame = session.state.value
+            val mark = frame.view.items(chat).last().seq
+            session.intent(Intent.Read(chat.id, mark, frame.playback))
+            session.intent(Intent.Route("app/inbox", chat.id, frame.playback))
+            session.intent(Intent.Route("home", null, frame.playback.dec()))
+            time.advanceUntilIdle()
+            val saved = session.state.value.viewState
+            assertEquals("app/inbox", saved.route)
+            assertEquals(chat.id, saved.openThread)
+            assertEquals(mark, saved.readThrough[chat.id])
+            assertTrue(session.journal.inputs.isEmpty())
+        }
+    }
+
+    @Test
     fun aStaleFinishTapCannotSendTheNowReadyLine() {
         open(listOf(Op.Say(me, Body.Text(line))), instant = false).use { time ->
             val session = time.director

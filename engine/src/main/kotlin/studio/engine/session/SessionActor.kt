@@ -154,23 +154,16 @@ internal class SessionActor(
             is Intent.StartEpisode -> restart(intent.n)
             is Intent.Slot -> slot(intent)
             is Intent.View -> update(intent.state)
-            is Intent.Read -> markRead(intent)
+            is Intent.Read -> update(output.current.withReadMark(intent, loop.state.value).viewState)
+            is Intent.Route -> update(output.current.withRoute(intent))
             Intent.AcknowledgeNotice -> output.offer(output.current.copy(notice = null))
             Intent.Close -> close()
             else -> navigate(intent)
         }
     }
 
-    private fun markRead(intent: Intent.Read) {
-        val current = output.current
-        val marked = current.withReadMark(intent, loop.state.value)
-        if (marked !== current) {
-            output.offer(marked)
-            save()
-        }
-    }
-
     private fun update(view: ViewState) {
+        if (view == output.current.viewState) return
         output.offer(output.current.copy(viewState = view, readThrough = view.readThrough))
         save()
     }

@@ -246,3 +246,4 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.SaveHealth$DefaultImpls` | Supplies the default save health implementation. |
 | `studio.engine.session.SaveHealth$FAILING` | Gives the time at which the current write failure began. |
 | `studio.engine.session.SaveHealth$OK` | Indicates that the latest requested progress has been stored. |
+| `studio.engine.session.Intent$Route` | Changes only the active phone route and thread in the matching playback. |
