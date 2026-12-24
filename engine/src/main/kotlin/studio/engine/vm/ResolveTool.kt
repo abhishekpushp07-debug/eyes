@@ -98,6 +98,13 @@ internal fun World.selection(
         return Target.Sequence(target.items.map { selection(it) ?: return null })
     }
     if (target !is Target.Message) return target.takeIf { seq == null }
+    return selectedMessage(target, seq)
+}
+
+private fun World.selectedMessage(
+    target: Target.Message,
+    seq: Int?,
+): Target.Message? {
     val items = threads[target.thread]?.items ?: return null
     val key = Fold.normalize(target.fragment)
     val message =

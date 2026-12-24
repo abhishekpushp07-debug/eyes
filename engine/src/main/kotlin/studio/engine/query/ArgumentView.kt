@@ -26,19 +26,21 @@ public class ArgumentView internal constructor(
     public val images: PersistentMap<String, JsonObject>,
     public val lengths: PersistentSet<Int>,
     public val evidence: PersistentList<Pair<Target, String>>,
-    public val development: Boolean,
-    public val placeholders: Boolean,
+    art: ComparisonArt,
+) {
+    public val development: Boolean = art.development
+    public val placeholders: Boolean = art.placeholders
+}
+
+internal class ComparisonArt(
+    val development: Boolean,
+    val placeholders: Boolean,
 )
 
 public fun SessionState.argumentView(request: InteractionView): ArgumentView? {
     val prompt = interaction ?: return null
     val pack = view.pack ?: return null
-    if (status != SessionStatus.PLAYING || director.mode != DirectorMode.IDLE || director.locked ||
-        director.gate != null
-    ) {
-        return null
-    }
-    if (prompt != request || prompt.present != Presentation.TOOL || prompt.tool !in TOOLS) return null
+    if (prompt != request || !acceptsArgument(prompt)) return null
     val choice = pack.choiceDirection(prompt.index) ?: return null
     val fields = JsonObject(choice.filterKeys { it in PUBLIC_FIELDS })
     val compare = prompt.tool == "compare"
@@ -48,19 +50,7 @@ public fun SessionState.argumentView(request: InteractionView): ArgumentView? {
         images.keys.any { name ->
             pack.header.assetRefs.none { it.id == name && !it.placeholder }
         }
-    val lengths =
-        pack.interactions[prompt.index]
-            .options
-            .flatMap { option ->
-                option.targets.mapNotNull { target ->
-                    val item = (target as? Target.Against)?.target ?: target
-                    when (item) {
-                        is Target.Pick -> null
-                        is Target.Sequence -> item.items.size
-                        else -> SINGLE
-                    }
-                }
-            }.toSet()
+    val lengths = pack.slotCounts(prompt.index)
     if (lengths.isEmpty()) return null
     val sources = if (images.isEmpty()) evidence(pack) else emptyList()
     return ArgumentView(
@@ -68,10 +58,27 @@ public fun SessionState.argumentView(request: InteractionView): ArgumentView? {
         images.toPersistentMap(),
         lengths.toPersistentSet(),
         sources.toPersistentList(),
-        !pack.header.release,
-        placeholders,
+        ComparisonArt(!pack.header.release, placeholders),
     )
 }
+
+private fun SessionState.acceptsArgument(prompt: InteractionView): Boolean =
+    status == SessionStatus.PLAYING && director.mode == DirectorMode.IDLE && !director.locked &&
+        director.gate == null && prompt.present == Presentation.TOOL && prompt.tool in TOOLS
+
+private fun EpisodePack.slotCounts(index: Int): Set<Int> =
+    interactions[index]
+        .options
+        .flatMap { option ->
+            option.targets.mapNotNull { target ->
+                val item = (target as? Target.Against)?.target ?: target
+                when (item) {
+                    is Target.Pick -> null
+                    is Target.Sequence -> item.items.size
+                    else -> SINGLE
+                }
+            }
+        }.toSet()
 
 private fun EpisodePack.comparisonImages(choice: JsonObject): Map<String, JsonObject> {
     val names = listOf("earlier", "later").mapNotNull { (choice[it] as? JsonPrimitive)?.content }
@@ -88,20 +95,25 @@ private fun EpisodePack.comparisonImages(choice: JsonObject): Map<String, JsonOb
 
 private fun SessionState.evidence(pack: EpisodePack): List<Pair<Target, String>> =
     buildList {
-        val world = view.raw
-        for ((id, pin) in world.inventory.pins) {
-            val def = pack.pins.firstOrNull { it.id == id }
-            if (def == null || pin.grantedSeq <= view.revealed) add(Target.Pin(id) to (def?.title ?: id.value))
-        }
-        for (thread in world.cast.threads) {
+        addAll(pinSources(pack))
+        for (thread in view.raw.cast.threads) {
             val rows = view.items(OpContext.InThread(thread.id))
             if (rows.isEmpty()) continue
             add(Target.Thread(thread.id) to thread.title)
             for (row in rows) {
-                if (row !is Item.Bubble) continue
-                val text = row.searchableText()
-                add(Target.Message(thread.id, text) to (thread.title + " · " + text))
+                if (row is Item.Bubble) {
+                    val text = row.searchableText()
+                    add(Target.Message(thread.id, text) to (thread.title + " · " + text))
+                }
             }
+        }
+    }
+
+private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String>> =
+    buildList {
+        for ((id, pin) in view.raw.inventory.pins) {
+            val def = pack.pins.firstOrNull { it.id == id }
+            if (def == null || pin.grantedSeq <= view.revealed) add(Target.Pin(id) to (def?.title ?: id.value))
         }
     }
 
