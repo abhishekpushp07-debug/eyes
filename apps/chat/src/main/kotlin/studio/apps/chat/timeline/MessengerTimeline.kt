@@ -190,8 +190,8 @@ private class Display(
             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
         ) {
             graphics.unknownStrip(host, index)
-            val date = item.at?.date
-            if (date != null && previous?.at?.date != date) {
+            val date = items.dayBreak(index)
+            if (date != null) {
                 Pill(
                     words.dateLabel(date, day),
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8),

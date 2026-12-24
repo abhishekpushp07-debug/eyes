@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import studio.engine.query.DayBreaks
 import studio.engine.query.InteractionView
 import studio.engine.query.collectIncomingMessages
 import studio.engine.query.interactionView
@@ -35,6 +36,14 @@ public class ItemsPrefix internal constructor(
             }
             low
         }
+
+    /** Resolve each marker on demand. The unrevealed tail cannot contribute even its date. */
+    public fun dayBreak(index: Int): StoryDate? {
+        val item = getOrNull(index) ?: return null
+        val date = item.at?.date ?: return null
+        val previous = getOrNull(index.dec())?.at?.date
+        return DayBreaks.before(previous, date, item.seq.toLong())?.date
+    }
 
     override fun get(index: Int): Item {
         if (index !in indices) throw IndexOutOfBoundsException(index.toString())
