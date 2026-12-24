@@ -100,6 +100,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `stage` | `cue` | cue ID | absent | `door-bell` |
 | `stage` | `tension` | number 0–1 | unchanged | `0.5` |
 | `stage` | `ambient` | sound ID | absent | `room-tone` |
+| `stage` | `lockKeeps` | boolean, messages only | false | `true` keeps the original preview on the lock screen after deletion |
 | `doc` | `id` | string | required | `receipt` |
 | `doc` | `template` | string | default template | `typewritten` |
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
