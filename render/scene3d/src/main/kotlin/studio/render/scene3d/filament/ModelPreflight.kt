@@ -29,15 +29,18 @@ internal class ModelPreflight(
         val root = Json.parseToJsonElement(json).jsonObject
         source.position(JSON_START + length)
         require(source.int == bytes.size - HEADER - length && source.int == BIN_TAG)
+        val textures = root.array("textures")
         failure = SceneFault.EXTENSION
         require(root.array("extensionsRequired").all { it.jsonPrimitive.content in supported })
+        // gltfio selects WebP before Basis even when only the Basis extension is required.
+        require(textures.none { "EXT_texture_webp" in it.jsonObject["extensions"]?.jsonObject.orEmpty() })
         failure = SceneFault.MODEL
         require(root.array("buffers").none { "uri" in it.jsonObject })
         val images = root.array("images")
         val views = root.array("bufferViews")
         val binary = source.slice().order(ByteOrder.LITTLE_ENDIAN)
         val specs =
-            root.array("textures").map {
+            textures.map {
                 val texture = it.jsonObject
                 val basis = texture["extensions"]?.jsonObject?.get("KHR_texture_basisu")
                 val image = images[(basis?.jsonObject ?: texture).number("source")].jsonObject
