@@ -40,7 +40,11 @@ internal class MountedWidgetsTest {
                 val theme = arrivalTheme()
                 val rows = remember { widgets.observe(fields) }.collectAsState(emptyList())
                 val minute = fields.collectAsState().value.minute
-                lockSurface(LockScreen(minute, emptyList()), theme.lock, { widgetSlot(rows, theme.lock.heading.date) }) {}
+                lockSurface(
+                    LockScreen(minute, emptyList()),
+                    theme.lock,
+                    { widgetSlot(rows, theme.lock.heading.date) },
+                ) {}
             }
         }) { view ->
             assertTrue("Due 2" in view.shellText())
