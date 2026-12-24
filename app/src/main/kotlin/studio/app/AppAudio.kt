@@ -20,9 +20,15 @@ import studio.engine.session.TitleSession
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.TitleId
 import studio.media.audio.ClipPhase
 import studio.media.audio.ClipPlayback
 import studio.media.audio.PackAudio
+import studio.platform.AssetPackSource
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -32,6 +38,16 @@ import studio.ui.phone.plugin.AudioSlot
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.VoicePlayback
 import studio.ui.phone.plugin.VoiceTarget
+import java.io.InputStream
+
+/** Voice streams must validate the selected edition, including after an installation update. */
+internal fun PackSource.openVoice(
+    title: TitleId,
+    asset: AssetId,
+    expected: ContentHash,
+): Outcome<InputStream> =
+    (this as? AssetPackSource)?.openAsset(title, asset, expected)
+        ?: Outcome.Err(listOf(Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Verified voice unavailable")))
 
 /** One owner per playback. Images still belong to the application. */
 internal class AppAudio(
@@ -48,7 +64,7 @@ internal class AppAudio(
         pack: EpisodePack,
     ): SessionMedia {
         val catalog = VoiceCatalog(title, pack)
-        val player = PackAudio(app, lifecycle, title.manifest.id, catalog.clips, packs::openAsset)
+        val player = PackAudio(app, lifecycle, title.manifest.id, catalog.clips, packs::openVoice)
         return SessionMedia(images.forTitle(title), session, lifecycle, catalog, player)
     }
 }
