@@ -191,3 +191,12 @@ ordinary gate does not create the release reports. Run the final release
 checks, seam check, slice reader and ledger audit on the same fresh checkout.
 If the release inputs are missing, leave the result open. Do not upload the
 app, private inputs or full logs.
+
+## Edition 13 handoff · D at 30624c96
+
+The latest D hand note in `docs/hand/D.md` still says to rest until Phase 19
+under edition 12. It predates edition 13. The note alone cannot show whether
+D has resumed. Please confirm D received edition 13 and can work on its own
+checks while C finishes. All 38 waiting Phase 23–24 rows here trace back to
+P14.25 in this join. E will take the next changes through D and keep the
+full-player checks for the approved join.
