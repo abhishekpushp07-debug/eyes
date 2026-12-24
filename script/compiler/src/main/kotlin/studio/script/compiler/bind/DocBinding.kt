@@ -24,7 +24,10 @@ public data class DocBinding(
 
     public companion object {
         private fun validLog(block: BindingBlock): Boolean =
-            FileContent.Log.Table.read(block.data)?.rows?.isNotEmpty() == true
+            FileContent.Log.Table
+                .read(block.data)
+                ?.rows
+                ?.isNotEmpty() == true
 
         private fun valid(
             anchors: Anchors,
