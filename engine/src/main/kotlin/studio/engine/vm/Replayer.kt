@@ -28,11 +28,18 @@ public object Replayer {
         pack: EpisodePack,
         start: World,
         journal: Journal,
+    ): ReplayResult = replay(pack, start, journal) {}
+
+    internal fun replay(
+        pack: EpisodePack,
+        start: World,
+        journal: Journal,
+        accepted: (Step) -> Unit,
     ): ReplayResult {
-        var current = Vm.run(pack, start)
+        var current = Vm.run(pack, start).also(accepted)
         for ((index, input) in journal.inputs.withIndex()) {
             when (val result = Vm.apply(pack, current.world, input)) {
-                is Outcome.Ok -> current = result.value
+                is Outcome.Ok -> current = result.value.also(accepted)
                 is Outcome.Err -> return ReplayResult.Rejected(index, current, result.problems.toPersistentList())
             }
         }

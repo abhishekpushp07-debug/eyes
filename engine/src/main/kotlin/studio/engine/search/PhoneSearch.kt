@@ -3,7 +3,6 @@ package studio.engine.search
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-import studio.engine.files.RevealedFiles
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.matchingOption
@@ -28,8 +27,7 @@ public class PhoneSearch(
     private val session: TitleSession,
     title: TitlePack,
 ) : AutoCloseable {
-    private val directory = RevealedFiles.start(title)
-    private var index: SessionSearch? = SessionSearch(session, title) { directory }
+    private var index: SessionSearch? = SessionSearch(session, title) { session.fileProjection(session.state.value) }
 
     @Synchronized
     public fun query(

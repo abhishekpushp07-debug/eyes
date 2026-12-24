@@ -25,7 +25,7 @@ import java.lang.ref.WeakReference
 internal class SessionSearch(
     private val session: TitleSession,
     title: TitlePack,
-    private val files: () -> RevealedFiles,
+    private val files: () -> RevealedFiles?,
 ) {
     private val playback = session.state.value.playback
     private val archives =
@@ -52,7 +52,7 @@ internal class SessionSearch(
         otherContexts: Set<Ctx> = emptySet(),
         displayed: List<DisplayedText> = emptyList(),
     ): Boolean {
-        val scope = files()
+        val scope = files() ?: return clear()
         val state = session.state.value
         if (!state.open()) return clear()
         val eligible = ordinary + scope.visibleArchives()

@@ -8,6 +8,7 @@ import studio.engine.director.EpisodeEnding
 import studio.engine.director.Notice
 import studio.engine.director.banners
 import studio.engine.director.notice
+import studio.engine.files.FileTimeline
 import studio.engine.save.SaveFile
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
@@ -34,6 +35,7 @@ internal data class Restored(
     val step: Step,
     val point: DirectorSnapshot?,
     val notice: SessionNotice? = null,
+    val files: FileTimeline? = null,
 )
 
 internal fun rebuild(
