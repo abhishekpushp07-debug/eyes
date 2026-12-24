@@ -83,6 +83,13 @@ still use the asset reference. The correction changed five photo cards and twelv
 conversation views. A fresh comparison on the joined build matched all five
 photo cards and all 22 conversation views, including the 17 revisions.
 
+In the installed album, the first picture did not match the offered
+file. After a swipe, opening the second picture’s details reported one
+read. The watcher reviewed 13 swipe frames and the final page. The
+initial panel left part of the placeholder badge exposed. Moving the
+details above the page dots kept the badge and both panels legible.
+All six album and page comparisons matched with zero changed pixels.
+
 The image draw call takes the same frozen metadata as the image slot.
 Polygon targets copy their coordinates into a persistent list. The
 compiler reported stable inputs for both region displays and the image
@@ -104,7 +111,7 @@ That envelope belongs only to the one-second test fixture.
 
 Kotlin names omit the file extension. The changed files cover this
 integration and include shared code when two pockets depend on it.
-Across the focused runs, 189 distinct test methods passed in 82 suites.
+Across the focused runs, 190 distinct test methods passed in 83 suites.
 A method can cover several scenarios or images. Suites shared by two
 pockets count once in the total. The last column gives the passing
 method count and an observation from that pocket. The phase gate
@@ -117,7 +124,7 @@ and final reference comparisons are recorded separately.
 | P19.03 | `ArtPlaceholder`, `ArtPlaceholderView`, `PackArtwork`, `RevealedArtwork`, `PlaceholderPhoto`, `ArtPlaceholderGoldenTest` | `ArtPlaceholderShotsTest`, `ArtPlaceholderGoldenTest`, `ArtPlaceholderCompositionTest`, `SessionArtworkTest`, `ArtPlaceholderTest`, `PackArtworkTest`, `RetryArtworkTest`, `RevealedArtworkTest` | 21 passed. 4 images cover 2 aspect ratios and 2 themes. The release path composes 0 brief labels. |
 | P19.04 | `PhotoBubble`, `PhotoBubbleView`, `SessionPhotos`, `PhotoBubbleShotsTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest` | `PhotoBubbleShotsTest`, `PhotoBubbleTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest`, `PhotoReceiptTest`, `PhotoLateReceiptTest` | 17 passed. 5 images cover loaded and pending photos. The corrected time backing measured 7.81 to 1. |
 | P19.05 | `PhotoViewer`, `ViewerGestures`, `ViewerCoverage`, `LiveAttachment`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | `ZoomStateTest`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | 10 passed. 3 viewer images. Opening and closing the overlay caused 0 extra bubble compositions. Replacing a viewer kept the conversation covered until the last viewer closed. |
-| P19.06 | `AlbumView`, `AlbumShotsTest` | `AlbumShotsTest`, `AlbumTest` | 3 passed. 6 images cover 2, 3, 4 and 6 tiles plus a scan and a screenshot. |
+| P19.06 | `AlbumView`, `AlbumControls`, `LiveAttachment`, `PictureRead`, `AlbumShotsTest`, `AlbumDetailsTest` | `AlbumShotsTest`, `AlbumTest`, `AlbumDetailsTest` | 4 passed. 6 images cover 2, 3, 4 and 6 tiles plus a scan and a screenshot. In a 2-page album, only the second page matched the offered file. A retained tap after a swipe made 0 changes. |
 | P19.07 | `Regions`, `RegionOverlay`, `RegionsTest` | `RegionsTest`, `PackedRegionsTest` | 6 passed. 3 shapes at 1× and 2.5× zoom. The inverse transform stayed within 0.5 px. Clearing the source left the displayed polygon unchanged. |
 | P19.08 | `SessionVoice` | `ClipPlayerTest`, `ClipLifecycleTest`, `PackDataSourceTest`, `PackSourceClipTest` | 16 passed. 6 transport, 3 lifecycle, 4 data source and 3 pack source checks. |
 | P19.09 | `VoiceBubble`, `VoiceBubbleView`, `VoiceBubbleShotsTest`, `SessionVoiceTest` | `VoiceBubbleTest`, `VoiceBubbleShotsTest`, `VoiceCompositionTest`, `ReservedVoiceTest`, `SessionVoiceTest` | 11 passed. 4 images. 60 position updates caused 0 extra content compositions. A 40% seek on 38 seconds reached 15.2 seconds. |
@@ -132,7 +139,7 @@ and final reference comparisons are recorded separately.
 | P19.18 | No source change | `MediaPreviewsTest`, `MediaLinesTest`, `SessionMediaLinesTest` | 5 passed. 13 preview cases include a 38-second voice note. Captions survived without template expansion. |
 | P19.19 | `MediaGrid`, `MediaGridView`, `LiveMediaGrid`, `MediaGridShotsTest`, `MediaGridCompositionTest` | `MediaGridShotsTest`, `MediaGridTest`, `MediaGridCompositionTest`, `MediaLayoutTest` | 9 passed. 3 images cover 7 photos, 2 files and the empty tab. |
 | P19.20 | `BodyRenderers`, `RegisteredBody`, `MediaBodyServices`, `LiveAttachment`, `MediaReservation` | `BodyRenderersTest`, `RegistryCompositionTest`, `MediaSlotCaptionTest`, `MediaReservationTest` | 7 passed. 9 registered kinds, 1 unknown fallback and 1 rejected duplicate. |
-| P19.21 | No source change | `ImageMemoryTest`, `NativeImageBudgetTest` | 5 passed. 200 opens. The measured cache peak was 491,520 bytes against a 503,316-byte limit. |
+| P19.21 | `NativeImageBudgetTest` | `ImageMemoryTest`, `NativeImageBudgetTest` | 5 passed. 200 opens. The measured cache peak was 491,520 bytes against a 503,316-byte limit. |
 | P19.22 | `AssetUnavailableView`, `ChatImageErrors`, `AssetFailureCompositionTest`, `ImageFailureCallbackTest` | `AssetFailuresTest`, `AssetFailureCompositionTest`, `ImageFailureCallbackTest` | 4 passed. 9 kinds × 3 faults produced 27 reserved cards with 1 diagnostic each. |
 | P19.23 | `MediaAccessibilityView`, `MediaA11yCompositionTest` | `MediaA11yTest`, `MediaA11yCompositionTest`, `PackedPhotoAccessibilityTest`, `MediaWordsCompositionTest` | 7 passed. 1 named active region was selectable. Its hidden and inactive counterparts produced 0 labels. |
 | P19.24 | `MediaSessionFixture`, `MediaShotFixture`, `MediaTokens`, `MediaShotsTest` | `MediaShotsTest`, `ReleaseGalleryTest` | 3 passed. 22 images include all 6 episode picture slots and 1 voice note. |
