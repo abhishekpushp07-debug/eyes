@@ -73,7 +73,9 @@ internal class InstalledSurfaces(
         LaunchedEffect(this) {
             session.state
                 .map { frame ->
-                    frame.interaction.takeIf { !frame.director.locked && frame.director.gate == null }
+                    frame.interaction
+                        .takeIf { !frame.director.locked && frame.director.gate == null }
+                        ?.takeUnless { frame.director.awaitingInput(it.context) }
                 }.distinctUntilChanged()
                 .collect { prompt ->
                     if (shown?.interaction != prompt) {
