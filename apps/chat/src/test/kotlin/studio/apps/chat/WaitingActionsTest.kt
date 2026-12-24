@@ -1,5 +1,7 @@
 package studio.apps.chat
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -120,7 +122,12 @@ class WaitingActionsTest {
             }) { view ->
                 view.settleChat(12)
                 view.layoutChat()
-                assertEquals(thread == first.id, view.chatNodes().any { it.chatLabel() == "Send" })
+                val nodes = view.chatNodes()
+                val send = nodes.single { it.chatLabel() == "Send" }.config
+                val sameThread = thread == first.id
+                assertEquals(sameThread, send.getOrNull(SemanticsActions.OnClick)?.action != null)
+                assertEquals(!sameThread, send.contains(SemanticsProperties.Disabled))
+                assertEquals(sameThread, nodes.any { it.chatLabel()?.contains("Waiting message") == true })
                 SemanticDriver(view).tap(prompt.prompt)
                 assertEquals(assertNotNull(state.interaction), sheets.single().interaction)
                 assertEquals(state.committedInputs, owner.state.value.committedInputs)
