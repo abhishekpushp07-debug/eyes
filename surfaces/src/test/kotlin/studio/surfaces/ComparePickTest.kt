@@ -1,13 +1,63 @@
 package studio.surfaces
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.engine.query.recordedToolMisses
+import studio.engine.vm.Input
+import studio.script.model.ir.Target
 import studio.surfaces.compare.ComparePick
 
 class ComparePickTest {
+    @Test
+    fun unlistedVisibleFilesReachTheEngineBeforeTheListedFileEndsTheQuestion() {
+        val listed = Target.File(DOCUMENT)
+        val other = Target.File(LOG)
+        ClockFixture(listed, tool = "compare").use { run ->
+            val frame = run.session.state.value
+            run.uncover()
+            val files =
+                runBlocking {
+                    listOf(listed, other).associateWith { checkNotNull(run.file(it.id).read(run.session)) }
+                }
+            val picker = ComparePick(files.keys.toList(), setOf(Unit)) { Unit }
+            assertEquals(setOf(listed, other), picker.candidates.toSet())
+
+            fun controls() =
+                run.mount().let { owner ->
+                    owner.start()
+                    checkNotNull(owner.present { it is Target.File && files[it]?.visible?.invoke() == true })
+                }
+
+            val first = controls()
+            assertTrue(picker.pick(listed))
+            val replaced = checkNotNull(picker.selected)
+            assertTrue(picker.pick(other))
+            assertFalse(picker.confirm(replaced, first::submit))
+            run.drain()
+            assertEquals(frame.committedInputs, run.session.state.value.committedInputs)
+            assertTrue(picker.confirm(checkNotNull(picker.selected), first::submit))
+            run.drain()
+            val miss = Input.Submit(ZERO, other)
+            assertEquals(listOf(miss), run.inputs)
+            assertEquals(
+                mapOf(ZERO to ONE),
+                run.session.state.value
+                    .recordedToolMisses(),
+            )
+
+            val second = controls()
+            assertTrue(picker.pick(listed))
+            assertTrue(picker.confirm(checkNotNull(picker.selected), second::submit))
+            run.drain()
+            assertEquals(listOf(miss, Input.Submit(ZERO, listed)), run.inputs)
+            assertTrue(run.session.state.value.view.ended)
+        }
+    }
+
     @Test
     fun modifyingThePublishedListCannotIntroduceAnUnseenCandidate() {
         val revealed = mutableListOf("one", "two")
