@@ -5,6 +5,8 @@ import studio.apps.chat.timeline.RowKind
 import studio.apps.chat.timeline.Timeline
 import studio.apps.chat.timeline.TimelineAnchor
 import studio.apps.chat.timeline.TimelinePosition
+import studio.apps.chat.timeline.anchor
+import studio.apps.chat.timeline.restore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -13,6 +15,15 @@ import kotlin.test.assertSame
 // These literal row keys and pixel offsets are the scroll restoration fixtures.
 @Suppress("MagicNumber")
 class TimelineTest {
+    @Test
+    fun restoredPositionRejectsMissingKeysAndKeepsTheNewestPartialOffset() {
+        val rows = view(listOf(Row(-3), Row(6), Row(8)))
+        assertNull(rows.resolve(TimelineAnchor(9, 12)))
+        assertNull(view(emptyList()).resolve(TimelineAnchor(8, 1)))
+        assertEquals(TimelinePosition(0, 13), rows.resolve(TimelineAnchor(8, 13)))
+        assertEquals(TimelinePosition(2, 0), rows.resolve(TimelineAnchor(-3, -2)))
+    }
+
     @Test
     fun appendPreservesOffBottomAnchorIncludingAnOffsetOnIndexZero() {
         val rows = (1L..100L).map { Row(it) }

@@ -54,7 +54,18 @@ internal enum class RowKind {
 internal data class TimelineAnchor(
     val key: Long,
     val offsetPx: Int,
-)
+) {
+    companion object {
+        private const val BOTTOM = 0
+
+        /** Resting at the newest edge is distinct from a partial scroll on the newest item. */
+        fun fromViewport(
+            key: Long,
+            index: Int,
+            offsetPx: Int,
+        ): TimelineAnchor? = if (index == BOTTOM && offsetPx == BOTTOM) null else TimelineAnchor(key, offsetPx)
+    }
+}
 
 internal data class TimelinePosition(
     val index: Int,
@@ -84,15 +95,10 @@ internal class Timeline<R>(
         return if (index < START) null else rows.lastIndex - index
     }
 
-    /** Null is the bottom sentinel, deliberately distinct from a partially scrolled newest item. */
-    fun anchor(position: TimelinePosition): TimelineAnchor? {
-        if (position.index !in rows.indices || position == bottom) return null
-        return TimelineAnchor(key(position.index), position.offsetPx)
-    }
-
-    fun restore(anchor: TimelineAnchor?): TimelinePosition {
-        val index = anchor?.let { indexOf(it.key) } ?: return bottom
-        return TimelinePosition(index, anchor.offsetPx)
+    /** Missing sequences must yield to the unread position, even when the stream is empty. */
+    fun resolve(anchor: TimelineAnchor): TimelinePosition? {
+        val index = indexOf(anchor.key) ?: return null
+        return TimelinePosition(index, anchor.offsetPx.coerceAtLeast(START))
     }
 
     /** Return one measured viewport before and after the visible range without scanning older history. */
@@ -125,6 +131,5 @@ internal class Timeline<R>(
     private companion object {
         const val START = 0
         const val STEP = 1
-        val bottom = TimelinePosition(START, START)
     }
 }

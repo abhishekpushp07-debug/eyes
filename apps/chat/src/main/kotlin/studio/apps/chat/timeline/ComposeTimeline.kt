@@ -17,18 +17,6 @@ import studio.ui.kit.components.StudioLazyColumn
 private const val BOTTOM = 0
 private const val INITIAL_POSITION = 1
 
-/** The host keys this state by conversation. Restoration is always by row key and offset. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun <R> rememberTimelineState(
-    rows: Timeline<R>,
-    anchor: TimelineAnchor?,
-): LazyListState =
-    remember {
-        val initial = rows.restore(anchor)
-        LazyListState(initial.index, initial.offsetPx)
-    }
-
 @Composable
 internal fun saveTimelineAnchor(
     state: LazyListState,
@@ -48,7 +36,7 @@ private fun LazyListState.reportAnchor(save: (TimelineAnchor?, Int) -> Unit) {
     val row = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
     val key = row.key as? Long ?: return
     if (key !in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) return
-    val anchor = if (index == BOTTOM && offset == BOTTOM) null else TimelineAnchor(key, offset)
+    val anchor = TimelineAnchor.fromViewport(key, index, offset)
     save(anchor, row.size)
 }
 
