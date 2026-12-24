@@ -16,6 +16,8 @@ import studio.engine.session.FileSpace
 import studio.engine.session.Loader
 import studio.engine.session.PackSource
 import studio.engine.session.TitleSession
+import studio.engine.session.cached
+import studio.engine.session.trimCache
 import studio.engine.world.EpisodeKey
 import studio.kernel.AppDispatchers
 import studio.kernel.Level
@@ -28,9 +30,9 @@ import studio.platform.AssetPackSource
 import studio.platform.CrashGuard
 import studio.platform.DeviceInfo
 import studio.platform.SettingsStore
-import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.Plugins
+import java.lang.ref.WeakReference
 import kotlin.coroutines.ContinuationInterceptor
 
 internal interface GraphPorts {
@@ -96,7 +98,7 @@ internal class AppGraph(
     fun session(title: TitleId): SessionFactory =
         SessionFactory { scope, installed ->
             val io = requireNotNull(dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
-            val source = cache.source(packs, installed)
+            val source = cache.source(packs, installed, scope, dispatchers)
             Loader(
                 scope = scope,
                 source = source,
@@ -117,45 +119,35 @@ internal fun interface SessionFactory {
     ): Outcome<TitleSession>
 }
 
-/** Share the verified title between boot and replay. Invalidate decoded episodes when the installed pack changes. */
+/** A new session takes a fresh index. The graph does not retain a closed session's decoded episodes. */
 internal class EpisodeCache(
     private val selected: (EpisodeKey) -> Unit = {},
 ) {
-    private data class Entry(
-        val key: EpisodeKey,
-        val hash: String,
-        val pack: EpisodePack,
-    )
-
-    @Volatile private var current: Entry? = null
+    @Volatile private var active: WeakReference<PackSource>? = null
 
     fun trim() {
-        current = null
+        active?.get()?.trimCache()
     }
 
-    fun source(
+    suspend fun source(
         delegate: PackSource,
         installed: TitlePack,
+        scope: CoroutineScope,
+        dispatchers: AppDispatchers,
     ): PackSource {
-        trim()
-        return object : PackSource by delegate {
-            override suspend fun title(id: TitleId): Outcome<TitlePack> =
-                if (id == installed.manifest.id) Outcome.Ok(installed) else delegate.title(id)
-
-            override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
-                val hash = installed.contentHash
-                val entry = current
-                if (hash.isNotEmpty() && entry != null && entry.key == key && entry.hash == hash) {
-                    selected(key)
-                    return Outcome.Ok(entry.pack)
-                }
-                return delegate.episode(key).map {
-                    current = Entry(key, hash, it)
-                    selected(key)
-                    it
-                }
+        val source =
+            object : PackSource by delegate {
+                override suspend fun title(id: TitleId): Outcome<TitlePack> =
+                    if (id == installed.manifest.id) Outcome.Ok(installed) else delegate.title(id)
             }
-        }
+        val assets = delegate as? AssetPackSource
+        val hashes = assets?.digests(installed.manifest.id)?.getOrNull().orEmpty()
+        val cached =
+            source.cached(scope, dispatchers, hashes, selected) { key, hash ->
+                checkNotNull(assets).episode(key, hash)
+            }
+        active = WeakReference(cached)
+        return cached
     }
 }
 

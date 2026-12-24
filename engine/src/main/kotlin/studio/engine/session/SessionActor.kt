@@ -151,6 +151,7 @@ internal class SessionActor(
             is Intent.Slot -> slot(intent)
             is Intent.View -> update(intent.state)
             Intent.AcknowledgeNotice -> output.offer(output.current.copy(notice = null))
+            Intent.RetryStep -> output.retryStep()
             Intent.Close -> close()
             else -> navigate(intent)
         }
@@ -237,6 +238,7 @@ internal class SessionActor(
     }
 
     private suspend fun play(input: Input) {
+        if (output.current.status == SessionStatus.FAULTED) return
         val screen = loop.state.value
         val typing = screen.composing != null && screen.mode == DirectorMode.REVEALING
         if (input == Input.Send && (typing || screen.accepts(input, world.seq))) {
@@ -253,18 +255,17 @@ internal class SessionActor(
     /** A tap and a timer can race. Only the director can authorize a send, once per ready line. */
     private suspend fun commitSend(): Boolean {
         if (!checkNotNull(active).sends.tryReceive().isSuccess) return false
+        if (output.current.status == SessionStatus.FAULTED) {
+            loop.restoreSend(world)
+            return false
+        }
         apply(Input.Send)
         return true
     }
 
     private suspend fun apply(input: Input) {
         val before = world
-        val result = Vm.apply(episode, before, input)
-        if (result is Outcome.Err) {
-            output.offer(output.current.copy(lastRejection = result.problems.first()))
-            return
-        }
-        val step = checkNotNull(result.getOrNull())
+        val step = output.accepted(Vm.apply(episode, before, input), input, loop) ?: return
         journal = journal.append(input, before, step)
         world = step.world
         if (world !== before) {
@@ -285,7 +286,7 @@ internal class SessionActor(
         val replacement = restart && storage != null && storage.boot == null && previous.status != SessionStatus.BOOTING
         if (restart) output.beginRun(replacement)
         output.offer(next, journal.inputs.size)
-        save(replacement)
+        save(replacement || storage?.boot?.notice == SessionNotice.RESTORED_FROM_BACKUP)
         val ended = next.status == SessionStatus.EPISODE_ENDED && previous.status != next.status
         if (replacement || ended) saving?.flush()
     }

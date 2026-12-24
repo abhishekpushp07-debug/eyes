@@ -25,7 +25,9 @@ internal open class FrameApp : StudioApp() {
 
     override fun createGraph(): AppGraph = TestGraph(tasks, source()).graph
 
-    protected open fun source(): PackSource = AssetPackSource(this, tasks.dispatchers, release = false)
+    // Robolectric runs the virtual scheduler on its main looper. Real APK reads still need a worker.
+    protected open fun source(): PackSource =
+        AssetPackSource(this, tasks.dispatchers.copy(io = Dispatchers.IO), release = false)
 }
 
 /** Each Robolectric test starts with a fresh frame source, including when several tests share a JVM. */

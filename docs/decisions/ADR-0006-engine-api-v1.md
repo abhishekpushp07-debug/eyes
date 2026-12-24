@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 88. `EngineApiTest` excludes nested and generated classes and the three known Kotlin file facades from the ceiling. It compares all 226 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 88. `EngineApiTest` excludes nested and generated classes and the three known Kotlin file facades from the ceiling. It compares all 227 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 Only the app and platform layers use `studio.engine.world.EpisodeKey` in shipping Android sources. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -83,7 +83,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile$$serializer`
 - `studio.engine.save.SaveFile$Companion`
 
-### session (41)
+### session (42)
 
 - `studio.engine.session.CatalogItem`
 - `studio.engine.session.CatalogLoader`
@@ -102,6 +102,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$ResetTitle`
 - `studio.engine.session.Intent$RestartEpisode`
 - `studio.engine.session.Intent$Resume`
+- `studio.engine.session.Intent$RetryStep`
 - `studio.engine.session.Intent$SetPace`
 - `studio.engine.session.Intent$Slot`
 - `studio.engine.session.Intent$StartEpisode`

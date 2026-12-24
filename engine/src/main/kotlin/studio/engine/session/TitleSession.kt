@@ -41,7 +41,9 @@ public class TitleSession(
 ) {
     private val archive =
         History(title) { key ->
-            storage?.source?.episode(key)?.getOrNull() ?: episodes(key.episode)
+            val source = storage?.source
+            val loaded = if (source is CachedPacks) source.history(key) else source?.episode(key)
+            loaded?.getOrNull() ?: episodes(key.episode)
         }
     private val actor =
         SessionActor(scope, title, pack, clock, sleeper, carry, seed, dispatcher, autoSend, gate, episodes, storage)

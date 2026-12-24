@@ -18,14 +18,23 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.engine.director.Pace
+import studio.engine.save.AtomicStore
+import studio.engine.save.SaveFile
+import studio.engine.session.Intent
 import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
+import studio.script.model.ContactKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -44,6 +53,55 @@ internal class BootFlowTest {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             open(owner.get())
             leave(owner.get())
+        }
+    }
+
+    @Test
+    fun aRecoveredBackupShowsOneNoticeAndThenClearsIt() {
+        val app = RuntimeEnvironment.getApplication() as FlowApp
+        val store = app.graph.store(MINI_ID)
+        val file =
+            SaveFile(
+                MINI_ID,
+                app.packs
+                    .installed(MINI_ID)
+                    .manifest.version,
+            )
+        assertIs<Outcome.Ok<Unit>>(store.save(file))
+        assertTrue(store.files.rename(AtomicStore.MAIN, AtomicStore.BACKUP))
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val activity = owner.get()
+            awaitFrame { activity.shows("Continue") }
+            activity.tap("Continue")
+            app.allowEpisode.complete(Unit)
+            val text = "Your progress was restored from a backup."
+            awaitFrame { activity.shows("Locked") && activity.shows(text) }
+            val session = assertIs<RootState.InTitle>(activity.host?.state?.value).session
+            awaitFrame { !activity.shows(text) && session.state.value.notice == null }
+            leave(activity)
+        }
+    }
+
+    @Test
+    fun aFaultCanReturnToTheUnsentMessage() {
+        val app = RuntimeEnvironment.getApplication() as FlowApp
+        app.failAfterSend = true
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val activity = owner.get()
+            val session = open(activity)
+            val notice =
+                session.state.value.director.notices
+                    .single()
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            session.setAutoSend(true)
+            session.intent(Intent.Unlock(notice))
+            awaitFrame { activity.shows("Support code OP_INVALID") }
+            assertTrue(activity.shows("Leave this episode"))
+            assertFalse(activity.shows("Locked"))
+            activity.tap("Go back one step")
+            awaitFrame { activity.shows("Locked") && session.state.value.director.ready != null }
+            assertEquals(SessionStatus.PLAYING, session.state.value.status)
+            leave(activity)
         }
     }
 
@@ -125,14 +183,23 @@ internal class BootFlowTest {
 internal class FlowApp : FrameApp() {
     val packs by lazy { TestPacks(listOf(MINI_ID, referenceId())) }
     val allowEpisode = CompletableDeferred<Unit>()
+    var failAfterSend = false
 
     override fun source(): PackSource =
         object : PackSource by packs {
             override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
                 allowEpisode.await()
-                return packs.episode(key)
+                return packs.episode(key).map { if (failAfterSend) broken(it) else it }
             }
         }
+
+    private fun broken(pack: EpisodePack): EpisodePack {
+        val cast = packs.installed(MINI_ID).cast
+        val context = OpContext.InThread(cast.threads.first().id)
+        val player = cast.contacts.first { it.kind == ContactKind.ME }
+        val line = Op.Say(player.id, Body.Text("Send"))
+        return EpisodePack(pack.header, listOf(Op.Enter(context), line, Op.Ask(FIRST)))
+    }
 }
 
 private fun StudioActivity.nodes(): Sequence<SemanticsNode> =

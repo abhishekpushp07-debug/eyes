@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The shipping Android source imports only `world.EpisodeKey` from the VM and world packages. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **88 hand-written top-level types** against a limit of 90. The full JVM inventory has 226 entries including nested types, serialization helpers and three Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **88 hand-written top-level types** against a limit of 90. The full JVM inventory has 227 entries including nested types, serialization helpers and three Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
@@ -230,9 +230,10 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Slot` | Groups save and restore operations serialized by the session actor. |
 | `studio.engine.session.CatalogItem` | Presents a catalog entry with the last saved episode. |
 | `studio.engine.session.CatalogLoader` | Joins installed title metadata with readable slot progress. |
-| `studio.engine.session.PackSourceKt` | Loads catalog metadata through the pack source without decoding an episode. |
+| `studio.engine.session.PackSourceKt` | Reads catalog metadata, binds a session to verified episode digests and drops prefetched data on memory pressure. |
 | `studio.engine.session.Progress` | Summarizes the last saved progress for the title list. |
 | `studio.engine.session.SaveHealth` | Reports the durability of recent player progress. |
 | `studio.engine.session.SaveHealth$DefaultImpls` | Supplies the default save health implementation. |
 | `studio.engine.session.SaveHealth$FAILING` | Gives the time at which the current write failure began. |
 | `studio.engine.session.SaveHealth$OK` | Indicates that the latest requested progress has been stored. |
+| `studio.engine.session.Intent$RetryStep` | Retries a failed step from the last valid session state. |

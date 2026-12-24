@@ -4,9 +4,15 @@ plugins {
 
 val testPackAssets = rootProject.layout.projectDirectory.dir("script/cli/build/generated/testPackAssets")
 
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("UnitTestAssets") }.configureEach {
-    dependsOn(":script:cli:preparePackTestAssets")
-}
+// Both unit-test asset merging and lint read the generated title directory.
+tasks
+    .matching {
+        (it.name.startsWith("merge") && it.name.endsWith("UnitTestAssets")) ||
+            it.name.endsWith("UnitTestLintModel") ||
+            (it.name.startsWith("lintAnalyze") && it.name.endsWith("UnitTest"))
+    }.configureEach {
+        dependsOn(":script:cli:preparePackTestAssets")
+    }
 
 android {
     namespace = "studio.platform"

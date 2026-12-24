@@ -14,6 +14,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.PacingProfile
 import studio.script.model.ir.EpisodePack
@@ -98,6 +99,10 @@ public class RevealLoop(
 
     public fun tapSend() {
         mailbox.trySend { this.tapSend() }
+    }
+
+    internal fun restoreSend(before: World) {
+        mailbox.trySend { restoreComposer(before) }
     }
 
     internal fun setAutoSend(enabled: Boolean) {

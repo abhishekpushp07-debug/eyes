@@ -9,22 +9,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.CancellationException
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
 import studio.script.model.Lexicons
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.layout.safeBottom
+import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.HapticSpec
 
 @Composable
@@ -51,7 +58,7 @@ internal fun RootScreen(
                         // The library stays composed for predictive back. Keep empty phone space inert.
                         Spacer(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} })
                         PhoneMotion {
-                            TitleLayer(host, route is RootState.Booting, preferences, finish)
+                            TitleLayer(host, route, preferences, finish)
                         }
                     }
                 }
@@ -69,7 +76,7 @@ internal fun RootScreen(
 @Composable
 private fun TitleLayer(
     host: RootHost,
-    opening: Boolean,
+    route: RootState,
     preferences: PhonePreferences,
     finish: () -> Unit,
 ) {
@@ -90,9 +97,53 @@ private fun TitleLayer(
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(LocalStudioLexicon provides lexicon) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
-                PhonePreview(pack?.manifest?.name.orEmpty(), opening, { wallpaper }) {
-                    host.settingsVisible.value = true
+                val session = (route as? RootState.InTitle)?.session
+                SessionContent(session, { host.exit { if (soloTitle != null) finish() } }) {
+                    PhonePreview(pack?.manifest?.name.orEmpty(), session == null, { wallpaper }) {
+                        host.settingsVisible.value = true
+                    }
                 }
+            }
+        }
+    }
+}
+
+/** Read only the two presentation signals. Ordinary director updates do not recompose the phone. */
+@Composable
+private fun SessionContent(
+    session: TitleSession?,
+    leave: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (session == null) {
+        content()
+        return
+    }
+    val state = session.state.collectAsState()
+    val fault by remember(session) {
+        derivedStateOf {
+            val frame = state.value
+            if (frame.status == SessionStatus.FAULTED) {
+                frame.lastRejection
+                    ?.code
+                    ?.name
+                    ?.removePrefix("ENGINE_") ?: "STORY"
+            } else {
+                null
+            }
+        }
+    }
+    val notice by remember(session) { derivedStateOf { state.value.notice } }
+    val code = fault
+    if (code != null) {
+        Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
+            StoryProblem(code, { session.intent(Intent.RetryStep) }, leave)
+        }
+    } else {
+        content()
+        notice?.let {
+            Box(Modifier.fillMaxSize().safeBottom(), contentAlignment = Alignment.BottomCenter) {
+                RecoveryMessage(it) { session.intent(Intent.AcknowledgeNotice) }
             }
         }
     }

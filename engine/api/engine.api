@@ -906,6 +906,13 @@ public final class studio/engine/session/Intent$Resume : studio/engine/session/I
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/session/Intent$RetryStep : studio/engine/session/Intent {
+	public static final field INSTANCE Lstudio/engine/session/Intent$RetryStep;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/session/Intent$SetPace : studio/engine/session/Intent {
 	public fun <init> (Lstudio/engine/director/Pace;)V
 	public final fun component1 ()Lstudio/engine/director/Pace;
@@ -969,7 +976,9 @@ public abstract interface class studio/engine/session/PackSource {
 }
 
 public final class studio/engine/session/PackSourceKt {
+	public static final fun cached (Lstudio/engine/session/PackSource;Lkotlinx/coroutines/CoroutineScope;Lstudio/kernel/AppDispatchers;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;)Lstudio/engine/session/PackSource;
 	public static final fun catalog (Lstudio/engine/session/PackSource;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun trimCache (Lstudio/engine/session/PackSource;)V
 }
 
 public final class studio/engine/session/Progress {
@@ -1054,6 +1063,7 @@ public final class studio/engine/session/ScrollAnchor$Companion {
 
 public final class studio/engine/session/SessionNotice : java/lang/Enum {
 	public static final field EPISODE_RESTARTED_BY_UPDATE Lstudio/engine/session/SessionNotice;
+	public static final field RESTORED_FROM_BACKUP Lstudio/engine/session/SessionNotice;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/session/SessionNotice;
 	public static fun values ()[Lstudio/engine/session/SessionNotice;

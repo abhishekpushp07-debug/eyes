@@ -42,19 +42,13 @@ internal fun SessionState.advance(
     restart: Boolean,
     accepted: Boolean,
 ): SessionState {
+    if (status == SessionStatus.FAULTED && !restart) return copy(director = screen)
     val view =
         this.view.takeIf { it.raw === visible && it.revealed == screen.revealed }
             ?: RevealedWorld(visible, screen.revealed, episode)
     val status = visible.status(screen)
-    val thread = screen.focus as? OpContext.InThread
     val activeView = if (restart) ViewState() else viewState
-    val read = activeView.readThrough
-    val markers =
-        if (!screen.locked && thread != null) {
-            view.items(thread).lastOrNull()?.let { read.putting(thread.id, it.seq) } ?: read
-        } else {
-            read
-        }
+    val markers = activeView.readThrough.withVisibleItems(screen, view)
     return copy(
         view = view,
         director = screen,
@@ -64,6 +58,16 @@ internal fun SessionState.advance(
         lastRejection = this.lastRejection.takeUnless { accepted || restart },
         committedInputs = if (restart) INITIAL else this.committedInputs,
     )
+}
+
+private fun PersistentMap<ThreadId, Int>.withVisibleItems(
+    screen: DirectorState,
+    view: RevealedWorld,
+): PersistentMap<ThreadId, Int> {
+    val thread = screen.focus as? OpContext.InThread
+    if (screen.locked || thread == null) return this
+    val latest = view.items(thread).lastOrNull() ?: return this
+    return putting(thread.id, latest.seq)
 }
 
 private fun World.status(screen: DirectorState): SessionStatus =
