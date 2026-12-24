@@ -1,0 +1,126 @@
+package studio.ui.phone.shell
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.script.model.ir.Presentation
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
+
+private val LocalQuestion = compositionLocalOf { false }
+private val reserved = 48.dp
+private val expandedLimit = 240.dp
+private const val DOWN = 90f
+private const val UP = -90f
+private const val FILL = 1f
+private const val SINGLE = 1
+
+@Composable
+internal fun questionIndicator() {
+    if (LocalQuestion.current) Icon(Icons.PinFilled, null, Modifier.size(Studio.dimens.space16), Studio.colors.accent)
+}
+
+/** Collect only changes of prompt or visibility. Navigation and IME changes preserve expansion. */
+@Composable
+internal fun questionFrame(
+    owner: TitleSession,
+    content: @Composable () -> Unit,
+) {
+    val changes = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
+    val ask by changes.collectAsState(owner.state.value.visibleTool())
+    val bar = ask?.let { QuestionBar.visible(it.prompt, it.tool.orEmpty(), locked = false) }
+    questionFrame(bar, content = content)
+}
+
+private fun SessionState.visibleTool() =
+    interaction?.takeIf {
+        status == SessionStatus.PLAYING && !director.locked && director.gate == null && it.present == Presentation.TOOL
+    }
+
+@Composable
+internal fun questionFrame(
+    bar: QuestionBar?,
+    initiallyExpanded: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalQuestion provides (bar != null)) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.padding(top = if (bar == null) 0.dp else reserved)) { content() }
+            if (bar != null) promptButton(bar, initiallyExpanded)
+        }
+    }
+}
+
+@Composable
+private fun promptButton(
+    bar: QuestionBar,
+    initiallyExpanded: Boolean,
+) {
+    var expanded by remember(bar.spokenPrompt, bar.glyph) { mutableStateOf(initiallyExpanded) }
+    val icon =
+        when (bar.glyph) {
+            "clock" -> Icons.Clock
+            "search" -> Icons.Search
+            else -> Icons.Pin
+        }
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = reserved, max = if (expanded) expandedLimit else reserved)
+                .background(Studio.colors.surface2)
+                .clearAndSetSemantics {
+                    role = Role.Button
+                    contentDescription = bar.spokenPrompt
+                    onClick {
+                        expanded = !expanded
+                        true
+                    }
+                }.clickable { expanded = !expanded }
+                .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+    ) {
+        Icon(icon, null, Modifier.size(Studio.dimens.space24), Studio.colors.accent)
+        Text(
+            if (expanded) bar.spokenPrompt else bar.headline,
+            Modifier.weight(FILL).then(if (expanded) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+            style = Studio.type.label,
+            maxLines = if (expanded) Int.MAX_VALUE else SINGLE,
+        )
+        Icon(Icons.Chevron, null, Modifier.size(Studio.dimens.space16).rotate(if (expanded) UP else DOWN))
+    }
+}
