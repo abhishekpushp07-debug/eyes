@@ -138,7 +138,7 @@ internal fun ConversationSearch(
 }
 
 private fun SearchResults.visibleCount(recent: Boolean): Int? =
-    if (recent) null else rows.size.takeIf { it > 0 || emptyResponse }
+    if (recent) null else rows.size.takeIf { rows.isNotEmpty() || emptyResponse }
 
 @Composable
 private fun SearchInput(

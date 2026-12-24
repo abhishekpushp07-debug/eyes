@@ -121,8 +121,8 @@ internal class ToolSemanticsTest {
                 val answer = view.lastDeduction()
                 val bounds = answer.boundsInRoot
                 val measurement =
-                    "clock_last viewport=${view.width}x${view.height} top=${bounds.top} bottom=${bounds.bottom} height=${bounds.height}"
-                System.out.println(measurement)
+                    "clock_last viewport=${view.width}x${view.height} " +
+                        "top=${bounds.top} bottom=${bounds.bottom} height=${bounds.height}"
                 check(view.width == small.widthDp && view.height == small.heightDp) { measurement }
                 check(bounds.height >= TOUCH && bounds.bottom <= small.heightDp) { measurement }
                 check(answer.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
