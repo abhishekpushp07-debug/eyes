@@ -232,13 +232,19 @@ private fun liveComposer(
             val keys = GhostKeys(SPACE, style.input, GhostKeys.Highlight(style.accent, style.onAccent), style.text.color, reduced)
             draftKeyboard(keys, selector.keyboard)
         }
-        if ((host.services as? ChatServices)?.autoSend == true && visible.value is ComposerState.Ready &&
-            !sender.busy
-        ) {
-            val profile = host.title.manifest.pacing
-            progress(profile.paced(profile.maxReadMs, owner.director.pace), style)
-        }
+        if (visible.value is ComposerState.Ready && !sender.busy) autoSendProgress(host, owner, style)
     }
+}
+
+@Composable
+private fun autoSendProgress(
+    host: AppPluginHost,
+    owner: SessionState,
+    style: ComposerStyle,
+) {
+    if ((host.services as? ChatServices)?.autoSend != true) return
+    val profile = host.title.manifest.pacing
+    progress(profile.paced(profile.maxReadMs, owner.director.pace), style)
 }
 
 @Composable
