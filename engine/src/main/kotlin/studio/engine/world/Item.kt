@@ -7,6 +7,7 @@ import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.PlaceId
 import studio.kernel.StoryInstant
+import studio.script.model.ir.ActionGlyph
 import studio.script.model.ir.Body
 import studio.script.model.ir.SayMeta
 import studio.script.model.ir.SysEvent
@@ -34,16 +35,20 @@ public sealed interface Item {
     ) : Item
 
     @ConsistentCopyVisibility
+    @OptIn(ExperimentalVersionOverloading::class)
     public data class Narration private constructor(
         override val seq: Int,
         override val at: StoryInstant?,
         val beats: PersistentList<String>,
+        val forwardedCount: Int? = null,
     ) : Item {
         public constructor(
             seq: Int,
             at: StoryInstant?,
             beats: Collection<String>,
-        ) : this(seq, at, beats.toPersistentList())
+            @IntroducedAt("1.1")
+            forwardedCount: Int? = null,
+        ) : this(seq, at, beats.toPersistentList(), forwardedCount)
     }
 
     public data class SceneHeader(
@@ -58,10 +63,13 @@ public sealed interface Item {
         val pin: PinId,
     ) : Item
 
+    @OptIn(ExperimentalVersionOverloading::class)
     public data class PlayerAction(
         override val seq: Int,
         override val at: StoryInstant?,
         val label: String,
+        @IntroducedAt("1.1")
+        val glyph: ActionGlyph? = null,
     ) : Item
 
     public data class CardEarned(

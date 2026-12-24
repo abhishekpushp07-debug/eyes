@@ -208,7 +208,7 @@ private class WorldEncoding {
             }
 
             is Item.Narration -> {
-                value("narration")
+                value(item.forwardedCount?.let { "narration.forward.$it" } ?: "narration")
                 list(item.beats, ::value)
             }
 
@@ -221,7 +221,7 @@ private class WorldEncoding {
             }
 
             is Item.PlayerAction -> {
-                fields("action", item.label)
+                fields(item.glyph?.let { "action.$it" } ?: "action", item.label)
             }
 
             is Item.CardEarned -> {

@@ -18,7 +18,8 @@ internal fun Execution.enter(context: OpContext) {
 }
 
 internal fun Execution.narrate(op: Op.Narrate) {
-    item(Item.Narration(world.nextSeq, op.at ?: world.clock, op.beats))
+    val count = op.forwardedCount?.takeIf { world.showActions && world.context is OpContext.InThread }
+    item(Item.Narration(world.nextSeq, op.at ?: world.clock, op.beats, count))
 }
 
 internal fun Execution.scene(op: Op.Scene) {
