@@ -28,6 +28,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.notify.callLabel
+import studio.ui.phone.notify.reminderLabel
 import studio.ui.phone.plugin.AppPluginHost
 
 @Composable
@@ -100,8 +101,11 @@ private fun eventPill(
             return
         }
     }
-    if (event.kind == LexKeys.LIVE_DELAYED) {
-        val label = remember(item, host.lex) { item.delayLabel(host.lex) }
+    if (event.kind == LexKeys.LIVE_DELAYED || event.kind == "reminder") {
+        val label =
+            remember(item, host.lex, thread) {
+                if (event.kind == "reminder") item.reminderLabel(thread) else item.delayLabel(host.lex)
+            }
         if (label != null) {
             Pill(label, Icons.Clock)
             return
