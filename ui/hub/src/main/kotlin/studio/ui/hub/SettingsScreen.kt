@@ -60,6 +60,8 @@ public data class HubSettings(
     val reduceMotion: Boolean = false,
     val textSizeStep: Int = NORMAL,
     val quality: HubQuality = HubQuality.AUTO,
+    val soundEnabled: Boolean = true,
+    val lightHaptics: Boolean = false,
 ) {
     public val textScale: Float
         get() =
@@ -97,7 +99,8 @@ public fun SettingsScreen(
                     Text("Settings", style = Studio.type.title)
                 }
                 ReadingSettings(settings, onChange)
-                AudioSettings(settings, onChange)
+                studio.ui.hub.settings
+                    .SoundSettings(settings, onChange)
                 DisplaySettings(settings, onChange)
                 if (titles.isNotEmpty()) {
                     Text("Reset all progress", style = Studio.type.header)
@@ -122,26 +125,6 @@ private fun ReadingSettings(
     Setting("Reading pace", "Change how quickly messages arrive.", speed) { change(value.copy(fast = !value.fast)) }
     Setting("Auto-send", "Send replies once typing finishes.", label(value.autoSend)) {
         change(value.copy(autoSend = !value.autoSend))
-    }
-    Setting("Haptics", "Feel taps and notifications.", label(value.haptics)) {
-        change(value.copy(haptics = !value.haptics))
-    }
-}
-
-@Composable
-private fun AudioSettings(
-    value: HubSettings,
-    change: (HubSettings) -> Unit,
-) {
-    Text("Volume", style = Studio.type.header)
-    Volume("Interface", "Taps, alerts and outgoing messages", value.interfaceVolume) {
-        change(value.copy(interfaceVolume = it))
-    }
-    Volume("Voices", "Calls and recorded messages", value.voiceVolume) {
-        change(value.copy(voiceVolume = it))
-    }
-    Volume("Background", "Sounds around the conversation", value.ambienceVolume) {
-        change(value.copy(ambienceVolume = it))
     }
 }
 
@@ -218,51 +201,9 @@ private fun SettingLabel(
     }
 }
 
-@Composable
-private fun Volume(
-    name: String,
-    explanation: String,
-    value: Float,
-    update: (Float) -> Unit,
-) {
-    val colors = Studio.colors
-    val d = Studio.dimens
-    val latest by rememberUpdatedState(update)
-    var width by remember { mutableFloatStateOf(FULL) }
-    var drag by remember(value) { mutableFloatStateOf(value) }
-    val assign = { raw: Float ->
-        drag = raw.coerceIn(EMPTY, FULL)
-        latest(drag)
-    }
-    val action by rememberUpdatedState(assign)
-    val slider = rememberDraggableState { delta -> assign(drag + delta / width) }
-    SettingLabel(name, explanation, "${(value * PERCENT).roundToInt()}%")
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .minimumTouchTarget()
-            .onSizeChanged { width = it.width.toFloat().coerceAtLeast(FULL) }
-            .semantics {
-                contentDescription = name
-                progressBarRangeInfo = ProgressBarRangeInfo(value, EMPTY..FULL)
-                setProgress {
-                    assign(it)
-                    true
-                }
-            }.pointerInput(Unit) { detectTapGestures { action(it.x / width) } }
-            .draggable(slider, Orientation.Horizontal),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(Modifier.fillMaxWidth().height(d.space4).background(colors.surface3, Studio.shapes.pill))
-        Box(Modifier.fillMaxWidth(value).height(d.space8).background(colors.accent, Studio.shapes.pill))
-    }
-}
-
 private const val NORMAL = 0
 private const val LARGE = 1
 private const val LARGEST = 2
-private const val EMPTY = 0f
 private const val FULL = 1f
 private const val LARGE_SCALE = 1.3f
 private const val LARGEST_SCALE = 1.5f
-private const val PERCENT = 100

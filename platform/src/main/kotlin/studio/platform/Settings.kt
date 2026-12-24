@@ -29,6 +29,8 @@ public data class Settings(
     val textSizeStep: Int = DEFAULT_STEP,
     val quality: Quality = Quality.AUTO,
     val lastTitle: TitleId? = null,
+    val soundEnabled: Boolean = true,
+    val lightHaptics: Boolean = false,
 ) {
     init {
         require(interfaceVolume in MUTED..FULL && voiceVolume in MUTED..FULL && ambienceVolume in MUTED..FULL)
@@ -40,6 +42,8 @@ public data class Settings(
             put("pace", pace.name)
             put("autoSend", autoSend)
             put("haptics", haptics)
+            put("soundEnabled", soundEnabled)
+            put("lightHaptics", lightHaptics)
             put("interfaceVolume", interfaceVolume)
             put("voiceVolume", voiceVolume)
             put("ambienceVolume", ambienceVolume)
@@ -55,6 +59,8 @@ internal fun JsonObject.settings(): Settings =
         pace = Pace.valueOf(value("pace").content),
         autoSend = value("autoSend").boolean,
         haptics = value("haptics").boolean,
+        soundEnabled = get("soundEnabled")?.jsonPrimitive?.boolean ?: true,
+        lightHaptics = get("lightHaptics")?.jsonPrimitive?.boolean ?: false,
         interfaceVolume = value("interfaceVolume").float,
         voiceVolume = value("voiceVolume").float,
         ambienceVolume = value("ambienceVolume").float,
