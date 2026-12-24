@@ -1,0 +1,24 @@
+package compat
+
+import kotlin.test.Test
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.CatalogEntry
+import studio.script.model.Cast
+import studio.script.model.TitleManifest
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.SeedHistory
+import studio.script.model.pack.TitlePack
+
+internal class AbiCheck {
+    @Test
+    fun readLegacyCaller() {
+        val files = FileDirectory(emptyList(), emptyList())
+        val seeds = SeedHistory(emptyList(), mapOf(ThreadId("before") to 1))
+        val title = TitleManifest(TitleId("sample"), "Sample", 1, 1, seasons = emptyList())
+        val pack = TitlePack(title, Cast(emptyList()), emptyMap(), CatalogEntry.from(title), emptyMap(), emptyMap(), false, seeds = seeds, files = files)
+        check(pack.component9() === seeds)
+        check(pack.component10() === files)
+        DirectoryConsumer.verify(pack)
+    }
+}

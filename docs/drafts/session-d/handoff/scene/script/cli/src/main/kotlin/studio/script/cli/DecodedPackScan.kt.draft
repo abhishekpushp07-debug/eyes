@@ -1,0 +1,146 @@
+package studio.script.cli
+
+import kotlinx.serialization.json.Json
+import studio.kernel.Fold
+import studio.script.model.CanonicalJson
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.TitlePack
+
+/** Byte offsets refer to canonical, unpacked JSON after the release and integrity checks. */
+internal class DecodedPackScan(
+    lines: Sequence<String>,
+) {
+    private val words = FoldedWords(lines.map(Fold::normalize))
+
+    fun firstNameHit(path: String): Long = Search(words.Cursor()).accept(path, START, null)
+
+    fun firstHit(
+        bytes: ByteArray,
+        title: Boolean,
+    ): Long {
+        val json = verifiedJson(bytes, title).decodeToString(throwOnInvalidSequence = true)
+        val search = Search(words.Cursor())
+        var at = START
+        while (at < json.length) {
+            val opening = json.indexOf(QUOTE, at)
+            if (opening == NOT_FOUND) break
+            val end = closingQuote(json, opening.inc())
+            val text = Json.decodeFromString<String>(json.substring(opening, end.inc()))
+            val hit = search.accept(text, opening.inc(), json)
+            if (hit != NO_HIT) return hit
+            at = end.inc()
+        }
+        return NO_HIT
+    }
+
+    private fun verifiedJson(
+        bytes: ByteArray,
+        title: Boolean,
+    ): ByteArray {
+        if (title) {
+            val pack = requireNotNull(TitlePack.decode(bytes).getOrNull()) { "Invalid title pack" }
+            require(pack.release) { "Unexpected development title" }
+            return CanonicalJson.encode(TitlePack.serializer(), pack)
+        }
+        val pack = requireNotNull(PackCodec.V1.decode(bytes).getOrNull()) { "Invalid episode pack" }
+        require(pack.header.release) { "Unexpected development episode" }
+        return pack.encode()
+    }
+
+    private fun closingQuote(
+        json: String,
+        start: Int,
+    ): Int {
+        var index = start
+        while (json[index] != QUOTE) {
+            if (json[index] == BACKSLASH) index++
+            index++
+        }
+        return index
+    }
+
+    private class Search(
+        private val cursor: FoldedWords.Cursor,
+    ) {
+        private val spans = mutableListOf<Span>()
+        private var position = START
+
+        fun accept(
+            text: String,
+            start: Int,
+            json: String?,
+        ): Long {
+            val folded = Fold.normalize(text)
+            if (folded.isEmpty()) return NO_HIT
+            if (spans.isNotEmpty()) {
+                cursor.accept(SPACE, position.toLong())
+                position++
+            }
+            spans += Span(position, start, text)
+            var index = START
+            while (index < folded.length) {
+                val point = folded.codePointAt(index)
+                val hit = cursor.accept(point, (position + index).toLong())
+                if (hit != NO_HIT) {
+                    val span = spans.last { it.foldedStart <= hit }
+                    return span.byteOffset(json, hit.toInt() - span.foldedStart)
+                }
+                index += Character.charCount(point)
+            }
+            position += folded.length
+            return NO_HIT
+        }
+    }
+
+    private class Span(
+        val foldedStart: Int,
+        val jsonStart: Int,
+        val text: String,
+    ) {
+        fun byteOffset(
+            json: String?,
+            normalizedOffset: Int,
+        ): Long {
+            val prefix = sourceIndex(normalizedOffset)
+            if (json == null) return text.encodeToByteArray(endIndex = prefix).size.toLong()
+            var index = jsonStart
+            repeat(prefix) {
+                index +=
+                    when {
+                        json[index] != BACKSLASH -> CHARACTER
+                        json[index.inc()] == 'u' -> UNICODE_ESCAPE
+                        else -> SHORT_ESCAPE
+                    }
+            }
+            return json.encodeToByteArray(endIndex = index).size.toLong()
+        }
+
+        // Search only for a confirmed hit. Compatibility decomposition can change string length.
+        private fun sourceIndex(normalizedOffset: Int): Int {
+            var low = START
+            var high = text.codePointCount(START, text.length)
+            while (low < high) {
+                val middle = (high - low) / HALF + low
+                val end = text.offsetByCodePoints(START, middle.inc())
+                if (Fold.normalize(text.substring(START, end)).length > normalizedOffset) {
+                    high = middle
+                } else {
+                    low = middle.inc()
+                }
+            }
+            return text.offsetByCodePoints(START, low)
+        }
+    }
+
+    private companion object {
+        const val START = 0
+        const val NOT_FOUND = -1
+        const val CHARACTER = 1
+        const val SHORT_ESCAPE = 2
+        const val UNICODE_ESCAPE = 6
+        const val HALF = 2
+        const val QUOTE = '"'
+        const val BACKSLASH = '\\'
+        const val SPACE = ' '.code
+    }
+}

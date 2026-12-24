@@ -1,0 +1,142 @@
+"""Synthetic checks only. Never package the transient records as device evidence."""
+
+import contextlib
+import hashlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import effects_record as records
+
+
+def pair():
+    return dict(tension1=True, effectsOff=True, onNs=2, offNs=3, differenceNs=-1, passes=True)
+
+
+def steps(*events):
+    return [dict(ms=ms, allowance=level, reason=why) for ms, level, why in events]
+
+
+class EffectsRecordTest(unittest.TestCase):
+    def setUp(self):
+        self.catalog = dict(cues=[f"test{i}" for i in range(13)], haptics=["test0", "test1"])
+        self.sheet = b"synthetic unit test"
+        self.digest = hashlib.sha256(self.sheet).hexdigest()
+        self.feedback = dict(
+            device="phone", realPhone=True, episode1Seconds=600, openingOk=True,
+            signed=True, sheetSha256=self.digest, decision="accept",
+        )
+        for group, flag in (("cues", "heard"), ("haptics", "felt")):
+            self.feedback[group] = {
+                key: dict(repeats=10, distinct=True, annoyingByTenth=False, **{flag: True})
+                for key in self.catalog[group]
+            }
+        self.runs = {tier: dict(device=tier, scroll2000=pair(), photoParallax=pair())
+                     for tier in ("FLOOR", "REFERENCE")}
+        self.trace = dict(source="emulator", forcedModerateMs=20,
+                          steps=steps((0, 4, "START"), (21, 3, "THERMAL"), (3021, 2, "THERMAL")))
+        self.record = dict(build="test", benchmarks=self.runs, governor=self.trace, feedback=self.feedback)
+
+    def audit(self):
+        return records.audit(self.record, self.catalog, self.digest)
+
+    def reject(self, row, key, *values):
+        initial = row[key]
+        for value in values:
+            with self.subTest(key=key), self.assertRaises(records.Incomplete):
+                row[key] = value
+                self.audit()
+            row[key] = initial
+
+    def test_complete_record_and_signed_differences(self):
+        self.assertEqual([], self.audit())
+        self.runs["REFERENCE"]["photoParallax"].update(onNs=4, differenceNs=1)
+        self.assertEqual([], self.audit())
+
+    def test_missing_distinct_tiers_and_workloads(self):
+        self.reject(self.record, "benchmarks", {"FLOOR": self.runs["FLOOR"]})
+        self.reject(self.runs["FLOOR"], "device", "REFERENCE")
+        for tier, row in self.runs.items():
+            for key in ("scroll2000", "photoParallax"):
+                self.reject(self.runs, tier, {k: v for k, v in row.items() if k != key})
+
+    def test_paired_results_require_modes_units_delta_and_boolean_verdict(self):
+        row = self.runs["FLOOR"]["scroll2000"]
+        for key in ("tension1", "effectsOff"):
+            self.reject(row, key, False, 1)
+        self.reject(row, "onNs", False, 0, 2.0)
+        self.reject(row, "offNs", -1, 2**63)
+        self.reject(row, "differenceNs", 1, -1.0)
+        self.reject(row, "passes", "true", 1)
+
+    def test_complete_unfavorable_findings_are_preserved(self):
+        self.runs["REFERENCE"]["scroll2000"].update(onNs=99_000_000, differenceNs=98_999_997, passes=False)
+        self.feedback["haptics"]["test0"]["felt"] = False
+        self.feedback["cues"]["test1"]["annoyingByTenth"] = True
+        self.feedback["openingOk"] = False
+        self.assertEqual(["REFERENCE scroll2000", "cues", "haptics", "phone review"], self.audit())
+
+    def test_ordered_thermal_reduction_required(self):
+        start = (0, 4, "START")
+        self.reject(self.trace, "steps", [], steps(start),
+                    steps(start, (21, 3, "JANK")), steps(start, (10, 3, "THERMAL")),
+                    steps(start, (21, 2, "THERMAL")), steps(start, (21, 3, "THERMAL"), (21, 2, "THERMAL")),
+                    steps((0, 1, "START"), (21, 0, "THERMAL"), (3021, -1, "THERMAL")))
+        self.reject(self.trace, "source", "unknown")
+        self.trace.update(source="developerOption", steps=steps((0, 1, "START"), (20, 0, "THERMAL")))
+        self.assertEqual([], self.audit())
+
+    def test_full_independent_catalog_and_tenth_trial(self):
+        for group, flag in (("cues", "heard"), ("haptics", "felt")):
+            ids = self.catalog[group]
+            self.reject(self.catalog, group, [], ids + ids, ids + ["omitted"])
+            self.reject(self.feedback, group, {"test0": self.feedback[group]["test0"]})
+            item = self.feedback[group]["test0"]
+            self.reject(item, "repeats", 9, 10.0)
+            self.reject(item, flag, 1, None)
+            self.reject(item, "distinct", "yes")
+        self.catalog["cues"].pop()
+        self.feedback["cues"].pop("test12")
+        self.assertRaises(records.Incomplete, self.audit)
+
+    def test_real_phone_signed_ten_minute_review(self):
+        self.reject(self.feedback, "realPhone", False, 1)
+        self.reject(self.feedback, "episode1Seconds", 599, 600.0)
+        self.reject(self.feedback, "signed", False, "yes")
+        self.reject(self.feedback, "sheetSha256", "wrong")
+        self.reject(self.feedback, "decision", None)
+        self.feedback["decision"] = "revise"
+        self.assertEqual(["phone review"], self.audit())
+
+    def test_private_files_and_status_without_echoing_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            files = [Path(tmp) / name for name in ("record", "catalog", "sheet")]
+            record, catalog, sheet = files
+            record.write_text(json.dumps(self.record))
+            catalog.write_text(json.dumps(self.catalog))
+            sheet.write_bytes(self.sheet)
+            output = io.StringIO()
+            with contextlib.redirect_stderr(output), contextlib.redirect_stdout(output):
+                def run():
+                    return records.main(list(map(str, files)))
+
+                self.assertEqual(0, run())
+                self.feedback["decision"] = "revise"
+                record.write_text(json.dumps(self.record))
+                self.assertEqual(1, run())
+                sheet.write_bytes(b"changed")
+                self.assertEqual(2, run())
+                sheet.write_bytes(self.sheet)
+                record.write_text('{"private_marker":1,"private_marker":2}')
+                self.assertEqual(2, run())
+                record.unlink()
+                self.assertEqual(2, run())
+            self.assertIn("duplicate JSON key", output.getvalue())
+            for sensitive in (tmp, "private_marker", self.digest, "synthetic unit test"):
+                self.assertNotIn(sensitive, output.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

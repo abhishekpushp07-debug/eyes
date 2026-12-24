@@ -1,0 +1,111 @@
+package studio.engine
+
+import studio.engine.director.RevealedWorld
+import studio.engine.vm.Input
+import studio.engine.world.Item
+import studio.script.model.ir.Target
+import studio.surfaces.answer.Answerable
+import studio.surfaces.tool.SessionTool
+import studio.surfaces.tool.ToolPrompt
+import kotlin.test.Test
+
+/** Never inspect the pack for options. Only the real actor publication can make a sheet available. */
+internal class SessionFallbackAuditTest {
+    private val fixture = FallbackFixture()
+
+    @Test
+    fun secondPersistedMissExposesOptionsAndOnlyAFreshTicketCanCommit() {
+        ToolSessionDriver(fixture.pack("missLimit=2")).use { route ->
+            val tool = route.reachSearch()
+            tool.start()
+            check(tool.options() == null)
+            miss(route, tool)
+            check(tool.options() == null)
+            miss(route, tool)
+            val second = checkNotNull(tool.options())
+            check(second.options.size == TWO)
+            tool.dismiss()
+            check(!tool.choose(second, ZERO))
+            route.choose(tool, ZERO)
+            check(tool.prompt == ToolPrompt.CLOSED)
+        }
+    }
+
+    @Test
+    fun authoredLimitChangesTheBoundaryAndDoesNotForceASelection() {
+        ToolSessionDriver(fixture.pack("missLimit=1")).use { route ->
+            val tool = route.reachSearch()
+            tool.start()
+            check(tool.options() == null)
+            miss(route, tool)
+            val first = checkNotNull(tool.options())
+            tool.dismiss()
+            miss(route, tool)
+            check(!tool.choose(first, ONE))
+            check(route.session.world.stats.toolMisses == TWO)
+            route.choose(tool, ONE)
+        }
+    }
+
+    @Test
+    fun anActionDeadlineAndElapsedTimeCannotExposeHiddenOptions() {
+        ToolSessionDriver(fixture.pack("deadline=300")).use { route ->
+            val tool = route.reachSearch()
+            tool.start()
+            route.advance(WAIT.dec())
+            check(tool.options() == null)
+            route.advance(ONE.toLong())
+            check(tool.options() == null)
+            repeat(TWO) { miss(route, tool) }
+            check(tool.options() == null)
+            check(route.session.journal.inputs.size == TWO)
+        }
+    }
+
+    @Test
+    fun partialBindingOffersRowsBeforeAnyMiss() {
+        ToolSessionDriver(fixture.pack("missLimit=2", partial = true)).use { route ->
+            val tool = route.reachSearch()
+            tool.start()
+            check(checkNotNull(tool.options()).options.size == TWO)
+            check(route.session.world.stats.toolMisses == ZERO)
+            route.choose(tool, ZERO)
+        }
+    }
+
+    private fun miss(
+        route: ToolSessionDriver,
+        tool: SessionTool,
+    ) {
+        val view = route.state.view
+        val index = checkNotNull(view.interaction).index
+        val bubble = view.items(fixture.context).filterIsInstance<Item.Bubble>().single()
+        val input = Input.Submit(index, fixture.context.id, bubble.seq)
+        val controls = Answerable<RevealedWorld, Boolean, Input.Submit> { it.target is Target.Message }
+        controls.update(view, setOf(true))
+        check(controls.select(input))
+        val stale = checkNotNull(controls.pending)
+        controls.dismiss()
+        check(!tool.submitPersistedMessage(controls, stale))
+        check(controls.select(input))
+        val selection = checkNotNull(controls.pending)
+        val before = route.session.world.stats.toolMisses
+        route.commit(input) {
+            check(tool.submitPersistedMessage(controls, selection))
+            check(!tool.submitPersistedMessage(controls, selection))
+            check(tool.options() == null)
+        }
+        check(tool.refresh() != null && tool.prompt == ToolPrompt.PINNED)
+        check(route.session.world.stats.toolMisses == before.inc())
+        check(controls.select(input))
+        check(!tool.submitPersistedMessage(controls, checkNotNull(controls.pending)))
+        route.verify()
+    }
+
+    private companion object {
+        const val ZERO = 0
+        const val ONE = 1
+        const val TWO = 2
+        const val WAIT = 300L
+    }
+}

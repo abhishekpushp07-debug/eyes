@@ -1,0 +1,88 @@
+package studio.engine
+
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Invariants
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.kernel.PinId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Presentation
+
+private const val LIMIT = 25_000
+
+/** Check paths from a fresh save, including dismissing the first proof and accepting optional offers. */
+fun main() {
+    val (title, pack) = sample(referenceId)
+    val proof = pack.interactions.indexOfFirst { it.present == Presentation.PROOF }
+    check(proof >= 0)
+    val start = World.start(title, pack)
+    val search = ProofInventory(pack, proof)
+    search.visit(Vm.run(pack, start))
+    search.report()
+}
+
+private class ProofInventory(
+    private val pack: EpisodePack,
+    private val proof: Int,
+) {
+    private val listed = pack.interactions[proof].options.flatMap { it.pins }.toSet()
+    private val visited = mutableSetOf<String>()
+    private val atProof = mutableSetOf<Set<PinId>>()
+    private var paths = 0
+    private var delayed = 0
+    private var outside = 0
+
+    fun visit(step: Step) {
+        val work = ArrayDeque<Pair<Step, Boolean>>()
+        work.add(step to false)
+        while (work.isNotEmpty()) {
+            val (current, previouslyOpen) = work.removeLast()
+            val world = current.world
+            check(world.fault == null && Invariants.check(pack, world).isEmpty())
+            val pending = world.pending
+            val opened = proof == pending.interaction || proof in pending.optional
+            if (previouslyOpen && !opened) continue
+            if (!visited.add(WorldHash.of(world))) continue
+            check(visited.size <= LIMIT) { "State budget exceeded" }
+            if (opened) observe(world)
+            for (action in actions(current)) {
+                val next = Vm.apply(pack, world, action).getOrNull() ?: continue
+                work.add(next to opened)
+            }
+        }
+    }
+
+    private fun observe(world: World) {
+        val held = world.inventory.pins.keys
+        paths++
+        atProof.add(held.toSet())
+        if (world.pending.attempt(proof).dismissed) delayed++
+        if (held.any { it !in listed }) outside++
+    }
+
+    private fun actions(current: Step): List<Input> =
+        buildList {
+            val pending = current.world.pending
+            for (pin in pending.offers.keys) add(Input.PinIt(pin))
+            for (index in pending.optional + listOfNotNull(pending.interaction)) {
+                val def = pack.interactions[index]
+                if (index != proof) {
+                    for (i in def.options.indices) {
+                        if (i !in pending.attempt(index).tried) add(Input.Choose(index, i))
+                    }
+                }
+                if (pending.interaction == index) add(Input.Dismiss(index))
+            }
+            if (current.block == Block.NeedsSend) add(Input.Send)
+            check(current.block !is Block.NeedsPage) { "Page branch needs expansion" }
+        }
+
+    fun report() {
+        check(paths > 0)
+        println("states=${visited.size} proofStates=$paths afterDismiss=$delayed distinctInventories=${atProof.size}")
+        println("mostHeld=${atProof.maxOf { it.size }} unlistedStates=$outside")
+    }
+}

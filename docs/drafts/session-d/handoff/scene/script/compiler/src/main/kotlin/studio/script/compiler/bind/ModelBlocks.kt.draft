@@ -1,0 +1,70 @@
+package studio.script.compiler.bind
+
+import studio.kernel.AssetId
+import studio.kernel.Outcome
+import studio.kernel.PinId
+import studio.kernel.ProblemCode
+
+/** Decode only after BindingFile has checked scalar types, nested tables and unknown fields. */
+internal object ModelBlocks {
+    val fields =
+        setOf(
+            "pin",
+            "asset",
+            "rig",
+            "yaw",
+            "pitch",
+            "distance",
+            "minDistance",
+            "maxDistance",
+            "minPitch",
+            "maxPitch",
+            "idleTurn",
+            "hotspots",
+            "stills",
+        )
+    val partFields = setOf("node", "region", "radiusMm", "altLabel")
+
+    fun decode(block: BindingBlock): Outcome<ModelBinding<String>> =
+        try {
+            val pin = requireNotNull(PinId.of(block.required("pin")).getOrNull())
+            val model =
+                ModelBinding(
+                    ModelSource(pin, asset(block.required("asset")), block.required("rig")),
+                    camera(block),
+                    block.children("hotspots").map(::part),
+                    block.strings("stills").map(::asset),
+                    block["idleTurn"]?.toBooleanStrict() ?: false,
+                )
+            Outcome.Ok(model)
+        } catch (_: IllegalArgumentException) {
+            Outcome.Err(
+                listOf(invalid(block.ref, "Expected complete model and hotspot fields", ProblemCode.BIND_INVALID)),
+            )
+        }
+
+    private fun asset(value: String): AssetId = requireNotNull(AssetId.of(value).getOrNull())
+
+    private fun part(block: BindingBlock): ModelPart<String> =
+        ModelPart(
+            block.required("node"),
+            block.required("region"),
+            block.required("radiusMm").toDouble(),
+            block.required("altLabel"),
+        )
+
+    private fun camera(block: BindingBlock): CameraBinding {
+        val opening =
+            CameraBinding(
+                block.required("yaw").toDouble(),
+                block.required("pitch").toDouble(),
+                block.required("distance").toDouble(),
+                block.required("minDistance").toDouble()..block.required("maxDistance").toDouble(),
+            )
+        val low = block["minPitch"]?.toDouble() ?: opening.pitchRange.start
+        val high = block["maxPitch"]?.toDouble() ?: opening.pitchRange.endInclusive
+        return opening.copy(pitchRange = low..high)
+    }
+
+    private fun BindingBlock.required(key: String): String = requireNotNull(this[key]?.takeIf { it.isNotBlank() })
+}

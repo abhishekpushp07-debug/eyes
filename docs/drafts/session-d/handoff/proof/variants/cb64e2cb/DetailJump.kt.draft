@@ -1,0 +1,52 @@
+package studio.engine
+
+import studio.apps.chat.ChatLinks
+import studio.apps.chat.ChatRoute
+import studio.apps.chat.proof.ProofAttachment
+import studio.apps.evidence.detail.PinDestination
+import studio.apps.evidence.detail.UseFromDetail
+import studio.ui.phone.shell.PhoneNavigator
+import studio.ui.phone.shell.PhoneRoute
+import studio.ui.phone.shell.PhoneUiState
+
+/** A normal chat link can fall back to the latest visible message. Evidence must land on the exact line. */
+internal class DetailJump(
+    private val links: ChatLinks,
+    private val navigator: PhoneNavigator<ChatRoute, *>,
+    private val phone: () -> PhoneUiState<ChatRoute>,
+    private val owner: ProofAttachment.Owner,
+) {
+    fun use(
+        detail: UseFromDetail,
+        flow: ProofAttachment,
+        line: Int,
+        pin: String,
+        nowMs: Long,
+    ): Boolean {
+        if (!open() || owner.open() !== flow || owner.presentation(flow, pin) == null) return false
+        val anchor = owner.active(flow)?.interaction?.anchor ?: return false
+        if (anchor.thread != flow.thread || anchor.seq != line) return false
+        val target = PinDestination(flow.thread.value, flow.index.toString(), true)
+        if (target !in detail.choices) return false
+        val dest = links.route(flow.thread, line.toLong()) ?: return false
+        if (dest.route.at != line.toLong() || !open() || owner.open() !== flow) return false
+        val stack = dest.stack.map { PhoneRoute.App(dest.app, it) }
+        var attached = false
+        detail.choose(target.interaction, {
+            if (it == target.conversation) links.open(navigator, flow.thread, line.toLong())
+        }) { id, key ->
+            val current = phone()
+            if (key == pin && id == target.interaction && current.allowsJump() &&
+                current.stack.takeLast(stack.size) == stack && owner.open() === flow && flow.route()
+            ) {
+                attached = flow.attachFromDetail(key, nowMs)
+                if (!attached) flow.dismiss()
+            }
+        }
+        return attached
+    }
+
+    private fun open() = phone().allowsJump()
+
+    private fun PhoneUiState<ChatRoute>.allowsJump() = !locked && scene == null && modal == null
+}

@@ -1,0 +1,134 @@
+package studio.app.cues
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import studio.engine.director.Cue
+import studio.engine.director.DirectorMode
+import studio.engine.director.Notice
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
+import studio.ui.phone.plugin.PlaybackServices
+
+/** Pass this owner as the phone host's cue callback. Its lifetime is one playback. */
+internal class MountedFeedback(
+    private val session: TitleSession,
+    scope: CoroutineScope,
+    resolve: (String, Boolean) -> CuePair?,
+    output: CueTarget,
+    debugUnknown: ((String) -> Unit)? = null,
+) : PlaybackServices,
+    (String) -> Unit {
+    private val playback = session.state.value.playback
+    private var closed = false
+    private var slept = false
+    private var arrived = false
+    private val router =
+        CueRouter<PlaybackItem>(
+            resolve = { id, focused ->
+                resolve(id, focused) ?: if (id == CARD) CuePair(CARD, CONFIRM) else null
+            },
+            output =
+                object : CueTarget by output {
+                    override fun sound(id: String) {
+                        if (available()) output.sound(id)
+                    }
+
+                    override fun haptic(id: String) {
+                        if (available()) output.haptic(id)
+                    }
+                },
+            debugUnknown = debugUnknown,
+        )
+    private val messages = PlaybackMessages(session, router)
+    var restoring: Boolean
+        get() = router.restoring
+        set(value) {
+            router.restoring = value
+        }
+    private val monitor =
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val events = launch(start = CoroutineStart.UNDISPATCHED) { session.cues.collect(::director) }
+            try {
+                session.state.first {
+                    it.playback != playback ||
+                        (it.status != SessionStatus.PLAYING && it.status != SessionStatus.EPISODE_ENDED)
+                }
+            } finally {
+                closed = true
+                events.cancel()
+            }
+        }
+
+    /** The phone supplies the two bound IDs. Recreating the presentation must not replay them. */
+    fun sleep(id: String) {
+        if (slept || arrived || !ending()) return
+        slept = true
+        if (available()) router.cue(id, item = null, focused = false)
+    }
+
+    fun arrival(id: String) {
+        if (arrived || !ending()) return
+        arrived = true
+        if (available()) router.cue(id, item = null, focused = false)
+    }
+
+    private fun ending(): Boolean {
+        val state = session.state.value
+        return !closed && state.playback == playback && state.director.ending != null &&
+            (state.status == SessionStatus.PLAYING || state.status == SessionStatus.EPISODE_ENDED)
+    }
+
+    override fun invoke(id: String) {
+        if (active() && id !in INDEXED) router.cue(id, item = null, focused = false)
+    }
+
+    /** Let the mounted card feed and released message paths supply the item identity. */
+    private fun director(cue: Cue) {
+        if (!active() || cue.id in INDEXED || cue.id == CARD) return
+        val screen = session.state.value.director
+        val focused = cue.context is OpContext.InThread && screen.focus == cue.context && !screen.locked
+        router.cue(cue.id, item = null, focused = focused)
+    }
+
+    fun notice(
+        source: Long,
+        notice: Notice,
+        cueId: String,
+    ) {
+        if (!closed && !ending() && source == playback) messages.notice(source, notice, cueId)
+    }
+
+    fun row(
+        item: PlaybackItem,
+        thread: ThreadId,
+        cueId: String,
+    ) {
+        if (!closed && !ending() && item.playback == playback) messages.row(item, thread, cueId)
+    }
+
+    private fun active(): Boolean = available() && !ending()
+
+    private fun available(): Boolean {
+        val state = session.state.value
+        val screen = state.director
+        val current = state.status == SessionStatus.PLAYING || ending()
+        return !closed && !restoring && current && state.playback == playback &&
+            screen.gate == null && screen.mode != DirectorMode.PAUSED
+    }
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        monitor.cancel()
+    }
+
+    private companion object {
+        const val CARD = "ui.card"
+        const val CONFIRM = "confirm"
+        val INDEXED = setOf("card.earned", "message.incoming", "message.elsewhere")
+    }
+}

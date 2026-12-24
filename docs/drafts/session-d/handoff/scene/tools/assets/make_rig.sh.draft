@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Generate three rigs in a fresh local build directory, leaving shipped assets untouched.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root"
+if [[ ${1:-} == --dry-run ]]; then
+    printf '%s\n' 'Create desk, office and night source panoramas in Radiance RGBE.' \
+        'Prefilter each cubemap with cmgen at 64 pixels per face in KTX format.' \
+        'Require six faces, mip levels, at most 350 KB per rig and at most 1 MB total.'
+    exit 0
+fi
+cmgen=${CMGEN:-cmgen}
+command -v "$cmgen" >/dev/null || { echo 'Set CMGEN to the matching Filament cmgen executable.' >&2; exit 2; }
+help=$("$cmgen" --help 2>&1)
+for flag in --format --size --deploy; do
+    [[ $help == *"$flag"* ]] || { echo "Unsupported cmgen option $flag" >&2; exit 2; }
+done
+mkdir -p render/scene3d/build
+run=$(mktemp -d render/scene3d/build/rigs-XXXXXXXX)
+mkdir "$run"/{sources,filtered}
+python3 -B tools/assets/rig_source.py source "$run/sources"
+for rig in desk office night; do
+    mkdir "$run/$rig"
+    "$cmgen" --format=ktx --size=64 --deploy="$run/$rig" "$run/sources/$rig.hdr"
+    mapfile -d '' candidates < <(find "$run/$rig" -type f -name '*_ibl.ktx' -print0)
+    [[ ${#candidates[@]} == 1 ]] || { echo "Expected one prefiltered light for $rig" >&2; exit 1; }
+    cp "${candidates[0]}" "$run/filtered/$rig.ktx"
+done
+python3 -B tools/assets/rig_source.py check "$run/filtered"
+printf 'Verified local output in %s/filtered\n' "$run"

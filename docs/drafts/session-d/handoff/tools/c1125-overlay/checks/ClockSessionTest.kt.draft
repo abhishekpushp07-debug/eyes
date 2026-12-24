@@ -1,0 +1,194 @@
+package studio.surfaces
+
+import studio.engine.session.Intent
+import studio.engine.vm.Input
+import studio.kernel.PinId
+import studio.kernel.ThreadId
+import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.Target
+import studio.surfaces.clock.ClockAnswers
+import studio.surfaces.clock.ClockSource
+import kotlin.test.Test
+
+internal class ClockSessionTest {
+    private val row = InfoTarget(GROUP, "a")
+    private val interval = Target.Time(FROM, TO)
+    private val rows = ClockAnswers(rows = true)
+    private val intervals = ClockAnswers(intervals = true)
+
+    @Test
+    fun selectingADatedStatementUsesItsStableInfoTargetAndReplays() {
+        ClockFixture(row).use { run ->
+            val clock = checkNotNull(run.open(run.info, rows))
+            check(clock.statements.size == FOUR)
+            check(clock.question?.options?.isEmpty() == true)
+            check(!clock.row(-ONE) && !clock.row(FOUR))
+            check(!clock.tap(clock.dots.first()))
+            check(clock.row(ONE))
+            run.assertOnly(Input.Submit(ZERO, row))
+            check(clock.question == null && clock.statements.isEmpty() && !clock.row(ONE))
+        }
+    }
+
+    @Test
+    fun aHiddenOrForeignPageNeverManufacturesPointsOrAvailableAnswers() {
+        ClockFixture(reveal = ONE.toLong()).use { run ->
+            val hidden = checkNotNull(run.open(run.info, rows))
+            check(hidden.statements.isEmpty() && hidden.dots.isEmpty() && !hidden.row(ZERO))
+            val foreign = ClockSource.Info(ThreadId("foreign")) { error("Hidden contact") }
+            val other = checkNotNull(run.open(foreign, rows))
+            check(other.statements.isEmpty())
+            val pins = ClockSource.Pins(listOf(PinId("unknown")), emptyList()) { error("Hidden evidence") }
+            check(checkNotNull(run.open(pins, rows)).statements.isEmpty())
+            check(
+                run.session.journal.inputs
+                    .isEmpty(),
+            )
+        }
+    }
+
+    @Test
+    fun unboundAndDeductionFormsUseOnlyPublishedOptions() {
+        ClockFixture().use { run ->
+            val unbound = checkNotNull(run.open())
+            check(unbound.statements.isEmpty() && unbound.dots.isEmpty())
+            check(unbound.question?.options?.size == THREE)
+            val deduction = checkNotNull(run.open(run.info))
+            check(deduction.statements.size == FOUR && deduction.question?.options?.size == THREE)
+            check(!deduction.row(ZERO) && !deduction.intervals)
+            check(!deduction.choose(THREE) && deduction.choose(TWO))
+            run.assertOnly(Input.Choose(ZERO, TWO))
+        }
+    }
+
+    @Test
+    fun reverseTapsFromTheDisplayedLogSubmitAnOrderedClockPairOnce() {
+        ClockFixture(interval).use { run ->
+            val source = run.file(LOG)
+            check(checkNotNull(run.open(source, intervals)).statements.isEmpty() && run.loads == ZERO)
+            run.uncover()
+            val clock = checkNotNull(run.open(source, intervals))
+            check(run.loads == ONE && clock.dots.size == TWO)
+            val first = clock.dots.first()
+            val last = clock.dots.last()
+            check(!clock.tap(first.copy(statement = FOUR)))
+            check(clock.tap(last) && clock.start == last)
+            check(
+                run.session.journal.inputs
+                    .isEmpty(),
+            )
+            check(clock.tap(first) && clock.start == null)
+            run.assertOnly(Input.Submit(ZERO, interval))
+            check(!clock.tap(first))
+        }
+    }
+
+    @Test
+    fun reverseDragRejectsAForeignEndpointAndReplaysTheActualRange() {
+        ClockFixture(interval).use { run ->
+            val clock = checkNotNull(run.open(run.info, intervals))
+            val first = clock.dots.first()
+            val last = clock.dots.single { it.at.clock == TO }
+            check(!clock.drag(first, last.copy(at = last.at + DAY)))
+            check(clock.drag(last, first))
+            run.assertOnly(Input.Submit(ZERO, interval))
+        }
+    }
+
+    @Test
+    fun datesDoNotCollapseIntoAFalseSameDayAnswer() {
+        ClockFixture(interval, last = DAY).use { run ->
+            val clock = checkNotNull(run.open(run.info, intervals))
+            check(!clock.intervals && clock.dots.isNotEmpty())
+            check(!clock.drag(clock.dots.first(), clock.dots.last()))
+            check(
+                run.session.journal.inputs
+                    .isEmpty(),
+            )
+        }
+    }
+
+    @Test
+    fun losingTheVisibleDirectoryBetweenTapsRevokesEveryAction() {
+        ClockFixture(interval).use { run ->
+            run.uncover()
+            val clock = checkNotNull(run.open(run.file(LOG), intervals))
+            val last = clock.dots.last()
+            check(clock.tap(clock.dots.first()))
+            run.revoke()
+            check(clock.start == null && clock.dots.isEmpty() && clock.statements.isEmpty())
+            check(!clock.tap(last) && clock.question == null)
+            run.uncover()
+            check(
+                !clock.tap(last) &&
+                    run.session.journal.inputs
+                        .isEmpty(),
+            )
+        }
+    }
+
+    @Test
+    fun documentTargetsRetainOriginalFileIdAndLineAcrossPageBreaks() {
+        val line = Target.Line(DOCUMENT, THREE)
+        ClockFixture(line).use { run ->
+            run.uncover()
+            val clock = checkNotNull(run.open(run.file(DOCUMENT), rows))
+            check(clock.statements.last().text == "C" && clock.dots.isEmpty())
+            check(clock.row(TWO))
+            run.assertOnly(Input.Submit(ZERO, line))
+        }
+    }
+
+    @Test
+    fun pausedAndRestartedActorsRejectOldTicketsEvenWithTheSameQuestion() {
+        ClockFixture(row).use { run ->
+            val clock = checkNotNull(run.open(run.info, rows))
+            run.session.intent(Intent.Pause)
+            check(clock.row(ONE))
+            run.drain()
+            check(run.results == listOf(false) && !clock.row(ONE))
+            run.resume()
+            run.session.intent(Intent.StartEpisode(ONE))
+            run.resume()
+            check(clock.statements.isEmpty() && !clock.row(ONE))
+            val fresh = checkNotNull(run.open(run.info, rows))
+            check(fresh.row(ONE))
+            run.assertOnly(Input.Submit(ZERO, row))
+            check(run.results == listOf(false, true))
+        }
+    }
+
+    @Test
+    fun restartBetweenMountAndLookupCannotReadTheEarlierInventory() {
+        ClockFixture(interval).use { run ->
+            run.uncover()
+            val pending = run.prepare(run.file(LOG), intervals)
+            run.session.intent(Intent.StartEpisode(ONE))
+            run.resume()
+            check(pending() == null && run.loads == ZERO)
+        }
+    }
+
+    @Test
+    fun tappingTheSameDotTwiceCancelsAndDraggingInPlaceCannotSubmit() {
+        ClockFixture(interval).use { run ->
+            val clock = checkNotNull(run.open(run.info, intervals))
+            val dot = clock.dots.first()
+            check(clock.tap(dot) && clock.tap(dot) && clock.start == null)
+            check(!clock.drag(dot, dot))
+            run.drain()
+            check(
+                run.session.journal.inputs
+                    .isEmpty() && run.results.isEmpty(),
+            )
+        }
+    }
+
+    @Test
+    fun anotherToolCannotOpenTheClockOrReadItsFiles() {
+        ClockFixture(tool = "search").use { run ->
+            run.uncover()
+            check(run.open(run.file(LOG), intervals) == null && run.loads == ZERO)
+        }
+    }
+}

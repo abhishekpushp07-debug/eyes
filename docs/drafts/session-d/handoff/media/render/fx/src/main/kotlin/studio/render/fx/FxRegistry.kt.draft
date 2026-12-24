@@ -1,0 +1,32 @@
+package studio.render.fx
+
+/** The process owns successful, immutable compiled programs. Failed entries live only in the session. */
+internal class FxRegistry<Program : Any>(
+    private val programs: MutableMap<Fx, Program>,
+    private val compile: (Fx) -> Program,
+    private val failed: (Fx) -> Unit,
+) {
+    private val disabled = mutableSetOf<Fx>()
+
+    fun <Result> resolve(
+        effect: Fx,
+        conditions: FxConditions,
+        full: (Program) -> Result,
+        fallback: () -> Result,
+        none: () -> Result,
+    ): Result {
+        if (conditions.reduceMotion && effect.moving) return none()
+        if (!conditions.aboveFloor || conditions.api < effect.minApi || effect !in conditions.allowed) {
+            return fallback()
+        }
+        if (effect in disabled) return fallback()
+        val program =
+            try {
+                synchronized(programs) { programs.getOrPut(effect) { compile(effect) } }
+            } catch (_: IllegalArgumentException) {
+                if (disabled.add(effect)) failed(effect)
+                return fallback()
+            }
+        return full(program)
+    }
+}

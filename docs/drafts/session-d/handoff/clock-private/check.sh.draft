@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+v=${STUDIO_VERIFIER:-/workspace/verify}
+CLOCK_ROOT=$PWD
+r=${E1_CHECKOUT:-$v/unblock/cd}
+main=build/classes/kotlin/main
+CLOCK_COMPILER=$r/script/compiler/$main
+CLOCK_CP="$CLOCK_COMPILER:$r/script/model/$main:$r/kernel/$main:$r/testkit/$main"
+CLOCK_CLASSES=$PWD/clock-binding.jar
+export E1_BASE_TITLE=${E1_BASE_TITLE:-$r/titles/tareekh}
+export JAVA_TOOL_OPTIONS="-XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2"
+export EXTRA_CP="$CLOCK_CP"
+"$v/kotlin" "$CLOCK_CLASSES" -module-name studio.script_compiler \
+    -Xfriend-paths="$CLOCK_COMPILER" -Xexplicit-api=strict -Werror kernel/src/main script/compiler/src/main
+export EXTRA_CP="$CLOCK_CLASSES:$CLOCK_CP"
+"$v/kotlin" "$CLOCK_ROOT/tests.jar" -Xfriend-paths="$CLOCK_CLASSES,$CLOCK_COMPILER" \
+    -Werror -Xexplicit-api=strict script/compiler/src/test
+unset E1_BASELINE
+python3 -B ../e1-private/with-title.py "$v/kotlin" "$CLOCK_ROOT/tests.jar" run \
+    studio.script.compiler.bind.ClockBindingTest

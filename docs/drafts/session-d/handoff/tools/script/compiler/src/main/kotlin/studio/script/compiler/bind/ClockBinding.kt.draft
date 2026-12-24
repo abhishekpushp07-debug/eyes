@@ -1,0 +1,31 @@
+package studio.script.compiler.bind
+
+import studio.kernel.StoryInstant
+
+/** Row identities include the artifact ID and the original source row. */
+internal data class ClockOption<R>(
+    val rows: Set<R> = emptySet(),
+    val intervals: List<Pair<StoryInstant, StoryInstant>> = emptyList(),
+)
+
+internal enum class ClockForm { DEDUCTION, TARGETS, BIND_TARGET_NOT_IN_ARTIFACT }
+
+internal fun <R> validateClockOptions(
+    artifact: Map<R, StoryInstant?>,
+    options: List<ClockOption<R>>,
+): ClockForm {
+    val dates = artifact.values.filterNotNull()
+    val first = dates.minOrNull()
+    val last = dates.maxOrNull()
+    var form = ClockForm.DEDUCTION
+    for (option in options) {
+        if (!artifact.keys.containsAll(option.rows)) return ClockForm.BIND_TARGET_NOT_IN_ARTIFACT
+        for ((start, end) in option.intervals) {
+            if (first == null || last == null || start > end || start < first || end > last) {
+                return ClockForm.BIND_TARGET_NOT_IN_ARTIFACT
+            }
+        }
+        if (option.rows.isNotEmpty() || option.intervals.isNotEmpty()) form = ClockForm.TARGETS
+    }
+    return form
+}

@@ -1,0 +1,220 @@
+"""Offline benchmark plan and exact-decimal reporting for Studio."""
+import argparse
+import json
+import re
+import sys
+import tomllib
+from decimal import Decimal, localcontext
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+
+# Order is the measurement order. The individual harness owns its interaction script.
+PLAN = (
+    ("Cold start", "floor 700 ms, reference 400 ms to first hub frame"),
+    ("Title boot", "floor 900 ms, reference 500 ms to lock screen"),
+    ("Chat scroll", "P95 floor 16.6 ms, reference 8.3 ms, jank 1% and 0.5%"),
+    ("Touch response", "one frame on both classes"),
+    ("Picker", "ten runs with 60 pins, under 100 ms each, jank floor one and reference zero"),
+    ("Search typing", "frames above 16.6 ms, floor at most two, reference zero"),
+    ("Compare divider", "late frames floor two, reference zero, decoded bytes at most two full frames"),
+    ("Effects off and on", "chat P95 16.6 and 8.3 ms, photo deltas and thermal transitions"),
+    ("3D viewer", "warm 400 ms, cold 900 ms, idle zero frames, added native and GPU memory 80 MB"),
+    ("3D orbit", "reference P95 within frame time, mid at most 5% late, ten runs and skin temperature"),
+    ("Memory", "six checkpoints, chat 180/220 MB, 3D 260/320 MB, return to hub within 10 MB"),
+    ("Pack decode and save load", "floor 30 ms decode and 80 ms load"),
+)
+TIERS = ("floor", "reference")
+HOST_BUDGETS = frozenset({
+    "engine_input_p95_ms", "pack_decode_jvm_ms", "save_load_jvm_ms", "season_search_ms",
+    "base_arm64_bytes", "stack_arm64_bytes", "largest_script_pack_bytes",
+    "average_episode_media_bytes", "campaign_faults", "campaign_dead_ends", "campaign_ms",
+})
+HEADER = (
+    "| Budget | Limit | Measured | Margin | Status | Change from accepted |",
+    "| --- | ---: | ---: | ---: | --- | ---: |",
+)
+BUILD = re.compile(r"[0-9a-f]{7,64}")
+METADATA = re.compile(r"[\w .()+/-]{1,96}")
+
+
+def reject_duplicate(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate measurement")
+        result[key] = value
+    return result
+
+
+def number(value):
+    if type(value) not in (Decimal, int):
+        raise ValueError("Expected a numeric measurement")
+    decimal = Decimal(value)
+    if not decimal.is_finite() or decimal < 0:
+        raise ValueError("Expected a finite nonnegative measurement")
+    if abs(decimal.adjusted()) > 1000 or len(decimal.as_tuple().digits) > 1000:
+        raise ValueError("Measurement exceeds the supported numeric range")
+    return decimal
+
+
+def read_object(path):
+    with path.open(encoding="utf-8") as handle:
+        data = json.load(handle, parse_float=Decimal, object_pairs_hook=reject_duplicate)
+    if not isinstance(data, dict):
+        raise ValueError("Expected a measurement object")
+    return data
+
+
+def load(path):
+    data = read_object(path)
+    if data.get("tier") not in TIERS:
+        raise ValueError("Expected a device class")
+    for key in ("model", "android"):
+        if not isinstance(data.get(key), str) or not METADATA.fullmatch(data[key]):
+            raise ValueError("Expected device metadata")
+    if not isinstance(data.get("build"), str) or not BUILD.fullmatch(data["build"]):
+        raise ValueError("Expected a build hash")
+    if not isinstance(data.get("metrics"), dict) or not data["metrics"]:
+        raise ValueError("Expected a metrics object")
+    return data
+
+
+def row(name, limit, actual, accepted, operator="<=", missing="pending-device"):
+    if operator not in ("<=", "<", "=="):
+        raise ValueError("Unsupported budget comparison")
+    ceiling = number(limit)
+    label = f"{operator} {ceiling}"
+    if actual is None:
+        return f"| {name} | {label} | — | — | {missing} | — |", missing != "pending-device"
+    actual = number(actual)
+    met = {"<=": actual <= ceiling, "<": actual < ceiling, "==": actual == ceiling}[operator]
+    with localcontext() as context:
+        # Enough for the full supported exponent and significand ranges, even on cancellation.
+        context.prec = 3100
+        margin = ceiling - actual
+        amount = f"{margin:+}"
+    result = "met" if met else "missed"
+    comparison = "—"
+    if accepted is not None:
+        baseline = number(accepted)
+        if baseline > 0:
+            change = (actual - baseline) * 100 / baseline
+            comparison = f"{change:+.3f}%"
+        elif actual > 0:
+            comparison = "above zero baseline"
+        else:
+            comparison = "unchanged"
+    return f"| {name} | {label} | {actual} | {amount} | {result} | {comparison} |", not met
+
+
+def render(reports, plan, accepted):
+    prefixes = tuple(tier + "_" for tier in TIERS)
+    if reports.keys() - set(TIERS) or accepted.keys() != set(TIERS):
+        raise ValueError("Unknown or missing device class")
+    if any(not key.startswith(prefixes) for key in plan):
+        raise ValueError("Every device budget must identify a device class")
+    output = ["# Device measurements", ""]
+    failed = False
+    for tier in TIERS:
+        data = reports.get(tier)
+        output.extend([f"## {tier.title()}", ""])
+        required = {key for key in plan if key.startswith(tier + "_")}
+        if not required or accepted[tier].keys() - required:
+            raise ValueError("Budget keys do not match the device class")
+        if data is None:
+            output.extend(["Device unavailable. All readings pending-device.", ""])
+        else:
+            if data["metrics"].keys() != required:
+                raise ValueError("Device readings do not match all required metrics for " + tier)
+            output.extend([f"{data['model']} · Android {data['android']} · build `{data['build']}`", ""])
+        output.extend(HEADER)
+        for key, rule in plan.items():
+            if key not in required:
+                continue
+            _, op, text = rule.split()
+            measurement = None if data is None else number(data["metrics"][key])
+            line, miss = row(key, Decimal(text), measurement, accepted[tier].get(key), op)
+            output.append(line)
+            failed |= miss
+        output.append("")
+    return "\n".join(output), failed
+
+
+def host_rows(checks):
+    if HOST_BUDGETS - checks.keys():
+        raise ValueError("The slice plan is missing a host budget")
+    evidence = {}
+    lines = ["## Build measurements", "", *HEADER]
+    failed = False
+    for key in sorted(HOST_BUDGETS):
+        raw, operator, text = checks[key].split()
+        path = Path(raw)
+        if (path.parent != Path("build/reports/slice") or path.suffix != ".json"
+                or path.as_posix() != raw or "\\" in raw
+                or not path.resolve().is_relative_to(Path.cwd().resolve())):
+            raise ValueError("Unexpected generated report path")
+        if path not in evidence:
+            evidence[path] = read_object(path) if path.is_file() else {}
+        line, missing = row(key, Decimal(text), evidence[path].get(key), None, operator, "missing")
+        lines.append(line)
+        failed |= missing
+    return "\n".join(lines), failed
+
+
+def write_file(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        stream.write(text + "\n")
+    try:
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def write_report(reports, plan, accepted):
+    target = Path("build/reports/slice/device.json")
+    if any(rule.split(maxsplit=1)[0] != target.as_posix() for rule in plan["device"].values()):
+        raise ValueError("Device budget must point to the generated device report")
+    report, device_miss = render(reports, plan["device"], accepted)
+    build, host_miss = host_rows(plan["checks"])
+    metrics = {k: number(v) for data in reports.values() for k, v in data["metrics"].items()}
+    entries = (f"{json.dumps(k)}:{v}" for k, v in sorted(metrics.items()))
+    # Keep decimal JSON tokens intact for the build checker, without a binary float conversion.
+    write_file(target, "{" + ",".join(entries) + "}")
+    write_file(Path("docs/book1/device-report.md"), report + "\n" + build)
+    return int(device_miss or host_miss)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dry-run", action="store_true", help="list device journeys and budgets")
+    mode.add_argument("--report", nargs="+", type=Path, help="one current JSON file per device class")
+    args = parser.parse_args()
+    if args.dry_run:
+        for index, (name, limits) in enumerate(PLAN, start=1):
+            print(f"{index:02d} {name} · {limits}")
+        print("Build measurements · " + ", ".join(sorted(HOST_BUDGETS)))
+        return 0
+    reports = {}
+    for path in args.report:
+        report = load(path)
+        if report["tier"] in reports:
+            raise ValueError("Duplicate device class")
+        reports[report["tier"]] = report
+    if len({item["build"] for item in reports.values()}) > 1:
+        raise ValueError("Use matching build hashes across classes")
+    with Path("docs/book1/slice.toml").open("rb") as file:
+        plan = tomllib.load(file)
+    with Path("docs/budgets-regression.toml").open("rb") as file:
+        accepted = tomllib.load(file, parse_float=Decimal)
+    return write_report(reports, plan, accepted)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, OSError, KeyError) as error:
+        sys.exit(f"Benchmark evidence error. {error}")

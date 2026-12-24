@@ -1,0 +1,109 @@
+package studio.app
+
+import android.os.Bundle
+import android.os.Parcel
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.testkit.VirtualDirector
+import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.NoticeProgram
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class RootReplayBoundaryTest {
+    private val script = NoticeProgram(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Sample"))), follow = false)
+    private val id = script.title.manifest.id
+
+    @Test
+    fun restoredTitleRejectsTheOldActionEvenWhenBothPlaybacksHaveTheSameNumber() {
+        val opening = initialRoot(null, null).next(RootEvent.Open(id))
+        val former =
+            session().use { time ->
+                val active = assertIs<RootState.InTitle>(opening.next(RootEvent.Ready(id, time.director)))
+                val snapshot = active.session.state.value
+                val pending = checkNotNull(snapshot.interaction)
+                val input = Input.Choose(pending.index, pending.options.single().index)
+                val saved = roundTrip(active.savedId)
+                active.session.intent(Intent.Close)
+                time.advanceUntilIdle()
+                assertEquals(SessionStatus.CLOSED, active.session.state.value.status)
+                Triple(saved, snapshot, input)
+            }
+        val (saved, old, tap) = former
+        val restored = initialRoot(null, saved)
+        assertEquals(RootState.Booting(id), restored)
+        session().use { time ->
+            val host = assertIs<RootState.InTitle>(restored.next(RootEvent.Ready(id, time.director)))
+            val actor = host.session
+            val now = actor.state.value
+            assertEquals(old.playback, now.playback)
+            assertEquals(old.interaction, now.interaction)
+            assertNotSame(old.view, now.view)
+            val replies = mutableListOf<Boolean>()
+            actor.playFrom(old, tap) { accepted, _ -> replies.add(accepted) }
+            time.advanceUntilIdle()
+            assertEquals(listOf(false), replies)
+            assertSame(now, actor.state.value)
+            actor.playFrom(now, tap) { accepted, _ -> replies.add(accepted) }
+            time.advanceUntilIdle()
+            assertEquals(listOf(false, true), replies)
+            assertEquals(SessionStatus.EPISODE_ENDED, actor.state.value.status)
+            assertNull(actor.state.value.lastRejection)
+            assertNull(host.next(RootEvent.Exit).savedId)
+        }
+    }
+
+    private fun session(): VirtualDirector<TitleSession, SessionState> =
+        VirtualDirector(
+            { scope, clock ->
+                val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, script.title, script.episode, clock, dispatcher = worker)
+            },
+            { it.state },
+        ).also { time ->
+            time.advance(START_MS)
+            val actor = time.director
+            val notice =
+                actor.state.value.director.notices
+                    .single()
+            actor.intent(Intent.SetPace(Pace.INSTANT))
+            actor.intent(Intent.Unlock(notice))
+            time.advanceUntilIdle()
+        }
+
+    private fun roundTrip(value: String?): String {
+        val saved = Bundle().apply { putString(KEY, value) }
+        val parcel = Parcel.obtain()
+        try {
+            parcel.writeBundle(saved)
+            parcel.setDataPosition(START_BYTE)
+            return checkNotNull(parcel.readBundle(javaClass.classLoader)?.getString(KEY))
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    private companion object {
+        const val KEY = "studio.title"
+        const val START_MS = 0L
+        const val START_BYTE = 0
+    }
+}

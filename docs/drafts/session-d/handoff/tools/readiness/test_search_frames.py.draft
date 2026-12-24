@@ -1,0 +1,97 @@
+import csv
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stdout, redirect_stderr
+from pathlib import Path
+
+from search_frames import DELAY_NS, FRAME_FIELDS, FRAME_LIMIT_NS, EvidenceError, Measurement, evaluate, main
+
+
+class SearchFramesTest(unittest.TestCase):
+    def setUp(self):
+        self.keys = [2_000_000_000 + i * DELAY_NS for i in range(10)]
+        self.stop = self.keys[-1] + 50_000_000
+        self.update = self.keys[-1] + 80_000_000
+        self.manifest = dict(
+            app_pid=41,
+            tier="reference",
+            messages=2000,
+            opened_rank=5,
+            key_delay_ns=DELAY_NS,
+            keyboard_settled_ns=self.keys[0] - 1,
+            keys_ns=self.keys,
+            typing_end_ns=self.stop,
+            updates_ns=[[self.keys[0], self.keys[1]], [self.update, self.update + 20_000_000]],
+            scroll_ns=self.update + 30_000_000,
+            opened_ns=self.update + 60_000_000,
+        )
+
+    def trace(self, late=0):
+        frames = [(41, i, key, FRAME_LIMIT_NS + (i < late)) for i, key in enumerate(self.keys)]
+        return frames + [
+            (41, 11, self.update, 40_000_000),     # update only
+            (41, 12, self.keys[0] - 1, 80_000_000),  # keyboard
+            (41, 13, self.stop, 90_000_000),       # end is exclusive
+            (54, 14, self.keys[1], 90_000_000),    # different process
+        ]
+
+    def test_threshold_and_window_boundaries(self):
+        result = evaluate(Measurement.read(self.manifest), self.trace())
+        self.assertTrue(result["within_budget"])
+        self.assertEqual(result["typing"]["max_ns"], FRAME_LIMIT_NS)
+        self.assertEqual(result["typing"]["frames"], 10)
+        self.assertEqual(result["results"]["frames"], 2)
+        self.assertEqual(result["results"]["max_ns"], 40_000_000)
+        self.assertEqual(result["results"]["over_16_6_ms"], 1)
+
+    def test_each_tier_has_its_exact_allowance(self):
+        for tier, limit in [("reference", 0), ("floor", 2)]:
+            run = Measurement.read(self.manifest | {"tier": tier})
+            self.assertTrue(evaluate(run, self.trace(limit))["within_budget"])
+            self.assertFalse(evaluate(run, self.trace(limit + 1))["within_budget"])
+
+    def test_duplicate_surfaces_use_one_worst_frame(self):
+        run = Measurement.read(self.manifest)
+        late = (41, 0, self.keys[0], FRAME_LIMIT_NS + 1)
+        for frames in [[late] + self.trace(), self.trace() + [late, late]]:
+            result = evaluate(run, frames)
+            self.assertEqual(result["typing"]["frames"], 10)
+            self.assertEqual(result["typing"]["over_16_6_ms"], 1)
+            self.assertFalse(result["within_budget"])
+
+    def test_incomplete_evidence_never_passes(self):
+        run = Measurement.read(self.manifest)
+        for invalid in [[], self.trace()[:10], self.trace() + [(41, 0, self.keys[1], 1)],
+                        self.trace() + [(41, 15, self.keys[1], -1)]]:
+            with self.assertRaises(EvidenceError):
+                evaluate(run, invalid)
+
+    def test_invalid_metadata_cannot_hide_frames(self):
+        for change in [
+            {"tier": "other"}, {"app_pid": True}, {"messages": 1999}, {"opened_rank": 4},
+            {"keyboard_settled_ns": self.keys[1]}, {"keys_ns": self.keys[:-1]},
+            {"keys_ns": [self.keys[0]] * 10}, {"key_delay_ns": DELAY_NS - 1},
+            {"typing_end_ns": self.keys[-1]}, {"updates_ns": []}, {"updates_ns": [[1, 2]]},
+            {"updates_ns": [[self.keys[0], self.keys[1]]]}, {"opened_ns": self.update},
+        ]:
+            with self.assertRaises(EvidenceError):
+                Measurement.read(self.manifest | change)
+
+    def test_command_distinguishes_over_budget_from_bad_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            meta, trace = root / "run.json", root / "frames.csv"
+            meta.write_text(json.dumps(self.manifest), encoding="utf-8")
+            for code, frames in [(0, self.trace()), (1, self.trace(1)), (2, [])]:
+                with trace.open("w", newline="") as file:
+                    writer = csv.writer(file)
+                    writer.writerow(FRAME_FIELDS)
+                    writer.writerows(frames)
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    self.assertEqual(main([str(meta), str(trace)]), code)
+
+
+if __name__ == "__main__":
+    unittest.main()

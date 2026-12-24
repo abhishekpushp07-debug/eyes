@@ -1,0 +1,52 @@
+"""Read the unrounded AndroidX sample file from ChatScrollBenchmark."""
+from decimal import Decimal, ROUND_CEILING, localcontext
+
+from bench_report import TIERS, number, read_object
+
+
+def _runs(metrics, key, *, signed):
+    runs = metrics[key]["runs"]
+    if not isinstance(runs, list) or not runs:
+        raise ValueError("Missing raw frame runs")
+    for run in runs:
+        if not isinstance(run, list) or not run:
+            raise ValueError("Missing raw frame samples")
+        for value in run:
+            if type(value) not in (Decimal, int):
+                raise ValueError("Invalid frame sample")
+            # The overrun metric can be negative when a frame beats its deadline.
+            number(Decimal(value).copy_abs() if signed else value)
+    return runs
+
+
+def chat_metrics(path, tier):
+    """Return just the two metrics. The caller owns device and build identity."""
+    if tier not in TIERS:
+        raise ValueError("Unknown device tier")
+    report = read_object(path)
+    try:
+        rows = report["benchmarks"]
+        if not isinstance(rows, list):
+            raise ValueError("Expected AndroidX benchmark rows")
+        selected = [item for item in rows if item["className"] == "studio.benchmark.ChatScrollBenchmark"]
+        if len(selected) != 1:
+            raise ValueError("Expected exactly one chat scroll benchmark")
+        metrics = selected[0]["sampledMetrics"]
+        cpu = _runs(metrics, "frameDurationCpuMs", signed=False)
+        late = _runs(metrics, "frameOverrunMs", signed=True)
+    except (KeyError, TypeError):
+        raise ValueError("Malformed AndroidX frame report") from None
+    if list(map(len, cpu)) != list(map(len, late)):
+        raise ValueError("Frame counts differ by run")
+    durations = sorted(value for run in cpu for value in run)
+    frames = len(durations)
+    # ceil(0.95 * frames) == frames - floor(frames / 20).
+    percentile = number(durations[frames - frames // 20 - 1])
+    misses = sum(value > 0 for run in late for value in run)
+    with localcontext() as context:
+        # For a recurring fraction, round upward with enough digits to distinguish
+        # a single frame either side of the 0.5% and 1% limits.
+        context.prec = max(32, len(str(frames)) + 6)
+        context.rounding = ROUND_CEILING
+        percent = Decimal(misses * 100) / frames
+    return {f"{tier}_chat_p95_ms": percentile, f"{tier}_jank_percent": percent}

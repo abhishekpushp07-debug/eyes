@@ -1,0 +1,108 @@
+package studio.surfaces
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.world.World
+import studio.kernel.ContactId
+import studio.kernel.EpisodeId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.EpisodeRef
+import studio.script.model.SeasonDef
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.surfaces.tool.AcceptedMisses
+import studio.surfaces.tool.MissPolicy
+
+internal class AcceptedMissesTest {
+    @Test
+    fun acceptedMissesFollowTheEngineAcrossRestoreAndPulseOnlyAtTheLimit() {
+        val pack = toolProgram()
+        val initial = Vm.run(pack, pack.start())
+        val policy = MissPolicy<String>("retry")
+        val first = pack.miss(initial)
+        val second = pack.miss(first)
+        val restored = AcceptedMisses(pack, second.world, INDEX, policy)
+        assertFalse(restored.offerOptions)
+        assertNull(restored.feedback(second))
+        val third = pack.miss(second)
+        val feedback = checkNotNull(restored.feedback(third))
+        assertTrue(feedback.pulse && feedback.offerOptions)
+        assertEquals(THREE, feedback.count)
+        assertEquals(third.world.stats.toolMisses, feedback.count)
+        assertNull(feedback.cost)
+        assertNull(restored.feedback(third))
+        assertNull(restored.feedback(first))
+        assertFalse(checkNotNull(restored.feedback(pack.miss(third))).pulse)
+    }
+
+    @Test
+    fun aLoweredLimitOverridesTheTitleAndTheChoiceRemainsPlayable() {
+        val pack = toolProgram(ONE)
+        val initial = Vm.run(pack, pack.start())
+        val policy = MissPolicy("retry", cost = "charge")
+        val misses = AcceptedMisses(pack, initial.world, INDEX, policy)
+        assertNull(misses.feedback(initial))
+        val missed = pack.miss(initial)
+        val feedback = checkNotNull(misses.feedback(missed))
+        assertTrue(feedback.pulse && feedback.offerOptions)
+        assertEquals("charge", feedback.cost)
+        assertTrue(AcceptedMisses(pack, missed.world, INDEX, policy).offerOptions)
+        val solved = checkNotNull(Vm.apply(pack, missed.world, Input.Choose(INDEX, INDEX)).getOrNull())
+        assertEquals(Block.Ended, solved.block)
+        assertNull(misses.feedback(solved))
+    }
+
+    private fun EpisodePack.miss(step: Step): Step {
+        val input = Input.Submit(INDEX, Target.Text("other"))
+        return checkNotNull(Vm.apply(this, step.world, input).getOrNull())
+    }
+
+    private fun toolProgram(limit: Int? = null): EpisodePack {
+        val header = PackHeader(TitleId("sample"), SeasonId("s1"), ONE, "", StoryDate(YEAR, ONE, ONE), "")
+        val option = OptionDef("a", targets = listOf(Target.Text("match")))
+        val def = InteractionDef(Presentation.TOOL, "compare", Resolution.COMMIT, "?", null, listOf(option))
+        val ops = listOf(Op.Hold(ONE), Op.Ask(INDEX), Op.Lock("", true))
+        val binding = limit?.let { JsonObject(mapOf("missLimit" to JsonPrimitive(it))) }
+        val fields = if (binding == null) emptyMap() else mapOf("choice.$ONE" to binding)
+        return EpisodePack(header, ops, listOf(def), direction = fields)
+    }
+
+    private fun EpisodePack.start(): World {
+        val episode = EpisodeRef(EpisodeId("e1"), ONE, "e1.story")
+        val season = SeasonDef(header.season, "sample", listOf(episode))
+        val manifest = TitleManifest(header.title, "sample", ONE, header.engineApi, seasons = listOf(season))
+        val cast = Cast(listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME)))
+        val title = TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+        return World.start(title, this)
+    }
+
+    private companion object {
+        const val INDEX = 0
+        const val ONE = 1
+        const val THREE = 3
+        const val YEAR = 2020
+    }
+}

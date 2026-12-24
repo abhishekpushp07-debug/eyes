@@ -1,0 +1,34 @@
+package studio.apps.evidence.objectviewer
+
+import studio.engine.vm.Input
+import studio.kernel.AssetId
+import studio.script.model.ir.Target
+
+/**
+ * Accept neutral hotspot targets indexed in the engine's flattened target order.
+ * Keep the original indices even when non-hotspot targets are omitted.
+ */
+internal class HotspotTargets(
+    private val interaction: Int,
+    indexed: Map<Int, Target.Hotspot>,
+) {
+    private val targets = indexed.toMap()
+
+    init {
+        require(interaction >= FIRST && targets.keys.all { it >= FIRST })
+    }
+
+    fun submission(
+        current: Int?,
+        asset: AssetId,
+        region: String,
+    ): Input.Submit? {
+        if (current != interaction) return null
+        val selected = targets.entries.singleOrNull { it.value.asset == asset && it.value.region == region }
+        return selected?.let { Input.Submit(interaction, it.key) }
+    }
+
+    private companion object {
+        const val FIRST = 0
+    }
+}

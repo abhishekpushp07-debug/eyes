@@ -1,0 +1,194 @@
+package studio.engine
+
+import studio.apps.chat.ProofRunComparison
+import studio.apps.chat.proof.ProofAnchor
+import studio.apps.chat.proof.ProofFlow
+import studio.apps.evidence.board.BoardState
+import studio.apps.evidence.board.HeldPin
+import studio.apps.evidence.board.PinSource
+import studio.apps.evidence.picker.PickerState
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.kernel.PinId
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Presentation
+
+private const val FIRST = 1
+private const val MAX_STEPS = 1000
+private const val MAX_SEARCH = 5000
+
+/** Traverse the bound engine once. Only opaque handles and held pins reach the component boundary. */
+fun main() {
+    val fixture = sample(referenceId, FIRST)
+    val pack = fixture.second
+    val start = World.start(fixture.first, pack)
+    val cases = ProofBranches(fixture, start)
+    cases.run()
+}
+
+private data class Branch(
+    val step: Step,
+    val journal: Journal,
+) {
+    fun apply(pack: EpisodePack, input: Input): Branch {
+        val next = checkNotNull(Vm.apply(pack, step.world, input).getOrNull())
+        check(next.world.fault == null)
+        return Branch(next, journal.append(input))
+    }
+}
+
+private class ProofBranches(
+    private val fixture: EngineFixture,
+    private val start: World,
+) {
+    private val pack = fixture.second
+    private val checks = ProofRunComparison()
+    private val ids = pack.interactions.indices.filter { pack.interactions[it].present == Presentation.PROOF }
+
+    fun run() {
+        println("boundProofs=${ids.size}")
+        check(ids.size >= 2)
+        val root = Branch(Vm.run(pack, start), Journal())
+        val first = checkNotNull(advance(root, ids.first()))
+        val held = first.step.world.inventory.pins.keys
+        val options = pack.interactions[ids.first()].options
+        val listed = options.flatMap { it.pins }.toSet()
+        println("held=${held.size} listed=${listed.size} listedHeld=${held.count { it in listed }}")
+        val usable = ids.map { i -> pack.interactions[i].options.count { it.pins.isNotEmpty() } }
+        println("proofChoicesWithPinBindings=$usable")
+        check(usable.all { it > 0 }) { "Proof paths require authored pin mappings" }
+        val right = options.filter { it.result == ChoiceResult.RIGHT }.flatMap { it.pins }.first { it in held }
+        val wrong = options.filter { it.result != ChoiceResult.RIGHT }.flatMap { it.pins }.first { it in held }
+        val other = held.firstOrNull { it !in listed }
+        val continued = present("accepted", first, ids.first(), right)
+        val refused = present("declined", first, ids.first(), wrong)
+        println("listedProofRoutes=2 pickerChecks=2 replayMatches=2")
+        val unlisted = other?.let { present("unlisted", first, ids.first(), it) }
+        check(!continued.pending(ids.first()))
+        val stillOpen = refused.pending(ids.first())
+        val unchanged = refused.step.world.patience == first.step.world.patience
+        println("listedDeclineOpen=$stillOpen patienceUnchanged=$unchanged")
+        if (unlisted != null) {
+            check(first.step.world.patience.values.sum() - unlisted.step.world.patience.values.sum() == 1)
+        }
+        println("firstProofUnlistedAvailable=${unlisted != null}")
+        val branch = nextBranches(continued, ids[1])
+        println("opened=${branch.first != null} bypassed=${branch.second != null}")
+        val second = checkNotNull(branch.first)
+        val next = pack.interactions[ids[1]].options.first { it.result == ChoiceResult.RIGHT }
+        val match = next.pins.first { it in second.step.world.inventory }
+        val done = present("later", second, ids[1], match)
+        check(!done.pending(ids[1]))
+        val bypassed = checkNotNull(branch.second)
+        val flow = ProofFlow()
+        flow.swipe("outside", null)
+        flow.advance(ProofFlow.SEND_MS, null, emptySet()) { _, _ -> error("No pending interaction") }
+        compareInventory(bypassed)
+        verify("bypass", bypassed)
+        println("laterRoutes=2 replayMatches=2")
+        check(stillOpen && unchanged) { "Declined proof did not remain open at original patience" }
+        check(unlisted != null) { "The held inventory has no unlisted pin at this proof" }
+        checks.verify(setOf("accepted", "declined", "unlisted", "later", "bypass"))
+        println("allRoutes=5 inventoryChecks=5 replayMatches=5")
+    }
+
+    private fun Branch.pending(id: Int) =
+        id in step.world.pending.optional || step.world.pending.interaction == id
+
+    private fun compareInventory(state: Branch): PickerState {
+        val inventory = state.step.world.inventory
+        val definitions = pack.pins.associateBy { it.id }
+        val rows = inventory.pins.entries.sortedBy { it.value.grantedSeq }.map { (pin, entry) ->
+            val def = definitions.getValue(pin)
+            val source = PinSource(entry.source ?: pin.value, def.title, null, FIRST.toString())
+            HeldPin(pin.value, def.title, def.description, source, false)
+        }
+        val picker = PickerState(BoardState(rows), emptySet(), emptyList())
+        checks.inventory(picker.results.map { it.key }, inventory.pins.keys.map { it.value }.toSet())
+        return picker
+    }
+
+    private fun present(key: String, state: Branch, id: Int, pin: PinId): Branch {
+        check(state.pending(id))
+        val picker = compareInventory(state)
+        val anchor = ProofAnchor(id.toString(), state.step.world.cursor.pc.toString())
+        val allowed = picker.results.map { it.key }.toSet()
+        val flow = ProofFlow()
+        flow.swipe(anchor.line, anchor)
+        check(picker.choose(pin.value) { value ->
+            flow.select(value, anchor, allowed, 0L) { error("Unexpected stale anchor") }
+        })
+        flow.advance(ProofFlow.SEND_MS.dec(), anchor, allowed) { _, _ -> error("Too early") }
+        val sent = mutableListOf<Input.Present>()
+        flow.advance(ProofFlow.SEND_MS, anchor, allowed) { interaction, value ->
+            check(value == pin.value)
+            sent += Input.Present(interaction.toInt(), pin)
+        }
+        flow.advance(ProofFlow.SEND_MS.inc(), anchor, allowed) { _, _ -> error("Duplicate") }
+        val branch = state.apply(pack, sent.single())
+        verify(key, branch)
+        return branch
+    }
+
+    private fun verify(key: String, branch: Branch) {
+        val replay = Replayer.replay(pack, start, branch.journal)
+        check(replay is ReplayResult.Finished)
+        checks.finish(key, WorldHash.of(replay.step.world), WorldHash.of(branch.step.world))
+    }
+
+    private fun advance(initial: Branch, target: Int): Branch? {
+        var state = initial
+        repeat(MAX_STEPS) {
+            if (state.pending(target)) return state
+            val input = FirstRight(fixture, state.step) ?: return null
+            state = state.apply(pack, input)
+        }
+        error("Unexpected episode length")
+    }
+
+    /** Try a changed decision before the second proof, with the rest of the policy held constant. */
+    private fun nextBranches(initial: Branch, target: Int): Pair<Branch?, Branch?> {
+        var opened: Branch? = null
+        var bypassed: Branch? = null
+        var state = initial
+        var tested = 0
+        repeat(MAX_STEPS) {
+            if (state.pending(target)) {
+                opened = state
+                return opened to bypassed
+            }
+            val input = FirstRight(fixture, state.step) ?: return opened to state
+            if (input is Input.Choose && input.interaction < target) {
+                for (option in pack.interactions[input.interaction].options.indices) {
+                    if (option in state.step.world.pending.used[input.interaction].orEmpty()) continue
+                    var other = state.apply(pack, input.copy(option = option))
+                    for (turn in 0 until MAX_STEPS) {
+                        if (other.pending(target)) {
+                            opened = other
+                            break
+                        }
+                        val next = FirstRight(fixture, other.step)
+                        if (next == null) {
+                            check(other.step.block == Block.Ended)
+                            bypassed = other
+                            break
+                        }
+                        check(++tested < MAX_SEARCH)
+                        other = other.apply(pack, next)
+                    }
+                    if (opened != null && bypassed != null) return opened to bypassed
+                }
+            }
+            state = state.apply(pack, input)
+        }
+        error("Missing bypass")
+    }
+}

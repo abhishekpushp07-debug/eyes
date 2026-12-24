@@ -1,0 +1,116 @@
+package studio.app
+
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.app.cues.DirectorTension
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.director.Gate
+import studio.engine.director.RevealLoop
+import studio.engine.director.Tension
+import studio.engine.vm.Vm
+import studio.engine.world.World
+import studio.kernel.ContactId
+import studio.kernel.EpisodeId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.EpisodeRef
+import studio.script.model.SeasonDef
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+
+internal class DirectorTensionTest {
+    private val resets = mutableListOf<Float>()
+    private val targets = mutableListOf<Float>()
+    private val feed = DirectorTension({ resets.add(it) }, { targets.add(it) })
+
+    @Test
+    fun theRevealLoopChangesTheTargetAtTheStagedItemsOnly() {
+        val pack = program()
+        val title = title(pack.header)
+        val step = Vm.run(pack, World.start(title, pack))
+        val director =
+            VirtualDirector(
+                { scope, clock -> RevealLoop(scope, title, pack, clock, locked = false) },
+                { it.state },
+            )
+        director.use { time ->
+            feed.load(time.director.state.value.tension)
+            val revealed = mutableListOf<Int>()
+            time.observe(time.director.state) { state ->
+                val before = targets.size
+                feed.observe(state)
+                if (targets.size != before) revealed.add(state.revealed)
+            }
+            time.director.onStep(step)
+            assertTrue(targets.isEmpty())
+            time.advanceUntilIdle()
+            assertEquals(listOf(ONE, THREE), revealed)
+            assertEquals(listOf(HIGH.toFloat(), LOW.toFloat()), targets)
+            assertEquals(listOf(SILENT), resets)
+        }
+    }
+
+    @Test
+    fun pauseGateAndInvalidSignalsCannotRetargetAndReloadAlwaysResets() {
+        val active = DirectorState(tension = Tension(HIGH), locked = false)
+        feed.load(Tension(LOW))
+        feed.observe(active.copy(mode = DirectorMode.PAUSED))
+        feed.observe(active.copy(gate = Gate(UNTIL, "wait")))
+        feed.observe(active.copy(tension = Tension(Double.NaN)))
+        feed.observe(active.copy(tension = Tension(OUTSIDE)))
+        assertTrue(targets.isEmpty())
+        feed.observe(active)
+        feed.observe(active.copy(tension = null))
+        feed.observe(active)
+        feed.load(active.tension)
+        feed.observe(active)
+        feed.load(null)
+        feed.observe(active)
+        assertEquals(listOf(LOW.toFloat(), HIGH.toFloat(), SILENT), resets)
+        assertEquals(listOf(HIGH.toFloat(), HIGH.toFloat()), targets)
+    }
+
+    private fun program(): EpisodePack {
+        val header = PackHeader(TitleId("sample"), SeasonId("s1"), ONE, "", StoryDate(YEAR, ONE, ONE), "")
+        val line = Op.Narrate(listOf("a"))
+        val high = buildJsonObject { put("tension", JsonPrimitive(HIGH)) }
+        val low = buildJsonObject { put("tension", JsonPrimitive(LOW)) }
+        return EpisodePack(
+            header,
+            listOf(line, line, line, Op.Lock("", true)),
+            direction = mapOf("stage.0" to high, "stage.1" to high, "stage.2" to low),
+        )
+    }
+
+    private fun title(header: PackHeader): TitlePack {
+        val episode = EpisodeRef(EpisodeId("e1"), ONE, "e1.story")
+        val season = SeasonDef(header.season, "sample", listOf(episode))
+        val manifest = TitleManifest(header.title, "sample", ONE, header.engineApi, seasons = listOf(season))
+        val cast = Cast(listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME)))
+        return TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+    }
+
+    private companion object {
+        const val YEAR = 2020
+        const val ONE = 1
+        const val THREE = 3
+        const val UNTIL = 100L
+        const val HIGH = 0.8
+        const val LOW = 0.12
+        const val OUTSIDE = 1.1
+        const val SILENT = 0f
+    }
+}

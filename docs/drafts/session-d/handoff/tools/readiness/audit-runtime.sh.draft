@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Shared by the three read-only checks. Resolve the exact versions in the local checkout.
+audit_error() {
+    printf 'Readiness check unavailable. %s\n' "$1" >&2
+    exit 3
+}
+
+audit_jar() {
+    [[ -f "$1" ]] || audit_error "Missing $1. Build the affected module first."
+    cp="${cp:+$cp:}$1"
+}
+
+audit_dependency() {
+    local group=$1 name=$2 key=$3 version jar directory path
+    version=$(awk -v key="$key" '$1 == key && $2 == "=" {gsub(/"/, "", $3); print $3; exit}' "$catalog")
+    [[ "$version" =~ ^[0-9][0-9A-Za-z.-]*$ ]] || audit_error "Unrecognized version for $key in $catalog."
+    jar="$name-$version.jar"
+    if [[ -n "${VERIFY:-}" && -f "$VERIFY/jars/$jar" ]]; then
+        audit_jar "$VERIFY/jars/$jar"
+        return
+    fi
+    directory="$gradle_home/caches/modules-2/files-2.1/$group/$name/$version"
+    for path in "$directory"/*/"$jar"; do
+        if [[ -f "$path" ]]; then
+            audit_jar "$path"
+            return
+        fi
+    done
+    audit_error "Missing $jar. Set GRADLE_USER_HOME to the cache used to build this checkout."
+}
+
+audit_runtime() {
+    root=${ROOT:-$(git rev-parse --show-toplevel 2>/dev/null || true)}
+    [[ -n "$root" && -f "$root/settings.gradle.kts" ]] || audit_error 'Run inside the project or set ROOT.'
+    catalog="$root/gradle/libs.versions.toml"
+    [[ -f "$catalog" ]] || audit_error 'The selected checkout lacks a version catalog.'
+    gradle_home=${GRADLE_USER_HOME:-$HOME/.gradle}
+    if [[ -z "${GRADLE_USER_HOME:-}" && -n "${VERIFY:-}" && -d "$VERIFY/gradle" ]]; then
+        gradle_home="$VERIFY/gradle"
+    fi
+    if [[ -n "${JAVA_HOME:-}" ]]; then
+        java="$JAVA_HOME/bin/java"
+    elif [[ -n "${VERIFY:-}" && -x "$VERIFY/jdk17/bin/java" ]]; then
+        java="$VERIFY/jdk17/bin/java"
+    else
+        java=$(command -v java || true)
+    fi
+    [[ -x "$java" ]] || audit_error 'Set JAVA_HOME to a JDK with source-file support.'
+    cp=
+    audit_jar "$root/kernel/build/libs/kernel.jar"
+    audit_jar "$root/script/model/build/libs/model.jar"
+    audit_dependency org.jetbrains.kotlin kotlin-stdlib kotlin
+    audit_dependency org.jetbrains.kotlinx kotlinx-serialization-core-jvm serialization
+    audit_dependency org.jetbrains.kotlinx kotlinx-serialization-json-jvm serialization
+    case "$1" in
+        mini)
+            audit_jar "$root/script/compiler/build/libs/compiler.jar"
+            audit_dependency org.tomlj tomlj tomlj
+            ;;
+        engine)
+            audit_jar "$root/engine/build/libs/engine.jar"
+            audit_dependency org.jetbrains.kotlinx kotlinx-collections-immutable-jvm immutable
+            audit_dependency org.jetbrains.kotlinx kotlinx-coroutines-core-jvm coroutines
+            ;;
+        episode) ;;
+        *) audit_error 'Unknown check.' ;;
+    esac
+}
+
+audit_run() {
+    exec "$java" -Xmx384m -XX:ActiveProcessorCount=1 -XX:TieredStopAtLevel=1 -cp "$cp" "$@"
+}

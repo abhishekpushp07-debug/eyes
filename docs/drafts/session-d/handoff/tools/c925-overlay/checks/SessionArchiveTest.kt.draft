@@ -1,0 +1,223 @@
+package studio.engine
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.apps.files.archive.RevealedArchive
+import studio.apps.files.archive.openSession
+import studio.apps.files.list.FilesList
+import studio.engine.director.Pace
+import studio.engine.files.RevealedFiles
+import studio.engine.search.Query
+import studio.engine.search.SessionSearch
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.kernel.AppId
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.SeasonId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SeedEntry
+import studio.script.model.ir.SeedHistory
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+
+/** Standalone integration test. Only the oracle inspects the actor's journal and private world. */
+internal class SessionArchiveTest {
+    private val sender = Contact(ContactId("sender"), "A")
+    private val player = Contact(ContactId("self"), "B", kind = ContactKind.ME)
+    private val chat = ThreadDef(ThreadId("older"), "A", ThreadKind.ARCHIVE, "A", AppId("chat"))
+    private val context = OpContext.InThread(chat.id)
+    private val cast = Cast(listOf(player, sender), listOf(chat))
+    private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
+    private val date = StoryDate(YEAR, ONE, ONE)
+    private val header = PackHeader(manifest.id, SeasonId("s"), ONE, "", date, "")
+    private val gate = FileVisibility.AtAnchor(FileOrigin(header.season, ONE), ZERO)
+    private val file = FileDef(AssetId("older"), FileDetails("a", "A", date), FileContent.OldChat(chat.id), gate)
+    private val directory = FileDirectory(listOf(FileFolder("a", "A")), listOf(file))
+    private val history =
+        List(ROWS) { i ->
+            val at = StoryInstant(date, StoryClock(ZERO)) + (i + DAY * (i / PER_DAY)).toLong()
+            SeedEntry((i - ROWS).toLong(), chat.id, at, sender.id, "Row $i")
+        }
+    private val option = OptionDef("A", targets = listOf(Target.Message(chat.id, "Row 0")))
+    private val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Pick", null, listOf(option))
+    private val episode = EpisodePack(header, listOf(Op.Ask(ZERO), Op.Lock("", true)), listOf(ask))
+    private val title = title(history)
+    private var files = RevealedFiles.start(title)
+    private var inventory = visible()
+
+    @Test
+    fun hiddenSeedPrefixNeverEntersAQueryOrAnAnswer() {
+        playing(title).use { run ->
+            val session = run.director
+            val state = session.state.value
+            check(state.view.items(context).size == ROWS)
+            val search = SessionSearch(session, title) { files }
+            check(search.refresh(setOf(context)))
+            check(search.query(Query("row")).isEmpty() && archive(session) == null)
+            uncover(title)
+            check(search.refresh())
+            val first = search.query(Query("row")).single { it.entry.location.seq == history.first().seq }
+            val opened = checkNotNull(archive(session))
+            check(opened.days.size == TWO && opened.days.flatMap { it.messages } == history)
+            check(opened.search("ROW 0") == listOf(history.first().seq))
+            val answer = checkNotNull(search.messageAnswer(first.entry.location) { it.tool == "search" })
+            check(answer == opened.answer(history.first().seq, ZERO))
+            val revoked =
+                search.messageAnswer(first.entry.location) {
+                    files = RevealedFiles.start(title)
+                    inventory = visible()
+                    true
+                }
+            check(revoked == null)
+            check(search.query(Query("row")).isEmpty() && opened.days.isEmpty())
+            check(search.messageAnswer(first.entry.location) { true } == null)
+            check(opened.save(history.first().seq) == null)
+        }
+    }
+
+    @Test
+    fun negativeSequenceCanBeSavedConfirmedAndReplayedWithoutCopyingText() {
+        playing(title).use { run ->
+            val session = run.director
+            uncover(title)
+            val opened = checkNotNull(archive(session))
+            val seq = history.first().seq
+            val answer = checkNotNull(opened.answer(seq, ZERO)).copy(saved = true)
+            check((answer.target as Target.Message).fragment.isEmpty())
+            check(Vm.apply(episode, session.world, answer).getOrNull() == null)
+            val save = checkNotNull(opened.save(seq))
+            session.intent(Intent.Play(save))
+            run.advanceUntilIdle()
+            check(session.state.value.lastRejection == null && session.journal.inputs.single() == save)
+            check(opened.search("Row 0") == listOf(seq))
+            session.intent(Intent.Play(answer))
+            run.advanceUntilIdle()
+            check(session.state.value.status == SessionStatus.EPISODE_ENDED)
+            check(session.journal.inputs.toList() == listOf(save, answer))
+            val replay = Replayer.replay(episode, World.start(title, episode), session.journal)
+            check(replay is ReplayResult.Finished && WorldHash.of(replay.step.world) == WorldHash.of(session.world))
+            check(session.world.stats.toolMisses == ZERO && opened.days.isEmpty())
+        }
+    }
+
+    @Test
+    fun sameEpisodeRestartRevokesOldRowsEvenWithTheSameInventory() {
+        playing(title).use { run ->
+            val session = run.director
+            uncover(title)
+            val original = session.state.value.playback
+            val search = SessionSearch(session, title) { files }
+            val opened = checkNotNull(archive(session))
+            check(search.refresh() && search.query(Query("row")).size == ROWS)
+            session.intent(Intent.StartEpisode(ONE))
+            session.intent(Intent.Unlock())
+            run.advanceUntilIdle()
+            check(session.state.value.playback != original)
+            check(!search.refresh() && search.query(Query("row")).isEmpty())
+            check(opened.days.isEmpty() && opened.answer(history.first().seq, ZERO) == null)
+            check(opened.save(history.first().seq) == null)
+            check(checkNotNull(archive(session)).days.size == TWO)
+        }
+    }
+
+    @Test
+    fun invalidSeedOrderingIsNotReconstructedFromThePack() {
+        val invalid = title(history.reversed())
+        playing(invalid).use { run ->
+            val session = run.director
+            uncover(invalid)
+            val search = SessionSearch(session, invalid) { files }
+            check(
+                session.state.value.view
+                    .items(context)
+                    .isEmpty(),
+            )
+            check(search.refresh() && search.query(Query("row")).isEmpty())
+            check(checkNotNull(archive(session)).days.isEmpty())
+        }
+    }
+
+    private fun visible() = FilesList.project(files.visible.files, FileDef::id) { true }
+
+    private fun uncover(pack: TitlePack) {
+        val step = Vm.run(episode, World.start(pack, episode))
+        files = files.reveal(step, setOf(ZERO), step.world.seq)
+        inventory = visible()
+    }
+
+    private fun archive(session: TitleSession) = RevealedArchive.openSession(file.id, session) { inventory }
+
+    private fun playing(pack: TitlePack): VirtualDirector<TitleSession, SessionState> =
+        VirtualDirector(
+            { scope, time ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, pack, episode, time, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).also {
+            it.director.intent(Intent.SetPace(Pace.INSTANT))
+            it.director.intent(Intent.Unlock())
+            it.advanceUntilIdle()
+            check(it.director.state.value.status == SessionStatus.PLAYING)
+        }
+
+    private fun title(rows: List<SeedEntry>) =
+        TitlePack(
+            manifest,
+            cast,
+            emptyMap(),
+            CatalogEntry.from(manifest),
+            emptyMap(),
+            emptyMap(),
+            false,
+            seeds = SeedHistory(rows),
+            files = directory,
+        )
+
+    private companion object {
+        const val YEAR = 2024
+        const val ZERO = 0
+        const val ONE = 1
+        const val TWO = 2
+        const val ROWS = 8
+        const val PER_DAY = 4
+        const val DAY = 1_440
+    }
+}

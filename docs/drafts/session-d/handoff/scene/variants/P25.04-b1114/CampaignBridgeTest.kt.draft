@@ -1,0 +1,122 @@
+package studio.sim
+
+import org.junit.Test
+import studio.engine.vm.Block
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.Invariants
+import studio.engine.vm.Step
+import studio.engine.world.Carry
+import studio.engine.world.World
+import studio.kernel.FlagId
+import studio.kernel.Rng
+import studio.script.compiler.check.SimulationRule
+import studio.script.compiler.check.SimulationRules
+import studio.testkit.Fixtures
+import java.nio.file.Files
+import java.nio.file.Path
+
+private const val BASE_SEED = 2019L
+private const val ZERO = 0
+private const val ONE = 1
+private const val ENDING_FLAGS = 3
+private const val FIFTH = 5
+private const val EPISODES = 6
+
+/** Check a small sample of real simulator output without invoking the full campaign gate. */
+internal class CampaignBridgeTest {
+    private val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
+    private val root = Fixtures.repoRoot()
+    private val file = root.resolve("titles").resolve(id).resolve("rules.toml")
+    private val rules = checkNotNull(EndingRules.read(file).getOrNull())
+    private val exact =
+        checkNotNull(SimulationRules.read(file).getOrNull())
+            .filterIsInstance<SimulationRule.ExactlyOneOf>()
+    private val requirement = exact.singleOrNull { it.episode == FIFTH && it.flags.size == ENDING_FLAGS }
+
+    @Test
+    fun releaseCounterRequiresAnExplicitEpisodeFiveRuleWithThreeFlags() {
+        check(rules.isNotEmpty() && requirement != null) { "Missing required three-flag Episode 5 rule" }
+    }
+
+    @Test
+    fun eachStandardPolicyReachesSixNonemptyEndingsWithoutAnInvariantFailure() {
+        val inputs = checkNotNull(CompiledInputs.read(root.resolve("build/titles").resolve(id)).getOrNull())
+        check(inputs.episodes.size == EPISODES && inputs.title.manifest.id.value == id)
+        val policies = listOf(PolicyId.RANDOM, PolicyId.CAUTIOUS, PolicyId.WEIGHTED)
+        // This compatibility sample cannot certify P25.04 when the release flag set is unknown.
+        val counts = requirement?.let { FinalCampaignCounts(it.flags, policies.toSet()) }
+        val rows =
+            policies.mapIndexed { index, policy ->
+                val trial = Trial(inputs, rules, BASE_SEED + index)
+                trial.run(policy, counts)
+            }
+        System.getProperty("studio.campaignCounts")?.let { output ->
+            val cardinality = exact.joinToString { "${it.episode}/${it.flags.size}" }
+            val summary = "rules=${rules.size} declaredEpisode/flags=$cardinality counterBound=${counts != null}"
+            Files.write(Path.of(output), listOf(summary, "policy episodes inputs opBits optionKeys") + rows)
+        }
+    }
+}
+
+private class Trial(
+    private val inputs: CompiledInputs,
+    private val rules: List<EndingRule>,
+    private val seed: Long,
+) {
+    private val endings = mutableListOf<Set<FlagId>>()
+    private val locks = mutableListOf<Boolean>()
+    private val runSeed = Rng(seed).fork(ZERO.toString()).state
+    private var inputsPlayed = ZERO
+
+    fun run(
+        policy: PolicyId,
+        counts: FinalCampaignCounts<FlagId, PolicyId>?,
+    ): String {
+        val runner = Campaign(EPISODES, play = ::play)
+        val mix = PolicyMix<Input> { _, visits -> policy.create(visits = visits) }
+        val report = runner.run(ONE, seed, mix, threads = ONE).report
+        check(report.failures.isEmpty()) { "Incomplete run under ${policy.id}" }
+        check(report.stops.all { it == mapOf(Stop.ENDED to ONE) })
+        check(endings.size == EPISODES && locks.size == EPISODES && locks.all { it })
+        val violations = EndingRules.check(runSeed, endings, rules)
+        check(violations.isEmpty()) { "Season ending violation" }
+        val result = SeasonResult(locks.toList(), endings[FIFTH.dec()], violations.size, report.failures.isNotEmpty())
+        counts?.record(policy, runSeed, result)
+        val visited = report.ops.sumOf { it.cardinality() }
+        val options = report.visits.sumOf { it.size }
+        check(visited > ZERO && options > ZERO)
+        return listOf(policy.id, locks.size, inputsPlayed, visited, options).joinToString(" ")
+    }
+
+    private fun play(
+        episode: Int,
+        previous: World?,
+        policy: Policy<Input>,
+        rng: Rng,
+    ): RunTrace<World, Input> {
+        val pack = inputs.episodes[episode.dec()]
+        check(pack.header.episode == episode && endings.size == episode.dec())
+        val carry = if (episode == ONE) Carry() else checkNotNull(previous?.result?.carry)
+        val start = World.start(inputs.title, pack, carry)
+        var endedOnLock = false
+        val runner =
+            VmRun(pack, inputs.title.manifest.vocab) { step ->
+                check(Invariants.check(pack, step.world).isEmpty()) { "Invariant failure during episode $episode" }
+                check(EndingRules.during(runSeed, episode, step.world.flags, rules).isEmpty()) {
+                    "Rule failure during episode $episode"
+                }
+                if (step.block == Block.Ended) endedOnLock = step.hasFinalLine()
+            }
+        val trace = runner.play(start, policy, rng)
+        locks.add(endedOnLock)
+        endings.add(trace.world.flags)
+        inputsPlayed += trace.journal.size
+        return trace
+    }
+
+    private fun Step.hasFinalLine(): Boolean {
+        val ending = emits.filterIsInstance<Emit.Locked>().singleOrNull { it.endsEpisode }
+        return ending != null && ending.text.isNotBlank()
+    }
+}

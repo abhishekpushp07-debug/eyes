@@ -1,0 +1,19 @@
+package studio.render.fx
+
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
+
+/** Compile the supplied AGSL on a supported device only. Resolution catches bad shader source per effect. */
+internal class ShaderPrograms(
+    private val source: (Fx) -> String,
+) {
+    private val cache = mutableMapOf<Fx, Shader>()
+
+    fun session(reportFailure: (Fx) -> Unit): FxRegistry<Shader> = FxRegistry(cache, ::compile, reportFailure)
+
+    private fun compile(effect: Fx): Shader {
+        require(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+        return RuntimeShader(source(effect))
+    }
+}

@@ -1,0 +1,237 @@
+package studio.surfaces.search
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+
+private const val TARGET_DP = 48
+private const val GUTTER_DP = 8
+private const val RECENTS = 10
+private const val START_MS = 0L
+
+internal data class SearchLabels(
+    val field: String,
+    val minimize: String,
+    val restore: String,
+    val noResults: String,
+)
+
+internal data class SearchLine<R>(
+    val route: R,
+    val conversation: String,
+    val time: String,
+    val line: AnnotatedString,
+)
+
+internal fun highlightedLine(
+    source: String,
+    ranges: List<IntRange>,
+): AnnotatedString =
+    buildAnnotatedString {
+        append(source)
+        val accent = SpanStyle(fontWeight = FontWeight.Bold)
+        ranges.forEach { range ->
+            if (!range.isEmpty() && range.first in source.indices && range.last in source.indices) {
+                addStyle(accent, range.first, range.last.inc())
+            }
+        }
+    }
+
+/** Remember by title and save identity. In-flight queries are discarded when that identity changes. */
+@Composable
+internal fun <F, R, S> rememberSearchPanelState(session: S): SearchPanelState<F, R> =
+    remember(session) { SearchPanelState() }
+
+internal class SearchPanelState<F, R> {
+    private val state = SearchState<F, SearchLine<R>>(RECENTS)
+    val inputField = TextFieldState()
+    val text: String get() = inputField.text.toString()
+    var minimized by mutableStateOf(false)
+    var rows by mutableStateOf<List<SearchLine<R>>>(emptyList())
+        private set
+    var recent by mutableStateOf<List<String>>(emptyList())
+        private set
+    var emptyResponse by mutableStateOf(false)
+        private set
+
+    suspend fun refresh(
+        input: String,
+        filters: F,
+        timeOnly: Boolean,
+        lookup: suspend (String, F) -> List<SearchLine<R>>,
+    ) {
+        emptyResponse = false
+        state.change(input, filters, START_MS, timeOnly)
+        if (input.isBlank() && !timeOnly) {
+            rows = emptyList()
+            return
+        }
+        delay(SearchState.DEBOUNCE_MS)
+        currentCoroutineContext().ensureActive()
+        val request = state.takeDue(SearchState.DEBOUNCE_MS) ?: return
+        val matches = lookup(request.text, request.filters)
+        currentCoroutineContext().ensureActive()
+        if (state.complete(request, matches)) {
+            rows = state.results
+            recent = state.recent
+            emptyResponse = rows.isEmpty()
+        }
+    }
+}
+
+internal data class SearchControls<F, R>(
+    val filters: F,
+    val timeOnly: Boolean,
+    val lookup: suspend (String, F) -> List<SearchLine<R>>,
+    val jumpTo: (R) -> Unit,
+    val chips: @Composable () -> Unit,
+)
+
+@Composable
+internal fun <F, R> searchPanel(
+    state: SearchPanelState<F, R>,
+    controls: SearchControls<F, R>,
+    labels: SearchLabels,
+    style: TextStyle,
+    avatar: @Composable (R) -> Unit,
+) {
+    val currentLookup by rememberUpdatedState(controls.lookup)
+    if (state.minimized) {
+        searchButton(labels.restore, style) { state.minimized = false }
+        return
+    }
+    LaunchedEffect(state, state.text, controls.filters, controls.timeOnly) {
+        state.refresh(state.text, controls.filters, controls.timeOnly, currentLookup)
+    }
+    Column {
+        searchInput(state, labels, style)
+        controls.chips()
+        if (state.text.isBlank() && !controls.timeOnly) {
+            LazyColumn {
+                items(
+                    state.recent,
+                ) { text -> searchButton(text, style) { state.inputField.setTextAndPlaceCursorAtEnd(text) } }
+            }
+        } else if (state.emptyResponse) {
+            BasicText(labels.noResults, style = style)
+        } else {
+            LazyColumn {
+                items(state.rows) { row ->
+                    searchResult(row, style, avatar) {
+                        state.minimized = true
+                        controls.jumpTo(row.route)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <F, R> searchInput(
+    state: SearchPanelState<F, R>,
+    labels: SearchLabels,
+    style: TextStyle,
+) {
+    val focus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(state) { focus.requestFocus() }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            state = state.inputField,
+            textStyle = style,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+            onKeyboardAction = { focusManager.clearFocus() },
+            modifier =
+                Modifier
+                    .weight(WEIGHT)
+                    .heightIn(min = TARGET_DP.dp)
+                    .focusRequester(focus)
+                    .semantics { contentDescription = labels.field },
+            decorator = { field ->
+                if (state.text.isEmpty()) BasicText(labels.field, style = style)
+                field()
+            },
+        )
+        searchButton(labels.minimize, style) { state.minimized = true }
+    }
+}
+
+@Composable
+private fun searchButton(
+    text: String,
+    style: TextStyle,
+    click: () -> Unit,
+) {
+    BasicText(
+        text,
+        style = style,
+        modifier = Modifier.heightIn(min = TARGET_DP.dp).clickable(role = Role.Button, onClick = click),
+    )
+}
+
+@Composable
+private fun <R> searchResult(
+    row: SearchLine<R>,
+    style: TextStyle,
+    avatar: @Composable (R) -> Unit,
+    open: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = TARGET_DP.dp)
+                .clickable(role = Role.Button, onClick = open)
+                .padding(GUTTER_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(GUTTER_DP.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        avatar(row.route)
+        Column(Modifier.weight(WEIGHT)) {
+            BasicText(row.conversation, style = style.copy(fontWeight = FontWeight.Bold))
+            BasicText(row.line, style = style)
+        }
+        BasicText(row.time, style = style)
+    }
+}
+
+private const val WEIGHT = 1f

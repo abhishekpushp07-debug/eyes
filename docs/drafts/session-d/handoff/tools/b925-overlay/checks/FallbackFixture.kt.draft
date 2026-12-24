@@ -1,0 +1,79 @@
+package studio.engine
+
+import studio.kernel.SourceRef
+import studio.script.compiler.ast.Item
+import studio.script.compiler.ast.Option
+import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.bind.InteractionBinding
+import studio.script.compiler.bind.Overrides
+import studio.script.compiler.lower.PackTimeline
+import studio.script.compiler.lower.direct
+import studio.script.compiler.parse.OptionKind
+import studio.script.compiler.parse.OptionResult
+import studio.script.model.ContactKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import java.nio.file.Files
+
+/** A synthetic resolved choice. Exercise the real binding reader and lowering pass. */
+internal class FallbackFixture {
+    private val base = sample()
+    private val cast = base.first.cast
+    private val player = cast.contacts.single { it.kind == ContactKind.ME }
+    private val sender = cast.contacts.first { it.kind == ContactKind.PERSON }
+    val context = OpContext.InThread(cast.threads.first().id)
+    private val labels = listOf("A", "B")
+    private val ops =
+        listOf(
+            Op.Enter(context),
+            Op.Say(sender.id, Body.Text("other")),
+            Op.Ask(START),
+            Op.Lock("", true),
+        )
+
+    fun pack(
+        fields: String,
+        partial: Boolean = false,
+    ): EngineFixture {
+        val refs = ops.indices.map { SourceRef("sample", it.inc()) }
+        val ask = refs[ops.indexOfFirst { it is Op.Ask }]
+        val binding = interaction(fields, ask)
+        val overrides = Overrides(choices = mapOf(ask to binding))
+        val options = labels.map { OptionDef(it, targets = listOf(Target.Message(context.id, it))) }.toMutableList()
+        if (partial) options[START] = OptionDef(labels.first())
+        val tool = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Pick", null, options)
+        val ready = PackTimeline(ops, listOf(tool), emptyList()).direct(overrides, refs, player.id)
+        return base.first to EpisodePack(base.second.header, ready.ops, ready.interactions, direction = ready.direction)
+    }
+
+    private fun interaction(
+        fields: String,
+        ask: SourceRef,
+    ): InteractionBinding {
+        val file = Files.createTempFile("search-limit", ".toml")
+        try {
+            Files.writeString(file, "[[choice]]\nat='Pick'\n$fields\n")
+            val block = checkNotNull(BindingFile.read(file).getOrNull()).blocks("choice").single()
+            val options =
+                labels.mapIndexed { i, label ->
+                    val ref = SourceRef("sample", ask.line + i.inc())
+                    Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, label, "", emptyList(), ref)
+                }
+            val item = Item.Choice("Pick", options, ask)
+            return InteractionBinding(item, null, null, emptyMap(), null, block)
+        } finally {
+            Files.deleteIfExists(file)
+        }
+    }
+
+    private companion object {
+        const val START = 0
+    }
+}

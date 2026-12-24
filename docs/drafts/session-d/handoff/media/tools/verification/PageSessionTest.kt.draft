@@ -1,0 +1,170 @@
+package studio.engine
+
+import org.junit.Test
+import studio.apps.ledger.page.CommitPage
+import studio.apps.ledger.page.LedgerPage
+import studio.apps.ledger.page.PageEntry
+import studio.apps.ledger.page.PageSigning
+import studio.apps.ledger.page.ledgerHome
+import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.script.model.ir.OpContext
+import studio.surfaces.verifySessionOutcome
+import studio.testkit.VirtualDirector
+import java.util.logging.Logger
+
+/** Private engine friend test. Do not put world or journal access in a UI module. */
+internal class PageSessionTest {
+    @Test
+    fun aSignedPageSurvivesViewRecreationAndAnAcceptedJournalRestoresReadOnly() {
+        exercise(rejectOnce = false)
+    }
+
+    @Test
+    fun anInterruptedSubmissionCanRetryWithoutAcceptingAStaleRejection() {
+        exercise(rejectOnce = true)
+    }
+
+    private fun exercise(rejectOnce: Boolean) {
+        withFirstEpisode { time, driver ->
+            SessionPageRoute(time, driver, rejectOnce).play()
+        }
+    }
+}
+
+private class SessionPageRoute(
+    private val time: VirtualDirector<TitleSession, SessionState>,
+    private val twin: StoryDriver,
+    private val rejectOnce: Boolean,
+) {
+    private val actor get() = time.director
+    private val screen get() = actor.state.value
+    private val commands = mutableListOf<Input.Fill>()
+    private var rejections = ZERO
+
+    fun play() {
+        actor.intent(Intent.SetPace(Pace.INSTANT))
+        actor.intent(Intent.Unlock())
+        time.settle()
+        repeat(INPUT_LIMIT) {
+            val input = FirstRight(twin.fixture, twin.step)
+            if (input == null) {
+                finish()
+                return
+            }
+            val size = actor.journal.inputs.size
+            val signing = if (input is Input.Fill) sign(input) else null
+            if (signing == null) actor.intent(Intent.Play(input))
+            twin.apply(input)
+            time.settle()
+            check(screen.lastRejection == null)
+            check(actor.journal.inputs.size == size.inc() && actor.journal.inputs.last() == input)
+            check(actor.world.stats == twin.world.stats)
+            if (signing != null) verifyReceipt(signing.first, signing.second)
+        }
+        error("Input limit exceeded")
+    }
+
+    private fun openPage(): LedgerPage {
+        val (title, pack) = twin.fixture
+        val app = title.manifest.apps.single { it.kind == "ledger" }
+        actor.intent(Intent.Focus(OpContext.InApp(app.id)))
+        time.settle()
+        val current = Vm.run(pack, actor.world)
+        check(current.block is Block.NeedsPage && WorldHash.of(current.world) == WorldHash.of(actor.world))
+        return checkNotNull(pack.ledgerHome(title.manifest, app.id, current, screen.director)?.page)
+    }
+
+    private fun sign(expected: Input.Fill): Pair<LedgerPage, PageSigning> {
+        val page = openPage()
+        val owner =
+            PageSigning(page, null) {
+                commands.add(it)
+                actor.intent(Intent.Play(it))
+            }
+        val first = checkNotNull(owner.attach(actor.world.episode, actor.journal))
+        val words = expected.values.map(page.bank::get)
+        words.forEachIndexed { index, word -> first.draft.write(word, index) }
+        first.commit.press(START)
+        val recreated = checkNotNull(owner.attach(actor.world.episode, actor.journal))
+        check(recreated.words == words)
+        first.commit.advance(CommitPage.HOLD_MS)
+        hold(first)
+        check(commands.isEmpty())
+        if (rejectOnce) interrupt(recreated, owner)
+        val active = if (rejectOnce) checkNotNull(owner.attach(actor.world.episode, actor.journal)) else recreated
+        check(active.words == words)
+        hold(active)
+        check(commands.last() == expected && owner.awaiting && owner.accepted == null)
+        check(owner.attach(actor.world.episode, actor.journal) == null)
+        hold(active)
+        if (rejectOnce) check(!owner.rejected(commands.first()))
+        check(commands.size == rejections.inc())
+        return page to owner
+    }
+
+    private fun interrupt(
+        entry: PageEntry,
+        owner: PageSigning,
+    ) {
+        val before = actor.journal.inputs.size
+        actor.intent(Intent.Pause)
+        time.advanceUntilIdle()
+        check(screen.director.mode == DirectorMode.PAUSED)
+        hold(entry)
+        time.advanceUntilIdle()
+        check(screen.lastRejection != null && actor.journal.inputs.size == before)
+        check(owner.rejected(commands.single()))
+        check(!owner.awaiting && owner.accepted == null)
+        rejections++
+        actor.intent(Intent.Resume)
+        time.settle()
+    }
+
+    private fun hold(entry: PageEntry) {
+        val before = commands.size
+        entry.commit.press(START)
+        entry.commit.advance(CommitPage.HOLD_MS.dec())
+        check(commands.size == before)
+        entry.commit.advance(CommitPage.HOLD_MS)
+    }
+
+    private fun verifyReceipt(
+        page: LedgerPage,
+        owner: PageSigning,
+    ) {
+        val words = commands.last().values.map(page.bank::get)
+        val restored = PageSigning(page, null) { error("Replayed fill") }
+        for (instance in listOf(owner, restored)) {
+            check(instance.attach(actor.world.episode, actor.journal) == null)
+            check(!instance.awaiting && instance.accepted == words)
+        }
+        check(
+            actor.world.pages
+                .getValue(page.number)
+                .values == commands.last().values,
+        )
+    }
+
+    private fun finish() {
+        check(twin.block == Block.Ended && screen.status == SessionStatus.EPISODE_ENDED)
+        check(rejections == if (rejectOnce) ONE else ZERO)
+        val counts = verifySessionOutcome(actor.world, twin.world, actor.journal)
+        check(counts["fill"] == ONE)
+        Logger.getLogger("page").info("matched=true sent=${commands.size} rejected=$rejections accepted=$counts")
+    }
+
+    private companion object {
+        const val START = 0L
+        const val ZERO = 0
+        const val ONE = 1
+    }
+}

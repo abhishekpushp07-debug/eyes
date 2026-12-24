@@ -1,0 +1,113 @@
+package studio.engine
+
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.world.Status
+import studio.kernel.Rng
+import studio.script.model.pack.PackCodec
+import studio.surfaces.ChoiceJourney
+import studio.surfaces.card.DecisionPrompt
+import studio.surfaces.card.DecisionRow
+import studio.surfaces.card.DecisionSheet
+import studio.testkit.EngineDriver
+import studio.testkit.Fixtures
+
+private const val EPISODES = 6
+private const val SEED = 2019L
+private const val ROOT = "script/compiler/build/fixtures/engine-level-zero"
+
+/** Test-only bridge. Depends on the A7 engine test fixtures, not the phone UI or player session. */
+fun main() {
+    val packs =
+        (1..EPISODES).associateWith { episode ->
+            val bytes = Fixtures.bytes("$ROOT/e$episode.pack")
+            val raw = checkNotNull(PackCodec.V1.decode(bytes).getOrNull())
+            sample(referenceId, episode).first to raw
+        }
+    var accepted = true
+    for (first in listOf(true, false)) {
+        val driver = EngineDriver.forTitle(referenceId, { _, episode -> packs.getValue(episode) })
+        val route = Route(first)
+        for (episode in packs.keys) {
+            driver.start(episode)
+            route.play(driver, episode)
+        }
+        val kind = if (first) "first-right" else "seed-$SEED"
+        println("$kind episodes=$EPISODES sheetSelections=${route.completed()} distinct=${route.distinct} rejectedInputs=0")
+        val verdict = runCatching { route.count() }
+        if (verdict.isFailure) {
+            println("$kind verification=failed")
+            accepted = false
+        }
+    }
+    check(accepted) { "Incomplete route coverage" }
+}
+
+private class Route(
+    private val first: Boolean,
+) {
+    private val journey = ChoiceJourney()
+    private var random = Rng(SEED).fork("sheet-journey")
+
+    private val seen = mutableSetOf<Pair<Int, Int>>()
+    val distinct get() = seen.size
+    fun completed(): Int = journey.verify(false)
+
+    fun count(): Int = journey.verify(first)
+
+    fun play(
+        driver: StoryDriver,
+        episode: Int,
+    ) {
+        repeat(INPUT_LIMIT) {
+            val next = FirstRight(driver.fixture, driver.step)
+            if (next == null) {
+                check(driver.block == Block.Ended && driver.world.status == Status.ENDED)
+                check(driver.world.fault == null && driver.world.result != null)
+                journey.finishedEpisode(episode)
+                return
+            }
+            if (next is Input.Choose) {
+                choose(driver, next)
+                seen += episode to next.interaction
+            } else {
+                driver.apply(next)
+            }
+        }
+        error("Input limit exceeded in episode $episode")
+    }
+
+    private fun choose(
+        driver: StoryDriver,
+        next: Input.Choose,
+    ) {
+        val index = next.interaction
+        val def = driver.fixture.second.interactions[index]
+        val used = driver.world.pending.used[index].orEmpty()
+        val enabled = def.options.indices.filterNot(used::contains)
+        val prompt = DecisionPrompt.parse(def.prompt, emptySet())
+        val rows = def.options.mapIndexed { i, option -> DecisionRow(i, option.label, i !in used) }
+        val sheet = DecisionSheet(prompt, rows)
+        val offered = sheet.rows.filter { it.enabled }
+        check(sheet.visible && sheet.prompt.text.isNotBlank())
+        check(offered.map { it.text } == enabled.map { def.options[it].label })
+        journey.sheet(
+            index.toString(),
+            sheet.prompt.text == def.prompt,
+            offered.map { it.id.toString() },
+            enabled.map(Int::toString),
+        )
+        val option = if (first) next.option else draw(enabled)
+        val before = driver.world.stats.choices.toLong()
+        check(sheet.choose(option) { driver.apply(Input.Choose(index, it)) })
+        check(!sheet.visible && !sheet.choose(option) { error("Duplicate choice") })
+        check(driver.world.fault == null)
+        journey.answered(before, driver.world.stats.choices.toLong())
+    }
+
+    private fun draw(enabled: List<Int>): Int {
+        val (shuffled, after) = random.shuffled(enabled)
+        random = after
+        return shuffled.first()
+    }
+}

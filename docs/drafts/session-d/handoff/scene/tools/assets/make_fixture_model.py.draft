@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Emit a deterministic, original GLB cube to stdout or one new file."""
+
+import argparse
+import json
+import struct
+import sys
+from pathlib import Path
+
+
+def cube():
+    # Outward normals and right vectors. The up vector is normal cross right.
+    faces = (
+        ((0, 0, 1), (1, 0, 0), (235, 45, 35)),
+        ((1, 0, 0), (0, 0, -1), (25, 215, 50)),
+        ((0, 0, -1), (-1, 0, 0), (25, 45, 235)),
+        ((-1, 0, 0), (0, 0, 1), (230, 175, 25)),
+        ((0, 1, 0), (1, 0, 0), (25, 195, 225)),
+        ((0, -1, 0), (1, 0, 0), (195, 25, 165)),
+    )
+    half = 0.125
+    positions = bytearray()
+    normals = bytearray()
+    colours = bytearray()
+    indices = bytearray()
+    for face, (normal, right, colour) in enumerate(faces):
+        x, y, z = normal
+        a, b, c = right
+        up = (y * c - z * b, z * a - x * c, x * b - y * a)
+        for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            vertex = [half * (n + u * r + v * t) for n, r, t in zip(normal, right, up)]
+            positions.extend(struct.pack("<3f", *vertex))
+            normals.extend(struct.pack("<3f", *normal))
+            colours.extend(bytes((*colour, 255)))
+        indices.extend(bytes(4 * face + i for i in (0, 1, 2, 0, 2, 3)))
+
+    binary = bytearray()
+    views = []
+    for group in (positions, normals, colours, indices):
+        views.append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(group)})
+        binary.extend(group)
+    root = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [
+            {"name": "box", "mesh": 0, "children": [1, 2]},
+            {"name": "front", "translation": [0, 0, half]},
+            {"name": "back", "translation": [0, 0, -half]},
+        ],
+        "meshes": [{"primitives": [{
+            "attributes": {"POSITION": 0, "NORMAL": 1, "COLOR_0": 2},
+            "indices": 3, "material": 0,
+        }]}],
+        "materials": [{"pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 0.8}}],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": 24, "type": "VEC3",
+             "min": [-half] * 3, "max": [half] * 3},
+            {"bufferView": 1, "componentType": 5126, "count": 24, "type": "VEC3"},
+            {"bufferView": 2, "componentType": 5121, "count": 24, "type": "VEC4", "normalized": True},
+            {"bufferView": 3, "componentType": 5121, "count": 36, "type": "SCALAR"},
+        ],
+        "bufferViews": views,
+        "buffers": [{"byteLength": len(binary)}],
+    }
+    text = json.dumps(root, separators=(",", ":"), sort_keys=True).encode("ascii")
+    text += b" " * (-len(text) % 4)
+    header = struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(binary))
+    return b"".join((
+        header, struct.pack("<I4s", len(text), b"JSON"), text,
+        struct.pack("<I4s", len(binary), b"BIN\x00"), binary,
+    ))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", nargs="?", type=Path, help="new .glb path, default stdout")
+    args = parser.parse_args()
+    if args.output is None:
+        sys.stdout.buffer.write(cube())
+    else:
+        with args.output.open("xb") as dest:
+            dest.write(cube())

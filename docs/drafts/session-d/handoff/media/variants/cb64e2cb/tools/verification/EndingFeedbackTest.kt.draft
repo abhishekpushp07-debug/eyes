@@ -1,0 +1,149 @@
+package studio.verification
+
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.Test
+import studio.app.cues.CuePair
+import studio.app.cues.CueTarget
+import studio.app.cues.MountedFeedback
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.kernel.ContactId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
+import studio.testkit.VirtualDirector
+import studio.ui.phone.lock.EndingStage
+import studio.ui.phone.lock.endingTransitions
+import kotlin.coroutines.ContinuationInterceptor
+
+internal class EndingFeedbackTest : CueTarget {
+    private val events = mutableListOf<String>()
+    private var afterSound: () -> Unit = {}
+
+    override fun sound(id: String) {
+        events.add("sound/$id")
+        afterSound()
+    }
+
+    override fun haptic(id: String) {
+        events.add("haptic/$id")
+    }
+
+    override fun bed(
+        id: String?,
+        fadeMs: Int,
+    ) = error("Unexpected bed")
+
+    override fun tension(level: Float) = error("Unexpected tension")
+
+    @Test
+    fun remountAndOrdinaryRequestsCannotDuplicateTheEndingPair() =
+        withSession { time ->
+            val first = mount(time)
+            val old = transitions(first)
+            old(EndingStage.SLEEP)
+            check(events.isEmpty())
+            finish(time)
+            first("ordinary")
+            old(EndingStage.SLEEP)
+            val remount = transitions(first)
+            EndingStage.entries.forEach(remount)
+            old(EndingStage.HELD)
+            remount(EndingStage.SLEEP)
+            check(events == pair(SLEEP) + pair(ARRIVAL))
+            first.close()
+        }
+
+    @Test
+    fun replayRejectsTheOldUnannouncedArrivalButAllowsTheNewRun() =
+        withSession { time ->
+            val old = transitions(mount(time))
+            finish(time)
+            old(EndingStage.SLEEP)
+            val run = time.director.state.value.playback
+            time.director.intent(Intent.StartEpisode(FIRST))
+            time.advance(ZERO)
+            check(time.director.state.value.playback != run)
+            val next = mount(time)
+            finish(time)
+            old(EndingStage.HELD)
+            check(events == pair(SLEEP))
+            EndingStage.entries.forEach(transitions(next))
+            check(events == pair(SLEEP) + pair(SLEEP) + pair(ARRIVAL))
+            next.close()
+        }
+
+    @Test
+    fun restorationConsumesSleepAndReleaseDuringArrivalSuppressesItsPulse() =
+        withSession { time ->
+            val feedback = mount(time)
+            finish(time)
+            val stages = transitions(feedback)
+            feedback.restoring = true
+            stages(EndingStage.SLEEP)
+            feedback.restoring = false
+            stages(EndingStage.SLEEP)
+            check(events.isEmpty())
+            afterSound = feedback::close
+            stages(EndingStage.HELD)
+            stages(EndingStage.HELD)
+            check(events == listOf("sound/$ARRIVAL"))
+        }
+
+    private fun transitions(owner: MountedFeedback) =
+        endingTransitions({ owner.sleep(SLEEP) }, { owner.arrival(ARRIVAL) })
+
+    private fun mount(time: PhoneTime): MountedFeedback =
+        MountedFeedback(
+            time.director,
+            time.scope,
+            { id, _ -> if (id in setOf(SLEEP, ARRIVAL, "ordinary")) CuePair(id, id) else null },
+            this,
+        )
+
+    private fun finish(time: PhoneTime) {
+        time.director.intent(Intent.Unlock())
+        time.advanceUntilIdle()
+        val state = time.director.state.value
+        check(state.status == SessionStatus.EPISODE_ENDED && state.director.ending != null)
+    }
+
+    private fun withSession(run: (PhoneTime) -> Unit) {
+        val title = MountedProgram.title
+        val date = StoryDate(YEAR, FIRST, FIRST)
+        val header = PackHeader(title.manifest.id, SeasonId("s1"), FIRST, "", date, "")
+        val ops = listOf(Op.Enter(MountedProgram.room), Op.Say(ContactId("peer"), Body.Text("A")), Op.Lock("B", true))
+        val episode = EpisodePack(header, ops)
+        val time =
+            VirtualDirector(
+                { scope, clock ->
+                    val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                    TitleSession(scope, title, episode, clock, dispatcher = queue)
+                },
+                { it.state },
+            )
+        time.use {
+            try {
+                time.advance(ZERO)
+                run(time)
+            } finally {
+                time.director.intent(Intent.Close)
+                time.advanceUntilIdle()
+            }
+        }
+    }
+
+    private companion object {
+        const val SLEEP = "test.sleep"
+        const val ARRIVAL = "test.arrive"
+        const val FIRST = 1
+        const val YEAR = 2026
+        const val ZERO = 0L
+
+        fun pair(id: String) = listOf("sound/$id", "haptic/$id")
+    }
+}

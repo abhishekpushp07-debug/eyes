@@ -1,0 +1,92 @@
+package studio.render.scene3d
+
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** Check a Kotlin JVM ABI dump. Erased generic arguments and runtime behavior need separate viewer tests. */
+internal object SceneApiAudit {
+    private const val API = "studio/render/scene3d/api/"
+    private const val NATIVE = "com/google/android/filament/"
+    private const val SCENE = "Scene3d"
+    private const val VIEWER = "Viewer3d"
+    private const val MODEL = "ModelRef"
+    private const val FLOW = "()Lkotlinx/coroutines/flow/StateFlow;"
+    private const val SUSPEND_PICK = "(FFLkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+    private val types = setOf(SCENE, VIEWER, MODEL)
+    private val signatures =
+        mapOf(
+            SCENE to setOf("getAvailability $FLOW", "open (L$API$MODEL;)L$API$VIEWER;"),
+            VIEWER to
+                setOf(
+                    "getState $FLOW",
+                    "attach (Landroid/view/Surface;II)V",
+                    "detach ()V",
+                    "orbit (FF)V",
+                    "zoom (F)V",
+                    "reset ()V",
+                    "pick $SUSPEND_PICK",
+                    "close ()V",
+                ),
+        )
+
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val path = Path.of(args.single())
+        val issues = Files.newBufferedReader(path).useLines(::inspect)
+        check(issues.isEmpty()) { issues.joinToString() }
+    }
+
+    fun inspect(lines: Sequence<String>): Set<String> {
+        val dump = Dump()
+        for (row in lines) dump.read(row.trim().replace('.', '/'))
+        return dump.issues()
+    }
+
+    private class Dump {
+        private var owner: String? = null
+        private val missing = types.toMutableSet()
+        private val methods = signatures.mapValues { it.value.toMutableSet() }
+        private val problems = linkedSetOf<String>()
+        private var pan = false
+
+        fun read(line: String) {
+            when {
+                line.startsWith("public ") && " class " in line && line.endsWith('{') -> declare(line)
+                line == "}" -> owner = null
+                line.startsWith("public ") && " fun " in line -> method(line)
+            }
+            if (owner?.startsWith(API) == true && NATIVE in line) problems.add("Native renderer type in API")
+        }
+
+        private fun declare(line: String) {
+            if (owner != null) problems.add("Unclosed API declaration")
+            val name = line.substringAfter(" class ").substringBefore(' ')
+            owner = name
+            if (!name.startsWith(API)) return
+            val type = name.removePrefix(API)
+            if (type !in types) return
+            if (!missing.remove(type)) problems.add("Duplicate $type declaration")
+            if (type != MODEL && " interface " !in line) problems.add("Expected $type interface")
+        }
+
+        private fun method(line: String) {
+            val name = owner?.takeIf { it.startsWith(API) }?.removePrefix(API) ?: return
+            if (" static " in line || " synthetic " in line) return
+            val function = line.substringAfter(" fun ").substringBefore(' ').substringBefore('-')
+            val descriptor = line.substringAfter(" fun ").substringAfter(' ').substringBefore(' ')
+            if (name == VIEWER && function == "pan") pan = true
+            methods[name]?.remove("$function $descriptor")
+        }
+
+        fun issues(): Set<String> =
+            buildSet {
+                if (owner != null) add("Unclosed API declaration")
+                addAll(problems)
+                if (!pan) add("Missing Viewer3d.pan")
+                for (type in missing) add("Missing $type")
+                for ((type, required) in methods) {
+                    for (method in required) add("Missing $type.${method.substringBefore(' ')}")
+                }
+            }
+    }
+}

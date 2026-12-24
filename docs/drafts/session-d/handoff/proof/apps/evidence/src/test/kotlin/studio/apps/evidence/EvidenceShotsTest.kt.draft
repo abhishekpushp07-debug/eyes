@@ -1,0 +1,38 @@
+package studio.apps.evidence
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Matrix input for the real screenshot host. Captures are a separate integration step. */
+internal object EvidenceFrames {
+    private val tallStates =
+        listOf(
+            "board",
+            "detail",
+            "picker",
+            "attachment",
+            "reply",
+            "patience",
+            "thread-sheet",
+            "scene-sheet",
+        )
+    private val smallStates = listOf("picker", "thread-sheet", "scene-sheet")
+
+    fun names(): List<String> =
+        listOf("dark", "light").flatMap { theme ->
+            tallStates.map { "tall-$theme-$it" } + smallStates.map { "small-large-text-$theme-$it" }
+        }
+}
+
+internal class EvidenceMatrixTest {
+    @Test
+    fun eachPlannedFrameHasADistinctKey() {
+        val names = EvidenceFrames.names()
+        assertEquals(EXPECTED, names.size)
+        assertEquals(names.size, names.distinct().size)
+    }
+
+    private companion object {
+        const val EXPECTED = 22
+    }
+}

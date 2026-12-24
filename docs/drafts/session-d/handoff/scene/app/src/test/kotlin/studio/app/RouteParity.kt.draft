@@ -1,0 +1,66 @@
+package studio.app
+
+import studio.kernel.CardId
+import studio.kernel.FlagId
+import studio.kernel.PinId
+
+private const val INTERFACE_ROUTES = 3
+private const val ENGINE_SCENARIOS = 12
+private const val UNSEEN = 0
+
+/** Keep a snapshot even if the next scenario reuses the same mutable collections. */
+internal class RouteInventory(
+    flags: Set<FlagId>,
+    pins: Set<PinId>,
+    cards: Set<CardId>,
+) {
+    val flags = flags.toSet()
+    val pins = pins.toSet()
+    val cards = cards.toSet()
+}
+
+/** Use immutable value types for the page, ending and hash. Never print story state in a failure. */
+internal class RouteOutcome<Page : Any, Ending : Any, Hash : Any>(
+    val inventory: RouteInventory,
+    val committed: Page,
+    val ending: Ending,
+    val world: Hash,
+)
+
+internal fun <Route : Any, Page : Any, Ending : Any, Hash : Any> assertRouteParity(
+    interfaceRuns: Map<Route, RouteOutcome<Page, Ending, Hash>>,
+    scenarios: Map<Route, RouteOutcome<Page, Ending, Hash>>,
+) {
+    check(interfaceRuns.size == INTERFACE_ROUTES) { "Expected three interface routes" }
+    check(scenarios.size == ENGINE_SCENARIOS) { "Expected twelve engine scenarios" }
+    for ((route, actual) in interfaceRuns) {
+        val expected = checkNotNull(scenarios[route]) { "Missing engine twin" }
+        check(actual.inventory.flags == expected.inventory.flags) { "Route flag mismatch" }
+        check(actual.inventory.pins == expected.inventory.pins) { "Route pin mismatch" }
+        check(actual.inventory.cards == expected.inventory.cards) { "Route card mismatch" }
+        check(actual.committed == expected.committed) { "Committed page mismatch" }
+        check(actual.ending == expected.ending) { "Ending mismatch" }
+        check(actual.world == expected.world) { "World hash mismatch" }
+    }
+}
+
+internal enum class CueResolution { SOUND, EXPLICIT_NONE, UNRESOLVED }
+
+internal class RouteCounts<Cue : Any, Input : Any> {
+    private val cues = mutableMapOf<Cue, Int>()
+    private val inputs = mutableMapOf<Input, Int>()
+
+    fun cue(
+        id: Cue,
+        resolution: CueResolution,
+    ) {
+        check(resolution != CueResolution.UNRESOLVED) { "Unresolved cue" }
+        cues[id] = (cues[id] ?: UNSEEN).inc()
+    }
+
+    fun input(kind: Input) {
+        inputs[kind] = (inputs[kind] ?: UNSEEN).inc()
+    }
+
+    fun snapshot(): Pair<Map<Cue, Int>, Map<Input, Int>> = cues.toMap() to inputs.toMap()
+}

@@ -1,0 +1,130 @@
+package studio.verification
+
+import android.app.ActivityManager
+import android.os.Looper
+import android.view.Display
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import studio.app.EffectsTier
+import studio.app.ProvideEffectsTier
+import studio.platform.device.DeviceDescription
+import studio.platform.device.DeviceMemory
+import studio.platform.device.DeviceTier
+import studio.platform.device.DeviceTierProbe
+import studio.ui.kit.effects.LocalDeviceTier
+import java.time.Duration
+import studio.ui.kit.effects.DeviceTier as KitTier
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], manifest = Config.NONE)
+internal class EffectsTierTest {
+    @Test
+    fun allClassificationsSampleOnceAndReleaseIgnoresForcedValues() {
+        val memory = DeviceMemory(false, HEAP, RAM)
+        val fast = DeviceDescription(API, memory, PERFORMANCE, CORES, FAST)
+        val cases =
+            listOf(
+                fast.copy(memory = memory.copy(lowRam = true)) to KitTier.LOW,
+                fast.copy(refreshHz = STANDARD) to KitTier.STANDARD,
+                fast to KitTier.HIGH,
+            )
+        for ((description, expected) in cases) {
+            var samples = ZERO
+            val owner =
+                EffectsTier(debug = false) {
+                    samples++
+                    DeviceTierProbe.classify(description)
+                }
+            for (forced in DeviceTier.entries) check(owner.current(forced) == expected)
+            check(owner.current(null) == expected && samples == ONE)
+        }
+    }
+
+    @Test
+    fun providerRecomposesOnlyTheRequestedTierAndClearsBackToSample() {
+        var samples = ZERO
+        val owner =
+            EffectsTier(debug = true) {
+                samples++
+                DeviceTier.MID
+            }
+        val forced = mutableStateOf<DeviceTier?>(DeviceTier.REFERENCE)
+        val observed = mutableListOf<KitTier>()
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
+            val activity = controller.get()
+            val view = ComposeView(activity)
+            activity.setContentView(view)
+            install(view, owner, forced, observed)
+            val main = shadowOf(Looper.getMainLooper())
+            main.idle()
+            check(observed.last() == KitTier.HIGH && samples == ZERO)
+
+            fun expect(
+                value: DeviceTier?,
+                result: KitTier,
+            ) {
+                forced.value = value
+                main.idleFor(Duration.ofMillis(FRAME_MS))
+                check(observed.last() == result)
+            }
+            expect(DeviceTier.FLOOR, KitTier.LOW)
+            expect(DeviceTier.MID, KitTier.STANDARD)
+            check(samples == ZERO)
+            expect(null, KitTier.STANDARD)
+            expect(DeviceTier.REFERENCE, KitTier.HIGH)
+            expect(null, KitTier.STANDARD)
+            check(samples == ONE)
+        }
+    }
+
+    private fun install(
+        view: ComposeView,
+        owner: EffectsTier,
+        forced: State<DeviceTier?>,
+        observed: MutableList<KitTier>,
+    ) {
+        view.setContent {
+            val outside = LocalDeviceTier.current
+            ProvideEffectsTier(owner, forced.value) {
+                val current = LocalDeviceTier.current
+                SideEffect {
+                    check(outside == KitTier.LOW)
+                    observed.add(current)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun startupReadUsesAndroidMemoryAndDisplayServices() {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
+            val app = controller.get().applicationContext
+            val manager = checkNotNull(app.getSystemService(ActivityManager::class.java))
+            shadowOf(manager).setIsLowRamDevice(true)
+            val tier = EffectsTier.forDisplay(app, Display.DEFAULT_DISPLAY, debug = false)
+            check(tier.current(DeviceTier.REFERENCE) == KitTier.LOW)
+        }
+    }
+
+    private companion object {
+        const val ZERO = 0
+        const val ONE = 1
+        const val HEAP = 256
+        const val RAM = 8_000_000_000L
+        const val API = 35
+        const val PERFORMANCE = 33
+        const val CORES = 8
+        const val FAST = 120f
+        const val STANDARD = 60f
+        const val FRAME_MS = 64L
+    }
+}

@@ -1,0 +1,11 @@
+package studio.engine
+
+import kotlin.test.Test
+
+/** The five branches share a VM reference. Each journey owns its own session and clock. */
+class E1ProofUiTest {
+    @Test
+    fun mountedProofsFollowTheReferenceAndOnlySendVisiblePins() {
+        main()
+    }
+}

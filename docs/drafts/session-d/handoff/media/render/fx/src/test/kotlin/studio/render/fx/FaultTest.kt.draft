@@ -1,0 +1,59 @@
+package studio.render.fx
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.render.fx.fault.Glitch
+import studio.render.fx.fault.GlitchPath
+import studio.render.fx.fault.Shake
+import kotlin.math.abs
+
+internal class FaultTest {
+    @Test
+    fun cooldownAndLayerRelease() {
+        var releases = NONE
+        val effect = Glitch { releases++ }
+        assertTrue(effect.trigger(START, LONG, false, true))
+        assertEquals(GlitchPath.SHADER, effect.path)
+        effect.frame(MAX_MS, false)
+        assertNull(effect.path)
+        effect.stop()
+        assertEquals(ONE, releases)
+        assertFalse(effect.trigger(WAIT.dec(), LONG, false, true))
+        assertTrue(effect.trigger(WAIT, LONG, false, true))
+        effect.frame(WAIT, true)
+        assertEquals(TWO, releases)
+    }
+
+    @Test
+    fun olderDevicesGetThreeJittersAndReduceMotionStopsBothEffects() {
+        val glitch = Glitch { error("No layer") }
+        val registry = FxRegistry(mutableMapOf<Fx, Boolean>(), { true }, { error("Unexpected compile") })
+        val old = FxConditions(API, true, Fx.entries.toSet(), false)
+        val shader = registry.resolve(Fx.GLITCH, old, { true }, { false }, { error("off") })
+        assertTrue(glitch.trigger(START, LONG, false, shader))
+        repeat(THREE) { assertTrue(abs(glitch.frame(it.toLong(), false)) > ZERO) }
+        assertNull(glitch.path)
+        assertFalse(glitch.trigger(WAIT, LONG, true, true))
+        for (time in START..LONG) {
+            assertEquals(ZERO, Shake.offsetDp(time, true))
+            assertTrue(abs(Shake.offsetDp(time, false)) <= LIMIT)
+        }
+    }
+
+    private companion object {
+        const val NONE = 0
+        const val ONE = 1
+        const val TWO = 2
+        const val THREE = 3
+        const val START = 0L
+        const val MAX_MS = 240L
+        const val LONG = 500L
+        const val WAIT = 2000L
+        const val API = 31
+        const val LIMIT = 6f
+        const val ZERO = 0f
+    }
+}

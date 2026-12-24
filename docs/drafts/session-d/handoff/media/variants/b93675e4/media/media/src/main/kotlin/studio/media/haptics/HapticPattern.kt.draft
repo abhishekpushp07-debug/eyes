@@ -1,0 +1,54 @@
+package studio.media.haptics
+
+/** Prepared once for each token. The caller retains no mutable playback data. */
+public class HapticPattern(
+    priority: Priority,
+    primitives: List<Step>,
+    timingsMs: LongArray,
+    amplitudes: IntArray,
+) {
+    public enum class Priority { ORDINARY, HEARTBEAT, RING }
+
+    public class Step(
+        public val id: Int,
+        public val scale: Float,
+        public val delayMs: Int,
+    )
+
+    init {
+        require(timingsMs.size == amplitudes.size)
+        require(timingsMs.all { it >= ZERO_MS } && amplitudes.all { it in OFF..MAX })
+    }
+
+    internal val rank =
+        when (priority) {
+            Priority.ORDINARY -> HapticPriority.ORDINARY
+            Priority.HEARTBEAT -> HapticPriority.HEARTBEAT
+            Priority.RING -> HapticPriority.RING
+        }
+    internal val parts = primitives.map { Primitive(it.id, it.scale, it.delayMs) }
+    internal val fallback =
+        timingsMs.indices.mapNotNull { index ->
+            val duration = timingsMs[index]
+            if (duration == ZERO_MS) null else Pulse(duration, amplitudes[index])
+        }
+
+    private companion object {
+        const val OFF = 0
+        const val MAX = 255
+        const val ZERO_MS = 0L
+    }
+}
+
+/** The media owner supplies a single foreground handle. It cannot reactivate after a pause. */
+public class HapticChannel internal constructor(
+    private val output: HapticRequest,
+) {
+    public fun play(
+        pattern: HapticPattern,
+        enabled: Boolean,
+        light: Boolean,
+    ): Boolean = output.request(pattern.rank, pattern.parts, pattern.fallback, enabled, light)
+}
+
+internal fun HapticLifecycle.currentChannel(): HapticChannel? = active?.let(::HapticChannel)

@@ -1,0 +1,152 @@
+package studio.engine.vm
+
+import studio.engine.sample
+import studio.engine.world.World
+import studio.kernel.AssetId
+import studio.kernel.FlagExpr
+import studio.kernel.FlagId
+import studio.kernel.ThreadId
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+internal class ToolSubmissionTest {
+    private val fixture = sample()
+    private val header = fixture.second.header
+    private val end = Op.Lock("", true)
+    private val file = Target.File(AssetId("paper"))
+    private val line = Target.Line(file.id, LINE)
+    private val message = Target.Message(ThreadId("chat"), "x")
+    private val other = Target.Message(ThreadId("archive"), message.fragment)
+    private val wrong = OptionDef("A", result = ChoiceResult.WRONG, targets = listOf(message))
+    private val right = OptionDef("B", targets = listOf(file, line), flags = listOf(FlagId("FOUND")))
+    private val fallback = OptionDef("C", targets = listOf(Target.Pick(FIRST)))
+
+    private fun tool(
+        options: List<OptionDef>,
+        mode: Resolution = Resolution.COMMIT,
+    ) = InteractionDef(Presentation.TOOL, "search", mode, "", null, options)
+
+    private fun program(definition: InteractionDef) =
+        EpisodePack(header, listOf(Op.Ask(FIRST), end), listOf(definition))
+
+    private fun first(pack: EpisodePack) = Vm.run(pack, World.start(fixture.first, pack)).world
+
+    private fun submit(
+        pack: EpisodePack,
+        world: World,
+        selection: Target,
+    ): Input.Submit = assertIs<ToolSubmission.Matched>(world.toolSubmission(pack, FIRST, selection)).input
+
+    @Test
+    fun fallbackPicksNeverMasqueradeAsEvidence() {
+        val pack = program(tool(listOf(fallback)))
+        val world = first(pack)
+        assertEquals(false, world.hasToolTargets(pack, FIRST))
+        assertEquals(ToolSubmission.Unavailable, world.toolSubmission(pack, FIRST, Target.Pick(FIRST)))
+        val accepted = assertNotNull(Vm.apply(pack, world, Input.Choose(FIRST, FIRST)).getOrNull())
+        assertEquals(Block.Ended, accepted.block)
+        assertNull(accepted.world.hasToolTargets(pack, FIRST))
+    }
+
+    @Test
+    fun aConcreteLineUsesTheFullFlattenedIndexIncludingEarlierFallbacks() {
+        val pack = program(tool(listOf(fallback, wrong, right)))
+        val world = first(pack)
+        assertEquals(true, world.hasToolTargets(pack, FIRST))
+        val input = submit(pack, world, line)
+        assertEquals(Input.Submit(FIRST, FOURTH), input)
+        val step = assertNotNull(Vm.apply(pack, world, input).getOrNull())
+        val chosen = assertNotNull(Vm.apply(pack, world, Input.Choose(FIRST, THIRD)).getOrNull())
+        assertTrue(FlagId("FOUND") in step.world.flags)
+        assertEquals(WorldHash.of(chosen.world), WorldHash.of(step.world))
+        val replay = Replayer.replay(pack, World.start(fixture.first, pack), Journal().append(input))
+        assertEquals(WorldHash.of(step.world), WorldHash.of(assertIs<ReplayResult.Finished>(replay).step.world))
+        assertEquals(ToolSubmission.Unavailable, step.world.toolSubmission(pack, FIRST, line))
+    }
+
+    @Test
+    fun missAndRepeatLeaveThePriorWorldIntactWhileRetryStillAcceptsTheOtherAnswer() {
+        val pack = program(tool(listOf(wrong, right), Resolution.RETRY))
+        val world = first(pack)
+        val before = WorldHash.of(world)
+        assertEquals(ToolSubmission.Miss, world.toolSubmission(pack, FIRST, other))
+        assertEquals(ToolSubmission.Miss, world.toolSubmission(pack, FIRST, line.copy(number = LINE.inc())))
+        assertEquals(before, WorldHash.of(world))
+        val failed = assertNotNull(Vm.apply(pack, world, submit(pack, world, message)).getOrNull())
+        assertEquals(Block.NeedsChoice(FIRST), failed.block)
+        val atRetry = WorldHash.of(failed.world)
+        assertEquals(ToolSubmission.Unavailable, failed.world.toolSubmission(pack, FIRST, message))
+        assertEquals(atRetry, WorldHash.of(failed.world))
+        val accepted = assertNotNull(Vm.apply(pack, failed.world, submit(pack, failed.world, file)).getOrNull())
+        assertEquals(Block.Ended, accepted.block)
+        assertTrue(FlagId("FOUND") in accepted.world.flags)
+    }
+
+    @Test
+    fun retryFallsBackImmediatelyWhenAllConcreteOptionsAreUsed() {
+        val pack = program(tool(listOf(wrong, fallback), Resolution.RETRY))
+        val world = first(pack)
+        assertEquals(true, world.hasToolTargets(pack, FIRST))
+        val retry = assertNotNull(Vm.apply(pack, world, submit(pack, world, message)).getOrNull())
+        assertEquals(false, retry.world.hasToolTargets(pack, FIRST))
+        val chosen = assertNotNull(Vm.apply(pack, retry.world, Input.Choose(FIRST, SECOND)).getOrNull())
+        assertEquals(Block.Ended, chosen.block)
+    }
+
+    @Test
+    fun theSameProgramCanOpenDifferentToolsOnTwoBranches() {
+        val flag = FlagId("SHOW")
+        val options = listOf(OptionDef("A", flags = listOf(flag)), OptionDef("B"))
+        val route = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "", null, options)
+        val predicate = assertNotNull(FlagExpr.parse(flag.value).getOrNull())
+        val ops = listOf(Op.Ask(FIRST), Op.JumpUnless(predicate, OTHER_ASK), Op.Ask(SECOND), end, Op.Ask(THIRD), end)
+        val pack = EpisodePack(header, ops, listOf(route, tool(listOf(right)), tool(listOf(fallback))))
+        val start = first(pack)
+        val a = assertNotNull(Vm.apply(pack, start, Input.Choose(FIRST, FIRST)).getOrNull()).world
+        val b = assertNotNull(Vm.apply(pack, start, Input.Choose(FIRST, SECOND)).getOrNull()).world
+        assertEquals(ToolSubmission.Matched(Input.Submit(SECOND, FIRST)), a.toolSubmission(pack, SECOND, file))
+        assertEquals(ToolSubmission.Unavailable, b.toolSubmission(pack, SECOND, file))
+        assertNull(b.hasToolTargets(pack, SECOND))
+        assertEquals(false, b.hasToolTargets(pack, THIRD))
+        assertFalse(flag in b.flags)
+        assertTrue(flag in a.flags)
+    }
+
+    @Test
+    fun nonToolWrongEpisodeAndDuplicateTargetsCannotSubmit() {
+        val card = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "", null, listOf(right))
+        val cardPack = program(card)
+        val cardWorld = first(cardPack)
+        assertEquals(ToolSubmission.Unavailable, cardWorld.toolSubmission(cardPack, FIRST, file))
+        val duplicate = program(tool(listOf(right, right)))
+        val world = first(duplicate)
+        assertEquals(ToolSubmission.Unavailable, world.toolSubmission(duplicate, FIRST, file))
+        val repeated = program(tool(listOf(OptionDef("A", targets = listOf(file, file)))))
+        assertEquals(ToolSubmission.Unavailable, first(repeated).toolSubmission(repeated, FIRST, file))
+        val stale = EpisodePack(header.copy(episode = header.episode.inc()), duplicate.ops, listOf(tool(listOf(right))))
+        assertEquals(ToolSubmission.Unavailable, world.toolSubmission(stale, FIRST, file))
+        assertNull(world.hasToolTargets(stale, FIRST))
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val SECOND = 1
+        const val THIRD = 2
+        const val FOURTH = 3
+        const val OTHER_ASK = 4
+        const val LINE = 7
+    }
+}

@@ -1,0 +1,55 @@
+package studio.media
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import studio.media.audio.SILENT
+import studio.media.audio.UNITY
+import studio.media.tension.Band
+import studio.media.tension.TensionState
+
+internal class TensionStateTest {
+    private var now = START
+    private val bands = mutableListOf<Band>()
+    private val state = TensionState(SILENT, { now }) { bands.add(it) }
+
+    @Test
+    fun asymmetricRampAndSingleEventsPerCrossing() {
+        state.target(UNITY)
+        now = RISE
+        state.tick()
+        state.tick()
+        assertEquals(UNITY, state.level)
+        assertEquals(listOf(Band.RISING, Band.HIGH, Band.PEAK), bands)
+        state.target(SILENT)
+        now += FALL_HALF
+        state.tick()
+        assertEquals(HALF, state.level)
+        now += FALL_HALF
+        state.tick()
+        assertEquals(SILENT, state.level)
+        assertEquals(Band.LOW, state.band)
+    }
+
+    @Test
+    fun hysteresisAndReset() {
+        state.target(HALF, INSTANT)
+        state.target(NEAR, INSTANT)
+        assertEquals(Band.HIGH, state.band)
+        state.target(BELOW, INSTANT)
+        assertEquals(Band.RISING, state.band)
+        state.reset(LOW)
+        assertEquals(Band.LOW, state.band)
+        assertEquals(SILENT, state.layerGain)
+    }
+
+    private companion object {
+        const val START = 0L
+        const val RISE = 4000L
+        const val FALL_HALF = 4000L
+        const val HALF = 0.5f
+        const val NEAR = 0.46f
+        const val BELOW = 0.44f
+        const val LOW = 0.14f
+        const val INSTANT = 0
+    }
+}

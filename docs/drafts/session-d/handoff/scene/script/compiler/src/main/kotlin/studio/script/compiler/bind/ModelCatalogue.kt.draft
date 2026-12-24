@@ -1,0 +1,154 @@
+package studio.script.compiler.bind
+
+import studio.kernel.AssetId
+import studio.kernel.Outcome
+import studio.kernel.PinId
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.script.compiler.assets.GlbInspector
+import studio.script.compiler.assets.Inspection
+import studio.script.compiler.emit.AssetFile
+import studio.script.compiler.emit.AssetManifest
+import studio.script.compiler.emit.digest
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** Work with resolved episode pins and validated two-dimensional art. A model is optional, its stills are mandatory. */
+internal class ModelCatalogue(
+    private val title: Path,
+    private val assets: AssetManifest,
+    private val supported: Set<String>,
+) {
+    fun resolve(
+        file: BindingFile,
+        pins: Set<PinId>,
+        overrides: Overrides,
+    ): Outcome<Map<PinId, ModelBinding<String>>> {
+        val problems = mutableListOf<Problem>()
+        val models = mutableMapOf<PinId, ModelBinding<String>>()
+        for (block in file.blocks("model")) {
+            val decoded = ModelBlocks.decode(block)
+            problems.addAll(decoded.problemsOrEmpty())
+            val model = decoded.getOrNull() ?: continue
+            val id = model.source.pin
+            if (id !in pins) {
+                problems += invalid(block.ref, "Unknown model pin", ProblemCode.BIND_ANCHOR_NOT_FOUND)
+            } else if (models.put(id, model) != null) {
+                problems += invalid(block.ref, "Duplicate model for pin", ProblemCode.BIND_DUPLICATE_KEY)
+            } else {
+                problems += checkModel(model, overrides, block.ref)
+            }
+        }
+        return if (problems.isEmpty()) Outcome.Ok(models.toMap()) else Outcome.Err(problems)
+    }
+
+    private fun checkModel(
+        model: ModelBinding<String>,
+        overrides: Overrides,
+        ref: SourceRef,
+    ): List<Problem> {
+        val asset =
+            unique(model.source.asset, "model")
+                ?: return listOf(invalid(ref, "Expected one matching model asset", ProblemCode.ASSET_MISSING))
+        val attached =
+            overrides.pins.values
+                .singleOrNull { it.pin.id == model.source.pin }
+                ?.model
+        if (attached != null && !asset.matches(attached)) {
+            return listOf(invalid(ref, "Conflicting pin and model assets", ProblemCode.BIND_INVALID))
+        }
+        val regions = stillRegions(model.stills, overrides.art.values)
+        val source = SourceRef(asset.path, FIRST_LINE)
+        if (asset.size > MAX_MODEL_BYTES) return listOf(ModelIssue.ASSET_MODEL_BUDGET.problem(source))
+        val inspection =
+            read(asset) ?: return listOf(invalid(source, "Model changed or is unreadable", ProblemCode.ASSET_INVALID))
+        return model.validate(inspection, regions, supported).map { issue ->
+            when (issue) {
+                ModelIssue.ASSET_MODEL_INVALID -> {
+                    issue.problem(
+                        source,
+                        " at byte ${(inspection as Inspection.Invalid).byteOffset}",
+                    )
+                }
+
+                ModelIssue.ASSET_MODEL_EXTENSION -> {
+                    issue.problem(source, unsupported(inspection as Inspection.Model))
+                }
+
+                ModelIssue.ASSET_MODEL_BUDGET -> {
+                    issue.problem(source)
+                }
+
+                else -> {
+                    issue.problem(ref)
+                }
+            }
+        }
+    }
+
+    // The packed directory shares one basename namespace across every media kind.
+    private fun unique(
+        id: AssetId,
+        kind: String,
+    ): AssetFile? = assets.files.singleOrNull { it.id == id.value }?.takeIf { it.kind == kind }
+
+    private fun stillRegions(
+        stills: List<AssetId>,
+        art: Collection<ArtBinding>,
+    ): Map<AssetId, Set<String>> =
+        buildMap {
+            val seen = mutableSetOf<String>()
+            for (id in stills) {
+                val image = unique(id, "image") ?: continue
+                if (!seen.add(image.sha256)) continue
+                val regions =
+                    art
+                        .filter { binding -> binding.assets.any(image::matches) }
+                        .flatMap { it.regions }
+                        .mapTo(mutableSetOf()) { it.id }
+                put(id, regions)
+            }
+        }
+
+    private fun read(asset: AssetFile): Inspection? {
+        return try {
+            val path = title.resolve(asset.path).toRealPath()
+            if (!path.startsWith(title.toRealPath().resolve("assets")) || !Files.isRegularFile(path)) return null
+            val bytes = Files.newInputStream(path).use { it.readNBytes(MAX_MODEL_BYTES.inc()) }
+            if (bytes.size.toLong() != asset.size || digest(bytes) != asset.sha256) return null
+            GlbInspector.inspect(bytes)
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    private fun unsupported(inspection: Inspection.Model): String =
+        inspection
+            .unsupported(supported)
+            .filter { EXTENSION.matches(it) }
+            .sorted()
+            .joinToString(prefix = " ")
+
+    // Preserve the model-specific diagnostic name without modifying the shared kernel enum here.
+    private fun ModelIssue.problem(
+        ref: SourceRef,
+        detail: String = "",
+    ): Problem {
+        val code =
+            when (this) {
+                ModelIssue.ASSET_MODEL_INVALID, ModelIssue.ASSET_MODEL_EXTENSION -> ProblemCode.ASSET_INVALID
+                ModelIssue.ASSET_MODEL_BUDGET -> ProblemCode.ASSET_TOO_LARGE
+                else -> ProblemCode.BIND_INVALID
+            }
+        return Problem(code, Severity.ERROR, name + detail, ref)
+    }
+
+    private companion object {
+        const val FIRST_LINE = 1
+        const val MAX_MODEL_BYTES = 700_000
+        val EXTENSION = Regex("[A-Za-z][A-Za-z0-9_]{0,127}")
+    }
+}

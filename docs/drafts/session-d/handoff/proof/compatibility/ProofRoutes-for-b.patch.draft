@@ -1,0 +1,83 @@
+--- a/tools/local/ProofRoutes.kt
++++ b/tools/local/ProofRoutes.kt
+@@ -2,12 +2,17 @@
+ 
+ import studio.apps.chat.ProofRunComparison
+ import studio.apps.chat.proof.ProofAnchor
++import studio.apps.chat.proof.ProofFeedback
+ import studio.apps.chat.proof.ProofFlow
++import studio.apps.chat.proof.ReplyCue
++import studio.apps.chat.proof.ReplyTiming
+ import studio.apps.evidence.board.BoardState
+ import studio.apps.evidence.board.HeldPin
+ import studio.apps.evidence.board.PinSource
+ import studio.apps.evidence.picker.PickerState
+ import studio.engine.vm.Block
++import studio.engine.vm.CloseReason
++import studio.engine.vm.Emit
+ import studio.engine.vm.Input
+ import studio.engine.vm.Journal
+ import studio.engine.vm.ReplayResult
+@@ -15,10 +20,12 @@
+ import studio.engine.vm.Step
+ import studio.engine.vm.Vm
+ import studio.engine.vm.WorldHash
++import studio.engine.world.Item
+ import studio.engine.world.World
+ import studio.kernel.PinId
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
+ import studio.script.model.ir.Presentation
+ 
+ private const val FIRST = 1
+@@ -119,7 +126,11 @@
+     private fun present(key: String, state: Branch, id: Int, pin: PinId): Branch {
+         check(state.pending(id))
+         val picker = compareInventory(state)
+-        val anchor = ProofAnchor(id.toString(), state.step.world.cursor.pc.toString())
++        val attached = checkNotNull(state.step.world.pending.attempt(id).anchor)
++        val seq = checkNotNull(attached.seq)
++        val item = state.step.world.threads.getValue(attached.thread).items.single { it.seq == seq }
++        check(item is Item.Bubble && item.from == attached.contact)
++        val anchor = ProofAnchor(id.toString(), seq.toString())
+         val allowed = picker.results.map { it.key }.toSet()
+         val flow = ProofFlow()
+         flow.swipe(anchor.line, anchor)
+@@ -134,6 +145,27 @@
+         }
+         flow.advance(ProofFlow.SEND_MS.inc(), anchor, allowed) { _, _ -> error("Duplicate") }
+         val branch = state.apply(pack, sent.single())
++        val events = branch.step.emits
++        val closed = Emit.Closed(id, CloseReason.CHOSEN) in events
++        val lost = events.any { it is Emit.PatienceChanged && it.contact == attached.contact }
++        val timing = ReplyTiming(normalMs = 10L, caughtMs = 20L, quickMs = 5L)
++        val feedback = ProofFeedback(timing)
++        val wait = feedback.prepare(closed, lost)
++        val replies = events.filterIsInstance<Emit.ItemAdded>().mapNotNull { it.item as? Item.Bubble }
++        check(replies.any { it.from == attached.contact })
++        val cue = feedback.onFirstReply()
++        check(feedback.onFirstReply() == ReplyCue.Silent)
++        when (key) {
++            "accepted", "later" -> check(cue == ReplyCue.QuietConfirm && wait == timing.caughtMs)
++            "declined" -> check(cue == ReplyCue.Silent && wait == timing.normalMs)
++            "unlisted" -> check(cue == ReplyCue.Reject && wait == timing.quickMs)
++            else -> error("Unknown proof case")
++        }
++        val answer = pack.interactions[id].options.singleOrNull { pin in it.pins }
++        val lines = answer?.outcome.orEmpty().filterIsInstance<Op.Say>()
++        val actual = replies.filter { it.from != state.step.world.player }.take(lines.size)
++        check(actual.map { it.from to it.body } == lines.map { it.from to it.body })
++        println("verifiedCue=$cue orderedReplies=${lines.size} anchorMatched=true")
+         verify(key, branch)
+         return branch
+     }
+@@ -168,7 +200,7 @@
+             val input = FirstRight(fixture, state.step) ?: return opened to state
+             if (input is Input.Choose && input.interaction < target) {
+                 for (option in pack.interactions[input.interaction].options.indices) {
+-                    if (option in state.step.world.pending.used[input.interaction].orEmpty()) continue
++                    if (option in state.step.world.pending.attempt(input.interaction).tried) continue
+                     var other = state.apply(pack, input.copy(option = option))
+                     for (turn in 0 until MAX_STEPS) {
+                         if (other.pending(target)) {

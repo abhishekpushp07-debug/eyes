@@ -1,0 +1,116 @@
+package studio.apps.evidence
+
+import android.os.SystemClock
+import android.view.MotionEvent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.evidence.picker.PickerLayer
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.settleShell
+import studio.ui.phone.shellNodes
+import studio.ui.phone.withShell
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class PickerLifecycleTest {
+    @Test
+    fun hiddenSheetLeavesPointerDeliveryWithTheConversation() {
+        val model = pickerFixture()
+        val tapped = mutableListOf<String>()
+        var visible by mutableStateOf(false)
+        withShell({
+            StudioTheme(reduceMotion = true) {
+                PickerLayer(model, visible, dismiss = {}) {
+                    Box(Modifier.fillMaxSize().clickable { tapped.add(CHAT) })
+                }
+            }
+        }) { view ->
+            view.tap()
+            assertEquals(listOf(CHAT), tapped)
+            visible = true
+            view.settleShell()
+            view.tap()
+            assertEquals(listOf(CHAT), tapped)
+            visible = false
+            view.settleShell()
+            view.tap()
+            assertEquals(listOf(CHAT, CHAT), tapped)
+        }
+    }
+
+    private fun ComposeView.tap() {
+        val now = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(now, now, action, POINTER, POINTER, NO_META)
+            try {
+                assertTrue(dispatchTouchEvent(event))
+            } finally {
+                event.recycle()
+            }
+        }
+        settleShell()
+    }
+
+    @Test
+    fun hiddenPreparationLeavesBackWithChatAndRejectsAnOldHandler() {
+        val sent = mutableListOf<String>()
+        val events = mutableListOf<String>()
+        val model = pickerFixture(deliver = sent::add)
+        var visible by mutableStateOf(false)
+        val close = {
+            events += SHEET
+            visible = false
+        }
+        withShell({
+            StudioTheme(reduceMotion = true) {
+                PickerLayer(model, visible, close) { BackHandler { events += CHAT } }
+            }
+        }) { view ->
+            val back = (view.context as ComponentActivity).onBackPressedDispatcher
+            back.onBackPressed()
+            assertEquals(listOf(CHAT), events)
+            visible = true
+            view.settleShell()
+            val target =
+                view.shellNodes().first { node ->
+                    node.config
+                        .getOrNull(SemanticsProperties.ContentDescription)
+                        .orEmpty()
+                        .any { " 59," in it }
+                }
+            val click = assertNotNull(target.config[SemanticsActions.OnClick].action)
+            back.onBackPressed()
+            view.settleShell()
+            assertEquals(listOf(CHAT, SHEET), events)
+            assertTrue(click())
+            assertTrue(sent.isEmpty())
+            assertTrue(view.shellNodes().none { it.config.contains(SemanticsProperties.EditableText) })
+            back.onBackPressed()
+            assertEquals(listOf(CHAT, SHEET, CHAT), events)
+        }
+    }
+}
+
+private const val CHAT = "chat"
+private const val SHEET = "sheet"
+
+private const val POINTER = 25f
+private const val NO_META = 0

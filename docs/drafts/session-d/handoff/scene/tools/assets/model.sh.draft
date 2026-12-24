@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Produce a new delivery candidate. Never replace an export or an existing model.
+set -euo pipefail
+if [[ ${1:-} == --dry-run ]]; then
+    printf '%s\n' 'Inspect a self-contained GLB with the Studio compiler.' \
+        'Use gltfpack with meshopt, KTX2, a 1024-pixel limit and named-node retention.' \
+        'Verify file size, material and triangle budgets, texture dimensions and node counts.'
+    exit 0
+fi
+[[ $# == 2 && $1 == *.glb && $2 == *.glb && -f $1 && ! -e $2 ]] || {
+    echo 'Usage: model.sh existing-export.glb new-candidate.glb' >&2
+    exit 2
+}
+root=$(cd "$(dirname "$0")/../.." && pwd)
+runtime=$root/script/cli/build/install/studioc/lib
+[[ -d $runtime ]] || { echo 'Build the current :script:cli:installDist distribution first.' >&2; exit 2; }
+pack=${GLTFPACK:-gltfpack}
+command -v "$pack" >/dev/null || { echo 'Set GLTFPACK to a gltfpack executable with KTX2 support.' >&2; exit 2; }
+help=$("$pack" -h 2>&1)
+for flag in -c -tc -tl -kn; do
+    grep -Eq "(^|[[:space:]])$flag([[:space:]]|$)" <<<"$help" || { echo "Missing gltfpack option $flag" >&2; exit 2; }
+done
+input=$(realpath "$1")
+destination=$(realpath -m "$2")
+[[ $destination != */builders/* && $destination == *.glb && ! -e $destination ]] || exit 2
+dir=$(mktemp -d "$(dirname "$destination")/.model-XXXXXXXX")
+trap 'rm -f "$dir/processed.glb"; rmdir "$dir"' EXIT
+inspector=studio.script.compiler.assets.ModelPreparation
+java -cp "$runtime/*" "$inspector" "$input"
+"$pack" -i "$input" -o "$dir/processed.glb" -c -tc -tl 1024 -kn
+java -cp "$runtime/*" "$inspector" "$input" "$dir/processed.glb"
+ln "$dir/processed.glb" "$destination"

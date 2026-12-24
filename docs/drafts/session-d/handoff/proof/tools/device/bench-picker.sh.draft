@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Only consume measurements from the reviewed device driver. Missing runs fail closed.
+if [[ $# != 2 || ( "$1" != reference && "$1" != floor ) ]]; then
+    echo "Usage: $0 reference|floor samples.csv" >&2
+    exit 2
+fi
+python3 - "$1" "$2" <<'PY'
+import csv, math, sys
+from pathlib import Path
+tier, path = sys.argv[1:]
+with Path(path).open(newline="", encoding="utf-8") as samples:
+    rows = list(csv.DictReader(samples))
+if len(rows) != 10 or sorted(int(r["iteration"]) for r in rows) != list(range(1, 11)):
+    sys.exit("Expected ten distinct iterations")
+for row in rows:
+    ms = float(row["touch_to_draw_ms"])
+    jank = int(row["janky_frames"])
+    if row["tier"] != tier or int(row["pins"]) != 60 or int(row["typed"]) != 3:
+        sys.exit("Unexpected device tier, pin count or query length")
+    if not math.isfinite(ms) or not 0 < ms < 100 or not 0 <= jank <= int(tier == "floor"):
+        sys.exit("Picker budget missed on iteration " + row["iteration"])
+print(tier, "iterations", len(rows), "max_ms", max(float(r["touch_to_draw_ms"]) for r in rows),
+      "max_jank", max(int(r["janky_frames"]) for r in rows))
+PY

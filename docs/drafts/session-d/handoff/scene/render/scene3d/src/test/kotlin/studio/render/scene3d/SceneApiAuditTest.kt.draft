@@ -1,0 +1,52 @@
+package studio.render.scene3d
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+internal class SceneApiAuditTest {
+    private val viewer = "public abstract interface class studio/render/scene3d/api/Viewer3d {"
+    private val scene = "public abstract interface class studio/render/scene3d/api/Scene3d {"
+
+    @Test
+    fun emptyOrUnterminatedInputCannotProveAContract() {
+        val absent = SceneApiAudit.inspect(emptySequence())
+        assertTrue("Missing Scene3d" in absent)
+        assertTrue("Missing Viewer3d" in absent)
+        assertTrue("Missing ModelRef" in absent)
+        assertTrue("Unclosed API declaration" in SceneApiAudit.inspect(sequenceOf(scene)))
+    }
+
+    @Test
+    fun rendererNamesAreRejectedOnApiFieldsAndSupertypesOnly() {
+        val native = "com/google/android/filament/Engine"
+        val inside = SceneApiAudit.inspect(sequenceOf(viewer, "public final field engine L$native;", "}"))
+        assertTrue("Native renderer type in API" in inside)
+        val inherits = viewer.replace(" {", " : $native {")
+        assertTrue("Native renderer type in API" in SceneApiAudit.inspect(sequenceOf(inherits, "}")))
+        val internal = viewer.replace("/api/", "/filament/")
+        val outside = SceneApiAudit.inspect(sequenceOf(internal, "public fun read ()L$native;", "}"))
+        assertFalse("Native renderer type in API" in outside)
+    }
+
+    @Test
+    fun mismatchedOwnerWrongDescriptorAndStaticMethodDoNotCount() {
+        val overloaded = "public abstract fun orbit (FI)V"
+        val static = "public static fun orbit (FF)V"
+        val orbit = "public abstract fun orbit (FF)V"
+        val issues = SceneApiAudit.inspect(sequenceOf(scene, orbit, "}", viewer, overloaded, static, "}"))
+        assertTrue("Missing Viewer3d.orbit" in issues)
+        val correctOwner = SceneApiAudit.inspect(sequenceOf(viewer, orbit, "}"))
+        assertFalse("Missing Viewer3d.orbit" in correctOwner)
+        assertTrue("Missing Viewer3d.pick" in correctOwner)
+    }
+
+    @Test
+    fun synchronousPickDoesNotSatisfyTheSuspendContract() {
+        val sync = "public abstract fun pick (FF)Ljava/lang/Object;"
+        val coroutine = "public abstract fun pick (FFLkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        val missing = "Missing Viewer3d.pick"
+        assertTrue(missing in SceneApiAudit.inspect(sequenceOf(viewer, sync, "}")))
+        assertFalse(missing in SceneApiAudit.inspect(sequenceOf(viewer, coroutine, "}")))
+    }
+}

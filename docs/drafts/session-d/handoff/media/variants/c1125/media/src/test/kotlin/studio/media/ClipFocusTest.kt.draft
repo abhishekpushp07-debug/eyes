@@ -1,0 +1,176 @@
+package studio.media
+
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.kernel.AssetId
+import studio.kernel.TitleId
+import studio.media.audio.Bus
+import studio.media.audio.BusPlan
+import studio.media.audio.ClipFocus
+import studio.media.audio.ClipPhase
+import studio.media.audio.ClipPlayer
+import studio.media.audio.ClipSpeed
+import studio.media.audio.ClipTransport
+import studio.media.audio.FocusChange
+import studio.media.audio.Transport
+import studio.media.audio.UNITY
+import studio.media.image.PackKey
+
+internal class ClipFocusTest {
+    private val clip = PackKey(TitleId("sample"), AssetId("voice"))
+    private val decoder = TransportEvents()
+
+    @Test
+    fun actualPlayingAndEndEventsDuckOnlyTheSustainedLayers() =
+        withFocus { owner ->
+            owner.play(clip)
+            assertEquals(ClipPhase.LOADING, owner.state.value.phase)
+            assertEquals(UNITY, owner.plan(Bus.AMBIENT).gain)
+            decoder.phase(ClipPhase.PLAYING)
+            yield()
+            assertEquals(BusPlan(Transport.PLAY, DUCK, DUCK_MS), owner.plan(Bus.AMBIENT))
+            assertEquals(owner.plan(Bus.AMBIENT), owner.plan(Bus.TENSION))
+            assertEquals(UNITY, owner.plan(Bus.CLIP).gain)
+            assertEquals(UNITY, owner.plan(Bus.UI).gain)
+            val old = decoder.phase
+            owner.play(PackKey(clip.title, AssetId("other")))
+            old(ClipPhase.PLAYING)
+            yield()
+            assertEquals(UNITY, owner.plan(Bus.AMBIENT).gain)
+            decoder.phase(ClipPhase.PLAYING)
+            yield()
+            assertEquals(DUCK, owner.plan(Bus.TENSION).gain)
+            decoder.phase(ClipPhase.ENDED)
+            yield()
+            assertEquals(BusPlan(Transport.PLAY, UNITY, DUCK_MS), owner.plan(Bus.TENSION))
+        }
+
+    @Test
+    fun focusGainResumesOnlyTheInterruptedClipAndHonorsManualPauses() =
+        withFocus { owner ->
+            owner.play(clip)
+            decoder.phase(ClipPhase.PLAYING)
+            yield()
+            owner.focus(FocusChange.TRANSIENT_LOSS)
+            assertEquals(ClipPhase.PAUSED, owner.state.value.phase)
+            owner.all(Transport.PAUSE)
+            owner.focus(FocusChange.GAIN)
+            owner.focus(FocusChange.GAIN)
+            assertEquals(ONCE, decoder.resumes)
+            assertEquals(BusPlan(Transport.PLAY, UNITY, RESUME_MS), owner.plan(Bus.UI))
+            owner.focus(FocusChange.TRANSIENT_LOSS)
+            owner.pause()
+            owner.focus(FocusChange.GAIN)
+            assertEquals(ONCE, decoder.resumes)
+            assertEquals(ClipPhase.PAUSED, owner.state.value.phase)
+        }
+
+    @Test
+    fun disconnectRequiresIntentAndLateTransportEventsCannotRestoreVoice() =
+        withFocus { owner ->
+            owner.play(clip)
+            decoder.phase(ClipPhase.PLAYING)
+            yield()
+            owner.unplug(allowSpeaker = false)
+            decoder.phase(ClipPhase.PLAYING)
+            owner.play(clip)
+            yield()
+            owner.all(Transport.PAUSE)
+            assertEquals(ClipPhase.PAUSED, owner.state.value.phase)
+            owner.headphonesConnected()
+            assertEquals(Transport.PLAY, owner.plan(Bus.AMBIENT).transport)
+            assertEquals(Transport.PAUSE, owner.plan(Bus.CLIP).transport)
+            assertEquals(NONE, decoder.resumes)
+            owner.play(clip)
+            assertEquals(ONCE, decoder.resumes)
+            owner.unplug(allowSpeaker = true)
+            owner.focus(FocusChange.GAIN)
+            assertEquals(Transport.PLAY, owner.plan(Bus.TENSION).transport)
+            assertEquals(Transport.PAUSE, owner.plan(Bus.CLIP).transport)
+            assertEquals(ONCE, decoder.resumes)
+        }
+
+    @Test
+    fun backgroundAndPermanentLossDiscardTheOldResumeAndCloseCancelsTheObserver() =
+        withFocus { owner ->
+            owner.play(clip)
+            owner.focus(FocusChange.TRANSIENT_LOSS)
+            owner.foreground(false)
+            owner.focus(FocusChange.GAIN)
+            owner.all(Transport.PAUSE)
+            owner.foreground(true)
+            assertEquals(NONE, decoder.resumes)
+            owner.play(clip)
+            owner.seek(POSITION)
+            owner.focus(FocusChange.PERMANENT_LOSS)
+            assertEquals(START, owner.positionMs)
+            owner.focus(FocusChange.GAIN)
+            owner.play(clip)
+            owner.all(Transport.STOP)
+            assertEquals(ONCE, decoder.resumes)
+            owner.foreground(true)
+            owner.all(Transport.PLAY)
+            owner.close()
+            decoder.phase(ClipPhase.PLAYING)
+            owner.play(clip)
+            yield()
+            owner.all(Transport.STOP)
+            assertEquals(ONCE, decoder.resumes)
+        }
+
+    private fun withFocus(test: suspend (ClipFocus) -> Unit) =
+        runBlocking {
+            ClipPlayer { decoder }.use { player ->
+                ClipFocus(this, player).use { owner -> test(owner) }
+            }
+        }
+
+    private fun ClipFocus.plan(bus: Bus) = buses.value.getValue(bus)
+
+    private fun ClipFocus.all(transport: Transport) {
+        assertTrue(Bus.entries.all { plan(it).transport == transport })
+    }
+
+    private class TransportEvents : ClipTransport {
+        var phase: (ClipPhase) -> Unit = { error("No active clip") }
+        var resumes = NONE
+        override var positionMs = START
+        override val durationMs: Long? = null
+
+        override fun load(
+            clip: PackKey,
+            onPhase: (ClipPhase) -> Unit,
+        ) {
+            phase = onPhase
+        }
+
+        override fun resume() {
+            resumes++
+        }
+
+        override fun seek(positionMs: Long) {
+            this.positionMs = positionMs
+        }
+
+        override fun pause() = Unit
+
+        override fun stop() = Unit
+
+        override fun speed(value: ClipSpeed) = Unit
+
+        override fun close() = Unit
+    }
+
+    private companion object {
+        const val NONE = 0
+        const val ONCE = 1
+        const val START = 0L
+        const val POSITION = 500L
+        const val DUCK = 0.25118864f
+        const val DUCK_MS = 200
+        const val RESUME_MS = 300
+    }
+}

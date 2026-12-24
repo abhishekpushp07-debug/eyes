@@ -1,0 +1,101 @@
+package studio.app
+
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.json.Json
+import studio.engine.director.DirectorState
+import studio.engine.director.RevealedWorld
+import studio.engine.sample
+import studio.engine.session.Intent
+import studio.engine.session.ScrollAnchor
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.ViewState
+import studio.engine.session.withReadMark
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.script.model.ContactKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+internal class RestoredNavigationTest {
+    private val title = sample().first
+    private val thread = title.cast.threads.first()
+    private val chat = OpContext.InThread(thread.id)
+    private val visible = setOf(thread.id)
+    private val me =
+        title.cast.contacts
+            .single { it.kind == ContactKind.ME }
+            .id
+    private val peer = thread.members.first { it != me }
+    private val lines = List(COUNT.inc()) { Op.Say(peer, Body.Text("Synthetic item $it")) }
+    private val script = listOf(Op.Enter(chat)) + lines + Op.Lock("Done", true)
+    private val pack = EpisodePack(sample().second.header, script)
+    private val world = runEpisode()
+    private val rows = RevealedWorld(world, world.seq, pack).items(chat).takeLast(lines.size)
+
+    private fun runEpisode(): World = Vm.run(pack, World.start(title, pack)).world
+
+    private fun frame(index: Int): SessionState {
+        val seq = rows[index].seq
+        val director = DirectorState(focus = chat, revealed = seq, locked = false)
+        val view = RevealedWorld(runEpisode(), seq, pack)
+        val state = SessionState(view, director, SessionStatus.PLAYING, playback = PLAYBACK)
+        return state.withReadMark(Intent.View(thread.id, seq, PLAYBACK), director)
+    }
+
+    @Test
+    fun fortyReplayedPrefixesPreserveAnExactDwellAndScrollWithoutSavingStoryText() {
+        assertEquals(lines.size, rows.size)
+        val reference = WorldHash.of(world)
+        repeat(COUNT) { index ->
+            val state = frame(index)
+            val anchor = ScrollAnchor(rows[index].seq, index)
+            val ui =
+                ViewState(
+                    openThread = thread.id,
+                    scroll = persistentMapOf(thread.id to anchor),
+                    searches = persistentListOf("stamp"),
+                ).markRead(thread.id, rows[index.inc()].seq)
+            val saved = state.restoreNavigation(ui, visible)
+            assertEquals(anchor.seq, saved.readThrough[thread.id])
+            val bytes = Json.encodeToString(ViewState.serializer(), saved)
+            assertFalse("Synthetic item" in bytes)
+            val reloaded = Json.decodeFromString(ViewState.serializer(), bytes)
+            assertEquals(saved, reloaded)
+            assertEquals(anchor, reloaded.scroll[thread.id])
+            val replayed = frame(index)
+            assertEquals(saved, replayed.restoreNavigation(reloaded, visible))
+            assertEquals(reference, WorldHash.of(replayed.view.raw))
+        }
+    }
+
+    @Test
+    fun revokeOrRewindDropsFutureAnchorsAndAnEarlierPlaybackCannotAdvanceTheMark() {
+        val state = frame(FIRST)
+        val later = rows.last().seq
+        val anchor = ScrollAnchor(later, FIRST)
+        val ui = ViewState(openThread = thread.id, scroll = persistentMapOf(thread.id to anchor))
+        assertTrue(state.restoreNavigation(ui, visible).scroll.isEmpty())
+        assertEquals(ViewState(), state.restoreNavigation(ui, emptySet()))
+        val restored = frame(COUNT)
+        val early = restored.copy(readThrough = state.readThrough)
+        val old = Intent.View(thread.id, later, PLAYBACK.dec())
+        assertSame(early, early.withReadMark(old, early.director))
+        assertEquals(later, early.withReadMark(old.copy(playback = PLAYBACK), early.director).readThrough[thread.id])
+    }
+
+    private companion object {
+        const val COUNT = 40
+        const val FIRST = 0
+        const val PLAYBACK = 2L
+    }
+}

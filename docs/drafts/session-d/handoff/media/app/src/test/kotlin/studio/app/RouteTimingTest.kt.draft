@@ -1,0 +1,63 @@
+package studio.app
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+internal data class RouteMeasurement(
+    val engineHash: String,
+    val virtualMs: Long,
+)
+
+/** Match by route ID, independent of runner order. */
+internal fun matchesStagingBudget(
+    baseline: Map<String, RouteMeasurement>,
+    staged: Map<String, RouteMeasurement>,
+): Boolean {
+    if (baseline.size != ROUTES || baseline.keys != staged.keys) return false
+    return baseline.all { (id, expected) ->
+        val actual = staged.getValue(id)
+        id.isNotBlank() && expected.engineHash.isNotBlank() && expected.engineHash == actual.engineHash &&
+            withinStagingBudget(expected.virtualMs, actual.virtualMs)
+    }
+}
+
+internal fun withinStagingBudget(
+    baseMs: Long,
+    stagedMs: Long,
+): Boolean {
+    if (baseMs < ZERO_MS || stagedMs < ZERO_MS) return false
+    return stagedMs - baseMs <= baseMs / QUARTERS
+}
+
+private const val ROUTES = 3
+private const val ZERO_MS = 0L
+private const val QUARTERS = 4L
+
+internal class RouteTimingTest {
+    @Test
+    fun everyRouteMustRetainItsHashAndMeetItsOwnBudget() {
+        val routes = listOf("a", "b", "c")
+        val baseline = routes.associateWith { RouteMeasurement(it, BASE) }
+        val staged = routes.reversed().associateWith { RouteMeasurement(it, LIMIT) }
+        assertTrue(matchesStagingBudget(baseline, staged))
+        assertFalse(matchesStagingBudget(baseline, staged - "a"))
+        assertFalse(matchesStagingBudget(baseline - "a", staged - "a"))
+        assertFalse(matchesStagingBudget(baseline, staged + ("b" to staged.getValue("a"))))
+        assertFalse(matchesStagingBudget(baseline, staged + ("c" to RouteMeasurement("c", LIMIT.inc()))))
+    }
+
+    @Test
+    fun exactBoundaryAndOverflowSafety() {
+        assertTrue(withinStagingBudget(BASE, LIMIT))
+        assertFalse(withinStagingBudget(BASE, LIMIT.inc()))
+        assertFalse(withinStagingBudget(BASE, Long.MAX_VALUE))
+        assertTrue(withinStagingBudget(Long.MAX_VALUE, Long.MAX_VALUE))
+        assertFalse(withinStagingBudget(ZERO_MS, LIMIT))
+    }
+
+    private companion object {
+        const val BASE = 4000L
+        const val LIMIT = 5000L
+    }
+}

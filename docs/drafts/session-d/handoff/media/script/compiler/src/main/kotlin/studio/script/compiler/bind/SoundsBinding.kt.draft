@@ -1,0 +1,115 @@
+package studio.script.compiler.bind
+
+import studio.kernel.ContactId
+import studio.kernel.Outcome
+import java.nio.file.Path
+
+internal enum class AudioKind(
+    val byteLimit: Int,
+) {
+    CUE(CUE_LIMIT),
+    BED(BED_LIMIT),
+    TENSION(TENSION_LIMIT),
+}
+
+internal enum class AudioProblem {
+    MISSING,
+    TOO_LARGE,
+    WRONG_FORMAT,
+}
+
+/** Inspect only the first identification packet. Full playback verification runs separately. */
+internal object SoundsBinding {
+    fun read(
+        titleDir: Path,
+        defaults: TitleSounds,
+        contacts: Set<ContactId>,
+    ): Outcome<TitleSounds> = SoundCatalog.read(titleDir, defaults, contacts)
+
+    fun check(
+        kind: AudioKind,
+        data: ByteArray?,
+    ): AudioProblem? {
+        if (data == null) return AudioProblem.MISSING
+        if (data.size > kind.byteLimit) return AudioProblem.TOO_LARGE
+        val packet = firstPacket(data) ?: return AudioProblem.WRONG_FORMAT
+        val valid =
+            when (kind) {
+                AudioKind.CUE -> vorbis(packet)
+                AudioKind.BED, AudioKind.TENSION -> opus(packet)
+            }
+        return if (valid) null else AudioProblem.WRONG_FORMAT
+    }
+
+    private fun vorbis(packet: ByteArray): Boolean {
+        if (packet.size != VORBIS_LENGTH || !packet.startsWith("\u0001vorbis")) return false
+        if (packet[VORBIS_CHANNELS].toInt() != MONO || packet.last().toInt() != FRAMED) return false
+        if ((VORBIS_VERSION until VORBIS_CHANNELS).any { packet[it].toInt() != EMPTY }) return false
+        return (SAMPLE_RATE until BIT_RATE).any { packet[it].toInt() != EMPTY }
+    }
+
+    private fun opus(packet: ByteArray): Boolean {
+        if (packet.size < OPUS_LENGTH || !packet.startsWith("OpusHead")) return false
+        val version = packet[OPUS_VERSION].toInt() and UNSIGNED
+        val channels = packet[OPUS_CHANNELS].toInt() and UNSIGNED
+        if (version !in FIRST_VERSION..LAST_COMPATIBLE || channels == EMPTY) return false
+        return if (packet[MAPPING].toInt() == EMPTY) {
+            channels <= STEREO
+        } else {
+            packet.size >= MAP_START + channels
+        }
+    }
+
+    private fun ByteArray.isFirstPage(): Boolean =
+        size >= HEADER_SIZE && startsWith("OggS") &&
+            this[VERSION].toInt() == OGG_VERSION && this[FLAGS].toInt() == BOS
+
+    private fun firstPacket(bytes: ByteArray): ByteArray? {
+        if (!bytes.isFirstPage()) return null
+        val start = HEADER_SIZE + (bytes[SEGMENTS].toInt() and UNSIGNED)
+        if (start > bytes.size) return null
+        var size = EMPTY
+        var firstEnd = EMPTY
+        for (index in HEADER_SIZE until start) {
+            val segment = bytes[index].toInt() and UNSIGNED
+            size += segment
+            if (size > bytes.size - start) return null
+            if (segment < UNSIGNED && firstEnd == EMPTY) {
+                if (size == EMPTY) return null
+                firstEnd = size
+            }
+        }
+        return if (firstEnd == EMPTY) null else bytes.copyOfRange(start, start + firstEnd)
+    }
+
+    private fun ByteArray.startsWith(prefix: String): Boolean =
+        size >= prefix.length && prefix.indices.all { this[it].toInt() == prefix[it].code }
+
+    private const val HEADER_SIZE = 27
+    private const val VERSION = 4
+    private const val OGG_VERSION = 0
+    private const val FLAGS = 5
+    private const val BOS = 2
+    private const val SEGMENTS = 26
+    private const val UNSIGNED = 255
+    private const val EMPTY = 0
+    private const val VORBIS_VERSION = 7
+    private const val VORBIS_CHANNELS = 11
+    private const val SAMPLE_RATE = 12
+    private const val BIT_RATE = 16
+    private const val FRAMED = 1
+    private const val OPUS_VERSION = 8
+    private const val OPUS_CHANNELS = 9
+    private const val FIRST_VERSION = 1
+    private const val LAST_COMPATIBLE = 15
+    private const val MAPPING = 18
+    private const val MAP_START = 21
+    private const val STEREO = 2
+    private const val VORBIS_LENGTH = 30
+    private const val OPUS_LENGTH = 19
+    private const val MONO = 1
+}
+
+private const val CUE_LIMIT = 60_000
+private const val BED_LIMIT = 700_000
+private const val TENSION_LIMIT = 500_000

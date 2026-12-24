@@ -1,0 +1,42 @@
+package studio.render.fx
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+internal class FxSafetyTest {
+    @Test
+    fun everyMovingEffectIsDisabledAndVignetteRemains() {
+        val registry = FxRegistry(mutableMapOf<Fx, Boolean>(), { true }, { error("Compilation failed") })
+        val reduced = FxConditions(API, true, Fx.entries.toSet(), true)
+        for (effect in Fx.entries) {
+            val allowed = registry.resolve(effect, reduced, { true }, { true }, { false })
+            assertEquals(effect == Fx.VIGNETTE, allowed)
+        }
+        assertEquals(VisibleTwin.entries.toSet(), InformativeCue.entries.map { it.visual() }.toSet())
+    }
+
+    @Test
+    fun fourthLargeChangeWithinASecondIsRejected() {
+        val check = LuminanceCheck()
+        assertTrue(check.accept(START, DARK))
+        assertTrue(check.accept(FIRST, LIGHT))
+        assertTrue(check.accept(SECOND, DARK))
+        assertTrue(check.accept(THIRD, LIGHT))
+        assertFalse(check.accept(FOURTH, DARK))
+        assertTrue(check.accept(SECOND_END, LIGHT))
+    }
+
+    private companion object {
+        const val API = 33
+        const val START = 0L
+        const val FIRST = 100L
+        const val SECOND = 200L
+        const val THIRD = 300L
+        const val FOURTH = 400L
+        const val SECOND_END = 1300L
+        const val DARK = 0f
+        const val LIGHT = 1f
+    }
+}

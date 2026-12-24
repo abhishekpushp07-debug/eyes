@@ -1,0 +1,71 @@
+package studio.ui.hub.settings
+
+internal enum class Slider { INTERFACE, VOICES, ATMOSPHERE }
+
+internal enum class SoundChannel { UI, CLIP, AMBIENT, TENSION }
+
+internal enum class Strength { OFF, LIGHT, FULL }
+
+internal data class SoundSettings(
+    val soundOn: Boolean,
+    val haptics: Strength,
+    val levels: Map<Slider, Float>,
+) {
+    val revealTranscript: Boolean get() = !soundOn
+
+    fun change(
+        slider: Slider,
+        value: Float,
+        setGain: (SoundChannel, Float) -> Unit,
+    ): SoundSettings {
+        if (!value.isFinite()) return this
+        val gain = value.coerceIn(MUTE, MAX)
+        if (levels[slider] == gain) return this
+        if (soundOn) slider.applyGain(gain, setGain)
+        return copy(levels = levels + (slider to gain))
+    }
+
+    fun toggle(
+        enabled: Boolean,
+        setGain: (SoundChannel, Float) -> Unit,
+    ): SoundSettings {
+        if (enabled == soundOn) return this
+        for (slider in Slider.entries) {
+            val level = levels[slider] ?: MAX
+            slider.applyGain(if (enabled) level else MUTE, setGain)
+        }
+        return copy(soundOn = enabled)
+    }
+
+    fun released(
+        slider: Slider,
+        preview: (Slider) -> Unit,
+    ) {
+        if (soundOn) preview(slider)
+    }
+
+    private fun Slider.applyGain(
+        gain: Float,
+        setGain: (SoundChannel, Float) -> Unit,
+    ) {
+        when (this) {
+            Slider.INTERFACE -> {
+                setGain(SoundChannel.UI, gain)
+            }
+
+            Slider.VOICES -> {
+                setGain(SoundChannel.CLIP, gain)
+            }
+
+            Slider.ATMOSPHERE -> {
+                setGain(SoundChannel.AMBIENT, gain)
+                setGain(SoundChannel.TENSION, gain)
+            }
+        }
+    }
+
+    private companion object {
+        const val MUTE = 0f
+        const val MAX = 1f
+    }
+}

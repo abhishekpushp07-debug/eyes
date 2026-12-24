@@ -1,0 +1,219 @@
+package studio.surfaces
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.engine.vm.Block
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.kernel.AppId
+import studio.kernel.ContactId
+import studio.kernel.FlagId
+import studio.kernel.Outcome
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.surfaces.tool.ToolFallback
+import studio.surfaces.tool.ToolFlow
+import studio.surfaces.tool.ToolPrompt
+import studio.surfaces.tool.ToolTurn
+import studio.surfaces.tool.TransientTool
+import studio.surfaces.tool.showOptions
+
+internal class TransientToolTest {
+    private val thread = ThreadId("sample")
+    private val sender = Contact(ContactId("sender"), "Sender")
+    private val player = Contact(ContactId("self"), "Self", kind = ContactKind.ME)
+    private val chat = ThreadDef(thread, "A", ThreadKind.CHAT, "A", AppId("chat"), preexisting = true)
+    private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
+    private val cast = Cast(listOf(player, sender), listOf(chat))
+    private val title =
+        TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+    private val date = StoryDate(YEAR, ONE, ONE)
+    private val header = PackHeader(manifest.id, SeasonId("s"), ONE, "", date, "")
+    private val kinds = setOf<Class<out Target>>(Target.Message::class.java)
+    private val visible = mutableSetOf(ONE, TWO, THREE)
+    private val flow = ToolFlow(INDEX).apply { start() }
+    private val pack = program()
+    private val first = initial(pack)
+    private val control = control(pack)
+
+    private fun program(
+        mode: Resolution = Resolution.RETRY,
+        present: Presentation = Presentation.TOOL,
+    ): EpisodePack {
+        val wrong = OptionDef("A", result = ChoiceResult.WRONG, targets = listOf(Target.Message(thread, "alpha")))
+        val right = OptionDef("B", targets = listOf(Target.Message(thread, "beta")), flags = listOf(FlagId("DONE")))
+        val tool = InteractionDef(present, null, mode, "", null, listOf(wrong, right))
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(thread)),
+                Op.Say(sender.id, Body.Text("alpha")),
+                Op.Say(sender.id, Body.Text("prefix BETA suffix")),
+                Op.Say(sender.id, Body.Text("other")),
+                Op.Ask(INDEX),
+                Op.Lock("", true),
+            )
+        return EpisodePack(header, ops, listOf(tool))
+    }
+
+    private fun control(program: EpisodePack) =
+        TransientTool(program, flow) { input ->
+            val selected = input.target as? Target.Message
+            selected?.thread == thread && input.seq in visible
+        }
+
+    private fun initial(program: EpisodePack) = ToolTurn(Vm.run(program, World.start(title, program)), Journal())
+
+    private fun submit(seq: Int): Outcome<ToolTurn?> {
+        assertTrue(control.select(Input.Submit(INDEX, thread, seq)))
+        return control.confirm(checkNotNull(control.pending), NOW)
+    }
+
+    @Test
+    fun allVisibleMessagesAreOfferedAndAReplayedOrHiddenPickCannotConfirm() {
+        val candidate = Input.Submit(INDEX, thread, ONE)
+        assertFalse(control.offers(candidate))
+        control.update(first, kinds)
+        for (seq in visible) assertTrue(control.offers(Input.Submit(INDEX, thread, seq)))
+        assertFalse(control.offers(Input.Submit(ONE, thread, ONE)))
+        assertFalse(control.offers(Input.Submit(INDEX, Target.Message(thread, "alpha"))))
+        assertTrue(control.select(candidate))
+        val ticket = checkNotNull(control.pending)
+        visible.remove(ONE)
+        assertNull(control.confirm(ticket, NOW).getOrNull())
+        assertNull(control.pending)
+        visible.add(ONE)
+        assertNull(control.confirm(ticket, NOW).getOrNull())
+        assertTrue(control.select(candidate))
+        val stale = checkNotNull(control.pending)
+        control.update(initial(pack), kinds)
+        assertNull(control.confirm(stale, NOW).getOrNull())
+        control.update(null, emptySet())
+        assertFalse(control.offers(candidate))
+    }
+
+    @Test
+    fun transientMissLeavesTheJournalAndWorldAloneAndCountsLocallyOnce() {
+        control.update(first, kinds)
+        val before = WorldHash.of(first.step.world)
+        val raw = checkNotNull(Vm.apply(pack, first.step.world, Input.Submit(INDEX, thread, THREE)).getOrNull())
+        assertTrue(raw.emits.single() is Emit.ToolMiss)
+        assertEquals(
+            ONE,
+            raw.world.pending
+                .attempt(INDEX)
+                .misses,
+        )
+        assertTrue(submit(THREE) is Outcome.Ok)
+        assertEquals(ONE, flow.misses)
+        assertTrue(flow.showMiss(NOW))
+        assertFalse(flow.showMiss(NOW + DURATION))
+        assertFalse(showOptions(true, flow.misses, NOW, ToolFallback.AfterMisses(TWO)))
+        assertNull(submit(THREE).getOrNull())
+        assertTrue(showOptions(true, flow.misses, NOW, ToolFallback.AfterMisses(TWO)))
+        assertEquals(TWO, flow.misses)
+        assertTrue(first.journal.inputs.isEmpty())
+        assertEquals(before, WorldHash.of(first.step.world))
+        assertEquals(
+            INDEX,
+            first.step.world.pending
+                .attempt(INDEX)
+                .misses,
+        )
+        val accepted = checkNotNull(submit(TWO).getOrNull())
+        assertEquals(ONE, accepted.journal.inputs.size)
+        assertEquals(INDEX, accepted.step.world.stats.toolMisses)
+        assertReplays(accepted)
+    }
+
+    @Test
+    fun typedRetrySelectsTheDeliveredSequenceAndNeverJournalsItsText() {
+        control.update(first, kinds)
+        val wrong = checkNotNull(submit(ONE).getOrNull())
+        assertEquals(ToolPrompt.PINNED, flow.prompt)
+        assertEquals(Block.NeedsChoice(INDEX), wrong.step.block)
+        assertEquals(Input.Submit(INDEX, thread, ONE), wrong.journal.inputs.single())
+        control.update(wrong, kinds)
+        val right = checkNotNull(submit(TWO).getOrNull())
+        assertEquals(TWO, right.journal.inputs.size)
+        assertEquals(Input.Submit(INDEX, thread, TWO), right.journal.inputs.last())
+        assertTrue(FlagId("DONE") in right.step.world.flags)
+        assertEquals(ToolPrompt.CLOSED, flow.prompt)
+        assertFalse(control.offers(Input.Submit(INDEX, thread, TWO)))
+        assertReplays(right)
+    }
+
+    @Test
+    fun commitClosesOnWrongAnswerAndCannotSubmitASecondTime() {
+        val commit = program(Resolution.COMMIT)
+        val action = control(commit)
+        action.update(initial(commit), kinds)
+        assertTrue(action.select(Input.Submit(INDEX, thread, ONE)))
+        val ticket = checkNotNull(action.pending)
+        val result = checkNotNull(action.confirm(ticket, NOW).getOrNull())
+        assertEquals(Block.Ended, result.step.block)
+        assertEquals(ToolPrompt.CLOSED, flow.prompt)
+        assertNull(action.confirm(ticket, NOW).getOrNull())
+        assertEquals(ONE, result.journal.inputs.size)
+    }
+
+    @Test
+    fun ordinaryCardsWrongEpisodeAndFallbackIndicesNeverBecomePointable() {
+        val cards = program(present = Presentation.CARD)
+        val card = control(cards)
+        card.update(initial(cards), kinds)
+        assertFalse(card.offers(Input.Submit(INDEX, thread, ONE)))
+        val other = EpisodePack(header.copy(episode = TWO), pack.ops, pack.interactions)
+        control.update(initial(other), kinds)
+        assertFalse(control.offers(Input.Submit(INDEX, thread, ONE)))
+        val permissive = TransientTool(pack, flow) { true }
+        permissive.update(first, setOf(Target.Pick::class.java, Target.Message::class.java))
+        assertFalse(permissive.offers(Input.Submit(INDEX, INDEX)))
+        assertFalse(permissive.offers(Input.Submit(INDEX, Target.Message(thread, "supplied"), ONE)))
+    }
+
+    private fun assertReplays(result: ToolTurn) {
+        val replay = Replayer.replay(pack, World.start(title, pack), result.journal)
+        assertTrue(replay is ReplayResult.Finished)
+        assertEquals(WorldHash.of(result.step.world), WorldHash.of(replay.step.world))
+    }
+
+    private companion object {
+        const val YEAR = 2024
+        const val INDEX = 0
+        const val ONE = 1
+        const val TWO = 2
+        const val THREE = 3
+        const val NOW = 100L
+        const val DURATION = 2_000L
+    }
+}

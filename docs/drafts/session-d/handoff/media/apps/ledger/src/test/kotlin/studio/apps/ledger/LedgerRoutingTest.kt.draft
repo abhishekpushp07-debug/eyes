@@ -1,0 +1,84 @@
+package studio.apps.ledger
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.apps.ledger.page.ledgerHome
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.kernel.AppId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+
+internal class LedgerRoutingTest {
+    private val notebook = OpContext.InApp(notebookApp.id)
+
+    @Test
+    fun theLauncherShowsOnlyTheTitleMetadataAndBadgeUntilEntry() {
+        val pack = ledgerPack()
+        val title = pack.ledgerTitle().manifest
+        val step = Vm.run(pack, pack.startLedger())
+        val idle = DirectorState(locked = false, revealed = step.world.seq)
+        val home = checkNotNull(pack.ledgerHome(title, notebook.id, step, idle))
+        assertEquals(notebook.id, home.id)
+        assertEquals(notebookApp.label, home.label)
+        assertEquals(notebookApp.icon, home.icon)
+        assertTrue(home.badged)
+        assertNull(home.page)
+        assertNull(pack.ledgerHome(title, AppId("other"), step, idle))
+
+        val focused = idle.copy(focus = notebook)
+        val page = checkNotNull(pack.ledgerHome(title, notebook.id, step, focused)?.page)
+        val fill = Input.Fill(page.number, listOf(FIRST, FIRST))
+        val signed = checkNotNull(Vm.apply(pack, step.world, fill).getOrNull())
+        val closed = checkNotNull(pack.ledgerHome(title, notebook.id, signed, focused))
+        assertFalse(closed.badged)
+        assertNull(closed.page)
+        assertNull(pack.openLedger(signed.copy(block = Block.NeedsPage(page.number))))
+    }
+
+    @Test
+    fun aNotebookContextOpensOnlyAtTheRevealedStopAndUsesItsStoryDate() {
+        val base = ledgerPack()
+        val date = StoryDate(YEAR, MONTH, DAY)
+        val timed = Op.Narrate(listOf("line"), StoryInstant(date, StoryClock(FIRST)))
+        val ops = listOf(Op.Enter(notebook), timed) + base.ops
+        val pack = EpisodePack(base.header, ops, pages = base.pages)
+        val step = Vm.run(pack, pack.startLedger())
+        assertEquals(Block.NeedsPage(FIRST), step.block)
+        assertTrue(step.world.seq > FIRST)
+        val title = pack.ledgerTitle().manifest
+        val idle = DirectorState(locked = false, revealed = step.world.seq)
+        val waiting =
+            listOf(
+                idle.copy(locked = true),
+                idle.copy(revealed = step.world.seq.dec()),
+                idle.copy(mode = DirectorMode.HOLDING),
+                idle.copy(mode = DirectorMode.PAUSED),
+            )
+        for (director in waiting) {
+            val home = checkNotNull(pack.ledgerHome(title, notebook.id, step, director))
+            assertFalse(home.badged)
+            assertNull(home.page)
+        }
+        val visible = checkNotNull(pack.ledgerHome(title, notebook.id, step, idle)?.page)
+        assertEquals(date.format(), visible.date)
+        assertEquals(base.pages.single().bank, visible.bank)
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val YEAR = 2020
+        const val MONTH = 1
+        const val DAY = 2
+    }
+}

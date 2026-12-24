@@ -1,0 +1,137 @@
+package studio.app
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.apps.evidence.objectviewer.MountedStills
+import studio.apps.evidence.objectviewer.StillAlbum
+import studio.apps.evidence.objectviewer.StillRoute
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.world.Item
+import studio.kernel.AppId
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.EngineApi
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.ImageRegion
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PictureMetadata
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+
+/** Round-trip a synthetic two-view object through the release reader and the actual actor. */
+internal class StillEpisode {
+    private val title = TitleId("sample")
+    private val season = SeasonId("s1")
+    private val sender = Contact(ContactId("sender"), "A")
+    private val player = Contact(ContactId("player"), "B", kind = ContactKind.ME)
+    val thread = ThreadId("photos")
+    private val chat =
+        ThreadDef(thread, "Photos", ThreadKind.CHAT, "Photos", AppId("chat"), listOf(player.id, sender.id))
+    private val cast = Cast(listOf(player, sender), listOf(chat))
+    private val manifest = TitleManifest(title, "Sample", VERSION, EngineApi.CURRENT, seasons = emptyList())
+    private val entry = CatalogEntry(title, "Sample", VERSION, "", null, emptyList(), EngineApi.CURRENT)
+    val mapping = mutableMapOf(AssetId(FRONT) to mutableSetOf(FRONT), AssetId(BACK) to mutableSetOf(BACK))
+    val route = StillRoute(TOOL, MODEL, mapping)
+    val receipts = mutableListOf<Boolean>()
+    private val front = ImageRegion(FRONT, "circle", listOf(MID, MID, RADIUS), "Face")
+    private val back = ImageRegion(BACK, "rect", listOf(LOW, LOW, MID, MID), "Rear")
+    private val hidden = ImageRegion("unmapped", "rect", listOf(LOW, LOW, MID, MID), "Other")
+    private val face = PictureMetadata("First", listOf(front, hidden))
+    private val rear = PictureMetadata("Second", listOf(back))
+    private val assets =
+        listOf(
+            AssetRef(FRONT, "image", false, hash = "a".repeat(DIGEST), op = PHOTO, picture = face),
+            AssetRef(BACK, "image", false, hash = "b".repeat(DIGEST), op = PHOTO, picture = rear),
+        )
+    private val bound = assets.associate { it.id to checkNotNull(it.hash) }
+    private val titlePack = TitlePack(manifest, cast, emptyMap(), entry, emptyMap(), bound, true)
+    val pack = buildPack()
+
+    private fun buildPack(): EpisodePack {
+        val header = PackHeader(title, season, EPISODE, "Sample", StoryDate(YEAR, MONTH, DAY), "")
+        val photos = Op.Say(sender.id, Body.Media("photo", count = assets.size))
+        val ops = listOf(Op.Enter(OpContext.InThread(thread)), photos, Op.Ask(PROMPT), Op.Lock("End", true))
+        val match = OptionDef("A", targets = listOf(Target.Hotspot(MODEL, FRONT)))
+        val prompt = InteractionDef(Presentation.TOOL, TOOL, Resolution.COMMIT, "Pick", null, listOf(match))
+        val episode = EpisodePack(header, ops, listOf(prompt)).withAssets(true, assets)
+        val expected = PackExpectation(title, season, EPISODE, cast, release = true)
+        return checkNotNull(PackReader.read(PackCodec.V1.encode(episode), expected).getOrNull())
+    }
+
+    fun open(): VirtualDirector<TitleSession, SessionState> =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, titlePack, pack, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).also(::unlock)
+
+    fun unlock(time: VirtualDirector<TitleSession, SessionState>) {
+        val actor = time.director
+        actor.intent(Intent.SetPace(Pace.INSTANT))
+        time.advance(START)
+        val notice =
+            actor.state.value.director.notices
+                .single()
+        actor.intent(Intent.Unlock(notice))
+        time.advanceUntilIdle()
+    }
+
+    fun item(actor: TitleSession): Item.Bubble =
+        actor.state.value.view
+            .items(OpContext.InThread(thread))
+            .single() as Item.Bubble
+
+    fun mounted(
+        actor: TitleSession,
+        album: StillAlbum = StillAlbum(thread, item(actor), pack),
+        target: StillRoute = route,
+        attached: () -> Boolean = { true },
+    ) = MountedStills(actor, target, album, attached, receipts::add)
+
+    companion object {
+        const val TOOL = "spot"
+        const val FRONT = "front"
+        const val BACK = "back"
+        val MODEL = AssetId("object")
+        const val EPISODE = 1
+        private const val PHOTO = 1
+        private const val PROMPT = 0
+        private const val VERSION = 1
+        private const val YEAR = 2028
+        private const val MONTH = 1
+        private const val DAY = 1
+        private const val START = 0L
+        private const val DIGEST = 64
+        private const val LOW = 0.25
+        private const val MID = 0.5
+        private const val RADIUS = 0.06
+    }
+}

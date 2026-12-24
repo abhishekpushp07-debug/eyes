@@ -1,0 +1,162 @@
+package studio.apps.chat
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.Pace
+import studio.engine.files.RevealedFiles
+import studio.engine.search.Hit
+import studio.engine.search.Query
+import studio.engine.search.SaveSearch
+import studio.engine.search.SearchField
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.world.Ctx
+import studio.kernel.AppId
+import studio.kernel.ContactId
+import studio.kernel.SeasonId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.pack.TitlePack
+import studio.surfaces.search.SearchSurface
+import studio.surfaces.search.TimeSearch
+import studio.surfaces.tool.ToolFlow
+import studio.surfaces.tool.ToolPrompt
+import studio.testkit.VirtualDirector
+import studio.ui.phone.shell.Overlay
+import studio.ui.phone.shell.PhoneAction
+import studio.ui.phone.shell.PhoneReducer
+import studio.ui.phone.shell.PhoneRoute
+import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.ShellNavigator
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+
+/** Cross-module integration oracle. Keep module internals private in production. */
+internal class SearchChatJumpTest {
+    private val sender = Contact(ContactId("sender"), "A")
+    private val player = Contact(ContactId("self"), "B", kind = ContactKind.ME)
+    private val thread = ThreadDef(ThreadId("one"), "A", ThreadKind.CHAT, "A", AppId("chat"))
+    private val context = OpContext.InThread(thread.id)
+    private val cast = Cast(listOf(player, sender), listOf(thread))
+    private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
+    private val title = TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+    private val day = StoryDate(YEAR, ONE, ONE)
+    private val window = TimeSearch(day, START, START + QUARTER)
+    private val from = StoryInstant(day, StoryClock(window.start))
+    private val to = StoryInstant(day, StoryClock(window.end))
+    private val query = Query<Ctx>("echo", from, to)
+    private var files = RevealedFiles.start(title)
+    private var phone = PhoneUiState<ChatRoute>(locked = false)
+    private val nav = ShellNavigator<ChatRoute, Unit>(::dispatch, { dispatch(PhoneAction.Back) }, {})
+
+    @Test
+    fun exactTimedTranscriptJumpRetainsPinnedBarAndRejectsStaleFallback() {
+        playing().use { run ->
+            val state = run.director.state.value
+            val tool = ToolFlow(checkNotNull(state.interaction))
+            tool.start()
+            val pin = Overlay("tool", required = false, coversContext = false, pinned = tool.prompt == ToolPrompt.PINNED)
+            dispatch(PhoneAction.ShowOverlay(pin))
+            val save = SaveSearch().mount(run.director, title) { files }
+            val seq = state.view.items(context).first().seq
+            check(checkNotNull(save.transcript(state, seq))())
+            val hit = save.query(query).single { it.entry.location.field == SearchField.TRANSCRIPT }
+            check(hit.entry.at == from && hit.entry.location.seq == seq.toLong())
+            val surface = routeIfCurrent(save, hit)
+            check(surface?.minimized == true)
+            check(phone.current == PhoneRoute.App(thread.host, ChatRoute.Thread(thread.id, seq.toLong())))
+            nav.back()
+            check(phone.current == PhoneRoute.App(thread.host, ChatRoute.List))
+            check(phone.overlay === pin && !tool.back())
+            check(run.director.state.value === state)
+            surface.restore()
+            files = RevealedFiles.start(title)
+            val remaining = save.query(query).single()
+            val tail = remaining.entry.location.seq
+            check(remaining.entry.at == to && tail != seq.toLong())
+            check(links(listOf(remaining)).route(thread.id, seq.toLong())?.route?.at == tail)
+            val before = phone
+            check(routeIfCurrent(save, hit) == null && phone === before && !surface.minimized)
+        }
+    }
+
+    /** Freeze the eligible set once. External jumps can fall back, but search taps must stay exact. */
+    private fun routeIfCurrent(
+        save: SaveSearch.Mounted,
+        hit: Hit<Ctx>,
+    ): SearchSurface<ThreadId>? {
+        val location = hit.entry.location
+        val id = (location.context as? OpContext.InThread)?.id ?: return null
+        val eligible = save.query(query)
+        if (hit !in eligible) return null
+        val links = links(eligible)
+        if (links.route(id, location.seq)?.route?.at != location.seq) return null
+        return SearchSurface<ThreadId> { target, at -> links.open(nav, target, at) }.also {
+            it.open(id, location.seq)
+        }
+    }
+
+    private fun links(hits: List<Hit<Ctx>>): ChatLinks =
+        ChatLinks(cast.threads.associate { it.id to it.host }) { id ->
+            hits.mapNotNull { it.entry.location.takeIf { row -> row.context == OpContext.InThread(id) }?.seq }
+        }
+
+    private fun dispatch(action: PhoneAction<ChatRoute>) {
+        phone = PhoneReducer.reduce(phone, action)
+    }
+
+    private fun playing(): VirtualDirector<TitleSession, SessionState> {
+        val header = PackHeader(manifest.id, SeasonId("s"), ONE, "", day, "")
+        val media = Body.Media("audio", caption = "visible", transcript = "echo")
+        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "A", null, listOf(OptionDef("B")))
+        val ops =
+            listOf(
+                Op.Enter(context),
+                Op.Say(sender.id, media, from),
+                Op.Say(sender.id, Body.Text("echo"), to),
+                Op.Say(sender.id, Body.Text("echo"), to + ONE.toLong()),
+                Op.Ask(ZERO),
+                Op.Lock("", true),
+            )
+        val episode = EpisodePack(header, ops, listOf(ask))
+        return VirtualDirector(
+            { scope, time ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, episode, time, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).also {
+            it.director.intent(Intent.SetPace(Pace.INSTANT))
+            it.director.intent(Intent.Unlock())
+            it.director.intent(Intent.Focus(context))
+            it.advanceUntilIdle()
+        }
+    }
+
+    private companion object {
+        const val YEAR = 2024
+        const val ZERO = 0
+        const val ONE = 1
+        const val START = 1080
+        const val QUARTER = 15
+    }
+}

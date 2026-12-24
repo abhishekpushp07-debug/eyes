@@ -1,0 +1,197 @@
+package studio.script.compiler
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.kernel.PinId
+import studio.kernel.ProblemCode
+import studio.kernel.SourceRef
+import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.ArtBinding
+import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.bind.ModelCatalogue
+import studio.script.compiler.bind.Overrides
+import studio.script.compiler.bind.PinBinding
+import studio.script.compiler.bind.Region
+import studio.script.compiler.emit.AssetFacts
+import studio.script.compiler.emit.AssetFile
+import studio.script.compiler.emit.AssetHeaders
+import studio.script.compiler.emit.AssetManifest
+import studio.script.compiler.emit.digest
+import studio.script.compiler.read.TitleWalker
+import studio.script.model.ir.GrantMode
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+internal class ModelCatalogueTest {
+    @get:Rule
+    val directory = TemporaryFolder()
+
+    private val pin = PinId("box")
+    private val source = SourceRef("view.bind.toml", FIRST_LINE)
+    private val declaration =
+        """
+        [[model]]
+        pin = "box"
+        asset = "cube"
+        rig = "desk"
+        yaw = 0
+        pitch = 0
+        distance = 3
+        minDistance = 1.4
+        maxDistance = 6
+        stills = ["first", "second"]
+
+        [[model.hotspots]]
+        node = "front"
+        region = "a"
+        radiusMm = 12
+        altLabel = "Near"
+
+        [[model.hotspots]]
+        node = "back"
+        region = "b"
+        radiusMm = 12
+        altLabel = "Far"
+        """.trimIndent()
+    private val art =
+        """
+        [[art]]
+        at = "pin(box)"
+        assets = ["first", "second"]
+        """.trimIndent()
+
+    private fun read(text: String) =
+        BindingFile.read(
+            directory.root
+                .resolve("view.bind.toml")
+                .apply { writeText(text) }
+                .toPath(),
+        )
+
+    private fun catalogue(
+        bytes: ByteArray = modelBytes(),
+        ambiguousId: String? = null,
+    ): ModelCatalogue {
+        val file = directory.root.resolve(MODEL_PATH)
+        file.parentFile.mkdirs()
+        file.writeBytes(bytes)
+        assertTrue(file.toPath() in TitleWalker.files(directory.root.toPath()))
+        val model = AssetFile(MODEL_PATH, "model", file.length(), digest(bytes), AssetHeaders.inspect("model", bytes))
+        val images =
+            listOf("first", "second").map { name ->
+                val facts = AssetFacts(width = SIDE, height = SIDE)
+                AssetFile("assets/img/e1/$name.webp", "image", SIDE.toLong(), digest(name.encodeToByteArray()), facts)
+            }
+        val assets = (images + model).toMutableList()
+        when (ambiguousId) {
+            "cube" -> assets.add(images.first().copy(path = "assets/img/e1/cube.webp"))
+            "first" -> assets.add(model.copy(path = "assets/model/first.glb"))
+        }
+        val manifest = AssetManifest(assets, emptySet(), emptyList())
+        return ModelCatalogue(directory.root.toPath(), manifest, setOf("KHR_texture_basisu"))
+    }
+
+    private fun resolve(
+        text: String,
+        catalogue: ModelCatalogue = catalogue(),
+    ) = requireNotNull(read("$text\n$art").getOrNull()).let { file ->
+        val parts =
+            listOf(
+                Region("a", "rect", listOf(LEFT, TOP, HALF, HALF), "Near"),
+                Region("b", "rect", listOf(HALF, TOP, HALF, HALF), "Far"),
+            )
+        val block = file.blocks("art").single()
+        val item = Item.Pin(pin, "Box", "", source)
+        val binding = ArtBinding(item, block, parts)
+        val pins = file.blocks("pin").associate { source to PinBinding(item, GrantMode.AUTO, it) }
+        catalogue.resolve(file, setOf(pin), Overrides(pins = pins, art = mapOf(source to binding)))
+    }
+
+    @Test
+    fun typedModelAndLegacyReferenceCoexist() {
+        val legacy = "[[pin]]\nid = \"box\"\nmodel = \"cube\""
+        val model = requireNotNull(resolve("$legacy\n$declaration").getOrNull()).getValue(pin)
+        assertEquals(listOf("a", "b"), model.parts.map { it.region })
+        assertFalse(model.idleTurn)
+        assertTrue(requireNotNull(resolve(legacy).getOrNull()).isEmpty())
+    }
+
+    @Test
+    fun conflictingPinReferenceIsRejected() {
+        val wrong = "[[pin]]\nid = \"box\"\nmodel = \"other\""
+        val errors = resolve("$wrong\n$declaration").problemsOrEmpty()
+        assertEquals(ProblemCode.BIND_INVALID, errors.single().code)
+    }
+
+    @Test
+    fun aModelCannotShadowAnImageInThePackedAssetIndex() {
+        val errors = resolve(declaration, catalogue(ambiguousId = "cube")).problemsOrEmpty()
+        assertEquals(ProblemCode.ASSET_MISSING, errors.single().code)
+    }
+
+    @Test
+    fun anAmbiguousStillDoesNotSatisfyTheFallbackRequirement() {
+        val errors = resolve(declaration, catalogue(ambiguousId = "first")).problemsOrEmpty()
+        assertTrue(errors.any { it.message == "BIND_MODEL_NO_STILLS" })
+    }
+
+    @Test
+    fun corruptBinHeaderKeepsTheExactOffsetInTheCompilerProblem() {
+        val model = ByteBuffer.wrap(modelBytes()).order(ByteOrder.LITTLE_ENDIAN)
+        val start = JSON_START + model.getInt(JSON_LENGTH)
+        model.putInt(start, INVALID_LENGTH)
+        val error = resolve(declaration, catalogue(model.array())).problemsOrEmpty().single()
+        assertEquals(ProblemCode.ASSET_INVALID, error.code)
+        assertEquals("ASSET_MODEL_INVALID at byte $start", error.message)
+    }
+
+    @Test
+    fun wrongScalarTypesUnknownKeysAndDuplicateModelsFail() {
+        assertNull(read(declaration.replace("yaw = 0", "yaw = \"0\"")).getOrNull())
+        assertNull(read(declaration.replace("radiusMm", "radius")).getOrNull())
+        val errors = resolve("$declaration\n$declaration").problemsOrEmpty()
+        assertEquals(ProblemCode.BIND_DUPLICATE_KEY, errors.single().code)
+    }
+
+    @Test
+    fun incompleteFallbackOrMissingNodeFailsInTheDecoder() {
+        val missing = resolve(declaration.replace("front", "absent")).problemsOrEmpty()
+        assertEquals("BIND_MODEL_NODE_MISSING", missing.single().message)
+        val absent = resolve(declaration.replace("[\"first\", \"second\"]", "[]")).problemsOrEmpty()
+        assertTrue(absent.any { it.message == "BIND_MODEL_NO_STILLS" })
+    }
+
+    @Test
+    fun rejectsAssetChangesBetweenInventoryAndInspection() {
+        val loaded = catalogue()
+        directory.root.resolve(MODEL_PATH).writeBytes(modelBytes(width = SIDE))
+        val errors = resolve(declaration, loaded).problemsOrEmpty()
+        assertEquals(ProblemCode.ASSET_INVALID, errors.single().code)
+    }
+
+    @Test
+    fun triangleLimitAndUnsupportedExtensionHaveNamedDiagnostics() {
+        val over = resolve(declaration, catalogue(modelBytes(triangles = OVER_LIMIT))).problemsOrEmpty()
+        assertEquals("ASSET_MODEL_BUDGET", over.single().message)
+        val unsupported = resolve(declaration, catalogue(modelBytes(extension = "KHR_unsupported"))).problemsOrEmpty()
+        assertEquals("ASSET_MODEL_EXTENSION KHR_unsupported", unsupported.single().message)
+    }
+
+    private companion object {
+        const val FIRST_LINE = 1
+        const val MODEL_PATH = "assets/model/cube.glb"
+        const val JSON_LENGTH = 12
+        const val JSON_START = 20
+        const val INVALID_LENGTH = -1
+        const val OVER_LIMIT = 45_000
+        const val SIDE = 16
+        const val LEFT = 0.0
+        const val TOP = 0.0
+        const val HALF = 0.5
+    }
+}

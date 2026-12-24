@@ -1,0 +1,38 @@
+package studio.ui.hub
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.ui.hub.settings.Slider
+import studio.ui.hub.settings.SoundChannel
+import studio.ui.hub.settings.SoundSettings
+import studio.ui.hub.settings.Strength
+
+internal class SoundSettingsTest {
+    @Test
+    fun volumeAndPreviewAreSeparateAndMasterPreservesTheLevels() {
+        val changes = mutableListOf<Pair<SoundChannel, Float>>()
+        val samples = mutableListOf<Slider>()
+        val set: (SoundChannel, Float) -> Unit = { channel, value -> changes.add(channel to value) }
+        val original = SoundSettings(true, Strength.LIGHT, emptyMap())
+        val adjusted = original.change(Slider.VOICES, HALF, set)
+        assertEquals(SoundChannel.CLIP to HALF, changes.single())
+        adjusted.released(Slider.VOICES) { samples.add(it) }
+        changes.clear()
+        val muted = adjusted.toggle(false, set)
+        assertEquals(Strength.LIGHT, muted.haptics)
+        assertTrue(muted.revealTranscript)
+        assertEquals(SoundChannel.entries.toSet(), changes.map { it.first }.toSet())
+        assertTrue(changes.all { it.second == MUTE })
+        muted.released(Slider.VOICES) { samples.add(it) }
+        assertEquals(Slider.VOICES, samples.single())
+        changes.clear()
+        muted.toggle(true, set)
+        assertEquals(HALF, changes.toMap()[SoundChannel.CLIP])
+    }
+
+    private companion object {
+        const val MUTE = 0f
+        const val HALF = 0.5f
+    }
+}

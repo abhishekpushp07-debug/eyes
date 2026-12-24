@@ -1,0 +1,229 @@
+package studio.app
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.apps.chat.media.MediaA11y
+import studio.apps.chat.media.ViewerActions
+import studio.apps.chat.media.ViewerComparison
+import studio.apps.chat.media.ZoomState
+import studio.apps.evidence.objectviewer.HotspotQuestion
+import studio.apps.evidence.objectviewer.ObjectPolicy
+import studio.apps.evidence.objectviewer.ObjectViewerState
+import studio.apps.evidence.objectviewer.SessionHotspots
+import studio.apps.evidence.objectviewer.StillsViewer
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.EngineApi
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.ImageRegion
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PictureMetadata
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+
+private const val QUESTION = 0
+
+/** Exercise the actual comparison callback and session without constructing an Android window. */
+internal class PhotoSessionTest {
+    private val model = AssetId("model")
+    private val front = AssetId("front_view")
+    private val back = AssetId("back_view")
+    private val photos =
+        mapOf(
+            front to PictureMetadata("Face", listOf(ImageRegion(FRONT, "circle", listOf(MID, MID, RAD), "Front"))),
+            back to PictureMetadata("Rear", listOf(ImageRegion(BACK, "rect", listOf(LOW, LOW, MID, MID), "Back"))),
+        )
+    private val regions = photos.mapValues { (_, photo) -> photo.regions.map { it.id }.toSet() }
+    private val all = regions.values.flatten().toSet()
+    private val center = Offset(SIDE * MID.toFloat(), SIDE * MID.toFloat())
+    private val pan = Offset(PAN_X, PAN_Y)
+
+    @Test
+    fun zoomAndPanSelectTheSameModelTargetAsTheThreeDimensionalPath() {
+        val ready = ObjectPolicy(true, true, true, true)
+        for (policy in listOf(ready, ready.copy(available = false), ready.copy(enabled = false))) {
+            val question = HotspotQuestion(QUESTION, model, all)
+            val sent = mutableListOf<Input.Submit>()
+            val state =
+                ObjectViewerState<AssetId, String, HotspotQuestion>(model, policy.use3d, {}) { active, id, target ->
+                    sent.add(checkNotNull(active.submission(question, id, target)))
+                }
+            state.question(question)
+            if (policy.use3d) {
+                state.firstFrame(START)
+                state.picked(checkNotNull(state.beginPick()), FRONT)
+            } else {
+                val stills = StillsViewer(regions, state)
+                stills.visibleImage(front)
+                val zoom = zoom()
+                val projection = comparison(front, zoom) { stills.tapped(front, it) }
+                zoom.onGesture(center, pan, SCALE)
+                projection.tap(center)
+                assertNull(state.answer)
+                projection.tap(center + pan)
+            }
+            assertEquals(FRONT, state.answer)
+            assertTrue(sent.isEmpty())
+            state.confirm()
+            state.confirm()
+            assertEquals(Input.Submit(QUESTION, Target.Hotspot(model, FRONT)), sent.single())
+        }
+    }
+
+    @Test
+    fun movingToAnotherPhotoInvalidatesTheAnswerAndTheLiveSessionAcceptsOnlyTheNewPick() {
+        PhotoSessionFixture(model, FRONT, TOOL).open().use { run ->
+            val actor = run.director
+            val bridge = SessionHotspots(actor, TOOL, model, all)
+            val state = ObjectViewerState(model, false, {}, bridge::confirm)
+            val stills = StillsViewer(regions, state)
+            val before = actor.state.value
+            state.question(checkNotNull(bridge.bind(before)))
+            val first = comparison(front, zoom()) { stills.tapped(front, it) }
+            val second = comparison(back, zoom()) { stills.tapped(back, it) }
+            stills.visibleImage(front)
+            first.tap(center)
+            assertEquals(FRONT, state.answer)
+            stills.visibleImage(back)
+            first.tap(center)
+            state.confirm()
+            run.advanceUntilIdle()
+            assertSame(before, actor.state.value)
+            second.tap(center)
+            assertEquals(BACK, state.answer)
+            state.confirm()
+            run.advanceUntilIdle()
+            val retry = actor.state.value
+            assertNotSame(before.view, retry.view)
+            assertEquals(SessionStatus.PLAYING, retry.status)
+            assertNull(retry.lastRejection)
+            state.question(checkNotNull(bridge.bind(retry)))
+            stills.visibleImage(front)
+            first.tap(center)
+            state.confirm()
+            run.advanceUntilIdle()
+            assertEquals(SessionStatus.EPISODE_ENDED, actor.state.value.status)
+            assertNull(actor.state.value.lastRejection)
+            bridge.close()
+        }
+    }
+
+    @Test
+    fun accessibilityChoicesUseTheSameRegionAndDisappearWhenComparisonCloses() {
+        val picks = mutableListOf<String>()
+        val enabled = actions(picks::add)
+        val metadata = photos.getValue(front)
+        val projection = ViewerComparison(zoom(), metadata, enabled, DENSITY)
+        val choices = MediaA11y.choices(true, projection.regions)
+        val choice = choices.single()
+        assertEquals("Front", choice.label)
+        checkNotNull(enabled.onRegionTap).invoke(choice.id)
+        projection.tap(center)
+        assertEquals(listOf(FRONT, FRONT), picks)
+        val hidden = ViewerComparison(zoom(), metadata, actions(null), DENSITY)
+        assertTrue(hidden.regions.isEmpty())
+        assertTrue(MediaA11y.choices(false, projection.regions).isEmpty())
+        hidden.tap(center)
+        assertEquals(listOf(FRONT, FRONT), picks)
+    }
+
+    private fun zoom() = ZoomState(IntSize(WIDTH, HEIGHT), IntSize(SIDE, SIDE))
+
+    private fun actions(tap: ((String) -> Unit)?) = ViewerActions(close = {}, save = {}, onRegionTap = tap)
+
+    private fun comparison(
+        photo: AssetId,
+        state: ZoomState,
+        tap: (String) -> Unit,
+    ) = ViewerComparison(state, photos.getValue(photo), actions(tap), DENSITY)
+
+    private companion object {
+        const val FRONT = "front"
+        const val BACK = "back"
+        const val TOOL = "spot"
+        const val START = 0L
+        const val WIDTH = 1600
+        const val HEIGHT = 800
+        const val SIDE = 500
+        const val LOW = 0.25
+        const val MID = 0.5
+        const val RAD = 0.06
+        const val PAN_X = -96f
+        const val PAN_Y = 44f
+        const val SCALE = 2.5f
+        const val DENSITY = 1f
+    }
+}
+
+internal class PhotoSessionFixture(
+    private val model: AssetId,
+    private val matching: String,
+    private val tool: String,
+) {
+    private val titleId = TitleId("sample")
+
+    fun open(): VirtualDirector<TitleSession, SessionState> =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title(), episode(), clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).also { run ->
+            run.director.intent(Intent.SetPace(Pace.INSTANT))
+            run.director.intent(Intent.Unlock())
+            run.advanceUntilIdle()
+        }
+
+    private fun title(): TitlePack {
+        val api = EngineApi.CURRENT
+        val manifest = TitleManifest(titleId, "test", VERSION, api, seasons = emptyList())
+        val cast = Cast(listOf(Contact(ContactId("player"), "test", kind = ContactKind.ME)))
+        val catalog = CatalogEntry(titleId, "test", VERSION, "", null, emptyList(), api)
+        return TitlePack(manifest, cast, emptyMap(), catalog, emptyMap(), emptyMap(), true)
+    }
+
+    private fun episode(): EpisodePack {
+        val day = StoryDate(YEAR, MONTH, DAY)
+        val header = PackHeader(titleId, SeasonId("s1"), OPENING, "test", day, "", release = true)
+        val option = OptionDef("A", targets = listOf(Target.Hotspot(model, matching)))
+        val prompt = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Pick", null, listOf(option))
+        return EpisodePack(header, listOf(Op.Ask(QUESTION), Op.Lock("test", true)), listOf(prompt))
+    }
+
+    private companion object {
+        const val VERSION = 1
+        const val YEAR = 2028
+        const val MONTH = 1
+        const val DAY = 1
+        const val OPENING = 1
+    }
+}

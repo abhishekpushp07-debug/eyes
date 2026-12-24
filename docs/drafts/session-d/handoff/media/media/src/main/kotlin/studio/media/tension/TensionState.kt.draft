@@ -1,0 +1,71 @@
+package studio.media.tension
+
+import studio.media.audio.GainRamp
+import studio.media.audio.SILENT
+import studio.media.audio.UNITY
+import studio.media.audio.normalizedGain
+
+internal enum class Band { LOW, RISING, HIGH, PEAK }
+
+/** The draw owner reads level. Only actual band transitions notify lower-frequency consumers. */
+internal class TensionState(
+    opening: Float,
+    private val clock: () -> Long,
+    private val onBand: (Band) -> Unit,
+) {
+    private var ramp = GainRamp(opening)
+    var level = opening.normalizedGain()
+        private set
+    var band = initialBand(level)
+        private set
+    val layerGain: Float
+        get() {
+            val t = ((level - THRESHOLD) / (UNITY - THRESHOLD)).coerceAtLeast(SILENT)
+            return t * t
+        }
+
+    fun reset(opening: Float) {
+        level = opening.normalizedGain()
+        ramp = GainRamp(level)
+        val next = initialBand(level)
+        if (band != next) updateBand(next)
+    }
+
+    fun target(
+        level: Float,
+        rampMs: Int? = null,
+    ) {
+        val now = clock()
+        advance(now)
+        val duration = rampMs ?: if (level > this.level) RISE_MS else FALL_MS
+        ramp.target(level, now, duration)
+        advance(now)
+    }
+
+    fun tick() = advance(clock())
+
+    private fun advance(now: Long) {
+        level = ramp.at(now)
+        while (band != Band.PEAK && level >= band.ordinal.inc() * STEP) {
+            updateBand(Band.entries[band.ordinal.inc()])
+        }
+        while (band != Band.LOW && level < band.ordinal * STEP - HYSTERESIS) {
+            updateBand(Band.entries[band.ordinal.dec()])
+        }
+    }
+
+    private fun updateBand(next: Band) {
+        band = next
+        onBand(next)
+    }
+
+    private fun initialBand(value: Float): Band = Band.entries[(value / STEP).toInt().coerceAtMost(Band.PEAK.ordinal)]
+
+    private companion object {
+        const val RISE_MS = 4000
+        const val FALL_MS = 8000
+        const val THRESHOLD = 0.15f
+        const val STEP = 0.25f
+        const val HYSTERESIS = 0.05f
+    }
+}

@@ -1,0 +1,143 @@
+package studio.engine
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.script.model.ir.Presentation
+import studio.surfaces.tool.SessionTool
+import studio.surfaces.tool.ToolPrompt
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+
+/** Private test bridge. Only this fixture oracle can inspect the actor journal and world. */
+internal class ToolSessionDriver(
+    private val fixture: EngineFixture,
+) : AutoCloseable {
+    private val initial = World.start(fixture.first, fixture.second)
+    private var expected = Vm.run(fixture.second, initial)
+    private val clock =
+        VirtualDirector(
+            { scope, time ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, fixture.first, fixture.second, time, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
+
+    val session: TitleSession get() = clock.director
+    val state: SessionState get() = session.state.value
+
+    init {
+        check(SessionTool.open(session) == null)
+        session.intent(Intent.SetPace(Pace.INSTANT))
+        session.intent(Intent.Unlock())
+        settle()
+    }
+
+    fun reachSearch(): SessionTool {
+        repeat(INPUT_LIMIT) {
+            val active = state.interaction
+            if (active?.present == Presentation.TOOL && active.tool == SEARCH) {
+                return checkNotNull(SessionTool.open(session))
+            }
+            val input = checkNotNull(FirstRight(fixture, expected))
+            commit(input) { session.intent(Intent.Play(input)) }
+        }
+        error("Search did not appear within the input limit")
+    }
+
+    fun choose(
+        tool: SessionTool,
+        position: Int,
+    ) {
+        val sheet = checkNotNull(tool.options())
+        commit(Input.Choose(sheet.index, position)) {
+            check(tool.choose(sheet, position))
+            check(!tool.choose(sheet, position))
+            check(tool.options() == null)
+        }
+        val same = state.interaction?.index == sheet.index
+        check((tool.refresh() != null) == same)
+        check(tool.prompt == if (same) ToolPrompt.PINNED else ToolPrompt.CLOSED)
+        check(!tool.choose(sheet, position))
+        verify()
+    }
+
+    fun commit(
+        input: Input,
+        dispatch: () -> Unit,
+    ) {
+        val previous = session.journal
+        dispatch()
+        expected = checkNotNull(Vm.apply(fixture.second, expected.world, input).getOrNull())
+        settle()
+        check(session.journal.inputs.size == previous.inputs.size.inc())
+        check(session.journal.inputs.last() == input)
+        check(session.world.stats == expected.world.stats)
+    }
+
+    fun verify() {
+        val replay = Replayer.replay(fixture.second, initial, session.journal)
+        check(replay is ReplayResult.Finished)
+        val actual = WorldHash.of(session.world)
+        check(actual == WorldHash.of(expected.world))
+        check(actual == WorldHash.of(replay.step.world))
+    }
+
+    fun advance(ms: Long) = clock.advance(ms)
+
+    fun drain() = clock.advanceUntilIdle()
+
+    fun settle() {
+        repeat(INPUT_LIMIT) {
+            clock.advanceUntilIdle()
+            check(state.lastRejection == null && state.status != SessionStatus.FAULTED)
+            val director = state.director
+            when {
+                state.status == SessionStatus.EPISODE_ENDED -> {
+                    return
+                }
+
+                director.locked -> {
+                    session.intent(Intent.Unlock(director.notices.lastOrNull()))
+                }
+
+                director.mode == DirectorMode.WAITING_FOCUS -> {
+                    session.intent(Intent.Focus(director.notices.last().context))
+                }
+
+                director.mode == DirectorMode.IDLE -> {
+                    check(director.revealed == expected.world.seq)
+                    return
+                }
+
+                else -> {
+                    error("Unexpected director mode")
+                }
+            }
+        }
+        error("Director did not settle")
+    }
+
+    override fun close() {
+        clock.use {
+            session.intent(Intent.Close)
+            it.advanceUntilIdle()
+            check(state.status == SessionStatus.CLOSED)
+        }
+    }
+
+    private companion object {
+        const val SEARCH = "search"
+    }
+}

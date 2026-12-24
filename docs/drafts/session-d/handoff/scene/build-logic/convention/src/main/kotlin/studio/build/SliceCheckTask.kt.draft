@@ -1,0 +1,46 @@
+package studio.build
+
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
+
+@DisableCachingByDefault(because = "Checks current reports and emits no output artifacts")
+abstract class SliceCheckTask : DefaultTask() {
+    @get:Internal
+    abstract val root: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val policy: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val facts = SliceCheck(root.get().asFile).inspect(policy.get().asFile)
+        facts.forEach { logger.lifecycle(it.render()) }
+        val failures = facts.filter { it.verdict == Verdict.NOT_MET }
+        if (failures.isNotEmpty()) {
+            throw GradleException(failures.joinToString(prefix = "Missing slice evidence for ") { it.name })
+        }
+    }
+}
+
+internal fun registerSliceCheck(project: Project) {
+    val check = project.tasks.register("sliceCheck", SliceCheckTask::class.java)
+    check.configure(object : org.gradle.api.Action<SliceCheckTask> {
+        override fun execute(task: SliceCheckTask) {
+            task.group = "verification"
+            task.root.set(project.layout.projectDirectory)
+            task.policy.set(project.layout.projectDirectory.file("docs/book1/slice.toml"))
+            task.dependsOn("ledgerCheck")
+            task.mustRunAfter("gate")
+        }
+    })
+}

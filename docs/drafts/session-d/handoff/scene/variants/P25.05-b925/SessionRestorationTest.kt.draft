@@ -1,0 +1,234 @@
+package studio.app
+
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.Test
+import studio.engine.EngineFixture
+import studio.engine.FirstRight
+import studio.engine.INPUT_LIMIT
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.forTitle
+import studio.engine.referenceId
+import studio.engine.sample
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Block
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.kernel.Rng
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.PackCodec
+import studio.testkit.EngineDriver
+import studio.testkit.Fixtures
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+
+private const val EPISODE = 1
+private const val PACK = "script/compiler/build/fixtures/engine-level-zero/e1.pack"
+private const val SEED = 2019L
+private const val INTERRUPTIONS = 40
+private const val HALVES = 2L
+private const val HOUR_MS = 3_600_000L
+private const val NOW = 0L
+private const val FIRST = 0
+
+/** Isolated engine test. Android process recreation and the other disturbance kinds need the screen owner. */
+internal class SessionRestorationTest {
+    @Test
+    fun aVirtualHourInBackgroundDuringTypingPreservesTheTraceAndJournal() {
+        val data = Fixtures.bytes(PACK)
+        val fixture = sample(referenceId, EPISODE).first to checkNotNull(PackCodec.V1.decode(data).getOrNull())
+        val reference = play(fixture)
+        val candidates = reference.typing.filterValues { it > NOW }.keys
+        check(candidates.size >= INTERRUPTIONS) { "Only ${candidates.size} observed typing points" }
+        val (shuffled, _) = Rng(SEED).shuffled(candidates.sorted())
+        val selected = shuffled.take(INTERRUPTIONS).associateWith { reference.typing.getValue(it) }
+        val restored = play(fixture, selected, reference)
+        check(restored.typing.keys == reference.typing.keys)
+        check(restored.journal == reference.journal)
+    }
+
+    private fun play(
+        fixture: EngineFixture,
+        selected: Map<Int, Long> = emptyMap(),
+        reference: EpisodeResult? = null,
+    ): EpisodeResult =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, fixture.first, fixture.second, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).use { clock -> InterruptedEpisode(fixture, clock, selected, reference).play() }
+}
+
+private class EpisodeResult(
+    val typing: Map<Int, Long>,
+    val journal: Journal,
+    val hash: String,
+    val deliveries: List<Int>,
+)
+
+private data class Visible(
+    val state: SessionState,
+    val journal: Journal,
+)
+
+/** Measure the first continuous typing interval at each revealed prefix. */
+private class TypingWindows {
+    private var open: Int? = null
+    private var began = NOW
+    private val offsets = mutableMapOf<Int, Long>()
+
+    fun observe(
+        screen: DirectorState,
+        now: Long,
+    ): Int? {
+        val typing = screen.mode == DirectorMode.REVEALING && screen.typing.isNotEmpty() && !screen.locked
+        val next = screen.revealed.takeIf { typing }
+        if (next == open) return null
+        open?.let { offsets.putIfAbsent(it, (now - began) / HALVES) }
+        open = next
+        began = now
+        return next?.takeUnless { it in offsets }
+    }
+
+    fun midpoints(): Map<Int, Long> = offsets.toMap()
+}
+
+private class InterruptedEpisode(
+    private val fixture: EngineFixture,
+    private val clock: VirtualDirector<TitleSession, SessionState>,
+    private val selected: Map<Int, Long>,
+    reference: EpisodeResult?,
+) {
+    private val driver = EngineDriver.forTitle(referenceId, { _, _ -> fixture })
+    private val session = clock.director
+    private val state: SessionState get() = session.state.value
+    private val trace = reference?.let { RestorationTrace<Visible, Int, String>(it.hash, it.deliveries) }
+    private val windows = TypingWindows()
+    private val restored = mutableSetOf<Int>()
+    private var pending: RestoredView<Visible, Int>? = null
+    private var revealed = FIRST
+
+    fun play(): EpisodeResult {
+        driver.start(EPISODE)
+        clock.observe(session.state) { observe(it) }
+        session.intent(Intent.Unlock())
+        settle()
+        repeat(INPUT_LIMIT) {
+            val input = FirstRight(fixture, driver.step) ?: return finish()
+            val previous = session.journal
+            session.intent(Intent.Play(input))
+            driver.apply(input)
+            settle()
+            check(session.journal == previous.append(input)) { "Journal changed outside the submitted input" }
+        }
+        error("Input limit exceeded")
+    }
+
+    private fun observe(next: SessionState) {
+        val screen = next.director
+        check(screen.revealed >= revealed) { "Revealed prefix regressed" }
+        revealed = screen.revealed
+        val checkpoint = windows.observe(screen, clock.nowMs) ?: return
+        val delay = selected[checkpoint] ?: return
+        clock.after(delay) {
+            check(pending == null && checkpoint == state.view.revealed)
+            check(state.director.mode == DirectorMode.REVEALING && state.director.typing.isNotEmpty())
+            pending = capture()
+            session.intent(Intent.Pause)
+        }
+    }
+
+    private fun settle() {
+        repeat(INPUT_LIMIT) {
+            clock.advanceUntilIdle()
+            check(state.lastRejection == null && state.status != SessionStatus.FAULTED)
+            val screen = state.director
+            when {
+                screen.mode == DirectorMode.PAUSED -> {
+                    resumeAfterHour()
+                }
+
+                state.status == SessionStatus.EPISODE_ENDED -> {
+                    return
+                }
+
+                screen.locked -> {
+                    session.intent(Intent.Unlock(screen.notices.lastOrNull()))
+                }
+
+                screen.mode == DirectorMode.WAITING_FOCUS -> {
+                    session.intent(Intent.Focus(screen.notices.last().context))
+                }
+
+                screen.mode == DirectorMode.IDLE -> {
+                    check(screen.revealed == driver.world.seq)
+                    return
+                }
+
+                else -> {
+                    error("Director did not reach a playable state")
+                }
+            }
+        }
+        error("Director did not settle")
+    }
+
+    private fun resumeAfterHour() {
+        val before = checkNotNull(pending)
+        val paused = state
+        val start = clock.nowMs
+        check(paused.director.typing.isEmpty())
+        clock.advance(HOUR_MS)
+        check(clock.nowMs - start == HOUR_MS && state === paused)
+        check(session.journal == before.state.journal)
+        session.intent(Intent.Resume)
+        clock.advance(NOW)
+        val recap = checkNotNull(state.director.recap)
+        check(recap.lastNotices == before.state.state.director.notices)
+        checkNotNull(trace).restored(before, capture())
+        check(restored.add(state.view.revealed))
+        pending = null
+    }
+
+    private fun capture(): RestoredView<Visible, Int> {
+        val current = state
+        // Resume intentionally adds a recap, checked independently above.
+        val visible = current.copy(director = current.director.copy(recap = null))
+        return RestoredView(Visible(visible, session.journal), deliveries(current))
+    }
+
+    private fun deliveries(current: SessionState): List<Int> {
+        val world = session.world
+        val contexts = world.threads.keys.map { OpContext.InThread(it) } + world.timelines.keys
+        val ids = contexts.distinct().flatMap { context -> current.view.items(context).map { it.seq } }.sorted()
+        check(ids.size == current.view.revealed)
+        check(ids.indices.all { ids[it] == it.inc() })
+        return ids
+    }
+
+    private fun finish(): EpisodeResult {
+        check(pending == null && restored == selected.keys)
+        check(driver.block == Block.Ended && state.status == SessionStatus.EPISODE_ENDED)
+        check(session.world.fault == null && session.world.result != null)
+        check(state.view.revealed == session.world.seq)
+        val replay = Replayer.replay(fixture.second, World.start(fixture.first, fixture.second), session.journal)
+        check(replay is ReplayResult.Finished)
+        val hash = WorldHash.of(session.world)
+        check(hash == WorldHash.of(driver.world) && hash == WorldHash.of(replay.step.world))
+        val ids = capture().delivered
+        trace?.finish(hash, ids)
+        val result = EpisodeResult(windows.midpoints(), session.journal, hash, ids)
+        session.intent(Intent.Close)
+        clock.advanceUntilIdle()
+        check(state.status == SessionStatus.CLOSED)
+        return result
+    }
+}

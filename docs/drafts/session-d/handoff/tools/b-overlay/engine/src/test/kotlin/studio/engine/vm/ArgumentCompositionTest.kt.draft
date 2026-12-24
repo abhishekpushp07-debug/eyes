@@ -1,0 +1,63 @@
+package studio.engine.vm
+
+import studio.kernel.AssetId
+import studio.kernel.StoryClock
+import studio.kernel.ThreadId
+import studio.script.model.ir.Target
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+internal class ArgumentCompositionTest {
+    private val thread = ThreadId("thread")
+    private val declaration = Target.Message(thread, "needle")
+    private val delivered = Target.Message(thread, "prefix NEEDLE suffix")
+    private val file = Target.File(AssetId("paper"))
+    private val line = Target.Line(file.id, FIRST_LINE)
+
+    @Test
+    fun claimEqualityDoesNotChangeTheDirectionOfBMessageMatching() {
+        val expected = "a" to declaration
+        val selected = "a" to delivered
+        assertTrue(againstMatches(expected, selected, Target::matches))
+        assertFalse(againstMatches(selected, expected, Target::matches))
+        assertFalse(againstMatches(expected, "b" to delivered, Target::matches))
+        val other = Target.Message(ThreadId("other"), delivered.fragment)
+        assertFalse(againstMatches(expected, "a" to other, Target::matches))
+    }
+
+    @Test
+    fun openTailPreservesOrderAndClosedSequenceKeepsExactLength() {
+        val expected = Target.Sequence(listOf(declaration, line))
+        val selection = listOf(delivered, line)
+        assertTrue(expected.matches(Target.Sequence(selection)))
+        for (suffix in listOf(listOf(file), listOf(file, line), listOf(file, file, line))) {
+            val longer = Target.Sequence(selection + suffix)
+            assertFalse(expected.matches(longer))
+            assertFalse(sequenceMatches(expected.items, longer.items, false, Target::matches))
+            assertTrue(sequenceMatches(expected.items, longer.items, true, Target::matches))
+        }
+        assertFalse(sequenceMatches(expected.items, selection.reversed(), true, Target::matches))
+        assertFalse(sequenceMatches(expected.items, listOf(delivered), true, Target::matches))
+        assertFalse(sequenceMatches(expected.items, listOf(delivered, file), true, Target::matches))
+    }
+
+    @Test
+    fun nestedEvidenceRetainsTimeOverlapAndLineIdentity() {
+        val interval = Target.Time(at("23:55"), at("00:05"))
+        val inside = Target.Time(at("00:04"), at("00:04"))
+        val outside = Target.Time(at("00:06"), at("00:06"))
+        val expected = "a" to Target.Sequence(listOf(interval, line))
+        val chosen = "a" to Target.Sequence(listOf(inside, line))
+        assertTrue(againstMatches(expected, chosen, Target::matches))
+        assertFalse(againstMatches(expected, "a" to Target.Sequence(listOf(outside, line)), Target::matches))
+        val different = line.copy(number = FIRST_LINE.inc())
+        assertFalse(againstMatches(expected, "a" to Target.Sequence(listOf(inside, different)), Target::matches))
+    }
+
+    private fun at(text: String) = checkNotNull(StoryClock.parse(text).getOrNull())
+
+    private companion object {
+        const val FIRST_LINE = 1
+    }
+}

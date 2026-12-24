@@ -1,0 +1,55 @@
+package studio.sim
+
+/** The simulator supplies these observations from the completed season. */
+internal class SeasonResult<Ending : Any>(
+    val endedOnLock: List<Boolean>,
+    val fifthEpisodeFlags: Set<Ending>,
+    val ruleViolations: Int,
+    val blocked: Boolean,
+)
+
+/** Record each policy and seed pair once. Other flags do not count as endings. */
+internal class FinalCampaignCounts<Ending : Any, Policy : Any>(
+    possible: Set<Ending>,
+    policies: Set<Policy>,
+) {
+    private val endings = possible.toSet()
+    private val required = policies.toSet()
+    private val seen = mutableSetOf<Pair<Policy, Long>>()
+    private val distribution = mutableMapOf<Ending, Int>()
+
+    init {
+        require(endings.size == ENDINGS)
+        require(required.isNotEmpty())
+    }
+
+    fun record(
+        policy: Policy,
+        seed: Long,
+        result: SeasonResult<Ending>,
+    ) {
+        check(policy in required) { "Unlisted campaign policy" }
+        check(!result.blocked && result.ruleViolations == NONE) { "Campaign violation" }
+        check(result.endedOnLock.size == EPISODES && result.endedOnLock.all { it }) { "Missing lock ending" }
+        val ending =
+            checkNotNull(endings.singleOrNull { it in result.fifthEpisodeFlags }) { "Expected one ending flag" }
+        check(seen.add(policy to seed)) { "Duplicate season" }
+        distribution[ending] = (distribution[ending] ?: NONE).inc()
+    }
+
+    fun verify(elapsedNs: Long): Map<Ending, Int> {
+        check(seen.size == SEASONS) { "Complete seasons ${seen.size}" }
+        check(seen.mapTo(mutableSetOf()) { it.first } == required) { "Missing campaign policy" }
+        check(elapsedNs > START_NS && elapsedNs < LIMIT_NS) { "Campaign time outside budget" }
+        return endings.associateWith { distribution[it] ?: NONE }
+    }
+
+    private companion object {
+        const val NONE = 0
+        const val ENDINGS = 3
+        const val EPISODES = 6
+        const val SEASONS = 24_000
+        const val START_NS = 0L
+        const val LIMIT_NS = 90_000_000_000L
+    }
+}

@@ -1,0 +1,177 @@
+package studio.app
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.os.Looper
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.IntSize
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import studio.apps.chat.captureChat
+import studio.apps.chat.layoutChat
+import studio.apps.chat.media.AlbumKind
+import studio.apps.chat.media.ViewerActions
+import studio.apps.chat.media.ViewerDetails
+import studio.apps.chat.media.ZoomState
+import studio.apps.chat.media.albumViewer
+import studio.apps.chat.media.photoViewer
+import studio.apps.chat.withConversation
+import studio.apps.evidence.objectviewer.MountedPager
+import studio.apps.evidence.objectviewer.MountedStills
+import studio.apps.evidence.objectviewer.StillAlbum
+import studio.engine.session.TitleSession
+import studio.kernel.Hash
+import studio.media.image.WebpBounds
+import java.io.ByteArrayOutputStream
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+internal class DecodedPagerTest {
+    @Test
+    fun theVisiblePixelAndSelectionChangeTogetherAndDecodedImagesAreReleased() {
+        val required = setOf(WatchedObject.SESSION, WatchedObject.SCREEN_STATE, WatchedObject.BITMAP)
+        JourneyLeakCheck().run(Journey.OBJECT, required) { references ->
+            DecodedAlbum(references).exercise()
+            // Closing the activity posts disposal back to the Android main looper.
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+    }
+}
+
+private class DecodedAlbum(
+    private val references: JourneyReferences,
+) {
+    private val front = encode(Color.RED)
+    private val rear = encode(Color.BLUE)
+    private val bytes = mapOf(StillEpisode.FRONT to front, StillEpisode.BACK to rear)
+    private val fixture = StillEpisode(Hash.sha256(front).hex, Hash.sha256(rear).hex)
+    private val decoded = mutableSetOf<String>()
+    private lateinit var pager: PagerState
+    private var active: MountedStills.Page? = null
+
+    fun exercise() {
+        fixture.open().use { time ->
+            val actor = time.director
+            references.watch(WatchedObject.SESSION, actor)
+            withConversation(content = { viewer(actor) }) { view ->
+                val first = checkNotNull(active)
+                assertEquals(StillEpisode.FRONT, first.image.value)
+                verifyPixel(view, Color.RED)
+                first.select(StillEpisode.FRONT)
+                assertEquals(StillEpisode.FRONT, first.answer)
+                pager.requestScrollToPage(REAR)
+                first.confirm()
+                view.layoutChat()
+                val second = checkNotNull(active)
+                assertEquals(StillEpisode.BACK, second.image.value)
+                verifyPixel(view, Color.BLUE)
+                assertNull(first.answer)
+                assertNull(second.answer)
+                second.select(StillEpisode.BACK)
+                assertEquals(StillEpisode.BACK, second.answer)
+            }
+            val retained = checkNotNull(active)
+            retained.confirm()
+            assertNull(retained.picture)
+            time.advanceUntilIdle()
+            assertTrue(fixture.receipts.isEmpty())
+            assertEquals(bytes.keys, decoded)
+        }
+    }
+
+    @Composable
+    private fun viewer(actor: TitleSession) {
+        val host =
+            remember(actor) {
+                val origin = StillAlbum(fixture.thread, fixture.item(actor), fixture.pack)
+                MountedPager(actor, fixture.route, origin, { true }, fixture.receipts::add).also {
+                    references.watch(WatchedObject.SCREEN_STATE, it)
+                }
+            }
+        val state = rememberPagerState { bytes.size }
+        val selected = host.page(state)
+        SideEffect {
+            pager = state
+            active = selected
+        }
+        albumViewer(state, AlbumKind.PHOTO) { index ->
+            val page = selected?.takeIf { it.index == index }
+            val asset = fixture.pack.header.assetRefs[index]
+            val zoom = remember { ZoomState(IntSize(WIDTH, HEIGHT), IntSize(VIEW_WIDTH, VIEW_HEIGHT)) }
+            val details = ViewerDetails("A", "", "", picture = page?.picture)
+            val actions = remember(page) { ViewerActions({}, {}, onRegionTap = page?.let { it::select }) }
+            photoViewer(zoom, details, actions) {
+                val bitmap = remember(asset) { decode(asset.id, checkNotNull(asset.hash)) }
+                Image(bitmap.asImageBitmap(), asset.picture?.alt, Modifier.fillMaxSize())
+            }
+        }
+    }
+
+    private fun verifyPixel(
+        view: ComposeView,
+        color: Int,
+    ) {
+        val frame = view.captureChat()
+        try {
+            assertEquals(color, frame.getPixel(frame.width / HALF, frame.height / HALF))
+        } finally {
+            frame.recycle()
+        }
+    }
+
+    private fun decode(
+        id: String,
+        expected: String,
+    ): Bitmap {
+        val data = bytes.getValue(id)
+        check(Hash.sha256(data).hex == expected)
+        check(WebpBounds.encodedLength(data) == data.size.toLong())
+        val image = checkNotNull(BitmapFactory.decodeByteArray(data, START, data.size))
+        assertEquals(WIDTH, image.width)
+        assertEquals(HEIGHT, image.height)
+        references.watch(WatchedObject.BITMAP, image)
+        decoded.add(id)
+        return image
+    }
+
+    private fun encode(color: Int): ByteArray {
+        val image = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        try {
+            image.eraseColor(color)
+            val out = ByteArrayOutputStream()
+            check(image.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, QUALITY, out))
+            return out.toByteArray()
+        } finally {
+            image.recycle()
+        }
+    }
+
+    private companion object {
+        const val WIDTH = 128
+        const val HEIGHT = 96
+        const val VIEW_WIDTH = 360
+        const val VIEW_HEIGHT = 640
+        const val START = 0
+        const val REAR = 1
+        const val HALF = 2
+        const val QUALITY = 100
+    }
+}

@@ -1,0 +1,65 @@
+package studio.apps.ledger.page
+
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.world.EpisodeKey
+
+/** Retain with the session. Reattach the view on recreation or when the accepted journal advances. */
+internal class PageSigning(
+    private val page: LedgerPage,
+    private val unknownToken: String?,
+    private val dispatch: (Input.Fill) -> Unit,
+) {
+    private var bound: PageEntry? = null
+    private var pending: Input.Fill? = null
+    private var saved: List<String?>? = null
+    var accepted: List<String>? = null
+        private set
+    val awaiting: Boolean get() = pending != null
+
+    fun attach(
+        episode: EpisodeKey,
+        journal: Journal,
+        restored: List<String?> = emptyList(),
+    ): PageEntry? {
+        bound?.let {
+            it.commit.cancel()
+            saved = it.draft.values
+        }
+        bound = null
+        if (page.episode != episode || accepted != null) return null
+        if (restoreAccepted(journal) || awaiting) return null
+        lateinit var entry: PageEntry
+        entry = page.openEntry(unknownToken, saved ?: restored) { submit(entry, it) } ?: return null
+        bound = entry
+        return entry
+    }
+
+    private fun restoreAccepted(journal: Journal): Boolean {
+        val recorded = journal.inputs.firstOrNull { it is Input.Fill && it.page == page.number } as? Input.Fill
+        if (recorded == null) return false
+        require(recorded.values.size == page.blanks && recorded.values.all { it in page.bank.indices })
+        accepted = buildList { recorded.values.forEach { add(page.bank[it]) } }
+        pending = null
+        saved = null
+        return true
+    }
+
+    private fun submit(
+        entry: PageEntry,
+        input: Input.Fill,
+    ) {
+        if (bound !== entry) return
+        saved = entry.words
+        bound = null
+        pending = input
+        dispatch(input)
+    }
+
+    /** A retry may have the same words. Only the owner of the exact outstanding command may reject it. */
+    fun rejected(input: Input.Fill): Boolean {
+        if (pending !== input) return false
+        pending = null
+        return true
+    }
+}

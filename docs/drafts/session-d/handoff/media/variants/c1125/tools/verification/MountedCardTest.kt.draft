@@ -1,0 +1,247 @@
+package studio.verification
+
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.app.cues.CuePair
+import studio.app.cues.CueTarget
+import studio.app.cues.FeedbackMedia
+import studio.app.cues.MountedFeedback
+import studio.app.cues.PlaybackItem
+import studio.engine.director.Gate
+import studio.engine.session.Intent
+import studio.kernel.CardId
+import studio.kernel.ThreadId
+import studio.ui.phone.cards.CardMoment
+import studio.ui.phone.cards.MountedCards
+import studio.ui.phone.notify.NoticeKind
+import studio.ui.phone.notify.NotifyCues
+import studio.ui.phone.notify.Ringer
+import studio.ui.phone.notify.Situation
+import studio.ui.phone.plugin.AudioServices
+import studio.ui.phone.plugin.AudioSlot
+import studio.ui.phone.plugin.PhotoServices
+import studio.ui.phone.plugin.PhotoSlot
+import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.shell.ShellNavigator
+import studio.verification.MountedProgram.EPISODE_NUMBER
+import studio.verification.MountedProgram.NUMBER
+import studio.verification.MountedProgram.START
+import studio.verification.MountedProgram.play
+import studio.verification.MountedProgram.room
+import studio.verification.MountedProgram.series
+
+internal class MountedCardTest : CueTarget {
+    private val sounds = mutableListOf<String>()
+    private val pulses = mutableListOf<String>()
+    private val unknown = mutableListOf<String>()
+    private val moments = mutableListOf<CardMoment>()
+    private val directorIds = mutableListOf<String>()
+    private val resolved = mutableListOf<String>()
+    private val notices = NotifyCues()
+    private var afterSound: () -> Unit = {}
+    private val nav =
+        ShellNavigator<ThreadId, Unit>(
+            { error("Unexpected navigation") },
+            { error("Unexpected back") },
+            { error("Unexpected surface") },
+        )
+
+    private inner class Mount(
+        time: PhoneTime,
+        cardPair: CuePair? = null,
+    ) {
+        val session = time.director
+        val feedback =
+            MountedFeedback(
+                session,
+                time.scope,
+                resolve = { id, focused ->
+                    resolved.add(id)
+                    when (id) {
+                        "ui.card" -> {
+                            cardPair
+                        }
+
+                        "reminder" -> {
+                            CuePair(null, null)
+                        }
+
+                        "message.elsewhere" -> {
+                            val situation = if (focused) Situation.FOCUSED else Situation.ELSEWHERE
+                            val pair = notices.resolve(NoticeKind.DIRECT, situation, Ringer.NORMAL)
+                            CuePair(pair.sound?.name, pair.haptic?.name)
+                        }
+
+                        else -> {
+                            null
+                        }
+                    }
+                },
+                output = this@MountedCardTest,
+                debugUnknown = unknown::add,
+            )
+        val slots = MediaLifetime()
+        private val services = FeedbackMedia(slots, feedback)
+        val host = SessionPhoneHost(session, MountedProgram.title, nav, services, services.feedback)
+        val cards = MountedCards(session, host)
+
+        init {
+            time.observe(session.cues) { directorIds.add(it.id) }
+            time.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                cards.observe { card, moment ->
+                    assertEquals(NUMBER, card.number)
+                    assertEquals("Set", card.series.label)
+                    assertEquals("B", card.text)
+                    moments.add(moment)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aFocusedAwardUsesTheHostOnceAndARemountRebuildsOnlyTheVisibleShelf() {
+        play { time ->
+            val mount = Mount(time)
+            val session = time.director
+            assertTrue(mount.cards.shelf(series).isEmpty())
+            mount.host.intent(
+                Intent.Unlock(
+                    session.state.value.director.notices
+                        .first(),
+                ),
+            )
+            time.advanceUntilIdle()
+            assertTrue("card.earned" in directorIds)
+            assertEquals(listOf("reminder", "ui.card"), resolved.sorted())
+            assertEquals(listOf(CardMoment.FLIP), moments)
+            assertEquals(listOf("ui.card"), sounds)
+            assertEquals(listOf("confirm"), pulses)
+            assertTrue(unknown.isEmpty())
+            assertEquals(listOf(NUMBER), mount.cards.shelf(series).map { it.number })
+            assertTrue(mount.cards.shelf(CardId("other")).isEmpty())
+
+            mount.host.close()
+            mount.host.close()
+            assertEquals(listOf("close"), mount.slots.events)
+            assertTrue(mount.cards.shelf(series).isEmpty())
+            val restored = Mount(time)
+            time.advanceUntilIdle()
+            assertEquals(listOf(NUMBER), restored.cards.shelf(series).map { it.number })
+            assertEquals(listOf(CardMoment.FLIP), moments)
+            session.intent(Intent.StartEpisode(EPISODE_NUMBER))
+            time.advance(START)
+            assertFalse(restored.host.attachedTo(session))
+            assertTrue(restored.cards.shelf(series).isEmpty())
+            restored.host.cue("ui.card")
+            restored.feedback("ui.card")
+            assertEquals(listOf("ui.card"), sounds)
+            assertEquals(listOf("confirm"), pulses)
+        }
+    }
+
+    @Test
+    fun anAwayCardStaysQuietAndTheReleasedMessageHasOneOwnerAcrossNoticeAndRow() {
+        play { time ->
+            val mount = Mount(time)
+            val start = time.director.state.value
+            val notice = start.director.notices.first()
+            val item = PlaybackItem(start.playback, checkNotNull(notice.seq))
+            mount.feedback.notice(start.playback, notice, "message.elsewhere")
+            mount.host.intent(Intent.Unlock())
+            time.advanceUntilIdle()
+            assertEquals(listOf(CardMoment.NOTICE), moments)
+            assertTrue("message.elsewhere" in directorIds && "card.earned" in directorIds)
+            assertTrue(sounds.isEmpty() && pulses.isEmpty())
+            mount.feedback.notice(start.playback, notice, "message.elsewhere")
+            mount.feedback.row(item, room.id, "message.elsewhere")
+            assertEquals(listOf("NOTIFY"), sounds)
+            assertEquals(listOf("SOFT"), pulses)
+            mount.host.cue("unknown")
+            mount.host.cue("unknown")
+            assertEquals(listOf("unknown"), unknown)
+        }
+    }
+
+    @Test
+    fun aGatePauseRestoreOrDetachBlocksOutputIncludingTheSecondHalfOfAPair() {
+        play(Gate(DEADLINE, "Test")) { time ->
+            val mount = Mount(time)
+            mount.host.cue("ui.card")
+            mount.host.intent(Intent.ClearGate)
+            time.advance(START)
+            mount.host.intent(
+                Intent.Unlock(
+                    time.director.state.value.director.notices
+                        .first(),
+                ),
+            )
+            time.advance(START)
+            mount.host.intent(Intent.Pause)
+            time.advance(START)
+            mount.host.cue("ui.card")
+            mount.host.intent(Intent.Resume)
+            time.advance(START)
+            mount.feedback.restoring = true
+            mount.host.cue("ui.card")
+            mount.feedback.restoring = false
+            assertTrue(sounds.isEmpty() && pulses.isEmpty())
+            afterSound = mount.host::close
+            mount.host.cue("ui.card")
+            mount.feedback("ui.card")
+            assertEquals(listOf("ui.card"), sounds)
+            assertTrue(pulses.isEmpty())
+        }
+    }
+
+    @Test
+    fun anExplicitlySilentPairOverridesTheDefaultWithoutChangingTheFlip() {
+        play { time ->
+            val mount = Mount(time, CuePair(null, null))
+            mount.host.intent(
+                Intent.Unlock(
+                    time.director.state.value.director.notices
+                        .first(),
+                ),
+            )
+            time.advanceUntilIdle()
+            assertEquals(listOf(CardMoment.FLIP), moments)
+            assertTrue(sounds.isEmpty() && pulses.isEmpty() && unknown.isEmpty())
+        }
+    }
+
+    override fun sound(id: String) {
+        sounds.add(id)
+        afterSound()
+    }
+
+    override fun haptic(id: String) {
+        pulses.add(id)
+    }
+
+    override fun bed(
+        id: String?,
+        fadeMs: Int,
+    ): Unit = error("Unexpected bed")
+
+    override fun tension(level: Float): Unit = error("Unexpected tension")
+
+    private class MediaLifetime :
+        AudioServices,
+        PhotoServices {
+        val events = mutableListOf<String>()
+        override val audio: AudioSlot get() = error("A reward cannot request a voice clip")
+        override val images: PhotoSlot get() = error("A reward cannot request a photo")
+
+        override fun close() {
+            events.add("close")
+        }
+    }
+
+    private companion object {
+        const val DEADLINE = 1_000L
+    }
+}

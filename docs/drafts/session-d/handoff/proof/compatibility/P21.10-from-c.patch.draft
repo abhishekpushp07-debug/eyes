@@ -1,0 +1,75 @@
+--- a/build-logic/convention/src/main/kotlin/StudioTitlePackPlugin.kt
++++ b/build-logic/convention/src/main/kotlin/StudioTitlePackPlugin.kt
+@@ -140,6 +140,7 @@
+                 "title.toml",
+                 "cast.toml",
+                 "lexicon.toml",
++                "files.toml",
+                 "seeds.toml",
+                 "rules.toml",
+                 "clues.toml",
+--- a/docs/bindings.md
++++ b/docs/bindings.md
+@@ -104,10 +104,54 @@
+ | Thread | `thread(contact)` |
+ | App | `app(files)` |
+ | File | `file(receipt)` |
++| Document line | `line(receipt, 2)` |
+ | Text | `text("early")` |
+ | Ordered combination | `sequence(thread(contact), pin(P01))` |
+ 
+ Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
++
++## File directory
++
++A title can add `files.toml` beside its manifest. Declare each folder once.
++Give each file a distinct ID. The directory lists the visible name and
++the reference to the writer's content. Keep the actual document pages
++in a `[[doc]]` block in the episode binding.
++
++```toml
++[[folder]]
++id = "papers"
++name = "Papers"
++
++[[file]]
++id = "receipt"
++folder = "papers"
++name = "Receipt"
++kind = "document"
++date = "29 Feb 2024"
++doc = "receipt-page"
++visibleFrom = "always"
++```
++
++Pair each kind with exactly one matching source field.
++
++| Kind | Source field | Resolves to |
++| --- | --- | --- |
++| document | doc | One document block |
++| log | log | One log block |
++| old-chat | thread | An existing conversation |
++| image | image | A registered image asset |
++
++Use `visibleFrom = "always"` for immediate access, a pin ID such as
++`visibleFrom = "P01"` for access on grant, or an inline table with a
++positive `episode` number and a unique `anchor`. Keep the trigger reachable
++before a manual grant. A file that contains a paper can be its pin's source
++with `source = "file(receipt)"`.
++
++With a directory, `file(receipt)` addresses the directory ID. A document
++target such as `line(receipt, 2)` counts lines from one across all pages.
++An empty document may omit its pages during development. The player can
++show its name with an empty state. Add the writer's pages before release.
++An absent document block is an error in both modes.
+ 
+ ## History and typed info pages
+ 
+@@ -138,6 +182,7 @@
+ - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
+ - `BIND_HOLD_TOO_LONG` — shorten the unskippable hold to 12 seconds or less.
+ - `BIND_DOCUMENT_MISMATCH` — align document or info content with its referenced pin.
++- `BIND_FILE_TARGET_MISSING` — check the file, folder, author block, visibility trigger and target line. Supply document content before release.
+ - `BIND_SEED_THREAD_UNKNOWN` — declare the history thread in the cast.
+ - `BIND_SEED_INVALID` — check the sender, date and mutually exclusive history fields.
+ - `BIND_INFO_PIN_MISMATCH` — compare the pinned text with the pin description.

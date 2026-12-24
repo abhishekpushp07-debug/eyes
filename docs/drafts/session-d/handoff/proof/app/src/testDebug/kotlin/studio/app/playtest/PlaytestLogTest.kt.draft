@@ -1,0 +1,61 @@
+package studio.app.playtest
+
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.app.playtest.PlaytestLog.Event
+import java.io.ByteArrayOutputStream
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+internal class PlaytestLogTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    @Test
+    fun activeDurationsExcludeBackgroundTimeAndRepeatedCallbacks() {
+        var time = START
+        val log = PlaytestLog(temp.newFile()) { time }
+        log.begin(Event.Wait)
+        time += STEP
+        log.begin(Event.Prompt)
+        log.begin(Event.Leave)
+        time += AWAY
+        log.begin(Event.Return)
+        log.begin(Event.Return)
+        time += STEP
+        log.finish(Event.Wait)
+        log.finish(Event.Wait)
+        log.begin(Event.Hint)
+        log.begin(Event.Miss)
+        log.begin(Event.Hurry)
+        time += STEP
+        log.finish(Event.Prompt)
+        val bytes = ByteArrayOutputStream()
+        log.export(bytes)
+        assertEquals(
+            "10,Leave,0\n110,Return,100\n120,Wait,20\n120,Hint,0\n120,Miss,0\n120,Hurry,0\n130,Prompt,20\n",
+            bytes.toString(Charsets.UTF_8.name()),
+        )
+    }
+
+    @Test
+    fun lateCallbacksDuringLeaveDoNotCreateNegativeTimers() {
+        var time = START
+        val log = PlaytestLog(temp.newFile()) { time }
+        log.begin(Event.Leave)
+        time += STEP
+        log.begin(Event.Prompt)
+        log.begin(Event.Hurry)
+        time += AWAY
+        log.begin(Event.Return)
+        log.finish(Event.Prompt)
+        val bytes = ByteArrayOutputStream()
+        log.export(bytes)
+        assertEquals("0,Leave,0\n110,Return,110\n", bytes.toString(Charsets.UTF_8.name()))
+    }
+
+    private companion object {
+        const val START = 50L
+        const val STEP = 10L
+        const val AWAY = 100L
+    }
+}

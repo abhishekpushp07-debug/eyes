@@ -1,0 +1,69 @@
+package studio.render.scene3d
+
+import java.nio.ByteBuffer
+
+private const val FRONT = 0
+private const val RIGHT = 90
+private const val BACK = 180
+private const val LEFT = 270
+private const val RGBA_BYTES = 4
+private const val GREEN_OFFSET = 1
+private const val BLUE_OFFSET = 2
+private const val CHANNEL = 255
+private const val EMPTY_SUM = 0L
+private const val FIFTHS = 5
+private const val START_FIFTH = 2
+private const val END_FIFTH = 3
+private const val BRIGHTNESS = 16
+private const val DOMINANCE = 2
+
+/** Readback oracle for the original six-colour fixture, sampled over the centre fifth. */
+internal enum class FixtureFace(
+    val yaw: Int,
+    val node: String?,
+) {
+    RED(FRONT, "front"),
+    GREEN(RIGHT, null),
+    BLUE(BACK, "back"),
+    GOLD(LEFT, null),
+    ;
+
+    fun matches(
+        rgba: ByteBuffer,
+        width: Int,
+        height: Int,
+        stride: Int,
+    ): Boolean {
+        if (width < FIFTHS || height < FIFTHS || stride < RGBA_BYTES.toLong() * width) return false
+        if (rgba.remaining() < height.toLong() * stride) return false
+        var red = EMPTY_SUM
+        var green = EMPTY_SUM
+        var blue = EMPTY_SUM
+        var samples = EMPTY_SUM
+        for (y in middle(height)) {
+            for (x in middle(width)) {
+                val offset = rgba.position() + stride * y + RGBA_BYTES * x
+                red += rgba.get(offset).toInt() and CHANNEL
+                green += rgba.get(offset + GREEN_OFFSET).toInt() and CHANNEL
+                blue += rgba.get(offset + BLUE_OFFSET).toInt() and CHANNEL
+                samples++
+            }
+        }
+        if (maxOf(red, green, blue) < BRIGHTNESS * samples) return false
+        return dominant(red, green, blue)
+    }
+
+    private fun dominant(
+        red: Long,
+        green: Long,
+        blue: Long,
+    ): Boolean =
+        when (this) {
+            RED -> red > DOMINANCE * maxOf(green, blue)
+            GREEN -> green > DOMINANCE * maxOf(red, blue)
+            BLUE -> blue > DOMINANCE * maxOf(red, green)
+            GOLD -> red > green && red <= DOMINANCE * green && green > DOMINANCE * blue
+        }
+
+    private fun middle(size: Int): IntRange = START_FIFTH * size / FIFTHS until END_FIFTH * size / FIFTHS
+}

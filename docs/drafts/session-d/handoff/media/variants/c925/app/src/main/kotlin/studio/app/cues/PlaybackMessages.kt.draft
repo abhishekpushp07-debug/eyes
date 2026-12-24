@@ -1,0 +1,87 @@
+package studio.app.cues
+
+import studio.engine.director.DirectorMode
+import studio.engine.director.Notice
+import studio.engine.query.incomingMessages
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
+
+/** The same session may start the same episode again, reusing all of its sequence numbers. */
+internal data class PlaybackItem(
+    val playback: Long,
+    val seq: Int,
+)
+
+/** Install once beside the router. Rows and notices retain their original playback ID. */
+internal class PlaybackMessages(
+    private val session: TitleSession,
+    private val router: CueRouter<PlaybackItem>,
+) {
+    private var playback: Long
+    private var silentThrough: Int
+
+    init {
+        val state = session.state.value
+        playback = state.playback
+        silentThrough = state.view.revealed
+    }
+
+    fun notice(
+        source: Long,
+        notice: Notice,
+        cueId: String,
+    ) {
+        val state = session.state.value
+        val thread = notice.context as? OpContext.InThread ?: return
+        val seq = notice.seq ?: return
+        if (notice !in state.director.notices) return
+        incoming(state, PlaybackItem(source, seq), thread.id, cueId)
+    }
+
+    fun row(
+        item: PlaybackItem,
+        thread: ThreadId,
+        cueId: String,
+    ) {
+        incoming(session.state.value, item, thread, cueId)
+    }
+
+    private fun incoming(
+        state: SessionState,
+        item: PlaybackItem,
+        thread: ThreadId,
+        cueId: String,
+    ) {
+        if (state.playback != item.playback || state.status != SessionStatus.PLAYING) return
+        if (!accepts(state, item)) return
+        val incoming = state.view.incomingMessages()[thread] ?: return
+        if (incoming.binarySearch(item.seq) < START || session.state.value !== state) return
+        val screen = state.director
+        val focused = !screen.locked && screen.focus == OpContext.InThread(thread)
+        router.cue(cueId, item, focused)
+    }
+
+    private fun accepts(
+        state: SessionState,
+        item: PlaybackItem,
+    ): Boolean {
+        val screen = state.director
+        if (playback != state.playback) {
+            playback = state.playback
+            silentThrough = START
+        }
+        if (screen.mode == DirectorMode.PAUSED || screen.gate != null || router.paused || router.restoring) {
+            silentThrough = maxOf(silentThrough, state.view.revealed)
+            return false
+        }
+        // The director can request attention before the row is disclosed.
+        return item.seq > silentThrough && item.seq <= screen.revealed
+    }
+
+    private companion object {
+        const val START = 0
+    }
+}

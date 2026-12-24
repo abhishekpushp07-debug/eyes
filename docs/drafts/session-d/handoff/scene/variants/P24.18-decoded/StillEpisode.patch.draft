@@ -1,0 +1,25 @@
+--- a/variants/P24.18-c1125/StillEpisode.kt
++++ b/variants/P24.18-c1125/StillEpisode.kt
+@@ -45,7 +45,10 @@
+ import kotlin.coroutines.ContinuationInterceptor
+ 
+ /** Round-trip a synthetic two-view object through the release reader and the actual actor. */
+-internal class StillEpisode {
++internal class StillEpisode(
++    frontHash: String = "a".repeat(DIGEST),
++    rearHash: String = "b".repeat(DIGEST),
++) {
+     private val title = TitleId("sample")
+     private val season = SeasonId("s1")
+     private val sender = Contact(ContactId("sender"), "A")
+@@ -66,8 +69,8 @@
+     private val rear = PictureMetadata("Second", listOf(back))
+     private val assets =
+         listOf(
+-            AssetRef(FRONT, "image", false, hash = "a".repeat(DIGEST), op = PHOTO, picture = face),
+-            AssetRef(BACK, "image", false, hash = "b".repeat(DIGEST), op = PHOTO, picture = rear),
++            AssetRef(FRONT, "image", false, hash = frontHash, op = PHOTO, picture = face),
++            AssetRef(BACK, "image", false, hash = rearHash, op = PHOTO, picture = rear),
+         )
+     private val bound = assets.associate { it.id to checkNotNull(it.hash) }
+     private val titlePack = TitlePack(manifest, cast, emptyMap(), entry, emptyMap(), bound, true)

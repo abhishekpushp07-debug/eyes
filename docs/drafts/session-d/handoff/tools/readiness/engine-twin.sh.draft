@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+tools=$(cd "$(dirname "$0")" && pwd)
+source "$tools/audit-runtime.sh"
+audit_runtime engine
+audit_run "$tools/EngineTwinAudit.java" "$@"

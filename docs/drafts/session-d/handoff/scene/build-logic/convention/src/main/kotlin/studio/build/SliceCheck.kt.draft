@@ -1,0 +1,184 @@
+package studio.build
+
+import groovy.json.JsonSlurper
+import org.w3c.dom.Element
+import java.io.File
+import java.math.BigDecimal
+import javax.xml.XMLConstants
+import javax.xml.parsers.DocumentBuilderFactory
+
+internal enum class Verdict(
+    val text: String,
+) {
+    MET("met"),
+    NOT_MET("not met"),
+    PENDING("pending-device"),
+}
+
+internal data class SliceFact(
+    val name: String,
+    val verdict: Verdict,
+    val evidence: String,
+) {
+    fun render(): String = "$name ${verdict.text} $evidence"
+}
+
+/** Only the conservative scalar subset authored in slice.toml is accepted. Unknown syntax fails closed. */
+internal class SliceCheck(
+    private val root: File,
+) {
+    private val reports = mutableMapOf<File, Map<*, *>?>()
+
+    fun inspect(policy: File): List<SliceFact> {
+        reports.clear()
+        val facts = mutableListOf<SliceFact>()
+        val encountered = mutableSetOf<String>()
+        var section = ""
+        policy.readLines().forEachIndexed { offset, raw ->
+            val text = raw.substringBefore('#').trim()
+            if (text.isEmpty()) return@forEachIndexed
+            if (text.startsWith('[')) {
+                section = text.removeSurrounding("[", "]")
+                require(section in SECTIONS && encountered.add(section)) { "Bad section on line ${offset + 1}" }
+            } else {
+                val match = requireNotNull(ENTRY.matchEntire(text)) { "Bad fact on line ${offset + 1}" }
+                val (_, key, value) = match.groupValues
+                val name = "$section.$key"
+                require(facts.none { it.name == name }) { "Duplicate fact $name" }
+                facts += evaluate(name, section, key, value.removeSurrounding("\""))
+            }
+        }
+        require(SECTIONS.all { s -> facts.any { it.name.startsWith("$s.") } }) { "Incomplete slice policy" }
+        return facts
+    }
+
+    private fun evaluate(
+        name: String,
+        section: String,
+        key: String,
+        value: String,
+    ): SliceFact =
+        when (section) {
+            "ledger" -> {
+                require(key == "rows")
+                val count = countRows(local("docs/ledger.csv"))
+                result(name, count == value.toInt(), "rows=$count required=$value")
+            }
+
+            "tests" -> {
+                junit(name, key, value)
+            }
+
+            "documents" -> {
+                val file = local(value)
+                require(value.startsWith("docs/"))
+                result(name, file.isFile && file.length() > 0, value)
+            }
+
+            "device", "checks" -> {
+                measured(name, key, value, section == "device")
+            }
+
+            else -> {
+                error("Expected a slice section")
+            }
+        }
+
+    private fun measured(
+        name: String,
+        key: String,
+        rule: String,
+        device: Boolean,
+    ): SliceFact {
+        val (_, path, op, raw) = requireNotNull(RULE.matchEntire(rule)) { "Bad rule $name" }.groupValues
+        val report = local(path)
+        if (report !in reports) reports[report] = readReport(report)
+        val data = reports[report]
+        if (!report.exists() || (data != null && key !in data)) {
+            return SliceFact(name, if (device) Verdict.PENDING else Verdict.NOT_MET, "missing $path#$key")
+        }
+        val actual =
+            (data?.get(key) as? Number)?.toString()?.toBigDecimalOrNull()
+                ?: return result(name, false, "invalid $path#$key")
+        val limit = BigDecimal(raw)
+        val passes =
+            when (op) {
+                "==" -> actual.compareTo(limit) == 0
+                "<=" -> actual <= limit
+                ">=" -> actual >= limit
+                "<" -> actual < limit
+                else -> error("Bad comparison")
+            }
+        return result(name, passes && actual.signum() >= 0, "measured=$actual required=$op$raw")
+    }
+
+    private fun readReport(file: File): Map<*, *>? =
+        if (!file.isFile) null else runCatching { JsonSlurper().parse(file, "UTF-8") as? Map<*, *> }.getOrNull()
+
+    private fun junit(
+        name: String,
+        expected: String,
+        module: String,
+    ): SliceFact {
+        val directory = local("$module/build/test-results")
+        var ran = 0
+        var rejected = 0
+        val parser =
+            DocumentBuilderFactory
+                .newInstance()
+                .apply {
+                    setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+                    setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "")
+                    setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
+                }.newDocumentBuilder()
+        val reports =
+            directory.walkTopDown().filter {
+                it.isFile &&
+                    it.name.startsWith(
+                        "TEST-",
+                    ) && it.extension == "xml"
+            }
+        for (file in reports) {
+            val cases = parser.parse(file).getElementsByTagName("testcase")
+            for (index in 0 until cases.length) {
+                val case = cases.item(index) as Element
+                if (case.getAttribute("classname").substringAfterLast('.') != expected) continue
+                if (BAD_CASE.any { case.getElementsByTagName(it).length > 0 }) rejected++ else ran++
+            }
+        }
+        return result(name, ran > 0 && rejected == 0, "passed=$ran failedOrSkipped=$rejected module=$module")
+    }
+
+    // The existing ledgerCheck task validates the full CSV schema before this independent count.
+    private fun countRows(file: File): Int {
+        if (!file.isFile) return 0
+        var quoted = false
+        var rows = 0
+        for (line in file.readLines().drop(1)) {
+            if (!quoted && line.isNotBlank()) rows++
+            for (character in line) if (character == '"') quoted = !quoted
+        }
+        return if (quoted) -1 else rows
+    }
+
+    private fun local(relative: String): File {
+        require(relative.none { it.isISOControl() || it == ':' || it == '\\' }) { "Expected a repository path" }
+        require(relative.split('/').none { it.isBlank() || it == "." || it == ".." }) { "Expected a repository path" }
+        val path = root.resolve(relative).canonicalFile
+        require(path.toPath().startsWith(root.canonicalFile.toPath()))
+        return path
+    }
+
+    private fun result(
+        name: String,
+        passes: Boolean,
+        evidence: String,
+    ): SliceFact = SliceFact(name, if (passes) Verdict.MET else Verdict.NOT_MET, evidence)
+
+    private companion object {
+        val SECTIONS = setOf("ledger", "tests", "documents", "checks", "device")
+        val BAD_CASE = setOf("skipped", "failure", "error")
+        val ENTRY = Regex("""([a-zA-Z][a-zA-Z0-9_]*)\s*=\s*("[^"]+"|[0-9]+)""")
+        val RULE = Regex("""(build/reports/[a-zA-Z0-9_./-]+\.json) (==|<=|>=|<) ([0-9]+(?:\.[0-9]+)?)""")
+    }
+}

@@ -1,0 +1,51 @@
+package studio.script.compiler
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.script.compiler.assets.GlbInspector
+import studio.script.compiler.assets.Inspection
+import studio.script.compiler.assets.ModelPreparation
+
+internal class ModelPreparationTest {
+    @get:Rule
+    val directory = TemporaryFolder()
+
+    private fun model(size: Int): Inspection.Model =
+        GlbInspector.inspect(modelBytes(triangles = size)) as Inspection.Model
+
+    @Test
+    fun reportContainsGeometryAndTextureDimensionsWithoutNodeText() {
+        val report = ModelPreparation.summary(model(TRIANGLES))
+        assertTrue("triangles=12" in report)
+        assertTrue("vertices=24" in report)
+        assertTrue("image/ktx2 64x128" in report)
+        assertFalse("front" in report)
+    }
+
+    @Test
+    fun artistCommandReportsTheExportWithoutWritingToTheSource() {
+        val input = directory.newFile("input.glb")
+        val bytes = modelBytes()
+        input.writeBytes(bytes)
+        val report = StringBuilder()
+        ModelPreparation.run(arrayOf(input.path), report)
+        assertTrue(report.startsWith("Export bytes="))
+        assertTrue(bytes.contentEquals(input.readBytes()))
+    }
+
+    @Test
+    fun doNotAdvertiseUncompressedOrOverBudgetDelivery() {
+        val export = model(TRIANGLES)
+        assertThrows(IllegalArgumentException::class.java) { ModelPreparation.verify(export, export) }
+        assertThrows(IllegalArgumentException::class.java) { ModelPreparation.verify(export, model(OVER_BUDGET)) }
+    }
+
+    private companion object {
+        const val TRIANGLES = 12
+        const val OVER_BUDGET = 45_000
+    }
+}

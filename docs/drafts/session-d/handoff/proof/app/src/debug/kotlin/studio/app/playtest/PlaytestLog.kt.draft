@@ -1,0 +1,96 @@
+package studio.app.playtest
+
+import java.io.File
+import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+
+/** Debug source set only. Store time offsets and closed categories, never prompts, replies or identifiers. */
+internal class PlaytestLog(
+    private val file: File,
+    private val elapsedMs: () -> Long,
+) {
+    enum class Event { Wait, Prompt, Miss, Hint, Leave, Return, Hurry }
+
+    private companion object {
+        const val INSTANT = 0L
+    }
+
+    private var origin: Long? = null
+    private var previous: Long? = null
+    private var wait: Long? = null
+    private var prompt: Long? = null
+    private var left: Long? = null
+
+    @Synchronized
+    fun begin(event: Event) {
+        if (left != null && event != Event.Return) return
+        val now = time()
+        when (event) {
+            Event.Wait -> {
+                if (wait == null) wait = now
+            }
+
+            Event.Prompt -> {
+                if (prompt == null) prompt = now
+            }
+
+            Event.Leave -> {
+                left = now
+                record(event, now, INSTANT)
+            }
+
+            Event.Return -> {
+                resume(now)
+            }
+
+            else -> {
+                record(event, now, INSTANT)
+            }
+        }
+    }
+
+    @Synchronized
+    fun finish(event: Event) {
+        if (left != null) return
+        val start =
+            when (event) {
+                Event.Wait -> wait
+                Event.Prompt -> prompt
+                else -> null
+            } ?: return
+        val now = time()
+        record(event, now, now - start)
+        if (event == Event.Wait) wait = null else prompt = null
+    }
+
+    @Synchronized
+    fun export(to: OutputStream) {
+        if (file.exists()) file.inputStream().use { it.copyTo(to) }
+    }
+
+    private fun resume(now: Long) {
+        val away = now - (left ?: return)
+        wait = wait?.plus(away)
+        prompt = prompt?.plus(away)
+        left = null
+        record(Event.Return, now, away)
+    }
+
+    private fun time(): Long {
+        val now = elapsedMs()
+        val monotone = maxOf(now, previous ?: now)
+        previous = monotone
+        val first = origin ?: monotone.also { origin = it }
+        return monotone - first
+    }
+
+    private fun record(
+        event: Event,
+        at: Long,
+        duration: Long,
+    ) {
+        val row = "$at,${event.name},$duration\n"
+        Files.write(file.toPath(), row.toByteArray(), StandardOpenOption.CREATE, StandardOpenOption.APPEND)
+    }
+}

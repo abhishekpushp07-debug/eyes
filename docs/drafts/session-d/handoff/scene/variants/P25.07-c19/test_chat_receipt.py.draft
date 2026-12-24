@@ -1,0 +1,73 @@
+"""Synthetic frame reports only. Run with the C parser and D report modules on PYTHONPATH."""
+from decimal import Decimal
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from bench_report import row
+from chat_frames import measure
+from chat_receipt import chat_metrics
+
+
+class ChatReceiptTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.report = Path(temp.name) / "benchmarkData.json"
+
+    def write(self, cpu, overrun):
+        entry = {
+            "className": "studio.benchmark.ChatScrollBenchmark",
+            "sampledMetrics": {
+                "frameDurationCpuMs": {"runs": cpu},
+                "frameOverrunMs": {"runs": overrun},
+            },
+        }
+        data = {"benchmarks": [{"className": "Other"}, entry]}
+        self.report.write_text(json.dumps(data), encoding="utf-8")
+        return data
+
+    def test_same_raw_runs_match_the_chat_harness(self):
+        source = self.write([[2] * 19, [12]], [[-1] * 19, [1]])
+        expected = measure(source)
+        actual = chat_metrics(self.report, "floor")
+        self.assertEqual(expected, (actual["floor_chat_p95_ms"], actual["floor_jank_percent"]))
+        self.assertEqual((2, 5), expected)
+
+    def test_sub_millisecond_miss_survives_display_rounding(self):
+        self.write([[8.3]], [[-1]])
+        over = "8.300000000000000000000000000000000000001"
+        raw = self.report.read_text(encoding="utf-8").replace("8.3", over)
+        self.report.write_text(raw, encoding="utf-8")
+        actual = chat_metrics(self.report, "reference")["reference_chat_p95_ms"]
+        self.assertEqual(Decimal(over), actual)
+        self.assertTrue(row("P95", Decimal("8.3"), actual, None)[1])
+
+    def test_jank_at_the_limit_and_a_single_frame_above(self):
+        for tier, frames, limit in (("floor", 100, "1"), ("reference", 200, "0.5")):
+            for count in (frames, frames - 1):
+                self.write([[8] * count], [[1] + [0] * (count - 1)])
+                actual = chat_metrics(self.report, tier)[f"{tier}_jank_percent"]
+                self.assertEqual(count < frames, row("Jank", Decimal(limit), actual, None)[1])
+
+    def test_corrupt_or_misaligned_frames_fail_closed(self):
+        for cpu, overrun in (
+            ([[1, 1], [1]], [[0], [0, 0]]),
+            ([[]], [[]]),
+            ([[True]], [[0]]),
+            ([[1]], [[float("inf")]]),
+            ([[-1]], [[0]]),
+        ):
+            self.write(cpu, overrun)
+            with self.assertRaises(ValueError):
+                chat_metrics(self.report, "floor")
+
+    def test_duplicate_scenarios_and_unknown_tiers_are_rejected(self):
+        source = self.write([[1]], [[0]])
+        with self.assertRaises(ValueError):
+            chat_metrics(self.report, "unknown")
+        source["benchmarks"].append(source["benchmarks"][-1])
+        self.report.write_text(json.dumps(source), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            chat_metrics(self.report, "floor")

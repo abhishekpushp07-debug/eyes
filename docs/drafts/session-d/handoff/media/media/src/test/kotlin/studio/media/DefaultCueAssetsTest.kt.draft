@@ -1,0 +1,93 @@
+package studio.media
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.util.concurrent.TimeUnit
+import javax.sound.sampled.AudioSystem
+
+/** Host-side asset check. The same ffmpeg tool used for generation decodes the compressed streams. */
+internal class DefaultCueAssetsTest {
+    @get:Rule
+    val temporary = TemporaryFolder()
+
+    @Test
+    fun thirteenSmallMonoCuesDecodeToDistinctAudiblePcm() {
+        val directory = File("src/main/assets/cues")
+        val files = directory.listFiles().orEmpty().filter { it.extension.equals("ogg", ignoreCase = true) }
+        assertEquals(COUNT, files.size)
+        val decoded = mutableListOf<ByteArray>()
+        for (source in files.sortedBy { it.name }) {
+            assertTrue(Files.isRegularFile(source.toPath(), NOFOLLOW_LINKS))
+            assertTrue(source.length() in ONE_BYTE until LIMIT_BYTES)
+            val wave = temporary.newFile("${source.nameWithoutExtension}.wav")
+            decodeVorbis(source, wave)
+            val samples = pcm(wave)
+            assertTrue(samples.any { it != SILENCE })
+            assertTrue(decoded.none(samples::contentEquals))
+            decoded.add(samples)
+        }
+    }
+
+    private fun decodeVorbis(
+        source: File,
+        wave: File,
+    ) {
+        val process =
+            ProcessBuilder(
+                "ffmpeg",
+                "-nostdin",
+                "-loglevel",
+                "error",
+                "-xerror",
+                "-f",
+                "ogg",
+                "-c:a",
+                "vorbis",
+                "-i",
+                source.absolutePath,
+                "-map",
+                "0:a:0",
+                "-t",
+                "0.5",
+                "-c:a",
+                "pcm_s16le",
+                "-y",
+                wave.absolutePath,
+            ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        try {
+            assertTrue(process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+            assertEquals(SUCCESS, process.exitValue())
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+        }
+    }
+
+    private fun pcm(wave: File): ByteArray =
+        AudioSystem.getAudioInputStream(wave).use { audio ->
+            assertEquals(MONO, audio.format.channels)
+            assertEquals(SAMPLE_RATE, audio.format.sampleRate.toInt())
+            assertEquals(PCM_BITS, audio.format.sampleSizeInBits)
+            assertTrue(audio.frameLength in ONE_FRAME..MAX_FRAMES)
+            audio.readBytes().also { assertEquals(audio.frameLength * audio.format.frameSize, it.size.toLong()) }
+        }
+
+    private companion object {
+        const val COUNT = 13
+        const val ONE_BYTE = 1L
+        const val LIMIT_BYTES = 12_000L
+        const val SUCCESS = 0
+        const val TIMEOUT_SECONDS = 15L
+        const val MONO = 1
+        const val SAMPLE_RATE = 24_000
+        const val PCM_BITS = 16
+        const val ONE_FRAME = 1L
+        const val MAX_FRAMES = 9600L
+        const val SILENCE: Byte = 0
+    }
+}

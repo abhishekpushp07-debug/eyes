@@ -1,0 +1,181 @@
+package studio.apps.evidence.picker
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import studio.apps.evidence.board.HeldPin
+import studio.apps.evidence.card.CardSize
+import studio.apps.evidence.card.PinCard
+import studio.apps.evidence.card.PinCardData
+import studio.apps.evidence.card.PinThumbnail
+import studio.apps.evidence.tileDescription
+import studio.script.model.LexKeys
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
+
+/** Construct once per published interaction before opening. Replace the owner on any inventory change. */
+internal class EvidencePicker(
+    private val state: PickerState,
+    private val current: () -> Boolean,
+    private val submit: (String) -> Unit,
+    private val image: (HeldPin) -> PinThumbnail? = { null },
+) {
+    private val searchBox = TextFieldState()
+    private val latest = state.recentlyViewed
+    val query: String get() = searchBox.text.toString()
+
+    fun search(text: String) {
+        if (current()) searchBox.setTextAndPlaceCursorAtEnd(text)
+    }
+
+    fun select(id: String): Boolean {
+        if (!current()) return false
+        // A key event may precede the next layout. Recheck the visible term at the moment of selection.
+        state.search(query)
+        return state.choose(id, submit)
+    }
+
+    @Composable
+    fun Body(
+        windowHeight: Dp,
+        active: () -> Boolean,
+    ) {
+        SearchField(searchBox)
+        Results(windowHeight, active)
+    }
+
+    @Composable
+    private fun Results(
+        windowHeight: Dp,
+        active: () -> Boolean,
+    ) {
+        val term = query.trim()
+        val lexicon = Studio.lexicon
+        val rows = remember(term) { state.filtered(term) }
+        val recent = if (term.isEmpty()) latest else emptyList()
+        val gap = Studio.dimens.space8
+        if (recent.isNotEmpty()) {
+            Text(lexicon.text(LexKeys.EVIDENCE_RECENT), style = Studio.type.label)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                items(recent, key = { it.key }) { pin ->
+                    Entry(pin, CardSize.Row, Modifier.width(RECENT_WIDTH.dp), active)
+                }
+            }
+        }
+        if (rows.isEmpty()) {
+            val empty = if (term.isEmpty()) LexKeys.EVIDENCE_EMPTY else LexKeys.EVIDENCE_NO_MATCHES
+            Text(lexicon.text(empty))
+            return
+        }
+        Text(lexicon.text(LexKeys.EVIDENCE_PICKER_COUNT, COUNT to rows.size.toString()), style = Studio.type.label)
+        // The kit sheet has its own vertical scroll. Bound this grid to the viewport, even with a large font.
+        key(term) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(MIN_TILE.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = windowHeight * GRID_FRACTION),
+                verticalArrangement = Arrangement.spacedBy(gap),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                items(rows, key = { it.key }) { pin -> Entry(pin, CardSize.Tile, Modifier, active) }
+            }
+        }
+    }
+
+    @Composable
+    private fun Entry(
+        pin: HeldPin,
+        size: CardSize,
+        modifier: Modifier,
+        active: () -> Boolean,
+    ) {
+        val enabled = !state.wasShown(pin.key)
+        val shown = Studio.lexicon.text(LexKeys.EVIDENCE_ALREADY_SHOWN)
+        val description = tileDescription(pin, !enabled, shown)
+        val data = remember(pin) { PinCardData.from(pin) }
+        val photo = if (size == CardSize.Tile && data.thumbnail != null && active()) image(pin) else null
+        Column(
+            modifier
+                .clip(Studio.shapes.card)
+                .background(Studio.colors.surface3)
+                .heightIn(min = Studio.dimens.minTouchTarget)
+                .clickable(enabled = enabled, role = Role.Button) { if (active()) select(pin.key) }
+                .clearAndSetSemantics { contentDescription = description },
+            verticalArrangement = Arrangement.Center,
+        ) {
+            PinCard(data, size, thumbnail = photo)
+            if (!enabled) {
+                Text(
+                    shown,
+                    modifier = Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
+                    style = Studio.type.label,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(searchBox: TextFieldState) {
+    val label = Studio.lexicon.text(LexKeys.EVIDENCE_PICKER_SEARCH)
+    val colors = Studio.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Studio.dimens.minTouchTarget)
+            .background(colors.surface3, Studio.shapes.pill)
+            .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8),
+        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Search, null, Modifier.size(Studio.dimens.space24))
+        BasicTextField(
+            state = searchBox,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            textStyle = Studio.type.body.copy(color = colors.onSurfaceHigh),
+            cursorBrush = SolidColor(colors.accent),
+            decorator = { edit ->
+                androidx.compose.foundation.layout.Box {
+                    if (searchBox.text.isEmpty()) Text(label, color = colors.onSurfaceMedium)
+                    edit()
+                }
+            },
+        )
+    }
+}
+
+private const val GRID_FRACTION = 0.5f
+private const val MIN_TILE = 132
+private const val RECENT_WIDTH = 164
+private const val COUNT = "count"

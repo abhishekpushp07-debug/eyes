@@ -1,0 +1,20 @@
+--- a/tools/local/DemoStoryRoutes.kt
++++ b/tools/local/DemoStoryRoutes.kt
+@@ -22,7 +22,7 @@
+ private const val EPISODES = 2
+ private const val MAX_STATES = 50_000
+ 
+-/** A7 compiler and engine probe for a tiny, private title. No writes, story lines or answer data. */
++/** B8 compiler and engine probe for a tiny, private title. No writes, story lines or answer data. */
+ fun main(args: Array<String>) {
+     val source = checkNotNull(ManifestReader.read(Path.of(args.single())).flatMap(ManifestRules::validate).getOrNull())
+     val prepared = Emitter.prepare(source, CompileOptions(strict = true))
+@@ -88,7 +88,7 @@
+             }
+             is Block.NeedsChoice -> {
+                 val interaction = block.interaction
+-                val used = world.pending.used[interaction].orEmpty()
++                val used = world.pending.attempt(interaction).tried
+                 val enabled = pack.interactions[interaction].options.indices.filterNot(used::contains)
+                 check(enabled.isNotEmpty())
+                 for (option in enabled) {

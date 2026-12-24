@@ -1,0 +1,13 @@
+uniform float2 size;
+uniform half3 tint;
+uniform float darkness;
+uniform float grain;
+uniform float frame;
+
+half4 main(float2 p) {
+    float2 uv = abs(2.0 * p / max(size, float2(1.0)) - 1.0);
+    float edge = smoothstep(0.70, 1.0, max(uv.x, uv.y));
+    float noise = fract(sin(dot(floor(p), float2(12.9898, 78.233)) + frame) * 43758.5453);
+    half opacity = half(edge * max(0.0, darkness - noise * grain));
+    return half4(tint * opacity, opacity);
+}

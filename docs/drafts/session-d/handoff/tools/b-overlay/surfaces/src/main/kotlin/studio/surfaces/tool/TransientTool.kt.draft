@@ -1,0 +1,102 @@
+package studio.surfaces.tool
+
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.world.Status
+import studio.kernel.Outcome
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+import studio.surfaces.answer.Answerable
+import studio.surfaces.answer.Confirmation
+
+/** An identity token for one immutable journal position within one save. */
+internal class ToolTurn(
+    val step: Step,
+    val journal: Journal,
+)
+
+/**
+ * For single-item questions with transient misses only. Never use this for a question charging a miss cost.
+ * The host supplies accepted kinds and rechecks membership in the current revealed view.
+ */
+internal class TransientTool(
+    private val pack: EpisodePack,
+    private val flow: ToolFlow<Int>,
+    private val isRevealed: (Input.Submit) -> Boolean,
+) {
+    private val choices = Answerable<ToolTurn, Class<out Target>, Input.Submit> { it.target.javaClass }
+    private var current: ToolTurn? = null
+
+    val pending: Confirmation<ToolTurn, Input.Submit>? get() = choices.pending
+
+    fun update(
+        turn: ToolTurn?,
+        accepted: Set<Class<out Target>>,
+    ) {
+        current = turn?.takeIf { it.step.open() }
+        choices.update(current, accepted)
+    }
+
+    fun offers(input: Input.Submit): Boolean =
+        input.interaction == flow.interaction && flow.prompt != ToolPrompt.CLOSED &&
+            choices.offers(input) && input.isSingleItem() && isRevealed(input)
+
+    fun select(input: Input.Submit): Boolean {
+        val before = current
+        return offers(input) && before === current && choices.select(input)
+    }
+
+    /** A null result leaves both the session world and its journal untouched. */
+    fun confirm(
+        selection: Confirmation<ToolTurn, Input.Submit>,
+        nowMs: Long,
+    ): Outcome<ToolTurn?> {
+        if (selection !== pending) return Outcome.Ok(null)
+        if (!offers(selection.target)) {
+            if (selection === pending) choices.dismiss()
+            return Outcome.Ok(null)
+        }
+        var result: Outcome<ToolTurn?> = Outcome.Ok(null)
+        choices.confirm(selection) { prior, input ->
+            result = Vm.apply(pack, prior.step.world, input).map { after -> resolve(prior, input, after, nowMs) }
+        }
+        return result
+    }
+
+    private fun resolve(
+        prior: ToolTurn,
+        input: Input.Submit,
+        after: Step,
+        nowMs: Long,
+    ): ToolTurn? {
+        if (after.emits.any { it is Emit.ToolMiss && it.interaction == input.interaction }) {
+            flow.onMiss(nowMs)
+            return null
+        }
+        update(null, emptySet())
+        flow.onReply(after.open())
+        return ToolTurn(after, prior.journal.append(input, prior.step.world, after))
+    }
+
+    private fun Step.open(): Boolean {
+        val index = flow.interaction
+        val key = world.episode
+        val header = pack.header
+        if (key.title != header.title || key.season != header.season || key.episode != header.episode) return false
+        if (world.status != Status.RUNNING) return false
+        if (world.pending.interaction != index && index !in world.pending.optional) return false
+        val kind = pack.interactions.getOrNull(index)?.present
+        return kind == Presentation.TOOL || kind == Presentation.ACTION
+    }
+}
+
+private fun Input.Submit.isSingleItem(): Boolean =
+    when (val item = target) {
+        is Target.Message -> seq != null && item.fragment.isEmpty()
+        is Target.Pick, is Target.Sequence -> false
+        else -> seq == null
+    }

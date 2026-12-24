@@ -1,0 +1,62 @@
+package studio.render.fx.fault
+
+internal enum class GlitchPath { SHADER, JITTER }
+
+internal class Glitch(
+    private val releaseLayer: () -> Unit,
+) {
+    private var previous: Long? = null
+    private var lengthMs = MIN_MS
+    private var frames = NONE
+    var path: GlitchPath? = null
+        private set
+
+    fun trigger(
+        nowMs: Long,
+        durationMs: Long,
+        reduceMotion: Boolean,
+        shader: Boolean,
+    ): Boolean {
+        if (reduceMotion) {
+            stop()
+            return false
+        }
+        val last = previous
+        if (last != null && nowMs - last < COOLDOWN_MS) return false
+        stop()
+        previous = nowMs
+        lengthMs = durationMs.coerceIn(MIN_MS, MAX_MS)
+        frames = NONE
+        path = if (shader) GlitchPath.SHADER else GlitchPath.JITTER
+        return true
+    }
+
+    fun frame(
+        nowMs: Long,
+        reduceMotion: Boolean,
+    ): Float {
+        val start = previous ?: return ZERO
+        if (reduceMotion || nowMs - start >= lengthMs) stop()
+        if (path != GlitchPath.JITTER) return ZERO
+        val offset = JITTER[frames++]
+        if (frames == JITTER.size) stop()
+        return offset
+    }
+
+    fun stop() {
+        val ownsLayer = path == GlitchPath.SHADER
+        path = null
+        if (ownsLayer) releaseLayer()
+    }
+
+    private companion object {
+        const val ZERO = 0f
+        const val NONE = 0
+        const val MIN_MS = 180L
+        const val MAX_MS = 240L
+        const val COOLDOWN_MS = 2000L
+        const val AMPLITUDE_DP = 3f
+        const val LAST_DP = 1f
+        val JITTER = floatArrayOf(AMPLITUDE_DP, -AMPLITUDE_DP, LAST_DP)
+    }
+}

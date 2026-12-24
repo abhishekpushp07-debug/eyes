@@ -1,0 +1,38 @@
+package studio.script.compiler
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import studio.kernel.StoryInstant
+import studio.script.compiler.bind.ClockForm
+import studio.script.compiler.bind.ClockOption
+import studio.script.compiler.bind.validateClockOptions
+
+class ClockBindingTest {
+    private val start = StoryInstant(START)
+    private val end = StoryInstant(END)
+    private val page = mapOf(("a" to ROW) to start, ("a" to ROW.inc()) to end)
+
+    @Test
+    fun deductionAndMixedFormsUseTheSameArtifact() {
+        assertEquals(ClockForm.DEDUCTION, validateClockOptions(page, List(OPTIONS) { ClockOption() }))
+        val choices = listOf(ClockOption(setOf("a" to ROW), listOf(start to end)), ClockOption())
+        assertEquals(ClockForm.TARGETS, validateClockOptions(page, choices))
+    }
+
+    @Test
+    fun validatesIdentityAndBothEndpoints() {
+        val badRow = ClockOption(setOf("b" to ROW))
+        assertEquals(ClockForm.BIND_TARGET_NOT_IN_ARTIFACT, validateClockOptions(page, listOf(badRow)))
+        listOf(end to start, StoryInstant(START.dec()) to end, start to StoryInstant(END.inc())).forEach { gap ->
+            val form = validateClockOptions(page, listOf(ClockOption(intervals = listOf(gap))))
+            assertEquals(ClockForm.BIND_TARGET_NOT_IN_ARTIFACT, form)
+        }
+    }
+
+    private companion object {
+        const val ROW = 1
+        const val OPTIONS = 3
+        const val START = 92L
+        const val END = 100L
+    }
+}

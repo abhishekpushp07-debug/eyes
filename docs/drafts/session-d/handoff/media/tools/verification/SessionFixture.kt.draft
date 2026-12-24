@@ -1,0 +1,73 @@
+package studio.engine
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.DirectorMode
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.testkit.EngineDriver
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+
+internal fun withFirstEpisode(run: (VirtualDirector<TitleSession, SessionState>, StoryDriver) -> Unit) {
+    val fixture = sample(referenceId, FIRST)
+    val driver = EngineDriver.forTitle(referenceId)
+    driver.start(FIRST)
+    val session =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, fixture.first, fixture.second, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
+    session.use { time ->
+        try {
+            run(time, driver)
+        } finally {
+            time.director.intent(Intent.Close)
+            time.advanceUntilIdle()
+            check(time.director.state.value.status == SessionStatus.CLOSED)
+        }
+    }
+}
+
+internal fun VirtualDirector<TitleSession, SessionState>.settle(until: () -> Boolean = { false }) {
+    val actor = director
+    repeat(INPUT_LIMIT) {
+        advanceUntilIdle()
+        if (until()) return
+        val screen = actor.state.value
+        val current = screen.director
+        when {
+            screen.status == SessionStatus.EPISODE_ENDED -> {
+                return
+            }
+
+            screen.status == SessionStatus.FAULTED -> {
+                error("Session fault")
+            }
+
+            current.locked -> {
+                actor.intent(Intent.Unlock(current.notices.lastOrNull()))
+            }
+
+            current.mode == DirectorMode.WAITING_FOCUS -> {
+                actor.intent(Intent.Focus(current.notices.last().context))
+            }
+
+            current.mode == DirectorMode.IDLE -> {
+                check(current.revealed == actor.world.seq)
+                return
+            }
+
+            else -> {
+                error("Director did not stop")
+            }
+        }
+    }
+    error("Navigation limit exceeded")
+}
+
+private const val FIRST = 1

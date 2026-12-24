@@ -1,0 +1,26 @@
+package studio.render.fx
+
+internal enum class Cost { FREE, CHEAP, HEAVY }
+
+/** Tier eligibility is resolved by the host before entering the render module. */
+internal enum class Fx(
+    val id: String,
+    val minApi: Int,
+    val cost: Cost,
+    val moving: Boolean,
+) {
+    VIGNETTE("vignette", SHADER_API, Cost.CHEAP, false),
+    GRAIN("grain", SHADER_API, Cost.CHEAP, true),
+    DEPTH("depth", SHADER_API, Cost.HEAVY, true),
+    GLITCH("fx.glitch", SHADER_API, Cost.HEAVY, true),
+    SHAKE("fx.shake", SHADER_API, Cost.FREE, true),
+}
+
+internal data class FxConditions(
+    val api: Int,
+    val aboveFloor: Boolean,
+    val allowed: Set<Fx>,
+    val reduceMotion: Boolean,
+)
+
+private const val SHADER_API = 33

@@ -1,0 +1,43 @@
+package studio.script.compiler
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import studio.script.compiler.assets.GlbInspector
+import studio.script.compiler.assets.Inspection
+import java.io.File
+
+internal class FixtureModelTest {
+    @Test
+    fun generatedBoxIsReproducibleAndInspectable() {
+        val first = generate()
+        assertArrayEquals(first, generate())
+        val model = GlbInspector.inspect(first) as Inspection.Model
+        assertEquals(CUBE_TRIANGLES, model.mesh.triangles)
+        assertEquals(CUBE_VERTICES, model.mesh.vertices)
+        assertEquals(listOf("box", "front", "back"), model.nodes.names)
+        assertEquals(List(AXES) { -HALF_SIDE }, model.mesh.minimum)
+        assertEquals(List(AXES) { HALF_SIDE }, model.mesh.maximum)
+    }
+
+    private fun generate(): ByteArray {
+        val generator = File("tools/assets/make_fixture_model.py")
+        val script = if (generator.isFile) generator else File("../..", generator.path)
+        val process =
+            ProcessBuilder(
+                "python3",
+                script.absolutePath,
+            ).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val binary = process.inputStream.use { it.readBytes() }
+        assertEquals(SUCCESS, process.waitFor())
+        return binary
+    }
+
+    private companion object {
+        const val CUBE_TRIANGLES = 12L
+        const val CUBE_VERTICES = 24L
+        const val AXES = 3
+        const val HALF_SIDE = 0.125
+        const val SUCCESS = 0
+    }
+}

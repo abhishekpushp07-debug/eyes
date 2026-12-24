@@ -1,0 +1,55 @@
+package studio.engine
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.director.RevealedWorld
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.engine.world.World
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.surfaces.card.HintSheet
+
+private const val QUESTION = 0
+
+/** Use an explicit authored count. The engine's optional generic hint is not a visible link. */
+fun main() {
+    val fixture = sample(referenceId)
+    val messages = listOf("A", "B")
+    for (requested in listOf(messages, emptyList())) {
+        val metadata = JsonObject(mapOf("hints" to JsonArray(requested.map(::JsonPrimitive))))
+        val pack =
+            EpisodePack(
+                fixture.second.header,
+                listOf(Op.Ask(QUESTION), Op.Lock("End", true)),
+                listOf(fixture.second.interactions.first()),
+                direction = mapOf("choice.0" to metadata),
+            )
+        val sheet = HintSheet(requested.size)
+        var step = Vm.run(pack, World.start(fixture.first, pack))
+        val initial = step.block
+        check(sheet.text == null)
+        val sent = mutableListOf<Input.Hint>()
+        for ((index, expected) in requested.withIndex()) {
+            val before = step.world
+            val shown = checkNotNull(RevealedWorld(before, before.seq, pack).interaction)
+            check(shown.index == QUESTION && shown.hints == index)
+            sheet.request { sent += Input.Hint(shown.index) }
+            sheet.request { error("Second request before reveal") }
+            check(!sheet.canRequest && sent.size == index.inc())
+            step = checkNotNull(Vm.apply(pack, before, sent.last()).getOrNull())
+            check(step.block == initial && step.world.fault == null)
+            val receipt = step.emits.filterIsInstance<Emit.HintRevealed>().single()
+            check(receipt.interaction == shown.index && receipt.text == expected)
+            val after = checkNotNull(RevealedWorld(step.world, step.world.seq, pack).interaction)
+            check(after.hints == shown.hints.inc())
+            sheet.revealed(receipt.text, requested.size - after.hints)
+            check(sheet.text == expected)
+        }
+        sheet.request { error("Exhausted or absent hints must stay hidden") }
+        check(!sheet.canRequest && sent.size == requested.size)
+        println("authored=${requested.size} requests=${sent.size} remaining=${sheet.remaining}")
+    }
+}

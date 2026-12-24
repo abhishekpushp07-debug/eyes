@@ -1,0 +1,72 @@
+package studio.script.cli
+
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+
+/** Raw offsets use entry bytes or UTF-8 entry names. Pack offsets use verified, expanded JSON. */
+internal class ReleaseArchiveText private constructor(
+    private val raw: BundleTextScan,
+    private val decoded: DecodedPackScan,
+) {
+    fun inspect(bundle: File): List<BundleHit> =
+        buildList {
+            val paths = mutableSetOf<String>()
+            ZipFile(bundle).use { archive ->
+                for ((index, entry) in archive.entries().asSequence().withIndex()) {
+                    val path = relativePath(entry.name)
+                    require(paths.add(path)) { "Duplicate archive entry $index" }
+                    val nameHit = firstNameHit(path)
+                    val label = if (nameHit == NO_HIT && SAFE_PATH.matches(path)) path else "entry-$index"
+                    if (nameHit != NO_HIT) add(BundleHit(label, nameHit))
+                    if (entry.isDirectory) continue
+                    if (path.endsWith(".pack")) {
+                        addAll(packHits(archive, entry, label))
+                    } else {
+                        val offset = archive.getInputStream(entry).use(raw::firstHit)
+                        if (offset != NO_HIT) add(BundleHit(label, offset))
+                    }
+                }
+            }
+        }
+
+    private fun relativePath(name: String): String {
+        val path = name.removeSuffix("/")
+        require(path.none { it.isISOControl() || it == ':' || it == '\\' }) { "Invalid archive path" }
+        require(path.split('/').none { it.isBlank() || it == "." || it == ".." }) { "Invalid archive path" }
+        return path
+    }
+
+    private fun firstNameHit(path: String): Long {
+        val offset = raw.firstHit(path.byteInputStream())
+        return if (offset == NO_HIT) decoded.firstNameHit(path) else offset
+    }
+
+    private fun packHits(
+        archive: ZipFile,
+        entry: ZipEntry,
+        label: String,
+    ): List<BundleHit> {
+        require(entry.size in MIN_PACK_BYTES..MAX_PACK_BYTES.toLong()) { "Unexpected pack size" }
+        val title = entry.name.substringAfterLast('/') == "title.pack"
+        val bytes = archive.getInputStream(entry).use { it.readNBytes(MAX_PACK_BYTES.inc()) }
+        require(bytes.size.toLong() == entry.size) { "Unexpected pack length" }
+        val compressed = raw.firstHit(bytes.inputStream())
+        val expanded = decoded.firstHit(bytes, title)
+        return buildList {
+            if (compressed != NO_HIT) add(BundleHit(label, compressed))
+            if (expanded != NO_HIT) add(BundleHit(label, expanded))
+        }
+    }
+
+    companion object {
+        private const val MIN_PACK_BYTES = 1L
+        private const val MAX_PACK_BYTES = 4 * 1024 * 1024
+        private val SAFE_PATH = Regex("[A-Za-z0-9/_.-]+")
+
+        fun from(lines: Sequence<String>): ReleaseArchiveText {
+            val inputs = lines.toList()
+            return ReleaseArchiveText(BundleTextScan(inputs.asSequence()), DecodedPackScan(inputs.asSequence()))
+        }
+    }
+}

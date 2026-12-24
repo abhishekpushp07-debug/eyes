@@ -1,0 +1,20 @@
+--- a/tools/local/ChoiceRoutes.kt
++++ b/tools/local/ChoiceRoutes.kt
+@@ -16,7 +16,7 @@
+ private const val SEED = 2019L
+ private const val ROOT = "script/compiler/build/fixtures/engine-level-zero"
+ 
+-/** Test-only bridge. Depends on the A7 engine test fixtures, not the phone UI or player session. */
++/** Test-only bridge. Depends on the B8 engine test fixtures, not the phone UI or player session. */
+ fun main() {
+     val packs =
+         (1..EPISODES).associateWith { episode ->
+@@ -83,7 +83,7 @@
+     ) {
+         val index = next.interaction
+         val def = driver.fixture.second.interactions[index]
+-        val used = driver.world.pending.used[index].orEmpty()
++        val used = driver.world.pending.attempt(index).tried
+         val enabled = def.options.indices.filterNot(used::contains)
+         val prompt = DecisionPrompt.parse(def.prompt, emptySet())
+         val rows = def.options.mapIndexed { i, option -> DecisionRow(i, option.label, i !in used) }

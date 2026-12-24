@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Run only the scene suites and keep hardware-specific output in the local build directory.
+set -euo pipefail
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+cd "$root"
+module=render:scene3d
+directory=render/scene3d
+classes=studio.render.scene3d.FilamentRenderTest,studio.render.scene3d.FilamentLifecycleTest
+variant=Debug
+if [[ ${1:-} == --benchmark ]]; then
+    module=benchmark
+    directory=benchmark
+    classes=studio.benchmark.ViewerBenchmark
+    variant=Benchmark
+fi
+
+command -v adb >/dev/null || { echo 'Android platform tools are required.' >&2; exit 2; }
+[[ $(adb get-state) == device ]] || { echo 'Select one authorized Android device.' >&2; exit 2; }
+version=$(adb shell getprop ro.opengles.version | tr -d '\r')
+[[ $version =~ ^[0-9]+$ ]] && ((version >= 196608)) || {
+    echo 'This run requires a GLES 3.0 device or emulator.' >&2
+    exit 2
+}
+driver=$(adb shell dumpsys SurfaceFlinger | tr -d '\r' | sed -n '/GLES:/p')
+[[ -n $driver ]] || { echo 'No GLES driver string available.' >&2; exit 2; }
+reports=$directory/build/outputs/androidTest-results/connected
+mkdir -p "$directory/build"
+run=$(mktemp -d "$directory/build/viewer-XXXXXXXX")
+{
+    printf 'Device model '
+    adb shell getprop ro.product.model | tr -d '\r'
+    printf '%s\n' "$driver"
+} > "$run/device.log"
+touch "$run/start"
+./gradlew ":$module:connected${variant}AndroidTest" \
+    "-Pandroid.testInstrumentationRunnerArguments.class=$classes" | tee "$run/result.log"
+
+python3 - "$reports" "$run/start" "$classes" <<'PY'
+from pathlib import Path
+from sys import argv
+from xml.etree import ElementTree
+
+required = set(argv[3].split(","))
+seen = set()
+start = Path(argv[2]).stat().st_mtime_ns
+for file in Path(argv[1]).rglob("*.xml"):
+    if file.stat().st_mtime_ns < start:
+        continue
+    for case in ElementTree.parse(file).iter("testcase"):
+        suite = case.get("classname")
+        if suite in required:
+            if any(case.find(status) is not None for status in ("failure", "error", "skipped")):
+                raise SystemExit("Incomplete check in " + suite)
+            seen.add(suite)
+if required - seen:
+    raise SystemExit("Missing current results for " + ", ".join(sorted(required - seen)))
+PY
+printf 'Device details and run log saved in %s\n' "$run"

@@ -1,0 +1,86 @@
+package studio.script.cli
+
+import studio.kernel.Severity
+import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.checkSeason
+import studio.script.compiler.read.TitleSource
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+
+/** Feed the matchers in memory. No text from these inputs belongs in a report or generated file. */
+internal class ArchiveInputs(
+    private val titles: Collection<TitleSource>,
+    private val briefs: Collection<Path>,
+    private val seasonMap: Path?,
+) {
+    fun lines(): Sequence<String> =
+        sequence {
+            require(titles.isNotEmpty() && briefs.isNotEmpty()) { "Incomplete archive scan inputs" }
+            for (title in titles) {
+                yieldAll(scriptNotes(title))
+                yieldAll(regionLabels(title))
+                yieldAll(authorFiles(title.titleDir))
+            }
+            for (path in briefs) yieldAll(document(path))
+            if (seasonMap != null && !Files.notExists(seasonMap, NOFOLLOW_LINKS)) yieldAll(document(seasonMap))
+        }
+
+    private fun scriptNotes(source: TitleSource): Sequence<String> =
+        sequence {
+            for (season in source.manifest.seasons) {
+                val checked = checkSeason(source, season)
+                require(checked.problems.none { it.severity == Severity.ERROR }) { "Unable to validate scripts" }
+                for (episode in checked.tree.episodes) {
+                    val ast = requireNotNull(episode.ast) { "Missing script input" }
+                    for (item in ast.items.filterIsInstance<Item.Note>()) {
+                        val text = if (item.isArt) item.text.removePrefix("ART:").trim() else item.text
+                        yieldAll(text.lineSequence())
+                    }
+                }
+            }
+        }
+
+    private fun regionLabels(source: TitleSource): Sequence<String> =
+        sequence {
+            for (path in source.bindings) {
+                val file = requireNotNull(BindingFile.read(path).getOrNull()) { "Unable to validate bindings" }
+                yieldAll(file.regionLabels())
+            }
+        }
+
+    private fun authorFiles(root: Path): Sequence<String> =
+        sequence {
+            Files.walk(root).use { entries ->
+                for (path in entries.iterator()) {
+                    if (root.relativize(path).none { it.toString().equals("builders", ignoreCase = true) }) continue
+                    if (Files.isDirectory(path, NOFOLLOW_LINKS)) continue
+                    yieldAll(document(path))
+                }
+            }
+        }
+
+    private fun document(path: Path): Sequence<String> =
+        sequence {
+            require(Files.isRegularFile(path, NOFOLLOW_LINKS)) { "Expected a regular scan input" }
+            Files.newBufferedReader(path).use { reader ->
+                yieldAll(reader.lineSequence())
+            }
+        }
+}
+
+/** BindingFile rejects blank scalars. Only an omitted label falls back to the region ID. */
+internal fun BindingFile.regionLabels(): Sequence<String> =
+    sequence {
+        for (art in blocks("art")) {
+            for (region in art.children("regions")) {
+                yield(region["altLabel"] ?: requireNotNull(region["id"]) { "Incomplete region binding" })
+            }
+        }
+        for (model in blocks("model")) {
+            for (part in model.children("hotspots")) {
+                yield(requireNotNull(part["altLabel"]) { "Incomplete model binding" })
+            }
+        }
+    }

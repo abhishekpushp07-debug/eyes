@@ -1,0 +1,70 @@
+package studio.media.haptics
+
+import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.PowerManager
+import android.os.SystemClock
+import android.os.Vibrator
+import android.provider.Settings
+
+/** Own this receiver for the interactive lifetime of one title. */
+internal class AndroidHapticSession(
+    context: Context,
+    vibrator: Vibrator,
+    primitives: Set<Int>,
+) : AutoCloseable {
+    private val app = context.applicationContext
+    private val display = app.getSystemService(PowerManager::class.java)
+    private val output = AndroidHapticOutput(vibrator)
+    private val hardware = Capabilities.probe(vibrator, primitives)
+    private val player = HapticPlayer(hardware, output::play, output::cancel)
+    private var closed = false
+    private val screenOff =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                if (intent.action == Intent.ACTION_SCREEN_OFF) player.stop()
+            }
+        }
+
+    init {
+        if (hardware.present) app.registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+    }
+
+    fun request(
+        priority: HapticPriority,
+        parts: List<Primitive>,
+        fallback: List<Pulse>,
+        enabled: Boolean,
+        light: Boolean,
+    ): Boolean {
+        if (closed || !hardware.present) return false
+        if (app.checkSelfPermission(Manifest.permission.VIBRATE) != PackageManager.PERMISSION_GRANTED) return false
+        val gate = HapticGate(display?.isInteractive == true, touchEnabled(), enabled, light)
+        return player.request(priority, parts, fallback, gate, SystemClock.elapsedRealtime())
+    }
+
+    // The compatibility key lets us veto a request before acquiring priority, including on API 26.
+    @Suppress("DEPRECATION")
+    private fun touchEnabled(): Boolean =
+        Settings.System.getInt(app.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, OFF) != OFF
+
+    fun stop() = player.stop()
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        player.stop()
+        if (hardware.present) app.unregisterReceiver(screenOff)
+    }
+
+    private companion object {
+        const val OFF = 0
+    }
+}

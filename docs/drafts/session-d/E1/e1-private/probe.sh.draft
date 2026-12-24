@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+v=${STUDIO_VERIFIER:-/workspace/verify}
+r=${E1_CHECKOUT:-$v/unblock/cd}
+d=$PWD
+export E1_BASE_TITLE=${E1_BASE_TITLE:-$r/titles/tareekh}
+lib=("$v"/gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-collections-immutable-jvm/0.5.2/*/*.jar)
+test -f "${lib[0]}"
+EXTRA_CP="${lib[0]}"
+cp=build/classes/kotlin/main
+compiler=$r/script/compiler/$cp
+engine=$r/engine/$cp
+sim=$r/sim/$cp
+export EXTRA_CP="$compiler:$engine:$sim:$r/script/model/$cp:$r/kernel/$cp:$EXTRA_CP"
+export JAVA_TOOL_OPTIONS="-XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2"
+if [[ "${1:-run}" = compile ]]; then
+  exec "$v/kotlin" "$d/probe.jar" -Xfriend-paths="$compiler,$engine,$sim" -Werror -Xexplicit-api=strict "$d/E1ToolsBindingTest.kt"
+fi
+if [[ "${E1_BASELINE:-0}" != 1 ]]; then
+  clock=${CLOCK_CLASSES:-$d/../clock-private/clock-binding.jar}
+  test -f "$clock"
+  EXTRA_CP="$clock:$EXTRA_CP"
+fi
+python3 -B with-title.py "$v/jdk17/bin/java" -Xmx640m -cp "$d/probe.jar:$EXTRA_CP:$v/jars/*" local.tools.E1ToolsBindingTestKt

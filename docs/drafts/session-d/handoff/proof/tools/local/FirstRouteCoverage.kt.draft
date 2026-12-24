@@ -1,0 +1,57 @@
+package studio.engine
+
+import studio.engine.vm.Block
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.script.model.ir.Op
+import studio.script.model.pack.PackCodec
+import studio.testkit.EngineDriver
+import studio.testkit.Fixtures
+
+private const val EPISODES = 6
+private const val EXPECTED = 90
+private const val ROOT = "script/compiler/build/fixtures/engine-level-zero"
+
+/** Diagnose the coverage gap without logging authored data or exposing resolution to a player. */
+fun main() {
+    val packs =
+        (1..EPISODES).associateWith { episode ->
+            val bytes = Fixtures.bytes("$ROOT/e$episode.pack")
+            val decoded = checkNotNull(PackCodec.V1.decode(bytes).getOrNull())
+            sample(referenceId, episode).first to decoded
+        }
+    val driver = EngineDriver.forTitle(referenceId, { _, episode -> packs.getValue(episode) })
+    var total = 0
+    var reached = 0
+    var selected = 0
+    for ((number, fixture) in packs) {
+        val pack = fixture.second
+        val asks = pack.ops.filterIsInstance<Op.Ask>().map { it.interaction }
+        check(asks.sorted() == pack.interactions.indices.toList())
+        val visited = mutableSetOf<Int>()
+        val opened = mutableSetOf<Int>()
+        val answered = mutableListOf<Int>()
+        driver.start(number)
+        var iterations = 0
+        while (true) {
+            check(++iterations <= INPUT_LIMIT)
+            val step = driver.step
+            visited.addAll(step.visited.mapNotNull { (pack.ops[it] as? Op.Ask)?.interaction })
+            opened.addAll(step.emits.filterIsInstance<Emit.Opened>().map { it.interaction })
+            val input = FirstRight(fixture, step) ?: break
+            if (input is Input.Choose) answered.add(input.interaction)
+            driver.apply(input)
+        }
+        check(driver.block == Block.Ended && driver.world.fault == null)
+        check(opened == visited)
+        check(answered.all { it in opened })
+        total += asks.size
+        reached += visited.size
+        selected += answered.size
+        val missed = opened - answered.toSet()
+        val repeated = answered.size - answered.toSet().size
+        println("episode=$number defined=${asks.size} visited=${visited.size} unanswered=${missed.size} repeated=$repeated")
+    }
+    println("defined=$total reached=$reached answered=$selected skipped=${total - reached}")
+    check(total == EXPECTED)
+}

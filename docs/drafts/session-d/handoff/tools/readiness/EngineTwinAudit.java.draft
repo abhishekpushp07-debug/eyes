@@ -1,0 +1,180 @@
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import studio.engine.vm.Block;
+import studio.engine.vm.Input;
+import studio.engine.vm.Journal;
+import studio.engine.vm.Replayer;
+import studio.engine.vm.ReplayResult;
+import studio.engine.vm.Step;
+import studio.engine.vm.Vm;
+import studio.engine.vm.WorldHash;
+import studio.engine.world.Carry;
+import studio.engine.world.World;
+import studio.script.model.ir.ChoiceResult;
+import studio.script.model.ir.EpisodePack;
+import studio.script.model.ir.OptionDef;
+import studio.script.model.ir.PagePart;
+import studio.script.model.ir.Presentation;
+import studio.script.model.ir.Target;
+import studio.script.model.pack.PackCodec;
+import studio.script.model.pack.TitlePack;
+
+/** An engine-only comparison. No option wording, input payload or state hash leaves this process. */
+public final class EngineTwinAudit {
+    private static final int LIMIT = 384;
+    private record Alternative(Step step, Journal journal, Input input) { }
+    private final ArrayDeque<Alternative> alternatives = new ArrayDeque<>();
+    private final EpisodePack pack;
+    private final World initial;
+    private Step current;
+    private Journal accepted = new Journal();
+
+    private EngineTwinAudit(Path root, int episode, Carry carry) throws Exception {
+        var title = TitlePack.Companion.decode(Files.readAllBytes(root.resolve("title.pack"))).getOrNull();
+        Path path = root.resolve(String.format(java.util.Locale.ROOT, "s1/e%02d.pack", episode));
+        this.pack = PackCodec.Companion.getV1().decode(Files.readAllBytes(path)).getOrNull();
+        require(title != null && pack != null && pack.getHeader().getEpisode() == episode, "Cannot decode episode");
+        this.initial = World.Companion.start(title, pack, carry, 0L);
+        this.current = Vm.INSTANCE.run(pack, initial);
+    }
+
+    private static void require(boolean value, String message) {
+        if (!value) throw new IllegalStateException(message);
+    }
+
+    private static String hash(Step step) {
+        return WorldHash.INSTANCE.of(step.getWorld());
+    }
+
+    private boolean advance(Input input) {
+        var step = Vm.INSTANCE.apply(pack, current.getWorld(), input).getOrNull();
+        if (step == null) return false;
+        require(!(step.getBlock() instanceof Block.Faulted), "Engine fault on approach");
+        accepted = accepted.append(input);
+        current = step;
+        return true;
+    }
+
+    private boolean matches(int interaction, String tool) {
+        var def = pack.getInteractions().get(interaction);
+        return def.getPresent() == Presentation.TOOL && (tool == null || tool.equals(def.getTool()));
+    }
+
+    private int reach(String tool, boolean complete) {
+        for (int attempts = 0; attempts < LIMIT; attempts++) {
+            if (complete && current.getBlock() instanceof Block.Ended) return -1;
+            for (int optional : current.getWorld().getPending().getOptional()) {
+                if (!complete && matches(optional, tool)) return optional;
+            }
+            if (current.getBlock() instanceof Block.NeedsSend) {
+                require(advance(Input.Send.INSTANCE), "Send was rejected");
+                continue;
+            }
+            if (current.getBlock() instanceof Block.NeedsPage prompt) {
+                var page = pack.getPages().get(prompt.getPage());
+                var values = new ArrayList<Integer>();
+                for (var line : page.getLines()) {
+                    for (var part : line) {
+                        if (part instanceof PagePart.Blank) values.add(0);
+                    }
+                }
+                // Use a legal bank index without consulting any hidden answers.
+                if (advance(new Input.Fill(prompt.getPage(), values))) continue;
+            }
+            if (current.getBlock() instanceof Block.NeedsChoice choice) {
+                int interaction = choice.getInteraction();
+                if (!complete && matches(interaction, tool)) return interaction;
+                var def = pack.getInteractions().get(interaction);
+                var order = new ArrayList<Integer>();
+                for (int i = 0; i < def.getOptions().size(); i++) order.add(i);
+                order.sort(Comparator.comparing(i -> def.getOptions().get(i).getResult() != ChoiceResult.RIGHT));
+                for (int i = order.size() - 1; i >= 0; --i) {
+                    var input = new Input.Choose(interaction, order.get(i));
+                    alternatives.push(new Alternative(current, accepted, input));
+                }
+            }
+            if (!nextBranch()) return -1;
+        }
+        return -1;
+    }
+
+    private boolean nextBranch() {
+        while (!alternatives.isEmpty()) {
+            var choice = alternatives.pop();
+            current = choice.step();
+            accepted = choice.journal();
+            if (advance(choice.input())) return true;
+        }
+        return false;
+    }
+
+    private void probe(int interaction) {
+        var def = pack.getInteractions().get(interaction);
+        var original = hash(current);
+        int count = accepted.getInputs().size();
+        int target = 0, options = 0, concrete = 0;
+        for (int i = 0; i < def.getOptions().size(); i++) {
+            OptionDef option = def.getOptions().get(i);
+            for (Target value : option.getTargets()) {
+                var submission = new Input.Submit(interaction, target);
+                var throughTarget = Vm.INSTANCE.apply(pack, current.getWorld(), submission).getOrNull();
+                var throughChoice = Vm.INSTANCE.apply(pack, current.getWorld(), new Input.Choose(interaction, i)).getOrNull();
+                require(throughTarget != null && throughChoice != null, "Bound target or option was rejected");
+                require(!(throughTarget.getBlock() instanceof Block.Faulted), "Engine fault during submit");
+                require(hash(throughTarget).equals(hash(throughChoice)), "Submit and option worlds diverged");
+                var replay = Replayer.INSTANCE.replay(pack, initial, accepted.append(submission));
+                require(replay instanceof ReplayResult.Finished && hash(replay.getStep()).equals(hash(throughTarget)),
+                        "Submitted world diverged from journal replay");
+                if (!(value instanceof Target.Pick)) concrete++;
+                target++;
+            }
+            if (!option.getTargets().isEmpty()) options++;
+        }
+        require(target > 0 && options == def.getOptions().size(), "An option has no target");
+        var rejected = new Input.Submit(interaction, target);
+        require(Vm.INSTANCE.apply(pack, current.getWorld(), rejected).getOrNull() == null, "Out-of-range target accepted");
+        var replay = Replayer.INSTANCE.replay(pack, initial, accepted.append(rejected));
+        require(replay instanceof ReplayResult.Rejected bad && bad.getIndex() == count,
+                "Replay did not stop at rejected target");
+        require(original.equals(hash(replay.getStep())) && original.equals(hash(current))
+                && accepted.getInputs().size() == count, "Rejected input changed the prior world or journal");
+        System.out.printf("engineOnly=true prefix=%d options=%d submitTwins=%d replayTwins=%d nonFallback=%d rejectedUnchanged=1%n",
+                count, options, target, target, concrete);
+        System.out.println("surfaceSubmission=unverified unrelatedMessageMiss=unverified");
+    }
+
+    private Carry finish() {
+        reach(null, true);
+        require(current.getBlock() instanceof Block.Ended, "Prior episode did not reach an ending");
+        var replay = Replayer.INSTANCE.replay(pack, initial, accepted);
+        require(replay instanceof ReplayResult.Finished && hash(replay.getStep()).equals(hash(current)),
+                "Prior episode and replay diverged");
+        return current.getWorld().getResult().getCarry();
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (args.length < 1 || args.length > 3) throw new IllegalArgumentException("Expected pack directory, optional tool and episode");
+        Path root = Path.of(args[0]);
+        int episode = args.length == 3 ? Integer.parseInt(args[2]) : 1;
+        require(episode > 0, "Expected a one-based episode");
+        var carry = new Carry();
+        for (int i = 1; i < episode; i++) carry = new EngineTwinAudit(root, i, carry).finish();
+        var audit = new EngineTwinAudit(root, episode, carry);
+        var tool = args.length >= 2 ? args[1] : null;
+        int interaction = audit.reach(tool, false);
+        System.out.printf("episode=%d replayedPredecessors=%d%n", episode, episode - 1);
+        if (interaction < 0) {
+            int candidates = 0;
+            for (int i = 0; i < audit.pack.getInteractions().size(); i++) {
+                if (audit.matches(i, tool)) candidates++;
+            }
+            System.out.printf("requestedToolReached=false available=%d prefix=%d stoppedAt=%s%n",
+                    candidates, audit.accepted.getInputs().size(), audit.current.getBlock().getClass().getSimpleName());
+            System.exit(2);
+        }
+        audit.probe(interaction);
+    }
+}

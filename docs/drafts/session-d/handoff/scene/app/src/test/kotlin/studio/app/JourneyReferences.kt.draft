@@ -1,0 +1,81 @@
+package studio.app
+
+import java.lang.ref.WeakReference
+
+internal enum class WatchedObject { SESSION, SCREEN_STATE, BITMAP, PLAYER }
+
+internal enum class Journey {
+    TITLE,
+    CONVERSATION,
+    PHOTO,
+    PICKER,
+    TOOL,
+    OBJECT,
+    NOTEBOOK,
+    SETTINGS,
+    EPISODE_END,
+    TITLE_SWITCH,
+}
+
+/** Keep only weak references and neutral categories. Never retain a screen or include its contents in a failure. */
+internal class JourneyReferences {
+    private val observed = mutableMapOf<WatchedObject, MutableList<WeakReference<Any>>>()
+
+    fun watch(
+        kind: WatchedObject,
+        instance: Any,
+    ) {
+        observed.getOrPut(kind) { mutableListOf() }.add(WeakReference(instance))
+    }
+
+    internal fun types(): Set<WatchedObject> = observed.keys.toSet()
+
+    internal fun retained(): Map<WatchedObject, Int> =
+        observed.mapValues { (_, refs) -> refs.count { it.get() != null } }.filterValues { it > NONE }
+
+    private companion object {
+        const val NONE = 0
+    }
+}
+
+/**
+ * Construct the watched objects inside the journey. Complete teardown, drain callbacks and leave
+ * its stack frame before collection. A failed or unobserved run never advances the coverage count.
+ */
+internal class JourneyLeakCheck {
+    private val checked = mutableSetOf<Journey>()
+    private val types = mutableSetOf<WatchedObject>()
+
+    fun run(
+        journey: Journey,
+        required: Set<WatchedObject>,
+        playAndClose: (JourneyReferences) -> Unit,
+    ) {
+        check(journey !in checked) { "Journey already checked" }
+        require(required.isNotEmpty())
+        val references = JourneyReferences()
+        playAndClose(references)
+        check(references.types().containsAll(required)) { "Missing watched types for $journey" }
+        val remaining = collect(references)
+        check(remaining.isEmpty()) { "Retained in $journey $remaining" }
+        checked.add(journey)
+        types.addAll(references.types())
+    }
+
+    fun verify() {
+        check(checked.containsAll(Journey.entries)) { "Missing journeys ${Journey.entries - checked}" }
+        check(types.containsAll(WatchedObject.entries)) { "Missing watched types ${WatchedObject.entries - types}" }
+    }
+
+    private fun collect(references: JourneyReferences): Map<WatchedObject, Int> {
+        repeat(COLLECTION_ATTEMPTS) {
+            System.gc()
+            if (references.retained().isEmpty()) return emptyMap()
+        }
+        return references.retained()
+    }
+
+    private companion object {
+        const val COLLECTION_ATTEMPTS = 4
+    }
+}

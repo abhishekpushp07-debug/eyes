@@ -1,0 +1,61 @@
+package studio.media.audio
+
+import android.content.res.AssetFileDescriptor
+import android.media.AudioAttributes
+import android.media.SoundPool
+import java.io.IOException
+
+internal class AndroidCueOutput private constructor(
+    private val open: (String) -> AssetFileDescriptor?,
+) : CueOutput {
+    private val pool =
+        SoundPool
+            .Builder()
+            .setMaxStreams(STREAMS)
+            .setAudioAttributes(
+                AudioAttributes
+                    .Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            ).build()
+
+    override fun load(file: String): Int =
+        try {
+            open(file)?.use { pool.load(it, PRIORITY) } ?: FAILED
+        } catch (_: IOException) {
+            FAILED
+        }
+
+    override fun play(
+        sample: Int,
+        gain: Float,
+        rate: Float,
+    ): Boolean = pool.play(sample, gain, gain, PRIORITY, ONCE, rate) != FAILED
+
+    override fun release() {
+        pool.setOnLoadCompleteListener(null)
+        pool.release()
+    }
+
+    companion object {
+        private const val STREAMS = 6
+        private const val PRIORITY = 1
+        private const val ONCE = 0
+        private const val FAILED = 0
+
+        fun create(
+            open: (String) -> AssetFileDescriptor?,
+            report: (CueIssue, String) -> Unit,
+        ): CuePool {
+            val output = AndroidCueOutput(open)
+            val cues = CuePool(output, report)
+            output.pool.setOnLoadCompleteListener { _, sample, status ->
+                cues.completed(sample, status == SUCCESS)
+            }
+            return cues
+        }
+
+        private const val SUCCESS = 0
+    }
+}

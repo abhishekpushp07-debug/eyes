@@ -1,0 +1,204 @@
+--- a/tools/local/ChoiceRoutes.kt
++++ b/tools/local/ChoiceRoutes.kt
+@@ -1,7 +1,19 @@
+ package studio.engine
+ 
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.coroutines.CoroutineDispatcher
++import studio.engine.director.DirectorMode
++import studio.engine.director.Pace
++import studio.engine.director.RevealedWorld
++import studio.engine.query.InteractionView
++import studio.engine.query.OptionView
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
+ import studio.engine.vm.Block
+ import studio.engine.vm.Input
++import studio.engine.vm.WorldHash
+ import studio.engine.world.Status
+ import studio.kernel.Rng
+ import studio.script.model.pack.PackCodec
+@@ -11,12 +23,14 @@
+ import studio.surfaces.card.DecisionSheet
+ import studio.testkit.EngineDriver
+ import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import kotlin.coroutines.ContinuationInterceptor
+ 
+ private const val EPISODES = 6
+ private const val SEED = 2019L
+ private const val ROOT = "script/compiler/build/fixtures/engine-level-zero"
+ 
+-/** Test-only bridge. Depends on the A7 engine test fixtures, not the phone UI or player session. */
++/** Run the real B9.25 session with an engine-only twin. Keep the test policy out of the sheet. */
+ fun main() {
+     val packs =
+         (1..EPISODES).associateWith { episode ->
+@@ -27,13 +41,29 @@
+     var accepted = true
+     for (first in listOf(true, false)) {
+         val driver = EngineDriver.forTitle(referenceId, { _, episode -> packs.getValue(episode) })
+-        val route = Route(first)
+-        for (episode in packs.keys) {
+-            driver.start(episode)
+-            route.play(driver, episode)
++        val route = SheetSessionRoute(first)
++        val start = packs.getValue(1)
++        val virtual = VirtualDirector(
++            { scope, clock ->
++                val dispatch = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, start.first, start.second, clock, dispatcher = dispatch, episodes = { packs[it]?.second })
++            },
++            { it.state },
++        )
++        virtual.use { v ->
++            for (episode in packs.keys) {
++                driver.start(episode)
++                if (episode != 1) v.director.intent(Intent.StartEpisode(episode))
++                v.director.intent(Intent.SetPace(Pace.INSTANT))
++                v.director.intent(Intent.Unlock(null))
++                route.play(driver, episode, v)
++            }
++            v.director.intent(Intent.Close)
++            v.advanceUntilIdle()
++            check(v.director.state.value.status == SessionStatus.CLOSED)
+         }
+         val kind = if (first) "first-right" else "seed-$SEED"
+-        println("$kind episodes=$EPISODES sheetSelections=${route.completed()} distinct=${route.distinct} rejectedInputs=0")
++        println("$kind episodes=$EPISODES sheetSelections=${route.completed()} distinct=${route.distinct} forcedFallbacks=${route.fallbacks} inputs=${route.committed} hashes=${route.matches} rejectedInputs=0")
+         val verdict = runCatching { route.count() }
+         if (verdict.isFailure) {
+             println("$kind verification=failed")
+@@ -43,10 +73,49 @@
+     check(accepted) { "Incomplete route coverage" }
+ }
+ 
+-private class Route(
++private class SheetSessionRoute(
+     private val first: Boolean,
+ ) {
++    var fallbacks = 0
++        private set
+     private val journey = ChoiceJourney()
++    private lateinit var session: VirtualDirector<TitleSession, SessionState>
++    private val actor: TitleSession get() = session.director
++    private val currentState: SessionState get() = actor.state.value
++    var committed = 0
++        private set
++    var matches = 0
++        private set
++
++    private fun settle(driver: StoryDriver) {
++        repeat(INPUT_LIMIT) {
++            session.advanceUntilIdle()
++            check(currentState.lastRejection == null && currentState.status != SessionStatus.FAULTED)
++            val display = currentState.director
++            when {
++                currentState.status == SessionStatus.EPISODE_ENDED -> return
++                display.locked -> actor.intent(Intent.Unlock(display.notices.lastOrNull()))
++                display.mode == DirectorMode.WAITING_FOCUS ->
++                    actor.intent(Intent.Focus(display.notices.last().context))
++                display.mode == DirectorMode.IDLE -> {
++                    check(display.revealed == driver.world.seq)
++                    return
++                }
++                else -> error("Unexpected state ${display.mode}")
++            }
++        }
++        error("Director did not settle")
++    }
++
++    private fun dispatch(driver: StoryDriver, input: Input) {
++        val size = actor.journal.inputs.size
++        actor.intent(Intent.Play(input))
++        driver.apply(input)
++        settle(driver)
++        check(actor.journal.inputs.size == size.inc() && actor.journal.inputs.last() == input)
++        check(actor.world.stats == driver.world.stats)
++        committed++
++    }
+     private var random = Rng(SEED).fork("sheet-journey")
+ 
+     private val seen = mutableSetOf<Pair<Int, Int>>()
+@@ -58,12 +127,19 @@
+     fun play(
+         driver: StoryDriver,
+         episode: Int,
++        clock: VirtualDirector<TitleSession, SessionState>,
+     ) {
++        session = clock
++        settle(driver)
+         repeat(INPUT_LIMIT) {
+             val next = FirstRight(driver.fixture, driver.step)
+             if (next == null) {
+                 check(driver.block == Block.Ended && driver.world.status == Status.ENDED)
+                 check(driver.world.fault == null && driver.world.result != null)
++                check(currentState.status == SessionStatus.EPISODE_ENDED)
++                check(WorldHash.of(actor.world) == WorldHash.of(driver.world))
++                matches++
++                println("episode=$episode inputs=${actor.journal.inputs.size} replayMatched=true")
+                 journey.finishedEpisode(episode)
+                 return
+             }
+@@ -71,10 +147,21 @@
+                 choose(driver, next)
+                 seen += episode to next.interaction
+             } else {
+-                driver.apply(next)
++                dispatch(driver, next)
+             }
+         }
+         error("Input limit exceeded in episode $episode")
++    }
++
++    /** Test-only switch for P20.19. Emit just player-visible row fields after the real director gate. */
++    private fun forcedSheet(driver: StoryDriver, view: InteractionView): InteractionView {
++        if (view.options.isNotEmpty()) return view
++        fallbacks++
++        val tried = driver.world.pending.attempt(view.index).tried
++        val labels = driver.fixture.second.interactions[view.index].options.mapIndexed { n, option ->
++            OptionView(n, option.label, n in tried)
++        }
++        return view.copy(options = labels.toPersistentList())
+     }
+ 
+     private fun choose(
+@@ -82,24 +169,28 @@
+         next: Input.Choose,
+     ) {
+         val index = next.interaction
+-        val def = driver.fixture.second.interactions[index]
+-        val used = driver.world.pending.used[index].orEmpty()
+-        val enabled = def.options.indices.filterNot(used::contains)
+-        val prompt = DecisionPrompt.parse(def.prompt, emptySet())
+-        val rows = def.options.mapIndexed { i, option -> DecisionRow(i, option.label, i !in used) }
++        val world = driver.world
++        val current = checkNotNull(currentState.interaction)
++        check(current.index == index)
++        if (world.seq > 0) check(RevealedWorld(world, world.seq.dec(), driver.fixture.second).interaction == null)
++        val view = forcedSheet(driver, current)
++        val enabled = view.options.filterNot { it.tried }.map { it.index }
++        val prompt = DecisionPrompt.parse(view.prompt, emptySet())
++        val rows = view.options.map { DecisionRow(it.index, it.label, !it.tried) }
++        check(rows.isNotEmpty()) { "The revealed interaction has no list fallback" }
+         val sheet = DecisionSheet(prompt, rows)
+         val offered = sheet.rows.filter { it.enabled }
+         check(sheet.visible && sheet.prompt.text.isNotBlank())
+-        check(offered.map { it.text } == enabled.map { def.options[it].label })
++        check(offered.map { it.text } == view.options.filterNot { it.tried }.map { it.label })
+         journey.sheet(
+             index.toString(),
+-            sheet.prompt.text == def.prompt,
++            sheet.prompt.text == view.prompt,
+             offered.map { it.id.toString() },
+             enabled.map(Int::toString),
+         )
+         val option = if (first) next.option else draw(enabled)
+         val before = driver.world.stats.choices.toLong()
+-        check(sheet.choose(option) { driver.apply(Input.Choose(index, it)) })
++        check(sheet.choose(option) { dispatch(driver, Input.Choose(index, it)) })
+         check(!sheet.visible && !sheet.choose(option) { error("Duplicate choice") })
+         check(driver.world.fault == null)
+         journey.answered(before, driver.world.stats.choices.toLong())

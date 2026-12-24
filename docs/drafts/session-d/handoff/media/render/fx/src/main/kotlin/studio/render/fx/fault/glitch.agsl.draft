@@ -1,0 +1,17 @@
+uniform shader target;
+uniform float2 size;
+uniform float frame;
+uniform float displacement;
+
+half4 main(float2 p) {
+    float band = floor(p.y / 11.0);
+    float seed = fract(sin(band * 73.41 + frame) * 1373.05);
+    float offset = (2.0 * seed - 1.0) * displacement;
+    float2 q = float2(p.x + offset, p.y);
+    half4 base = target.eval(p);
+    half4 split = target.eval(clamp(q, float2(0.5), size - 0.5));
+    split.r = target.eval(clamp(q + float2(1.0, 0.0), float2(0.5), size - 0.5)).r;
+    split.b = target.eval(clamp(q - float2(1.0, 0.0), float2(0.5), size - 0.5)).b;
+    split.rgb = min(split.rgb, split.aaa);
+    return mix(base, split, 0.04);
+}

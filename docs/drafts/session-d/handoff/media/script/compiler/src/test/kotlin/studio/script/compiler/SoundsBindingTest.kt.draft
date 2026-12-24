@@ -1,0 +1,193 @@
+package studio.script.compiler
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.kernel.ContactId
+import studio.kernel.ProblemCode
+import studio.script.compiler.bind.AudioKind
+import studio.script.compiler.bind.AudioProblem
+import studio.script.compiler.bind.SoundBed
+import studio.script.compiler.bind.SoundClip
+import studio.script.compiler.bind.SoundsBinding
+import studio.script.compiler.bind.TitleSounds
+import java.nio.file.Files
+
+internal class SoundsBindingTest {
+    @get:Rule
+    val temporary = TemporaryFolder()
+
+    private val directory get() = temporary.root.toPath()
+    private val contact = ContactId("person")
+    private val baseline = SoundClip("default.ogg", FULL)
+    private val defaults =
+        TitleSounds(
+            List(COUNT) { "cue-$it" }.associateWith { baseline },
+            mapOf("room" to SoundBed(baseline, START_MS, END_MS)),
+            "layer.ogg",
+            mapOf(contact to "cue-0"),
+        )
+
+    private fun read() = SoundsBinding.read(directory, defaults, setOf(contact))
+
+    @Test
+    fun absentAndEmptyCatalogsRetainAllDefaults() {
+        val expected = defaults
+        assertEquals(expected, read().getOrNull())
+        temporary.newFile("sounds.toml")
+        assertEquals(expected, read().getOrNull())
+    }
+
+    @Test
+    fun titleCatalogPreservesDottedIdsAndContactOverrides() {
+        temporary.newFolder("assets", "audio", "cue")
+        Files.write(directory.resolve(CUE_FILE), vorbis())
+        temporary.newFile("sounds.toml").writeText(
+            """
+            [cue."ui.note"]
+            file = "$CUE_FILE"
+            gain = 0.5
+            [notification]
+            person = "ui.note"
+            """.trimIndent(),
+        )
+        binding("s1", "ui.note")
+        val expected =
+            defaults.copy(
+                cues = defaults.cues + ("ui.note" to SoundClip(CUE_FILE, HALF)),
+                notifications = mapOf(contact to "ui.note"),
+            )
+        assertEquals(expected, read().getOrNull())
+    }
+
+    @Test
+    fun bindingDiagnosticsRetainSourcePositionsInEverySeason() {
+        binding("s1", "cue-0")
+        binding("s2", "absent")
+        val error = read().problemsOrEmpty().single()
+        assertEquals(ProblemCode.BIND_INVALID, error.code)
+        assertEquals("e1.bind.toml", error.ref?.file)
+        assertEquals(STAGE_LINE, error.ref?.line)
+    }
+
+    @Test
+    fun invalidCatalogFieldsDoNotReplaceDefaultsSilently() {
+        val file = temporary.newFile("sounds.toml")
+        listOf(
+            "notification.person = 'unknown'",
+            "notification.stranger = 'cue-1'",
+            "cue.x = { gain = '0.5', file = 'x.ogg' }",
+            "bed.room = { gain = 0.2, file = 'x.ogg', loopStartMs = 30, loopEndMs = 10 }",
+            "cue.x = { gain = nan, file = 'x.ogg' }",
+            "extra = []",
+        ).forEach { text ->
+            file.writeText(text)
+            assertEquals(ProblemCode.BIND_INVALID, read().problemsOrEmpty().single().code)
+        }
+    }
+
+    @Test
+    fun ignoresUnlistedFilesAndRejectsAliasedPaths() {
+        val file = temporary.newFile("sounds.toml")
+        temporary.newFolder("assets", "audio", "cue")
+        Files.write(directory.resolve(CUE_FILE), vorbis())
+        listOf("assets/audio/cue/../cue/test.ogg", "missing.ogg", "assets/audio/cue/.secret.ogg").forEach {
+            file.writeText("cue.x = { file = '$it', gain = 1 }")
+            assertEquals(ProblemCode.ASSET_MISSING, read().problemsOrEmpty().single().code)
+        }
+        file.writeText("cue.x = { file = '$CUE_FILE', gain = 1 }")
+        Files.write(directory.resolve(CUE_FILE), ByteArray(AudioKind.CUE.byteLimit.inc()))
+        assertEquals(ProblemCode.ASSET_TOO_LARGE, read().problemsOrEmpty().single().code)
+    }
+
+    private fun binding(
+        season: String,
+        cue: String,
+    ) {
+        Files.createDirectories(directory.resolve("seasons/$season"))
+        Files.writeString(
+            directory.resolve("seasons/$season/e1.bind.toml"),
+            """
+            # stage reference
+            [[stage]]
+            at = "anchor"
+            cue = "$cue"
+            ambient = "room"
+            """.trimIndent(),
+        )
+    }
+
+    @Test
+    fun containerCodecMonoAndFileLimits() {
+        val cue = vorbis()
+        val bed = opus()
+        assertNull(SoundsBinding.check(AudioKind.CUE, cue))
+        assertNull(SoundsBinding.check(AudioKind.BED, bed))
+        assertNull(SoundsBinding.check(AudioKind.TENSION, bed))
+        assertEquals(AudioProblem.WRONG_FORMAT, SoundsBinding.check(AudioKind.CUE, bed))
+        assertEquals(AudioProblem.WRONG_FORMAT, SoundsBinding.check(AudioKind.BED, cue))
+        cue[PACKET + CHANNELS] = STEREO
+        assertEquals(AudioProblem.WRONG_FORMAT, SoundsBinding.check(AudioKind.CUE, cue))
+        bed[PACKET + OPUS_CHANNELS] = NONE
+        assertEquals(AudioProblem.WRONG_FORMAT, SoundsBinding.check(AudioKind.BED, bed))
+        assertEquals(AudioProblem.MISSING, SoundsBinding.check(AudioKind.BED, null))
+        val oversized = ByteArray(AudioKind.BED.byteLimit.inc())
+        assertEquals(AudioProblem.TOO_LARGE, SoundsBinding.check(AudioKind.BED, oversized))
+    }
+
+    @Test
+    fun truncatedHeadersNeverPass() {
+        val bed = opus()
+        for (end in bed.indices) {
+            assertEquals(AudioProblem.WRONG_FORMAT, SoundsBinding.check(AudioKind.BED, bed.copyOf(end)))
+        }
+    }
+
+    private fun vorbis(): ByteArray =
+        header("\u0001vorbis").apply {
+            this[PACKET + CHANNELS] = MONO
+            this[PACKET + SAMPLE_RATE] = ONE
+            this[lastIndex] = ONE
+        }
+
+    private fun opus(): ByteArray =
+        header("OpusHead").apply {
+            this[PACKET + OPUS_VERSION] = ONE
+            this[PACKET + OPUS_CHANNELS] = STEREO
+        }
+
+    private fun header(magic: String): ByteArray =
+        ByteArray(PACKET + LENGTH).apply {
+            "OggS".encodeToByteArray().copyInto(this)
+            this[FLAGS] = START
+            this[SEGMENTS] = ONE
+            this[SIZE] = LENGTH
+            magic.encodeToByteArray().copyInto(this, PACKET)
+        }
+
+    private companion object {
+        const val COUNT = 13
+        const val FULL = 1.0
+        const val HALF = 0.5
+        const val START_MS = 0L
+        const val END_MS = 7000L
+        const val STAGE_LINE = 2
+        const val CUE_FILE = "assets/audio/cue/test.ogg"
+        const val NONE: Byte = 0
+        const val OPUS_VERSION = 8
+        const val OPUS_CHANNELS = 9
+        const val SAMPLE_RATE = 12
+        const val ONE: Byte = 1
+        const val START: Byte = 2
+        const val MONO: Byte = 1
+        const val STEREO: Byte = 2
+        const val FLAGS = 5
+        const val SEGMENTS = 26
+        const val SIZE = 27
+        const val PACKET = 28
+        const val LENGTH: Byte = 30
+        const val CHANNELS = 11
+    }
+}

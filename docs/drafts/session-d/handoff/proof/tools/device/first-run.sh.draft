@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Run only on a designated test phone with the matching internal build.
+if [[ $# != 5 || ! -s $2 || ! -s $4 || ! $3 =~ ^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$ ]]; then
+    echo "Usage: $0 SERIAL INTERNAL_APK PACKAGE TAP_PLAN NOTIFICATION_VIEW_ID" >&2
+    exit 2
+fi
+serial=$1
+apk=$2
+package=$3
+plan=$4
+marker=$5
+[[ $serial =~ ^[[:alnum:]_.:-]+$ && $marker =~ ^[[:alpha:]][[:alnum:]_]*$ ]] || exit 2
+phone() { adb -s "$serial" "$@"; }
+awk 'NF != 3 || $1 !~ /^[0-9]+$/ || $2 !~ /^[0-9]+$/ || $3 !~ /^[0-9]+$/ { exit 1 }
+     END { if (!NR) exit 1 }' "$plan" || { echo "Expected x y delay_ms for every tap" >&2; exit 2; }
+[[ $(phone get-state) == device ]]
+phone install -r "$apk"
+component=$(phone shell cmd package resolve-activity --brief "$package" | tr -d '\r' | tail -1)
+[[ "$component" == "$package/"* ]] || { echo "No matching launcher" >&2; exit 1; }
+since=$(phone shell date '+%s.000' | tr -d '\r')
+[[ $since =~ ^[0-9]+[.]000$ ]]
+echo "iteration,launch_ms"
+for iteration in {1..10}; do
+    phone shell am force-stop "$package"
+    result=$(phone shell am start -W -n "$component" | tr -d '\r')
+    grep -q '^Status: ok$' <<< "$result"
+    if grep -q '^LaunchState:' <<< "$result"; then
+        grep -q '^LaunchState: COLD$' <<< "$result" || { echo "Launch was not cold" >&2; exit 1; }
+    fi
+    ms=$(awk '/^TotalTime:/ {print $2}' <<< "$result")
+    [[ $ms =~ ^[0-9]+$ ]] || exit 1
+    printf '%s,%s\n' "$iteration" "$ms"
+done
+while read -r x y delay || [[ -n $x ]]; do
+    sleep "$(awk -v ms="$delay" 'BEGIN {printf "%.3f",ms/1000}')"
+    phone shell input tap "$x" "$y"
+done < "$plan"
+# Inspect the real notification node in memory. Do not persist text or screen data.
+found=false
+for poll in {1..5}; do
+    if phone exec-out uiautomator dump /dev/tty | python3 -c '
+import sys
+import xml.etree.ElementTree as ET
+body = sys.stdin.buffer.read(4 * 1024 * 1024)
+end = b"</hierarchy>"
+try:
+    data = ET.fromstring(body[body.index(b"<hierarchy"):body.index(end) + len(end)])
+except (ValueError, ET.ParseError):
+    raise SystemExit(1)
+package, marker = sys.argv[1:]
+seen = any(n.get("package") == package and n.get("resource-id") in
+           {marker, package + ":id/" + marker} for n in data.iter("node"))
+raise SystemExit(0 if seen else 1)
+' "$package" "$marker"; then
+        found=true
+        break
+    fi
+    sleep 1
+done
+# Never copy dialogue or system logs into a report. Fail for any diagnostic in the test window.
+hits=$(phone logcat -d -T "$since" -v brief | awk '/FATAL EXCEPTION|Fatal signal|StrictMode.*violation|Abort message/ {n++} END {print n+0}')
+printf 'diagnostics=%s\n' "$hits" >&2
+[[ $hits == 0 ]]
+[[ $found == true ]] || { echo "The first notification was not observed" >&2; exit 1; }

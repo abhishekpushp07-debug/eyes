@@ -1,0 +1,154 @@
+package studio.app
+
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.engine.query.InteractionView
+import studio.engine.query.selectors
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.EngineApi
+import studio.kernel.Hash
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.cli.DecodedPackScan
+import studio.script.cli.NO_HIT
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.ImageRegion
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PictureMetadata
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+
+/** Private cross-module checks. Only synthetic, player-visible fields enter these fixtures. */
+internal class PlayerProjectionTest {
+    private val id = TitleId("sample")
+    private val player = ContactId("player")
+    private val cast = Cast(listOf(Contact(player, "test", kind = ContactKind.ME)))
+    private val header =
+        PackHeader(id, SeasonId("s1"), OPENING, "test", StoryDate(YEAR, MONTH, DAY), "", release = true)
+
+    @Test
+    fun releasePictureRegionMarkersAreFoundAfterTheReaderRoundTrip() {
+        val marker = "a".repeat(MARKER_LENGTH)
+        val scan = DecodedPackScan(sequenceOf(marker.uppercase()))
+        val bytes = encodedPicture("é\n$marker")
+        val expect = PackExpectation(id, header.season, OPENING, cast, release = true)
+        val decoded = checkNotNull(PackReader.read(bytes, expect).getOrNull())
+        val json = decoded.encode().decodeToString()
+        check(marker in json)
+        val at =
+            json
+                .substringBefore(marker)
+                .encodeToByteArray()
+                .size
+                .toLong()
+        assertEquals(at, scan.firstHit(bytes, title = false))
+        assertEquals(NO_HIT, scan.firstHit(encodedPicture("Front"), title = false))
+    }
+
+    private fun encodedPicture(label: String): ByteArray {
+        val shape = ImageRegion("part", "circle", listOf(MID, MID, RADIUS), label)
+        val picture = PictureMetadata("Photo", listOf(shape))
+        val hash = Hash.sha256("synthetic image payload".encodeToByteArray()).hex
+        val ref = AssetRef("photo", "image", placeholder = false, hash = hash, op = MEDIA, picture = picture)
+        val ops = listOf(Op.Enter(OpContext.InScene), Op.Say(player, Body.Media("photo")), Op.Lock("test", true))
+        return PackCodec.V1.encode(EpisodePack(header, ops).withAssets(true, listOf(ref)))
+    }
+
+    @Test
+    fun changingCorrectnessLeavesEveryPublishedReplyFieldUnchanged() {
+        val views = ChoiceResult.entries.map { project(Presentation.REPLY, it) }
+        assertEquals(listOf("First", "Second"), views.first().options.map { it.label })
+        assertTrue(views.all { it == views.first() })
+    }
+
+    @Test
+    fun changingCorrectnessCannotRevealTheBoundHotspotThroughTheToolSelector() {
+        val views = ChoiceResult.entries.map { project(Presentation.TOOL, it) }
+        assertTrue(views.all { it == views.first() })
+        assertTrue(views.all { it.options.isEmpty() && it.actTargets.isEmpty() })
+    }
+
+    private fun project(
+        presentation: Presentation,
+        result: ChoiceResult,
+    ): InteractionView {
+        fun targets(region: String) =
+            if (presentation == Presentation.TOOL) listOf(Target.Hotspot(AssetId("model"), region)) else emptyList()
+
+        val first = OptionDef("First", result = result, targets = targets("front"))
+        val other = if (result == ChoiceResult.RIGHT) ChoiceResult.WRONG else ChoiceResult.RIGHT
+        val second = OptionDef("Second", result = other, targets = targets("back"))
+        val tool = "spot".takeIf { presentation == Presentation.TOOL }
+        val question = InteractionDef(presentation, tool, Resolution.COMMIT, "Pick", null, listOf(first, second))
+        val pack = EpisodePack(header, listOf(Op.Ask(QUESTION), Op.Lock("test", true)), listOf(question))
+        val bytes = PackCodec.V1.encode(pack)
+        val decoded = checkNotNull(PackCodec.V1.decode(bytes).getOrNull())
+        val virtual =
+            VirtualDirector(
+                { scope, clock ->
+                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                    TitleSession(scope, title(), decoded, clock, dispatcher = dispatcher)
+                },
+                { it.state },
+            )
+        return virtual.use { run ->
+            val session = run.director
+            val views = mutableListOf<InteractionView?>()
+            run.observe(session.selectors.interaction) { views.add(it) }
+            session.intent(Intent.Unlock())
+            run.advanceUntilIdle()
+            check(session.state.value.status == SessionStatus.PLAYING && session.state.value.lastRejection == null)
+            val published = checkNotNull(views.last())
+            check(published == session.state.value.interaction && published.present == presentation)
+            session.intent(Intent.Close)
+            run.advanceUntilIdle()
+            published
+        }
+    }
+
+    private fun title(): TitlePack {
+        val api = EngineApi.CURRENT
+        val manifest = TitleManifest(id, "test", VERSION, api, seasons = emptyList())
+        val catalog = CatalogEntry(id, "test", VERSION, "", null, emptyList(), api)
+        return TitlePack(manifest, cast, emptyMap(), catalog, emptyMap(), emptyMap(), true)
+    }
+
+    private companion object {
+        const val VERSION = 1
+        const val YEAR = 2028
+        const val MONTH = 1
+        const val DAY = 1
+        const val OPENING = 1
+        const val QUESTION = 0
+        const val MEDIA = 1
+        const val MID = 0.5
+        const val RADIUS = 0.125
+        const val MARKER_LENGTH = 26
+    }
+}

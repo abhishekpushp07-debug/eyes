@@ -1,0 +1,113 @@
+"""Create original Radiance RGBE panoramas and validate small prefiltered KTX cubemaps."""
+import argparse
+import math
+import struct
+from pathlib import Path
+
+WIDTH = 256
+HEIGHT = WIDTH // 2
+LIMIT = 350_000
+TOTAL = 1_000_000
+KTX = bytes.fromhex("ab4b5458203131bb0d0a1a0a")
+# Sky, floor and luminous panels in equirectangular pixel coordinates.
+RIGS = {
+    "desk": (
+        (0.70, 0.54, 0.38), (0.14, 0.09, 0.06),
+        ((75, 24, 106, 47, (11.0, 6.5, 3.1)), (173, 48, 186, 76, (1.8, 2.0, 2.2))),
+    ),
+    "office": (
+        (0.85, 0.93, 1.0), (0.17, 0.18, 0.20),
+        ((38, 6, 112, 25, (5.2, 5.8, 6.4)), (139, 6, 213, 25, (5.2, 5.8, 6.4))),
+    ),
+    "night": (
+        (0.055, 0.085, 0.15), (0.008, 0.011, 0.019),
+        ((159, 35, 172, 57, (6.2, 4.9, 3.8)),),
+    ),
+}
+
+
+def pixel(rig, x, y):
+    sky, floor, panels = RIGS[rig]
+    for left, top, right, bottom, color in panels:
+        if left <= x < right and top <= y < bottom:
+            return color
+    blend = (y + 0.5) / HEIGHT
+    return tuple(a * (1 - blend) + b * blend for a, b in zip(sky, floor))
+
+
+def rgbe(rgb):
+    maximum = max(rgb)
+    if maximum == 0:
+        return (0, 0, 0, 0)
+    _, exponent = math.frexp(maximum)
+    scale = math.ldexp(1.0, 8 - exponent)
+    return (*[int(value * scale) for value in rgb], exponent + 128)
+
+
+def panorama(rig):
+    out = bytearray(f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {HEIGHT} +X {WIDTH}\n".encode("ascii"))
+    for y in range(HEIGHT):
+        out.extend(struct.pack(">BBH", 2, 2, WIDTH))
+        row = [rgbe(pixel(rig, x, y)) for x in range(WIDTH)]
+        for channel in zip(*row):
+            # RGBE RLE accepts literal runs of at most 128 values per plane.
+            for start in range(0, WIDTH, 128):
+                chunk = channel[start:start + 128]
+                out.append(len(chunk))
+                out.extend(chunk)
+    return bytes(out)
+
+
+def ktx_size(data):
+    if not 64 <= len(data) <= LIMIT or not data.startswith(KTX):
+        raise ValueError("Expected a KTX1 rig within 350 KB")
+    fields = struct.unpack_from("<13I", data, len(KTX))
+    width, height, depth, layers, faces, levels, metadata = fields[6:]
+    if fields[0] != 0x04030201 or depth != 0 or layers != 0 or faces != 6:
+        raise ValueError("Expected one little-endian cubemap")
+    if not 1 < width == height <= 64 or not 2 <= levels <= width.bit_length():
+        raise ValueError("Expected a small square cubemap with prefiltered mip levels")
+    offset = 64 + metadata
+    for _ in range(levels):
+        if offset + 4 > len(data):
+            raise ValueError("Truncated mip header")
+        size, = struct.unpack_from("<I", data, offset)
+        if not size:
+            raise ValueError("Empty cubemap face")
+        offset += 4 + faces * ((size + 3) & ~3)
+    if offset != len(data):
+        raise ValueError("Cubemap length mismatch")
+    return len(data)
+
+
+def check_all(files):
+    if set(files) != RIGS.keys():
+        raise ValueError("Expected three distinct rigs")
+    sizes = {rig: ktx_size(data) for rig, data in files.items()}
+    if sum(sizes.values()) > TOTAL:
+        raise ValueError("Three rigs exceed 1 MB")
+    return sizes
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("source", "check"))
+    parser.add_argument("directory", type=Path)
+    args = parser.parse_args()
+    if args.action == "source":
+        for rig in RIGS:
+            with (args.directory / (rig + ".hdr")).open("xb") as file:
+                file.write(panorama(rig))
+    else:
+        files = {}
+        for rig in RIGS:
+            with (args.directory / (rig + ".ktx")).open("rb") as file:
+                files[rig] = file.read(LIMIT + 1)
+        sizes = check_all(files)
+        for rig, size in sizes.items():
+            print(f"{rig} {size} bytes")
+        print(f"total {sum(sizes.values())} bytes")
+
+
+if __name__ == "__main__":
+    main()

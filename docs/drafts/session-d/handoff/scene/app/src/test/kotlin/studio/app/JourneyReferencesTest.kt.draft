@@ -1,0 +1,45 @@
+package studio.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+internal class JourneyReferencesTest {
+    private val all = WatchedObject.entries.toSet()
+
+    @Test
+    fun emptyObservationsAndPartialCoverageFail() {
+        val checks = JourneyLeakCheck()
+        assertThrows(IllegalStateException::class.java) { checks.run(Journey.TITLE, all) {} }
+        assertThrows(IllegalStateException::class.java) { checks.verify() }
+    }
+
+    @Test
+    fun aStrongReferenceIsReportedOnlyByKindAndCount() {
+        val checks = JourneyLeakCheck()
+        val retained = Any()
+        val strong = mutableListOf<Any>()
+        val error =
+            assertThrows(IllegalStateException::class.java) {
+                checks.run(Journey.PHOTO, setOf(WatchedObject.BITMAP)) { records ->
+                    records.watch(WatchedObject.BITMAP, retained)
+                    strong += retained
+                }
+            }
+        assertSame(retained, strong.single())
+        assertEquals("Retained in PHOTO {BITMAP=1}", error.message)
+    }
+
+    @Test
+    fun weakTrackingAloneDoesNotRetainSyntheticObjects() {
+        val checks = JourneyLeakCheck()
+        for (journey in Journey.entries) {
+            checks.run(journey, all) { records ->
+                for (type in all) records.watch(type, Any())
+            }
+        }
+        checks.verify()
+        assertThrows(IllegalStateException::class.java) { checks.run(Journey.TITLE, all) {} }
+    }
+}

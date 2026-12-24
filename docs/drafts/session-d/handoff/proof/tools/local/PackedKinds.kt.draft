@@ -1,0 +1,43 @@
+package studio.engine
+
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+
+private const val EPISODES = 6
+
+/** Test data for the eventual renderer matrix, including all possible outcomes, even unvisited ones. */
+fun main() {
+    val events = mutableSetOf<String>()
+    val bodies = mutableSetOf<String>()
+    var count = 0
+    for (number in 1..EPISODES) {
+        val (_, episode) = sample(referenceId, number)
+        check(episode.header.episode == number)
+        val outcomes = episode.interactions.flatMap { choice -> choice.options.flatMap { it.outcome } }
+        for (op in episode.ops + outcomes) {
+            when (op) {
+                is Op.Say -> {
+                    val key =
+                        when (val body = op.body) {
+                            is Body.Text -> "text"
+                            is Body.Media -> "media/${body.kind}"
+                            is Body.Forward -> "forward"
+                            is Body.Doc -> "document"
+                        }
+                    check(key.isNotBlank() && !key.endsWith('/'))
+                    bodies.add(key)
+                }
+
+                is Op.Sys -> {
+                    check(op.event.kind.isNotBlank())
+                    events.add(op.event.kind)
+                }
+
+                else -> continue
+            }
+            count++
+        }
+    }
+    check(events.isNotEmpty() && bodies.isNotEmpty())
+    println("episodes=$EPISODES inspected=$count eventKinds=${events.size} bodyKinds=${bodies.size}")
+}

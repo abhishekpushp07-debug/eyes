@@ -1,0 +1,172 @@
+package studio.engine
+
+import studio.engine.director.RevealedWorld
+import studio.engine.search.Query
+import studio.engine.search.RevealedSearch
+import studio.engine.session.Intent
+import studio.engine.vm.Input
+import studio.engine.world.Item
+import studio.kernel.Fold
+import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.surfaces.answer.Answerable
+import studio.surfaces.tool.SessionTool
+import studio.surfaces.tool.ToolPrompt
+import kotlin.test.Test
+
+internal class SessionToolAuditTest {
+    @Test
+    fun allVisibleSearchFallbacksMatchTheSessionAndReplayOnce() {
+        repeat(OPTIONS) { position ->
+            ToolSessionDriver(sample(referenceId)).use { route ->
+                val tool = route.reachSearch()
+                val before = route.session.journal
+                check(tool.prompt == ToolPrompt.INITIAL && tool.options() == null)
+                tool.start()
+                tool.expand()
+                check(tool.back() && !tool.back())
+                val first = checkNotNull(tool.options())
+                check(first.options.size == OPTIONS)
+                tool.dismiss()
+                check(!tool.choose(first, position))
+                check(route.session.journal === before)
+                val sheet = checkNotNull(tool.options())
+                check(!tool.choose(sheet.copy(), position))
+                check(!tool.choose(sheet, OPTIONS))
+                route.choose(tool, position)
+                check(tool.prompt == ToolPrompt.CLOSED)
+            }
+        }
+    }
+
+    /** Diagnostic only. The actor persists a miss, conflicting with the transient P21.07 policy. */
+    @Test
+    fun oneConfirmedRevealedMessageProducesOnePersistedMissOnTheUnboundPack() {
+        ToolSessionDriver(sample(referenceId)).use { route ->
+            val tool = route.reachSearch()
+            tool.start()
+            val view = route.state.view
+            val input = visibleMessage(view, route)
+            val def = sample(referenceId).second.interactions[input.interaction]
+            check(def.options.all { option -> option.targets.all { it is Target.Pick } })
+            val previous = route.session.world.stats.toolMisses
+            val control = Answerable<RevealedWorld, Boolean, Input.Submit> { it.target is Target.Message }
+            control.update(view, setOf(true))
+            check(control.select(input))
+            val ticket = checkNotNull(control.pending)
+            route.commit(input) {
+                check(control.confirm(ticket) { _, answer -> route.session.intent(Intent.Play(answer)) })
+                check(!control.confirm(ticket) { _, _ -> error("Duplicate dispatch") })
+            }
+            check(route.state.interaction?.index == input.interaction)
+            check(route.session.world.stats.toolMisses == previous.inc())
+            route.verify()
+        }
+    }
+
+    @Test
+    fun retryKeepsTheBarAndDisablesTheUsedChoiceBeforeTheSecondAnswer() {
+        ToolSessionDriver(synthetic(Resolution.RETRY)).use { route ->
+            val tool = route.reachSearch()
+            tool.start()
+            route.choose(tool, ZERO)
+            check(tool.prompt == ToolPrompt.PINNED)
+            val next = checkNotNull(tool.options())
+            check(next.options.first().tried && !tool.choose(next, ZERO))
+            route.choose(tool, ONE)
+            check(tool.prompt == ToolPrompt.CLOSED)
+        }
+    }
+
+    @Test
+    fun commitClosesOnAWrongAnswerAndInvalidatesItsMenu() {
+        ToolSessionDriver(synthetic(Resolution.COMMIT)).use { route ->
+            val tool = route.reachSearch()
+            tool.start()
+            route.choose(tool, ZERO)
+            check(tool.prompt == ToolPrompt.CLOSED && tool.options() == null)
+        }
+    }
+
+    @Test
+    fun pauseAheadOfAQueuedActionRequiresAFreshTapAfterResume() {
+        ToolSessionDriver(synthetic(Resolution.COMMIT)).use { route ->
+            val tool = route.reachSearch()
+            tool.start()
+            val old = checkNotNull(tool.options())
+            val journal = route.session.journal
+            route.session.intent(Intent.Pause)
+            check(tool.choose(old, ONE))
+            route.session.intent(Intent.Resume)
+            route.drain()
+            check(route.state.lastRejection != null && route.session.journal === journal)
+            check(tool.refresh() != null && !tool.choose(old, ONE))
+            route.choose(tool, ONE)
+        }
+    }
+
+    @Test
+    fun sameIndexRestartCannotReuseAnOldSheet() {
+        ToolSessionDriver(synthetic(Resolution.COMMIT)).use { route ->
+            val tool = route.reachSearch()
+            tool.start()
+            val ticket = checkNotNull(tool.options())
+            route.session.intent(Intent.StartEpisode(ONE))
+            route.settle()
+            check(!tool.choose(ticket, ONE) && tool.prompt == ToolPrompt.CLOSED)
+            check(
+                route.session.journal.inputs
+                    .isEmpty(),
+            )
+            check(SessionTool.open(route.session)?.prompt == ToolPrompt.INITIAL)
+        }
+    }
+
+    private fun synthetic(resolution: Resolution): EngineFixture {
+        val (title, pack) = sample()
+        val options = listOf(OptionDef("A", result = ChoiceResult.WRONG), OptionDef("B"))
+        val tool = InteractionDef(Presentation.TOOL, "search", resolution, "Pick", null, options)
+        return title to EpisodePack(pack.header, listOf(Op.Ask(ZERO), Op.Lock("", true)), listOf(tool))
+    }
+
+    /** The test oracle supplies visible contexts and permits the diagnostic submission only here. */
+    private fun visibleMessage(
+        view: RevealedWorld,
+        route: ToolSessionDriver,
+    ): Input.Submit {
+        val thread =
+            route.session.world.threads.keys
+                .map { OpContext.InThread(it) }
+                .first { ctx -> view.items(ctx).any { it is Item.Bubble && it.body is Body.Text } }
+        val text =
+            view
+                .items(thread)
+                .filterIsInstance<Item.Bubble>()
+                .mapNotNull { (it.body as? Body.Text)?.text }
+                .flatMap { Fold.tokens(it) }
+                .first()
+        val index = RevealedSearch.empty().update(view, setOf(thread))
+        val location =
+            index
+                .query(Query(text))
+                .first()
+                .entry.location
+        val answer = checkNotNull(index.messageAnswer(view, location) { it.tool == "search" })
+        check(answer.seq != null && (answer.target as Target.Message).fragment.isEmpty())
+        return answer
+    }
+
+    private companion object {
+        const val ZERO = 0
+        const val ONE = 1
+        const val OPTIONS = 3
+    }
+}
