@@ -130,6 +130,7 @@ internal data class ModelExtensions(
     val required: String = "KHR_texture_basisu",
     val optional: String? = null,
     val selected: Boolean = false,
+    val vkFormat: Int = KTX_FORMAT,
 )
 
 internal fun modelBytes(
@@ -170,7 +171,7 @@ internal fun modelBytes(
     out.position(out.position() + imageOffset)
     out.put(HexFormat.of().parseHex("ab4b5458203230bb0d0a1a0a"))
     out
-        .putInt(KTX_FORMAT)
+        .putInt(extensions.vkFormat)
         .putInt(KTX_TYPE_SIZE)
         .putInt(width)
         .putInt(HEIGHT)

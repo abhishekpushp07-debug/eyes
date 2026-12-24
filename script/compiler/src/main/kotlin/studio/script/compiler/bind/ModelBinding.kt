@@ -84,7 +84,9 @@ internal fun <R : Any> ModelBinding<R>.validate(
             return@buildSet
         }
         if (inspection.unsupported(supported).isNotEmpty()) add(ModelIssue.ASSET_MODEL_EXTENSION)
-        if (inspection.surface.textures.any { it.mimeType != "image/ktx2" }) add(ModelIssue.ASSET_MODEL_INVALID)
+        if (inspection.surface.textures.any { it.mimeType != "image/ktx2" || it.hasVkFormat }) {
+            add(ModelIssue.ASSET_MODEL_INVALID)
+        }
         if (inspection.exceedsBudget()) add(ModelIssue.ASSET_MODEL_BUDGET)
         val names =
             inspection.nodes.names

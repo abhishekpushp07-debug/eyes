@@ -122,6 +122,13 @@ internal class ModelBindingTest {
     }
 
     @Test
+    fun gpuSpecificKtx2CanBeInspectedButCannotBeBoundAsBasis() {
+        val bytes = modelBytes(extensions = ModelExtensions(vkFormat = ASTC_4X4_SRGB))
+        val inspected = GlbInspector.inspect(bytes) as Inspection.Model
+        assertEquals(setOf(ModelIssue.ASSET_MODEL_INVALID), binding.validate(inspected, images, supported))
+    }
+
+    @Test
     fun onlySelectedWebpOverridesAreUnsupported() {
         val spec = ModelExtensions(optional = "EXT_texture_webp")
         val declared = GlbInspector.inspect(modelBytes(extensions = spec)) as Inspection.Model
@@ -197,6 +204,7 @@ regions=[{id='back',shape='circle',coords=[0.5,0.5,0.07]}]
         const val MAX_TRIANGLES = 20_000L
         const val MAX_MATERIALS = 3
         const val MAX_SIDE = 1024
+        const val ASTC_4X4_SRGB = 158
         const val OVERSIZE = 45_000
     }
 }

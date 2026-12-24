@@ -10,6 +10,7 @@ internal data class TextureInfo(
     val width: Int,
     val height: Int,
     val mimeType: String,
+    val hasVkFormat: Boolean = false,
 )
 
 internal data class ContainerSize(
