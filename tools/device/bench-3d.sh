@@ -4,8 +4,10 @@ set -euo pipefail
 tier=${1:-}
 [[ "$tier" == mid || "$tier" == reference ]] || { echo "usage: bench-3d.sh mid|reference" >&2; exit 2; }
 : "${ANDROID_SERIAL:?Select one physical device with ANDROID_SERIAL}"
-[[ "$(adb get-state)" == device ]]
-[[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]] || { echo "A phone is required" >&2; exit 2; }
+state=$(adb get-state)
+[[ "$state" == device ]]
+emulator=$(adb shell getprop ro.kernel.qemu | tr -d '\r')
+[[ "$emulator" != 1 ]] || { echo "A phone is required" >&2; exit 2; }
 target=${VIEWER_PACKAGE:-$(sed -n 's/^studio.applicationId=//p' gradle.properties)}
 models=titles/_fixtures/mini/assets/models
 ./gradlew :app:installBenchmark "-Pstudio.applicationId=$target"
@@ -15,7 +17,9 @@ for model in "$models"/*.glb; do
     run="viewer-$(date +%s)-$$"
     output="build/reports/device/scene3d/$tier-$id"
     mkdir -p "$output"
+    : > "$output/result.txt"
     adb shell getprop ro.product.model > "$output/device.txt"
+    grep -q '[^[:space:]]' "$output/device.txt" || { echo "Missing device model" >&2; exit 2; }
     # Collect throughout the run. The Android log ring can wrap in less than one trial.
     adb logcat -T 1 -s ViewerMetrics:I > "$output/metrics.txt" &
     reader=$!
@@ -41,17 +45,28 @@ data = (folder / "metrics.txt").read_text()
 records = {}
 for match in re.finditer(r"(ready|end) " + re.escape(key) + r"-(\d+) ([01]) ([\d -]+)", data):
     stage, index, opening, values = match.groups()
-    records[int(index), int(opening), stage] = list(map(int, values.split()))
+    if int(index) == 0:
+        continue  # Macrobenchmark compilation warmups have no iteration number.
+    identity = int(index), int(opening), stage
+    if identity in records:
+        sys.exit("Duplicate viewer measurement.")
+    records[identity] = list(map(int, values.split()))
 runs = [(index, opening) for index in range(1, 11) for opening in (0, 1)]
-if any((*run, stage) not in records for run in runs for stage in ("ready", "end")):
+if len(records) != 2 * len(runs) or any(
+    len(records.get((*run, stage), [])) != size for run in runs for stage, size in (("ready", 1), ("end", 5))
+):
     sys.exit("Incomplete trials. Keep the device awake and check logcat retention.")
+if any(records[(*run, "ready")][0] < 0 for run in runs):
+    sys.exit("Invalid opening duration.")
 cold, warm = [max(records[i, n, "ready"][0] for i in range(1, 11)) for n in (0, 1)]
 idle, added, p95, late, count = zip(*(records[(*run, "end")] for run in runs))
 if min(count) < 1 or min(p95) < 1:
     sys.exit("No orbit frames captured.")
+if min(idle) < 0 or any(not 0 <= n <= total for n, total in zip(late, count)):
+    sys.exit("Invalid frame counts.")
 over = 100 * sum(late) / sum(count)
-duration = round(max(p95) / 1_000_000, 1)
-budget = duration <= 8.3 if tier == "reference" else over <= 5
+duration = max(p95) / 1_000_000
+budget = max(p95) <= 8_300_000 if tier == "reference" else over <= 5
 memory = max(added) * 1024
 print((folder / "device.txt").read_text().strip(), tier, "10 cold/warm pairs")
 print(f"Slowest open cold {cold}/900 ms, warm {warm}/400 ms")
