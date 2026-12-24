@@ -148,3 +148,12 @@ Check the [ledger](../ledger.csv) for prerequisite and phase-gate status.
 - P14.01 · 2/2 JVM · 2 checked
 - P14.02 · 5/5 JVM · 2 checked, 3 watched
 - P14.03 · 5/5 JVM · 2 checked, 3 watched
+
+## Reading time on the shared build machine
+
+The inherited P06.22 test first measured 62.787 ms for Episode 1. In isolation the same test took
+34.309 ms. Sampling showed 73 of 165 reader samples in canonical encoding and 63 in decoding.
+For this machine the compiler test worker runs with `-XX:ActiveProcessorCount=2 -XX:+UseSerialGC
+-Xbatch -XX:CompileThresholdScaling=0.1` so the JVM optimizes recurring work earlier. The six
+isolated medians were 14.011, 3.894, 4.761, 4.309, 5.655 and 2.962 ms. We kept the 15 ms limit,
+25 warmups, 25 timed reads, coverage, episode contents and integrity checks unchanged.
