@@ -4,8 +4,9 @@ Follow ORDERS.md and orders/D.md, editions 8 and 2. Use only the practice story.
 D owns 20, 21 and 22, then 25 after E. C through ce4f6013 includes B. Keep build credentials, builders and LFS outside the branch.
 Verified all 114 original paths against main and preserved the 475 inherited rows of the 625-row ledger.
 Edition 8 reopened P21.09 and its three dependents. Seven rows remain done. File visibility checks alone cannot prove the search route.
-At a087abb2 the planner's scan listed nine unmounted files for Phases 20–22 including FilesPage. SaveSearch itself still needs proof.
-The compiler now reports zero unstable parameters across 412 declarations in 10 modules on 7ff62c33, down from 368 findings.
+The planner's scan went from nine unmounted files for 20–22 at a087abb2 to zero at 38259c81. P25.11 stays for Phase 25.
+The Files app uses PhoneSearch on revealed rows. The unused SaveSearch implementation was removed. Its replacement needs independent verification.
+At 816cd58c the compiler found zero unstable parameters in surfaces, files, evidence and ledger across 72 declarations. One chat input needs a fresh check.
 Every phase needs the full gate, the number of unmounted files and the hosted result once the gate workflow arrives.
 Both engine reference replays of Episode 1 end together after 36 inputs. Ignoring the open offer or optional choice fails the replay.
 Ledger and phase reports hold reviewed counts. Waiting rows replace dated pre-integration findings without claiming a pass.
