@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.PhotoSlot
 
 /** Supplied by the current revealed projection. A card never searches a pack by id. */
+@Stable
 internal class PinThumbnail(
     val asset: AssetRef,
     val slot: PhotoSlot,
