@@ -13,6 +13,8 @@ import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.Rng
 import studio.kernel.TitleId
+import studio.script.compiler.check.SimulationExpectations
+import studio.script.compiler.check.SimulationRules
 import studio.script.compiler.lower.LoweredEpisode
 import java.nio.file.Files
 import java.nio.file.Path
@@ -39,7 +41,7 @@ public class SimStudio(
         val id = inputs.title.manifest.id.value
         val author = source(id)
         val source = DevelopmentInputs.read(author).getOrNull() ?: return invalid
-        val rules = EndingRules.read(author.resolve("rules.toml")).getOrNull() ?: return invalid
+        val rules = expectations(author, inputs.episodes.size) ?: return invalid
         val end = request.episode ?: inputs.episodes.size
         if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return invalid
         val selected = mutableListOf<LoweredEpisode>()
@@ -49,7 +51,8 @@ public class SimStudio(
             if (origins.refs.size != pack.ops.size) return invalid
             selected.add(LoweredEpisode(pack, origins))
         }
-        val result = Playtest(inputs.title, selected, rules).run(request.runs, request.seed)
+        val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
+        val result = playtest.run(request.runs, request.seed)
         val report = directory ?: root.resolve("build/reports/sim").resolve(id)
         result.write(report, request)
         return result.summary(request)
@@ -76,6 +79,14 @@ public class SimStudio(
     }
 
     public fun label(token: String): String = parse(token)?.toString().orEmpty()
+
+    private fun expectations(
+        author: Path,
+        episodes: Int,
+    ): SimulationExpectations? {
+        val rules = SimulationRules.readAll(author.resolve("rules.toml")).getOrNull() ?: return null
+        return rules.takeUnless { it.season.any { rule -> (rule.episode ?: FIRST) > episodes } }
+    }
 
     private fun parse(token: String): Input? =
         try {

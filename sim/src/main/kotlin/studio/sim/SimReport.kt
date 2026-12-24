@@ -18,10 +18,12 @@ import java.util.Locale
 internal class RouteEvidence(
     private val pack: EpisodePack,
     val random: Boolean,
+    val season: SeasonRules.Route? = null,
 ) {
     private val possible = BitSet()
 
     fun observe(step: Step) {
+        season?.observe(step.world)
         val choice = step.block as? Block.NeedsChoice
         if (choice != null) visit(choice.interaction, step.world)
         for (index in step.world.pending.optional) visit(index, step.world)
@@ -49,6 +51,7 @@ internal data class WriterNotes(
     val proofs: List<String>,
     val flags: List<String>,
     val rules: List<String>,
+    val season: List<String>,
 )
 
 /** Only the campaign's ordered consumer updates counters. Each player has one first pick per question. */
@@ -82,6 +85,7 @@ internal class WriterMetrics(
     fun notes(
         coverage: EpisodeCoverage,
         rules: List<String>,
+        season: List<String> = emptyList(),
     ): WriterNotes {
         val choices = mutableListOf<String>()
         val proofs = mutableListOf<String>()
@@ -99,7 +103,7 @@ internal class WriterMetrics(
                 }
             }
         }
-        return WriterNotes(choices, proofs, unset(coverage.flags.keys), rules)
+        return WriterNotes(choices, proofs, unset(coverage.flags.keys), rules, season)
     }
 
     private fun unset(seen: Set<FlagId>): List<String> {
@@ -158,7 +162,7 @@ internal object SimReport {
             appendLine()
             appendLine("Seed ${request.seed} · ${request.runs} planned runs · 200 words per minute")
             appendLine(
-                "Invariant violations ${result.failures.invariants} · Failed ending rules ${result.failures.rules}",
+                "Invariant violations ${result.failures.invariants} · Failed simulation rules ${result.failures.rules}",
             )
             for (index in selected) {
                 appendLine()
@@ -181,6 +185,7 @@ internal object SimReport {
                 section("Lines never reached", result.content[index].summary())
                 section("Flags never set", notes.flags)
                 section("Ending rules", notes.rules)
+                if (notes.season.isNotEmpty()) section("Season rules", notes.season)
             }
         }
 

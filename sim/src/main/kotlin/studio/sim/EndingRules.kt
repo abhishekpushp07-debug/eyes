@@ -68,14 +68,14 @@ internal data class RuleFailure(
 )
 
 internal object EndingRules {
-    fun read(file: Path): Outcome<List<EndingRule>> =
-        SimulationRules.read(file).map { rules ->
-            rules.map { rule ->
-                when (rule) {
-                    is SimulationRule.ExactlyOneOf -> EndingRule.ExactlyOneOf(rule.episode, rule.flags)
-                    is SimulationRule.NeverTogether -> EndingRule.NeverTogether(rule.first, rule.second)
-                    is SimulationRule.AlwaysBy -> EndingRule.AlwaysBy(rule.episode, rule.flag)
-                }
+    fun read(file: Path): Outcome<List<EndingRule>> = SimulationRules.read(file).map(::from)
+
+    fun from(rules: List<SimulationRule>): List<EndingRule> =
+        rules.map { rule ->
+            when (rule) {
+                is SimulationRule.ExactlyOneOf -> EndingRule.ExactlyOneOf(rule.episode, rule.flags)
+                is SimulationRule.NeverTogether -> EndingRule.NeverTogether(rule.first, rule.second)
+                is SimulationRule.AlwaysBy -> EndingRule.AlwaysBy(rule.episode, rule.flag)
             }
         }
 

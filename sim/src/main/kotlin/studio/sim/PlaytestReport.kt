@@ -57,6 +57,7 @@ private fun PlaytestResult.row(index: Int): JsonObject =
         put("missableProofs", JsonArray(item.notes.proofs.map(::JsonPrimitive)))
         put("unsetFlags", JsonArray(item.notes.flags.map(::JsonPrimitive)))
         put("endingRules", JsonArray(item.notes.rules.map(::JsonPrimitive)))
+        put("seasonRules", JsonArray(item.notes.season.map(::JsonPrimitive)))
         val words = item.words
         if (words != null) {
             put("minimumWords", words.minimum)

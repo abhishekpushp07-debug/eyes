@@ -6,6 +6,7 @@ import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.FlagId
 import studio.kernel.Rng
+import studio.script.compiler.check.SeasonRule
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Op
 import studio.script.model.pack.TitlePack
@@ -15,7 +16,9 @@ internal class Playtest(
     private val title: TitlePack,
     private val episodes: List<LoweredEpisode>,
     private val rules: List<EndingRule>,
+    season: List<SeasonRule> = emptyList(),
 ) {
+    private val expectations = episodes.indices.map { SeasonRules(it.inc(), season) }
     private val metrics = episodes.map(::EpisodeMetrics)
     private val carries = CarryMatrix().also { matrix -> episodes.forEach { matrix.usage(it.pack) } }
     private val failures = mutableListOf<RuleFailure>()
@@ -35,10 +38,12 @@ internal class Playtest(
             metrics.mapIndexed { index, item ->
                 val number = index.inc()
                 val checks = ruleResults(number, rules, failures, result.report.stops[index])
-                item.finish(carries.summary(number), checks)
+                val season = expectations[index].results(result.report.stops[index])
+                item.finish(carries.summary(number), checks, season)
             }
         val content = DeadContent.scan(episodes, result.report.ops, result.report.stops.map { it.values.sum() })
-        return PlaytestResult(result.report, rows, SimulationFailures(invariantFailures, failures.size), content)
+        val failed = failures.size + expectations.sumOf { it.failures }
+        return PlaytestResult(result.report, rows, SimulationFailures(invariantFailures, failed), content)
     }
 
     private fun play(
@@ -50,7 +55,7 @@ internal class Playtest(
         val pack = episodes[episode.dec()].pack
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
         val start = World.start(title, pack, carry)
-        val evidence = RouteEvidence(pack, policy is Random)
+        val evidence = RouteEvidence(pack, policy is Random, expectations[episode.dec()].start(start))
         val trace = VmRun(pack, title.manifest.vocab, evidence::observe).play(start, policy, rng)
         val counts = ExecutionCounts(trace.ops, trace.picks, trace.counts)
         return RunTrace(trace.journal, trace.world, counts, trace.stop, evidence)
@@ -69,6 +74,7 @@ internal class Playtest(
         carries.record(episode, CarryKey(world.flags, world.inventory.pins.keys, world.meters))
         endings.add(world.flags)
         val runSeed = Rng(seed).fork(run.toString()).state
+        trace.evidence?.season?.let { expectations[index].record(runSeed, it) }
         failures += EndingRules.check(runSeed, endings, rules).filter { it.episode == episode }
     }
 }
@@ -128,13 +134,14 @@ internal class EpisodeMetrics(
     fun finish(
         carries: CarrySummary,
         checks: List<String> = emptyList(),
+        season: List<String> = emptyList(),
     ): Result {
         val seen = coverage.report()
         return Result(
             seen,
             lengths.takeIf { it.isNotEmpty() }?.let(PathLength::summarize),
             carries,
-            writer.notes(seen, checks),
+            writer.notes(seen, checks, season),
         )
     }
 }

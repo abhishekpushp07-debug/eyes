@@ -26,7 +26,7 @@ public data class SimSummary(
             "Faults $faults",
             "Soft locks $softLocks",
             "Invariant violations ${failures.invariants}",
-            "Failed ending rules ${failures.rules}",
+            "Failed simulation rules ${failures.rules}",
         )
 
     public val successful: Boolean
