@@ -62,6 +62,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -123,13 +124,13 @@ internal class GroupOriginTest {
                 run.advanceUntilIdle()
             }
             val prompt = assertNotNull(session.state.value.interaction)
-            val before = session.state.value.committedInputs
+            val before = session.state.value
             SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
                 inspect(session, host, player, visible)
             }
             run.advanceUntilIdle()
             assertEquals(prompt, session.state.value.interaction)
-            assertEquals(before, session.state.value.committedInputs)
+            assertSame(before, session.state.value)
         }
     }
 

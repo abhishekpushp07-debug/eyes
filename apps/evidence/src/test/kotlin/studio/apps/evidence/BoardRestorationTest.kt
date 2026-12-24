@@ -24,6 +24,7 @@ import studio.script.model.ir.PinDef
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoServices
@@ -32,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 internal class BoardRestorationTest {
@@ -133,24 +135,20 @@ internal class BoardRestorationTest {
 
 /** Rebuild both the activity and board plugin. Only registry values survive. */
 internal fun checkRestoredClue(
-    session: TitleSession,
+    run: VirtualDirector<TitleSession, SessionState>,
     title: TitlePack,
     photos: PhotoServices,
     pin: PinDef,
 ) {
-    val before = session.state.value.committedInputs
+    val session = run.director
+    val before = session.state.value
     val scope = assertNotNull(session.selectors.clueScope())
     val route = AppRoute(AppId("evidence"))
     var registry = SaveableStateRegistry(null) { true }
     var restored = false
     repeat(ACTIVITIES) { count ->
         var detail: BoardClue? = null
-        val models =
-            EvidenceModels({ id -> MODEL.takeIf { id == pin.id } }) {
-                detail = LocalBoardClue.current
-            }
-        val plugin =
-            evidenceApp(EvidenceActions(media = EvidenceMedia(models))) { id -> pin.takeIf { id == it.id } }
+        val plugin = cluePlugin(pin) { detail = it }
         SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
             withShell({
                 CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
@@ -170,7 +168,19 @@ internal fun checkRestoredClue(
         assertNull(assertNotNull(detail).save())
     }
     assertTrue(restored)
-    assertEquals(before, session.state.value.committedInputs)
+    run.advanceUntilIdle()
+    assertSame(before, session.state.value)
+}
+
+private fun cluePlugin(
+    pin: PinDef,
+    display: (BoardClue?) -> Unit,
+): AppPlugin {
+    val models =
+        EvidenceModels({ id -> MODEL.takeIf { id == pin.id } }) {
+            display(LocalBoardClue.current)
+        }
+    return evidenceApp(EvidenceActions(media = EvidenceMedia(models))) { id -> pin.takeIf { id == it.id } }
 }
 
 private fun assertRestoredPage(held: BoardClue) {
@@ -191,11 +201,7 @@ internal fun checkExpiredClue(
     val route = AppRoute(AppId("evidence"))
     val registry = SaveableStateRegistry(null) { true }
     var detail: BoardClue? = null
-    val models =
-        EvidenceModels({ id -> MODEL.takeIf { id == pin.id } }) {
-            detail = LocalBoardClue.current
-        }
-    val plugin = evidenceApp(EvidenceActions(media = EvidenceMedia(models))) { id -> pin.takeIf { id == it.id } }
+    val plugin = cluePlugin(pin) { detail = it }
     withShell({
         CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
             StudioTheme { plugin.Screen(route, host) }
