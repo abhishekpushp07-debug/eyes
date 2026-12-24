@@ -1,11 +1,13 @@
 package studio.surfaces
 
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
@@ -19,6 +21,8 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.surfaces.cross.CrossPlugin
 import studio.surfaces.search.SearchFeedback
+import studio.ui.phone.plugin.ArgumentOffers
+import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceRequest
 
 @RunWith(RobolectricTestRunner::class)
@@ -43,6 +47,51 @@ internal class CrossFeedbackTest {
                 check(controls.statistics(phone.state) == mapOf(phone.index to count.inc()))
             }
             check(checkNotNull(phone.state.interaction).options.single().label == OPTION)
+        }
+    }
+
+    @Test
+    fun choosingEvidenceElsewhereDoesNotCommitUntilTheBoardIsConfirmed() {
+        ToolSession(::fixture).use { phone ->
+            val host = SpokenTarget()
+            val plugin = CrossPlugin(phone.session, host)
+            val request = SurfaceRequest(plugin.kind, checkNotNull(phone.state.interaction))
+            val pin = phone.pack.pins.first()
+            val selected = Target.Pin(pin.id)
+            val links = WaitingSlot()
+            val before = phone.state.committedInputs
+            val attach = Lexicons.defaults.text(LexKeys.EVIDENCE_ATTACH)
+            spokenScreen({
+                CompositionLocalProvider(LocalArgumentLinks provides links) {
+                    plugin.Surface(request, host)
+                }
+            }) {
+                check(links.offer(selected) == null)
+                nodes().first { it.clickable && attach in it.label }.activate()
+                nodes()
+                val accept = checkNotNull(links.offer(selected))
+                check(accept() && !accept())
+                check(nodes().any { pin.title in it.label })
+                check(host.sent.isEmpty() && phone.state.committedInputs == before)
+                pick(Lexicons.defaults.text(LexKeys.DECISION_CONFIRM))
+                check(host.sent.single() == selected)
+            }
+            check(links.offer(selected) == null)
+        }
+    }
+
+    private class WaitingSlot : ArgumentOffers {
+        private var receiver: ((Target) -> Boolean)? = null
+
+        override fun offer(target: Target): (() -> Boolean)? = receiver?.let { submit -> { submit(target) } }
+
+        override fun find(
+            frame: SessionState,
+            attach: (Target) -> Boolean,
+        ): AutoCloseable {
+            check(frame.interaction?.tool == "cross")
+            receiver = attach
+            return AutoCloseable { if (receiver === attach) receiver = null }
         }
     }
 
