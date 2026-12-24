@@ -37,11 +37,20 @@ class TypingPresenceTest {
         val presence = TypingPresence(thread, true, words)
         val speaker = TypingSpeaker(ContactId("peer"), "Peer", TypingProfile())
         val chat = OpContext.InThread(thread)
-        val signal = DirectorState(locked = false, focus = chat, typing = persistentMapOf(chat to Typing(chat, speaker.id)))
+        val signal =
+            DirectorState(
+                locked = false,
+                focus = chat,
+                typing =
+                    persistentMapOf(chat to Typing(chat, speaker.id)),
+            )
         presence.update(signal, enabled = true) { speaker }
         assertTrue(presence.preview.value)
         presence.update(signal, enabled = false) { error("A disabled indicator must not resolve the sender") }
-        assertTrue(presence.frame.value.speakers.isEmpty())
+        assertTrue(
+            presence.frame.value.speakers
+                .isEmpty(),
+        )
     }
 
     @Test
