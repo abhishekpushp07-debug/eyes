@@ -39,11 +39,7 @@ internal class LockResumeTest {
                 assertEquals(FIRST, point.revealed)
                 assertEquals("Break", point.lockText)
                 assertNull(point.ending)
-                assertEquals(DirectorMode.IDLE, time.director.state.value.mode)
-                assertTrue(
-                    time.director.state.value.notices
-                        .isEmpty(),
-                )
+                assertWaitingForUnlock(time.director)
                 point
             }
         val onDisk = Json.encodeToString(DirectorSnapshot.serializer(), saved)
@@ -53,11 +49,7 @@ internal class LockResumeTest {
             time.advanceUntilIdle()
             assertEquals(saved.revealed, time.director.state.value.revealed)
             assertEquals("Break", time.director.state.value.lockText)
-            assertEquals(DirectorMode.IDLE, time.director.state.value.mode)
-            assertTrue(
-                time.director.state.value.notices
-                    .isEmpty(),
-            )
+            assertWaitingForUnlock(time.director)
             time.director.unlock()
             time.director.focus(chat)
             time.advanceUntilIdle()
@@ -68,6 +60,13 @@ internal class LockResumeTest {
             assertEquals("Final", end.lockText)
             assertEquals("Final", end.ending?.text)
         }
+    }
+
+    private fun assertWaitingForUnlock(loop: RevealLoop) {
+        val state = loop.state.value
+        assertTrue(state.locked)
+        assertEquals(DirectorMode.IDLE, state.mode)
+        assertTrue(state.notices.isEmpty())
     }
 
     private fun start(

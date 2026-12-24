@@ -16,7 +16,10 @@ import studio.apps.chat.media.pictureInfo
 import studio.engine.world.Item
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.PictureDetails
+import studio.script.model.ir.SayMeta
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import kotlin.test.Test
@@ -72,6 +75,44 @@ class PictureDetailsUiTest {
                 zoom.value = ZoomState(size, IntSize(360, 650))
                 view.layoutChat()
                 assertTrue(view.chatTexts().any { "Rear camera" in it })
+            }
+        }
+    }
+
+    @Test
+    fun theViewerAndMessageSheetDistinguishDateOnlyFromExactMidnight() {
+        val source = episode.pictureAction("wide", StoryClock(0))
+        for (dated in listOf(true, false)) {
+            val operations = source.ops.toMutableList()
+            val photo = operations[3] as Op.Say
+            operations[3] = photo.copy(meta = SayMeta(dated = dated))
+            val pack = EpisodePack(source.header, operations, source.interactions)
+                .withAssets(false, source.header.assetRefs)
+                .withHashes()
+            episode.playing(pack).use { time ->
+                episode.unlock(time)
+                val graph = InstalledChat(time.director, episode.title, pack)
+                val state = time.director.state.value
+                val row = state.view.items(episode.context).single() as Item.Bubble
+                val asset = assertNotNull(graph.services.media(graph.host)).photos.pages(episode.thread, row).single()
+                val page = OpenedPage(PhotoPage(episode.thread, row, 0))
+                assertEquals(if (dated) "" else "00:00", graph.host.pictureDetails(page, row, asset).time)
+                withConversation(content = {
+                    StudioTheme { plugin.Screen(route, graph.host) }
+                }) { view ->
+                    view.settleChat(28)
+                    view.layoutChat()
+                    val image = view.chatNodes().first { it.config.contains(SemanticsActions.OnLongClick) }
+                    assertTrue(assertNotNull(image.config[SemanticsActions.OnLongClick].action).invoke())
+                    view.settleChat(24)
+                    view.layoutChat()
+                    SemanticDriver(view).tap("Message info")
+                    view.settleChat(24)
+                    view.layoutChat()
+                    val labels = view.chatTexts()
+                    assertEquals(!dated, labels.any { "00:00" in it })
+                    assertTrue(labels.any { pack.header.date.format() in it })
+                }
             }
         }
     }

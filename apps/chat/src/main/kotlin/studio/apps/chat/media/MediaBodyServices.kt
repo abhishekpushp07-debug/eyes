@@ -17,10 +17,11 @@ internal interface MediaBodyServices<Row> {
     fun rendererKey(row: Row): String
 }
 
-internal fun <Row> PhoneHost<*, *, *, *, *, MediaBodyServices<Row>>.mediaSlot(row: Row): MediaSlot<Row> {
-    val provider = services
-    return MediaSlot(row, provider.bodyRenderers[provider.rendererKey(row)])
-}
+internal fun <Row> PhoneHost<*, *, *, *, *, MediaBodyServices<Row>>.mediaSlot(row: Row): MediaSlot<Row> =
+    services.resolve(row)
+
+internal fun <Row> MediaBodyServices<Row>.resolve(row: Row): MediaSlot<Row> =
+    MediaSlot(row, bodyRenderers[rendererKey(row)])
 
 /** Resolve the entry once so the row that was measured always draws with the same renderer. */
 @Stable
@@ -29,6 +30,12 @@ internal class MediaSlot<Row>(
     private val entry: BodyRenderer<@Composable (Row) -> Unit, (Row) -> PixelSize>,
 ) {
     val size: PixelSize = entry.reserve(row)
+
+    /** A measured text row or a live status supplies its own layout. No attachment box is needed. */
+    @Composable
+    fun drawInline() {
+        entry.render(row)
+    }
 
     @Composable
     fun draw(modifier: Modifier = Modifier) {

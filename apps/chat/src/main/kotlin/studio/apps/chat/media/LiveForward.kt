@@ -59,7 +59,7 @@ private fun SessionState.source(
     val rows = view.items(OpContext.InThread(origin.id))
     if (rows.isEmpty()) return null
     val lines = view.preview(origin.id, rows, item.seq, count, lex)
-    return Source(AppRoute(origin.host, origin.id), lines)
+    return Source(AppRoute(origin.host, origin.id, rows.last().seq.toLong()), lines)
 }
 
 /** With no explicit range, older messages are only attributable when the whole prefix matches. */
@@ -96,17 +96,28 @@ internal fun liveForward(
         return
     }
     val state = active.session.state.collectAsState()
-    val source by remember(active, definition, card, item) {
+    val source by remember(host, thread, active, definition, card, item) {
         derivedStateOf { state.value.source(thread, item, definition, card.count, host.lex) }
     }
     val target = source?.let { ForwardTarget(definition.id.value, it.route.at) }
     forwardCardView(card.copy(source = target), target != null, { source?.lines.orEmpty().asSequence() }, { requested ->
         val latest = active.session.state.value
-        val valid = latest.source(thread, item, definition, card.count, host.lex)
+        val valid = latest.focusedSource(thread, item, definition, card.count, host.lex)
         if (host.chatPlayback() === active && valid != null && requested == target) {
             host.openForward(thread, valid.route)
         }
     })
+}
+
+private fun SessionState.focusedSource(
+    thread: ThreadId,
+    item: Item.Bubble,
+    origin: ThreadDef,
+    count: Int,
+    lex: Lexicon,
+): Source? {
+    if (director.focus != OpContext.InThread(thread)) return null
+    return source(thread, item, origin, count, lex)
 }
 
 private fun AppPluginHost.openForward(

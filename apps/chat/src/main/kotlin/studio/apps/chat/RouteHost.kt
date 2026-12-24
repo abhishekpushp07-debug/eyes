@@ -16,7 +16,7 @@ internal typealias ChatHost = PhoneHost<Selectors, TitlePack, Intent, ChatRoute,
 internal class RouteHost(
     private val source: AppPluginHost,
     private val app: AppId,
-    private val sheet: (ChatRoute) -> Unit,
+    private val sheet: (ChatRoute?) -> Unit,
 ) : PhoneHost<Selectors, TitlePack, Intent, ChatRoute, SurfaceRequest, Any?>,
     PhoneNavigator<ChatRoute, SurfaceRequest> {
     override val title get() = source.title
@@ -36,8 +36,14 @@ internal class RouteHost(
 
     override fun push(route: ChatRoute) {
         when (route) {
-            is ChatRoute.Thread, ChatRoute.List -> source.nav.push(route.destination(app))
-            is ChatRoute.Info, is ChatRoute.Media -> sheet(route)
+            is ChatRoute.Thread, ChatRoute.List -> {
+                sheet(null)
+                source.nav.push(route.destination(app))
+            }
+
+            is ChatRoute.Info, is ChatRoute.Media -> {
+                sheet(route)
+            }
         }
     }
 

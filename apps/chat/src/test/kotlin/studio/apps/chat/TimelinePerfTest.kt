@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -27,6 +27,7 @@ import studio.apps.chat.timeline.BubbleInput
 import studio.apps.chat.timeline.BubbleSpec
 import studio.apps.chat.timeline.BubbleStyle
 import studio.apps.chat.timeline.Counters
+import studio.apps.chat.timeline.LocalTimelineObservation
 import studio.apps.chat.timeline.PillStyle
 import studio.apps.chat.timeline.RowCacheBudget
 import studio.apps.chat.timeline.RowKind
@@ -81,12 +82,14 @@ class TimelinePerfTest {
             prefetch(0)
         }
         val paths = rememberBubblePaths()
-        conversationTimeline(rows, list) { item ->
-            countedRow(item) {
-                val prepared = checkNotNull(layouts.cached(item)) { missing }
-                conversationBubble(prepared, style, paths)
-                DisposableEffect(item.key) { onDispose { ticks.detach(item.key) } }
-                receiptTicks(ticks.attach(item.key, Receipt.SENT), receipt, true)
+        CompositionLocalProvider(LocalTimelineObservation provides counters.observe) {
+            conversationTimeline(rows, list) { item ->
+                countedRow(item) {
+                    val prepared = checkNotNull(layouts.cached(item)) { missing }
+                    conversationBubble(prepared, style, paths)
+                    DisposableEffect(item.key) { onDispose { ticks.detach(item.key) } }
+                    receiptTicks(ticks.attach(item.key, Receipt.SENT), receipt, true)
+                }
             }
         }
     }
@@ -96,8 +99,7 @@ class TimelinePerfTest {
         item: BubbleInput,
         bubble: @Composable () -> Unit,
     ) {
-        SideEffect { counters.observe(item.key) }
-        Row(counters.measure(item.key, Modifier.fillMaxWidth().height(64.dp))) {
+        Row(Modifier.fillMaxWidth().height(64.dp)) {
             if (item == typing) typingRow(null, dotStyle) else bubble()
         }
     }

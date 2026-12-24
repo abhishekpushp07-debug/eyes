@@ -73,7 +73,11 @@ class LiveForwardTest {
                 assertTrue(lines.none { "Later" in it })
                 val jump = view.chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
                 assertTrue(jump())
-                assertEquals(listOf(AppRoute(thread.host, thread.id)), routes.opened)
+                assertEquals(listOf(AppRoute(thread.host, thread.id, forward.seq.toLong())), routes.opened)
+                owner.intent(Intent.Focus(null))
+                time.advanceUntilIdle()
+                if (jump()) view.layoutChat()
+                assertEquals(SINGLE, routes.opened.size)
                 host.close()
                 view.layoutChat()
                 if (jump()) view.layoutChat()
@@ -89,6 +93,7 @@ class LiveForwardTest {
             time.director.state.value.director.notices
                 .last()
         time.director.intent(Intent.Unlock(notice))
+        time.director.intent(Intent.Focus(fixture.context))
         time.advanceUntilIdle()
     }
 

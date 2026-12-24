@@ -35,6 +35,8 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,6 +55,33 @@ internal class BootFlowTest {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             open(owner.get())
             leave(owner.get())
+        }
+    }
+
+    @Test
+    fun unreadableEpisodeReturnsToTheSameShelfAndRetries() {
+        val app = RuntimeEnvironment.getApplication() as FlowApp
+        val name =
+            app.packs
+                .installed(MINI_ID)
+                .catalog.name
+        app.damaged = true
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val activity = owner.get()
+            awaitFrame { activity.shows(name) }
+            val shelf = checkNotNull(activity.host?.library)
+            activity.tap(name)
+            awaitFrame { activity.shows("Play") }
+            activity.tap("Play")
+            app.allowEpisode.complete(Unit)
+            awaitFrame { activity.shows("The story couldn’t open.") }
+            assertEquals(MINI_ID, assertIs<RootState.Hub>(activity.host?.state?.value).failedTitle)
+            assertTrue(shelf === activity.host?.library)
+            app.damaged = false
+            activity.tap("Try again")
+            awaitFrame { activity.shows("Locked") }
+            assertFalse(activity.shows("Try again"))
+            leave(activity)
         }
     }
 
@@ -214,11 +243,16 @@ internal class FlowApp : FrameApp() {
     val packs by lazy { TestPacks(listOf(MINI_ID, referenceId())) }
     val allowEpisode = CompletableDeferred<Unit>()
     var failAfterSend = false
+    var damaged = false
 
     override fun source(): PackSource =
         object : PackSource by packs {
             override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
                 allowEpisode.await()
+                if (damaged) {
+                    val cast = packs.installed(key.title).cast
+                    return PackReader.read(byteArrayOf(), PackExpectation(key.title, key.season, key.episode, cast))
+                }
                 return packs.episode(key).map { if (failAfterSend) broken(it) else it }
             }
         }

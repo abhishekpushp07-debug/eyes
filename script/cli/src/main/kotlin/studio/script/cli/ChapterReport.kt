@@ -67,7 +67,8 @@ internal fun chapterReport(chapters: List<LooseChapter>): String =
             appendLine("| --- | ---: | --- |")
             for (problem in chapter.problems.sortedBy { it.line }) {
                 val code = problem.code.takeIf { it in guidance } ?: UNKNOWN
-                appendLine("| `$code` | ${problem.line} | ${guidance.getValue(code)} |")
+                val count = if (code == SEARCH_COUNT && problem.found != null) " Found ${problem.found}." else ""
+                appendLine("| `$code` | ${problem.line} | ${guidance.getValue(code)}$count |")
             }
         }
     }
@@ -107,6 +108,7 @@ private val guidance by lazy {
         "LOOSE_SPEAKER_MISSING" to "Name the speaker before the opening quote in this reply.",
         "LOOSE_FUSE_UNPAIRED" to "Add # IF NO ANSWER before the timed question.",
         "LOOSE_NOTE_BETWEEN" to "Move this note before the question or after its last reply.",
+        SEARCH_COUNT to "Choose words found in exactly one earlier message on this phone.",
         UNKNOWN to "Review the indicated line.",
     ) + fixed
 }

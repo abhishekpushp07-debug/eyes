@@ -16,9 +16,12 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 
+internal const val SEARCH_COUNT = "LOOSE_SEARCH_COUNT"
+
 internal data class LooseProblem(
     val code: String,
     val line: Int,
+    val found: Int? = null,
 )
 
 internal data class LooseChapter(

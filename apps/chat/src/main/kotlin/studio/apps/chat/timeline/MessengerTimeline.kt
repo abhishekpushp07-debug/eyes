@@ -189,6 +189,7 @@ private class Display(
             Modifier.fillMaxWidth().padding(bottom = gap),
             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
         ) {
+            graphics.unknownStrip(host, index)
             val date = item.at?.date
             if (date != null && previous?.at?.date != date) {
                 Pill(
@@ -201,7 +202,9 @@ private class Display(
             }
             visibleReplacement(item, outgoing) { shown ->
                 if (shown is Item.Bubble) {
-                    gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                    graphics.groupRow(shown, first, last) {
+                        gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                    }
                 } else {
                     eventRow(shown.replacedByCall(next, thread.id), host, events, thread.id)
                 }

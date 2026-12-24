@@ -1,4 +1,4 @@
-package studio.ui.hub
+package studio.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.SessionNotice
 import studio.ui.kit.Studio
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
@@ -21,13 +22,19 @@ import studio.ui.testkit.matrix
 internal class ProblemsShotsTest {
     @Test
     fun threeFailuresOneFaultAndTwoRecoveryNotices() {
-        for (problem in BootProblem.entries) {
-            capture(problem.name, CARD) { BootProblemCard(problem) {} }
-        }
-        capture("fault", SCREEN) { StoryFaultScreen("V34-18", {}, {}) }
-        for (notice in RecoveryNotice.entries) {
-            capture(notice.name, CARD) { RecoveryToast(notice) {} }
-        }
+        failure("RETRY", BootResult.Failure.PackDamaged)
+        failure("UPDATE", BootResult.Failure.NeedsNewerApp)
+        failure("STORAGE", BootResult.Failure.Storage)
+        capture("fault", SCREEN) { StoryProblem("V34-18", {}, {}) }
+        capture("BACKUP", CARD) { RecoveryMessage(SessionNotice.RESTORED_FROM_BACKUP) {} }
+        capture("RESTART", CARD) { RecoveryMessage(SessionNotice.EPISODE_RESTARTED_BY_UPDATE) {} }
+    }
+
+    private fun failure(
+        name: String,
+        cause: BootResult.Failure,
+    ) {
+        capture(name, CARD) { BootFailure(RootState.Hub(cause.message, MINI_ID)) {} }
     }
 
     private fun capture(
