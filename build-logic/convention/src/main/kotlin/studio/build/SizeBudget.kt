@@ -12,6 +12,8 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import java.io.File
+import java.io.InputStream
+import java.security.MessageDigest
 import java.util.zip.ZipFile
 
 internal enum class ReleasePart { CODE, RESOURCES, NATIVE, STUDIO_ASSETS, TITLE_PACKS }
@@ -20,6 +22,7 @@ internal data class CompressedFile(
     val path: String,
     val kind: ReleasePart,
     val bytes: Long,
+    val payloadBytes: Long,
 )
 
 /**
@@ -48,8 +51,8 @@ internal class SizeBudget private constructor(
             if (arm64.afterBytes > BASE) add("Base exceeds budget by ${arm64.afterBytes - BASE} bytes")
             if (arm64.delta > STACK) add("3D exceeds budget by ${arm64.delta - STACK} bytes")
             for (file in episodes) {
-                if (file.bytes > SCRIPT) {
-                    add("${file.path} exceeds script budget by ${file.bytes - SCRIPT} bytes")
+                if (file.payloadBytes > SCRIPT) {
+                    add("${file.path} exceeds script budget by ${file.payloadBytes - SCRIPT} bytes")
                 }
             }
         }
@@ -90,8 +93,8 @@ internal class SizeBudget private constructor(
                     val path = entry.name
                     require(paths.add(path)) { "Duplicate release entry" }
                     val kind = classify(path, expected) ?: continue
-                    require(entry.compressedSize >= 0)
-                    files += CompressedFile(path, kind, entry.compressedSize)
+                    require(entry.compressedSize >= 0 && entry.size >= 0)
+                    files += CompressedFile(path, kind, entry.compressedSize, entry.size)
                 }
             }
             val found = paths.filterTo(mutableSetOf(), isScriptPack)
@@ -125,6 +128,41 @@ internal class SizeBudget private constructor(
     }
 }
 
+/** Pack files already contain their own compression. The outer ZIP must not hide a different or larger episode. */
+internal fun inspectStaged(
+    release: File,
+    metrics: MeasuredDownload,
+    directory: File,
+): SizeBudget {
+    val packs =
+        directory
+            .resolve("titles")
+            .walkTopDown()
+            .filter { it.isFile && it.extension == "pack" }
+            .associateBy { "base/assets/" + it.relativeTo(directory).invariantSeparatorsPath }
+    val result = SizeBudget.inspect(release, metrics, packs.keys) { it.endsWith(".pack") }
+    ZipFile(release).use { archive ->
+        for ((name, file) in packs) {
+            val entry = requireNotNull(archive.getEntry(name))
+            require(
+                entry.size == file.length() &&
+                    archive.getInputStream(entry).use(::packHash).contentEquals(file.inputStream().use(::packHash)),
+            ) { "Pack differs from release staging: $name" }
+        }
+    }
+    return result
+}
+
+private fun packHash(input: InputStream): ByteArray {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (true) {
+        val n = input.read(buffer)
+        if (n < 0) return digest.digest()
+        digest.update(buffer, 0, n)
+    }
+}
+
 /** Use the measurements of this very bundle from nativeReport, including its packaged ELF checks. */
 @DisableCachingByDefault(because = "The measurements and top ten should print on each invocation")
 abstract class SizeBudgetTask : DefaultTask() {
@@ -151,19 +189,7 @@ abstract class SizeBudgetTask : DefaultTask() {
     fun measure() {
         val release = bundle.get().asFile
         val metrics = arm64Measurement(nativeReport.get().asFile.readText())
-        val directory = staged.get().asFile
-        val expected =
-            directory
-                .resolve("titles")
-                .walkTopDown()
-                .filter { it.isFile && it.extension == "pack" }
-                .map { "base/assets/" + it.relativeTo(directory).invariantSeparatorsPath }
-                .toSet()
-        val result =
-            SizeBudget.inspect(release, metrics, expected) {
-                it.startsWith("base/assets/titles/") &&
-                    it.endsWith(".pack")
-            }
+        val result = inspectStaged(release, metrics, staged.get().asFile)
         logger.lifecycle(result.report())
         val rules = profile.get().asFile.useLines { lines -> lines.count { it.isNotBlank() && !it.startsWith('#') } }
         val bytes = packagedProfile(release)
@@ -214,7 +240,7 @@ internal fun SizeBudget.facts(
     return mapOf(
         "baseBytes" to download.afterBytes,
         "stackBytes" to download.delta,
-        "largestEpisodeBytes" to episodes.maxOf { it.bytes },
+        "largestEpisodeBytes" to episodes.maxOf { it.payloadBytes },
         "episodeCount" to episodes.size,
         "baselineRules" to rules,
         "profileBytes" to bytes,

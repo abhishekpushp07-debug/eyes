@@ -97,6 +97,29 @@ class SizeBudgetTest {
     }
 
     @Test
+    fun outerCompressionCannotHideOversizeOrChangedPack() {
+        val stage = directory.newFolder()
+        val relative = "titles/approved/s1/e01.pack"
+        val file = stage.resolve(relative)
+        requireNotNull(file.parentFile).mkdirs()
+        val bytes = ByteArray(60_001)
+        file.writeBytes(bytes)
+        val bundle = directory.newFile()
+        ZipOutputStream(bundle.outputStream()).use { output ->
+            output.putNextEntry(ZipEntry("base/assets/$relative"))
+            output.write(bytes)
+            output.closeEntry()
+        }
+        val budget = inspectStaged(bundle, atLimit, stage)
+        assertTrue(budget.parts.getValue(ReleasePart.TITLE_PACKS) < 60_000L)
+        assertEquals(60_001L, budget.facts(atLimit, 1, 10)["largestEpisodeBytes"])
+        assertEquals(1, budget.failures().size)
+        bytes[0] = 1
+        file.writeBytes(bytes)
+        assertThrows(IllegalArgumentException::class.java) { inspectStaged(bundle, atLimit, stage) }
+    }
+
+    @Test
     fun releaseRowsAndProfileInventoryAreMandatory() {
         val line = "arm64-v8a download bytes before=8500000 after=15000000 delta=6500000"
         assertEquals(atLimit, arm64Measurement(line))
