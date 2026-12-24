@@ -166,27 +166,29 @@ private fun SearchRun(
                 Modifier.semantics { testTagsAsResourceId = true }.testTag("search.opened"),
             )
         } else {
-            val words = Studio.lexicon
-            val filters =
-                SearchActions(
-                    index,
-                    Dispatchers.Default,
-                    {
-                        Text(
-                            context.id.value
-                                .take(FIRST_LETTER)
-                                .uppercase(),
-                        )
-                    },
-                    persistentListOf(
-                        FilterChip(words.text(LexKeys.SEARCH_TIME), false) {},
-                        FilterChip(words.text(LexKeys.SEARCH_CONVERSATION), false) {},
-                        FilterChip(words.text(LexKeys.SEARCH_KIND), false) {},
-                    ),
-                )
+            val filters = benchmarkActions(index, context)
             ConversationSearch(page, SearchScope(), filters, remember(page) { TextFieldState() })
         }
     }
+}
+
+@Composable
+private fun benchmarkActions(
+    index: PhoneSearch,
+    context: OpContext.InThread,
+): SearchActions {
+    val words = Studio.lexicon
+    val initial = context.id.value.take(FIRST_LETTER).uppercase()
+    return SearchActions(
+        index,
+        Dispatchers.Default,
+        { Text(initial) },
+        persistentListOf(
+            FilterChip(words.text(LexKeys.SEARCH_TIME), false) {},
+            FilterChip(words.text(LexKeys.SEARCH_CONVERSATION), false) {},
+            FilterChip(words.text(LexKeys.SEARCH_KIND), false) {},
+        ),
+    )
 }
 
 private const val FIRST_LETTER = 1

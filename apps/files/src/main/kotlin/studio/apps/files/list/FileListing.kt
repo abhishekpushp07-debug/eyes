@@ -76,14 +76,7 @@ internal fun fileListing(
             }
             for (folder in directory.folders) {
                 val children = groups[folder.id] ?: continue
-                item {
-                    Text(
-                        folder.name,
-                        Modifier.padding(vertical = Studio.dimens.space12),
-                        Studio.type.label,
-                        Studio.colors.accent,
-                    )
-                }
+                item { folderHeading(folder.name) }
                 items(children, key = { it.id.value }) { file -> fileRow(file) { obsolete = !open(file.id) } }
             }
             if (groups.isEmpty() &&
@@ -93,6 +86,16 @@ internal fun fileListing(
             }
         }
     }
+}
+
+@Composable
+private fun folderHeading(name: String) {
+    Text(
+        name,
+        Modifier.padding(vertical = Studio.dimens.space12),
+        Studio.type.label,
+        Studio.colors.accent,
+    )
 }
 
 @Composable

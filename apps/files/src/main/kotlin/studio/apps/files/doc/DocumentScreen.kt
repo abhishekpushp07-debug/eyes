@@ -89,19 +89,27 @@ internal fun documentScreen(
                         if (viewer.select(pageIndex.inc(), line.index.inc())) selection = viewer.selected
                     }
                 }
-                Text(
-                    Studio.lexicon.text(
-                        LexKeys.FILES_PAGE,
-                        "page" to pageIndex.inc().toString(),
-                        "count" to pages.size.toString(),
-                    ),
-                    Modifier.padding(vertical = Studio.dimens.space12),
-                    Studio.type.meta,
-                    Studio.colors.onSurfaceMedium,
-                )
+                pageFooter(pageIndex.inc(), pages.size)
             }
         }
     }
+}
+
+@Composable
+private fun pageFooter(
+    page: Int,
+    count: Int,
+) {
+    Text(
+        Studio.lexicon.text(
+            LexKeys.FILES_PAGE,
+            "page" to page.toString(),
+            "count" to count.toString(),
+        ),
+        Modifier.padding(vertical = Studio.dimens.space12),
+        Studio.type.meta,
+        Studio.colors.onSurfaceMedium,
+    )
 }
 
 private fun List<Int>.pageOf(line: Int?): Int = if (line == null) FIRST else indexOfLast { it < line }

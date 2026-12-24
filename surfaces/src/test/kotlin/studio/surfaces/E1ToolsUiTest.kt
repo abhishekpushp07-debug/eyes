@@ -99,59 +99,47 @@ internal class E1ToolsUiTest {
 }
 
 internal fun ToolSession.toSearch() {
-    var opened = false
-    var clock = false
-    var compared = false
+    val used = mutableSetOf<String>()
     repeat(LIMIT) {
         if (takeOffer()) return@repeat
         when (val waiting = step.block) {
-            Block.NeedsSend -> {
-                play(Input.Send)
-            }
-
-            is Block.NeedsPage -> {
-                fill(waiting.page)
-            }
-
+            Block.NeedsSend -> play(Input.Send)
+            is Block.NeedsPage -> fill(waiting.page)
             is Block.NeedsChoice -> {
-                val files = FilesPage.open(session, title)
-                when {
-                    choice.tool == "search" -> {
-                        check(opened && clock && compared)
-                        return
-                    }
-
-                    files?.question != null -> {
-                        openFiles(files)
-                        opened = true
-                    }
-
-                    choice.tool == "clock" -> {
-                        readClock()
-                        clock = true
-                    }
-
-                    choice.tool == "compare" -> {
-                        compareFallback()
-                        compared = true
-                    }
-
-                    choice.present == Presentation.PROOF -> {
-                        prove()
-                    }
-
-                    else -> {
-                        play(Input.Choose(index, ZERO))
-                    }
+                if (choice.tool == "search") {
+                    check(used == setOf("files", "clock", "compare"))
+                    return
                 }
+                handleQuestion(used)
             }
 
-            else -> {
-                error("Search was not reached")
-            }
+            else -> error("Search was not reached")
         }
     }
     error("Input limit exceeded")
+}
+
+private fun ToolSession.handleQuestion(used: MutableSet<String>) {
+    val files = FilesPage.open(session, title)
+    when {
+        files?.question != null -> {
+            openFiles(files)
+            used.add("files")
+        }
+
+        choice.tool == "clock" -> {
+            readClock()
+            used.add("clock")
+        }
+
+        choice.tool == "compare" -> {
+            compareFallback()
+            used.add("compare")
+        }
+
+        choice.present == Presentation.PROOF -> prove()
+        else -> play(Input.Choose(index, ZERO))
+    }
 }
 
 private fun ToolSession.takeOffer(): Boolean {
