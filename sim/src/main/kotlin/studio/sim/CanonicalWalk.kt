@@ -30,9 +30,13 @@ internal class CanonicalWalk(
         return episodes.mapIndexed { index, pack ->
             val output = Transcripts()
             val start = World.start(inputs.title, pack, carry)
+            val archives = ArchiveVisits(start)
             val play =
                 VmRun(pack, inputs.title.manifest.vocab) { step ->
                     for (emit in step.emits) {
+                        if (emit is Emit.ContextEntered) {
+                            archives.open(emit.context).forEach { aliases.record(output, emit.context, it) }
+                        }
                         if (emit is Emit.ItemAdded) aliases.record(output, emit.context, emit.item)
                     }
                 }

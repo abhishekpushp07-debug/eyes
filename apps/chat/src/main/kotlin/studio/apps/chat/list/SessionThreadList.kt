@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,13 +111,17 @@ private fun ListPage.content(
         remember(style.row, strings) {
             RowStyle(style.row.palette, style.row.avatar, strings.typing, strings::row)
         }
+    val known = remember(cells) { cells.order.value.mapTo(mutableSetOf()) { it.id } }
     CompositionLocalProvider(LocalBadgeEffect provides { count -> style.motion.badge(count) }) {
         threadList(cells.order, scroll, movement = style.motion.movement) { data, typing, placement ->
             val row =
                 remember(base, data.label.kind, style.messagesAccent) {
                     strings.kinds.style(data.label.kind, base, style.messagesAccent)
                 }
-            threadRow(data, typing, row, actions, placement)
+            val id = data.label.id
+            val arriving = remember(known, id) { id !in known }
+            if (arriving) SideEffect { known += id }
+            threadRow(data, typing, row, actions, placement.then(style.motion.appear(arriving)))
         }
     }
 }

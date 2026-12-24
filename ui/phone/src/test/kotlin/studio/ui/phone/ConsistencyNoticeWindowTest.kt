@@ -69,7 +69,7 @@ internal class ConsistencyNoticeWindowTest {
     private val title = program.title.copy(manifest = manifest)
     private val sample = lockStyle(false)
     private val card = NoticeStyle<NoticeTarget>(sample.card.palette, {}, { "lock-${it.seq}" })
-    private val style = LockStyle(card, sample.clock, sample.date, sample.insertionMs, sample.wallpaper)
+    private val style = LockStyle(card, sample.heading, sample.insertionMs, sample.wallpaper)
     private var multi = 0
     private var grouped = 0
     private var banners = 0

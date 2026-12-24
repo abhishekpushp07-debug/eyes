@@ -45,6 +45,7 @@ import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.script.model.Cast
 import studio.script.model.ContactKind
+import studio.script.model.Lexicons
 import studio.script.model.MeterDef
 import studio.script.model.ProofRules
 import studio.script.model.ir.ChoiceResult
@@ -268,7 +269,7 @@ public data class World internal constructor(
                 cast = cast,
                 player = player,
                 proof = proof,
-                lexicon = title.lexicon.toPersistentMap(),
+                lexicon = Lexicons.storyWords(title.lexicon).toPersistentMap(),
                 showActions = manifest.showActions,
                 meterDefs = definitions,
                 flags = carry.flags,

@@ -92,14 +92,16 @@ public object PackReader {
     ): Boolean {
         val picture = ref.picture
         val waveform = ref.waveform
-        if (picture == null && waveform == null) return true
+        if (picture == null && waveform == null && ref.details == null) return true
         val media = pack.mediaAt(ref.op) ?: return false
         if (waveform != null) return ref.validVoiceFor(media)
-        return ref.kind == "image" && media.kind in stillKinds && picture?.valid() == true
+        return ref.kind == "image" && media.kind in stillKinds &&
+            picture?.valid() != false && ref.details?.valid() != false
     }
 
     private fun AssetRef.validVoiceFor(media: Body.Media): Boolean =
-        picture == null && !placeholder && kind == "voice" && media.kind == "voice" && waveform?.valid() == true
+        picture == null && details == null && !placeholder && kind == "voice" &&
+            media.kind == "voice" && waveform?.valid() == true
 
     private fun EpisodePack.mediaAt(index: Int?): Body.Media? {
         val message = ops.getOrNull(index ?: return null) as? Op.Say

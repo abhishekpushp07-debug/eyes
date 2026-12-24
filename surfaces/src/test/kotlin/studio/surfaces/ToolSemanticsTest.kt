@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
@@ -71,6 +72,7 @@ internal class ToolSemanticsTest {
     }
 
     private fun ComposeView.announcement(wait: Long = FRAME_MS * FOUR): Pair<Int, String>? {
+        Snapshot.sendApplyNotifications()
         shadowOf(Looper.getMainLooper()).idleFor(wait, TimeUnit.MILLISECONDS)
         val root = getChildAt(ZERO) as RootForTest
         root.measureAndLayoutForTest()
@@ -186,6 +188,7 @@ internal class ToolSemanticsTest {
         val root = getChildAt(ZERO) as RootForTest
         val main = shadowOf(Looper.getMainLooper())
         repeat(SCROLL_FRAMES) {
+            Snapshot.sendApplyNotifications()
             main.idleFor(FRAME_MS, TimeUnit.MILLISECONDS)
             root.measureAndLayoutForTest()
             val nodes = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)

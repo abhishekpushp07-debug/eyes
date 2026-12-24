@@ -6,9 +6,20 @@ val solo = providers.gradleProperty("studio.solo").orNull
 val library = if (solo == null) "hub" else "solo"
 val publicId = providers.gradleProperty("studio.applicationId")
 
+// Audition builds are private measuring tools. The ordinary debug hub requests no permissions.
+val hapticAudition = providers.gradleProperty("studio.hapticAudition").orNull == "true"
+
 android {
     namespace = "studio.app"
     buildFeatures.buildConfig = true
+    if (hapticAudition) {
+        sourceSets.getByName("debug").manifest.srcFile("src/audition/AndroidManifest.xml")
+        buildTypes.getByName("debug").applicationIdSuffix = ".audition"
+    }
+    buildTypes.forEach { variant ->
+        val audition = variant.name == "debug" && hapticAudition
+        variant.buildConfigField("boolean", "HAPTIC_AUDITION", audition.toString())
+    }
     if (solo == null) {
         sourceSets
             .getByName("test")

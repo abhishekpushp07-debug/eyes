@@ -1,6 +1,5 @@
 package studio.apps.chat
 
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -42,12 +41,14 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.testkit.VirtualDirector
+import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.notify.trackReadExposure
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -69,7 +70,7 @@ internal class LiveSessionThreadListTest {
     private val title = original.copy(cast = cast, manifest = manifest)
     private val plugin = ChatPlugin.fromManifest(first.host, ChatKind.CHAT, cast.threads)
     private val scroll = LazyListState()
-    private val style = SessionListStyle(sampleStyle(), Color.Blue, ListMotion(true, snap(), snap()))
+    private val style = SessionListStyle(sampleStyle(), Color.Blue, ListMotion(MotionTokens.Reduced, Color.White))
     private val display = MutableStateFlow(emptySet<Long>())
     private val routes = Routes()
 
@@ -146,6 +147,12 @@ internal class LiveSessionThreadListTest {
         )
         time.advanceUntilIdle()
         view.layoutChat()
+        val arriving = view.captureChat()
+        view.settleChat(18)
+        val settled = view.captureChat()
+        assertFalse(arriving.sameAs(settled), "The new row should fade in even with reduced motion")
+        arriving.recycle()
+        settled.recycle()
     }
 
     private fun enter(

@@ -50,7 +50,7 @@ internal class SessionEndingTest {
     private fun presentation(reduced: Boolean): EndingPresentation {
         val sample = lockStyle(false)
         val card = NoticeStyle<Unit>(sample.card.palette, {}, { it.preview })
-        val style = LockStyle(card, sample.clock, sample.date, sample.insertionMs, sample.wallpaper)
+        val style = LockStyle(card, sample.heading, sample.insertionMs, sample.wallpaper)
         return EndingPresentation(style, "Phone", label, SleepWake(reduced))
     }
 

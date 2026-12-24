@@ -5,6 +5,7 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.kernel.StoryClock
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.bind.InfoPages
@@ -16,6 +17,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.ImageRegion
 import studio.script.model.ir.Op
+import studio.script.model.ir.PictureDetails
 import studio.script.model.ir.PictureMetadata
 
 public object Placeholders {
@@ -80,14 +82,16 @@ private class MediaRefs(
                 "photo", "screenshot", "scan" -> "image"
                 else -> return
             }
-        val names = overrides.art[ref]?.assets.orEmpty()
+        val art = overrides.art[ref]
+        val names = art?.assets.orEmpty()
         if (body.count !in MIN_COUNT..MAX_COUNT) {
             problems.add(Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, "Invalid media count", ref))
             return
         }
         repeat(body.count) { index ->
-            val name = names.getOrNull(index) ?: "$kind-e${episode.number}-l${ref.line}-${index.inc()}"
-            add(name, kind, pc, ref)
+            val bound = names.getOrNull(index)
+            val name = bound ?: "$kind-e${episode.number}-l${ref.line}-${index.inc()}"
+            add(name, kind, pc, ref, if (kind == "image" && bound != null) art else null)
         }
     }
 
@@ -96,6 +100,7 @@ private class MediaRefs(
         kind: String,
         pc: Int,
         ref: SourceRef,
+        image: ArtBinding? = null,
     ) {
         val asset = assets.files.firstOrNull { it.kind == kind && it.matches(id) }
         if (release && asset == null) {
@@ -114,9 +119,21 @@ private class MediaRefs(
             } else {
                 null
             }
-        val picture = if (kind == "image") overrides.art[ref]?.pictureMetadata(id) else null
         val waveform = if (kind == "voice") asset?.facts?.waveform else null
-        refs.add(AssetRef(id, kind, asset == null, aspect, brief, asset?.sha256, pc, picture, waveform))
+        refs.add(
+            AssetRef(
+                id,
+                kind,
+                asset == null,
+                aspect,
+                brief,
+                asset?.sha256,
+                pc,
+                picture = image?.pictureMetadata(id),
+                waveform = waveform,
+                details = image?.pictureDetails(id),
+            ),
+        )
     }
 
     private companion object {
@@ -132,4 +149,14 @@ internal fun ArtBinding.pictureMetadata(asset: String): PictureMetadata? {
     if (description == null && regions.isEmpty()) return null
     val areas = regions.map { ImageRegion(it.id, it.shape, it.coords, it.altLabel) }
     return PictureMetadata(description, areas)
+}
+
+/** File details are separate from picture geometry and never attached to a generated fallback ID. */
+internal fun ArtBinding.pictureDetails(asset: String): PictureDetails? {
+    if (asset !in assets) return null
+    val captured = taken?.let { StoryClock.parse(it).getOrNull() }
+    val dispatched = sent?.let { StoryClock.parse(it).getOrNull() }
+    val camera = device?.trim()?.takeIf { it.isNotEmpty() && it.none(Char::isISOControl) }
+    if (captured == null && dispatched == null && camera == null) return null
+    return PictureDetails(captured, dispatched, camera)
 }

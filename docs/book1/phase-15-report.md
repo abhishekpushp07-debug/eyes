@@ -64,6 +64,13 @@ The vertical padding on interactive alerts now grows with text size. Labels occu
 123. The one-line banner ends just before pixel 106 and the two-line banner just before pixel 133.
 Two reviewers inspected both placements. The ending, lock and shade retain their usual padding.
 
+## P15.22 · Permission check
+
+The opt-in debug build with `-Pstudio.hapticAudition=true` merged its manifest under the separate
+`.audition` package. `ManifestTest` found only the launcher and exactly one requested permission,
+`android.permission.VIBRATE`. The test also checks the ordinary hub build separately. The ten
+patterns still require a device for their ratings.
+
 ## Device review
 
 - Open the unstarted title in the private debug build and stop at **Play**. On the connected computer
@@ -74,7 +81,7 @@ Two reviewers inspected both placements. The ending, lock and shade retain their
   recording, partial transfer and empty output.
 - Use the [debug audition](../../tools/device/haptics-demo.md) to rate all ten patterns by feel.
 - Check the balance of arrival sounds in person, including the reminder, group and focused tones.
-  The debug audition plays the ten exact patterns. During normal play the host uses Android’s system
+  The separate [debug audition](../../tools/device/haptics-demo.md) plays the ten exact patterns. During normal play the host uses Android’s system
   tick for enabled arrival feedback. Check normal, vibrate and silent modes once the sound and pattern
   players are connected.
 - Judge the pace of the ending from the final conversation through sleep, wake, hold and Continue.
@@ -114,7 +121,7 @@ are counted separately from the methods that verify them.
 | P15.19 | NotifyA11y | NotifyA11y, NotifySemantics | 4 passed. Labels, actions and announcement suppression. |
 | P15.20 | LockSurface, SessionNoticeSurfaces | NotifyIsolation | 1 passed. No additional row compositions or list measurements. |
 | P15.21 | ArrivalScenes, notice-*.png | ArrivalGoldens, NoticeMotionGoldens, NotifyShots | 5 passed. All 68 references matched. |
-| P15.22 | debug/AndroidManifest.xml, DebugMenu, HapticAudition, haptics.md, haptics-demo.md | Debug audition | Ten patterns documented. Physical ratings pending. |
+| P15.22 | app/build.gradle.kts, debug/AndroidManifest.xml, audition/AndroidManifest.xml, DebugMenu, HapticAudition, haptics.md, haptics-demo.md | ManifestTest and debug audition | Ten patterns documented. Physical ratings pending. |
 | P15.23 | NoticeRouting, shell/SessionNavigation | NotifyEdge | 6 passed. Missing routes show a redacted warning and return Home. |
 | P15.24 | Recap, RecapSurface, SeenNotices | Recap | 2 passed. Seven hours away, three earlier rows and a safe return. |
 | P15.25 | record-opening.sh, test_record_opening.py, phase-15-report.md | Script syntax and simulated device flows | Syntax and six simulations passed. The phase gate is tracked in the ledger. Device verdicts pending. |

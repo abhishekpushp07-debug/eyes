@@ -34,7 +34,7 @@ internal class OpeningNotices(
     fun content(open: (Ctx) -> Unit) {
         val theme = rememberNoticeTheme(PhoneTitle(title)) {}
         val card = NoticeStyle(theme.alert.palette, theme.alert.icon, ::key)
-        val style = LockStyle(card, theme.lock.clock, theme.lock.date, theme.lock.insertionMs, theme.lock.wallpaper)
+        val style = LockStyle(card, theme.lock.heading, theme.lock.insertionMs, theme.lock.wallpaper)
         Box {
             sessionAlerts(notices, card, theme.motion, theme.pill, open)
             sessionLock(notices, style, theme.earlier, open) {}

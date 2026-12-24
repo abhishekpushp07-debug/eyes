@@ -143,7 +143,7 @@ internal class EpisodeMetrics(
         for (input in trace.journal) {
             if (input is Input.Present) coverage.shown(input.interaction, input.pin)
         }
-        if (trace.stop == Stop.ENDED) lengths.add(words.total(trace.ops, trace.picks))
+        if (trace.stop == Stop.ENDED) lengths.add(words.total(trace.ops, trace.picks, trace.world))
     }
 
     fun finish(
@@ -192,10 +192,16 @@ private class RouteWords(
     fun total(
         ops: BitSet,
         picks: Map<OptionKey, Int>,
+        world: World,
     ): Int {
+        val archives = ArchiveVisits(world)
         var sum = ZERO
         var pc = ops.nextSetBit(ZERO)
         while (pc >= ZERO) {
+            val enter = pack.ops[pc] as? Op.Enter
+            if (enter != null) {
+                sum += archives.open(enter.context).sumOf { countWords(it.body.readable()) }
+            }
             sum += counts[pc]
             pc = ops.nextSetBit(pc.inc())
         }
