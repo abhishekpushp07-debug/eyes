@@ -34,7 +34,7 @@ The watcher approved all 66 replacement frames. A final check found that assigni
 ### Additional integration evidence
 
 - The compiler and pack reader checked three emitter cases and three readbacks. Seed rows have negative sequence numbers. They do not count as incoming messages or signal presence. The first 20 mini reveals and one typing change matched the expected list.
-- All 24 Episode 1 choice prefixes reached the bound group evidence. Twelve reached the earlier sequence and twelve followed a retry. The page checks the displayed grant and reconstructs membership from the revealed history. Earlier membership cannot reveal a future removal.
+- In the earlier component check, all 24 Episode 1 choice prefixes reached the bound group evidence. Twelve reached the earlier sequence and twelve followed a retry. The page checks the displayed grant and reconstructs membership from the revealed history. Earlier membership cannot reveal a future removal.
 - Six viewport profiles covered 174 accessible rows. Anonymous contact and thread metadata hid both sender and portrait. Fifty live messages caused no extra header composition.
 - Returning through a notification originally reset the list offset. Waiting for the resumed selector preserved the first key and the eight-pixel offset, including across an insertion. After the 300 ms exposure threshold the visible thread was read and a second thread stayed unread.
 - A message link requires an exact visible sequence in the captured episode. Positive message numbers can repeat after an episode change, so a saved bookmark must also keep the episode identifier.
