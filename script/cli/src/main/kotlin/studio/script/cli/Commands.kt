@@ -44,6 +44,7 @@ internal class Commands(
             val (old, new) = args.operands
             return Diff.write(root.resolve(old), root.resolve(new), output)
         }
+        if (args.command == "save") return SaveDump(output).write(args.operands.map(root::resolve))
         val operand = args.operands.single()
         if (args.command == "explain") return explain(operand)
         val path = titlePath(operand) ?: return CONTENT_ERROR

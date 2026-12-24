@@ -13,6 +13,7 @@ import studio.script.model.ir.Op
 internal class Execution(
     val pack: EpisodePack,
     val start: World,
+    val publish: Boolean = true,
 ) {
     var world = start
     val emits = mutableListOf<Emit>()
@@ -25,7 +26,7 @@ internal class Execution(
         mediaOrigin: MediaOrigin? = null,
     ) {
         world = world.append(value)
-        emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin))
+        if (publish) emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin))
     }
 
     fun bubble(op: Op.Say) {

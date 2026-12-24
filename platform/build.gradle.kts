@@ -10,6 +10,11 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("UnitTestAssets
 
 android {
     namespace = "studio.platform"
+    defaultConfig.testInstrumentationRunner = "android.test.InstrumentationTestRunner"
+    sourceSets["test"].kotlin.directories.add("src/sharedTest/kotlin")
+    sourceSets["androidTest"].kotlin.directories.add("src/sharedTest/kotlin")
+    useLibrary("android.test.base", false)
+    useLibrary("android.test.runner", false)
     sourceSets
         .getByName("test")
         .assets.directories

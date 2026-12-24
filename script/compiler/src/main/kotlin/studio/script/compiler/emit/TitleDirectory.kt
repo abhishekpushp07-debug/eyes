@@ -7,10 +7,12 @@ import kotlinx.serialization.json.put
 import studio.script.compiler.read.TitleSource
 import studio.script.model.CanonicalJson
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.time.LocalDate
 
 internal fun writeTitle(
     source: TitleSource,
@@ -22,14 +24,7 @@ internal fun writeTitle(
     Files.createDirectories(out)
     val stage = Files.createTempDirectory(out, ".$id-")
     try {
-        val files =
-            prepared.files
-                .map { (name, bytes) ->
-                    val target = stage.resolve(name)
-                    Files.createDirectories(target.parent)
-                    Files.write(target, bytes)
-                    entry(name, bytes)
-                }.toMutableList()
+        val files = writePacks(stage, source, prepared)
         Files.createDirectories(stage.resolve("assets"))
         for (asset in prepared.assets.files.distinctBy { it.sha256 }) {
             val bytes = Files.readAllBytes(source.titleDir.resolve(asset.path))
@@ -52,6 +47,45 @@ internal fun writeTitle(
         removeTree(stage)
     }
 }
+
+private fun writePacks(
+    stage: Path,
+    source: TitleSource,
+    prepared: PreparedTitle,
+): MutableList<JsonObject> {
+    val files =
+        prepared.files
+            .map { (name, bytes) ->
+                val target = stage.resolve(name)
+                Files.createDirectories(target.parent)
+                Files.write(target, bytes)
+                entry(name, bytes)
+            }.toMutableList()
+    val dates = catalogDays(source, prepared)
+    Files.write(stage.resolve(CATALOG_DAYS), dates)
+    files.add(entry(CATALOG_DAYS, dates))
+    return files
+}
+
+/** Match catalog order even when episode numbering restarts in the next season. */
+private fun catalogDays(
+    source: TitleSource,
+    prepared: PreparedTitle,
+): ByteArray {
+    val headers = prepared.seasons.flatMap { season -> season.episodes.map { it.pack.header } }
+    val dates = headers.associate { (it.season to it.episode) to it.date }
+    if (headers.size != source.manifest.seasons.sumOf { it.episodes.size }) throw IOException("Missing catalog days")
+    val buffer = ByteBuffer.allocate(headers.size * Int.SIZE_BYTES)
+    for (season in source.manifest.seasons) {
+        for (episode in season.episodes) {
+            val date = dates[season.id to episode.number] ?: throw IOException("Missing catalog day")
+            buffer.putInt(LocalDate.of(date.year, date.month, date.day).toEpochDay().toInt())
+        }
+    }
+    return buffer.array()
+}
+
+private const val CATALOG_DAYS = "catalog.days"
 
 private fun entry(
     name: String,

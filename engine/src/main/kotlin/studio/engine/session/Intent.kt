@@ -1,9 +1,11 @@
 package studio.engine.session
 
+import kotlinx.coroutines.CompletableDeferred
 import studio.engine.director.Notice
 import studio.engine.director.Pace
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
+import studio.kernel.Outcome
 import studio.kernel.ThreadId
 
 public sealed interface Intent {
@@ -20,7 +22,11 @@ public sealed interface Intent {
         val thread: ThreadId,
         val through: Int,
         val playback: Long,
-    ) : Intent
+    ) : Intent {
+        public companion object {
+            public operator fun invoke(state: ViewState): Intent = RestoreView(state)
+        }
+    }
 
     public data class Unlock(
         val notice: Notice? = null,
@@ -42,5 +48,29 @@ public sealed interface Intent {
         val n: Int,
     ) : Intent
 
+    public data object AcknowledgeNotice : Intent
+
+    public sealed interface Slot : Intent
+
+    public data object RestartEpisode : Slot
+
+    public data class ResetTitle(
+        val confirmed: Boolean,
+    ) : Slot
+
+    public data class ExportSave(
+        val reply: CompletableDeferred<Outcome<ByteArray>>,
+    ) : Slot
+
+    public class ImportSave(
+        bytes: ByteArray,
+    ) : Slot {
+        @get:JvmSynthetic internal val contents: ByteArray = bytes.copyOf()
+    }
+
     public data object Close : Intent
 }
+
+internal class RestoreView(
+    val state: ViewState,
+) : Intent

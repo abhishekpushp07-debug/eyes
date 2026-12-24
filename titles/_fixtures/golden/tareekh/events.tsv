@@ -1,0 +1,132 @@
+ep	line	time	kind	body
+1	18	07:14	app.notice	Office IT · "Khata by Ledgerline has been installed on this device under office policy. Allow keyboard access so that your daily page and timesheet can be made."
+1	19		perm.request	Khata wants permission · keyboard, files, calendar
+1	25	07:31	group.added	+91 ••••• ••001 ~Khata added you
+1	41	07:40	group.left	Maya Kripalani left
+1	42	07:40	group.added	~Khata added Maya Kripalani
+1	54	07:50	group.created	Kunal Sethi created this group · Kunal, Maya, Ratan, Rhea, Sister Lata, You
+1	56	07:52	group.joined	~Khata joined using this group's invite link
+1	74		narration	You type five names into Files · three files open · two names find nothing
+1	82		narration	You open the group's info and read to the bottom · the group is eight years old · you are only its newest member
+1	128		card	Jay ka niyam 1 · "Pehle poochho, phir dikhao."
+1	161		typing.start	Rhea D'Mello is typing…
+1	162		typing.stop	typing stopped
+1	179		ledger.open	Khata · your day page
+1	181		ledger.synced	Khata synced · office account
+1	191		narration	You have been in this group since 3 February, as "Legal"
+1	204	19:05	location	You are at the Mirchandani sangeet, Juhu
+1	227		card	Jay ka niyam 2 · "Fark dhoondho."
+1	277		typing.start	You are typing…
+1	278		draft.deleted	Draft, deleted at 20.41 · "Rhea, tum yeh nahi karogi. Tumhe andaza hai mera kya hoga"
+1	285		presence.seen	Rhea D'Mello · last seen 20.52
+1	292	21:00	reminder	Reminder · "Tablet"
+1	303	21:24	narration	You are back at your table · the cap had come off very easily
+1	305	21:38	narration	The host calls for the music
+1	315	21:40	narration	Anaya, in the vendor group: "di ne cue de diya ⭐ lights GO"
+1	321		call.missed	Missed voice call · Ira Deshmukh · 21.42
+1	330	21:45	ride.update	Ride shared by Rhea D'Mello · "Your driver has arrived at Gate 2"
+1	331	21:51	ride.update	Ride shared by Rhea D'Mello · "Your driver is waiting · 6 min"
+1	339	22:21	group.removed	~Khata removed Rhea D'Mello
+1	345	22:23	call.missed	3 missed voice calls · Ratan Bhatia
+1	348	22:24	msg.delayed	1 message · typed 21.37 · sent now, as her phone finds a network again in a police bag at Cooper
+2	45	08:05	location	You are at the Shiv mandir, Dadar
+2	54	09:18	location	You are at Crime Branch, Unit 9
+2	55		recorder.on	Recorder · on · you pressed record in your pocket, as you do in every police station
+2	75	09:31	msg.media	Court Room 6 · ~Khata sent a document
+2	88		recorder.off	Recorder · stopped · 19 min 08 sec
+2	89		narration	Off the record, five minutes · she will not send your phone to the cyber cell: it would sit there for two weeks, and the next date is in two days · the app stays where it is, and nothing about it is ever typed on this phone
+2	90		narration	Her rule for the rest: treat everything on this phone as read, whichever way it travels · she will send you only what she is content for the court to see, and most of that the court already knows, because the court did it · anything else is said face to face
+2	91		narration	She asks who holds a key to your office · you count four besides yourself: Zarine, Philomena, Ira, Advait · you ask her to find out who is behind the company that makes the app · "Ab aap usme jo likhenge, soch kar likhenge," she says
+2	106	09:45	msg.deleted	This message was deleted
+2	156		narration	Ira and Advait both carry the office Khata on their phones · whatever either of them typed from that bench at 22.13 went through the same keyboard · you do not write this down anywhere
+2	157		card	Jay ka niyam 3 · "Kaagaz ke peeche dekho."
+2	178	10:52	presence.online	Datta (lights) · online
+3	10		narration	Three grounds stand against Ira · nothing in your pins is from six o'clock yesterday · your phone is
+3	120	14:02	app.notice	Instagram · kunalsethi started a live video: "Court Room 6?? aa jao"
+3	121		banners	Banners over whatever you have open: "kisi psycho ne mujhe death date di hai 😂 25 Feb, SoberUp Live, Lower Parel" · "tickets bio mein" · "aur time bhi bata do bhai, 9 baje ya 10? audience ko dinner plan karna hai"
+3	149	18:00	narration	Unit 9, face to face · the company behind the app has two directors, and neither has left another trace anywhere · its CA sits in Kalbadevi; she goes there tomorrow
+3	166		ledger.open	Khata · your day page
+3	175		ledger.synced	Khata synced · office account
+3	176	21:00	reminder	Reminder · "Tablet"
+3	183	23:40	msg.private	~Khata sent you a private message
+3	193	23:42	msg.media	+91 ••001 sent a photo
+3	198		narration	You note two times · the page synced at 20.52 and the photograph came at 23.42 · somebody with a key took two hours and fifty minutes to reach your desk, because of one line you wrote
+3	200	23:42	call.dialing	Calling · Insp. Meera Kamat · ringing
+4	4	00:02	msg.media	Court Room 6 · ~Khata sent a photo · a page of your Sethi file, in your handwriting: "Fee: Rs 18,00,000. Cash, from client's uncle, in three parts. Third part after the report." · under it: "Jhoothe panne ki keemat."
+4	6	00:05	call.ended	Second call ended · Insp. Meera Kamat · 6 min 40 sec · she is on her way to Fort
+4	7	00:31	location	You are at Hormuz Mansion, Cawasji Patel Street, Fort · third floor · the office door is locked, and nothing on it is broken
+4	8	00:36	narration	Inside · your cabin light is off · the Sethi file lies open on the desk at your own note · you left it like that yourself at five, in a hurry
+4	17	00:52	narration	The gate · since the burglary on the second floor in 2025, the day man and Ramashray write down everybody who goes up, lawyers and sweepers alike
+4	24		narration	On your floor between five and a quarter to eight: Zarine for half an hour, Philomena, Advait, Ganpat until ten past six, and Shantabai with her bucket · every one of them walks into your cabin on an ordinary day
+4	25		narration	Ramashray, unasked: "Saab, aapke cabin ki batti to roz madam hi bujhati hain. Aap jali chhod jaate ho." · there are three madams on your floor, and he cannot say which
+4	26		narration	Kamat photographs the page herself · "Taala kisi ne nahi toda. Jiske paas chaabi hai usne kiya, daftar ke samay mein." · her fingerprint man lifts the open page of your file and takes the cover away in a bag
+4	34		narration	Your arithmetic of last night was wrong · nobody took two hours and fifty minutes to reach this desk · they already had the picture when you wrote your lie, and they knew the file was here because you never came back for it
+4	38	01:20	narration	The paper file, State v. K. Sethi, 212 pages · you have only ever read it for what could lose you the case
+4	39		narration	The FIR · eleven prosecution witnesses · your own notes · she is "wife of deceased" four times in your handwriting and has a name nowhere · the State never called her, and you never wanted her in the box
+4	41		narration	Kamat will send a constable to the ward office for the 2011 death certificate when it opens at ten
+4	65	06:00	msg.media	~Khata sent a photo
+4	72		presence.seen	Kunal Sethi · last seen 06.14
+4	119		card	Jay ka niyam 4 · "Ghadi."
+4	128		card	Jay ka niyam 5 · "Teen list."
+4	211		ledger.open	Khata · your day page
+4	217		ledger.synced	Khata synced · office account
+4	218	21:00	reminder	Reminder · "Tablet"
+4	251	23:46	msg.media	~Khata sent a photo · your note on a witness, January 2016: "W-2, D'Mello, 22. She will cry. Good: crying reads as truth. One line only. Keep her out of the corridor till the girl has gone in."
+5	11	00:24	location	You are at Mahim Causeway · his car is half on the footpath with the hazard lights ticking · he is sitting on the parapet with his back to the sea
+5	22	00:41	narration	He drives himself home · you hear the indicator until he is past the signal
+5	30	09:10	app.notice	Instagram · kunalsethi added to his story: a black screen, white letters · "aaj. 21.15. aa jao." · 40,112 views in six minutes
+5	36	11:05	location	You are at The Loom Shed, Saraswati Mill Compound, Lower Parel · four hundred chairs are going down in rows · over the stage hangs a sign as long as a bus: SOBER UP
+5	40		narration	Kamat has had the winch open since ten · Kale's own sticker is on it, "19/2", and there is nothing inside that should not be there · the house bars are clean · the venue's engineer has signed for all of it, because that is all Kale's contract covers
+5	48	12:05	narration	Kamat rings her DCP from the car park; you hear one side · "Ho, sir. Dabba khaali kar diya hai, taar kaat diye hain." · "Woh intezaam sirf us ek aadmi ke liye tha jo switch chhoota hai, sir. Chaar sau logon ko usse khatra nahi tha, aur ab woh nikal bhi chuka hai." · "Hall khaali karaungi to doosra intezaam mujhe kabhi nahi milega, aur woh ladka aaj raat kahin akela hoga." · the show stays on, on three conditions: nobody touches the lever, the bar stays sealed and a constable hands the bottle up, and Sethi signs a paper saying he was told
+5	66		card	Jay ka niyam 6 · "Zubaan."
+5	75	14:30	narration	Kamat has sealed the bar's whole stock and put PC Tambe on it · the Founder's Bottle comes from that stock every year, Tanvi says
+5	77		narration	You read last night's answer again: "Jo cheez mulzim apni aadat se, apne haath se uthata hai. Use laane wale ko kuch pata nahi hai."
+5	88		email	From team@soberuplive.in, 23 Feb · "Dear Sneha, a small change this year. 1) Your Founder's Bottle is waiting at the stage door in your name. 2) Kindly collect it yourself when you arrive. 3) Do not break the seal before you are on stage. 4) Please keep this a surprise from the team."
+5	89		narration	In the stage door office there is a courier box in Sneha Joshi's name, received yesterday at 11.10 and signed for by a runner · inside, in tissue: a bottle with the SoberUp label, and a card tied to its neck · Kamat does not let anybody breathe near it
+5	130	19:40	narration	Sneha Joshi, 26, one year sober in January, arrives with her mother and asks at the stage door for a box in her name
+5	135	20:35	narration	The green room · Kunal is in a white shirt with the sleeves rolled, as on every poster · on the stream the opener is finishing
+5	150		narration	He has nothing in his hand but a cue card · "Wish me luck, bro." · he goes to the wings
+5	158	21:00	reminder	Reminder · "Tablet"
+5	162	21:04	app.notice	Instagram · kunalsethi is live · 61,204 watching
+5	165		narration	He has not gone on · the opener has been told to stretch, and is dying politely in front of four hundred people · Kunal sits in the green room between Kamat and the door, with his page on his knee
+5	172	21:09	group.removed	~Khata removed Kunal Sethi
+5	181	21:12	narration	"Mujhe yeh unhe khud bolna hai. Manch se." · Kamat looks at her watch · "Chaar minute. Main bagal mein khadi rahungi."
+5	182	21:15	narration	On the stream the house lights go down and stay down · no switch, no sign, no toast · Kunal walks to the microphone with one sheet of paper · "Mera naam Kunal Sethi hai. 3 June 2011 ki raat maine sharaab pi kar gaadi chalayi aur Ashok Sawant ko maar diya." · the chat stops moving · at 21.19 Kamat walks on from the left, and he holds out both wrists before she asks
+5	190	21:08	narration	On the stream he is telling the story he tells every year, the night he stopped drinking · this year he does not say why he stopped · the chat: 🥂🥂🥂
+5	193	21:11	narration	A young woman in a yellow kurta is walked up from the front to the side of the stage, a tote bag on her shoulder · the hall claps for her year
+5	195	21:14	narration	You are in the wings with a phone in your hand, as you have been for every date so far
+5	199		narration	From where you stand you can see what the hall sees · the microphone on its stand · the dark sign above it · and at the left of the stage, on a board, a brass lever
+5	207	21:15	narration	House lights out · he walks to the lever, looks at the police officer standing in front of it, and bows to her instead; the hall laughs · the sign is lit from the vendor's desk · PC Tambe holds the bar's bottle up to the stage · and the young woman takes another out of her tote, in a gift box · "Team ne bola tha yeh wali. Surprise!" · Kunal laughs, takes hers, and holds it up to four hundred people
+5	216	21:15	narration	House lights out · Kunal walks to the lever, looks at the police officer standing in front of it, and bows to her instead; the hall laughs · the sign is lit from the vendor's desk and does not fly in · the fan pours from the bottle PC Tambe hands up · he drinks first · four hundred people shout "SOBER UP" · he is alive
+5	231	21:31	narration	He stops in the middle of a sentence and sits down on the edge of the stage · the stream is cut at 21.33
+5	235	21:58	group.removed	~Khata removed Kunal Sethi
+5	245	21:15	narration	House lights out · on the stream he walks to the left of the stage, to the brass lever · four hundred people count him down · the picture goes white, then black
+5	249	21:52	group.removed	~Khata removed Kunal Sethi
+5	263		ledger.open	Khata · your day page
+5	267		ledger.synced	Khata synced · office account
+6	51	10:20	location	You are at the parish church, Papdy, Vasai · the white lilies from Kapoor & Engineer reached before you did
+6	52		narration	Mrs D'Mello is in the front pew beside her sister from Goa · Ira, in the pew behind them · Advait, three rows back, in a tie that is not his · Anaya, with Rhea's booking diary under her arm · Imran, the florist, forty vendors · Maya Kripalani at the back, in dark glasses · and in the last pew, in a white sari, Sister Lata, who has come by the 8.52 local with a constable in plain clothes beside her
+6	54		narration	Kunal Sethi comes in late, without sunglasses, and stands through the whole service · nobody asks him for a photograph
+6	57		narration	A constable brings you a folded note from the lock-up at N. M. Joshi Marg: "meri taraf se ek phool rakh dena bro. K"
+6	60		narration	Mrs D'Mello has read the morning paper · "Another mother is doing this on Monday, son."
+6	62		narration	After communion Ira goes up with a folded page and reads four lines for Rhea
+6	64		narration	The first line is yours: the last chair · along the side aisle, forty vendors nod
+6	67		narration	The first line is yours: the names · in the side aisle the caterer's boy puts his face in his hands
+6	70		narration	The first line is about a plate kept covered at night · Mrs D'Mello reaches for her sister's hand
+6	72		narration	Her voice holds to the last word · she folds the page, puts it into Mrs D'Mello's hand, and goes back to her pew
+6	74		narration	After the service Mrs D'Mello puts an envelope into your hand · "She left this in my prayer book on Sunday. It has your name on it. I have not opened it. I do not open other people's letters."
+6	75		narration	In the parish hall they serve vada pav, because Rhea always said that is what people actually want at a function · you eat one standing up
+6	77		narration	You have photographed the letter before you have thought · whatever reads this phone's files has it now
+6	99	13:30	narration	State v. L. Pawar, 2014 · a thin file · you won it in four hearings
+6	111		narration	Her four handwritten pages should be at serial 9 of the index: "Client's account, 4 pp, Marathi" · serial 9 is an empty plastic sleeve
+6	112		narration	The last sheet in the file is the fee receipt · you have not looked at it since 2014
+6	120		card	Jay ka niyam 7 · "Paisa."
+6	156		narration	Your 2016 file gives the girl's side one line, in your hand: "Family: one uncle, Kolhapur. Sits at the back. Ignore."
+6	171		narration	You ring Kamat and say four words: "Matunga. Untees. Milna hai." · "Kal subah. Aaj raat wahan mere do aadmi baithenge," she says, and cuts the call
+6	186		presence.seen	Datta (lights) · last seen 23 Feb, 10.54
+6	202		ledger.open	Khata · your day page
+6	207		ledger.synced	Khata synced · office account
+6	208	21:00	reminder	Reminder · "Tablet"
+6	225	23:46	msg.media	~Khata sent a photo · your note on a witness, January 2016: "W-1, Kripalani. Rehearsed four times. She must not say 'girl'. Say 'artiste'. Say 'the booking'."
+6	232	23:50	group.removed	~Khata removed Sister Lata
+6	235	23:51	group.added	~Khata added Dr Hemant Wadhwa

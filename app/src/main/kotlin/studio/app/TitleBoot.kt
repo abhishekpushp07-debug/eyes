@@ -26,6 +26,7 @@ internal sealed interface BootResult {
     ) : BootResult {
         PackMissing("A required episode is missing."),
         PackDamaged("This title could not be read."),
+        AlreadyOpen("This story is already open. Close it before trying again."),
         NeedsNewerApp("This title needs a newer version of the app."),
     }
 }
@@ -86,6 +87,7 @@ internal class TitleBoot(
 
     private fun failure(result: Outcome<*>): BootResult.Failure =
         when (result.problemsOrEmpty().firstOrNull()?.code) {
+            ProblemCode.SAVE_SESSION_OPEN -> BootResult.Failure.AlreadyOpen
             ProblemCode.ASSET_MISSING, ProblemCode.PACK_WRONG_EPISODE -> BootResult.Failure.PackMissing
             ProblemCode.PACK_ENGINE_TOO_OLD, ProblemCode.PACK_FORMAT_TOO_NEW -> BootResult.Failure.NeedsNewerApp
             else -> BootResult.Failure.PackDamaged

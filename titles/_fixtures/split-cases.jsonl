@@ -1,0 +1,12 @@
+{"in": "\"Created by ~Khata · 14 March 2020.\" It has been waiting for eight years.", "out": ["\"Created by ~Khata · 14 March 2020.\" It has been waiting for eight years."]}
+{"in": "Rhea D'Mello: \"Sir teen sau mehmaan, ek dulhan jo ro rahi hai ki mehendi halki hai, aur ghar par main akeli. Yahan kam se kam log hain. Akeli nahi rahungi, promise.\" · \"Par cue ke baad seedha nikal jaungi. Cab abhi book kar deti hoon, 21.45, aur aapko share kar rahi hoon.\" · Rhea shared a ride with you: \"Pickup 21.45 · Hotel gate 2\".", "out": ["Rhea D'Mello: \"Sir teen sau mehmaan, ek dulhan jo ro rahi hai ki mehendi halki hai, aur ghar par main akeli. Yahan kam se kam log hain. Akeli nahi rahungi, promise.\"", "\"Par cue ke baad seedha nikal jaungi. Cab abhi book kar deti hoon, 21.45, aur aapko share kar rahi hoon.\"", "Rhea shared a ride with you: \"Pickup 21.45 · Hotel gate 2\"."]}
+{"in": "one", "out": ["one"]}
+{"in": "a · b", "out": ["a", "b"]}
+{"in": "a · b · c", "out": ["a", "b", "c"]}
+{"in": "He says: \"x · y\" · then leaves", "out": ["He says: \"x · y\"", "then leaves"]}
+{"in": "\"only · quoted\"", "out": ["\"only · quoted\""]}
+{"in": "tail · ", "out": ["tail"]}
+{"in": " · head", "out": ["head"]}
+{"in": "a ·b", "out": ["a ·b"]}
+{"in": "A: \"one\" · B: \"two\"", "out": ["A: \"one\"", "B: \"two\""]}
+{"in": "unbalanced \"quote · here", "out": ["unbalanced \"quote · here"]}

@@ -14,6 +14,7 @@ Before breaking a law, record the proposal here and stop for the owner's approva
 - [ADR-0008](ADR-0008-title-model.md) keeps serialization out of the kernel.
 - [ADR-0011](ADR-0004-save-policy.md) sets the automatic save and update policy.
 - [ADR-0012](ADR-0005-save-integrity.md) defines the integrity check for local progress.
+- [ADR-0013](ADR-0013-cli-save-inspection.md) uses the engine in the CLI for save inspection.
 - [ADR-0014](ADR-0014-simulation-cli.md) runs the simulation through the writer CLI.
 - [ADR-0015](ADR-0006-engine-api-v1.md) proposes the engine versioning rule and records its open conditions.
 - [ADR-2024](ADR-2024-evidence-lexicon.md) checks evidence copy against the real title reader in tests.
