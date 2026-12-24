@@ -93,11 +93,14 @@ internal class NotebookDraftTest {
                 rig.time.scope.launch {
                     val found = reader.search(signed, word)
                     assertEquals(note.text, found.single().text)
+                    assertEquals(note.written, found.single().bank)
                     assertTrue(reader.setBookmark(signed, note, true))
                     val pinned = session.state.value
                     assertFalse(reader.setBookmark(signed, note, false))
                     assertFalse(reader.setBookmark(pinned, note, true))
-                    assertEquals(note.text, reader.bookmarks(pinned).single().text)
+                    val bookmark = reader.bookmarks(pinned).single()
+                    assertEquals(note.text, bookmark.text)
+                    assertEquals(note.written, bookmark.bank)
                     assertTrue(reader.setBookmark(pinned, note, false))
                     assertTrue(reader.bookmarks(session.state.value).isEmpty())
                 }

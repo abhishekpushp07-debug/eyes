@@ -59,7 +59,7 @@ internal class BoundNotebookReader(
         if (state.episode.title != title || !available(state)) return persistentListOf()
         val previous = session.pastPages(state)
         if (!available(state)) return persistentListOf()
-        return completed(state).addingAll(previous)
+        return completed(state).mapNotNull { it.archiveCopy() }.toPersistentList().addingAll(previous)
     }
 
     override suspend fun bookmarks(state: SessionState): PersistentList<NotebookPage> {
@@ -201,6 +201,12 @@ private fun PageDef.visibleLines(): PersistentList<PersistentList<String?>> =
         .map { line ->
             line.map { (it as? PagePart.Text)?.text }.toPersistentList()
         }.toPersistentList()
+
+/** The active page needs the full bank for sign-off. A saved or indexed page only needs the handwriting. */
+private fun NotebookPage.archiveCopy(): NotebookPage? {
+    val words = written ?: return null
+    return NotebookPage(PageLocation(episode, number, date), lines, words, words)
+}
 
 /** No answer key, score or unused bank entries cross the archive boundary. */
 @JvmSynthetic
