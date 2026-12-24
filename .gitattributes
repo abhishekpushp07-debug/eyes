@@ -5,4 +5,5 @@
 *.ogg binary -filter
 *.glb binary -filter
 *.ktx2 binary -filter
+*.keystore binary -filter
 *.api whitespace=-blank-at-eof
