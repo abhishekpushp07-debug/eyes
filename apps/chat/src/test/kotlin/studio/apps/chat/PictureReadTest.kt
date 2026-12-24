@@ -11,10 +11,13 @@ import studio.apps.chat.media.photoViewer
 import studio.apps.chat.media.readPicture
 import studio.engine.world.Item
 import studio.kernel.AssetId
+import studio.kernel.StoryClock
+import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PictureDetails
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
@@ -31,18 +34,9 @@ import kotlin.test.assertNull
 class PictureReadTest {
     private val episode = MediaSessionFixture()
 
-    private fun action(asset: String): EpisodePack {
-        val base = episode.pack
-        val option = OptionDef("Read", targets = listOf(Target.File(AssetId(asset))))
-        val prompt = InteractionDef(Presentation.ACTION, null, Resolution.COMMIT, "Inspect", null, listOf(option))
-        val ops = base.ops.take(4) + Op.Ask(0) + base.ops.drop(4)
-        val refs = base.header.assetRefs.filter { it.op == 3 }
-        return EpisodePack(base.header, ops, listOf(prompt)).withAssets(false, refs).withHashes()
-    }
-
     @Test
     fun openingDetailsReportsOnlyTheOfferedRevealedFileOnce() {
-        val pack = action("wide")
+        val pack = episode.pictureAction("wide")
         episode.playing(pack).use { time ->
             episode.unlock(time)
             val graph = InstalledChat(time.director, episode.title, pack)
@@ -75,7 +69,7 @@ class PictureReadTest {
 
     @Test
     fun aDifferentFileTargetCannotBeConsumedByThisPhoto() {
-        val pack = action("other")
+        val pack = episode.pictureAction("other")
         episode.playing(pack).use { time ->
             episode.unlock(time)
             val graph = InstalledChat(time.director, episode.title, pack)
@@ -87,4 +81,22 @@ class PictureReadTest {
             assertNull(time.director.state.value.lastRejection)
         }
     }
+}
+
+@Suppress("MagicNumber") // The same first four operations back the viewer and the message menu.
+internal fun MediaSessionFixture.pictureAction(
+    asset: String,
+    clock: StoryClock? = null,
+    details: PictureDetails? = null,
+): EpisodePack {
+    val option = OptionDef("Read", targets = listOf(Target.File(AssetId(asset))))
+    val prompt = InteractionDef(Presentation.ACTION, null, Resolution.COMMIT, "Inspect", null, listOf(option))
+    val photo = pack.ops[3] as Op.Say
+    val timed = photo.copy(at = clock?.let { StoryInstant(pack.header.date, it) })
+    val ops = pack.ops.take(3) + timed + Op.Ask(0) + pack.ops.drop(4)
+    val ref =
+        pack.header.assetRefs
+            .single { it.op == 3 }
+            .copy(details = details)
+    return EpisodePack(pack.header, ops, listOf(prompt)).withAssets(false, listOf(ref)).withHashes()
 }

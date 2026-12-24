@@ -32,7 +32,7 @@ internal data class FileInfo(
 @Immutable
 internal data class MessageInfo(
     val sender: String,
-    val times: ReceiptTimes,
+    val times: ReceiptTimes?,
     val outgoing: Boolean,
     val typed: StoryInstant? = null,
     val file: FileInfo? = null,
@@ -40,16 +40,24 @@ internal data class MessageInfo(
     fun lines(words: Lexicon): List<String> =
         buildList {
             typed?.let { add(words.time(LexKeys.LIVE_INFO_TYPED, it)) }
-            add(words.time(LexKeys.LIVE_INFO_SENT, times.sent))
-            if (outgoing) {
+            times?.let { add(words.time(LexKeys.LIVE_INFO_SENT, it.sent)) }
+            if (outgoing && times != null) {
                 times.delivered?.let { add(words.time(LexKeys.LIVE_INFO_DELIVERED, it)) }
                 times.read?.let { add(words.time(LexKeys.LIVE_INFO_READ, it)) }
             }
-            file?.taken?.let { add(words.time(LexKeys.LIVE_INFO_TAKEN, it)) }
-            file?.sent?.takeIf { it != times.sent }?.let { add(words.time(LexKeys.LIVE_INFO_FILE_SENT, it)) }
-            file?.device?.takeIf { it.isNotBlank() }?.let { add(words.text(LexKeys.LIVE_INFO_DEVICE, "device" to it)) }
+            file?.let { addAll(it.lines(words, times?.sent)) }
         }
 }
+
+internal fun FileInfo.lines(
+    words: Lexicon,
+    messageTime: StoryInstant?,
+): List<String> =
+    buildList {
+        taken?.let { add(words.time(LexKeys.LIVE_INFO_TAKEN, it)) }
+        sent?.takeIf { it != messageTime }?.let { add(words.time(LexKeys.LIVE_INFO_FILE_SENT, it)) }
+        device?.takeIf { it.isNotBlank() }?.let { add(words.text(LexKeys.LIVE_INFO_DEVICE, "device" to it)) }
+    }
 
 private fun Lexicon.time(
     key: String,
@@ -67,7 +75,7 @@ internal fun messageInfo(
     val lines = remember(info, words) { info.lines(words) }
     if (info.file != null) LaunchedEffect(target) { readFile(target) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(INSET.dp)) {
-        BasicText(info.sender, Modifier.semantics { heading() }, style = style)
+        if (info.sender.isNotBlank()) BasicText(info.sender, Modifier.semantics { heading() }, style = style)
         for (line in lines) BasicText(line, Modifier.padding(top = SPACE.dp), style = style)
     }
 }

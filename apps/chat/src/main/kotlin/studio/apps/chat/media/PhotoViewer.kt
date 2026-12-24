@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.PictureMetadata
 import studio.ui.kit.Studio
@@ -171,16 +172,10 @@ private fun viewerToolbar(
     info: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = BAR_ALPHA))) {
-        mediaText(
-            LocalMediaWords.current.text(
-                LexKeys.MEDIA_BY_TIME,
-                "sender" to details.sender,
-                "time" to details.time,
-            ),
-            Modifier.padding(MediaTokens.inset),
-            MediaTokens.title,
-            Color.White,
-        )
+        val byline = LocalMediaWords.current.mediaByline(details.sender, details.time)
+        if (byline.isNotBlank()) {
+            mediaText(byline, Modifier.padding(MediaTokens.inset), MediaTokens.title, Color.White)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             viewerAction("Close", dismiss)
             viewerAction(LocalMediaWords.current.text(LexKeys.MEDIA_SAVE), save)
@@ -224,3 +219,13 @@ internal fun photoOverlay(
     val origin = overlay.origin
     if (origin != null) viewer(origin)
 }
+
+internal fun Lexicon.mediaByline(
+    sender: String,
+    time: String,
+): String =
+    when {
+        time.isBlank() -> sender
+        sender.isBlank() -> time
+        else -> text(LexKeys.MEDIA_BY_TIME, "sender" to sender, "time" to time)
+    }

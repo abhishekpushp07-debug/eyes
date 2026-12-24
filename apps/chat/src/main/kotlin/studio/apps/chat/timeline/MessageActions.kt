@@ -17,11 +17,11 @@ import studio.apps.chat.gesture.MessageMenu
 import studio.apps.chat.gesture.MessageTarget
 import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.ChatEvent
-import studio.apps.chat.live.FileInfo
 import studio.apps.chat.live.MessageInfo
 import studio.apps.chat.live.ReceiptTimes
 import studio.apps.chat.live.messageInfo
 import studio.apps.chat.live.rememberChatCues
+import studio.apps.chat.media.pictureInfo
 import studio.apps.chat.media.readPicture
 import studio.engine.query.InteractionView
 import studio.engine.session.Intent
@@ -35,7 +35,6 @@ import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.OverlayHost
-import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
 
 private const val NO_SELECTION = -1
@@ -85,14 +84,10 @@ private fun MessageGraphics.details(
 ) {
     val sender = cast.sender(row.from)
     val times = receipts?.owner?.info(target.seq) ?: row.at?.let(::ReceiptTimes)
-    if (times == null) {
-        Text(sender)
-    } else {
-        val file = if (row.body is Body.Media) FileInfo(null, null, null) else null
-        val info = MessageInfo(sender, times, row.from == cast.player, typed = typed, file = file)
-        val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-        messageInfo(target, info, host.lex, style) { host.readPicture(it.thread, row) }
-    }
+    val file = if (row.body is Body.Media) host.pictureInfo(target.thread, row) else null
+    val info = MessageInfo(sender, times, row.from == cast.player, typed = typed, file = file)
+    val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    messageInfo(target, info, host.lex, style) { host.readPicture(it.thread, row) }
 }
 
 @Composable

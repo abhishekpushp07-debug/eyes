@@ -80,7 +80,7 @@ class DelayedMessageShotsTest {
         assertEquals("2 · 23:59 — 00:01", pill.text)
         assertEquals(row.copy(meta = "23:59"), delayed.bubble())
         assertEquals(delayed.typed, delayed.info("Guest", false).typed)
-        assertEquals(delayed.sent, delayed.info("Guest", false).times.sent)
+        assertEquals(delayed.sent, delayed.info("Guest", false).times?.sent)
         val passageFrame: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
                 systemPill(pill, PillStyle(Color.Gray, TextStyle.Default))
