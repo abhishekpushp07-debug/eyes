@@ -35,6 +35,7 @@ internal fun SlicePlayer.chat(id: ThreadId) {
 internal fun SlicePlayer.proof(
     pack: EpisodePack,
     key: PinId,
+    open: (SemanticsNode) -> Unit = { check(it.config[SemanticsActions.CustomActions].single().action()) },
 ) {
     val anchor = checkNotNull(state.interaction?.anchor)
     chat(anchor.thread)
@@ -42,8 +43,7 @@ internal fun SlicePlayer.proof(
     val words = (quote.body as Body.Text).text
     val line = findRow { node -> node.containsLabel(words) && node.config.contains(SemanticsActions.CustomActions) }
     mark("conversation")
-    val attach = line.config[SemanticsActions.CustomActions].single()
-    check(attach.action())
+    open(line)
     settle(PICKER_OPEN)
     val card = pack.pins.single { it.id == key }.title
     val button = findRow { it.labels().any { label -> card in label } && it.action() != null }

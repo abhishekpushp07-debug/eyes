@@ -45,6 +45,7 @@ internal class SliceAudio : ShadowSoundPool() {
 
         fun verifyClosed() {
             check(heard && open.isEmpty()) { "Sound output was silent or not released" }
+            heard = false
         }
     }
 }

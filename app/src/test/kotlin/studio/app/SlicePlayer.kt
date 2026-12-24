@@ -13,8 +13,10 @@ import org.robolectric.Robolectric
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowSystemClock
 import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import java.time.Duration
 
@@ -116,9 +118,24 @@ internal class SlicePlayer(
         advanceUntil(stage) { findNotice() != null }
         settle(ARRIVAL_FRAMES)
         press(stage, checkNotNull(findNotice()))
+        openUnchangedThread(before)
         advanceUntil("focus at input ${state.committedInputs}, reveal ${before.revealed}") {
             val after = state.director
             after.mode != DirectorMode.WAITING_FOCUS || after.revealed != before.revealed || after.focus != before.focus
+        }
+    }
+
+    private fun openUnchangedThread(before: DirectorState) {
+        val target = before.notices.singleOrNull()?.context
+        if (!before.locked && target is OpContext.InThread && before.focus != target) {
+            settle(ARRIVAL_FRAMES)
+            val next = state.director
+            if (next.mode == DirectorMode.WAITING_FOCUS && next.revealed == before.revealed &&
+                next.focus == before.focus && next.notices == before.notices
+            ) {
+                System.out.appendLine("Opened via launcher at input ${state.committedInputs}")
+                chat(target.id)
+            }
         }
     }
 
