@@ -13,29 +13,22 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.AssetId
-import studio.kernel.PinId
-import studio.kernel.StoryInstant
-import studio.script.model.Cast
-import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
-import studio.script.model.ir.FileDef
-import studio.script.model.ir.FileDetails
 import studio.script.model.ir.FileDirectory
-import studio.script.model.ir.FileFolder
-import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
-import studio.script.model.ir.SeedEntry
-import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
+import studio.ui.phone.ArgumentArchive.EXCERPT
+import studio.ui.phone.ArgumentArchive.PRIVATE_TITLE
+import studio.ui.phone.ArgumentArchive.SEED
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
@@ -249,7 +242,10 @@ internal class ArgumentLinksTest {
         val released = archive(granted = true, kind = ThreadKind.CHAT)
         val directory = checkNotNull(released.files)
         val file = directory.files.single()
-        val ambiguous = released.copy(files = FileDirectory(directory.folders, listOf(file, file.copy(id = AssetId("other")))))
+        val ambiguous =
+            released.copy(
+                files = FileDirectory(directory.folders, listOf(file, file.copy(id = AssetId("other")))),
+            )
         checkSeed(shared.copy(files = null), ordinary = true, available = true)
         checkSeed(shared, ordinary = false, available = false)
         checkSeed(released, ordinary = false, available = true)
@@ -285,45 +281,10 @@ internal class ArgumentLinksTest {
     private fun archive(
         granted: Boolean,
         kind: ThreadKind = ThreadKind.ARCHIVE,
-    ): TitlePack {
-        val base = program.title
-        val threads =
-            base.cast.threads.map { thread ->
-                val role =
-                    when (thread.id) {
-                        chat.id -> ThreadKind.UNKNOWN_NUMBER
-                        group.id -> kind
-                        else -> return@map thread
-                    }
-                ThreadDef(
-                    thread.id,
-                    thread.written,
-                    role,
-                    PRIVATE_TITLE,
-                    thread.host,
-                    thread.members,
-                    preexisting = true,
-                )
-            }
-        val seed = SeedEntry(SEED.toLong(), group.id, StoryInstant(MINUTE), sender, EXCERPT)
-        val header = program.episode.header
-        val details = FileDetails(FOLDER, "Past messages", header.date)
-        val rule = if (granted) FileVisibility.Always else FileVisibility.Granted(PinId("P01"), header.season)
-        val file = FileDef(AssetId("old-chat"), details, FileContent.OldChat(group.id), rule)
-        return base.copy(
-            cast = Cast(base.cast.contacts, threads),
-            seeds = SeedHistory(listOf(seed)),
-            files = FileDirectory(listOf(FileFolder(FOLDER, "Files")), listOf(file)),
-        )
-    }
+    ): TitlePack = ArgumentArchive.create(program, granted, kind)
 
     private companion object {
-        const val MINUTE = 1L
-        const val SEED = -1
-        const val PRIVATE_TITLE = "Private title"
         const val PRIVATE_WORDS = "Unopened transcript"
-        const val EXCERPT = "A gated archive"
-        const val FOLDER = "records"
         const val MASK = "••••"
         const val START = 0L
         const val TEXT = "At the station"
