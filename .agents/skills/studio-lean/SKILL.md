@@ -32,7 +32,7 @@ The owner wants the quality of the best game studios at about half the usual cos
 ## Workers
 
 - A worker gets its pockets, its folder, its branch and the two skills `studio-lean` and `nano-coding`; not the story of your chat. Its answer has at most 12 lines: done with numbers, open, assumed.
-- At the end of every phase, and before your memory is full, the lead writes `docs/hand/<session>.md`, at most 40 lines, always overwritten: what is done, what comes next, which traps there are. A new worker, or a new chat of the owner, goes on from there.
+- At the end of every phase, and before your memory is full, the lead writes `docs/hand/<your letter>.md`, at most 40 lines, always overwritten: what is done, what comes next, which traps there are. A new worker, or a new chat of the owner, goes on from there.
 
 ## Never save on
 

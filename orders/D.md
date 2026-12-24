@@ -1,8 +1,8 @@
 # Session D: Phases 20, 21, 22 and 25, branch `studio/d-20-25`
 
-Edition 2, 24 December 2026, 22:45 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
+Edition 2, 24 December 2026, 22:40 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
 
-Phases 23 and 24 belong to Session E now, which has taken over your state of 20:47: leave `render/fx`, `render/scene3d` and `media` alone. Merge `studio/b-08-13` and `studio/c-14-19`. Push your drafts first: nothing may exist only on your computer. Then write what is missing.
+Phases 23 and 24 belong to Session E now, which has taken over your state of 20:47: leave `render/fx`, `render/scene3d` and `media` alone. Your drafts are safe since 22:20: good. Merge `studio/c-14-19` (22:17 or newer); it holds Session B already, so do not merge B yourself. Five files collide (`.gitignore`, the ledger, `engine.api`, `SessionPlayback.kt`, `TitleSession.kt`): there C's version counts, with your addition as a small change on top. Push the joined state at once, before you write anything new: Session E stands on it. Then write what is missing.
 
 | Worker | Part |
 |---|---|

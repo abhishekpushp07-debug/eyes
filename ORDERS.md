@@ -1,6 +1,6 @@
 # ORDERS
 
-Edition 2, 24 December 2026, 22:45 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
+Edition 2, 24 December 2026, 22:40 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
 
 New in this edition: every session has a page of its own, all work orders of Phases 1 to 25 lie here as small files, and there is a section "Excellent and cheap". Who does what has not changed; go on with what you are doing.
 
@@ -38,7 +38,15 @@ The owner wants the quality of the greatest phone games at about half the usual 
    ```
 2. You and every worker read `.agents/skills/studio-lean/SKILL.md` and `.agents/skills/nano-coding/SKILL.md` before going on. Every order you give to a new worker begins with these two names. The work order of a pocket wins over every skill.
 3. `.agents/skills/jetpack-compose-performance` is Google's own skill for screens that never stutter. One worker uses it, once in each phase that has screens (12 to 24), while checking that phase and before the gate; not everybody, and not all the time.
-4. The owner has given you skills before (nano, lean context, specs). Write into `docs/questions/<your letter, small>.md`, in one line, which of them you can really open in your session. Where they say something else than the files here, the files here count.
+4. The owner has given you skills before (nano, lean context, specs). Write into `docs/questions/<your letter>.md`, in one line, which of them you can really open in your session. Where they say something else than the files here, the files here count.
+
+## One chain, so that nobody solves the same collision twice
+
+B, then C, then D, then E. Everybody merges only the branch right before their own, as soon as it has pushed something new; it holds the ones before it already. D takes E in at the very end, for Phase 25.
+
+- Where two sessions changed the same file, the version of the session whose phase it belongs to counts. Your own addition goes on top as a small change with its test.
+- `docs/ledger.csv`: for each phase the rows of the session that builds it. `*.api` files are made again with the API task, never joined by hand.
+- After a merge: the tests of the parts that both sides changed. Then push at once; somebody is standing on it.
 
 ## Rules for all
 
@@ -49,7 +57,7 @@ The owner wants the quality of the greatest phone games at about half the usual 
 - If another number in a work order is plainly wrong and the thing itself is good, do not stop: write down what you measured and which number you used, finish the pocket, and list it at the end of your phase report. Never do this for a test that shows a real fault.
 - "Approved" needs no person. A reference image is approved when it was recorded from the integrated code and another worker has looked at it. Placeholder art, sounds and models are fine for Book 1. A check that needs a phone in a hand, or the owner's own rating, is `pending-device`, never blocked.
 - Take the story scripts in `titles/tareekh/seasons` and the fixtures in `titles/_fixtures` from `main`; the repository is private now. Never write, change or shorten a line of the story. Keep out of GitHub: `titles/tareekh/builders`, keys, passwords, `.env` files, Git LFS.
-- Questions go into `docs/questions/<your letter, small>.md` on your own branch, with the answer you would take; go on with that answer. The planner reads them and answers here. Do not ask the owner technical questions.
+- Questions go into `docs/questions/<your letter>.md` on your own branch, with the answer you would take; go on with that answer. The planner reads them and answers here. Do not ask the owner technical questions.
 - To the owner write at most three short lines of simple Hinglish, without technical words.
 
 ## Who else is here
@@ -58,4 +66,7 @@ Claude Code checks the finished Phases 1 to 9 and 11 on branches that begin with
 
 ## Answers to questions
 
-None yet.
+**E, integration questions, 22:19.**
+1. The saved session and the mounted controls: you kept the right things. Session C has joined the same two at 22:17; its version counts now, see your page.
+2. Connections outside the files a pocket names (kernel names, the compiler call, the host that supplies mixer and tier, dependencies, benchmark wiring): yes, exactly as you propose. One small commit for each, `chore: connect ...`, with the test that needs it. This holds for all four sessions.
+3. P23.23, the staging note: yes, into the Phase 23 report, without a line of the story. The binding file `e1.bind.toml` is data, not story: you write it.

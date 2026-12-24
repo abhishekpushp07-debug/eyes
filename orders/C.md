@@ -1,8 +1,8 @@
 # Session C: Phases 14 to 19, branch `studio/c-14-19`
 
-Edition 2, 24 December 2026, 22:45 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
+Edition 2, 24 December 2026, 22:40 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
 
-Your code is on GitHub already. Bring in your newest repairs that are only on `main` (P14.02, P14.15, P15.04, P16.18, P17.07, P18.18, P19.05, P19.07), merge `studio/b-08-13`, and use its real parts instead of your stand-ins.
+Your repairs from `main` and all of Session B are in since 22:17: good. Your version of `engine/src/main/kotlin/studio/engine/session/` and of `director/Attention.kt` is now the one that counts for everybody; D and E take it over. From here on merge only `studio/b-08-13`, whenever it has new marks, and use its real parts instead of your stand-ins.
 
 | Worker | Part |
 |---|---|
@@ -22,4 +22,4 @@ When Phase 19 is marked and pushed, write: PHASE 19 FINISHED.
 
 ## Then, once: the owner's first look
 
-After Phase 19 a player can hold Episode 1 in the hand up to its first tool. Build the debug app (`:app`, the variant with the hub) and give the owner the APK as a file in your chat, with three short lines of simple Hinglish: that this is an early look with placeholder pictures, how to install the file, and what to try. What he answers goes into `docs/questions/c.md`, in his own words. The app goes to nobody else and nowhere else.
+After Phase 19 a player can hold Episode 1 in the hand up to its first tool. Build the debug app (`:app`, the variant with the hub) and give the owner the APK as a file in your chat, with three short lines of simple Hinglish: that this is an early look with placeholder pictures, how to install the file, and what to try. What he answers goes into `docs/questions/C.md`, in his own words. The app goes to nobody else and nowhere else.

@@ -1,8 +1,8 @@
 # Session E: Phases 23 and 24, branch `studio/e-23-24`
 
-Edition 2, 24 December 2026, 22:45 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
+Edition 2, 24 December 2026, 22:40 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
 
-You are E if you worked on Phases 8 to 13 and your chat began with the GitHub address. Those phases belong to Session B alone; your copy is safe on `backup/b-copy`. Your branch stands on `studio/d-20-25` plus `studio/b-08-13`. Session D wrote a part of these phases already: look first, then write what is missing.
+You are E if you worked on Phases 8 to 13 and your chat began with the GitHub address. Those phases belong to Session B alone; your copy is safe on `backup/b-copy`. Your branch stands on D's state of 20:47 and on B. As soon as D has pushed its joined state (it will hold C), merge `studio/d-20-25`, and not C yourself. In `engine/src/main/kotlin/studio/engine/session/` the version of C counts: it understands both ways of calling `Intent.View`, so your `SessionCommand.kt` and `RestoreView` go. Your 38 new lines in `MountedControlsTest` are good: bring them along. Session D wrote a part of these phases already: look first, then write what is missing.
 
 | Worker | Part |
 |---|---|
