@@ -1,5 +1,8 @@
 package studio.ui.phone.lock
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.StoryInstant
 import studio.ui.phone.notify.NoticeGroup
 
@@ -12,15 +15,22 @@ internal sealed interface Unlock<out C> {
 }
 
 /** While a finger is down, preserve the hit targets and the text the player touched. */
+@Immutable
 internal data class LockScreen<C : Any>(
     val minute: StoryInstant,
-    val rows: List<NoticeGroup<C>>,
-    val heldRows: List<NoticeGroup<C>>? = null,
+    val rows: PersistentList<NoticeGroup<C>>,
+    val heldRows: PersistentList<NoticeGroup<C>>? = null,
     val lockText: String? = null,
 ) {
+    constructor(
+        minute: StoryInstant,
+        rows: List<NoticeGroup<C>>,
+        lockText: String? = null,
+    ) : this(minute, rows.toPersistentList(), null, lockText)
+
     val clock: String get() = minute.clock.format()
     val date: String get() = minute.date.format()
-    val visibleRows: List<NoticeGroup<C>> get() = heldRows ?: rows
+    val visibleRows: PersistentList<NoticeGroup<C>> get() = heldRows ?: rows
 
     fun press(): LockScreen<C> = copy(heldRows = visibleRows)
 

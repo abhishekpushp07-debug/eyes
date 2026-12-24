@@ -1,5 +1,8 @@
 package studio.ui.phone.notify
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 internal data class Leading<C : Any>(
     val pill: Arrival<C>? = null,
     val lastNudge: Long? = null,

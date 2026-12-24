@@ -1,5 +1,6 @@
 package studio.ui.phone.notify
 
+import androidx.compose.runtime.Immutable
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.Graphemes
@@ -7,6 +8,7 @@ import studio.kernel.Graphemes
 private const val INITIAL = 1
 private const val START = 0
 
+@Immutable
 internal data class AppNotice(
     val app: AppId,
     val label: String,

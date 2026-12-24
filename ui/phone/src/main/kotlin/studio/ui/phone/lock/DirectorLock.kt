@@ -1,5 +1,6 @@
 package studio.ui.phone.lock
 
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealLoop
@@ -24,7 +25,7 @@ internal fun DirectorState.opening(
             ?.newest
             ?.context as? NoticeTarget.Open
     val nudged = first != null && nudge?.context == first.context
-    return ColdOpen(minute, center.lockStack, nudged)
+    return ColdOpen(minute, center.lockStack.toPersistentList(), nudged)
 }
 
 /** Revalidate a pressed row against the latest director state before unlocking or navigating. */

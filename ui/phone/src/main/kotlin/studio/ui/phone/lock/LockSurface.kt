@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ private const val NO_TRAVEL = 0f
 private const val SINGLE_COLUMN = 1
 private const val EMPTY_WEIGHT = 1f
 
+@Stable
 internal class LockStyle<C : Any>(
     val card: NoticeStyle<C>,
     val clock: TextStyle,

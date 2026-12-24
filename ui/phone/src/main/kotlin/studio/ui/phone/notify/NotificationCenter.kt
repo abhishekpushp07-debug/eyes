@@ -1,5 +1,6 @@
 package studio.ui.phone.notify
 
+import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -11,6 +12,7 @@ private const val MIN_VISIBLE_MS = 1_200L
 private const val TIMEOUT_MS = 4_000L
 
 /** Only revealed, formatted text crosses this boundary. Sequence numbers are local to one session. */
+@Immutable
 internal data class Arrival<C : Any>(
     val seq: Long,
     val context: C,
@@ -19,6 +21,7 @@ internal data class Arrival<C : Any>(
     val glyph: String? = null,
 )
 
+@Immutable
 internal data class NoticeGroup<C : Any>(
     val newest: Arrival<C>,
     val count: Int,
