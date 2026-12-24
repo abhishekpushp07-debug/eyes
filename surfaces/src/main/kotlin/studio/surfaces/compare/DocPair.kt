@@ -15,8 +15,7 @@ internal data class DetailRow(
 internal fun pairedDetails(
     left: Map<String, String>,
     right: Map<String, String>,
-): PersistentList<DetailRow> =
-    (left.keys + right.keys).map { DetailRow(it, left[it], right[it]) }.toPersistentList()
+): PersistentList<DetailRow> = (left.keys + right.keys).map { DetailRow(it, left[it], right[it]) }.toPersistentList()
 
 internal data class LinkedScroll(
     val firstLine: Int,

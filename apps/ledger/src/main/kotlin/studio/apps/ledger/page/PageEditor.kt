@@ -10,10 +10,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateMapOf
-import kotlinx.collections.immutable.PersistentList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -21,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.OptionView
 import studio.engine.session.Intent
@@ -61,7 +61,11 @@ internal fun LedgerPage.noteDraft(
     state: SessionState,
 ): NoteDraft {
     val playback = state.playback
-    val restored = state.viewState.draft?.takeIf { it.page == number }?.words.orEmpty()
+    val restored =
+        state.viewState.draft
+            ?.takeIf { it.page == number }
+            ?.words
+            .orEmpty()
     return NoteDraft(key, restored) { words ->
         val draft = ViewState.Draft(number, words.toPersistentList())
         session.intent(Intent.EditPage(playback, draft))

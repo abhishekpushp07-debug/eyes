@@ -20,7 +20,10 @@ public class CardCollection(
     title: TitlePack,
     state: SessionState,
 ) {
-    private val series = title.manifest.cardSeries.associate { it.id.value to it.label }.toPersistentMap()
+    private val series =
+        title.manifest.cardSeries
+            .associate { it.id.value to it.label }
+            .toPersistentMap()
     public val available: Boolean get() = series.isNotEmpty()
     internal val awards =
         run {

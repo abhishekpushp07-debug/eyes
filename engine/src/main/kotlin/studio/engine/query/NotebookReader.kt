@@ -111,7 +111,8 @@ internal class BoundNotebookReader(
         val context = notebook ?: return null
         if (!focused(state) || page !in state.view.raw.pages || after !in START until state.view.revealed) return null
         val rows = state.view.items(context)
-        return rows.asSequence()
+        return rows
+            .asSequence()
             .filterIsInstance<Item.Narration>()
             .filter { it.seq > after }
             .flatMap { it.beats }
@@ -179,7 +180,11 @@ internal fun SessionState.withDraft(
     if (!canEdit(intent)) return viewState
     val notebook = manifest.apps.singleOrNull { it.kind == "ledger" } ?: return viewState
     val world = view.raw
-    if (manifest.id != episode.title || (director.focus ?: world.context) != OpContext.InApp(notebook.id)) return viewState
+    if (manifest.id != episode.title ||
+        (director.focus ?: world.context) != OpContext.InApp(notebook.id)
+    ) {
+        return viewState
+    }
     val draft = intent.draft
     if (world.pending.page != draft.page || draft.page in world.pages) return viewState
     val page = view.pack?.pages?.getOrNull(draft.page) ?: return viewState

@@ -18,17 +18,35 @@ internal fun List<Pair<Target, String>>.identified(): List<EvidenceRow> {
     return mapNotNull { (source, label) ->
         val id =
             when (source) {
-                is Target.Thread -> "thread:${source.id.value}"
+                is Target.Thread -> {
+                    "thread:${source.id.value}"
+                }
+
                 is Target.Message -> {
                     val n = counts.getOrDefault(source.thread, NONE).inc()
                     counts[source.thread] = n
                     "message:${source.thread.value}:$n"
                 }
-                is Target.Pin -> "pin:${source.id.value}"
-                is Target.File -> "file:${source.id.value}"
-                is Target.Line -> "line:${source.file.value}:${source.number}"
-                is LogRowTarget -> "row:${source.file.value}:${source.number}"
-                else -> return@mapNotNull null
+
+                is Target.Pin -> {
+                    "pin:${source.id.value}"
+                }
+
+                is Target.File -> {
+                    "file:${source.id.value}"
+                }
+
+                is Target.Line -> {
+                    "line:${source.file.value}:${source.number}"
+                }
+
+                is LogRowTarget -> {
+                    "row:${source.file.value}:${source.number}"
+                }
+
+                else -> {
+                    return@mapNotNull null
+                }
             }
         EvidenceRow(id, source, label)
     }.distinctBy(EvidenceRow::key)

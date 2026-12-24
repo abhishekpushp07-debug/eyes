@@ -20,11 +20,12 @@ internal class NotebookHistoryStateTest {
         val other = earlier.copy(season = "s1")
         val later = earlier.copy(episode = NEXT.inc())
         val pins = persistentListOf(earlier, earlier.copy(episode = NEXT), other, later, earlier)
-        val player = ViewState.Player(
-            coached = persistentListOf("compare"),
-            draft = ViewState.Draft(PAGE, persistentListOf("ink", null)),
-            pagePins = pins,
-        )
+        val player =
+            ViewState.Player(
+                coached = persistentListOf("compare"),
+                draft = ViewState.Draft(PAGE, persistentListOf("ink", null)),
+                pagePins = pins,
+            )
         val json = Json { encodeDefaults = true }
         val serializer = ViewState.serializer()
         assertFalse("player" in json.encodeToString(serializer, ViewState()))

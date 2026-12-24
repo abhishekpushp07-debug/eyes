@@ -23,7 +23,13 @@ internal class NotebookShotsTest {
             ledgerShot("notebook-archive", config) { page, ink ->
                 val entries = dates.mapIndexed { id, date -> NotebookPage(id.toString(), date, page.runs, answers) }
                 renderNotebook(Notebook(entries), ink, {}) {
-                    renderDayPage(page, List(page.blanks) { null }.toPersistentList(), ink, null, Modifier.padding(bottom = SPACE.dp))
+                    renderDayPage(
+                        page,
+                        List(page.blanks) { null }.toPersistentList(),
+                        ink,
+                        null,
+                        Modifier.padding(bottom = SPACE.dp),
+                    )
                 }
             }
         }

@@ -26,10 +26,18 @@ internal class NotebookDraftTest {
     private val title = fixture.first
     private val page = fixture.second.pages.first()
     private val count = page.lines.flatten().count { it is PagePart.Blank }
-    private val notebook = OpContext.InApp(title.manifest.apps.single { it.kind == "ledger" }.id)
+    private val notebook =
+        OpContext.InApp(
+            title.manifest.apps
+                .single { it.kind == "ledger" }
+                .id,
+        )
     private val store = AtomicStore(MemoryFileSpace())
     private val draft =
-        ViewState.Draft(FIRST, List(count) { index -> page.bank.first().takeIf { index < count / HALF } }.toPersistentList())
+        ViewState.Draft(
+            FIRST,
+            List(count) { index -> page.bank.first().takeIf { index < count / HALF } }.toPersistentList(),
+        )
 
     private fun rig(
         ops: List<Op> = listOf(Op.Enter(notebook), Op.Page(FIRST), Op.Ask(FIRST), Op.Lock("End", true)),
@@ -113,15 +121,16 @@ internal class NotebookDraftTest {
 
     @Test
     fun narrationExcludesOlderRowsOtherPagesStaleFramesAndPendingOutcomes() {
-        val ops = listOf(
-            Op.Enter(notebook),
-            Op.Narrate(listOf("Earlier")),
-            Op.Page(FIRST),
-            Op.Narrate(listOf("First", "Second")),
-            Op.Ask(FIRST),
-            Op.Narrate(listOf("Unrevealed")),
-            Op.Lock("End", true),
-        )
+        val ops =
+            listOf(
+                Op.Enter(notebook),
+                Op.Narrate(listOf("Earlier")),
+                Op.Page(FIRST),
+                Op.Narrate(listOf("First", "Second")),
+                Op.Ask(FIRST),
+                Op.Narrate(listOf("Unrevealed")),
+                Op.Lock("End", true),
+            )
         rig(ops).use { rig ->
             val session = rig.enter()
             val reader = NotebookReader(session, title.manifest)

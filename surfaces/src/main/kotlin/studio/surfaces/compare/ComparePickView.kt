@@ -44,9 +44,11 @@ internal fun <T : Any> comparePick(
             BasicText(Studio.lexicon.text(LexKeys.CHAT_BACK), action.clickable { choosing = false }, style)
             val rows =
                 remember(picker, name) {
-                    picker.candidates.map { item ->
-                        PickAction(name(item)) { if (picker.pick(item)) choosing = false }
-                    }.distinctBy { it.name.id }.toPersistentList()
+                    picker.candidates
+                        .map { item ->
+                            PickAction(name(item)) { if (picker.pick(item)) choosing = false }
+                        }.distinctBy { it.name.id }
+                        .toPersistentList()
                 }
             chooseItem(rows, action)
         } else {
