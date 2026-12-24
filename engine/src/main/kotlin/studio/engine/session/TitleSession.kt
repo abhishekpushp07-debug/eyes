@@ -66,7 +66,9 @@ public class TitleSession(
 
     /** Restrict selectors to authored indicators. An app cannot probe arbitrary story flags. */
     public fun indicator(index: Int): Flow<Boolean> {
-        val definition = title.manifest.phone.indicators.getOrNull(index) ?: return kotlinx.coroutines.flow.flowOf(false)
+        val definition =
+            title.manifest.phone.indicators
+                .getOrNull(index) ?: return kotlinx.coroutines.flow.flowOf(false)
         return state.indicator(definition)
     }
 

@@ -195,7 +195,9 @@ private fun installedPages(
 @Composable
 private fun storyDate(session: TitleSession): String {
     val dates = remember(session) { session.state.map { it.storyClock?.date }.distinctUntilChanged() }
-    val initial = session.state.value.storyClock?.date
+    val initial =
+        session.state.value.storyClock
+            ?.date
     val date by dates.collectAsState(initial)
     return date?.format().orEmpty()
 }

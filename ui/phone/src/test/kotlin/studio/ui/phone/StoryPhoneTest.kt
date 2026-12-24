@@ -58,7 +58,12 @@ internal class StoryPhoneTest {
             val installed = PhoneInstallation(owner, program.title, plugins, time.clock) { Handle() }
             withShell({ StoryPhone(installed, null, {}, {}) }) { view ->
                 assertFalse(THREAD in view.shellText())
-                owner.intent(Intent.Unlock(owner.state.value.director.notices.single()))
+                owner.intent(
+                    Intent.Unlock(
+                        owner.state.value.director.notices
+                            .single(),
+                    ),
+                )
                 time.advance(NOW)
                 view.settleShell()
                 time.advance(NOW)
