@@ -4,7 +4,7 @@ Android code sends intents to `TitleSession` and observes `SessionState`, select
 
 The simulator and writer tools still use the VM directly for coverage, diagnostics and replay. Those entry points remain in this provisional inventory while the version 1 boundary is under review. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) describes the proposed version 1 boundary. Version zero remains active.
 
-The save and phone interfaces expose 246 JVM types, including serialization helpers. Rebuild JVM consumers with the engine and script model because save fields change constructor and data-class copy signatures.
+The save and phone interfaces expose 249 JVM types, including serialization helpers. Rebuild JVM consumers with the engine and script model because save fields change constructor and data-class copy signatures.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
@@ -20,6 +20,9 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.search.FileSearch` | Finds matching file identifiers within a revealed directory. |
 | `studio.engine.search.MessageMatch` | Identifies one displayed message that matched the query. |
 | `studio.engine.search.PhoneSearch` | Searches only delivered rows and checks their continued visibility before navigation. |
+| `studio.engine.query.ComparisonFeedback` | Counts local misses for the current comparison without changing the story. |
+| `studio.engine.query.DecisionInfo` | Gives the weight, remaining hint count and most recently revealed hint. |
+| `studio.engine.query.DecisionInfoKt` | Projects only authored information available for the current visible question. |
 | `studio.engine.query.InteractionView` | Describes an open question without revealing grades. |
 | `studio.engine.query.InteractionViewKt` | Builds a presentation model from the current world and pack. |
 | `studio.engine.query.OptionView` | Shows a permitted label and prior selection state. |

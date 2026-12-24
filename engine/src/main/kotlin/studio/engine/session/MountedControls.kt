@@ -3,6 +3,7 @@ package studio.engine.session
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.query.InteractionView
+import studio.engine.query.decisionInfo
 import studio.engine.vm.Input
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
@@ -15,7 +16,7 @@ internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
         return viewState
     }
     if (intent.kind in viewState.coached) return viewState
-    return viewState.copy(coached = viewState.coached.add(intent.kind))
+    return viewState.copy(coached = viewState.coached.adding(intent.kind))
 }
 
 internal fun SessionState.withRoute(intent: Intent.Route): ViewState =
@@ -100,6 +101,10 @@ private fun SessionState.allowsDecision(input: Input): Boolean {
 
         is Input.Submit -> {
             prompt.acceptsTarget(input)
+        }
+
+        is Input.Hint -> {
+            prompt.index == input.interaction && (decisionInfo(prompt)?.remaining ?: 0) > 0
         }
 
         is Input.Dismiss -> {

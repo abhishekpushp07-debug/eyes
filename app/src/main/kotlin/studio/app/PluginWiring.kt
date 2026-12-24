@@ -20,6 +20,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.surfaces.cardSurface
+import studio.surfaces.sessionCard
 import studio.surfaces.clock.clockSurface
 import studio.surfaces.coach.coached
 import studio.surfaces.compare.ComparePlugin
@@ -51,7 +52,7 @@ internal object PluginWiring {
     ): Plugins {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
-        val card = cardSurface(title.manifest.vocab.tools.keys)
+        val card = sessionCard(owner, title.manifest.vocab.tools.keys)
         val inventory = evidenceApp(pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
         return Plugins(
             applications =
