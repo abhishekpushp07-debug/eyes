@@ -1,3 +1,13 @@
 #!/bin/sh
+# Keep media usable by a plain Git checkout, including on machines without git-lfs.
 set -eu
-exec git lfs pre-push "$@"
+while read -r _ local_oid _ _; do
+    case "$local_oid" in *[!0]*) ;; *) continue ;; esac
+    if git grep -I -q -E '^version https://git-lfs[.]github[.]com/spec/v1$' "$local_oid" --; then
+        echo 'A Git LFS pointer remains in the outgoing tree. Commit the real file before pushing.' >&2
+        exit 1
+    else
+        status=$?
+        [ "$status" -eq 1 ] || exit "$status"
+    fi
+done

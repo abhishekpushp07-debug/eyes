@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation(project(":script:compiler"))
     implementation(project(":sim"))
+    implementation(project(":engine"))
 }
 
 application {

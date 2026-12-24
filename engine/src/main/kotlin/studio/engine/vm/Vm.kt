@@ -74,6 +74,12 @@ public object Vm {
 }
 
 internal fun Execution.finish(): Step {
+    drive()
+    return Step(world, emits.toPersistentList(), block ?: Block.Faulted, visited.toPersistentList())
+}
+
+/** Advance to the next input boundary, whether the caller needs a published Step or only the final world. */
+internal fun Execution.drive() {
     var remaining = MAX_OPS_PER_INPUT
     while (block == null) {
         block = waiting()
@@ -84,7 +90,6 @@ internal fun Execution.finish(): Step {
             executeNext()
         }
     }
-    return Step(world, emits.toPersistentList(), block ?: Block.Faulted, visited.toPersistentList())
 }
 
 private fun Execution.waiting(): Block? {
@@ -122,7 +127,7 @@ private fun Execution.executeNext() {
             block = Block.NeedsSend
             return
         }
-        visited.add(world.cursor.pc)
+        if (publish) visited.add(world.cursor.pc)
     } else if (!outcomeAllowed(op)) {
         fault(ProblemCode.ENGINE_OP_INVALID, "Instruction is invalid in an outcome")
         return

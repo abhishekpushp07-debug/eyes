@@ -74,6 +74,47 @@ public class AssetPackSourceRoboTest {
         }
 
     @Test
+    public fun catalogRevealsOnlyReachedDaysFromTheSameSelection(): Unit =
+        runTest {
+            val app = RuntimeEnvironment.getApplication()
+            val source = AssetPackSource(app, TestDispatchers(testScheduler).dispatchers, release = false)
+            val installed = assertNotNull(source.catalog().getOrNull())
+            for (entry in installed) {
+                val first = entry.seasons.first()
+                val episode = first.episodes.first()
+                val visible = source.episodeDates(entry, FIRST)
+                assertEquals(setOf(episode.id), visible.keys)
+                assertTrue(source.episodeDates(entry, ZERO).isEmpty())
+                val key = EpisodeKey(entry.id, first.id, episode.number)
+                val pack = assertNotNull(source.episode(key).getOrNull())
+                assertEquals(pack.header.date.format(), visible[episode.id])
+            }
+        }
+
+    @Test
+    public fun optionalDaysNeverRequireEpisodeFilesOrMixInstalledAndBundledCatalogs(): Unit =
+        runTest {
+            val app = RuntimeEnvironment.getApplication()
+            val source = AssetPackSource(app, TestDispatchers(testScheduler).dispatchers, release = false)
+            val bundled = assertNotNull(source.title(MINI).getOrNull())
+            val count = bundled.catalog.seasons.sumOf { it.episodes.size }
+            val days = ByteArray(count * Int.SIZE_BYTES)
+            install(app, bundled, days)
+            val updated = assertNotNull(source.title(MINI).getOrNull())
+            assertTrue(source.episodeDates(bundled.catalog, FIRST).isEmpty())
+            assertEquals(count, source.episodeDates(updated.catalog, count).size)
+            assertIs<Outcome.Err>(source.episode(firstEpisode(updated)))
+
+            val calendarFile = File(app.filesDir, "titles/mini/catalog.days")
+            calendarFile.writeBytes(days.copyOf().also { it[FIRST] = FIRST.toByte() })
+            val damaged = assertNotNull(source.title(MINI).getOrNull())
+            assertTrue(source.episodeDates(damaged.catalog, count).isEmpty())
+            assertTrue(calendarFile.delete())
+            val missing = assertNotNull(source.title(MINI).getOrNull())
+            assertTrue(source.episodeDates(missing.catalog, count).isEmpty())
+        }
+
+    @Test
     public fun digestGuardsAnEpisodeAcrossAnInstall(): Unit =
         runTest {
             val app = RuntimeEnvironment.getApplication()
@@ -103,6 +144,7 @@ public class AssetPackSourceRoboTest {
             val local = install(app, bundled)
             val updated = assertNotNull(source.title(MINI).getOrNull())
             assertEquals(bundled.manifest.version.inc(), updated.manifest.version)
+            assertTrue(source.episodeDates(updated.catalog, FIRST).isEmpty())
             assertEquals(updated.catalog, source.catalog().getOrNull()?.first { it.id == MINI })
             assertIs<Outcome.Err>(source.episode(firstEpisode(bundled)))
             assertIs<Outcome.Err>(source.openAsset(MINI, CLIP))
@@ -134,6 +176,7 @@ public class AssetPackSourceRoboTest {
     private fun install(
         app: Context,
         bundled: TitlePack,
+        days: ByteArray? = null,
     ): File {
         val original = bundled.manifest
         val version = original.version.inc()
@@ -149,6 +192,7 @@ public class AssetPackSourceRoboTest {
         File(destination, "assets").mkdirs()
         val title = changed.encode()
         File(destination, "title.pack").writeBytes(title)
+        if (days != null) File(destination, "catalog.days").writeBytes(days)
         val index =
             buildJsonObject {
                 put("title", MINI.value)
@@ -159,6 +203,7 @@ public class AssetPackSourceRoboTest {
                     buildJsonArray {
                         add(entry("title.pack", title))
                         add(entry("assets/$hash", DATA))
+                        if (days != null) add(entry("catalog.days", days))
                     },
                 )
             }
@@ -179,6 +224,7 @@ public class AssetPackSourceRoboTest {
         val MINI = TitleId("mini")
         val CLIP = AssetId("clip")
         val DATA = "sample asset".encodeToByteArray()
+        const val ZERO = 0
         const val FIRST = 1
     }
 }

@@ -264,6 +264,7 @@ public final class studio/kernel/Lexicon$Companion {
 
 public final class studio/kernel/LogEvent : java/lang/Enum {
 	public static final field LEXICON_MISSING_KEY Lstudio/kernel/LogEvent;
+	public static final field PLUGIN_APP_UNAVAILABLE Lstudio/kernel/LogEvent;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public final fun getTag ()Ljava/lang/String;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/kernel/LogEvent;
@@ -464,7 +465,13 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field PARSE_TIME Lstudio/kernel/ProblemCode;
 	public static final field PARSE_TOML Lstudio/kernel/ProblemCode;
 	public static final field PARSE_VALUE_INVALID Lstudio/kernel/ProblemCode;
+	public static final field SAVE_CORRUPT Lstudio/kernel/ProblemCode;
+	public static final field SAVE_FORMAT_TOO_NEW Lstudio/kernel/ProblemCode;
 	public static final field SAVE_FORMAT_UNSUPPORTED Lstudio/kernel/ProblemCode;
+	public static final field SAVE_NOT_A_SAVE Lstudio/kernel/ProblemCode;
+	public static final field SAVE_SESSION_OPEN Lstudio/kernel/ProblemCode;
+	public static final field SAVE_UNRECOVERABLE Lstudio/kernel/ProblemCode;
+	public static final field SAVE_WRITE_FAILED Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_APP_UNKNOWN Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_ART_UNBOUND Lstudio/kernel/ProblemCode;
 	public static final field SEMANTIC_BATTERY_RANGE Lstudio/kernel/ProblemCode;

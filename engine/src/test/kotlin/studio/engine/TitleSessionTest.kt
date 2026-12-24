@@ -140,6 +140,27 @@ internal class TitleSessionTest {
         }
     }
 
+    @Test
+    fun autoSendCanBeEnabledAndCancelledForAnAlreadyReadyMessage() {
+        composing().use { time ->
+            val session = time.director
+            time.advanceUntilIdle()
+            assertNotNull(session.state.value.director.ready)
+            session.setAutoSend(true)
+            time.advance(FRAME_MS)
+            session.setAutoSend(false)
+            time.advanceUntilIdle()
+            assertEquals(emptyList<Input>(), session.journal.inputs)
+            assertNotNull(session.state.value.director.ready)
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            session.setAutoSend(true)
+            time.advance(FRAME_MS)
+            assertEquals(listOf<Input>(Input.Send), session.journal.inputs)
+            time.advanceUntilIdle()
+            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
+        }
+    }
+
     private fun composing(autoSend: Boolean = false): VirtualDirector<TitleSession, SessionState> {
         val player = title.cast.contacts.first { it.kind == ContactKind.ME }
         val context =
@@ -193,3 +214,5 @@ internal class TitleSessionTest {
         const val INDEX = 0
     }
 }
+
+private const val FRAME_MS = 16L

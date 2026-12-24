@@ -1,9 +1,11 @@
 package studio.engine.session
 
+import kotlinx.coroutines.CompletableDeferred
 import studio.engine.director.Notice
 import studio.engine.director.Pace
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
+import studio.kernel.Outcome
 import studio.kernel.ThreadId
 
 public sealed interface Intent {
@@ -16,7 +18,7 @@ public sealed interface Intent {
     ) : Intent
 
     /** Highest revealed row that actually completed its on-screen dwell. */
-    public data class View(
+    public data class Read(
         val thread: ThreadId,
         val through: Int,
         val playback: Long,
@@ -41,6 +43,39 @@ public sealed interface Intent {
     public data class StartEpisode(
         val n: Int,
     ) : Intent
+
+    public data class View(
+        val state: ViewState,
+    ) : Intent {
+        public companion object {
+            /** Existing mounted controls submit a dwell mark, never a replacement navigation snapshot. */
+            public operator fun invoke(
+                thread: ThreadId,
+                through: Int,
+                playback: Long,
+            ): Read = Read(thread, through, playback)
+        }
+    }
+
+    public data object AcknowledgeNotice : Intent
+
+    public sealed interface Slot : Intent
+
+    public data object RestartEpisode : Slot
+
+    public data class ResetTitle(
+        val confirmed: Boolean,
+    ) : Slot
+
+    public data class ExportSave(
+        val reply: CompletableDeferred<Outcome<ByteArray>>,
+    ) : Slot
+
+    public class ImportSave(
+        bytes: ByteArray,
+    ) : Slot {
+        @get:JvmSynthetic internal val contents: ByteArray = bytes.copyOf()
+    }
 
     public data object Close : Intent
 }

@@ -49,7 +49,11 @@ class StudioTitlePackPlugin : Plugin<Project> {
                     ),
                 ),
             )
-            val selected = providers.gradleProperty("studio.titles").orNull
+            val solo = providers.gradleProperty("studio.solo").orNull
+            if (solo != null && !Regex("[a-z][a-z0-9_-]*").matches(solo)) {
+                throw GradleException("studio.solo requires one title id")
+            }
+            val selected = solo ?: providers.gradleProperty("studio.titles").orNull
             for (isRelease in listOf(false, true)) {
                 val mode = if (isRelease) "Release" else ""
                 val output = if (isRelease) "releaseTitles" else "titles"
@@ -262,6 +266,19 @@ abstract class StudioTitleAssets : DefaultTask() {
         files.sync {
             into(assets)
             from(compiled) { into("titles") }
+        }
+        // APK archives may omit directory entries, so publish the exact selected title IDs explicitly.
+        val root = assets.get().dir("titles").asFile
+        val ids =
+            root
+                .listFiles()
+                .orEmpty()
+                .filter { it.resolve("index.json").isFile && it.resolve("title.pack").isFile }
+                .map { it.name }
+                .sorted()
+        if (ids.isEmpty()) return
+        root.resolve("catalog").bufferedWriter().use { output ->
+            for (id in ids) output.append(id).append('\n')
         }
     }
 }

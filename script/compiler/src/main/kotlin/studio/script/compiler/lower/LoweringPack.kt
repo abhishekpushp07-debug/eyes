@@ -11,8 +11,6 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.PageDef
 import studio.script.model.ir.PinDef
-import java.security.MessageDigest
-import java.util.HexFormat
 
 internal data class PackTimeline(
     val ops: List<Op>,
@@ -53,6 +51,5 @@ internal fun makePack(
             places,
             direction = timeline.direction,
         )
-    val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pack.encode()))
-    return pack.withContentHash(hash)
+    return pack.withHashes()
 }

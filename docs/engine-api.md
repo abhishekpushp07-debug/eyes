@@ -2,7 +2,9 @@
 
 Android code sends intents to `TitleSession` and observes `SessionState`, selectors and cues. Read items through `RevealedWorld` to respect the current reveal boundary. The pack cache, execution frames and individual evidence assessments belong to the engine.
 
-The simulator and writer tools still use the VM directly for coverage, diagnostics and replay. Those entry points remain in this provisional inventory while the version 1 boundary is under review. See ADR 0010 for the versioning decision.
+The simulator and writer tools still use the VM directly for coverage, diagnostics and replay. Those entry points remain in this provisional inventory while the version 1 boundary is under review. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) describes the proposed version 1 boundary. Version zero remains active.
+
+The save-aware inventory has 226 JVM types. It retains all 152 types from the previous inventory and adds 74, including serialization helpers. Rebuild JVM consumers with the engine and script model because save fields change constructor and data-class copy signatures.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
@@ -153,9 +155,9 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$SetPace` | Chooses how quickly to present the next actions. |
 | `studio.engine.session.Intent$StartEpisode` | Boots an available episode with its carry state. |
 | `studio.engine.session.Intent$Unlock` | Opens the phone with an optional notice. |
-| `studio.engine.session.SessionState` | Exposes the current presentation, available actions and rejection status. |
+| `studio.engine.session.SessionState` | Exposes the presentation, available actions, rejection status, committed input count and save health. |
 | `studio.engine.session.SessionStatus` | Identifies the lifecycle of a title session. |
-| `studio.engine.session.TitleSession` | Serializes player intents for one active story. |
+| `studio.engine.session.TitleSession` | Serializes intents and auto-send changes for one story, flushes progress and loads history. |
 | `studio.engine.query.Pins` | Lists the pin offers and ownership that are visible at the reveal boundary. |
 | `studio.engine.query.Selectors` | Provides distinct screen flows, including groupInfo for displayed evidence and membership history. |
 | `studio.engine.query.SelectorsKt` | Supplies the selectors extension for a title session. |
@@ -167,4 +169,79 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.RevealedMessagesKt` | Projects incoming message sequences by conversation from the current revealed prefix. |
 | `studio.engine.session.Intent$View` | Advances a displayed row mark only for its original playback and focused thread. |
 | `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
+| `studio.engine.director.Ambient$$serializer` | Encodes and restores a Ambient value. |
+| `studio.engine.director.Ambient$Companion` | Supplies the serializer for Ambient. |
+| `studio.engine.director.DirectorSnapshot$$serializer` | Encodes and restores a DirectorSnapshot value. |
+| `studio.engine.director.DirectorSnapshot$Companion` | Supplies the serializer for DirectorSnapshot. |
+| `studio.engine.director.EpisodeEnding$$serializer` | Encodes and restores a EpisodeEnding value. |
+| `studio.engine.director.EpisodeEnding$Companion` | Supplies the serializer for EpisodeEnding. |
+| `studio.engine.director.Gate$$serializer` | Encodes and restores a Gate value. |
+| `studio.engine.director.Gate$Companion` | Supplies the serializer for Gate. |
+| `studio.engine.director.Notice$$serializer` | Encodes and restores a Notice value. |
+| `studio.engine.director.Notice$Companion` | Supplies the serializer for Notice. |
+| `studio.engine.director.SceneStarts$$serializer` | Encodes and restores a SceneStarts value. |
+| `studio.engine.director.SceneStarts$Companion` | Supplies the serializer for SceneStarts. |
+| `studio.engine.director.Tension$$serializer` | Encodes and restores a Tension value. |
+| `studio.engine.director.Tension$Companion` | Supplies the serializer for Tension. |
+| `studio.engine.save.CurrentEpisode` | Pairs the active episode’s starting conditions with its journal and reveal point. |
+| `studio.engine.save.CurrentEpisode$$serializer` | Encodes and restores a CurrentEpisode value. |
+| `studio.engine.save.CurrentEpisode$Companion` | Supplies the serializer for CurrentEpisode. |
+| `studio.engine.save.SaveFile` | Records one title’s progress, version and resume data. |
+| `studio.engine.save.SaveFile$$serializer` | Encodes and restores a SaveFile value. |
+| `studio.engine.save.SaveFile$Companion` | Supplies the serializer for SaveFile. |
+| `studio.engine.session.ScrollAnchor` | Retains the selected item sequence and its pixel offset. |
+| `studio.engine.session.ScrollAnchor$$serializer` | Encodes and restores a ScrollAnchor value. |
+| `studio.engine.session.ScrollAnchor$Companion` | Supplies the serializer for ScrollAnchor. |
+| `studio.engine.session.ViewState` | Stores the phone route, read positions and searches independently of story inputs. |
+| `studio.engine.session.ViewState$$serializer` | Encodes and restores a ViewState value. |
+| `studio.engine.session.ViewState$Companion` | Supplies the serializer for ViewState. |
+| `studio.engine.vm.Journal$$serializer` | Encodes and restores a Journal value. |
+| `studio.engine.vm.Journal$Companion` | Supplies the serializer for Journal. |
+| `studio.engine.world.CardKey$$serializer` | Encodes and restores a CardKey value. |
+| `studio.engine.world.CardKey$Companion` | Supplies the serializer for CardKey. |
+| `studio.engine.world.Carry$$serializer` | Encodes and restores a Carry value. |
+| `studio.engine.world.Carry$Companion` | Supplies the serializer for Carry. |
+| `studio.engine.world.EpisodeKey$$serializer` | Encodes and restores a EpisodeKey value. |
+| `studio.engine.world.EpisodeKey$Companion` | Supplies the serializer for EpisodeKey. |
+| `studio.engine.world.EpisodeResult$$serializer` | Encodes and restores a EpisodeResult value. |
+| `studio.engine.world.EpisodeResult$Companion` | Supplies the serializer for EpisodeResult. |
+| `studio.engine.world.InteractionRecord$$serializer` | Encodes and restores a InteractionRecord value. |
+| `studio.engine.world.InteractionRecord$Companion` | Supplies the serializer for InteractionRecord. |
+| `studio.engine.world.Inventory$$serializer` | Encodes and restores a Inventory value. |
+| `studio.engine.world.Inventory$Companion` | Supplies the serializer for Inventory. |
+| `studio.engine.world.PinState$$serializer` | Encodes and restores a PinState value. |
+| `studio.engine.world.PinState$Companion` | Supplies the serializer for PinState. |
+| `studio.engine.world.PlayerPin$$serializer` | Encodes and restores a PlayerPin value. |
+| `studio.engine.world.PlayerPin$Companion` | Supplies the serializer for PlayerPin. |
+| `studio.engine.world.Replay` | Holds the seed and compact action codes for read-only history. |
+| `studio.engine.world.Replay$$serializer` | Encodes and restores a Replay value. |
+| `studio.engine.world.Replay$Companion` | Supplies the serializer for Replay. |
+| `studio.engine.world.SeasonState$$serializer` | Encodes and restores a SeasonState value. |
+| `studio.engine.world.SeasonState$Companion` | Supplies the serializer for SeasonState. |
+| `studio.engine.world.Stats$$serializer` | Encodes and restores a Stats value. |
+| `studio.engine.world.Stats$Companion` | Supplies the serializer for Stats. |
+| `studio.engine.save.SaveCodec` | Checks and encodes a versioned save with a checksum. |
+| `studio.engine.save.AtomicFile` | Rotates a synchronized replacement and preserves the previous valid file. |
+| `studio.engine.save.AtomicStore` | Recovers one title’s automatic slot from either of two complete files. |
+| `studio.engine.save.AtomicStore$Companion` | Supplies the serializer for AtomicStore. |
+| `studio.engine.session.FileSpace` | Provides file operations relative to a title’s private directory. |
+| `studio.engine.session.SessionStorage` | Supplies the private slot and worker dispatcher used by one session. |
+| `studio.engine.session.Loader` | Reopens a title from its slot or starts a new game. |
+| `studio.engine.session.PackSource` | Lists and opens installed game data and assets. |
+| `studio.engine.session.Intent$AcknowledgeNotice` | Dismisses the informational message after an episode restart. |
+| `studio.engine.session.SessionNotice` | Identifies a one-time message about the result of loading. |
+| `studio.engine.session.Intent$View` | Records a change to the phone shell without adding story input. |
+| `studio.engine.session.HistoryItem` | Identifies a thread item by episode and its position across the season. |
+| `studio.engine.session.Intent$ExportSave` | Requests a copy of the current slot in a debug session. |
+| `studio.engine.session.Intent$ImportSave` | Validates and loads an exported slot in a debug session. |
+| `studio.engine.session.Intent$ResetTitle` | Clears one confirmed title and starts a new game. |
+| `studio.engine.session.Intent$RestartEpisode` | Restarts the current episode from the original carry. |
+| `studio.engine.session.Intent$Slot` | Groups save and restore operations serialized by the session actor. |
+| `studio.engine.session.CatalogItem` | Presents a catalog entry with the last saved episode. |
+| `studio.engine.session.CatalogLoader` | Joins installed title metadata with readable slot progress. |
 | `studio.engine.session.PackSourceKt` | Loads catalog metadata through the pack source without decoding an episode. |
+| `studio.engine.session.Progress` | Summarizes the last saved progress for the title list. |
+| `studio.engine.session.SaveHealth` | Reports the durability of recent player progress. |
+| `studio.engine.session.SaveHealth$DefaultImpls` | Supplies the default save health implementation. |
+| `studio.engine.session.SaveHealth$FAILING` | Gives the time at which the current write failure began. |
+| `studio.engine.session.SaveHealth$OK` | Indicates that the latest requested progress has been stored. |

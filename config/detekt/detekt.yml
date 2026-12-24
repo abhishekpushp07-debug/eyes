@@ -82,3 +82,7 @@ studio:
   ComposableString:
     active: true
     includes: ['**/apps/*/src/**', '**/surfaces/src/**']
+  MotionLiteral:
+    active: true
+    includes: ['**/ui/*/src/**', '**/apps/*/src/**']
+    excludes: ['**/ui/kit/src/main/kotlin/studio/ui/kit/tokens/Motion.kt']

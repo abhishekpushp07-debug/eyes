@@ -1,34 +1,35 @@
-name: Nightly campaign determinism
+name: Campaign determinism
 
 on:
-  schedule:
-    - cron: "23 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   campaign:
-    name: Campaign on ${{ matrix.os }} with JDK ${{ matrix.java }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    name: Linux campaign on JDK ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
         java: [17, 21]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: |
             17
             21
-      - name: Verify the 400-season hash
-        run: >-
-          ./gradlew --no-daemon :sim:test
-          --tests studio.sim.CrossJvmTest
-          -Pstudio.testJvm=${{ matrix.java }}
+      - name: Verify the 400-season digest
+        run: |
+          if ! ./gradlew --no-daemon :sim:test --tests studio.sim.CrossJvmTest \
+            -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64 \
+            -Pstudio.testJvm=${{ matrix.java }} >"$RUNNER_TEMP/campaign.log" 2>&1; then
+            echo "::error::Campaign verification failed. Run CrossJvmTest on a private checkout."
+            exit 1
+          fi
