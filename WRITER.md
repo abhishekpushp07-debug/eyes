@@ -1,18 +1,14 @@
 # For the chat that writes the story: what the app needs with every chapter
 
-Edition 1, 24 December 2026, 23:10 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+Edition 2, 24 December 2026, 23:55 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+
+New in edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
 
 ## How the story gets into the app
 
-The story needs no phases of its own. The 150 phases build the studio, and at five places in them finished chapters are taken in, word for word:
+The story needs no phases of its own. The 150 phases build the studio, and at five places in them finished chapters are taken in, word for word: chapters 1 to 3, then 4 to 6, 7 to 9, 10 to 12, and 13 to the last. The plan is being put into a new order tonight, so that the app first learns what your first chapters ask of it: several phones in turn on one clock, who else reads a phone, and a wall of cameras. The numbers of the five places come in the next edition of this page.
 
-| Chapters | When |
-|---|---|
-| 1 to 3 | story pack 1, after Phase 50 |
-| 4 to 6 | story pack 2, right after it |
-| 7 to 9 | Phase 58 |
-| 10 to 12 | Phase 67 |
-| 13 to the last | Phase 74 |
+Long before that, a road is planned that puts every chapter of yours on the owner's phone in plain form on the day you finish it, built by a machine and read by no builder. So write every chapter as if it were played tomorrow.
 
 A chapter enters when the owner has said "final". After that nobody changes a letter of it: a line that the app cannot read becomes a question to you, never a repair by a builder. Nobody who builds may open your branch before.
 
@@ -32,8 +28,12 @@ A chapter enters when the owner has said "final". After that nobody changes a le
 
 | You want | Write |
 |---|---|
-| another phone in the hand | `# PHONE: Asha, from 19:52`; what the player reads at that moment is a `* ` line |
-| a picture, a film, a voice note | `# MEDIA: V0101`, then the message with `[photo]`, `[video, 0.20]` or `[voice note, 0.07]` (minutes.seconds) |
+| another phone in the hand | `# PHONE: Asha, from 19:52`; what the player reads at that moment is a `* ` line. On every phone `ME` is the one who holds it |
+| the clock goes back with the change of phone (the same morning again) | nothing more: only directly after a `# PHONE:` line may a time be earlier than the one before. Everywhere else time only goes forward |
+| what reached a phone while it lay away | at the place where the player takes that phone again: `# AWAY: 12:00 to 18:30`, then those messages in their chats with their true times, oldest first, then `# AWAY END`. Never at the time they were sent, inside the other phone's stretch |
+| a message typed on one phone and read on another | write it on both: as `ME:` where it is typed, and under the sender's name where it is read, same words, same time, and `# SAME: M0312` (an id of yours) before both lines |
+| a voice note | `[voice note, 0.07]`, and as the very next line its words: same speaker, same time, everything inside double quotes |
+| a picture, a film, a voice note | `# MEDIA: V0101`, then the message with `[photo]`, `[video, 0.20]` or `[voice note, 0.07]` (minutes.seconds). Also `[3 photos]`, `[screenshot]`, `[scan]`, `[location pin]`, `[forwarded]` |
 | a question answered inside a film or on an object | `# HOW: film V0101, second 9 to 11`, then a normal `? ` question with all its answers in words |
 | hints | `# HINT 1: ...` and `# HINT 2: ...`, before the question |
 | a stretch in real time, a clock that runs | `# REAL TIME: from 21:02 to 21:15` |
@@ -51,6 +51,9 @@ This piece was read by the app's reader without a fault. Copy its form:
 # MEDIA: P0101
 09:01 Ravi: [photo]
 09:02 ME: Dekh rahi hoon.
+# MEDIA: A0101
+09:02 Ravi: [voice note, 0.07]
+09:02 Ravi: "Gate par ruk. Main aa raha hoon."
 # MEDIA: V0101
 09:03 Ravi: [video, 0.20] gate ka camera
 + P01 | Gate ki clip | A man with an umbrella crosses the gate
@@ -62,13 +65,25 @@ This piece was read by the app's reader without a fault. Copy its form:
 - [x] 00.03 par, sadak par => Ravi: "Tab to baarish ho rahi thi."
 # REAL TIME: from 09:10 to 09:14
 09:10 Ravi: Woh aa raha hai.
+# SAME: M0101
+09:15 ME: Bahar mat jaana.
 # PHONE: Ravi, from 09:20
 * Ab phone Ravi ke haath me hai.
+# AWAY: 09:00 to 09:20
 @ Asha
-09:21 Asha: Bahar mat jaana.
+09:04 Asha: Kahan ho?
+# SAME: M0101
+09:15 Asha: Bahar mat jaana.
+# AWAY END
+09:21 ME: Gate par hoon.
 % IF GATE | she saw the clip
-09:22 ME: Gate par wahi tha.
+09:22 ME: Tumne clip dekh li.
 % END
+# PHONE: Asha, from 09:05, the same morning again
+* Wahi subah, Asha ke phone par.
+@ Maa
+09:05 Maa: Chai pi li?
+09:06 ME: Haan.
 ! 23:50 · Asha: Darwaza khula hai…
 ```
 
@@ -78,6 +93,17 @@ This piece was read by the app's reader without a fault. Copy its form:
 - Nothing may be told by colour alone or by sound alone.
 - A film in a chat has at most 90 seconds, the opening film 120. All films of one chapter together at most 8 MB in the small size, one to two minutes. What the player must find in a film stays visible for at least one second, and is not on the first or last picture.
 - An object is one thing a hand can hold. Say what every side of it shows.
+- Two phones are never alive at once. The app changes the phone at the places you mark, and it remembers what reached each phone meanwhile.
+
+## What the app can show beyond chats
+
+Ask for these where they serve the story, with a `# HOW:` line and a row in `media.md`. Each stays answerable as a plain list of answers in words.
+
+- A wall of cameras: several films side by side on one clock, to follow somebody from one picture into the next.
+- A paper taken off the screen: tilted to the light, held against another, a torn edge fitted to its other half, two hands of writing compared.
+- An object turned in the hand: all its sides, a mark on its underside.
+- A place as a small model to look into and turn: for a scene that turns on who could see what from where, or how long a walk takes. Nobody has asked for one yet. If a scene of yours is such a scene, write `# HOW: place` and say in `media.md` what stands where.
+- A recording on a bench: its layers heard apart, a cut found.
 
 ## Before you call a chapter ready
 
@@ -90,3 +116,11 @@ This piece was read by the app's reader without a fault. Copy its form:
 3. Tell the owner in simple Hinglish that he can read it. One chapter at a time. When he says "final", commit it with "chapter N final". A change after that gets a line in `chapters/CHANGES.md`: chapter, line, before, after, why.
 
 Questions about the app go into `chapters/QUESTIONS.md`; the planner reads them there and answers in the next edition of this page.
+
+## Answers to your questions
+
+**A change of phone, and the messages that came meanwhile.** Write them where the player takes that phone again, between `# AWAY:` and `# AWAY END`, with their true times; the table and the example above show the form. The app will show them as unread, with their own times, when the phone comes into the hand. If the player himself typed one of them on the other phone, it stands on both phones with `# SAME:`. If its words depend on what he chose there, set a flag with each answer there and write each wording under its own `% IF` here. Today's reader knows one clock for a chapter: at a `# PHONE:` line where the time goes back it says "Time moved back". That warning is expected there and nowhere else; do not bend the times to silence it.
+
+**Films.** `[video, 0.20]` is the right form and stays. You are right that today's check does not take it for a film: it says "Unsupported media tag" and shows the words. Films are built later (Phase 48), and that work order names exactly this form. Do not turn a film into `[video loop ...]`: a loop is silent and at most six seconds long.
+
+Put all seven questions into `chapters/QUESTIONS.md`. The other five are answered here in the next edition.
