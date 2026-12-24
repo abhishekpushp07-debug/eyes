@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import studio.apps.chat.ChatPlugins
+import studio.apps.evidence.board.EvidenceBookmarks
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
 import studio.apps.evidence.evidenceApp
@@ -49,6 +50,7 @@ internal class PlaybackTools(
     val feedback: SearchFeedback,
     val images: AppImages? = null,
     val recent: EvidenceRecents = EvidenceRecents(),
+    val details: ProofLinks? = null,
 )
 
 internal object PluginWiring {
@@ -65,8 +67,15 @@ internal object PluginWiring {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
         val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback)
+        val details = tools.details ?: ProofLinks(owner, tools.links::openEvidence)
         val evidence =
-            EvidenceActions(media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent))
+            EvidenceActions(
+                answers = details.answers,
+                savedAt = details::savedAt,
+                shownTo = details::shownTo,
+                media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent),
+                bookmarks = EvidenceBookmarks(owner, title.manifest),
+            )
         val inventory =
             evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
         return Plugins(

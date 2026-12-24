@@ -136,7 +136,8 @@ private fun RootHost.installPhone(
 ): PhoneInstallation {
     val links = MessageLinks()
     val feedback = SearchFeedback(owner)
-    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images)
+    val details = ProofLinks(owner, links::openEvidence)
+    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, details = details)
     val plugins = PluginWiring.install(title, pack, owner, tools)
     val phoneTools = PhoneTools(graph.clock, links, feedback) { playbackDock(it) }
     val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
@@ -145,7 +146,7 @@ private fun RootHost.installPhone(
         val chatTools =
             ChatTools(
                 preferences.value.autoSend,
-                InstalledProof(pack, media, owner.selectors, tools.recent),
+                InstalledProof(pack, media, owner.selectors, tools.recent, details),
             ) { thread, close ->
                 search.Show(thread, close)
             }

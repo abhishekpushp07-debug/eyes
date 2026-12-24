@@ -44,6 +44,18 @@ public class MessageLinks {
         navigate?.invoke(thread, seq, false)
     }
 
+    /** Transfer an attachment only after the exact conversation and revealed line have opened. */
+    public fun openEvidence(
+        thread: ThreadId,
+        seq: Int,
+    ): Boolean {
+        val mount = active ?: return false
+        val before = mount.controller.state.current
+        openFromChat(thread, seq)
+        val after = mount.controller.state.current as? PhoneRoute.App ?: return false
+        return active === mount && before != after && after.route.thread == thread && after.route.at == seq.toLong()
+    }
+
     public fun openFromChat(
         thread: ThreadId,
         seq: Int,
