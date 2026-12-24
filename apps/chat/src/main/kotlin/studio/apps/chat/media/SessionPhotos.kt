@@ -133,7 +133,7 @@ internal class SessionPhotos(
         val asset = pages(target.thread, target.item).getOrNull(target.page) ?: return
         val size = slot.thumbnailSize(bounds) ?: return
         val frame = with(LocalDensity.current) { modifier.size(size.width.toDp(), size.height.toDp()) }
-        key(this, run, id, target.page) { draw(target, run, asset, size, frame) }
+        key(this, run, id, target.page) { draw(target, run, PhoneImage(asset), size, frame) }
     }
 
     @Composable
@@ -175,7 +175,7 @@ internal class SessionPhotos(
                 )
             val reserved = with(LocalDensity.current) { DpSize(size.width.toDp(), size.height.toDp()) }
             photoBubbleView(bubble, reserved, guarded, modifier) {
-                draw(target, run, asset, size, Modifier.fillMaxSize())
+                draw(target, run, PhoneImage(asset), size, Modifier.fillMaxSize())
             }
         }
     }
@@ -196,10 +196,11 @@ internal class SessionPhotos(
     private fun draw(
         target: PhotoPage,
         current: Long,
-        asset: AssetRef,
+        image: PhoneImage,
         size: IntSize,
         frame: Modifier,
     ) {
+        val asset = image.ref
         if (asset.placeholder) {
             artwork.resolve(target.thread, target.item, target.page)?.draw(frame)
         } else {
@@ -212,7 +213,7 @@ internal class SessionPhotos(
                     ?.format()
                     .orEmpty()
             val label = MediaA11y.photo(asset.picture?.alt, name, time, LocalMediaWords.current)
-            slot.Image(PhoneImage(asset), size, frame, label)
+            slot.Image(image, size, frame, label)
         }
     }
 
