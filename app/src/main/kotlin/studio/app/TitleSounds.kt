@@ -12,6 +12,7 @@ import studio.kernel.AssetId
 import studio.kernel.ContentHash
 import studio.media.audio.SoundFile
 import studio.media.audio.SoundSet
+import studio.media.tension.Band
 import studio.platform.AssetPackSource
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.notify.DirectedNotices
@@ -26,7 +27,28 @@ internal class TitleCues(
     val sounds: SoundSet = SoundSet(),
     val shell: ShellCueOverrides = ShellCueOverrides(),
     val notices: DirectedNotices? = null,
+    val heartbeat: HeartbeatMode = HeartbeatMode.AUTO,
 )
+
+internal enum class HeartbeatMode {
+    AUTO,
+    BOUND,
+    OFF,
+    ;
+
+    fun sustained(band: Band): Band = if (this == AUTO) band else Band.CALM
+
+    fun allows(id: String): Boolean = this != OFF || id != "heartbeat"
+}
+
+internal fun heartbeatMode(data: JsonObject?): HeartbeatMode {
+    val row = data?.get("heartbeat") ?: return HeartbeatMode.AUTO
+    return when ((row as? JsonObject)?.text("mode")) {
+        "auto" -> HeartbeatMode.AUTO
+        "bound" -> HeartbeatMode.BOUND
+        else -> HeartbeatMode.OFF
+    }
+}
 
 internal suspend fun loadTitleCues(
     context: Context,
@@ -35,21 +57,22 @@ internal suspend fun loadTitleCues(
 ): TitleCues {
     val title = host.title.value ?: return TitleCues()
     val shell = host.graph.packs.shellOverrides(title)
-    return TitleCues(loadSounds(context, host, session, title), shell, DirectedNotices(title, shell))
-}
-
-/** Resolve only the edition that was verified at boot. No author path reaches a decoder. */
-private suspend fun loadSounds(
-    context: Context,
-    host: RootHost,
-    session: TitleSession,
-    title: TitlePack,
-): SoundSet {
     val overrides =
         host.graph.cache
             .find(session.state.value.episode, title)
             ?.direction
-            ?.get("sounds") ?: return SoundSet()
+            ?.get("sounds")
+    val sounds = if (overrides == null) SoundSet() else loadSounds(context, host, overrides, title)
+    return TitleCues(sounds, shell, DirectedNotices(title, shell), heartbeatMode(overrides))
+}
+
+/** Resolve only the edition that was verified at boot. No author path reaches a decoder. */
+private fun loadSounds(
+    context: Context,
+    host: RootHost,
+    overrides: JsonObject,
+    title: TitlePack,
+): SoundSet {
     val source = host.graph.packs as? AssetPackSource ?: return SoundSet()
     val cache = File(context.cacheDir, "title-audio")
     return resolveSounds(overrides) { name ->

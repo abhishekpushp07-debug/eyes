@@ -59,6 +59,7 @@ private fun HapticSpec.pattern() =
 
 private fun arrivalPattern(id: String): HapticSpec? =
     when (id) {
+        "heartbeat" -> Haptics.heartbeat
         "long_soft" -> NotificationHaptics.longSoft
         "pair" -> NotificationHaptics.pair
         "knock" -> NotificationHaptics.knock
@@ -107,13 +108,13 @@ internal class Feedback(
     override fun sound(id: String) = audio.cue(id)
 
     override fun haptic(id: String) {
+        if (!cues.heartbeat.allows(id)) return
         val spec =
             when (id) {
                 "tick" -> Haptics.tick
                 "confirm" -> Haptics.confirm
                 "reject" -> Haptics.reject
                 "thud" -> Haptics.thud
-                "heartbeat" -> Haptics.heartbeat
                 "ring" -> Haptics.ring
                 "soft" -> Haptics.soft
                 else -> arrivalPattern(id) ?: return
@@ -150,7 +151,7 @@ internal class Feedback(
     }
 
     private fun updatePulse(): Boolean {
-        val band = host.tension.band.value
+        val band = cues.heartbeat.sustained(host.tension.band.value)
         val now = SystemClock.elapsedRealtime()
         peakSince = if (band == Band.PEAK) peakSince ?: now else null
         if (!router.paused && !router.restoring) {
