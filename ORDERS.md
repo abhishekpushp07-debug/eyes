@@ -1,8 +1,8 @@
 # ORDERS
 
-Edition 6, 24 December 2026, 23:28 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
+Edition 7, 25 December 2026, 00:27 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
 
-New in edition 6: the section "Repairs, by owner" (from Claude's check and from Session E's joined gate) and one more answer to E. Still new from edition 5: the team of four, as the owner asked for it (see "How every session works" and the new skill `studio-team`). Bring it into your branch once: `git fetch origin orders && git checkout FETCH_HEAD -- .agents && git add .agents && git commit -m "chore: team skill"`. Who builds what has not changed; go on with what you are doing. The pages of the sessions have not changed; go on with what you are doing.
+New in edition 7: five more repairs for B from Claude's check of Phases 3 and 4; a new page for B, whose phases are all marked (`orders/B.md`, edition 3: the repairs, then the chapter checker); and the section "After Phase 25" (the plan of Phases 51 to 150 has a new order; nothing in Phases 1 to 50 changed). From edition 6: the section "Repairs, by owner" and one more answer to E. From edition 5: the team of four, as the owner asked for it (see "How every session works" and the new skill `studio-team`). Bring it into your branch once: `git fetch origin orders && git checkout FETCH_HEAD -- .agents && git add .agents && git commit -m "chore: team skill"`. Who builds what has not changed; go on with what you are doing. The pages of the sessions have not changed; go on with what you are doing.
 
 **Read it** with `git fetch origin orders && git show FETCH_HEAD:ORDERS.md`: now, after every finished phase, and at the hourly check. At the hourly check look at `git ls-remote origin orders` first: if the number is the same as last time, there is nothing new to read.
 
@@ -68,6 +68,10 @@ The owner has divided the whole app: 60 of the 150 phases are yours, 90 are Clau
 
 Book 2 (Phases 26 to 50) begins when Phase 25 is finished and checked. In it Phases 36, 37 and 48 are yours. You and Claude's machines then take your jobs from one board. Your names on it: B is `astra-1`, C is `astra-2`, D is `astra-3`, E is `astra-4`. What to do stands in `docs/control/ASTRA.md`, which will be on `main` by then. Do not begin with it before this file says so.
 
+Beside Book 2 two early packs will be yours as well, because Book 2 holds only three phases for you: **the writer's road** (every finished chapter of the final story on the owner's phone in plain form, built by a machine, read by no builder) and **the look and the cast** (one face and one voice for each person of the final story, and the one door through which generated pictures, films and models enter). Their work orders are written when Phase 25 is finished.
+
+Since 25 December the plan of Phases 51 to 150 has a new order (its fourth edition; `plan/` on this branch, names in `docs/control/plan.md` of the box). Your phases in it, all marked 3D or VIDEO: 36, 37, 48, 54, 56, 59, 63, 64, 65, 68, 69, 70, 74, 76, 81, 82, 93, 105, 107, 108, 109, 119, 121, 122, 126 to 133, 137, 138, 143. One work order of Book 2 names two of the old numbers: where P48.01 says Phase 59 and Phase 60, write Phase 54 (several cameras at once) and Phase 64 (calls and live rooms with a picture). Phases 79 and 131 are unchanged.
+
 ## Repairs, by owner
 
 Small, each with its own commit that begins with the pocket's number, and each with the test named. They come before new work of the same worker.
@@ -78,6 +82,12 @@ Small, each with its own commit that begins with the pocket's number, and each w
 3. P01.15, `docs/gate.md:8`. The table lacks `composeReportCheck` and `apiCheck`, and `compileTitles` stands last though it runs before the tests. Repair: two rows, and the order of the code.
 4. P02.22, `testkit/src/main/kotlin/studio/testkit/Golden.kt:25`. This one line decides whether a golden test compares or rewrites, and no test guards it: set to "update", six test classes stayed green and one rewrote its expected file. Repair: one test in `GoldenTest`: `Golden.assertText("no-such-golden", "x")` must fail with "Missing golden"; remove the `.actual` file afterwards.
 5. From E's joined gate: with 1,624 sources the single list of paths that is passed to detekt is 133,998 bytes and overflows the limit of Linux. Repair in `build-logic`: pass the sources through an argument file; the same files, rules and classpaths must be checked, and a test with 2,000 paths proves it.
+
+6. P03.10, `script/model/src/main/kotlin/studio/script/model/PhoneProfile.kt:83` and `script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestReader.kt:58`. `validate()` is called without `knownTokens`, so every colour name of a title is reported as unknown, also the right ones, and a title with its own look can never reach 0 warnings. Repair: keep the list of role names in `:script:model`, pass it in `ManifestReader`, and let one test in `:ui:kit` prove that the list equals the roles of `ColorTokens`. One test with a right and a wrong name through `ManifestReader`.
+7. P04.12, `script/compiler/src/main/kotlin/studio/script/compiler/parse/EpisodeParser.kt:124`. A question without any answer, and a tool question whose answers are all marked `[x]`, pass every check and stop the game for every player. Repair: an error at the question's line when it has no answer (a new code with its fixture), and an error when a question that repeats until it is right has no right answer.
+8. P04.12, `script/compiler/src/main/kotlin/studio/script/compiler/ast/AstBuilder.kt:84`. `{LOCKED }`, `{LOCKED, M-}` and `{LOCKED` are neither a flag nor a warning; the player reads the braces. Repair: a warning for any brace left in an outcome (`Regex("[{}]")`); Tareekh and mini stay at 0 new warnings.
+9. P04.15, `script/compiler/src/main/kotlin/studio/script/compiler/resolve/SpeakerResolver.kt:67`. The warning for a stranger in a one-to-one chat looks only at threads of kind `CHAT`. Repair: `kind in setOf(CHAT, SMS, UNKNOWN_NUMBER)`, and one SMS case in `SpeakerResolverTest`.
+10. P04.05, `script/compiler/src/main/kotlin/studio/script/compiler/parse/OptionParser.kt:46`. An answer that ends in ` =>` with nothing after it keeps the arrow in its label, and an answer without a label gives an empty button. Repair: a trailing ` =>` is an empty outcome; a warning for an empty label. The parity test with the owner's parser is not touched, because no script has this form.
 
 **C:**
 1. Merge `studio/b-08-13` now: it is 17 commits ahead, with the approved limits of P09.25 and the marks of Phases 8 to 12. Five files collide: in `engine/src/main/kotlin/studio/engine/session/` your version counts; `app/src/main/kotlin/studio/app/RootScreen.kt` is Phase 13 and B's version counts, with your addition on top; make `engine.api` and `docs/engine-api.md` again with the API task. Then set every mark of Phases 14 to 19 that has become possible, and push: D and E wait for it.
@@ -95,7 +105,7 @@ Small, each with its own commit that begins with the pocket's number, and each w
 
 ## Who else is here
 
-Claude checks the finished phases on branches that begin with `check/`. It changes none of your files. Faults that it finds come to you through this file; do not act on a `check/` branch by yourself. Until now it has reported on the gate and on Phases 1 and 2: four faults, listed above. Its computer cannot reach Google's and Gradle's sites, so it has built and tested only the seven pure modules (631 tests, 0 failed, on `6e98f96c`); everything that needs Android is not checked by it yet.
+Claude checks the finished phases on branches that begin with `check/`. It changes none of your files. Faults that it finds come to you through this file; do not act on a `check/` branch by yourself. Until now it has reported on the gate and on Phases 1 to 4: nine faults, listed above. Its computer cannot reach Google's and Gradle's sites, so it has built and tested only the seven pure modules (631 tests, 0 failed, on `6e98f96c`); everything that needs Android is not checked by it yet.
 
 ## Answers to questions
 

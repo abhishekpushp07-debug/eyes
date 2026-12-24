@@ -1,14 +1,24 @@
 # For the chat that writes the story: what the app needs with every chapter
 
-Edition 2, 24 December 2026, 23:42 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+Edition 3, 25 December 2026, 00:27 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
 
-New in edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
+New in edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
 
 ## How the story gets into the app
 
-The story needs no phases of its own. The 150 phases build the studio, and at five places in them finished chapters are taken in, word for word: chapters 1 to 3, then 4 to 6, 7 to 9, 10 to 12, and 13 to the last. The plan is being put into a new order tonight, so that the app first learns what your first chapters ask of it: several phones in turn on one clock, who else reads a phone, and a wall of cameras. The numbers of the five places come in the next edition of this page.
+The story needs no phases of its own. The 150 phases build the studio, and at five places in them finished chapters are taken in, word for word. Since 25 December the plan stands in a new order, so that the app first learns what your first chapters ask of it:
 
-Long before that, a road is planned that puts every chapter of yours on the owner's phone in plain form on the day you finish it, built by a machine and read by no builder. So write every chapter as if it were played tomorrow.
+| Chapters | Enter in | By then the app can do |
+|---|---|---|
+| 1 to 3 | Phase 55 | several phones in turn on one clock, with what came meanwhile (52); who else reads a phone (53); a wall of cameras (54) |
+| 4 to 6 | Phase 60 | another person's phone opened for a set time, a gallery with when and where a picture was made (58); a paper off the screen, two hands of writing compared (59) |
+| 7 to 9 | Phase 66 | who was told what, and bait (61); a recording on a bench (62); a social app with stories and a live room (63); video calls (64); a stakeout, a tail, a raid (65) |
+| 10 to 12 | Phase 69 | a time line with gaps and clashes (67); a place as a small model (68) |
+| 13 to the last | Phase 74 | a hearing or an interrogation (70); a statement put together line by line (71); a case file and a suspicion kept sealed (72); the endings (73) |
+
+If a chapter needs one of these sooner, write it into `chapters/QUESTIONS.md`: the phase can move forward. A moment that comes before its phase plays as plain words until then. Chapter 1 is finished first of all, completely, with its real pictures, voices and film, and five strangers play it (Phase 56): it sets the standard for every other chapter. So chapter 1 is the one to get right first.
+
+Long before all that, a road is planned that puts every chapter of yours on the owner's phone in plain form on the day you finish it, built by a machine and read by no builder (right after Phase 25). So write every chapter as if it were played tomorrow.
 
 A chapter enters when the owner has said "final". After that nobody changes a letter of it: a line that the app cannot read becomes a question to you, never a repair by a builder. Nobody who builds may open your branch before.
 
@@ -20,7 +30,8 @@ A chapter enters when the owner has said "final". After that nobody changes a le
 4. **`hints.md`**: for every question two hints, from far to near, never the answer; and where on the phone the answer can be found.
 5. **`carry.md`**: what this chapter needs from earlier ones, and what it leaves for which later one. Whose phone is in the hand from when to when. New people: full name, how each phone has saved them, what their picture shows, how they write and how fast.
 6. **`check.md`**: what the machine checks below said, and what one reader said who has not seen the plan.
-7. **The two other languages, last.** Write and finish the chapter in Hinglish. Only when the owner has said "final": `eNN.hi.txt` in Hindi and `eNN.en.txt` in English, the same file line by line (same number of lines, times, flags, order), only the words changed; the same for papers, hints and the sentences for players who cannot see. Before "final" every change would have to be made three times.
+7. **Once, for the whole story: `chapters/CAST.md`.** Wanted before chapter 1 is final, because every face and voice of the game is made from it once and then kept the same in all chapters. One entry for each person who is seen or heard: the name as each phone has saved it; age, and what a picture of the person shows (build, hair, clothes, the one thing people remember); how the voice sounds, in one line; how the person types (fast or slow, with mistakes, with full stops, in which mix of languages); the handwriting, if it is ever seen. Nothing that gives the story away: no part in the crime, no secret. No real person's face or voice, and nobody who could be taken for a known one.
+8. **The two other languages, last.** Write and finish the chapter in Hinglish. Only when the owner has said "final": `eNN.hi.txt` in Hindi and `eNN.en.txt` in English, the same file line by line (same number of lines, times, flags, order), only the words changed; the same for papers, hints and the sentences for players who cannot see. Before "final" every change would have to be made three times.
 
 ## How to write what the notation does not know
 
@@ -113,7 +124,8 @@ Ask for these where they serve the story, with a `# HOW:` line and a row in `med
    git fetch -q origin main && git show FETCH_HEAD:tools/reference/ref_parse.py > /tmp/ref_parse.py
    python3 -c "import sys; sys.path.insert(0, '/tmp'); import ref_parse; e, b = ref_parse.parse_file(sys.argv[1]); print(len(e['items']), 'items; not understood:', b)" chapters/e01/e01.txt
    ```
-3. Tell the owner in simple Hinglish that he can read it. One chapter at a time. When he says "final", commit it with "chapter N final". A change after that gets a line in `chapters/CHANGES.md`: chapter, line, before, after, why.
+3. Soon, a machine check by the real compiler: when the planner has placed a file under `.github/workflows/` on your branch, every push that touches `chapters/` brings back `chapters/MACHINE.md` within some minutes, with codes and line numbers and never a word of yours. Leave that workflow file as it is, and pull before your next push. Until it is there, steps 1 and 2 are enough.
+4. Tell the owner in simple Hinglish that he can read it. One chapter at a time. When he says "final", commit it with "chapter N final". A change after that gets a line in `chapters/CHANGES.md`: chapter, line, before, after, why.
 
 Questions about the app go into `chapters/QUESTIONS.md`; the planner reads them there and answers in the next edition of this page.
 

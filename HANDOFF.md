@@ -1,6 +1,6 @@
 # Hand-over: you are the planner (CTO) now
 
-Written on 24 December 2026, 22:55 (India), by the planner before you. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
+Written on 24 December 2026, 22:55 (India), by the planner before you; last changed on 25 December, 00:27. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
 
 **One planner at a time.** When you take over, change the first lines of `ORDERS.md` to say since when you are the planner, and push. If somebody else took over after you, stop giving orders.
 
@@ -10,7 +10,7 @@ He makes the story and decides money, story, launch and how the game feels. He d
 
 ## The game, in short
 
-One engine for story games that look like a phone. One game is one app; the next story becomes a new app on the same engine. 150 phases of 25 pieces ("pockets"), six books. Book 1 = Phases 1 to 25, being built here by four ChatGPT sessions with four agents each. Book 2 = Phases 26 to 50, fully written, built afterwards by Claude Code. Phases 51 to 150 are only a map. The six scripts in `titles/tareekh/seasons` are a practice story and stay as they are; the final story comes later as a title of its own. It is being written in another Claude chat of the owner, which saves it on the branch `story/tareekh` of this repository, with a hand-over of its own there. You may read it when the owner says that a chapter is final; nobody who builds may open it. Nothing goes public before the owner has given his chapters and has decided it. This repository stays PRIVATE. The owner wants every game playable in Hindi, English and Hinglish: that is Phase 42, in Book 2.
+One engine for story games that look like a phone. One game is one app; the next story becomes a new app on the same engine. 150 phases of 25 pieces ("pockets"), six books. Book 1 = Phases 1 to 25, being built here by four ChatGPT sessions with four agents each. Book 2 = Phases 26 to 50, fully written, built afterwards by Claude Code. Phases 51 to 150 are only a map, in a new order since 25 December (see "The plan, fourth edition" below). The six scripts in `titles/tareekh/seasons` are a practice story and stay as they are; the final story comes later as a title of its own. It is being written in another Claude chat of the owner, which saves it on the branch `story/tareekh` of this repository, with a hand-over of its own there. You may read it when the owner says that a chapter is final; nobody who builds may open it. Nothing goes public before the owner has given his chapters and has decided it. This repository stays PRIVATE. The owner wants every game playable in Hindi, English and Hinglish: that is Phase 42, in Book 2.
 
 ## What lies on this branch
 
@@ -22,7 +22,8 @@ One engine for story games that look like a phone. One game is one app; the next
 | `WRITER.md` | the Claude chat that writes the story: what every chapter has to bring with it, and in which form |
 | `CLAUDE-CHECK.md`, `machine.sh` | Claude Code machines that check the finished phases |
 | `state.py` | you: marks and code, phase by phase, on every branch |
-| `Studio-Book-2-Kit.zip`, `Studio-Book-2-Prompt.md` | the start of Book 2, after Phase 25. Newer than the copies the owner has on his phone and than those in his source kit: these count |
+| `Studio-Book-2-Kit.zip`, `Studio-Book-2-Prompt.md` | the start of Book 2, after Phase 25. Newer than the copies the owner has on his phone: these count |
+| `plan/` | the plan of all 150 phases as a PDF (its first pages are for the owner, in Hinglish), one PDF for each of Books 3 to 6, and the owner's Hinglish guides. For reading; nobody builds from them |
 
 ## What the owner pastes, word for word
 
@@ -56,7 +57,7 @@ You are my CTO now. Read the file HANDOFF.md on the branch "orders" of my GitHub
 
 | | Share | What |
 |---|---|---|
-| ChatGPT, GPT-6.3 Astra Ultra | 40 percent of the app: 60 phases | Phases 1 to 25 and all 35 later phases with 3D or video: 36, 37, 48, 55, 56, 59 to 65, 67, 68, 70, 74, 76, 81, 82, 92, 103, 104, 106, 107, 119, 121, 122, 126 to 131, 138, 144. Every 3D model, film and picture. Always four sessions of four agents |
+| ChatGPT, GPT-6.3 Astra Ultra | 40 percent of the app: 60 phases | Phases 1 to 25 and all 35 later phases with 3D or video: 36, 37, 48, 54, 56, 59, 63, 64, 65, 68, 69, 70, 74, 76, 81, 82, 93, 105, 107, 108, 109, 119, 121, 122, 126 to 133, 137, 138, 143. Every 3D model, film and picture. The two early packs beside Book 2. Always four sessions of four agents |
 | Claude | 60 percent: the other 90 phases | One Claude Code project, up to ten machines of three agents |
 
 Of Claude's work about 50 percent is done by Opus 5.6, 30 by Opus 5.5, 20 by Sonnet 5.6. In Book 2 that is written into the job list: Opus 5.6 makes the hard jobs (a tenth of all at full effort) and checks everything, Opus 5.5 tests everything and makes jobs in the middle, Sonnet 5.6 makes the light ones. By pockets: 55 at full effort, 233, 93 and 169; 75 are ChatGPT's. The shares are reckoned (making 1, testing 0.3, checking 0.25), not measured. Opus 5.5 costs as much as Opus 5.6, so it saves nothing; it is a second pair of eyes. If the owner wants it cheaper, move jobs from Opus 5.5 to Sonnet 5.6 (`SHARE` in `scripts/cut_jobs.py` of the source kit).
@@ -69,7 +70,19 @@ The owner started `CLAUDE-CHECK.md` in a chat of the Claude app (a project calle
 
 ## How the story comes in
 
-It needs no phases of its own. Chapters 1 to 3 and 4 to 6 enter after Phase 50 as story packs 1 and 2, 7 to 9 in Phase 58, 10 to 12 in 67, 13 to the last in 74. The writer works chapter by chapter on the branch `story/tareekh` in the form of `WRITER.md`. At the owner's wish (23:10) the planner guides that chat through this page; the hand-over note and the README on the writer's branch name it first. That chat does not look by itself: the owner has to tell it once to read its `HANDOFF.md` again. When the owner says "chapter N final", read it there with the app's own reader (`tools/reference/ref_parse.py` on `main`), read `chapters/QUESTIONS.md`, and keep a table of what the chapter asks of the app and which phase brings it. The story needs three phones in turn from early on: that is Phase 52, so write the pockets of Phases 51 to 54 before story pack 1 is begun, or let pack 1 wait for them.
+It needs no phases of its own. Chapters 1 to 3 enter in Phase 55 (and Phase 56 finishes chapter 1 completely), 4 to 6 in Phase 60, 7 to 9 in 66, 10 to 12 in 69, 13 to the last in 74. Long before that, early pack 1 puts every finished chapter on the owner's phone in plain form. The writer works chapter by chapter on the branch `story/tareekh` in the form of `WRITER.md`. At the owner's wish (23:10) the planner guides that chat through this page; the hand-over note and the README on the writer's branch name it first. That chat does not look by itself: the owner has to tell it once to read its `HANDOFF.md` again. When the owner says "chapter N final", read it there with the app's own reader (`tools/reference/ref_parse.py` on `main`), read `chapters/QUESTIONS.md`, and keep a table of what the chapter asks of the app and which phase brings it. The story needs three phones in turn from early on: that is Phase 52, so write the pockets of Phases 51 to 54 before story pack 1 is begun, or let pack 1 wait for them.
+
+## The plan, fourth edition (25 December 2026)
+
+The owner asked for the plan of the 150 phases to be made twice as good. Phases 1 to 50 were not touched. Phases 51 to 150 have a new order:
+
+- **What the final story asks for first is built first.** Its first chapters need phones that change hands on one clock (Phase 52), somebody else reading a phone (53) and a wall of cameras (54). Then the story moves in (55).
+- **One episode is finished before sixteen are made** (56, the gold episode), and it sets the standard and the price.
+- **Invited players judge early, always in private:** 5 (Phase 56), 12 (60), 30 (66 and 75), a few hundred (97), 1,000 for thirty days (101), several thousand (145). Phase 57 builds the tools for it, Phase 146 answers their small complaints.
+- **One engine, one app for each story.** The phases that put many stories into one app are gone; there is an app factory (103), a fleet (104) and a room in every app that leads to the other apps (119). The store does not want many small apps that feel the same: only a full season becomes a public app.
+- **The launch is still Phase 150, and nothing is public before.** But its block, Phases 139 to 150, needs nothing built after Phase 100, and Phase 101 gives the owner the numbers to decide. Do not decide it for him.
+- **New:** a feel pass (83), small phones and little data before the first-story gate (84), Episode 1 on an iPhone (136), one scene wholly in 3D (137).
+- The source of the plan, its checks and the reasons are in the owner's source kit (`book/HANDOFF.md`, `plan/`, `scripts/replan2.py`); the edition before is kept there in `plan/_v1/`.
 
 ## What was decided
 
@@ -85,4 +98,5 @@ It needs no phases of its own. Chapters 1 to 3 and 4 to 6 enter after Phase 50 a
 
 1. The marks come in this order: Session B (8 to 13), C (14 to 19), D (20 to 22), E (23 and 24), D (25). Then D brings everything into `main`.
 2. When a session says PHASE 25 FINISHED: the owner opens a Claude Code project with this repository and pastes `Studio-Book-2-Prompt.md`. The box is on this branch, so he uploads nothing. First a machine installs the box, then a checker looks at Phases 1 to 25 (the reports on the `check/` branches count), then the owner plays Episode 1 on an Android phone and says "go", then the machines build: 1, then 3, then 10. When the box is on `main`, tell the four ChatGPT sessions in `ORDERS.md` to begin as astra-1 to astra-4; their first phases, 36 and 37, open after the check of Phase 35, and until then they look at finished phases of the machines.
-3. Phases 51 and later are written chapter by chapter, only after the chapter before is built. For that the owner has the file `studio-book-source-kit-v7.zip`; it holds story secrets and never goes into this repository.
+3. When Phase 25 is finished, the two early packs get their work orders (25 pieces each, standing on the code that is really there) and go to the ChatGPT sessions through `ORDERS.md`: the writer's road first, the look and the cast as soon as the writer has put `chapters/CAST.md` on his branch.
+4. Phases 51 and later are written chapter by chapter, only after the chapter before is built. For that the owner has the file `studio-book-source-kit-v8.zip` (jobs EP1, EP2, B1, S1 and so on, named in its `START-HERE.md`); it holds story secrets and never goes into this repository.
