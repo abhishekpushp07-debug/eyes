@@ -148,16 +148,26 @@ internal class RootHost(
         current.value = RootState.Hub((destination as? LinkDestination.Hub)?.message)
     }
 
-    fun open(id: TitleId) {
+    fun open(id: TitleId) = open(id, false)
+
+    fun play(id: TitleId) = open(id, true)
+
+    private fun open(
+        id: TitleId,
+        advance: Boolean,
+    ) {
         if (current.value !is RootState.Hub || exiting) return
         current.value = current.value.next(RootEvent.Open(id))
-        boot(id)
+        boot(id, advance)
     }
 
-    private fun boot(id: TitleId) {
+    private fun boot(
+        id: TitleId,
+        advance: Boolean = false,
+    ) {
         graph.recovery.enter(id)
         scope.launch {
-            val result = holder.open(id) { display.value = it }
+            val result = holder.open(id, advance) { display.value = it }
             if (exiting) return@launch
             when (result) {
                 is BootResult.Failure -> {

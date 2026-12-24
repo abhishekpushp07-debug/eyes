@@ -1,0 +1,10 @@
+[[choice]]
+at = "TRACK · Find the open skylight"
+
+[[choice.option]]
+at = "Boathouse"
+targets = ['message(island, 20:05, "Boathouse skylight open")']
+
+[[choice.option]]
+at = "Bakery"
+targets = ['message(island, 20:05, "Bakery shutters shut")']

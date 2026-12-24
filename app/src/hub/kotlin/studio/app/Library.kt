@@ -56,7 +56,7 @@ internal fun Library(
         HubSkeleton()
         return
     }
-    val controller = remember(host, loaded) { HubController(host.scope, host.hubSource(loaded), host::open) }
+    val controller = remember(host, loaded) { HubController(host.scope, host.hubSource(loaded), host::play) }
     DisposableEffect(host, controller) {
         host.prepareLibrary = controller::returnToLibrary
         onDispose { host.prepareLibrary = null }

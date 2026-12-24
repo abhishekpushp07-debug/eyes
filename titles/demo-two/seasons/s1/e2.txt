@@ -1,0 +1,56 @@
+= EP 2 | A door made of dark | 9 Sep 2028 | A single lamp could pull the bird back.
+# Builder demonstration of a carried choice and a field search.
+@ Jo
+20:01 J: Vet says the wings are fine.
+20:01 J: We can release Paper Boat tonight.
+% IF MILL | The windmill key
+20:02 J: You picked the mill, so I am on the balcony.
+20:02 J: There is a wren in the keyhole again.
+% END
+% IF HUT | The watch hut ladder
+20:02 J: You picked the watch hut. I am on the roof.
+20:02 J: One of the socks fell off the ladder.
+% END
+20:03 J: The moon is just a fingernail.
+20:03 J: Perfect night for a first crossing.
+20:03 J: Except for one thing.
+20:04 J: Look east.
+* Across the bay a small square of white blinks twice.
+20:04 ME: Someone is still awake.
+20:05 J: I counted the windows earlier.
+20:05 J: Shore survey begins at the old windlass.
+20:05 J: Bakery shutters shut.
+20:05 J: School blinds down.
+20:05 J: Boathouse skylight open.
+20:05 J: Harbour office shutters shut.
+20:05 J: End survey.
++ P02 | Shore survey | Only the boathouse skylight was open.
+20:06 J: I need to reach whoever is leaking that light.
+? TRACK · Find the open skylight in the survey
+- [ok] Boathouse => J: "I know who has the key."
+- [x] Bakery => J: "Those shutters are closed. Search the survey again."
+20:07 J: The boat club wants a location in writing.
+? Pass the club the matching field card
+- [pin P02] Shore survey => J: "They are sending a steward."
+- [pin P01 x] High water => J: "That is yesterday's tide."
+20:08 J: We have a reply.
+20:08 J: The junior crew were painting their new boat.
+20:09 J: They have put a coat over the skylight.
+* The white square disappears.
+20:10 J: I can see the horizon now.
+20:11 J: Carrier door open.
+20:11 J: Nothing.
+20:12 J: Still nothing.
+20:12 J: What is she waiting for?
+? Signal back
+- [ok] Give her a minute. => J: "I will sit down."
+- [ok] Let her look around. => J: "I will step back."
+20:13 J: One foot out.
+20:13 J: Two.
+20:13 J: Gone.
+* A long wing cuts the reflection of the moon.
+20:14 J: We built her a door out of darkness.
+20:15 ME: Where did she go?
+20:15 J: Beyond the last buoy.
+20:15 J: Going like a little paper boat with the tide.
+! 20:16 · Gull Island · Crossing complete.
