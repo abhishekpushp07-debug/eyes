@@ -30,13 +30,13 @@ public data class ScrollAnchor(
 @Serializable
 public class ViewState(
     @Serializable(with = SavedMap::class)
-    val readThrough: PersistentMap<ThreadId, Int> = persistentMapOf(),
-    val openThread: ThreadId? = null,
+    public val readThrough: PersistentMap<ThreadId, Int> = persistentMapOf(),
+    public val openThread: ThreadId? = null,
     @Serializable(with = SavedMap::class)
-    val scroll: PersistentMap<ThreadId, ScrollAnchor> = persistentMapOf(),
-    val route: String = "home",
+    public val scroll: PersistentMap<ThreadId, ScrollAnchor> = persistentMapOf(),
+    public val route: String = "home",
     @Serializable(with = SavedList::class)
-    val searches: PersistentList<String> = persistentListOf(),
+    public val searches: PersistentList<String> = persistentListOf(),
 ) {
     // Keep the five original constructor, copy and destructuring fields binary-compatible.
     // Set the optional saved extension only while constructing a new value.
