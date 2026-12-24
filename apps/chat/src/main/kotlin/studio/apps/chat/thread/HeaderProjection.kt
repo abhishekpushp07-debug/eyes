@@ -58,10 +58,18 @@ internal class HeaderProjection(
         items: List<Item>,
         presence: DirectorState.PeerStatus? = null,
     ): HeaderState? {
-        if (base.label.kind == ThreadKind.CHAT && peer?.kind == ContactKind.PERSON) {
-            if (!thread.preexisting && items.isEmpty()) return null
-            return if (presence == null) base else base.copy(online = presence.online, lastSeen = presence.lastSeen)
+        val kind = base.label.kind
+        if (kind == ThreadKind.GROUP) updateMembers(items)
+        if (!thread.preexisting && items.isEmpty()) return null
+        if (kind != ThreadKind.CHAT || peer?.kind != ContactKind.PERSON) return current
+        if (presence == null) return base
+        if (current.online != presence.online || current.lastSeen != presence.lastSeen) {
+            current = base.copy(online = presence.online, lastSeen = presence.lastSeen)
         }
+        return current
+    }
+
+    private fun updateMembers(items: List<Item>) {
         if (size > items.size || (size > EMPTY && tail?.get() !== items[size.dec()])) {
             roster.clear()
             roster.addAll(thread.members)
@@ -70,13 +78,12 @@ internal class HeaderProjection(
         }
         while (size < items.size) {
             val row = items[size++]
-            if (thread.kind == ThreadKind.GROUP && row is Item.Pill && membership(row.event)) {
+            if (row is Item.Pill && membership(row.event)) {
                 current = current.copy(members = names())
             }
         }
         val last = items.lastOrNull()
         if (last != null && tail?.get() !== last) tail = WeakReference(last)
-        return current.takeIf { thread.preexisting || items.isNotEmpty() }
     }
 
     fun sharedWith(

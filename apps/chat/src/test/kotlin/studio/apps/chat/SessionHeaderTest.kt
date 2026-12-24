@@ -113,7 +113,9 @@ internal class SessionHeaderTest {
             val owner = time.director
             SessionPhoneHost(owner, title, actions, Unit) {}.use { host ->
                 withConversation(content = { plugin.sessionHeader(host, thread, header) }) { view ->
-                    val notice = owner.state.value.director.notices.single()
+                    val notice =
+                        owner.state.value.director.notices
+                            .single()
                     host.intent(Intent.Unlock(notice))
                     reveal(time, view, 52)
                     assertTrue(view.chatNodes().any { it.chatLabel()?.contains("20.52") == true })

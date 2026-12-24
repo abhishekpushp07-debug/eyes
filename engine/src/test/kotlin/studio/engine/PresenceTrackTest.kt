@@ -48,20 +48,21 @@ internal class PresenceTrackTest {
             { it.state },
         ).use { time ->
             val loop = time.director
+            val status = { loop.state.value.presence[chat.id] }
             loop.focus(chat)
             loop.onStep(pending)
             time.advance(LINGER.dec())
-            assertNull(loop.state.value.presence[chat.id])
+            assertNull(status())
             time.advance(ONE)
-            assertEquals(true, loop.state.value.presence[chat.id]?.online)
+            assertEquals(true, status()?.online)
             loop.pause()
             time.advance(LINGER)
-            assertEquals(true, loop.state.value.presence[chat.id]?.online)
+            assertEquals(true, status()?.online)
             loop.resume()
             time.advance(LINGER.dec())
-            assertEquals(true, loop.state.value.presence[chat.id]?.online)
+            assertEquals(true, status()?.online)
             time.advance(ONE)
-            assertNull(loop.state.value.presence[chat.id])
+            assertNull(status())
         }
     }
 
