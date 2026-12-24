@@ -21,7 +21,7 @@ The first duration starts immediately.
 | Heartbeat | Two unequal beats | Click 0.65, wait 105 ms, Click 0.42 | 35, 105, 28 | 150, 0, 105 |
 | Ring | Two short swells | QuickRise 0.90, QuickFall 0.75, wait 130 ms, QuickRise 0.90, QuickFall 0.75 | 70, 80, 130, 70, 80 | 150, 205, 0, 150, 205 |
 
-The debug audition checks every primitive on Android 12 and later. Earlier releases and devices missing a
+The separate [debug audition](../tools/device/haptics-demo.md) checks every primitive on Android 12 and later. Earlier releases and devices missing a
 primitive use the waveform. Without amplitude control, every nonzero segment uses the device default.
 Samples play once. The audition respects the game preference and silent mode and suppresses the button's
 own tap feedback. Use the [phone review sheet](../tools/device/haptics-demo.md) to rate these patterns.
