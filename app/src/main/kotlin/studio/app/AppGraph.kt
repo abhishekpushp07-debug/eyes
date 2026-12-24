@@ -6,7 +6,14 @@ import android.os.SystemClock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import studio.engine.save.AtomicStore
+import studio.engine.session.CatalogLoader
+import studio.engine.session.FileSpace
+import studio.engine.session.Loader
 import studio.engine.session.PackSource
 import studio.engine.session.TitleSession
 import studio.engine.world.EpisodeKey
@@ -16,9 +23,11 @@ import studio.kernel.Outcome
 import studio.kernel.TitleId
 import studio.kernel.WallClock
 import studio.logging.Log
+import studio.platform.AndroidFileSpace
 import studio.platform.AssetPackSource
 import studio.platform.CrashGuard
 import studio.platform.DeviceInfo
+import studio.platform.SettingsStore
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.Plugins
@@ -30,6 +39,10 @@ internal interface GraphPorts {
     val debug: Boolean
 
     fun source(): PackSource
+
+    fun files(id: TitleId): FileSpace
+
+    suspend fun settings(): SettingsStore
 
     fun log(
         level: Level,
@@ -56,6 +69,15 @@ internal class AppGraph(
         EpisodeCache { key -> recovery.enter(key.title, key.episode) }
     }
     val packs: PackSource by lazy { ports.source() }
+    val catalog: CatalogLoader by lazy { CatalogLoader(packs, ::store, dispatchers.io) }
+    private val opening = Mutex()
+
+    /** Main-thread lifecycle callbacks share the outgoing writer across activity recreation. */
+    var closingHost: Job? = null
+
+    @Volatile private var current: SettingsStore? = null
+    val settings: SettingsStore get() = checkNotNull(current) { "Settings are still loading" }
+
     private val logging by lazy {
         Log.sink = ports::log
         recovery.install()
@@ -64,22 +86,27 @@ internal class AppGraph(
 
     fun installLogging() = logging
 
+    fun store(id: TitleId): AtomicStore = AtomicStore(ports.files(id))
+
+    suspend fun loadSettings(): SettingsStore =
+        opening.withLock {
+            current ?: withContext(dispatchers.io) { ports.settings() }.also { current = it }
+        }
+
     fun session(title: TitleId): SessionFactory =
         SessionFactory { scope, installed ->
-            val season = installed.manifest.seasons.first()
-            val key = EpisodeKey(title, season.id, season.episodes.first().number)
+            val io = requireNotNull(dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
             val source = cache.source(packs, installed)
-            withContext(dispatchers.io) {
-                source.episode(key).map { pack ->
-                    TitleSession(
-                        scope = scope,
-                        title = installed,
-                        pack = pack,
-                        clock = clock,
-                        dispatcher = dispatchers.default[ContinuationInterceptor] as? CoroutineDispatcher,
-                    )
-                }
-            }
+            Loader(
+                scope = scope,
+                source = source,
+                stores = ::store,
+                clock = clock,
+                io = io,
+                dispatcher = dispatchers.default[ContinuationInterceptor] as? CoroutineDispatcher,
+                autoSend = loadSettings().state.value.autoSend,
+                debug = ports.debug,
+            ).open(title)
         }
 }
 
@@ -146,6 +173,10 @@ private class AndroidPorts(
 
     override fun source(): PackSource =
         AssetPackSource(context, dispatchers, release = BuildConfig.BUILD_TYPE == "release")
+
+    override fun files(id: TitleId): FileSpace = AndroidFileSpace(context, id)
+
+    override suspend fun settings(): SettingsStore = SettingsStore.open(context, dispatchers.io)
 
     override fun log(
         level: Level,

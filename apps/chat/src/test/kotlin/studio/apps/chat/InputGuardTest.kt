@@ -45,6 +45,26 @@ class InputGuardTest {
     }
 
     @Test
+    fun resizeDuringRejectionReleasesOnlyTheFailedPress() {
+        val guard = InputGuard { 5 }
+        val original = guard.drawn()
+        val accepted =
+            guard.pressIfAccepted(original, 25) {
+                guard.invalidateControls()
+                assertFalse(guard.enabled(guard.drawn(), 25))
+                false
+            }
+        assertFalse(accepted)
+        assertFalse(guard.enabled(original, 26))
+        assertTrue(guard.press(guard.drawn(), 26) {})
+
+        guard.invalidateControls()
+        val replacement = guard.drawn()
+        assertFalse(guard.enabled(replacement, 425))
+        assertTrue(guard.enabled(replacement, 426))
+    }
+
+    @Test
     fun finishingTheLineLeavesTheVersionFreeForAnImmediateSend() {
         val guard = InputGuard { 3 }
         val token = guard.drawn()

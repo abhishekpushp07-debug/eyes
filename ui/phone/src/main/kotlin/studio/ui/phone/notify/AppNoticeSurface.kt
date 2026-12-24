@@ -37,7 +37,7 @@ internal fun appNoticeSurface(
 }
 
 @Composable
-private fun letterIcon(
+internal fun letterIcon(
     initial: String,
     palette: NoticePalette,
 ) {

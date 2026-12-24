@@ -2,7 +2,6 @@ package studio.ui.phone.shell
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -14,11 +13,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import studio.ui.kit.tokens.MotionTokens
 
 private const val CLOSED = 0f
 private const val OPEN = 1f
 private const val CENTER = 0.5f
-private const val REDUCED_MS = 100
 
 internal data class WindowMotion(
     val icon: Rect,
@@ -40,7 +39,7 @@ internal fun appWindow(
         visible = true
         progress.animateTo(
             targetValue = if (open) OPEN else CLOSED,
-            animationSpec = if (motion.reduced) tween(REDUCED_MS) else motion.spring,
+            animationSpec = if (motion.reduced) MotionTokens.Reduced.appOpen.spec else motion.spring,
             initialVelocity = progress.velocity,
         )
         visible = open

@@ -3,7 +3,6 @@ package studio.ui.phone
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
@@ -18,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.StoryInstant
+import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.shell.ShadeContent
 import studio.ui.phone.shell.ShadePull
 import studio.ui.phone.shell.StatusProfile
@@ -44,7 +44,7 @@ internal class ShadePullTest {
 
     private fun mounted(test: (ComposeView) -> Unit) {
         withShell({
-            pull = rememberShadePull(spring())
+            pull = rememberShadePull(MotionTokens.returning())
             shadeLayer(pull, {
                 Column {
                     statusBar(time, profile, TextStyle.Default, pull.handle) {}

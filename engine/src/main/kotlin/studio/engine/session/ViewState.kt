@@ -1,0 +1,55 @@
+@file:UseSerializers(
+    SavedThreadId::class,
+)
+
+package studio.engine.session
+
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import studio.engine.director.ItemsPrefix
+import studio.engine.save.SavedList
+import studio.engine.save.SavedMap
+import studio.engine.save.SavedThreadId
+import studio.kernel.ThreadId
+
+@Serializable
+public data class ScrollAnchor(
+    val seq: Int,
+    val offset: Int,
+)
+
+@Serializable
+public data class ViewState(
+    @Serializable(with = SavedMap::class)
+    val readThrough: PersistentMap<ThreadId, Int> = persistentMapOf(),
+    val openThread: ThreadId? = null,
+    @Serializable(with = SavedMap::class)
+    val scroll: PersistentMap<ThreadId, ScrollAnchor> = persistentMapOf(),
+    val route: String = "home",
+    @Serializable(with = SavedList::class)
+    val searches: PersistentList<String> = persistentListOf(),
+) {
+    public fun markRead(
+        thread: ThreadId,
+        seq: Int,
+    ): ViewState {
+        val previous = readThrough[thread] ?: Int.MIN_VALUE
+        return if (seq > previous) copy(readThrough = readThrough.putting(thread, seq)) else this
+    }
+
+    public fun unread(
+        thread: ThreadId,
+        items: ItemsPrefix,
+    ): Int {
+        val mark = readThrough[thread] ?: return items.size
+        val boundary = items.binarySearchBy(mark) { it.seq }
+        val count = if (boundary < START) boundary.inv() else boundary.inc()
+        return items.size - count
+    }
+}
+
+private const val START = 0

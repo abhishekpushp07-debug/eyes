@@ -101,7 +101,9 @@ internal fun shadeLayer(
 ) {
     Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { pull.height = it.height }) {
         val behind = if (pull.shown) Modifier.clearAndSetSemantics {} else Modifier
-        Box(behind.fillMaxSize()) { page() }
+        Box(behind.fillMaxSize()) {
+            CompositionLocalProvider(LocalShadePull provides pull, content = page)
+        }
         if (pull.shown) {
             BackHandler { pull.dismiss() }
             val barrier =

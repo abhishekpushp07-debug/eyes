@@ -1,0 +1,161 @@
+package studio.engine.session
+
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.save.CurrentEpisode
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.vm.playerEvidence
+import studio.engine.world.EpisodeResult
+import studio.engine.world.PlayerPin
+import studio.engine.world.Replay
+import studio.engine.world.World
+import studio.kernel.ThreadId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+
+/** Nonnegative values index the pack's ordered options. Negative tags introduce other input forms. */
+internal class ReplayCodes(
+    private val title: TitlePack,
+    private val pack: EpisodePack,
+    private val result: EpisodeResult,
+) {
+    private val choices =
+        pack.interactions.flatMapIndexed { question, def ->
+            def.options.indices.map { option -> Input.Choose(question, option) }
+        }
+    private val pins =
+        result.carry.inventory.pins.keys
+            .sortedBy { it.value }
+    private val threads = title.cast.threads.map { it.id }
+
+    fun record(episode: CurrentEpisode): Replay {
+        val compact = mutableListOf<Int>()
+        val inputs = episode.journal.inputs
+        // Target matching can depend on messages and optional windows at the precise input boundary.
+        val resolve = inputs.any { it is Input.Act || it is Input.Submit }
+        var before = if (resolve) Vm.run(pack, World.start(title, pack, episode.carry, episode.seed)).world else null
+        for (input in inputs) {
+            val step = before?.let { checkNotNull(Vm.apply(pack, it, input).getOrNull()) }
+            when (input) {
+                is Input.Act, is Input.Submit -> compact.selection(checkNotNull(before), checkNotNull(step))
+                else -> compact.write(input)
+            }
+            before = step?.world
+        }
+        return Replay(episode.seed, compact.toPersistentList())
+    }
+
+    private fun MutableList<Int>.selection(
+        before: World,
+        after: Step,
+    ) {
+        val miss = after.emits.filterIsInstance<Emit.ToolMiss>().firstOrNull()
+        if (miss != null) {
+            add(MISS)
+            add(miss.interaction)
+            return
+        }
+        for ((index, attempt) in after.world.pending.attempts) {
+            val prior = before.pending.attempt(index)
+            val selected = attempt.tried.firstOrNull { it !in prior.tried } ?: continue
+            write(Input.Choose(index, selected))
+            return
+        }
+    }
+
+    @Suppress("CyclomaticComplexMethod")
+    private fun MutableList<Int>.write(input: Input) {
+        when (input) {
+            Input.Send -> add(SEND)
+            is Input.Choose -> add(choices.position(input))
+            is Input.Present -> present(input)
+            is Input.PinIt -> addAll(listOf(PIN, pins.position(input.pin)))
+            is Input.SavePin -> addAll(listOf(SAVE, threads.position(input.thread), input.seq))
+            is Input.DropPin -> addAll(listOf(DROP, threads.position(input.thread), input.seq))
+            is Input.Hint -> addAll(listOf(HINT, input.interaction))
+            is Input.Timeout -> addAll(listOf(TIMEOUT, input.interaction))
+            is Input.Dismiss -> addAll(listOf(DISMISS, input.interaction))
+            is Input.Fill -> fill(input)
+            is Input.Act, is Input.Submit -> error("Resolve targets before encoding")
+        }
+    }
+
+    private fun MutableList<Int>.fill(input: Input.Fill) {
+        addAll(listOf(FILL, input.page, input.values.size))
+        addAll(input.values)
+    }
+
+    private fun MutableList<Int>.present(input: Input.Present) {
+        val saved = playerEvidence(input.pin.value)
+        if (saved == null) {
+            addAll(listOf(PROOF, input.interaction, pins.position(input.pin)))
+        } else {
+            addAll(listOf(BOOKMARK, input.interaction, threads.position(saved.thread), saved.seq))
+        }
+    }
+
+    private fun <T> List<T>.position(value: T): Int = indexOf(value).also { check(it in indices) }
+
+    fun journal(): Journal {
+        val codes = result.replay.codes
+        val source = codes.iterator()
+        val inputs = mutableListOf<Input>()
+        while (source.hasNext()) inputs.add(source.read(codes.size))
+        return Journal(inputs.toPersistentList())
+    }
+
+    @Suppress("CyclomaticComplexMethod")
+    private fun Iterator<Int>.read(limit: Int): Input =
+        when (val tag = next()) {
+            SEND -> Input.Send
+
+            PROOF -> Input.Present(next(), pins[next()])
+
+            BOOKMARK -> Input.Present(next(), PlayerPin(threads[next()], next()))
+
+            PIN -> Input.PinIt(pins[next()])
+
+            SAVE -> Input.SavePin(threads[next()], next())
+
+            DROP -> Input.DropPin(threads[next()], next())
+
+            HINT -> Input.Hint(next())
+
+            TIMEOUT -> Input.Timeout(next())
+
+            DISMISS -> Input.Dismiss(next())
+
+            FILL -> fill(limit)
+
+            // The VM treats an empty, unaddressed message fragment as an unmatched target.
+            MISS -> Input.Submit(next(), Target.Message(ThreadId("unmatched"), ""))
+
+            else -> choices[tag]
+        }
+
+    private fun Iterator<Int>.fill(limit: Int): Input.Fill {
+        val page = next()
+        val size = next()
+        require(size in ZERO..limit)
+        return Input.Fill(page, List(size) { next() })
+    }
+
+    private companion object {
+        const val ZERO = 0
+        const val SEND = -1
+        const val PROOF = -2
+        const val BOOKMARK = -3
+        const val PIN = -4
+        const val SAVE = -5
+        const val DROP = -6
+        const val HINT = -7
+        const val TIMEOUT = -8
+        const val DISMISS = -9
+        const val FILL = -10
+        const val MISS = -11
+    }
+}

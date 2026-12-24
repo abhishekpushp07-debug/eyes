@@ -1,0 +1,254 @@
+= EP 4 | Ek Light Wala | 24 Feb 2028 | At 23.42 somebody held your file open on your own desk, inside a locked office. At six this morning the court opens one page of it. You have two photographs of one desk, a watchman's register, and no name for a dead man's wife.
+
+% IF CHAARA | The price of last night's false line
+* 00:02 · Court Room 6 · ~Khata sent a photo · a page of your Sethi file, in your handwriting: "Fee: Rs 18,00,000. Cash, from client's uncle, in three parts. Third part after the report." · under it: "Jhoothe panne ki keemat."
+% END
+* 00:05 · Second call ended · Insp. Meera Kamat · 6 min 40 sec · she is on her way to Fort
+* 00:31 · You are at Hormuz Mansion, Cawasji Patel Street, Fort · third floor · the office door is locked, and nothing on it is broken
+* 00:36 · Inside · your cabin light is off · the Sethi file lies open on the desk at your own note · you left it like that yourself at five, in a hurry
++ P23 | Your desk, 00.40 | Your own photograph, taken from where theirs was taken. The file, open at the same page. The evening paper, your face up. No thumb. Under the desk the waste-paper basket is empty, with a fresh liner.
+# ART: the same frame as P22. Three things differ: the thumb is gone, the basket is empty, the newspaper has slid an inch. The cabin has no window; both pictures needed a flash.
+# The player lays the court's photograph over his own and taps. Nobody has yet said that a picture sent at 23.42 might not be a picture of 23.42.
+? COMPARE · Their photograph and yours, one desk. Tap the thing that tells you when theirs was taken.
+- [ok] The waste-paper basket. Full in theirs, empty in yours. => Shantabai empties every basket on this floor each evening. Their picture was taken before she reached your cabin. Kamat looks at you, and then you both go down to the gate.
+- [x] The newspaper. => It was on your desk by late afternoon. That is the earliest their picture can be, not the latest.
+- [x] The flash. => Your cabin has no window. It is as dark at four in the afternoon as at midnight.
+- [x] The thumb. => It might tell you who, if you knew whose it was. It does not tell you when.
+* 00:52 · The gate · since the burglary on the second floor in 2025, the day man and Ramashray write down everybody who goes up, lawyers and sweepers alike
++ P24 | Gate register, 23 Feb | Hormuz Mansion, third floor, in two handwritings. "08.50 Philomena madam IN. 09.00 Ganpat, office boy, IN. 09.35 Advait sir IN. 10.20 Zarine madam IN. 10.40 Kapoor saab IN. 13.05 Zarine madam OUT. 13.10 Ganpat OUT, dak. 13.45 Ganpat IN. 14.10 Zarine madam IN. 16.05 Shaam ka paper, 3rd. 17.00 Kapoor saab OUT. 17.30 Zarine madam OUT. 18.10 Ganpat OUT. 18.55 Philomena madam OUT. 19.10 Shantabai, safai, IN. 19.25 Advait sir OUT. 19.45 Shantabai OUT. 21.30 Round: 3rd, taala, batti band. 22.05 Advait sir IN, 'file bhool gaye'. 22.40 Advait sir OUT."
+? GHADI · A newspaper, a basket, and this page. When was their photograph taken?
+- [ok] Between 17.00, when I left that desk, and 19.45, when Shantabai left the building. In the evening, with the office open. => And one line more. "21.30, round: taala, batti band." At 23.42 they wrote "Batti hum bujha kar jayenge". The light had been off for two hours by then. Nobody stood at your desk at 23.42. The picture was sent then. It was made before the office closed. Kamat taught you that yesterday, about somebody else's photograph.
+- [x] Between 22.05 and 22.40. Advait. => The basket. Shantabai had emptied it and gone twenty minutes before he came back up. Whatever he came for, their picture already existed.
+- [x] At 23.42. => The register has nobody in the building between 22.40 and you.
+- [x] Between 16.05 and 17.00. => You were sitting at that desk until five.
+* On your floor between five and a quarter to eight: Zarine for half an hour, Philomena, Advait, Ganpat until ten past six, and Shantabai with her bucket · every one of them walks into your cabin on an ordinary day
+* Ramashray, unasked: "Saab, aapke cabin ki batti to roz madam hi bujhati hain. Aap jali chhod jaate ho." · there are three madams on your floor, and he cannot say which
+* Kamat photographs the page herself · "Taala kisi ne nahi toda. Jiske paas chaabi hai usne kiya, daftar ke samay mein." · her fingerprint man lifts the open page of your file and takes the cover away in a bag
+# She asks the one question a defence lawyer never answers. Whatever he says, she will act on it by morning, and the person he names will know.
+? "Chaar chaabiyon mein se teen kal shaam is register mein hain, Mr. Kapoor: Engineer, Kulkarni, aur aapki secretary. Teeno ko aap barson se jaante hain. Ek naam dijiye. Kal subah main sabse pehle kise dekhun?"
+- [ok] "Kisi ko nahi. Mere paas shak hai, saboot nahi. Bina saboot ke main naam nahi leta." => Meera: "Likh liya. Aapki yeh aadat bees saal mein pehli baar mere kaam aayi hai. Teeno ko barabar dekhungi."
+- [ok] "Advait. Woh raat ko akela aaya tha." => Meera: "Likh liya. Kal 11 baje use bulaungi." {SHAK_A}
+- [ok] "Zarine. 2016 ki brief uski bhi thi, aur 10 March uski hai." => Meera: "Likh liya. Gate se uske aane-jaane ka poore saal ka hisaab mangwaungi." {SHAK_Z}
+- [ok] "Philomena. Meri har file uske haath se guzarti hai." => Meera: "Likh liya. Uska pata aur purana record mangwaungi." {SHAK_P}
+% IF CHAARA | Last night you wrote one false line and counted the minutes
+* Your arithmetic of last night was wrong · nobody took two hours and fifty minutes to reach this desk · they already had the picture when you wrote your lie, and they knew the file was here because you never came back for it
+% END
+
+@ Files
+* 01:20 · The paper file, State v. K. Sethi, 212 pages · you have only ever read it for what could lose you the case
+* The FIR · eleven prosecution witnesses · your own notes · she is "wife of deceased" four times in your handwriting and has a name nowhere · the State never called her, and you never wanted her in the box
++ P25 | FIR, Mahim, 3 June 2011 | "Mahim P.S., C.R. 142/2011. Dinank 03.06.2011, samay lagbhag 21.15 baje, Mahim Causeway. Mayat: Ashok Raghunath Sawant, umar 44, dhanda typist. Khabar dene wala: Abdul Rauf, chai ki tapri." You photograph it because the Inspector wants the dead man's particulars. His wife is not on the page.
+* Kamat will send a constable to the ward office for the 2011 death certificate when it opens at ten
+
+@ +91 ••••• ••001
+# The question of 23.40 is still open, and for once he has no answer to construct.
+? 05.40. Twenty minutes left. Do you send them anything?
+- [ok] "Mujhe nahi pata. Maine us aurat ka naam kabhi poochha hi nahi." => Two blue ticks. · +91 ••001: "Yeh sach hai. Jawab nahi hai." {SACH1}
+- [ok] A name. Any name. "Sunita Sawant." => +91 ••001: "Galat. Aur yeh andaza tha. Jis aurat ko aapne chaudah mahine adalat mein baithe nahi dekha, uska naam aap ab bana rahe hain. Darj." {ANDAZA}
+- [ok] Nothing. => The ticks under their last message stay grey.
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🌼 Shubh Guruvar. "Subah ki sair, din bhar ki khair." 🙏
+
+@ GROUP · Court Room 6
+06:00 ~Khata: Chhe baj gaye. Kal raat bachav paksh se poochha gaya tha ki 3 June 2011 ko Mahim mein jo aadmi mara, uski patni ka naam kya tha.
+% IF SACH1 | You wrote that you did not know
+06:00 ~Khata: Bachav paksh ne likha hai ki use nahi pata, kyunki usne kabhi poochha nahi. Yeh sach hai. Jawab nahi hai.
+% END
+% IF ANDAZA | You sent a guess
+06:00 ~Khata: Bachav paksh ne ek naam gadh kar bheja. Galat.
+% END
+% IF -SACH1-ANDAZA | You sent nothing
+06:00 ~Khata: Jawab nahi aaya.
+% END
+06:00 ~Khata: Uski file ka ek panna khola jaata hai.
+* 06:00 · ~Khata sent a photo
++ P26 | The page they opened | A page of your Sethi file, in your handwriting, 11 August 2011. "Client's uncle sent Rs 3,00,000 to wife of deceased, by hand, 'for the family'. Envelope came back the same evening, unopened. Do NOT put her in the box: she will say this. Do not tell client."
+06:03 Kunal Sethi: chacha ne us aurat ko paise bheje the??
+06:03 Kunal Sethi: "do not tell client." bro. client main hoon
+06:05 Sister Lata: usne lifafa khola bhi nahi 🙏
+06:06 Maya Kripalani: Does he write everything down? Everything?
+06:08 Ratan Bhatia: Likhta hai. Isiliye meri file aaj us daftar se niklegi, Kapoor.
+* Kunal Sethi · last seen 06.14
+
+@ Philomena
+07:10 Philomena: Sir, 10.30 baje Sessions mein Mehra ka bond bharna hai, Advait jayega. Zarine ma'am ne 9 baje sabko conference room mein bulaya hai. Aur kal bhi tablet reh gayi. — P
+# She left at 18.55. The player may ask her about last evening, or let her message lie.
+? Swipe on her message and attach a pin.
+- [pin P24] Gate register, 23 Feb => You: "Kal shaam mere cabin mein kaun-kaun gaya tha?" · Philomena: "Sir, sab. Zarine ma'am aapko dhoondhne. Advait Mehra ki file lene. Ganpat chai ka cup uthane. Main 6.55 par nikli. File mez par khuli thi; maine haath nahi lagaya. Khuli file chhedne par aap daant-te hain. — P"
+- [pin P22 ~] Your desk, tonight => Philomena: "Sir! Yeh hamare daftar ke andar ki hai? Police ko bataya? Main aaj hi taale wale ko bulwati hoon. — P"
+- [pin P26 ~] The page they opened => Philomena: "Dekha, sir. 2011 ki file to mere aane se pehle ki hai. Us aurat ne paise lauta diye the, itna padha. — P"
+% IF SHAK_P | Last night you gave the Inspector her name
+07:16 Philomena: Aur sir, Inspector madam ne subah mera pata aur purana record maanga hai. De diya. Mujhse kuch galti hui ho to bata dijiye. — P
+% END
+
+@ Advait Kulkarni
+07:40 ME: Kal raat daftar aaye the?
+07:42 Advait: Ji sir. Mehra ka bond tayyar karna tha, aaj 10.30 ki tareekh hai.
+# He has committed to it. The register says something else, in the watchman's hand.
+? Swipe on his answer and attach a pin.
+- [pin P24] Gate register, 23 Feb => You: "Register mein tumne likhwaya hai: 'file bhool gaye'. Bond tayyar karna aur file bhoolna ek baat nahi hai." · Advait Kulkarni is typing… · typing stopped · Advait: "Sir. Maine ek application print ki. Apni. Adv. Nandini Bhave ke chamber ke liye. Ghar par printer nahi hai. Aapke cabin mein main gaya hi nahi; batti band thi." · "Yeh main aapko khud batane wala tha. Sorry, sir." {ARZI}
+- [pin P22 ~] Your desk, tonight => Advait: "Sir, yeh photo maine nahi li. Main 10.05 par aaya tha aur aapka cabin band tha, batti bhi. Watchman se pooch lijiye."
+- [pin P23 x] Your desk, 00.40 => Advait: "Sir? Yeh to aapki hi mez hai."
+% IF SHAK_A | Last night you gave the Inspector his name
+07:50 Advait: Sir, Inspector ne mujhe 11 baje bulaya hai. Akele. Papa ko maine abhi nahi bataya.
+% END
+
+@ Insp. Meera Kamat
+08:30 Meera: Raat ke baad ki do baatein. 1. Aapki file ke khule panne par chaar logon ke nishaan hain: aapke, Engineer ke, aapki secretary ke, Kulkarni ke. Chaaron us daftar mein kaagaz chhoote hain, aur nishaan kis din ka hai yeh lab nahi bata sakti. Photo ke angoothe se bhi kuch nahi nikla. 2. Kulkarni ke 32 minute: hotel ke gate register mein D'Mello ki gaadi 13.31 se 13.58 tak vendor check par khadi hai. Dikki ek baar khuli, guard ke saamne, crate ginne ke liye. Yeh sawaal band.
+
+@ Zarine Engineer
+09:20 Zarine: I have told all four of them: no file sleeps on a desk in this chamber again. And the Bhatia papers go to the bank today, to my locker.
+09:21 ME: Woh brief mera tha, Zarine.
+09:22 Zarine: It was ours. And it is my name that goes up on the 10th. If Ratan's people come asking, the papers are with me.
+% IF SHAK_Z | Last night you gave the Inspector her name
+09:24 Zarine: One more thing. This morning the Inspector asked the gate for a full year of my comings and goings, and nobody else's. I wonder who gave her my name, Samar.
+% END
+
+@ Ira Deshmukh
+09:40 Ira: Sir, Zarine ma'am Saturday tak chhutti de rahi thin, aur maa Nashik bula rahi hai. Maine dono ko mana kar diya. Yahan Di ka kaam baaki hai.
+09:41 Ira: Par ek sawaal hai, sir. Uske bina mujhse kaam nahi hoga. Maine woh faisla padha hai. "Woh apni marzi se aayi thi." Jab aapne Di ko yeh line di thi, aapko pata tha ki yeh jhooth hai?
+? She has asked you once. She will not ask again.
+- [ok] "Pata tha." => Ira: "Ji sir." · Four minutes pass. · Ira: "Bond ke baad Mehra ki file wapas le rahi hoon. Advait ne index badal diya hai." {JAANTA}
+- [ok] "Maine us se poochha hi nahi tha." => Ira: "Yeh bhi aapne hi sikhaya tha, sir. Gawah se woh mat poochho jo sunna na chaho." · Four minutes pass. · Ira: "Bond ke baad Mehra ki file wapas le rahi hoon." {ANPOOCHHA}
+- [ok] "Is hafte nahi, Ira." => Ira: "Ji sir." · Four minutes pass. · Ira: "Bond ke baad Mehra ki file wapas le rahi hoon."
+
+@ Jay Daruwala
+10:30 ME: Photo shaam ko li gayi thi, Jay, daftar ke samay mein. Ek register, ek akhbaar aur kachre ki ek tokri ne bataya.
+10:33 Jay: Tokri! Arre wah. Mera pehla boss, Dastur saheb, ise "ghadi milana" bolta tha. Jitni ghadiyan milein sab ek line mein likh do, phir dekho kaun sa minute kahin baithta nahi. Tumhara 23.42 kahin nahi baitha.
+* Jay ka niyam 4 · "Ghadi."
+10:36 Jay: Achha, ab meri suno. Claims mein Mrs Batliwala abhi bhi baithi hai. Ek dabba dhansak ke badle usne do purani file ki copy bhej di: Sanghvi ki party, aur Bhatia ke bete ka launch. Dono par "event policy" thi, aur us policy mein har vendor ka naam likhna padta hai, warna claim nahi milta. Teesri list tumhare phone mein hai, us bachchi ka vendor group.
++ P27 | Three vendor lists | "A. Vendor group, Mirchandani sangeet, Juhu, 22 Feb 2028: Anaya · Datta (lights) · Imran (sound) · Gulshan Florist · Annapurna Caterers · Hotel Events · Legal (you). B. Policy schedule, Sanghvi Capital leap-day party, BKC, 29 Feb 2024: Bluebell Occasions · Annapurna Caterers · I. Shaikh, sound · K. L. & T., Sewri · Mogra House, flowers · vendor contracts vetted by Kapoor & Engineer. C. Policy schedule, Bhatia Skyline launch, Wadala, 9 Aug 2026: Bluebell Occasions · site staff, platform · Kale Light and Truss · Royal Tent House · contracts: Kapoor & Engineer, Advocates."
+10:40 Jay: Mujhe to caterer lag raha hai, dikra. Us ladke ko allergy thi na, aur us bachchi ne peda khaya tha. Khana, khana, khana.
+? Jay says the caterer. Lay the three lists side by side. Which name is on all three?
+- [ok] The lights. "Datta (lights)". "K. L. & T., Sewri". "Kale Light and Truss". One firm, written three ways. => You: "Kamat ne kal iska poora naam bheja tha: Dattatray Kale, Kale Light & Truss, Sewri." · Jay: "Arre! To rasoiya nahi, wireman. 1991 mein Crawford Market ki teen dukaanon mein aag lagi thi: teen maalik, teen company ki policy. Teeno ki wiring ek hi aadmi ne ki thi. Mujhe yeh chhe mahine baad samajh aaya tha."
+- [x] Annapurna Caterers. => On A and B. Nobody ate anything on a platform in Wadala.
+- [x] Bluebell Occasions. => On B and C. Rhea ran the sangeet herself.
+- [x] Imran, the sound man. => On A; on B too, if "I. Shaikh" is the same man. Not on C.
+* Jay ka niyam 5 · "Teen list."
+# Jay is satisfied and has gone to put the kettle on. Nobody asks the player to read the lists again.
+? What do you send Inspector Kamat?
+- [ok] Two names. Kale Light & Truss. And Kapoor & Engineer. => "Legal (you)." "Vetted by Kapoor & Engineer." "Contracts: Kapoor & Engineer, Advocates." Every one of these sheets crossed a desk in your own office before the day. · Jay, when you tell him, does not make a joke. · Jay: "To us daftar mein jo bhi hai, use har mehfil ka naksha pehle se pata tha. Kaun aayega, kya lagega, kahan lagega." {SELF3}
+- [x] One name. Kale Light & Truss. => You send it.
+- [x] Two names. Kale, and Bluebell Occasions. => Meera: "Bluebell do list par hai, teen par nahi. Kale note kiya."
+
+@ Tanvi (SoberUp)
+11:05 Tanvi: Mr Kapoor, this is Tanvi, Kunal's manager. He has not answered anybody since six. Tomorrow is sold out: 412 seats, the stream, a sponsor. Please tell me the show is on.
+11:06 ME: Show uska hai. Faisla bhi uska.
+11:08 Tanvi: The police have sent our lighting vendor's boys home and want to "inspect" the hall. Fine. But his moment at the toast stays exactly as it is. It IS the show.
+
+@ Insp. Meera Kamat
+12:20 Meera: Sewri, Kale ka godown. Kal se seal tha; taala kholne ka aadesh aaj mila, 12.10 par khola. 1. Do labour mile: Babu Yadav, Salim Shaikh. Dono ka bayan hai ki maalik 22 ki raat ke baad nahi dikha. 2. Deewar par chalk se kaam ka board likha hai: dhandhe ki aam booking, labour ke padhne ke liye. Photo bhej rahi hoon.
++ P28 | The board at Sewri | Kale Light & Truss: the job board on the godown wall, in chalk. "19/2 Loom Shed, L. Parel: AMC ✔" · "22/2 Mirchandani, Juhu: stage ✔ · gate par parda, florist ko bolna ✔" · "25/2 Loom Shed: SoberUp: show rig. Babu, Salim" · "29/2 Wadhwa N.H., Matunga: 4 par, 1 mic" · "4/3 Kripalani 25 saal: Worli" · The last line has been wiped with a wet hand. "9/3" can still be read.
+% IF -SELF3 | You sent her one name
+12:22 Meera: Aapke bheje teeno kaagaz maine khud padhe. Un par ek naam aur hai jo teeno par hai: aapka daftar. Yeh aapne nahi likha. Note kiya.
+% END
+# One line on that board answers a question she has carried since yesterday noon. The player has it pinned.
+? Swipe on the board and attach a pin.
+- [pin P18] Five loose ends => You: "Aapka teesra sawaal: tent ke gate par parda kiske kehne par laga. Board par likha hai: 'gate par parda, florist ko bolna'." · Meera: "Thamba." · Meera: "Florist ne kal kaha tha ki parda hotel walon ne lagwaya. Aaj board ki photo dikha kar poochha. Ab kehta hai: 'Datta bhai ne bola tha, cable chhupani hai.' To woh nau minute Kale ne banwaye. Par lawn ke camera mein 17.56 se 18.19 tak Kale khud console par hai, panel khol kar. Ek baar bhi frame se bahar nahi gaya. Jo nau minute usne banwaye, unme woh khud crate ke paas nahi tha. To wahan koi doosra tha."
+- [pin P13 ~] Tent camera, 22 Feb => Meera: "Camera ne parda dekha tha. Lagwane wale ko nahi. Board dobara padhiye."
+- [pin P27 ~] Three vendor lists => Meera: "Teeno jagah Kale tha, yeh aap bata chuke hain. Board mein isse aage kya hai?"
+# Yesterday she asked who could have gone into that tent while the lens was covered. The log she typed out herself has another kind of person in it, and so does a group the player has been in since the third of February. Either is accepted.
+? GHADI · Somebody else was at that crate. Who did not need to go into the tent during the nine minutes?
+- [ok] The tent camera's log. "17.55 the caterer's boy takes a covered tray in." "18.14 the caterer's boy comes out." He was inside before the curtain went up and stayed until it came down. => You send her the two lines. · Meera: "Thamba." · Meera: "Kal subah maine sabka hisaab liya tha. Is ladke ka gawah uska maalik tha: 'tent mein tray laga raha tha.' Maine 'gawah hai' likha aur aage badh gayi. Tent hi to woh jagah thi. Use la rahi hoon." {RAJU}
+- [ok] The vendor group, 22 Feb, 17.55. "Raju peda ki tray le kar tent mein ja raha hai." Somebody was sent in six minutes before the gate was shut. => You send her the line. · Meera: "Thamba." · Meera: "Mere apne camera log mein bhi yahi hai: 17.55 andar, 18.14 bahar. Kal maine is ladke ke liye 'gawah hai' likha tha, kyunki uska maalik keh raha tha ki woh tent mein tray laga raha tha. Tent hi to woh jagah thi. Use la rahi hoon." {RAJU}
+- [x] The florist's man on the ladder. => He was at the gate with both arms full of marigold, in front of his own employer. He hung the curtain. He was never behind it.
+- [x] PC Gawde. => She looks over the crate at 19.30, an hour and twenty minutes after the curtain came down.
+12:41 Meera: Board par aage ki tareekhein bhi hain. 25/2: Loom Shed, Sethi ka show; 19/2 ko Kale wahan "AMC" kar aaya hai. Uski labour ko us show se hata diya hai; venue naya vendor la raha hai. 29/2 aur 4/3 ki jagah bhi note ki. 9/3 ki line mita di gayi hai. Kab aur kisne, labour ko nahi pata.
+12:42 ME: 9 March meri tareekh hai.
+12:42 Meera: Ho. Isiliye bata rahi hoon.
+
+@ GROUP · Court Room 6
+12:50 ~Khata: Bachav paksh is waqt Sewri ka board padh raha hai. Padhne dijiye.
+12:50 ~Khata: Is adalat mein bachav ko apna kaam karne diya jaata hai. Jo intezaam bachav paksh dhoondh le, adalat use dobara nahi lagati. Jo adalat bachav ko roke, woh adalat nahi rehti. Bheed ho jaati hai.
+12:52 Maya Kripalani: It is watching him read. As he reads.
+12:53 Ratan Bhatia: To dhoondho, Kapoor. Usne khud keh diya hai.
+
+@ Insp. Meera Kamat
+13:10 Meera: Sawant ki patni ka naam mil gaya. Ward office ke mrityu praman patra mein khabar dene wali: "Anjali Ashok Sawant, patni". Pata: Machhimar Colony, Mahim. Padosiyon ka bayan: 2012 mein kholi chhod kar chali gayi. Maika kisi ne nahi dekha; shaadi ghar walon ki marzi ke khilaaf hui thi. 2012 ke baad is naam se na voter list hai, na ration card, na bank ka khata. Solah saal se yeh naam kahin nahi hai.
+14:04 Meera: Kalbadevi mein app wali company ke CA ka daftar band mila. Padosi: teen din se nahi khula. Taale par dhool nahi hai.
+14:05 Meera: Kal maine Sethi ki file maangi thi. Aaj subah us file ka ek panna aapke group ne khud khol diya. Baaki ka jawab?
+? Her question from yesterday. His date is tomorrow.
+- [ok] "File aaj shaam aapki mez par hogi." => Meera: "Likh liya. Bar Council ko jawab aap denge, main nahi." {GAVE}
+- [ok] "Nahi. Par Sethi khud aayega, apne haath ke likhe kaagaz ke saath. Mujhe kal shaam tak dijiye." => Meera: "Kal shaam uski tareekh hai, Mr. Kapoor. Aap usi din ka samay maang rahe hain. Likh liya."
+- [ok] "Nahi. Privilege mera nahi hai jo main chhod dun." => Meera: "Yeh bhi likh liya."
+
+@ Mrs D'Mello
+15:00 Mrs D'Mello: They say I can take her on Saturday morning, son. The service is at half past ten, at our church in Papdy. Will you come?
+15:02 ME: Aaunga, Mrs D'Mello.
+15:03 Mrs D'Mello: My sister is coming up from Goa to sit with me till then. I have told her not to bring black. Rhea hated black.
+
+@ Insp. Meera Kamat
+% IF RAJU | You found him in her own log
+15:40 Meera: Raju Gupta, 19, Annapurna Caterers. Aapki bheji line dikha kar poochha. Paanch minute mein bol gaya.
+% END
+% IF -RAJU | He came in by himself
+15:40 Meera: Annapurna Caterers ka maalik ek ladke ko le kar khud Unit aaya hai: Raju Gupta, 19. Mere apne camera log mein yeh ladka 17.55 par tent ke andar jaata hai aur 18.14 par nikalta hai. Yeh mujhe kal dikhna chahiye tha.
+% END
+15:41 Meera: Uska bayan. 1. 22 ko 17.30 ke aas-paas light wale "Datta bhaiya" ne truck ke peeche use paani ki ek seal-band bottle di: "Madam ke liye client ki taraf se hai, surprise. Jab gate par parda lage tab crate ki upar wali qataar mein, baayen se doosri bhari jagah par rakh dena, aur wahan ki bottle nikaal lena; ginti na badle." 2. Paanch sau rupaye diye. 3. Jo bottle nikali, woh apron ki jeb mein le gaya aur kitchen ke peeche khud pi li. Use kuch nahi hua. 4. Use nahi pata tha ki usme kya hai. Madam giri to samajh gaya, aur dar ke maare chup raha. Do raat se soya nahi; maa use maalik ke paas le gayi.
+15:43 Meera: To D'Mello ke liye dono intezaam Kale ke the. Woh gyarah saal se uske saath kaam karta tha: uski crate, uska pehla cue, sab jaanta tha. Console usne khud kiya. Bottle ek ladke se rakhwayi jise kuch pata nahi tha, aur uske liye nau minute bhi usi ne banwaye. Roznama mein D'Mello ke liye sirf tareekh thi, samay nahi. Samay console ka tha. Bottle ko bas us shaam kabhi bhi uthna tha, aur us crate se D'Mello ke alawa koi nahi peeta tha: us par "RHEA ONLY" likha tha. D'Mello us crate se hamesha ek hi tarah uthati thi: upar ki qataar, baayen se daayen. Anaya aur caterer dono yahi kehte hain, aur Kale gyarah saal se dekh raha tha. Ladke ko jagah bhi batayi gayi thi: usi qataar mein agli se ek chhod kar. 19.05 par agli uthi, 20.56 par yeh. Bottle par ungliyon ke nishaan lab se 1 March ko aayenge; tab yeh bayan pakka hoga.
+15:44 Meera: Kal ki meri list ke paanch mein se chaar sawaal band. Anaya 17.44 se 17.50 tak desk ke bagal wale stall ke camera mein hai, phir gate par; "phone Ira di sambhalti thin" usne ghabrahat mein keh diya tha, yeh ab maan liya hai. Aur Kale ka "17.52 ka message" kabhi tha hi nahi; na D'Mello ke phone mein, na network ke record mein. Apna console kholna samjhane ke liye usne jhooth likha. Ek sawaal khula hai: aapki partner ka valet ticket. D'Mello ke mamle mein ab mujhe ek hi aadmi chahiye. Kale.
+
+@ GROUP · Court Room 6
+17:30 Ratan Bhatia: Thane mein mere bhi log hain, Kapoor. Ek caterer ka ladka. Paanch sau rupaye.
+17:31 Ratan Bhatia: Mere bete ke launch par bhi koi paanch sau wala raha hoga. Mujhe uska naam chahiye.
+17:32 Maya Kripalani: Five hundred rupees. She tipped her vendors' boys more than that.
+17:33 ~Khata: Darj.
+
+@ GROUP · Mirchandani Sangeet: Vendors
+18:10 Caterer: sir, Raju ne bola hai aapko likh dun. "Madam har shaadi mein mere liye mithai ka ek dabba alag rakhti thin. Datta bhaiya bole surprise hai, to maine socha madam khush hongi. Maine hi rakhi, sir."
+18:14 Ira: Raju ko bol dijiye, Di use naam se jaanti thi. Woh us par gussa nahi hoti.
+18:15 Caterer: 🙏 bol dunga madam
+
+@ Maa
+20:10 Maa: Aaj ke akhbaar mein bhi tumhari photo hai, beta. Maine nahi kaati.
+20:11 Maa: Album mein sirf jeet ke panne hain. Yeh wali kahan lagaun, samajh nahi aaya.
+? Reply
+- [ok] "Kaat lo, Maa. Is baar poori kahani rakhna." => Maa: "Poori kahani tumhare papa rakhte the. Isiliye unka album itna patla tha."
+- [ok] "Mat kaato. Yeh hafta album ke layak nahi hai." => Maa: "Theek hai. Jab layak ho jaye, bata dena."
+20:14 Maa: Khana kha lena. Aur dawai.
+
+* Khata · your day page
+# The page asks for what nobody has said aloud today. The court will read it.
+K | Unki photo [17.00] aur [19.45] ke beech li gayi; daftar khula tha. Raat ko jo akela upar aaya: [Advait], aur woh photo ke [baad] aaya.
+K | Teeno list par ek hi vendor: [Kale Light & Truss]. Teeno par ek naam aur: [Kapoor & Engineer].
+K | Parda [Kale] ne lagwaya, aur usi waqt woh khud [console] par tha. Crate tak bottle jo le gaya: [Raju, caterer ka ladka]. Use pata tha ki usme kya hai: [nahi].
+K | Agli tareekh ki jagah: [Loom Shed]. Kale wahan [19 February] ko ho aaya hai. 9 March ki line: [mita di gayi].
+* Khata synced · office account
+* 21:00 · Reminder · "Tablet"
+
+@ GROUP · Court Room 6
+22:30 ~Khata: Bachav paksh ke aaj ke panne mein uske apne daftar ka naam hai. Darj.
+22:31 Maya Kripalani: His own office? Samar ji, who works in your office?
+22:32 Ratan Bhatia: Chaar log. Main gin chuka hoon.
+22:34 Maya Kripalani: And how did you people even know that Rhea meant to talk? She told nobody.
+22:36 ~Khata: Us daftar ke har phone mein ek hi khata hai. Ek hafte pehle un mein se ek phone par kisi ne dhoondha: "jhoothi gawahi ki saza, agar gawah khud bata de". Adalat ne tab se dekhna shuru kiya. Tareekh baad mein likhi gayi. Darj.
+22:37 Ratan Bhatia: Kiska phone, Kapoor?
+
+@ Advait Kulkarni
+22:41 Advait: Sir. Woh search maine kiya tha. Rhea ma'am ne poochha tha, to kitaab kholne se pehle phone mein dekh liya. Mujhe nahi pata tha ki yeh phone padha jaata hai.
+22:41 Advait: Aur us raat Cooper se Zarine ma'am ko time bhi maine hi likha tha. "22.12 par declare kiya." Faisle mein wahi minute hai, sir.
+22:42 ME: Phone tumhe is daftar ne diya tha, Advait.
+22:43 Advait: Ji sir. Phir bhi.
+
+@ +91 ••••• ••001
+23:40 +91 ••001: Aaj ka sawaal. Mulzim number do ki tareekh ka samay, 21.15, is adalat ne nahi chuna. Kisne chuna tha, aur kab?
+# The minute has been on this phone since one o'clock this morning, on a page he photographed for another reason.
+? TALAASH · Where on this phone is 21.15, from before the court ever said it?
+- [ok] The FIR of 3 June 2011: "samay lagbhag 21.15 baje, Mahim Causeway." Kunal ne chuna tha. Apni gaadi se. => You send the page. · +91 ••001: "Sahi. Adalat sirf darj karti hai. Ek sach jawab aapka hua. Poochhiye." {Q2}
+- [x] Kunal's live video: "9 baje ya 10?" => +91 ••001: "Usne samay poochha tha. Chuna satrah saal pehle ja chuka tha. Galat."
+- [x] Tanvi: "his moment at the toast". => It is a guess, and you have not seen the run sheet. · +91 ••001: "Andaza. Galat."
+% IF Q2 | Your first right answer
+# The court's answers are true, and are worded by somebody who has typed affidavits all her life. He can afford one.
+? One true answer. What do you ask?
+- [ok] "Rhea ko teen din kyun nahi mile?" => +91 ••001: "Kyunki roznama mein 21 ko likha gaya: 'jald hi bolegi'. Board par sabse paas ki tareekh agle hi din ki thi. Kiske saamne bolegi, yeh us din nahi likha gaya. Yeh is adalat ne 22 ki raat 20.39 par aapke phone par padha, aur kuch nahi kiya. Us raat niyam do nahi tha. Agli subah likha gaya." {A_RHEA}
+- [ok] "Kunal ke liye doosra intezaam kya hai?" => +91 ••001: "Jo cheez mulzim apni aadat se, apne haath se uthata hai. Use laane wale ko kuch pata nahi hai." {A_WAY}
+- [ok] "Aap kitne hain?" => +91 ••001: "Paanch kursiyan. Chaar bhari hain. Paanchvi aath saal se aapki hai." {A_CHAIRS}
+% END
+% IF -Q2 | Wrong
+@ GROUP · Court Room 6
+23:46 ~Khata: Bachav paksh ka jawab galat hai. Ek aur panna.
+* 23:46 · ~Khata sent a photo · your note on a witness, January 2016: "W-2, D'Mello, 22. She will cry. Good: crying reads as truth. One line only. Keep her out of the corridor till the girl has gone in."
+23:47 Sister Lata: 🙏
+% END
+! 23:57 · Kunal Sethi shared his live location · Mahim Causeway · "bro. satrah saal mein pehli baar yahan ruka hoon. aa ja. akela."

@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,7 +24,6 @@ import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.EpisodeKey
-import studio.kernel.AppDispatchers
 import studio.kernel.Outcome
 import studio.script.model.ir.EpisodePack
 import java.time.Duration
@@ -81,7 +79,11 @@ internal class BootFlowTest {
                 .installed(referenceId())
                 .catalog.name
         awaitFrame { activity.shows(name) && activity.shows(other) }
-        val librarySettings = activity.nodes().first { it.hasText("Settings") }.boundsInWindow.center
+        val librarySettings =
+            activity
+                .nodes()
+                .first { it.hasText("Settings") }
+                .boundsInWindow.center
         activity.tap(name)
         awaitFrame { activity.shows("Play") }
         activity.tap("Play")
@@ -120,20 +122,17 @@ internal class BootFlowTest {
 }
 
 /** Pause real decoding at the episode boundary so a fast machine cannot skip the boot frame under test. */
-internal class FlowApp : StudioApp() {
+internal class FlowApp : FrameApp() {
     val packs by lazy { TestPacks(listOf(MINI_ID, referenceId())) }
     val allowEpisode = CompletableDeferred<Unit>()
 
-    override fun createGraph(): AppGraph {
-        val source =
-            object : PackSource by packs {
-                override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
-                    allowEpisode.await()
-                    return packs.episode(key)
-                }
+    override fun source(): PackSource =
+        object : PackSource by packs {
+            override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
+                allowEpisode.await()
+                return packs.episode(key)
             }
-        return TestGraph(AppDispatchers(Dispatchers.Main, Dispatchers.Default, Dispatchers.IO), source).graph
-    }
+        }
 }
 
 private fun StudioActivity.nodes(): Sequence<SemanticsNode> =

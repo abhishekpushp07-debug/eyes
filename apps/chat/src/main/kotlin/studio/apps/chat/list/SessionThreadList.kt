@@ -36,6 +36,7 @@ private class ListPage(
     private val hidden = cast.threads.filter { it.isAnonymousNumber(anonymous) }.mapTo(mutableSetOf()) { it.id }
     val cells = ConversationCells(plugin, strings.kinds, hidden)
     val published = mutableStateOf(false)
+    var interactive = false
 }
 
 /** The list needs only the plugin's selector facade. A row tap stays on the same app stack. */
@@ -54,15 +55,25 @@ internal fun ChatPlugin.sessionThreadList(
         val owner = LocalLifecycleOwner.current
         LaunchedEffect(owner, source, page) {
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                source.session.conversationRows.collect { rows ->
-                    page.cells.update(rows)
-                    page.published.value = true
+                try {
+                    source.session.conversationRows.collect { rows ->
+                        page.cells.update(rows)
+                        page.published.value = true
+                        page.interactive = true
+                    }
+                } finally {
+                    // Keep the laid-out rows for scroll restoration, but retire their actions.
+                    page.interactive = false
                 }
             }
         }
         val actions =
-            remember(source, menu) {
-                RowActions(open = { source.nav.push(ChatRoute.Thread(it)) }, menu = menu)
+            remember(source, page, menu) {
+                RowActions(
+                    open = { source.nav.push(ChatRoute.Thread(it)) },
+                    menu = menu,
+                    active = page::interactive,
+                )
             }
         val listStyle =
             remember(this, source, style) {

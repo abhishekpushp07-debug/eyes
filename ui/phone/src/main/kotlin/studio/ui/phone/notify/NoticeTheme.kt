@@ -1,0 +1,125 @@
+package studio.ui.phone.notify
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Avatar
+import studio.ui.kit.components.GroupAvatar
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
+import studio.ui.kit.tokens.ColorTokens
+import studio.ui.kit.tokens.MotionTokens
+import studio.ui.kit.tokens.TypeTokens
+import studio.ui.phone.lock.LockStyle
+
+private const val ICON_DP = 36
+private const val CLOCK_SCALE = 2.5f
+private const val OPEN_TIME_MS = 300
+
+/** Resolve title overrides once. Changes to the palette or text scale replace both surfaces together. */
+internal class NoticeTheme(
+    title: TitlePack,
+    private val colors: ColorTokens,
+    type: TypeTokens,
+    movement: MotionTokens,
+    wallpaper: @Composable () -> Unit,
+) {
+    private val words = title.lexicon
+    private val labels =
+        NotifyA11y(
+            NoticeLabels(
+                words["notice.opens"] ?: "opens chat",
+                words["notice.dismiss"] ?: "dismiss",
+            ) { sender -> (words["notice.from"] ?: "New message from {sender}").replace("{sender}", sender) },
+        )
+    private val icons = NoticeIcons(title)
+    private val palette =
+        NoticePalette(
+            colors.surface2,
+            type.label.copy(color = colors.onSurfaceHigh, fontWeight = FontWeight.SemiBold),
+            type.bodySmall.copy(color = colors.onSurfaceMedium),
+            type.label.copy(color = colors.accent),
+        )
+    private val clock =
+        type.title.copy(
+            color = Color.White,
+            fontSize = type.title.fontSize * CLOCK_SCALE,
+            lineHeight = type.title.lineHeight * CLOCK_SCALE,
+            fontWeight = FontWeight.Light,
+        )
+    private val date = type.body.copy(color = Color.White)
+    private val card =
+        NoticeStyle<NoticeTarget>(palette, { icons.draw(it, palette) }) {
+            val action = if (it.context is NoticeTarget.Open) NoticeAction.OPEN_CHAT else NoticeAction.DISMISS
+            labels.lock(it, action)
+        }
+
+    val earlier = words["notice.earlier"] ?: "Earlier"
+    val pill = AlertLabel(words["notice.new"] ?: "1 new", labels::pill)
+    val alert = NoticeStyle(palette, card.icon, labels::banner)
+    val motion = BannerMotion(movement.bannerIn.durationMs ?: OPEN_TIME_MS, movement.reduced, movement.bannerIn.spec)
+    val lock = LockStyle(card, clock, date, motion.durationMs, wallpaper)
+    val ending =
+        LockStyle(
+            NoticeStyle<Unit>(palette, { Icon(Icons.Lock, null, Modifier.size(ICON_DP.dp)) }, labels::banner),
+            clock,
+            date,
+            motion.durationMs,
+            wallpaper,
+        )
+
+    fun shade(date: String): ShadePresentation =
+        ShadePresentation(date, words["notice.empty"] ?: "No notifications", colors.surface0, palette.title, card)
+}
+
+/** Attach an avatar only if its public name is already on this row. Hidden contacts never reveal a photo. */
+private class NoticeIcons(
+    title: TitlePack,
+) {
+    private val threads = title.cast.threads.associateBy { it.id }
+    private val contacts =
+        title.cast.contacts
+            .filterNot { it.kind == ContactKind.UNKNOWN_NUMBER }
+            .associateBy { it.name }
+
+    @Composable
+    fun draw(
+        row: Arrival<NoticeTarget>,
+        palette: NoticePalette,
+    ) {
+        val target = row.context
+        val context = (target as? NoticeTarget.Open)?.context
+        val thread = (context as? OpContext.InThread)?.id?.let(threads::get)
+        val contact = contacts[row.sender]
+        val size = ICON_DP.dp
+        when {
+            target is NoticeTarget.Reminder -> Icon(Icons.Clock, null, Modifier.size(size), Studio.colors.accent)
+            target is NoticeTarget.External -> letterIcon(target.app.letter, palette)
+            row.glyph == "call.missed" -> Icon(Icons.Phone, null, Modifier.size(size), Studio.colors.danger)
+            row.glyph?.startsWith("call.") == true -> Icon(Icons.Phone, null, Modifier.size(size))
+            thread?.kind == ThreadKind.GROUP -> GroupAvatar(size)
+            contact != null && thread?.members?.contains(contact.id) == true -> Avatar(contact, size)
+            else -> Icon(Icons.Bell, null, Modifier.size(size), Studio.colors.onSurfaceMedium)
+        }
+    }
+}
+
+@Composable
+internal fun rememberNoticeTheme(
+    title: TitlePack,
+    wallpaper: @Composable () -> Unit,
+): NoticeTheme {
+    val colors = Studio.colors
+    val type = Studio.type
+    val motion = Studio.motion
+    return remember(title, colors, type, motion, wallpaper) { NoticeTheme(title, colors, type, motion, wallpaper) }
+}

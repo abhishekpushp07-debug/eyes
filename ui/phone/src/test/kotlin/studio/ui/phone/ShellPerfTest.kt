@@ -1,6 +1,5 @@
 package studio.ui.phone
 
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.SideEffect
@@ -14,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.StoryInstant
+import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.shell.HomeApp
 import studio.ui.phone.shell.HomeLayout
 import studio.ui.phone.shell.IconContent
@@ -40,7 +40,7 @@ internal class ShellPerfTest {
     private val progress = mutableFloatStateOf(0f)
     private val sheet = mutableFloatStateOf(0f)
     private val overlay = mutableFloatStateOf(0f)
-    private val motion = WindowMotion(Rect(12f, 50f, 68f, 106f), spring(), false)
+    private val motion = WindowMotion(Rect(12f, 50f, 68f, 106f), MotionTokens.returning(), false)
     private val shade = ShadeContent<Long>("Date", "Empty", emptyList(), Color.White, TextStyle.Default)
     private var reads = 0
 

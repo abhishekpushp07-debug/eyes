@@ -1,0 +1,119 @@
+package studio.engine
+
+import studio.engine.director.DirectorSnapshot
+import studio.engine.director.RevealLoop
+import studio.engine.save.CurrentEpisode
+import studio.engine.save.SaveCodec
+import studio.engine.save.SaveFile
+import studio.engine.session.PlayTime
+import studio.engine.session.ReplayCodes
+import studio.engine.session.compact
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.testkit.EngineDriver
+import studio.testkit.VirtualDirector
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+internal class CompactionTest {
+    @Test
+    fun onlyForegroundIntervalsCountAndShortIntervalsAccumulate() {
+        val (title, pack) = sample()
+        VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock) }, { it.state }).use { v ->
+            val timer = PlayTime(v.clock, RESUMED)
+            v.advance(FIRST_PART)
+            timer.pause()
+            v.advance(AWAY)
+            timer.pause()
+            assertEquals(RESUMED, timer.seconds)
+            timer.resume()
+            v.advance(SECOND_PART.dec())
+            timer.resume()
+            assertEquals(RESUMED, timer.seconds)
+            v.advance(TICK)
+            assertEquals(RESUMED.inc(), timer.seconds)
+        }
+    }
+
+    @Test
+    fun theLastMiniRevealReplacesTheJournalWithASmallerReadOnlyRecord() {
+        val (title, pack) = sample()
+        val episode = finishedEpisode(title.manifest.id.value, PLAY_SECONDS)
+        val before = episode.before
+        assertEquals(before, before.compact(title, pack, episode.world))
+        val saved = episode.after
+        assertNull(saved.current)
+        val result = saved.season.results.single()
+        assertEquals(PLAY_SECONDS, result.playSeconds)
+        assertNotEquals(ZERO, result.journalHash)
+        assertTrue(result.replay.codes.isNotEmpty())
+        val old = SaveCodec.encode(before)
+        val bytes = SaveCodec.encode(saved)
+        System.out.appendLine("Mini compaction ${old.size} to ${bytes.size} bytes")
+        assertTrue(bytes.size < old.size)
+        val restored = checkNotNull(SaveCodec.decode(bytes).getOrNull())
+        val compact = restored.season.results.single()
+        val journal = ReplayCodes(title, pack, compact).journal()
+        val replay = Replayer.replay(pack, World.start(title, pack, seed = compact.replay.seed), journal)
+        val end = assertIs<ReplayResult.Finished>(replay)
+        assertEquals(WorldHash.of(episode.world), WorldHash.of(end.step.world))
+    }
+
+    private companion object {
+        const val ZERO = 0L
+        const val PLAY_SECONDS = 71L
+        const val RESUMED = 12L
+        const val FIRST_PART = 650L
+        const val SECOND_PART = 350L
+        const val TICK = 1L
+        const val AWAY = 120_000L
+    }
+}
+
+internal data class FinishedEpisode(
+    val before: SaveFile,
+    val after: SaveFile,
+    val world: World,
+)
+
+/** The final input was accepted, but the director has not yet revealed the end of the step. */
+internal fun finishedEpisode(
+    id: String,
+    seconds: Long,
+): FinishedEpisode {
+    var journal = Journal()
+    var revealed = NONE
+    val driver =
+        EngineDriver.forTitle(id) { step, input ->
+            if (input != null) journal = journal.append(input)
+            if (step.world.result == null) revealed = step.world.seq
+        }
+    driver.start(FIRST)
+    val world = driver.runPolicy(FirstRight).world
+    val (title, pack) = driver.fixture
+    val current =
+        CurrentEpisode(
+            world.episode,
+            pack.header.contentHash,
+            pack.header.structureHash,
+            journal = journal,
+            director = DirectorSnapshot(revealed = revealed, locked = false),
+            opIndex = world.cursor.pc,
+            playSeconds = seconds,
+            totalOps = pack.ops.size,
+        )
+    val file = SaveFile(title.manifest.id, title.manifest.version, current = current, playSeconds = seconds)
+    val ended = current.copy(director = DirectorSnapshot(revealed = world.seq, ended = true))
+    val after = file.copy(current = ended).compact(title, pack, world)
+    return FinishedEpisode(file, after, world)
+}
+
+private const val FIRST = 1
+private const val NONE = 0

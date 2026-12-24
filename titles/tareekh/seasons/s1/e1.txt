@@ -1,0 +1,360 @@
+= EP 1 | Tareekh | 22 Feb 2028 | At 7.31 this morning you were added to a group with five people from trials you won. Every name has a date beside it.
+
+@ Judge Sahab
+06:00 Judge Sahab: [forwarded] 🌅 Suprabhat. "Har subah ek nayi tareekh le kar aati hai." 🙏
+
+@ Maa
+06:41 Maa: [photo]
+# ART: a newspaper cutting held flat by an old woman's thumb. Headline: "MEHRA GETS BAIL. Kapoor does it again in Court Room 6."
+06:41 Maa: Beta aaj phir akhbaar mein tumhara naam hai. Kaat kar rakh liya. Album mein ab jagah kam pad rahi hai 🙂
+06:42 Maa: Kal papa ki barsi hai. Aath baje mandir. Is baar bhoolna mat.
+06:44 ME: Nahi bhoolunga, Maa.
+06:44 Maa: Pichhle saal bhi yahi likha tha.
+
+@ Philomena
+07:12 Philomena: Sir, aaj 11 baje Mehra ki bail ka order lena hai. Shaam 7 baje Mirchandani sangeet, Juhu; gaadi 6.15 par. Aur kal raat aapne phir tablet nahi li. — P
+07:13 ME: Philomena, main 46 ka hoon. 76 ka nahi.
+07:13 Philomena: BP ko umar nahi pata hoti, sir. — P
+* 07:14 · Office IT · "Khata by Ledgerline has been installed on this device under office policy. Allow keyboard access so that your daily page and timesheet can be made."
+* Khata wants permission · keyboard, files, calendar
+? Allow?
+- [ok] Allow. => "Thank you. Your first page opens at one o'clock."
+- [ok] Not now. => At 07.20 the request is back: "Required by office policy." You allow it.
+
+@ GROUP · Court Room 6
+* 07:31 · +91 ••••• ••001 ~Khata added you
+# Members: ~Khata (admin). Rhea D'Mello. Kunal Sethi. Sister Lata. Maya Kripalani. Ratan Bhatia. You. Five of them are already saved in this phone.
+07:31 ~Khata: Roznama. Court Room 6.
+07:31 ~Khata: 1. Rhea D'Mello — 22 February.
+07:31 ~Khata: 2. Kunal Sethi — 25 February.
+07:31 ~Khata: 3. Lata Pawar — 29 February.
+07:31 ~Khata: 4. Maya Kripalani — 4 March.
+07:31 ~Khata: 5. Ratan Bhatia — 9 March.
+07:31 ~Khata: 6. ________ — 9 March.
+07:33 Kunal Sethi: lol kaun hai bhai 😂 @Samar bro yeh tera alumni group hai? Court Room 6, batch of acquitted?
+07:34 Maya Kripalani: Who is this? Please remove me. I have an event tonight.
+07:34 Sister Lata: namaskar sir 🙏 ha kasla group aahe? sorry, yeh kaisa group hai. meri duty 2 baje se hai
+07:36 Ratan Bhatia: Kapoor. Yeh kya tamasha hai.
+07:38 Rhea D'Mello: 🙈 sorry men, yeh Mirchandani ka vendor group hai kya? Samar sir aap bhi yahan?
+07:38 Rhea D'Mello: wait. 22 Feb. woh to aaj hai 😅
+07:39 Kunal Sethi: congrats Rhea, you're first 😂😂
+* 07:40 · Maya Kripalani left
+* 07:40 · ~Khata added Maya Kripalani
+07:41 Maya Kripalani: Excuse me??
+07:41 ~Khata: Is adalat se koi uth kar nahi jaata. Aur tareekh badalti nahi.
+
+@ Philomena
+# The admin is called ~Khata. So is the app Office IT put on this phone seventeen minutes ago. The game says nothing about it. The player may act on it now, or not.
+? The admin's name is ~Khata. Do you do anything about that?
+- [ok] Ask Philomena whose app it is. => Philomena: "Sir, Ledgerline company ka hai. Zarine ma'am ke CA ne poore daftar mein lagwaya hai, timesheet usi se banti hai. Naam mein kya rakha hai sir, Fort ki har doosri dukaan mein ek khata hota hai. — P"
+- [ok] Uninstall it. => It goes. At 07.49 it is back. Office IT: "Khata was removed from this device and has been restored under office policy." You allow it again.
+- [ok] Nothing. This city is full of khatas. => You leave it.
+
+@ GROUP · CR6 minus psycho
+* 07:50 · Kunal Sethi created this group · Kunal, Maya, Ratan, Rhea, Sister Lata, You
+07:50 Kunal Sethi: ok yahan baat karte hain. us creep ke bina.
+* 07:52 · ~Khata joined using this group's invite link
+07:52 ~Khata: Is adalat ki koi appeal nahi hoti.
+07:53 Kunal Sethi: WHAT. link sirf hum chhe ke paas tha. kisne diya??
+07:54 Sister Lata: maine nahi sir 🙏 mujhe link bhejna aata bhi nahi
+07:54 Maya Kripalani: Don't look at me.
+07:55 Ratan Bhatia: Bachon ki tarah mat lado. Kapoor. Sambhalo.
+# The link reached six phones. One of the six is the player's.
+? Five people are waiting to see what their lawyer says.
+- [ok] Koi kuch mat likho. Kisi ko paise mat bhejna. Main dekh raha hoon. => Ratan Bhatia: "Dekho. Jaldi." · Sister Lata: "ji sir 🙏"
+- [ok] @~Khata Aap kaun hain? => ~Khata: "Bachav paksh ka swagat hai, Mr. Kapoor. Aapki kursi aath saal se khaali thi." Nobody types for a full minute.
+
+@ Insp. Meera Kamat
+08:00 ME: [forwarded: Court Room 6, 14 messages]
+08:04 Meera: Mr. Kapoor, aapka forward dekha. Yeh "digital arrest" ka tareeka hai. Is saal mere unit mein aise 41 mamle aaye hain. 1. Group banta hai. 2. Tareekh ya warrant bheja jaata hai. 3. Zamanat ke naam par paise maange jaate hain. Kisi ko ek rupaya bhejne mat dijiye.
+08:05 ME: Inhone paise nahi maange.
+08:05 Meera: Abhi tak nahi maange. Ek baat alag se: 2019 mein Sessions mein aapne mujhe "laparwaah afsar" kaha tha. Mujhe yaad hai. Is baat ka is mamle se sambandh nahi hai, par aapko pata hona chahiye.
+
+@ Files
+* You type five names into Files · three files open · two names find nothing
+? D'Mello and Kripalani have no file. Why?
+- [ok] Woh meri client nahi thin. Gawah thin. => You open State v. Bhatia and turn to the witness list. Both names are there, in your own handwriting.
+- [x] Unki file gum ho gayi hogi. => This office does not lose files. Look inside the three that did open.
++ P01 | Five names, one room | State v. K. Sethi, 2012. State v. L. Pawar, 2014. State v. Y. Bhatia and R. Sanghvi, 2016: two defence witnesses, R. D'Mello and M. Kripalani; second chair, Z. Engineer. The last page of each says the same thing: "Court Room 6. Before V. S. Rege, ASJ. For the accused: S. Kapoor. Acquitted."
+
+@ GROUP · Court Room 6
+# Nobody tells the player to look here, and nothing else moves until they do. The group is named after a room. Its info page is one tap away.
+* You open the group's info and read to the bottom · the group is eight years old · you are only its newest member
++ P02 | Group info | "Created by ~Khata · 14 March 2020." · Pinned, 2024: "Rohit Sanghvi — 29 February." · Pinned, 2026: "Yash Bhatia — 9 August." · Past members, 2: Rohit Sanghvi, added 26 Feb 2024, removed 29 Feb 2024 at 23.52. Yash Bhatia, added 6 Aug 2026, removed 9 Aug 2026 at 13.10.
+# The first deduction of the game, ten minutes in, and nobody helps. Everything needed is in the pin just saved.
+? GHADI · Read the group's own info again. What does it tell you about these dates?
+- [ok] Dono ko apni tareekh se teen din pehle joda gaya, aur dono theek usi tareekh ko "removed" hue. Jo tareekh likhi gayi, wahi nikli. => And then the part that does not fit. Rhea was added this morning, and her date is today. She has not been given three days. She has been given hours.
+- [x] Dono khud group chhod kar chale gaye the. => The info says "removed", with a minute beside it: 23.52 and 13.10. Nobody leaves a group at the minute he dies.
+- [x] Yeh group kisi ne aaj subah bana kar purani tareekhein daal di hain. => "Created by ~Khata · 14 March 2020." It has been waiting for eight years.
+
+@ Jay Daruwala
+08:30 ME: [forwarded: Court Room 6, 14 messages]
+08:31 ME: Rohit Sanghvi. 26 February 2024 ko joda gaya, 29 ko apni office party mein allergy se gaya. Yash Bhatia. 6 August 2026 ko joda gaya, 9 ko apni site ke launch par machaan se gira.
+08:32 Jay: Arre baap re, dikra, subah-subah do janaze. Dono baar tumne phool bheje the, mujhe yaad hai, Sanghvi ke liye safed lily, kitne mehenge the. Achha suno, New India mein hum ek kaam karte the: do claim ek saath aayein to dono file mez par aamne-saamne khol do. Kholo. Us din yeh dono ladke kahan the?
+08:34 ME: Dono apni hi mehfil mein the, Jay. Ek ki office party, ek ki site ka launch. Sabke saamne gaye, aur kaagaz par haadsa likha gaya.
+08:35 Jay: Haan, wahi. To aaj kiski mehfil hai? Aur us bachchi ko to unhone teen din bhi nahi diye.
+
+@ Insp. Meera Kamat
+? Swipe on Meera's "Abhi tak nahi maange." and attach a pin.
+- [pin P02] Group info => Meera: "Thamba." · Four minutes pass. · Meera: "Dono record nikaale. Rohit Sanghvi, 29.02.2024, anaphylaxis, ADR, file band. Yash Bhatia, 09.08.2026, site par girna, ADR, file band. Dono mamlon mein phone ki jaanch nahi hui thi, kyunki haadse mein nahi hoti. Yeh hamari kami hai. D'Mello aaj kahan hai?"
+- [pin P01 ~] Five names, one room => Meera: "Yeh record public hain, Mr. Kapoor. Koi bhi nikaal sakta hai. Isse mera andaza nahi badalta."
+08:40 ME: Juhu. Mirchandani sangeet. Usi ne sajayi hai. Teen sau mehmaan.
+08:41 Meera: Meri taraf se teen kaam. 1. Do mahila constable, PC Shinde aur PC Gawde, saade kapdon mein Juhu ja rahi hain. 4 baje se D'Mello ke saath rahengi. 2. Main 7 baje pahunchungi. 3. Dono purani ADR dobara khol rahi hoon. Isse zyada staff aaj mere paas nahi hai.
+
+@ Yash Bhatia
+# Jay will not suggest this. One of the two dead men was a client's son and had your number. The chat is still in the phone, eighteen months down.
+? Scroll to his chat?
+- [ok] Open "Yash Bhatia". => The last message is his. Two blue ticks. Nothing under it.
+- [x] Leave the dead alone. => It will keep. It has kept since August 2026.
++ P03 | Yash's last message | 7 Aug 2026, 10.58, from Yash Bhatia: "Samar uncle, kisi ne mujhe ek ajeeb group mein daal kar tareekh bheji hai. '9 August.' Legal notice ban sakta hai kya? Papa ko mat batana, hansenge." Read 11.02. You never replied.
+
+@ Zarine Engineer
+09:10 Zarine: Samar, Philomena says you have been inside your phone since seven and nobody has gone for the Mehra order. What is going on?
+09:11 ME: Purane mukadme. Shaam ko batata hoon.
+09:11 Zarine: Old cases should stay old. I told you that in 2016. You did not listen then either.
+
+@ GROUP · Court Room 6
+10:02 Ratan Bhatia: Group info kholo. Past members. Mera beta.
+10:06 Kunal Sethi: ok. yeh prank nahi hai 💀
+10:08 ~Khata: Bachav paksh ne roznama padh liya hai. Chhathi line bhari jaati hai.
+10:08 ~Khata: 6. Samar Kapoor — 9 March.
+10:09 Kunal Sethi: LAWYER BHI LIST MEIN 💀
+10:09 Sister Lata: sir 🙏🙏
+10:10 Maya Kripalani: Then who exactly is going to save us?
+
+@ Jay Daruwala
+10:12 Jay: Nau March. Arre, us din to mere bhanje Zubin ka birthday hota hai, har saal bhool jaata hoon, is saal nahi bhoolunga. Mazaak nahi kar raha, dikra. Chai ka cup rakhna pada, haath kaanp raha hai.
+10:13 Jay: Bhatia abhi tumhe likhega, dekh lena. Ek kissa suno. 1994, Bhiwandi, godown ki aag. Maalik ke saath maine chaar ghante sirf chai pi aur poochhta raha: aag kab lagi, tum kahan the, taala kisne lagaya. Jab woh sab bol chuka, tab maine jeb se chowkidar ka register nikaala. Pehle dikha deta to woh apni kahani register ke hisaab se bana leta. To pehle poochhna. Dikhana baad mein.
+* Jay ka niyam 1 · "Pehle poochho, phir dikhao."
+# Real practice: interviewers call it the strategic use of evidence. Let the person commit to a version before you disclose what you hold. The game teaches it once, here.
+
+@ Ratan Bhatia
+10:20 Ratan Bhatia: Kapoor. Mere bete ko kisi ne tareekh di thi, aur mujhe dedh saal baad ek WhatsApp group se pata chal raha hai.
+? You are holding his son's last message to you. What do you do first?
+- [ok] Pehle poochho: "August 2026 mein Yash ne tumse kisi ajeeb message ka zikr kiya tha?" => Ratan Bhatia: "Nahi. Yash mujhse kuch nahi chhupata tha." He has said it now. {ASKED}
+- [x] Seedha dikha do. => You send him his son's message. Ratan Bhatia: "Usne tumhe likha tha. Aur tumne jawab nahi diya." · "'Papa ko mat batana.' Theek hai. Tumne nahi bataya." He tells you nothing else.
+% IF ASKED | You asked before you showed
+? Swipe on "Yash mujhse kuch nahi chhupata tha" and attach a pin.
+- [pin P03] Yash's last message => Nothing for a long minute. · Ratan Bhatia: "'Papa ko mat batana, hansenge.'" · "Usne bataya tha, Kapoor. 7 ki raat, khaane par. Main hansa tha. Maine kaha launch par dhyan do." · "Do din baad maine use machaan ke neeche se uthaya." · "Aur tum. Tumne jawab tak nahi diya."
+- [pin P02 ~] Group info => Ratan Bhatia: "Yeh main dekh chuka hoon. Maine apne bete ki baat ki hai."
+% END
+10:28 Ratan Bhatia: In baaki logon se mera kya lena-dena? Ek nurse, ek sharaabi, do event waliyan.
+10:29 ME: Hum sab ek hi kamre se jeet kar nikle the, Ratan bhai. Court Room 6. Tumhara beta bhi.
+10:30 Ratan Bhatia: To yeh mere peechhe nahi hai. Tumhare peechhe hai.
+10:31 Ratan Bhatia: Aur yaad rakhna. Is tamashe mein agar meri 2016 ki file khuli, to akela main nahi doobunga. "Mujhe mat batao." Yaad hai? Maine bataya nahi tha. Par tum jaante the.
+
+@ Sister Lata
+10:40 Sister Lata: sir private mein likh rahi hoon. group mein nahi bol sakti
+10:41 Sister Lata: us raat NICU mein main akeli nahi thi. court mein yeh maine nahi bola tha, kyunki aapne kaha tha "jitna poochha jaye utna hi bolna"
+10:42 Sister Lata: ab bolun sir? 29 ko mera naam hai
+? Reply
+- [ok] Bolo. Kaun tha? => Sister Lata: "phone par nahi sir. Wadhwa sir ko pata chala to pension bhi jayegi. aap duty ke baad hospital aa jao." {LATA}
+- [ok] Abhi nahi. Pehle aaj ki tareekh nikal jaye. => Sister Lata: "ji sir. itne saal ruki hoon, do din aur ruk jaungi 🙏"
+
+@ Rhea D'Mello
+11:20 Rhea D'Mello: [photo]
+# ART: a mandap half built on a hotel lawn, marigold in crates, a ladder. In the corner her own shadow, one arm up, holding the phone.
+11:20 Rhea D'Mello: sir shaam ko yeh dekhna, aankhen khul jayengi 😌 dulhan ne orchids maange the, maine genda laga diya. bolegi "wow" hi. sab bolti hain.
+11:30 ME: Rhea. Aaj kahan ho, kiske saath ho, kya kha rahi ho.
+11:33 Rhea D'Mello: sir 😅 site par, chaalees vendor ke saath, aur planner ko khana kab milta hai. aap serious ho? prank hoga na men
+11:35 ME: Rohit Sanghvi ko 26 February 2024 ko isi group mein joda gaya tha. 29 ko woh nahi raha.
+* Rhea D'Mello is typing…
+* typing stopped
+11:38 Rhea D'Mello: Rohit sir. 2016 wale Rohit sir.
+11:38 Rhea D'Mello: ok. ok ok ok. Sir main shaam tak yahin hoon. Kya karun?
+? What do you tell her?
+- [ok] Event chhodo. Abhi ghar jao. => Rhea D'Mello: "Sir teen sau mehmaan, ek dulhan jo ro rahi hai ki mehendi halki hai, aur ghar par main akeli. Yahan kam se kam log hain. Akeli nahi rahungi, promise." · "Par cue ke baad seedha nikal jaungi. Cab abhi book kar deti hoon, 21.45, aur aapko share kar rahi hoon." · Rhea shared a ride with you: "Pickup 21.45 · Hotel gate 2". {LEAVE}
+- [ok] Wahin raho. Bheed mein raho. Sirf band bottle, aur kisi ke haath ka kuch nahi. => Rhea D'Mello: "band bottle only 🫡 meri apni crate hai tent mein, 'RHEA ONLY' likh kar. diet 😌" {STAY}
+11:41 Rhea D'Mello: [voice note, 0.38]
+# Transcript on tap. A dhol and a drill in the background.
+11:41 Rhea D'Mello: "Sir, ek baat bolun? Is saal phir 29 February hai. Jis saal yeh tareekh aati hai, main February bhar theek se nahi soti. Aapko pata hai kyun. … Chhodo. 1 March ko mujhe aapse ek kaam hai. Aaj ke baad batati hoon."
+
+@ Ira Deshmukh
+11:45 Ira: Sir, Rhea di ne abhi phone kiya. Yeh sach hai? Main aaj vendor contracts ke liye sangeet mein hi hoon, 3 baje se.
+11:46 Ira: Mehra ka order maine le liya hai, sir. Certified copy aapki mez par hai. Aap bas yeh dekhiye.
+? Your junior is Rhea's flatmate. She will be beside her all evening.
+- [ok] Uske saath rehna. Ek minute akela mat chhodna. => Ira: "Ji sir. Ek minute bhi nahi." {GUARD}
+- [ok] Aankhen khuli rakhna. Har ghante mujhe ek message. => Ira: "Ji sir. Har ghante."
+
+* Khata · your day page
+K | Group [14 March 2020] ko bana. Do naam pehle kat chuke hain: [Rohit Sanghvi] aur [Yash Bhatia]. Dono ko apni tareekh se [teen] din pehle joda gaya, aur dono apni hi [mehfil] mein gaye. Aaj ki tareekh [Rhea] ki hai, aur aaj ki mehfil [Mirchandani sangeet] hai. Group banane wale ka naam: [nahi pata].
+* Khata synced · office account
+
+@ Rhea D'Mello
+16:05 Rhea D'Mello: [photo]
++ P04 | Stage, 16.02 | Rhea's own photograph of the finished stage, taken from the lawn.
+# ART: stage-left, a grey lighting console on a trestle table; its side panel has four dull screws. A folded ladder leans on the truss. Marigold strings, all straight. No tray anywhere.
+16:05 Rhea D'Mello: stage ready ✨ ab bas dulhan ready ho jaye
+16:06 Rhea D'Mello: sir yaad hai, 2016 mein court ke bahar aapne mujhe vada pav khilaya tha kyunki main ro rahi thi? aaj sangeet ke baad main khilaungi 😌 Juhu ka best
+
+@ GROUP · Mirchandani Sangeet: Vendors
+* You have been in this group since 3 February, as "Legal"
+16:20 Datta (lights): madam ji stage ki light final 🙏
+16:21 Rhea D'Mello: thanks Datta bhai ⭐ first cue main khud dungi, hamesha ki tarah. 8.30.
+17:40 Hotel Events: suite 214 ka key card dulhan ki mummy ke paas hai. duplicate desk se milega, par har card entry hamare system mein log hoti hai, naam likhwana padega 🙏
+17:48 Anaya: di ka phone desk par charging pe hai. kisi ko di se kaam ho to mujhe bolo 🙏
+17:55 Caterer: Raju peda ki tray le kar tent mein ja raha hai. 9 baje se pehle cling film koi na hataye 🙏
+17:59 Florist: tent ke gate par gende ka parda laga rahe hain, 10 min rasta band 🌼
+
+@ Ira Deshmukh
+18:04 Ira: [photo]
+# ART: bridal suite 214. A bride on a sofa holding out both hands and crying; Rhea kneeling in front of her with a mehendi cone. On the wall behind them, a clock at three minutes past six. Nothing in the game points at the clock.
+18:04 Ira: Sir dulhan ro rahi hai ki mehendi halki hai 🙄 Di khud cone le kar baith gayi hain. Hum dono 5.45 se isi kamre mein band hain.
+
+* 19:05 · You are at the Mirchandani sangeet, Juhu
+
+@ Advait Kulkarni
+19:31 Advait: Sir aap aa gaye? Main do baje se yahin hoon. Pehle Rhea ma'am ka saamaan utarwaya, ab Mirchandani ka payment schedule. Ira ma'am ke saath hai.
+19:31 Advait: [photo]
++ P05 | Stage, 19.31 | Advait's photograph. The same stage from the same spot, three and a half hours later.
+# ART: same frame as P04. Console side panel: three dull screws and one bright new one. The ladder is gone. One marigold string hangs lower than the rest. A caterer's boy is crossing with a covered tray.
+19:32 Advait: Sir ek baat. Pichhle hafte Rhea ma'am ne mujhse poochha tha: "jhoothi gawahi ki saza kitni hoti hai, aur agar gawah khud jaa kar bata de to?" Maine socha kisi client ke liye pooch rahi hain.
+19:33 ME: Tumne kya kaha?
+19:33 Advait: Jo kitaab mein hai, sir. Saat saal tak. Woh hans kar boli, "to saat saal baad milte hain."
+
+@ Insp. Meera Kamat
+19:38 Meera: Main lawn par hoon. Shinde aur Gawde 4 baje se D'Mello ke saath hain. Mere paas ek constable aur hai, PC Tambe. Is jagah ko aap mujhse zyada der se dekh rahe hain. Gawde ne D'Mello ki paani ki crate dekh li hai, upar se saari bottle seal-band hain. Tambe ko kahan khada karun? Ek hi jagah bataiye.
+
+# In the game the player drags one photograph over the other and taps a spot. Four spots have changed. Nothing is labelled, the game does not say which one matters, and there is one constable.
+? COMPARE · The stage at 16.02 and at 19.31. Four things have changed. Tap where the third constable stands.
+- [ok] The side of the lighting console. => Three dull screws and one bright one. Somebody has had that panel off since four o'clock. You send both photographs to Inspector Kamat. {RIG}
+- [x] The place where the ladder was. => Meera: "Theek. Tambe truss ke neeche khadi hai."
+- [x] The marigold string that hangs low. => Meera: "Theek. Tambe us ladi ke neeche khadi hai."
+- [x] The boy with the covered tray. => Meera: "Theek. Tambe tray ke saath chalegi."
+@ Jay Daruwala
+19:43 ME: [forwarded: Stage, 16.02 · Stage, 19.31]
+19:44 Jay: Do photo, ek jagah, saadhe teen ghante ka fark. Hamare zamane mein claim ki "pehle" aur "baad" wali photo hum khidki ke sheeshe par ek ke upar ek chipka kar dekhte the. Jo cheez apni jagah se hili hoti, usi ke paas main sabse der khada rehta tha.
+* Jay ka niyam 2 · "Fark dhoondho."
+
+% IF RIG | You sent the constable to the console
+@ Insp. Meera Kamat
+# The reason is not offered. It is one line Rhea wrote this afternoon, three chats back, and the player has to go and find it.
+? TALAASH · Meera wants a reason. Why would a console matter to a planner who never goes on stage? Rhea told you today. Where?
+- [ok] Vendor group, 16.21: "first cue main khud dungi, hamesha ki tarah." => You send her the line. · Meera: "Ab samjhi. Hotel ka electrician console nahi kholega, kehta hai vendor ka saamaan hai. Light wale ko bulwaya tha; woh kehta hai karyakram ke beech khola to poori stage ki light jayegi, aur hotel ka GM bhi mana kar raha hai. Isliye console par tape lagegi, Tambe wahin rahegi, aur pehla cue laptop se jayega. D'Mello ko main khud bata rahi hoon." {WHY}
+- [x] Her voice note of 11.41. => It is about 29 February, and something she means to do on 1 March. Nothing about tonight. · Meera: "Isme aaj raat ki koi baat nahi hai. Tambe console ke paas rahegi taaki koi bahar ka aadmi use na chhue. Isse aage kya dekhna hai, yeh aapne nahi bataya."
+- [x] Datta's "stage ki light final", 16.20. => It makes you distrust the lights man. It does not say what Rhea has to do with his console. · Meera: "Yeh light wale par shak ka kaaran hai, D'Mello ke khatre ka nahi. Tambe console ke paas rahegi taaki koi bahar ka aadmi use na chhue. Isse aage kya dekhna hai, yeh aapne nahi bataya."
+@ Datta (lights)
+19:46 ME: Datta. Aaj console kisi ne khola tha?
+19:48 Datta (lights): nahi saheb 🙏 console sealed rehta hai. madam ji ke alawa koi haath nahi lagata
+? Swipe on his answer and attach a pin.
+- [pin P05/P04] The stage at 19.31, or at 16.02 => Datta (lights): "arre woh. ek screw dheela tha saheb. chhe baje maine kas diya. bas 🙏" · He opened it. He is the lights man; opening it is his job. You forward both his answers to Kamat anyway. Meera: "Note kiya. Light wale ka apna console kholna apradh nahi hai. Uska bayan karyakram ke baad lungi." {SCREW}
+- [pin P02 x] Group info => Datta (lights): "yeh kya hai saheb? main to light wala hoon 🙏" Nothing breaks.
+% END
+% IF WHY | The cue will go from the laptop
+@ Rhea D'Mello
+19:55 Rhea D'Mello: sir gyarah saal mein pehli baar main apna cue nahi dungi 😢 Anaya laptop se degi. aap log mujhe darpok bana rahe ho
+% END
+% IF RIG-WHY | A constable is at the console, and the cue is still hers
+@ Rhea D'Mello
+19:55 Rhea D'Mello: sir ek constable mere console ke paas khadi ho kar mujhe ghoor rahi hai 😅 kisi ne bataya nahi kyun. cue to main hi dungi. gyarah saal se deti aayi hoon
+# A second chance. She has just said the reason herself.
+? She says the cue is hers. Do you hear what she has just told you?
+- [ok] Rhea, aaj cue mat dena. Console khola gaya hai, aur use haath sirf tum lagati ho. => Rhea D'Mello: "sir 😢 theek hai. gyarah saal mein pehli baar. Anaya laptop se degi." · You forward both lines to Kamat. Meera: "Ab samjhi. Console par tape lag rahi hai." {WHY}
+- [x] Aaj cue mat do. Bas keh raha hoon. => Rhea D'Mello: "sir bina wajah? Datta bhai ne abhi check kiya hai, sab theek hai. gyarah saal mein ek cue miss nahi kiya 🙂" · You forward it to Kamat. Meera: "Dekha. D'Mello ko rokne ke liye mujhe kaaran chahiye, aur kaaran abhi na aapke paas hai, na mere paas. Tambe wahin rahegi."
+- [x] Datta se kaho cue woh de. => Rhea D'Mello: "Datta bhai?? sir first cue planner ka hota hai. woh mera signature hai 😌" · You forward it to Kamat. Meera: "Dekha. D'Mello ko rokne ke liye mujhe kaaran chahiye, aur kaaran abhi na aapke paas hai, na mere paas. Tambe wahin rahegi."
+% END
+
+@ GROUP · Court Room 6
+% IF RIG | A constable is standing at the console
+19:58 ~Khata: Bachav paksh ne console par pehra bitha diya hai. Darj.
+% END
+20:00 Kunal Sethi: update? Rhea theek hai? 😬 asking for a friend (main, 25 ko)
+20:01 Maya Kripalani: Kunal, shut up.
+20:02 Maya Kripalani: @~Khata Whoever you are. Name your price. For all of us. One number.
+20:03 ~Khata: Rishwat ki peshkash. Darj.
+20:03 Kunal Sethi: maya aunty ne abhi hum sabki saza badha di kya 💀
+20:04 Maya Kripalani: My granddaughter's naming ceremony is on the 6th of March. I intend to be at it.
+20:05 Rhea D'Mello: all good 😅 do constable mere peechhe bridesmaids ki tarah ghoom rahi hain
+20:06 Sister Lata: bhagwan sab theek rakhe 🙏
+
+@ GROUP · Mirchandani Sangeet: Vendors
+20:31 Anaya: di, mamaji ka bhashan chal hi raha hai 😭 first cue 9.30 se pehle nahi hoga
+20:32 Rhea D'Mello: chalne do. jab bhi ho ⭐
+
+@ Rhea D'Mello
+20:38 Rhea D'Mello: Sir. Ek baat abhi bol deti hoon, kal himmat nahi hogi.
+20:39 Rhea D'Mello: 1 March ko main Nandini Bhave ma'am ke office ja rahi hoon. 2016 wala bayan. Jo maine kaha tha woh sach nahi tha, aur aapko yeh pata hai. Mujhe theek karna hai.
+* You are typing…
+* Draft, deleted at 20.41 · "Rhea, tum yeh nahi karogi. Tumhe andaza hai mera kya hoga"
+# The phone shows the player the first thing Samar typed, and that he deleted it. Then it lets them choose.
+? Reply
+- [ok] Theek kar do, Rhea. Jo hoga, dekha jayega. => Rhea D'Mello is typing… · typing stopped · Rhea D'Mello: "Sir. Barah saal se main isi message ka intezaar kar rahi thi." {BLESSED}
+- [ok] Kal subah baat karenge. Aaj bas apna dhyan rakho. => Rhea D'Mello: "Thank you sir. Aapne daanta nahi 🙂"
+- [x] Rhea, yeh mat karna. Tumhe andaza nahi tum kya khol dogi. => Rhea D'Mello: "Andaza hai, sir. Isiliye ja rahi hoon." {M-}
+20:51 Rhea D'Mello: ritual ka time 🙈 baad mein!
+* Rhea D'Mello · last seen 20.52
+
+@ Ira Deshmukh
+20:56 Ira: [photo]
++ P06 | Ritual photo, 20.55 | Rhea and Ira in the vendors' tent, cheek to cheek, each holding half a peda up to the camera. Anaya took it. Behind them: the caterer's boy with a tray under cling film, a crate of water bottles, a constable's elbow.
+# ART: Ira's cloth tote stands on top of the crate, half in frame. Nothing in the game points at it until Episode 10.
+20:56 Ira: Ritual ho gaya sir 🙂 Har show se pehle ek peda, aadha-aadha. Di boli ritual ke bina show nahi hoga. Photo Anaya ne li.
+* 21:00 · Reminder · "Tablet"
+
+@ Jay Daruwala
+21:15 ME: [forwarded: Ritual photo, 20.55]
+21:16 Jay: Yeh kya hai, peda? Aaj ke din yeh bachchi kuch kha kaise rahi hai?
+21:17 ME: Caterer ki tray ka hai. Poori mehfil wahi kha rahi hai.
+21:17 Jay: Mujhe nahi pata, dikra, main budha aadmi hoon aur Colaba mein baitha hoon. Bas ek kaam karo, us bachchi ko paanch minute kahin bitha do. Itne ghante se khadi hai, mujhe achha nahi lag raha.
+? 21.20 · You are forty metres from the stage, with a glass in your hand.
+- [ok] Uske paas jao. Khud. => You find her by the bar, a walkie in one hand and an unopened bottle from her crate in the other, alive and annoyed. Rhea: "Sir aap mehmaan ho. Mehmaanon ki tarah baitho 😅" You make her sit on a crate for ninety seconds. Rhea: "Achha yeh kholo na, haath khaali nahi hai." You open it for her. She drinks half and tells you the bride said "wow". Then her walkie crackles and she is gone. {WENT}
+- [ok] Inspector ko phone karo. => Meera: "Shinde aur Gawde uske saath hain. Peda wali baat note ki. Tray seal karwa rahi hoon. Aap apni jagah par rahiye."
+% IF WENT | The bottle you opened
+* 21:24 · You are back at your table · the cap had come off very easily
+% END
+* 21:38 · The host calls for the music
+
+@ Ira Deshmukh
+% IF WHY | The cue went from the laptop
+21:41 Ira: Sir
+21:41 Ira: Sir Rhea di gir gayi
+21:41 Ira: wings mein. dono constable ke saamne
+21:42 Ira: sir woh saans nahi le rahi
+% END
+% IF -WHY | She gave the cue herself
+* 21:40 · Anaya, in the vendor group: "di ne cue de diya ⭐ lights GO"
+21:41 Ira: Sir
+21:41 Ira: Sir Rhea di gir gayi
+21:41 Ira: console ke paas. cue dete hi
+21:42 Ira: sir woh saans nahi le rahi
+% END
+* Missed voice call · Ira Deshmukh · 21.42
+
+@ GROUP · Mirchandani Sangeet: Vendors
+21:43 Imran (sound): di track 2 chala dun? mehmaan dekh rahe hain
+21:44 Anaya: di?
+21:44 Anaya: DI PHONE UTHAO
+21:46 Caterer: madam dessert counter kholen?
+21:47 Anaya: main di ke saath ambulance mein ja rahi hoon. Imran bhai pack-up dekh lena 🙏
+% IF LEAVE | The cab you made her book
+* 21:45 · Ride shared by Rhea D'Mello · "Your driver has arrived at Gate 2"
+* 21:51 · Ride shared by Rhea D'Mello · "Your driver is waiting · 6 min"
+% END
+
+@ Insp. Meera Kamat
+21:47 Meera: 21.46 par ambulance Cooper ke liye nikli. Main saath ja rahi hoon. Tent aur stage seal ho rahe hain. Aap wahin rahiye aur kisi cheez ko haath mat lagaiye.
+22:20 Meera: Cooper casualty. Doctor ne 22.12 par mrit ghoshit kiya.
+
+@ GROUP · Court Room 6
+* 22:21 · ~Khata removed Rhea D'Mello
+22:21 ~Khata: 1. Rhea D'Mello — 22 February. Taameel. Darj.
+22:22 Kunal Sethi: guys
+22:22 Kunal Sethi: GUYS
+22:22 Maya Kripalani: RHEA??
+22:23 Sister Lata: hey bhagwan
+* 22:23 · 3 missed voice calls · Ratan Bhatia
+
+@ Rhea D'Mello
+* 22:24 · 1 message · typed 21.37 · sent now, as her phone finds a network again in a police bag at Cooper
+22:24 Rhea D'Mello: sir cue ke baad 2 minute milna. 1 March wali baat aaj hi poori bata deti hoon. mummy ko bhi aaj raat bataungi 🙂
+
+@ Maa
+22:26 Maa: Beta so gaye? Kal aath baje. Papa ki barsi. Good night 🙏
+
+@ GROUP · Court Room 6
+22:28 ~Khata: Ek sandesh jo bachav paksh ne aaj 20.41 par likha, aur bheja nahi.
+22:28 ~Khata: "Rhea, tum yeh nahi karogi. Tumhe andaza hai mera kya hoga"
+22:29 Kunal Sethi: bro??
+22:29 Maya Kripalani: Samar ji. What is this.
+22:30 Ratan Bhatia: Kapoor.
+! 22:31 · Insp. Meera Kamat: Mr. Kapoor. 22.29 par ek anjaan number se mujhe aapka ek draft mila hai, jo aapne bheja nahi tha. Kal 9.15, Crime Branch, Unit 9. Vakeel saath laiye.

@@ -8,17 +8,31 @@ import androidx.compose.ui.platform.WindowRecomposerFactory
 import androidx.compose.ui.platform.WindowRecomposerPolicy
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import studio.engine.session.PackSource
+import studio.platform.AssetPackSource
+import studio.testkit.TestDispatchers
 import java.time.Duration
 
+/** The activity, session, and save worker share one queue. Compose frames remain lifecycle-aware. */
+internal open class FrameApp : StudioApp() {
+    val tasks = TestDispatchers()
+
+    override fun createGraph(): AppGraph = TestGraph(tasks, source()).graph
+
+    protected open fun source(): PackSource = AssetPackSource(this, tasks.dispatchers, release = false)
+}
+
 /** Each Robolectric test starts with a fresh frame source, including when several tests share a JVM. */
-@OptIn(InternalComposeUiApi::class)
+@OptIn(InternalComposeUiApi::class, ExperimentalCoroutinesApi::class)
 internal class ActivityFrames : TestRule {
     private val clock = BroadcastFrameClock()
-    private var elapsed = Duration.ZERO
+    private val scheduler get() = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler
 
     override fun apply(
         base: Statement,
@@ -30,16 +44,23 @@ internal class ActivityFrames : TestRule {
                     WindowRecomposerFactory { root ->
                         root.createLifecycleAwareWindowRecomposer(Dispatchers.Main.immediate + clock)
                     }
-                WindowRecomposerPolicy.withFactory(factory) { base.evaluate() }
+                try {
+                    WindowRecomposerPolicy.withFactory(factory) { base.evaluate() }
+                } finally {
+                    scheduler.runCurrent()
+                }
             }
         }
 
     fun step() {
         val main = shadowOf(Looper.getMainLooper())
+        val tasks = scheduler
+        tasks.advanceTimeBy(FRAME_MS)
+        tasks.runCurrent()
         main.idleFor(frame)
-        elapsed = elapsed.plus(frame)
         Snapshot.sendApplyNotifications()
-        clock.sendFrame(elapsed.toNanos())
+        clock.sendFrame(Duration.ofMillis(tasks.currentTime).toNanos())
+        tasks.runCurrent()
         Snapshot.sendApplyNotifications()
         main.idle()
     }

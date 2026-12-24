@@ -1,7 +1,11 @@
 package studio.ui.kit.tokens
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Immutable
@@ -50,6 +54,15 @@ public class MotionTokens private constructor(
     private inline fun select(make: () -> MotionSpec): MotionSpec = if (reduced) shortFade else make()
 
     public companion object {
+        /** For typed transitions tied to an authored duration, including IntSize and offsets. */
+        public fun <T> timed(
+            durationMs: Int,
+            easing: Easing = FastOutSlowInEasing,
+        ): TweenSpec<T> = tween(durationMs, easing = easing)
+
+        /** Native return to rest after an interrupted drag, preserving velocity. */
+        public fun <T> returning(): SpringSpec<T> = spring()
+
         private fun fade(ms: Int) = MotionSpec(tween<Float>(ms), ms, fade = true)
 
         private val shortFade = fade(100)

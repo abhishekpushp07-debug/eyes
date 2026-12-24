@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.kernel.ContactId
@@ -41,6 +42,7 @@ public data class Silence(
     val remainingMs: Long,
 )
 
+@Serializable
 public data class Gate(
     val untilEpochMs: Long,
     val reason: String,

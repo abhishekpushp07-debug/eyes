@@ -71,6 +71,26 @@ internal class ListsTest {
     }
 
     @Test
+    fun reverseLayoutKeepsTheNewestLongKeyAtTheBottom() {
+        val list = LazyListState()
+        withListView { advance ->
+            setContent {
+                list.StudioLazyColumn(reverseLayout = true) {
+                    items(COUNT, key = { (COUNT - it).toLong() }, contentType = { "message" }) {
+                        Box(Modifier.height(ROW.dp))
+                    }
+                }
+            }
+            advance()
+            assertTrue(list.layoutInfo.reverseLayout)
+            assertEquals(COUNT.toLong(), list.layoutInfo.visibleItemsInfo.first().key)
+            list.requestScrollToItem(SCROLL)
+            advance()
+            assertEquals((COUNT - SCROLL).toLong(), list.layoutInfo.visibleItemsInfo.first().key)
+        }
+    }
+
+    @Test
     fun callbackKeepsItsIdentityWhileTheHandlerChanges() {
         val suffix = mutableStateOf("a")
         var selected = ""

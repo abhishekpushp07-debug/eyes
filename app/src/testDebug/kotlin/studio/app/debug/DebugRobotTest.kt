@@ -22,7 +22,7 @@ internal class DebugRobotTest {
     fun scriptedLaunchDrivesTheRealSessionToItsEnding() =
         runTest {
             val packs = TestPacks()
-            val graph = TestGraph(TestDispatchers(testScheduler).dispatchers, packs).graph
+            val graph = TestGraph(TestDispatchers(testScheduler), packs).graph
             val holder = SessionHolder(graph, this)
             try {
                 val boot = assertIs<BootResult.Ready>(holder.open(MINI_ID))

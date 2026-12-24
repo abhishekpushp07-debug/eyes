@@ -15,7 +15,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp")
+@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w412dp-h915dp")
 internal class WindowPolicyTest {
     @get:Rule
     val frames = ActivityFrames()

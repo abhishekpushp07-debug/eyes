@@ -16,7 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.Pace
 import studio.engine.session.Intent
@@ -31,6 +35,7 @@ import studio.ui.hub.SettingsScreen
 import studio.ui.hub.TitleScreen
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
@@ -70,12 +75,18 @@ internal fun Library(
     val preferences by host.preferences.collectAsState()
     PreferenceHost(host) { settings, update ->
         StudioTheme(textScale = settings.textScale, reduceMotion = settings.reduceMotion || preferences.reduceMotion) {
-            Box(Modifier.fillMaxSize().background(Studio.colors.surface0).safeTop().safeBottom()) {
+            Box(Modifier.librarySurface(Studio.colors.surface0)) {
                 LibraryPage(host, controller, settings, update, loaded.catalog.getOrNull() != null)
             }
         }
     }
 }
+
+private fun Modifier.librarySurface(color: Color): Modifier =
+    fillMaxSize()
+        .background(color)
+        .safeTop()
+        .safeBottom()
 
 @Composable
 private fun LibraryPage(
@@ -112,8 +123,7 @@ private fun LibraryPage(
 
         else -> {
             Column(Modifier.fillMaxWidth()) {
-                val hub = route as? RootState.Hub
-                if (hub != null && state is HubState.Ready) LaunchMessage(hub, host, catalogReady)
+                LaunchMessage(route, state, host, catalogReady)
                 HubScreen(
                     state,
                     onTitle = { id -> host.detail.value = id },
@@ -143,20 +153,29 @@ internal fun TitleSession.applyReadingSettings(
 
 @Composable
 private fun LaunchMessage(
-    hub: RootState.Hub,
+    route: RootState,
+    state: HubState,
     host: RootHost,
     catalogReady: Boolean,
 ) {
-    val failed = hub.failedTitle
+    if (route !is RootState.Hub || state !is HubState.Ready) return
+    val failed = route.failedTitle
     if (failed == null) {
         if (catalogReady) {
-            hub.message?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
+            route.message?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
+        }
+        return
+    }
+    if (route.message == BootResult.Failure.AlreadyOpen.message) {
+        Column(Modifier.padding(Studio.dimens.space16).semantics { liveRegion = LiveRegionMode.Polite }) {
+            Text(BootResult.Failure.AlreadyOpen.message)
+            PrimaryButton("Try again", { host.open(failed) }, Modifier.fillMaxWidth())
         }
         return
     }
     val context = LocalContext.current
-    val update = hub.message == BootResult.Failure.NeedsNewerApp.message
-    var unavailable by remember(hub) { mutableStateOf(false) }
+    val update = route.message == BootResult.Failure.NeedsNewerApp.message
+    var unavailable by remember(route) { mutableStateOf(false) }
     BootProblemCard(if (update) BootProblem.UPDATE else BootProblem.RETRY) {
         if (update) unavailable = !context.showUpdate() else host.open(failed)
     }

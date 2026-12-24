@@ -81,11 +81,48 @@ internal class SessionNotices(
         } while (session.state.value === snapshot)
     }
 
+    fun environment(
+        playback: Long,
+        foreground: Boolean,
+        openingApp: Boolean,
+        scrollingHistory: Boolean,
+    ) = change(playback) {
+        it.copy(window = it.window.copy(foreground = foreground, openingApp = openingApp), scrolling = scrollingHistory)
+    }
+
+    fun bannerFocus(
+        playback: Long,
+        seq: Long,
+        focused: Boolean,
+    ) = change(playback) {
+        val previous = it.window.accessibilityFocus
+        val next =
+            if (focused &&
+                frames.value.center.banner
+                    ?.seq == seq
+            ) {
+                seq
+            } else {
+                previous?.takeUnless { id -> id == seq }
+            }
+        it.copy(window = it.window.copy(accessibilityFocus = next))
+    }
+
     fun window(
         playback: Long,
         window: BannerWindow,
         scrollingHistory: Boolean,
-    ) = change(playback) { it.copy(window = window, scrolling = scrollingHistory) }
+    ) = change(playback) { current ->
+        // StateFlow can conflate a swipe and a window refresh before the next projection.
+        val pending =
+            current.window.dismissed?.takeIf {
+                it ==
+                    frames.value.center.banner
+                        ?.seq
+            }
+        val next = if (pending == null) window else window.copy(dismissed = pending)
+        current.copy(window = next, scrolling = scrollingHistory)
+    }
 
     fun leaveRecap(playback: Long) = change(playback) { it.copy(resume = clock.monotonicMs()) }
 

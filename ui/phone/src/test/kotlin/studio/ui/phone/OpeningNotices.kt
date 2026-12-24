@@ -1,0 +1,77 @@
+package studio.ui.phone
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import kotlinx.coroutines.CoroutineScope
+import studio.engine.session.TitleSession
+import studio.engine.world.Ctx
+import studio.kernel.AppId
+import studio.kernel.ThreadId
+import studio.kernel.WallClock
+import studio.script.model.pack.TitlePack
+import studio.ui.phone.lock.LockStyle
+import studio.ui.phone.notify.Arrival
+import studio.ui.phone.notify.NoticeGroup
+import studio.ui.phone.notify.NoticeStyle
+import studio.ui.phone.notify.NoticeTarget
+import studio.ui.phone.notify.SessionNotices
+import studio.ui.phone.notify.rememberNoticeTheme
+import studio.ui.phone.notify.sessionAlerts
+import studio.ui.phone.notify.sessionLock
+
+/** Test-only host with opaque notice identifiers. Routing is still dispatched by the live surface. */
+internal class OpeningNotices(
+    session: TitleSession,
+    private val title: TitlePack,
+    clock: WallClock,
+    scope: CoroutineScope,
+) {
+    private val notices = SessionNotices(session, title, clock, scope)
+    private val frame get() = notices.state.value
+
+    @Composable
+    fun content(open: (Ctx) -> Unit) {
+        val theme = rememberNoticeTheme(title) {}
+        val card = NoticeStyle(theme.alert.palette, theme.alert.icon, ::key)
+        val style = LockStyle(card, theme.lock.clock, theme.lock.date, theme.lock.insertionMs, theme.lock.wallpaper)
+        Box {
+            sessionAlerts(notices, card, theme.motion, theme.pill, open)
+            sessionLock(notices, style, theme.earlier, open) {}
+        }
+    }
+
+    private fun row(): Arrival<NoticeTarget>? {
+        val now = frame
+        return now.opening
+            ?.rows
+            ?.firstOrNull()
+            ?.newest
+            ?: now.lock
+                ?.rows
+                ?.firstOrNull()
+                ?.newest
+            ?: now.center.banner
+            ?: now.leading.pill
+    }
+
+    private fun key(item: Arrival<NoticeTarget>): String = "notice-${item.seq}"
+
+    private fun Arrival<NoticeTarget>.project(): Arrival<Ctx> =
+        Arrival(seq, (context as NoticeTarget.Open).context, sender, preview, glyph)
+
+    internal fun lockRows(): List<NoticeGroup<Ctx>> {
+        val now = frame
+        val stack = now.opening?.rows ?: now.lock?.rows.orEmpty()
+        return stack.map { NoticeGroup(it.newest.project(), it.count) }
+    }
+
+    internal fun banner(): Arrival<Ctx>? = frame.center.banner?.project()
+
+    fun label(context: Ctx): String? = row()?.takeIf { it.context == NoticeTarget.Open(context) }?.let(::key)
+
+    fun badges(): Map<ThreadId, Int> = frame.center.badges.threads
+
+    fun appBadges(): Map<AppId, Int> = frame.center.badges.apps
+
+    fun visible(): Ctx? = (row()?.context as? NoticeTarget.Open)?.context
+}

@@ -43,6 +43,25 @@ internal class TitleBootTest {
         }
 
     @Test
+    fun aSecondReaderCanRetryOnceTheFirstCloses() =
+        runTest {
+            val graph = TestGraph(TestDispatchers(testScheduler).dispatchers, TestPacks()).graph
+            val reader = TitleBoot(graph)
+            val other = TitleBoot(graph)
+            val first = assertIs<BootResult.Ready>(reader.open(this, MINI_ID))
+            try {
+                assertEquals(BootResult.Failure.AlreadyOpen, other.open(this, MINI_ID))
+                assertEquals(SessionStatus.PLAYING, first.session.state.value.status)
+            } finally {
+                first.session.intent(Intent.Close)
+                first.session.state.first { it.status == SessionStatus.CLOSED }
+            }
+            val retry = assertIs<BootResult.Ready>(other.open(this, MINI_ID))
+            retry.session.intent(Intent.Close)
+            retry.session.state.first { it.status == SessionStatus.CLOSED }
+        }
+
+    @Test
     fun absentEpisodeGivesAnActionableFailure() =
         runTest {
             val source =

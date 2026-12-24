@@ -19,7 +19,10 @@ class ChatStringsTest {
             LexKeys::class.java.fields
                 .filter { it.name.startsWith("CHAT_") }
                 .map { it.get(null) as String }
-        assertEquals(50, keys.size)
+        assertEquals(53, keys.size)
+        assertEquals("Link, not available", Lexicons.defaults.text(LexKeys.CHAT_LINK_DISABLED))
+        assertEquals("Today", Lexicons.defaults.text(LexKeys.CHAT_TODAY))
+        assertEquals("Yesterday", Lexicons.defaults.text(LexKeys.CHAT_YESTERDAY))
         for (key in keys) {
             val value = Lexicons.defaults.text(key)
             assertTrue(value.isNotBlank())
