@@ -12,12 +12,13 @@ import studio.engine.query.confirmSearchOption
 import studio.engine.query.searchOptions
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.ui.phone.shell.ToolChoices
 
 /** One playback, shared by the search modal and the phone's prompt. Hint visibility has its own timer. */
 @Stable
 public class SearchFeedback(
     private val session: TitleSession,
-) {
+) : ToolChoices {
     private val playback = session.state.value.playback
     private var prompt by mutableStateOf<Int?>(null)
     private var misses by mutableIntStateOf(NONE)
@@ -33,12 +34,12 @@ public class SearchFeedback(
         if (misses < Int.MAX_VALUE) misses++
     }
 
-    public fun options(frame: SessionState): PersistentList<OptionView> {
+    override fun options(frame: SessionState): PersistentList<OptionView> {
         if (!active(frame)) return persistentListOf()
         return session.searchOptions(frame, misses)
     }
 
-    public fun confirm(
+    override fun confirm(
         frame: SessionState,
         option: OptionView,
         completed: (Boolean) -> Unit,
