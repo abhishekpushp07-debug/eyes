@@ -1,0 +1,82 @@
+package studio.media.audio
+
+import android.content.res.AssetManager
+import android.media.AudioAttributes
+import android.media.SoundPool
+import android.os.SystemClock
+import java.io.IOException
+
+/** Construct on the title loader. Never open an asset on the UI thread. */
+internal class AndroidCues(
+    private val assets: AssetManager,
+    report: (CueIssue, String) -> Unit,
+) : CueOutput {
+    private val pool =
+        SoundPool
+            .Builder()
+            .setMaxStreams(STREAMS)
+            .setAudioAttributes(
+                AudioAttributes
+                    .Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            ).build()
+    private val cues = CuePool(this, report)
+
+    init {
+        pool.setOnLoadCompleteListener { _, id, status -> cues.completed(id, status == SUCCESS) }
+    }
+
+    fun preload() {
+        for (key in assets.list(ROOT).orEmpty().sorted()) {
+            if (!key.endsWith(".ogg")) continue
+            val file = "$ROOT/$key"
+            cues.preload(CueAsset(key.removeSuffix(".ogg"), file, MAX_DECODED))
+        }
+    }
+
+    fun cue(
+        id: String,
+        gain: Float,
+    ) {
+        cues.play(id, SystemClock.elapsedRealtime(), gain)
+    }
+
+    fun pause() = pool.autoPause()
+
+    fun resume() = pool.autoResume()
+
+    fun close() = cues.release()
+
+    override fun load(file: String): Int =
+        try {
+            assets.openFd(file).use { pool.load(it, PRIORITY) }
+        } catch (_: IOException) {
+            INVALID_ID
+        }
+
+    override fun play(
+        sample: Int,
+        gain: Float,
+        rate: Float,
+    ): Boolean = pool.play(sample, gain, gain, PRIORITY, PLAY_ONCE, rate) != INVALID_ID
+
+    override fun release() {
+        pool.setOnLoadCompleteListener(null)
+        pool.release()
+    }
+
+    private companion object {
+        const val STREAMS = 6
+        const val ROOT = "cues"
+
+        // Safe upper bound for 400 ms at 24 kHz and two bytes per mono sample.
+        const val MAX_DECODED = 19_200L
+    }
+}
+
+private const val SUCCESS = 0
+private const val PRIORITY = 1
+private const val INVALID_ID = 0
+private const val PLAY_ONCE = 0

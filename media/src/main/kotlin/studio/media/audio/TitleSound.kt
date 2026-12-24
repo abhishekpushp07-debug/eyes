@@ -1,0 +1,250 @@
+package studio.media.audio
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.SystemClock
+import studio.platform.Settings
+
+/** One owner while the title is visible. Preload runs on the pack worker, playback runs on main. */
+public class TitleSound(
+    context: Context,
+) : AutoCloseable {
+    private val app = context.applicationContext
+    private val system = app.getSystemService(AudioManager::class.java)
+    private val policy = FocusPolicy()
+    private val cues = AndroidCues(app.assets) { issue, _ -> android.util.Log.d("Studio", issue.name) }
+    private val layers = studioBeds()
+    private val beds = MediaBeds(app, layers)
+    private val atmosphere = MediaBeds(app, layers)
+    private val busy get() = beds.live || atmosphere.live
+    private var clip: PackAudio? = null
+    private var clipGain = UNITY
+    private var wind = false
+    private val outputs = Outputs()
+    private val mixer = AudioMixer(SystemClock::elapsedRealtime) { outputs }
+    private val duck = GainRamp()
+    private var foreground = false
+    private var focusHeld = false
+    private var enabled = false
+    private var released = false
+    private var targetBed: String? = null
+    private var rampUntil = INITIAL_MS
+    private val focus =
+        AudioFocusRequest
+            .Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build())
+            .setOnAudioFocusChangeListener { change ->
+                if (!released && foreground) {
+                    val event =
+                        when (change) {
+                            AudioManager.AUDIOFOCUS_GAIN -> FocusChange.GAIN
+                            AudioManager.AUDIOFOCUS_LOSS -> FocusChange.PERMANENT_LOSS
+                            else -> FocusChange.TRANSIENT_LOSS
+                        }
+                    if (event == FocusChange.PERMANENT_LOSS) focusHeld = false
+                    policy.focus(event)
+                    applyPolicy()
+                }
+            }.build()
+
+    public fun preload(): Unit = cues.preload()
+
+    public fun update(settings: Settings) {
+        val wasOn = enabled
+        enabled = settings.soundEnabled
+        mixer.setMasterGain(if (enabled) UNITY else SILENT)
+        mixer.setBusGain(Bus.UI, settings.interfaceVolume)
+        mixer.setBusGain(Bus.AMBIENT, settings.ambienceVolume)
+        mixer.setBusGain(Bus.TENSION, settings.ambienceVolume)
+        mixer.setBusGain(Bus.CLIP, settings.voiceVolume)
+        rampUntil = SystemClock.elapsedRealtime() + MIX_RAMP_MS
+        if (enabled && !wasOn) targetBed?.let { bed(it, MIX_RAMP_MS) }
+    }
+
+    public fun foreground(visible: Boolean) {
+        if (foreground == visible || released) return
+        foreground = visible
+        policy.foreground(visible)
+        if (!visible) abandon()
+        applyPolicy()
+        if (visible) targetBed?.let { bed(it, BED_FADE_MS) }
+    }
+
+    public fun unplug() {
+        policy.unplug(false)
+        applyPolicy()
+    }
+
+    public fun headphones() {
+        policy.headphonesConnected()
+        applyPolicy()
+    }
+
+    public fun connect(voice: PackAudio?) {
+        clip = voice
+        voice?.volume(clipGain)
+        if (voice == null) speaking(false)
+    }
+
+    public fun speaking(active: Boolean) {
+        policy.speaking(active)
+        applyPolicy()
+    }
+
+    private fun applyPolicy() {
+        val plan = policy.plan(Bus.AMBIENT)
+        val now = SystemClock.elapsedRealtime()
+        when (plan.transport) {
+            Transport.PLAY -> {
+                duck.target(plan.gain, now, plan.rampMs)
+                rampUntil = now + plan.rampMs
+                if (!busy || requestFocus()) mixer.resumeAll()
+            }
+
+            Transport.PAUSE, Transport.STOP -> {
+                duck.initialize(SILENT)
+                beds.setVolume(SILENT)
+                atmosphere.setVolume(SILENT)
+                mixer.pauseAll()
+                clip?.pause()
+                if (plan.transport == Transport.STOP) releaseBeds()
+            }
+        }
+    }
+
+    private fun requestFocus(): Boolean {
+        if (focusHeld) return true
+        focusHeld = system?.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        return focusHeld
+    }
+
+    public fun cue(
+        id: String,
+        sampleGain: Float? = null,
+    ) {
+        if (!foreground || !enabled || released || policy.plan(Bus.UI).transport != Transport.PLAY) return
+        if (sampleGain == null) mixer.cue(id) else cues.cue(id, sampleGain.normalizedGain())
+    }
+
+    public fun bed(
+        id: String?,
+        fadeMs: Int,
+    ) {
+        targetBed = id
+        if (id == null ||
+            (foreground && enabled && policy.plan(Bus.AMBIENT).transport == Transport.PLAY && requestFocus())
+        ) {
+            mixer.bed(id, fadeMs)
+        }
+    }
+
+    public fun tension(gain: Float) {
+        if (!foreground || !enabled || policy.plan(Bus.TENSION).transport != Transport.PLAY) return
+        val audible = gain > SILENT
+        if (audible && !wind && !requestFocus()) return
+        if (audible != wind) {
+            wind = audible
+            atmosphere.setVolume(SILENT)
+            atmosphere.change(if (wind) PRESSURE else null, MIX_RAMP_MS, SystemClock.elapsedRealtime())
+        }
+        mixer.tension(gain)
+    }
+
+    private fun releaseBeds() {
+        beds.release()
+        atmosphere.release()
+        wind = false
+    }
+
+    /** The owner sleeps when every ramp has settled and no long audio is playing. */
+    public fun tick(): Boolean {
+        if (released || !foreground) return false
+        val now = SystemClock.elapsedRealtime()
+        mixer.tick()
+        beds.setVolume(outputs.ambient * duck.at(now))
+        atmosphere.setVolume(outputs.layer * outputs.tension * duck.at(now))
+        beds.tick(now)
+        atmosphere.tick(now)
+        if (!enabled && now >= rampUntil) releaseBeds()
+        if (!busy) abandon()
+        return busy || now < rampUntil
+    }
+
+    private fun abandon() {
+        if (focusHeld) system?.abandonAudioFocusRequest(focus)
+        focusHeld = false
+    }
+
+    override fun close() {
+        if (released) return
+        released = true
+        abandon()
+        mixer.release()
+        releaseBeds()
+        clip = null
+        cues.close()
+    }
+
+    private inner class Outputs : AudioEngine {
+        private var ui = UNITY
+        var ambient = UNITY
+        var layer = UNITY
+        var tension = SILENT
+
+        override fun cue(
+            id: String,
+            gain: Float,
+        ) = cues.cue(id, gain * ui)
+
+        override fun bed(
+            id: String?,
+            fadeMs: Int,
+        ) = beds.change(id, fadeMs, SystemClock.elapsedRealtime())
+
+        override fun tension(level: Float) {
+            tension = level
+        }
+
+        override fun setBusGain(
+            bus: Bus,
+            gain: Float,
+        ) {
+            when (bus) {
+                Bus.UI -> {
+                    ui = gain
+                }
+
+                Bus.AMBIENT -> {
+                    ambient = gain
+                }
+
+                Bus.TENSION -> {
+                    layer = gain
+                }
+
+                Bus.CLIP -> {
+                    clipGain = gain
+                    clip?.volume(gain)
+                }
+            }
+        }
+
+        override fun pauseAll() {
+            cues.pause()
+            beds.pause(true, SystemClock.elapsedRealtime())
+            atmosphere.pause(true, SystemClock.elapsedRealtime())
+        }
+
+        override fun resumeAll() {
+            cues.resume()
+            beds.pause(false, SystemClock.elapsedRealtime())
+            atmosphere.pause(false, SystemClock.elapsedRealtime())
+        }
+
+        override fun release() = releaseBeds()
+    }
+}
+
+private const val INITIAL_MS = 0L
