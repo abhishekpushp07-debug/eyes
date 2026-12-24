@@ -49,6 +49,20 @@ internal class AstBuilderTest {
     }
 
     @Test
+    fun warnsForAnyBraceLeftAfterValidFlagsAreRemoved() {
+        for (text in listOf("{LOCKED }", "{LOCKED, M-}", "{LOCKED", "LOCKED}")) {
+            val result = AstFixture.parse(HEADER + "? Test\n- [ok] show => $text {GOOD}")
+            val problem = result.problemsOrEmpty().single()
+            assertEquals(ProblemCode.PARSE_FLAG_LOOKALIKE, problem.code)
+            assertEquals(Severity.WARNING, problem.severity)
+            assertEquals(OPTION_LINE, problem.ref?.line)
+            val choice = assertNotNull(result.getOrNull()).items.filterIsInstance<Item.Choice>().single()
+            assertEquals(text, choice.options.single().outcome)
+            assertEquals(listOf("GOOD"), choice.options.single().tokens)
+        }
+    }
+
+    @Test
     fun invalidPinReferencesCannotEnterTheTree() {
         val result = AstFixture.parse(HEADER + "+ 00 | Test | Description")
         assertNull(result.getOrNull())

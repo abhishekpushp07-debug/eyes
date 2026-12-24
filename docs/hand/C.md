@@ -1,5 +1,5 @@
 # Session C · Book 1
-Orders edition 7. Merge only B into studio/c-14-19. Joined B through 8b1f5c5e. All P08–13 marks received.
+Orders edition 7. Merge only B into studio/c-14-19. Joined B through 2c380da2. All P08–13 marks received.
 Next run the Phase 14 gate and check the installed notification flow. Full gate at phase exit only.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
 Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. Only the owner receives the post-P19 APK.

@@ -20,6 +20,8 @@ public data class SpeakerTable(
 )
 
 public object SpeakerResolver {
+    private val directThreads = setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER)
+
     public fun speaker(
         token: String,
         manifest: TitleManifest,
@@ -64,7 +66,7 @@ public object SpeakerResolver {
     }
 
     private fun ThreadDef?.excludes(id: ContactId): Boolean =
-        this != null && kind == ThreadKind.CHAT && members.isNotEmpty() && id !in members
+        this != null && kind in directThreads && members.isNotEmpty() && id !in members
 
     private fun undeclared(
         ref: SourceRef,

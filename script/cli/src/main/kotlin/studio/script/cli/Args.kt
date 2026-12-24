@@ -26,8 +26,20 @@ internal data class Args(
         private val briefs = setOf("art-brief", "voice-brief", "writing-brief")
 
         fun parse(values: Array<String>): Args? {
-            val command = values.firstOrNull()?.takeIf { it in commands } ?: return null
+            val command = values.firstOrNull() ?: return null
             val rest = values.drop(FIRST_OPERAND)
+            return when {
+                command == "story" && rest.firstOrNull() == "check" -> loose(rest.drop(FIRST_OPERAND))
+                command == "check" && "--loose" in rest -> loose(rest)
+                command in commands -> standard(command, rest)
+                else -> null
+            }
+        }
+
+        private fun standard(
+            command: String,
+            rest: List<String>,
+        ): Args? {
             if (command == "save") return save(rest.iterator())
             if (command == "diff") return diff(rest)
             if (command != "compile") {
@@ -36,6 +48,22 @@ internal data class Args(
                 return operands.singleOrNull()?.let { Args(command, operands, false, false, null) }
             }
             return compile(rest)
+        }
+
+        private fun loose(rest: List<String>): Args? {
+            val options = rest.iterator()
+            var folder: String? = null
+            var report: String? = null
+            while (options.hasNext()) {
+                val flag = options.next()
+                val value = takePath(options)?.takeIf { it.isNotBlank() } ?: return null
+                when {
+                    flag == "--loose" && folder == null -> folder = value
+                    flag == "--report" && report == null -> report = value
+                    else -> return null
+                }
+            }
+            return folder?.let { Args("loose", listOf(it), false, false, report) }
         }
 
         private fun diff(rest: List<String>): Args? =

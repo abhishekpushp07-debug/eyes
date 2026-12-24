@@ -46,16 +46,24 @@ internal fun checkBoundSeason(
     authorRules: Path? = null,
 ): CheckedSeason {
     val problems = tree.problems.toMutableList()
-    problems.addAll(history.problemsOrEmpty())
-    val episodes =
-        tree.episodes.filter { it.ast != null }.mapNotNull { episode ->
-            val result = Lowering.lower(source, tree, episode, history.getOrNull())
-            problems.addAll(result.problemsOrEmpty())
-            val lowered = result.getOrNull() ?: return@mapNotNull null
-            problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
-            lowered
-        }
+    val episodes = verifyEpisodes(source, tree, problems, history)
     val report = CheckReport.run(source, tree, authorRules)
     problems.addAll(report.problems)
     return CheckedSeason(tree, episodes, report, problems.distinct())
+}
+
+internal fun verifyEpisodes(
+    source: TitleSource,
+    tree: SeasonTree,
+    problems: MutableList<Problem>,
+    history: Outcome<SeedHistory> = SeedBinding.compileTitle(source, listOf(tree)),
+): List<LoweredEpisode> {
+    problems.addAll(history.problemsOrEmpty())
+    return tree.episodes.filter { it.ast != null }.mapNotNull { episode ->
+        val result = Lowering.lower(source, tree, episode, history.getOrNull())
+        problems.addAll(result.problemsOrEmpty())
+        val lowered = result.getOrNull() ?: return@mapNotNull null
+        problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
+        lowered
+    }
 }

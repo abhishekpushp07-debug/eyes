@@ -1,0 +1,68 @@
+name: Chapter check
+
+env:
+  ENGINE_REF: studio/b-08-13
+
+on:
+  push:
+    branches: ['story/**', 'storytest/**']
+    paths: ['chapters/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chapter-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the compiler
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.ENGINE_REF }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            engine/gradle/libs.versions.toml
+            engine/gradle/wrapper/gradle-wrapper.properties
+            engine/**/*.gradle.kts
+      - name: Build the checker
+        working-directory: engine
+        run: ./gradlew --no-daemon :script:cli:installDist >"$RUNNER_TEMP/compiler.log" 2>&1
+      - name: Get the chapters
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          path: manuscript
+      - name: Check and publish counts and diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          exec 2>/dev/null
+          chapters="$GITHUB_WORKSPACE/manuscript/chapters"
+          [[ -d "$chapters" && ! -L "$chapters" && ! -L "$chapters/MACHINE.md" ]]
+          summary=$(engine/script/cli/build/install/studioc/bin/studioc story check \
+            --loose "$chapters" --report "$RUNNER_TEMP/MACHINE.md")
+          [[ "$summary" =~ ^[0-9]+\ chapters,\ [0-9]+\ problems$ ]]
+          printf '%s\n' "$summary"
+          exec >/dev/null
+          test -s "$RUNNER_TEMP/MACHINE.md"
+          mv -T "$RUNNER_TEMP/MACHINE.md" "$chapters/MACHINE.md"
+          cd manuscript
+          git add -- chapters/MACHINE.md
+          if git diff --cached --quiet -- chapters/MACHINE.md; then exit 0; fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'chore: machine check [skip ci]' -- chapters/MACHINE.md
+          git push origin "HEAD:$GITHUB_REF"
