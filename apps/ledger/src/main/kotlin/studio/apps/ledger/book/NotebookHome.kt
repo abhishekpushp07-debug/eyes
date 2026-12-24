@@ -13,6 +13,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +67,7 @@ internal fun notebookHome(
                 }
             }
         }
-        if (showCards) {
+        if (collection.available && showCards) {
             CardShelf(collection, Modifier.fillMaxSize().padding(PAD.dp))
         } else {
             earlierPages(archive, ink)
@@ -80,7 +83,7 @@ private fun earlierPages(
     val latest = archive.entries.firstOrNull()?.id
     val initial = latest.takeIf { archive.synced != null || archive.reply != null }
     var reading by remember(initial) { mutableStateOf(initial) }
-    var query by remember { mutableStateOf("") }
+    val input = remember(archive.playback) { TextFieldState() }
     val open = archive.entries.firstOrNull { it.id == reading }
     when {
         open != null -> {
@@ -95,26 +98,23 @@ private fun earlierPages(
         }
 
         else -> {
+            val query = input.text.toString()
             val items = remember(archive, query) { mutableStateOf(archive.entries.takeIf { query.isBlank() }) }
             LaunchedEffect(archive, query) {
                 if (query.isNotBlank()) items.value = archive.find(query)
             }
-            pageFilter(query) { query = it }
+            pageFilter(input)
             items.value?.let { entries -> paperStack(entries, ink) { reading = it } }
         }
     }
 }
 
 @Composable
-private fun pageFilter(
-    query: String,
-    change: (String) -> Unit,
-) {
+private fun pageFilter(input: TextFieldState) {
     val label = Studio.lexicon.text(LexKeys.SEARCH_LABEL)
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     BasicTextField(
-        value = query,
-        onValueChange = change,
+        state = input,
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -123,10 +123,11 @@ private fun pageFilter(
                 .semantics { contentDescription = label }
                 .padding(PAD.dp),
         textStyle = body,
-        singleLine = true,
-        decorationBox = { field ->
+        lineLimits = TextFieldLineLimits.SingleLine,
+        cursorBrush = SolidColor(Studio.colors.accent),
+        decorator = { field ->
             Box {
-                if (query.isEmpty()) BasicText(label, style = body.copy(color = Studio.colors.onSurfaceMedium))
+                if (input.text.isEmpty()) BasicText(label, style = body.copy(color = Studio.colors.onSurfaceMedium))
                 field()
             }
         },
