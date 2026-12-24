@@ -7,6 +7,7 @@ import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.Segment
+import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.testkit.Fixtures
 import kotlin.test.Test
@@ -21,10 +22,6 @@ internal class BeatsTest {
         val source = fixture.source
         val grammar = EventGrammar(source.manifest)
         val beats = Beats(source.manifest, source.cast, grammar, fixture.episodes)
-        val player =
-            source.cast.contacts
-                .single { it.kind == ContactKind.ME }
-                .id
         val rows = mutableListOf<String>()
         for (episode in fixture.episodes) {
             var context: Context = Context.InScene
@@ -37,21 +34,13 @@ internal class BeatsTest {
                 }
                 if (item is Item.Choice) {
                     val prefix = episode.number.toString() + "\t" + item.ref.line + "\t"
-                    for (option in item.options) {
-                        var last: ContactId? = null
-                        for (part in beats.split(option.outcome, context)) {
-                            val speaker =
-                                when (part.kind) {
-                                    "say.me" -> player
-                                    "say" -> assertNotNull(source.cast.resolve(assertNotNull(part.alias))).id
-                                    "say.cont", "say.led" -> last
-                                    else -> null
-                                }
-                            assertEquals(speaker, part.speaker, "Segment ${rows.size}")
-                            if (part.kind != "narration" && part.kind != "sys") last = speaker
-                            rows.add(prefix + part.kind + "\t" + spelling(part))
+                    val segments =
+                        item.options.flatMap {
+                            beats.split(it.outcome, context).also { parts ->
+                                assertSpeakers(parts, source.cast)
+                            }
                         }
-                    }
+                    rows.addAll(segments.map { prefix + it.kind + "\t" + spelling(it) })
                 }
             }
         }
@@ -81,6 +70,24 @@ internal class BeatsTest {
         val input = authorExcerpt("e1:134:95:172")
         val parts = Beats(source.manifest, source.cast).split(input, context)
         assertEquals(listOf("say", "narration"), parts.map { it.kind })
+    }
+
+    private fun assertSpeakers(
+        parts: List<Segment>,
+        cast: Cast,
+    ) {
+        var last: ContactId? = null
+        for (part in parts) {
+            val speaker =
+                when (part.kind) {
+                    "say.me" -> cast.contacts.single { it.kind == ContactKind.ME }.id
+                    "say" -> assertNotNull(cast.resolve(assertNotNull(part.alias))).id
+                    "say.cont", "say.led" -> last
+                    else -> null
+                }
+            assertEquals(speaker, part.speaker, part.kind)
+            if (part.kind != "narration" && part.kind != "sys") last = speaker
+        }
     }
 
     private fun spelling(s: Segment): String =

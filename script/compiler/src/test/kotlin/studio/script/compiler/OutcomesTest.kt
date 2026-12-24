@@ -20,8 +20,8 @@ class OutcomesTest {
     fun unattributedQuotesRemainNarrationEvenWithAPlayerLine() {
         val parts = listOf(Segment("say.cont", "One"), Segment("say.led", "Two", lead = "A minute later"))
         val result = Outcomes().lower(parts, ContactId("me"), "My line")
-        assertEquals(listOf("\"One\""), assertIs<Op.Narrate>(result[1]).beats)
-        assertEquals(listOf("A minute later: \"Two\""), assertIs<Op.Narrate>(result.last()).beats)
+        val quotes = result.filterIsInstance<Op.Narrate>().flatMap { it.beats }
+        assertEquals(listOf("\"One\"", "A minute later: \"Two\""), quotes)
     }
 
     @Test
