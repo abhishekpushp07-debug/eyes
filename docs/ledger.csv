@@ -549,7 +549,31 @@ P22.22,blocked,:/^P22.22:,2026-12-23,direct_open=5 | kotlin_files=0 | component_
 P22.23,blocked,:/^P22.23:,2026-12-23,direct_open=4 | kotlin_files=2 | component_cases=3 | python_cases=0 | component_failures=0,"Spoken comparison, radio, movement and blank actions drafted. Full semantics paths need accessible components. See docs/blockers/P22.23.md."
 P22.24,blocked,:/^P22.24:,2026-12-23,direct_open=2 | kotlin_files=2 | component_cases=2 | python_cases=0 | component_failures=0 | device=pending-device,Budget checks drafted. Macrobenchmark runner and actual divider absent. Device timing and memory unmeasured. See docs/blockers/P22.24.md.
 P22.25,blocked,:/^P22.25:,2026-12-23,direct_open=3 | kotlin_files=0 | component_cases=0 | python_cases=0 | device=pending-device,"Phase evidence missing for routes, bindings, goldens, selector isolation and device measurements. See docs/blockers/P22.25.md."
+P23.01,waiting,:/^P23.01:,2026-12-24,mixer_tests=3; ADR0008=1,"bus gains, ramped updates, independent ownership Waiting for P22.25, P19.08."
+P23.02,waiting,:/^P23.02:,2026-12-24,pool_tests=2; preload=13,"duplicate requests, preload failures and capacity Waiting for P23.01, P12.08."
+P23.03,waiting,:/^P23.03:,2026-12-24,binding_tests=3; defaults=13; title_override_tests=1,verified bindings and contact tones Waiting for P23.02.
+P23.04,waiting,:/^P23.04:,2026-12-24,reproduced=13; decoded=13; bytes=56490; longest_ms=295,"mono Vorbis, byte-identical regeneration Waiting for P23.03."
+P23.05,waiting,:/^P23.05:,2026-12-24,loop_tests=2; beds=2,virtual loop power and switches Waiting for P23.01.
+P23.06,waiting,:/^P23.06:,2026-12-24,state_tests=2,"direction, hysteresis and transitions Waiting for P23.01."
+P23.07,waiting,:/^P23.07:,2026-12-24,focus_tests=5; transport_tests=6; voice_bus_tests=5; headphone_tests=3; clip_lifecycle_tests=3,"focus, interruption and clip playback Waiting for P23.05, P23.06."
+P23.08,waiting,:/^P23.08:,2026-12-24,settings_tests=1; captures=4; store_tests=2,"volume, vibration and persistence Waiting for P23.01, P13.12."
+P23.09,waiting,:/^P23.09:,2026-12-24,haptic_tests=5; capability_sets=4; permission_modes=2,"primitive, amplitude, waveform, system touch and silent fallbacks Waiting for P12.07."
+P23.10,waiting,:/^P23.10:,2026-12-24,heartbeat_tests=1,"virtual pulse and interruption Waiting for P23.06, P23.09."
+P23.11,waiting,:/^P23.11:,2026-12-24,router_tests=7; defaults=13; aliases=11; focus_states=2; chat_cue_tests=2,"one event, split shell tokens, ringer, silence and restoration Waiting for P23.02, P23.09, P14.19, P15.09, P18.19."
+P23.12,waiting,:/^P23.12:,2026-12-24,tier_tests=1; descriptions=12; override=1; tier_table=1,tier selection and debug override Waiting for P13.03.
+P23.13,waiting,:/^P23.13:,2026-12-24,registry_tests=3; fallback_apis=2,"isolated failures and old API fallback Waiting for P23.12, P12.17."
+P23.14,waiting,:/^P23.14:,2026-12-24,grade_tests=1; capture_tests=1; captures=6,"two rendering paths and three tension levels Waiting for P23.13, P23.06."
+P23.15,waiting,:/^P23.15:,2026-12-24,glass_tests=3; capture_tests=1; captures=4,"solid and blurred wallpaper behind shade and sheet Waiting for P23.12, P12.17."
+P23.16,waiting,:/^P23.16:,2026-12-24,parallax_tests=1; hit_tests=1; source_tests=6; pixel_tests=1; angles=121,"joined lock and preview, pixel displacement agrees with tilt Waiting for P23.13, P19.05."
+P23.17,waiting,:/^P23.17:,2026-12-24,sensor_tests=2,"recentering, filtering and subscriber lifecycle Waiting for P23.12."
+P23.18,waiting,:/^P23.18:,2026-12-24,fault_tests=3; timing_checks=10; delayed_ms=1040,"rate limit, reduced motion, no delayed restart after sleep Waiting for P23.13."
+P23.19,waiting,:/^P23.19:,2026-12-24,frame_tests=2; ring_slots=600; ADR0009=1,activity frame tags and sliding window Waiting for P13.03.
+P23.20,waiting,:/^P23.20:,2026-12-24,governor_tests=4; deterioration_ms=3000,"thermal pressure, jank and recovery Waiting for P23.13, P23.19, P23.12."
+P23.21,waiting,:/^P23.21:,2026-12-24,rate_tests=2,refresh hints across API levels Waiting for P23.13.
+P23.22,waiting,:/^P23.22:,2026-12-24,safety_tests=3,"luminance, motion choices and render safety Waiting for P23.14, P23.16, P23.18, P23.08."
+P23.23,waiting,:/^P23.23:,2026-12-24,staging_tests=1; paths=3; hash_changes=0; added_ms=5300; staged_ms=667961/639247/674461,"three deterministic routes through the practice episode Waiting for P23.11, P23.14, P22.21."
 P23.24,pending-device,:/^P23.24:,2026-12-24,benchmark_compiles=2; audition_tests=1; phones=0,physical frame results and signed feel sheet outstanding
+P23.25,waiting,:/^P23.25:,2026-12-24,gate_exit=1; tasks=776; tests=1517; passed=1504; failed=13; skipped=0; phones=0; bytes=220090,"Shared gate failures are listed in the phase report. Phone benchmark and feel sheet remain pending-device. Waiting for P23.22, P23.23, gate."
 P24.01,blocked,:/^P24.01:,2026-12-23,direct_open=1 | kotlin_files=0 | component_cases=0 | python_cases=0,ADR and artist guide drafted with both title and viewer budgets. P23.25 is unavailable. See docs/blockers/P24.01.md.
 P24.02,blocked,:/^P24.02:,2026-12-23,direct_open=2 | kotlin_files=0 | component_cases=0 | python_cases=0,"Independent API surface verifier drafted. Typed region IDs, the real viewer and its Android API baseline remain unavailable. See docs/blockers/P24.02.md."
 P24.03,blocked,:/^P24.03:,2026-12-23,direct_open=1 | kotlin_files=3 | component_cases=7 | python_cases=0 | component_failures=0,"Lazy owner, probe, one-time failure and release ordering drafted. Native process wiring awaits P24.02. See docs/blockers/P24.03.md."
