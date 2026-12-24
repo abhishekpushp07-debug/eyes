@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.CancellationException
 import studio.engine.session.Intent
@@ -95,7 +97,11 @@ private fun TitleLayer(
     val pack by host.title.collectAsState()
     val profile = pack?.manifest?.phone
     val lexicon = remember(pack) { pack?.let { Lexicons.layered(it.lexicon).value } ?: Lexicons.defaults }
-    val wallpaper by produceState<ImageBitmap?>(null, host, pack?.manifest?.id) { value = loadWallpaper(host, pack) }
+    val window = LocalWindowInfo.current.containerSize
+    // A resize may keep displaying the last decode. A title switch must clear it immediately.
+    val wallpaper by key(host, pack?.manifest?.id, profile?.wallpaper) {
+        produceState<ImageBitmap?>(null, window) { value = loadWallpaper(host, pack, window) }
+    }
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(LocalStudioLexicon provides lexicon) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
