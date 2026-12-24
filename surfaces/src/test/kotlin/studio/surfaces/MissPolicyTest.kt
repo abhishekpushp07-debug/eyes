@@ -52,7 +52,12 @@ internal class MissPolicyTest {
             val granted = phone.pack.pins
             val wrong = Target.Pin(granted.first().id)
             val correct = Target.Pin(granted.last().id)
-            check(correct in phone.choice.options.single().targets && wrong != correct)
+            check(
+                correct in
+                    phone.choice.options
+                        .single()
+                        .targets && wrong != correct,
+            )
             check(checkNotNull(before.interaction).options.isEmpty())
             check(bar.statistics(before).isEmpty() && bar.costs(before).isEmpty())
             val attempt = Input.Submit(index, wrong)
@@ -61,7 +66,12 @@ internal class MissPolicyTest {
             }
             val current = phone.state
             val row = checkNotNull(current.interaction).options.single()
-            check(!row.tried && row.label == phone.choice.options.single().label)
+            check(
+                !row.tried && row.label ==
+                    phone.choice.options
+                        .single()
+                        .label,
+            )
             check(bar.statistics(current) == mapOf(index to FIRST))
             check(bar.costs(current) == mapOf(index to RATE.toLong()))
             check(bar.statistics(before).isEmpty() && bar.costs(before).isEmpty())
