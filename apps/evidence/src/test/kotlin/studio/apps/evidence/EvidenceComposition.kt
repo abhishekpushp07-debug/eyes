@@ -19,22 +19,30 @@ import org.robolectric.Shadows.shadowOf
 import java.time.Duration
 
 private const val FRAME_MS = 16L
-private const val FRAME_NS = 16_000_000L
+private const val NANOS_PER_MS = 1_000_000L
 private const val START_NS = 0L
 private const val DEFAULT_FRAMES = 3
+private const val SAME_INSTANT_MS = 0L
 
 private class ShellClock {
     val clock = BroadcastFrameClock()
     private var time = START_NS
 
-    fun frame() {
+    fun frame(elapsedMs: Long = FRAME_MS) {
         val main = shadowOf(Looper.getMainLooper())
         Snapshot.sendApplyNotifications()
-        main.idleFor(Duration.ofMillis(FRAME_MS))
-        time += FRAME_NS
+        main.idleFor(Duration.ofMillis(elapsedMs))
+        time += elapsedMs * NANOS_PER_MS
         clock.sendFrame(time)
         main.idle()
     }
+}
+
+/** Flush composition at the same instant after a grant, without adding another display interval. */
+internal fun ComposeView.advanceShell(elapsedMs: Long) {
+    val clock = tag as ShellClock
+    clock.frame(elapsedMs)
+    repeat(DEFAULT_FRAMES) { clock.frame(SAME_INSTANT_MS) }
 }
 
 internal fun ComposeView.settleShell(frames: Int = DEFAULT_FRAMES) {

@@ -1,11 +1,16 @@
 package studio.apps.evidence
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -13,17 +18,12 @@ import org.robolectric.annotation.Config
 import studio.apps.evidence.card.CardSize
 import studio.apps.evidence.card.PinCard
 import studio.apps.evidence.card.PinCardData
-import studio.apps.evidence.drop.DockArrival
 import studio.apps.evidence.drop.DockBehaviour
 import studio.apps.evidence.drop.DockSide
 import studio.apps.evidence.drop.DockTab
 import studio.apps.evidence.drop.Flight
-import studio.apps.evidence.drop.FlyingTitle
-import studio.apps.evidence.drop.Point
-import studio.kernel.PinId
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
-import studio.ui.kit.tokens.MotionTokens
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import studio.ui.testkit.frameStrip
@@ -53,23 +53,36 @@ internal class PinDropShotsTest {
 
     @Test
     fun grantUsesTheMotionTokenAtEachFrame() {
-        val flight = Flight(Point(START, Y), Point(END, Y), RISE)
-        val arrival = DockArrival(PinId("map"), flight, MotionTokens.Default.pinDrop)
-        Shot.frameStrip(
-            "pin-arc",
-            listOf(START_MS, EARLY, LATE, Flight.DURATION),
-            ShotConfig(WIDTH, HEIGHT, dark = true),
-            false,
-        ) { clock ->
-            Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-                // The mounted overlay retires the chip as soon as the arc finishes.
-                val arrived = clock.timeMs >= Flight.DURATION
-                if (!arrived) {
-                    FlyingTitle("Map", Studio.type.label) { arrival.frame(clock.progress(arrival.token.spec)) }
-                }
-                DockTab(DockBehaviour(DockSide.Right, false, if (arrived) MANY else MANY.dec()), open = {})
+        val times = listOf(START_MS, EARLY, LATE, Flight.DURATION)
+        val frames = linkedMapOf<Long, Bitmap>()
+        val config = ShotConfig(WIDTH, HEIGHT, dark = true)
+        val host =
+            MountedDock(
+                dark = config.dark,
+                before = { it.resizeShell(WIDTH, HEIGHT) },
+                arrival = { view ->
+                    var previous = START_MS
+                    for (time in times) {
+                        view.advanceShell(time - previous)
+                        frames[time] = view.drawDock()
+                        previous = time
+                    }
+                },
+            )
+        try {
+            host.checkDock(visible = true)
+            check(frames.values.zipWithNext().none { (left, right) -> left.sameAs(right) })
+            Shot.frameStrip("pin-arc", times, config, false) { clock ->
+                Image(frames.getValue(clock.timeMs).asImageBitmap(), null, Modifier.fillMaxSize())
             }
+        } finally {
+            frames.values.forEach(Bitmap::recycle)
         }
+    }
+
+    private fun ComposeView.drawDock(): Bitmap {
+        check(shellNodes().isNotEmpty())
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
     }
 
     private companion object {
@@ -77,10 +90,6 @@ internal class PinDropShotsTest {
         const val MANY = 12
         const val WIDTH = 360
         const val HEIGHT = 180
-        const val Y = 90f
-        const val START = 60f
-        const val END = 336f
-        const val RISE = 58f
         const val EARLY = 140L
         const val LATE = 280L
     }
