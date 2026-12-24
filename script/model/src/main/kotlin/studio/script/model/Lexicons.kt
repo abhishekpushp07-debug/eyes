@@ -69,6 +69,9 @@ public object LexKeys {
     public const val MEDIA_CAPTION: String = "chat.media.caption"
     public const val MEDIA_ATTACHMENT: String = "chat.media.attachment"
     public const val CHAT_TYPING: String = "chat.typing"
+    public const val CHAT_LINK_DISABLED: String = "chat.a11y.link"
+    public const val CHAT_TODAY: String = "chat.today"
+    public const val CHAT_YESTERDAY: String = "chat.yesterday"
     public const val CHAT_LAST_SEEN: String = "chat.lastSeen"
     public const val CHAT_ONLINE: String = "chat.online"
     public const val CHAT_DELETED: String = "chat.deleted"
@@ -213,6 +216,9 @@ public object Lexicons {
             LexKeys.MEDIA_CAPTION to "{phrase} — {caption}",
             LexKeys.MEDIA_ATTACHMENT to "Attachment",
             LexKeys.CHAT_TYPING to "typing…",
+            LexKeys.CHAT_LINK_DISABLED to "Link, not available",
+            LexKeys.CHAT_TODAY to "Today",
+            LexKeys.CHAT_YESTERDAY to "Yesterday",
             LexKeys.CHAT_LAST_SEEN to "last seen {when}",
             LexKeys.CHAT_ONLINE to "online",
             LexKeys.CHAT_DELETED to "This message was deleted",
