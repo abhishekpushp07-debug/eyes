@@ -26,7 +26,7 @@ internal fun observeVisitViewport(
     focus: ConversationFocus,
     displayed: () -> Set<Long>,
 ) {
-    if (focus.visibleThread != viewport.thread || focus.coveredByViewerOrInfo) return
+    if (!focus.exposes(viewport.thread)) return
     val current by rememberUpdatedState(displayed)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewport, lifecycle) {

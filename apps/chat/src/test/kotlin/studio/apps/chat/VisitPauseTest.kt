@@ -22,7 +22,7 @@ class VisitPauseTest {
     @Test
     fun pausingAMountedActivityEndsExposureAndResumesOnlyCurrentRows() {
         val owner = ThreadId("current")
-        val focus = ConversationFocus(owner, false, 0f)
+        val focus = ConversationFocus(owner, false)
         val revealed = setOf(2L, 7L)
         val rows = mutableStateOf(setOf(2L))
         val output = mutableListOf<Pair<Set<Long>, Long>>()

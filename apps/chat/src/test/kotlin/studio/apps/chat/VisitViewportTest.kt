@@ -26,7 +26,7 @@ internal class VisitViewportTest {
     private val other = ThreadId("second")
     private val initial = setOf(2L, 7L)
     private val tracking = ReadTracking(owner, initial.toList(), initial, null, false)
-    private val open = ConversationFocus(owner, false, 0f)
+    private val open = ConversationFocus(owner, false)
     private val observed = mutableListOf<Pair<Set<Long>, Long>>()
     private var time = 0L
     private val viewport =
@@ -91,21 +91,23 @@ internal class VisitViewportTest {
 
     @Test
     fun scrollingKeepsTheBindingWhileAppAndThreadChangesReleaseIt() {
+        val shown = mutableStateOf(initial)
         val focus = mutableStateOf(open.copy(visibleThread = other))
         withConversation(content = {
-            observeVisitViewport(viewport, focus.value) { initial }
+            observeVisitViewport(viewport, focus.value) { shown.value }
         }) { view ->
             assertTrue(observed.isEmpty())
             focus.value = open
             view.settleChat()
-            focus.value = open.copy(distanceDp = 900f)
+            shown.value = setOf(7L)
             view.settleChat()
-            assertEquals(listOf(initial to 0L), observed)
+            assertEquals(listOf(initial to 0L, setOf(7L) to 0L), observed)
             time = 250L
             focus.value = open.copy(visibleThread = null)
             view.settleChat()
             assertEquals(emptySet<Long>() to 250L, observed.last())
             focus.value = open
+            shown.value = initial
             time = 350L
             view.settleChat()
             assertEquals(initial to 350L, observed.last())
@@ -113,6 +115,6 @@ internal class VisitViewportTest {
             view.settleChat()
             assertEquals(emptySet<Long>() to 350L, observed.last())
         }
-        assertEquals(4, observed.size)
+        assertEquals(5, observed.size)
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import studio.apps.chat.ChatStrings
+import studio.apps.chat.live.arrivalDistance
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.ui.kit.Studio
@@ -59,7 +60,7 @@ internal class FollowLatest(
     }
 
     private fun followDistance(covered: Boolean): Float =
-        if (covered || awaitingReturn) Float.POSITIVE_INFINITY else distancePx() / density
+        arrivalDistance(covered, awaitingReturn) { distancePx() / density }
 
     fun published(
         next: Timeline<Item?>,

@@ -186,7 +186,7 @@ internal class LiveSessionThreadListTest {
         val shown = remember { mutableStateOf(emptySet<Long>()) }
         val key = setOf(row.seq.toLong())
         BasicText((row.body as Body.Text).text, Modifier.onGloballyPositioned { shown.value = key })
-        observeVisitViewport(visit, ConversationFocus(next, false, 0f)) { shown.value }
+        observeVisitViewport(visit, ConversationFocus(next, false)) { shown.value }
     }
 
     private class Routes : PhoneNavigator<ChatRoute, String> {
