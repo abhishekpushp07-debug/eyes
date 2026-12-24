@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import studio.ui.phone.shell.LocalShadePull
 
 private const val CARD_RADIUS = 20
 private const val CARD_INSET = 14
@@ -61,25 +62,33 @@ internal fun <C : Any> noticeCard(
     val palette = style.palette
     val description = style.description(row)
     val shape = RoundedCornerShape(CARD_RADIUS.dp)
-    val action = if (onTap == null) Modifier else Modifier.clickable(role = Role.Button) { onTap(row) }
+    // Hiding semantics does not revoke an action already held by an accessibility service.
+    val shade = LocalShadePull.current
+    val action =
+        if (onTap == null) {
+            Modifier
+        } else {
+            Modifier.clickable(role = Role.Button) { if (shade?.shown != true) onTap(row) }
+        }
     val card =
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = MIN_HEIGHT.dp)
             .clip(shape)
             .background(palette.surface)
-            .then(action)
             .clearAndSetSemantics {
                 contentDescription = description
                 if (announce) liveRegion = LiveRegionMode.Polite
                 if (onTap != null) {
                     role = Role.Button
                     onClick {
+                        if (shade?.shown == true) return@onClick false
                         onTap(row)
                         true
                     }
                 }
-            }.padding(CARD_INSET.dp)
+            }.then(action)
+            .padding(CARD_INSET.dp)
     Row(card, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
         Box { style.icon(row) }
         Column(Modifier.weight(FILL)) {
