@@ -1853,6 +1853,10 @@ public final class studio/engine/vm/Replayer {
 	public final fun replay (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;Lstudio/engine/vm/Journal;)Lstudio/engine/vm/ReplayResult;
 }
 
+public final class studio/engine/vm/ResolveToolKt {
+	public static final fun firstMessageSequence (Lstudio/engine/world/World;Lstudio/script/model/ir/Target$Message;)Ljava/lang/Integer;
+}
+
 public final class studio/engine/vm/Step {
 	public fun <init> (Lstudio/engine/world/World;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/vm/Block;Lkotlinx/collections/immutable/PersistentList;)V
 	public synthetic fun <init> (Lstudio/engine/world/World;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/vm/Block;Lkotlinx/collections/immutable/PersistentList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
