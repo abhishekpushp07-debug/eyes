@@ -6,6 +6,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.kernel.TitleId
 import studio.platform.CrashGuard
+import studio.platform.Settings
 import studio.testkit.FakeWallClock
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -32,11 +33,20 @@ internal class RecoveryTest {
             assertTrue(recovery.rendering.lowQuality)
             assertFalse(recovery.rendering.effectsEnabled)
             assertFalse(recovery.rendering.scene3dEnabled)
+            val player = Settings(objects3d = true)
+            assertFalse(recovery.rendering.allows3d(player))
             recovery.prompt.value = null
             assertNull(recovery.load())
+            assertFalse(recovery.rendering.allows3d(player))
             assertNotNull(guard.previous())
             recovery.normalExit()
             assertNull(guard.previous())
+
+            val next = Recovery(guard, debug = false)
+            assertNull(next.load())
+            assertFalse(next.rendering.allows3d(null))
+            assertTrue(next.rendering.allows3d(player))
+            assertFalse(next.rendering.allows3d(player.copy(objects3d = false)))
         }
 
     private companion object {

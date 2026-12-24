@@ -98,6 +98,7 @@ private fun TitleLayer(
     val selection = host.title.collectAsState()
     val pack by selection
     val settings = host.loadedSettings()
+    val rendering = host.graph.recovery.rendering
     val profile = pack?.manifest?.phone
     val lexicon = remember(pack) { pack?.let { Lexicons.layered(it.lexicon).value } ?: Lexicons.defaults }
     val wallpaper = produceState<LockWallpaper?>(null, host, pack?.manifest?.id) { value = loadWallpaper(host, pack) }
@@ -105,7 +106,7 @@ private fun TitleLayer(
         CompositionLocalProvider(
             LocalStudioLexicon provides lexicon,
             LocalVoiceMuted provides (settings?.soundEnabled != true || settings.voiceVolume == MUTED_VOLUME),
-            LocalObjects3dEnabled provides (settings?.objects3d == true),
+            LocalObjects3dEnabled provides rendering.allows3d(settings),
             LocalObjectAllowance provides LocalFxAllowance.current,
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
@@ -130,6 +131,9 @@ private fun RootHost.loadedSettings(): Settings? {
 }
 
 private const val MUTED_VOLUME = 0f
+
+/** A recovery launch can require stills without persisting a change to the player's preference. */
+internal fun RenderPolicy.allows3d(settings: Settings?): Boolean = scene3dEnabled && settings?.objects3d == true
 
 /** Read only the two presentation signals. Ordinary director updates do not recompose the phone. */
 @Composable
