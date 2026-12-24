@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
@@ -200,7 +201,7 @@ private fun SearchResults.drawSearch(
 @Composable
 private fun SearchResults.conversationBehindSearch() {
     val selected = rows.first()
-    val message = checkNotNull(selected.current(frame()))
+    val message = checkNotNull(selected.current(frames.collectAsState().value))
     val gutter = Studio.dimens.space16
     Column(
         Modifier.fillMaxSize().background(Studio.colors.paper).padding(gutter),
