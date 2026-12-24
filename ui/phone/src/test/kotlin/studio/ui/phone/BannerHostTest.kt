@@ -71,7 +71,8 @@ internal abstract class BannerFixture {
         dy: Float = 0f,
     ) {
         val start = SystemClock.uptimeMillis()
-        val events = listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
+        val events =
+            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
         for ((i, action) in events.withIndex()) {
             val event = MotionEvent.obtain(start, start + i * 16L, action, x + dx * i, y + dy * i, 0)
             try {
