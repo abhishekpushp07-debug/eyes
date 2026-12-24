@@ -1,7 +1,8 @@
 # Session D
 
-Follow ORDERS.md and orders/D.md, editions 8 and 2. Use only the practice story. Stay off story/ and check/ branches.
+Follow ORDERS.md and orders/D.md, editions 9 and 2. Use only the practice story. Stay off story/ and check/ branches.
 D owns 20, 21 and 22, then 25 after E. C through ce4f6013 includes B. Keep build credentials, builders and LFS outside the branch.
+The remote D checkpoint 816cd58c includes C through ce4f6013 and all three requested marks, P14.13, P14.22 and P14.24. The 39 overlap tests passed.
 Verified all 114 original paths against main and preserved the 475 inherited rows of the 625-row ledger.
 Edition 8 reopened P21.09 and its three dependents. Seven rows remain done. File visibility checks alone cannot prove the search route.
 The planner's scan went from nine unmounted files for 20–22 at a087abb2 to zero at 38259c81. P25.11 stays for Phase 25.
@@ -12,7 +13,7 @@ Both engine reference replays of Episode 1 end together after 36 inputs. Ignorin
 Ledger and phase reports hold reviewed counts. Waiting rows replace dated pre-integration findings without claiming a pass.
 P20.24 5 language checks. P21.10 20 directory cases. These two results predate the four-worker review ring.
 
-## Edition 8 plan
+## Edition 9 plan
 
 Goals are to let a player choose and send proof in Phase 20, solve questions using revealed information in Phase 21,
 then compare, question and sign the day's notebook in Phase 22. Phase 25 follows E and has its own plan then.
