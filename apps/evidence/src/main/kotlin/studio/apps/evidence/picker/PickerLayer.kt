@@ -16,10 +16,21 @@ internal fun PickerLayer(
     owner: Picker?,
     open: Boolean,
     dismiss: () -> Unit,
-    quote: @Composable () -> Unit = {},
     onOpened: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    owner.layerWithQuote(open, dismiss, {}, onOpened, content)
+}
+
+@Composable
+internal fun Picker?.layerWithQuote(
+    open: Boolean,
+    dismiss: () -> Unit,
+    quote: @Composable () -> Unit,
+    onOpened: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    val owner = this
     BoxWithConstraints {
         val active = rememberUpdatedState(owner.takeIf { open })
         val height = maxHeight

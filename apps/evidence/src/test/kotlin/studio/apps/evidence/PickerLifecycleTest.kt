@@ -54,7 +54,7 @@ internal class PickerLifecycleTest {
 
     @Test
     fun retiringDuringEntryCancelsTheCompletionSignal() {
-        var opened = 0
+        var opened = NONE
         var owner by mutableStateOf<Picker?>(pickerFixture())
         var open by mutableStateOf(false)
         withShell({
@@ -63,19 +63,19 @@ internal class PickerLifecycleTest {
             }
         }) { view ->
             open = true
-            view.settleShell(1)
+            view.settleShell(ONE)
             owner = null
             view.settleShell(SETTLE_FRAMES)
-            assertEquals(0, opened)
+            assertEquals(NONE, opened)
             owner = pickerFixture()
             view.settleShell(SETTLE_FRAMES)
-            assertEquals(1, opened)
+            assertEquals(ONE, opened)
         }
     }
 
     @Test
     fun onlyVisibleOpeningsReportCompletion() {
-        var opened = 0
+        var opened = NONE
         var owner by mutableStateOf<Picker?>(pickerFixture())
         var open by mutableStateOf(false)
         withShell({
@@ -83,18 +83,18 @@ internal class PickerLifecycleTest {
                 PickerLayer(owner, open, dismiss = {}, onOpened = { opened++ }) {}
             }
         }) { view ->
-            assertEquals(0, opened)
+            assertEquals(NONE, opened)
             open = true
             view.settleShell()
-            assertEquals(1, opened)
+            assertEquals(ONE, opened)
             open = false
             view.settleShell()
             open = true
             view.settleShell()
-            assertEquals(2, opened)
+            assertEquals(TWO, opened)
             owner = null
             view.settleShell()
-            assertEquals(2, opened)
+            assertEquals(TWO, opened)
         }
     }
 
@@ -182,3 +182,7 @@ private const val SHEET = "sheet"
 private const val SETTLE_FRAMES = 12
 private const val POINTER = 25f
 private const val NO_META = 0
+
+private const val NONE = 0
+private const val ONE = 1
+private const val TWO = 2
