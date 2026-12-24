@@ -18,7 +18,7 @@ internal class SavedLineRouteTest {
             .first()
             .item.seq
     private val thread = original.thread
-    private val pin = PlayerPin(thread, first)
+    private val pin = PlayerPin(thread, first, original.start.episode.episode)
     private val origin = original.start.episode
     private val line = SavedLine(origin, pin)
     private val app = mapOf(thread to AppId("chat"))
