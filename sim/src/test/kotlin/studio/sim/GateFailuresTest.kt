@@ -62,6 +62,23 @@ internal class GateFailuresTest {
         assertEquals(ONE, invalid.report.stops.single()[Stop.ENDED])
     }
 
+    @Test
+    fun theTenthRunChecksItsOpeningAndEveryAcceptedInputWithoutDoubleCounting() {
+        val title = LocalSimulation.mini.title
+        val episode = LocalPacks.mini.first()
+        val player = World.start(title, episode.pack).player
+        val send = Op.Say(player, Body.Text("Ready"))
+        val pack = EpisodePack(episode.pack.header, listOf(send, send))
+        val source = LoweredEpisode(pack, OpSourceMap(episode.sources.refs.take(pack.ops.size)))
+        val result = Playtest(title, listOf(source), emptyList()).run(INTERVAL, SEED)
+        assertEquals(INTERVAL, result.failures.invariants)
+        assertEquals(pack.ops.size.inc(), result.report.sampledSteps)
+        val path = reports.newFolder().toPath()
+        result.write(path, request.copy(runs = INTERVAL))
+        assertTrue("every step in 1 of every $INTERVAL runs" in Files.readString(path.resolve("index.md")))
+        assertTrue("\"sampledSteps\":${pack.ops.size.inc()}" in Files.readString(path.resolve("index.json")))
+    }
+
     private fun checkJournal(result: PlaytestResult) {
         assertFalse(result.summary(request).successful)
         val path = reports.newFolder().toPath()
@@ -77,6 +94,7 @@ internal class GateFailuresTest {
     }
 
     private companion object {
+        const val INTERVAL = 10
         const val ONE = 1
         const val ZERO = 0
         const val SEED = 1L

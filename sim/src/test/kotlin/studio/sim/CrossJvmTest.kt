@@ -25,7 +25,7 @@ internal class CrossJvmTest {
                         endings.add(WorldHash.of(trace.world))
                     }
                 },
-            ) { episode, previous, policy, rng ->
+            ) { _, episode, previous, policy, rng ->
                 val pack = episodes[episode.dec()]
                 val carry = previous?.result?.carry ?: Carry()
                 val start = World.start(data.title, pack, carry)

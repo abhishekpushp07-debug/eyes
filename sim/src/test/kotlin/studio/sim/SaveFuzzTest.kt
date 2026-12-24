@@ -55,7 +55,10 @@ private class SavingCampaign(
         private set
 
     fun run(episodes: Int) {
-        val campaign = Campaign<World, Input>(episodes, play = ::play)
+        val campaign =
+            Campaign<World, Input>(episodes) { _, episode, previous, policy, rng ->
+                play(episode, previous, policy, rng)
+            }
         val report = campaign.run(RUNS, SEED, threads = ONE).report
         assertTrue(report.failures.isEmpty())
         report.stops.forEach { assertEquals(RUNS, it[Stop.ENDED]) }

@@ -2,6 +2,7 @@ package studio.sim
 
 import studio.engine.vm.Block
 import studio.engine.vm.Input
+import studio.engine.vm.Invariants
 import studio.engine.vm.Step
 import studio.engine.world.World
 import studio.kernel.FlagId
@@ -19,11 +20,20 @@ internal class RouteEvidence(
     private val pack: EpisodePack,
     val random: Boolean,
     val season: SeasonRules.Route? = null,
+    val sample: Boolean = false,
 ) {
     private val possible = BitSet()
     var diagnosis: Diagnosis? = null
+    var checked = ZERO
+        private set
+    var violations = ZERO
+        private set
 
     fun observe(step: Step) {
+        if (sample) {
+            checked++
+            if (Invariants.check(pack, step.world).isNotEmpty()) violations++
+        }
         season?.observe(step.world)
         val choice = step.block as? Block.NeedsChoice
         if (choice != null) visit(choice.interaction, step.world)
@@ -165,15 +175,11 @@ internal object SimReport {
             appendLine(
                 "Invariant violations ${result.failures.invariants} · Failed simulation rules ${result.failures.rules}",
             )
-            appendLine("Lost opportunities ${result.report.lost}")
-            result.report.failures.firstOrNull()?.let { failure ->
-                appendLine("First failure in episode ${failure.episode}, run ${failure.run}, seed ${failure.seed}")
-                failure.diagnosis?.location?.let {
-                    appendLine(
-                        "${failure.stop} at instruction ${it.op}, ${it.source.position()}",
-                    )
-                }
-            }
+            appendLine(
+                "Invariants checked at every step in 1 of every $INVARIANT_INTERVAL runs " +
+                    "(${result.report.sampledSteps} states) and at the end of all other episodes.",
+            )
+            failures(result.report)
             for (index in selected) {
                 appendLine()
                 appendLine("## Episode ${index.inc()}")
@@ -198,6 +204,18 @@ internal object SimReport {
                 if (notes.season.isNotEmpty()) section("Season rules", notes.season)
             }
         }
+
+    private fun StringBuilder.failures(report: CampaignReport<Input>) {
+        appendLine("Lost opportunities ${report.lost}")
+        report.failures.firstOrNull()?.let { failure ->
+            appendLine("First failure in episode ${failure.episode}, run ${failure.run}, seed ${failure.seed}")
+            failure.diagnosis?.location?.let {
+                appendLine(
+                    "${failure.stop} at instruction ${it.op}, ${it.source.position()}",
+                )
+            }
+        }
+    }
 
     private fun stops(stops: Map<Stop, Int>): String {
         fun count(reason: Stop) = stops[reason] ?: ZERO

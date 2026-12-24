@@ -60,6 +60,7 @@ internal class Playtest(
     }
 
     private fun play(
+        run: Int,
         episode: Int,
         previous: World?,
         policy: Policy<Input>,
@@ -68,7 +69,13 @@ internal class Playtest(
         val pack = episodes[episode.dec()].pack
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
         val start = World.start(title, pack, carry)
-        val evidence = RouteEvidence(pack, policy is Random, expectations[episode.dec()].start(start))
+        val evidence =
+            RouteEvidence(
+                pack,
+                policy is Random,
+                expectations[episode.dec()].start(start),
+                sample = run.inc() % INVARIANT_INTERVAL == ZERO,
+            )
         val trace = VmRun(pack, title.manifest.vocab, evidence::observe).play(start, policy, rng)
         if (trace.stop != Stop.ENDED) {
             val index = episode.dec()
@@ -87,12 +94,17 @@ internal class Playtest(
         if (episode == FIRST) endings.clear()
         if (episode == episodes.size && trace.stop == Stop.ENDED) finalHashes.add(WorldHash.of(world))
         val index = episode.dec()
-        if (Invariants.check(episodes[index].pack, world).isNotEmpty()) invariantFailures++
+        val evidence = checkNotNull(trace.evidence)
+        if (evidence.sample) {
+            invariantFailures += evidence.violations
+        } else if (Invariants.check(episodes[index].pack, world).isNotEmpty()) {
+            invariantFailures++
+        }
         metrics[index].record(trace)
         carries.record(episode, CarryKey(world.flags, world.inventory.pins.keys, world.meters))
         endings.add(world.flags)
         val runSeed = Rng(seed).fork(run.toString()).state
-        trace.evidence?.season?.let { expectations[index].record(runSeed, it) }
+        evidence.season?.let { expectations[index].record(runSeed, it) }
         failures += EndingRules.check(runSeed, endings, rules).filter { it.episode == episode }
     }
 }
@@ -228,5 +240,6 @@ private class RouteWords(
         }
 }
 
+internal const val INVARIANT_INTERVAL = 10
 private const val ZERO = 0
 private const val FIRST = 1

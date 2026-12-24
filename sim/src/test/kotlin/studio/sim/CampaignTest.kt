@@ -27,7 +27,7 @@ internal class CampaignTest {
     @Test
     fun fourHundredSeasonsAreIdenticalAcrossSchedules() {
         val campaign =
-            Campaign<Int, Int>(TWO) { episode, before, policy, rng ->
+            Campaign<Int, Int>(TWO) { _, episode, before, policy, rng ->
                 assertEquals(episode == ONE, before == null)
                 val move = policy.choose(options, emptyList(), rng)
                 val world = (before ?: ZERO) + move.input
@@ -63,7 +63,7 @@ internal class CampaignTest {
                 source.direction,
             )
         val start = World.start(data.title, bad)
-        val broken = Campaign<World, Input>(ONE) { _, _, _, rng -> Bot.play(bad, start, FirstRight(), rng) }
+        val broken = Campaign<World, Input>(ONE) { _, _, _, _, rng -> Bot.play(bad, start, FirstRight(), rng) }
         val file = Files.createTempFile("bad-ending", ".journal")
         try {
             val report = broken.run(FAULT_RUNS, SEED, threads = FOUR) { writeFailure(file, it) }.report
@@ -122,7 +122,7 @@ internal class CampaignTest {
         val path = Files.createTempFile("campaign", ".journal")
         try {
             val broken =
-                Campaign<Int, Int>(TWO) { episode, _, _, _ ->
+                Campaign<Int, Int>(TWO) { _, episode, _, _, _ ->
                     assertEquals(ONE, episode)
                     RunTrace(listOf(TWO, THREE), FIVE, ExecutionCounts(BitSet(), emptyMap(), emptyMap()), Stop.FAULTED)
                 }

@@ -25,6 +25,8 @@ internal fun PlaytestResult.write(
             summaryHash?.let { put("summaryHash", it) }
             put("ruleFailures", failures.rules)
             put("invariantFailures", failures.invariants)
+            put("invariantInterval", INVARIANT_INTERVAL)
+            put("sampledSteps", report.sampledSteps)
             put("lostOpportunities", report.lost)
             report.failures.firstOrNull()?.let { failure ->
                 put("failureEpisode", failure.episode)
