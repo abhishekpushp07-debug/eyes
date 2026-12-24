@@ -1,63 +1,108 @@
-# Phase 15 verification status
+# Phase 15 · Lock screen and notifications
 
-The episode opening, media ports and shell integration still depend on earlier work. The phase remains blocked.
-Isolated control tests used synthetic data. A separate private P07 run exercised revealed Episode 1 items.
+## Opening
 
-| Check | Evidence |
+`OpeningBotTest` loads the compiled Episode 1 with `Loader`. It drives the mounted phone through
+semantic actions. The independent engine run supplies the expected arrivals and world hash.
+The test keeps names, message text, journal contents and the hash out of its report.
+
+| Checkpoint | What the test checks |
 | --- | --- |
-| Opening | 6 of 6 checkpoints passed in a private P07 probe. Production integration is open. |
-| Composition | 200 placeholder rows, 100 banner arrivals, 20 badge changes, one sample shade and a burst. |
-| Counter deltas | 0 row recompositions and 0 list remeasures. The sample status clock recomposed for 5 minute changes. |
-| Ending | JVM timing checks enforce a 2,500 ms hold from the first visible frame. Session completion remains open. |
-| Cue selection | 9 kinds across 3 situations, with device policy applied after title overrides. |
-| Local module tests | 60 phone tests and 2 platform tests passed, with zero skips or failures. |
-| Isolated visual review | 32 lock captures and 22 notification captures recorded and compared locally with synthetic inputs. |
-| Title-backed goldens | 0 verified. Isolated renders cannot establish production visual parity. |
-| Phase gate | Pending integration and the clean-clone gate. |
+| First arrival | 06:00 on the locked phone, one row after the first gap and no further row for a minute without input |
+| Arrivals 2 through 6 | One visible banner at each change of conversation, in script order |
+| All six taps | Sender, preview, row count, unread totals, minute, previous focus and destination |
+| Accepted inputs | Two sends and two first choices, with the same journal and world hash as replay |
+| Save and reopen | The in-memory file store preserves the revealed prefix, read marks and world hash across a fresh session |
 
-The [cue table](../notification-cues.md) and [vibration sheet](../haptics.md) describe the UI decisions.
-The final sound and vibration adapter needs a device check.
+The corrected opening run passed all six checkpoints, with six notice taps, two visits to Home and
+32 read marks. The bot waits for storage to acknowledge each accepted input before selecting another
+control. The expected media preview comes from the title lexicon.
 
-## Phone review
+## Isolation and timing
 
-- With a private local build ready at Play, run `tools/device/record-opening.sh`. Tap Play when the script starts
-  recording. Keep the 30-second recording outside version control. Screen capture does not establish sound or feel.
-- Judge the transition from black, time to the first notice, preview readability and the timing of the ending.
-- Compare sound levels in person and complete the [five vibration marks](../../tools/device/haptics-demo.md).
-- Record the build revision and verdict in the ledger after the review. No owner verdict has been received.
+- `NotifyIsolationTest` mounts 200 placeholder rows, the phone status bar, banners and shade.
+  Across 100 arrivals, 20 badge changes, one shade drag and a four-line burst, the row counters and
+  list measurement count stayed unchanged. The status clock drew five times for five minute changes,
+  and the badge drew twenty times.
+- `ConsistencyNoticeWindowTest` checks the two mounted lists and badge totals across 50 director deliveries
+  and 12 read changes. All checks agreed.
+- The ordinary banner stays for four seconds with a 1.2-second minimum before replacement.
+  A batch shows up to three lines, staggered by 350 ms. The ending ignores input during the
+  2,500 ms hold measured from the first visible frame. Time spent paused does not consume the hold.
+- The Compose performance review covered 18 composable files under `lock` and `notify`.
+  Lock rows provide a content type alongside their occurrence key. The lock, opening,
+  recap and burst publish immutable row lists. A test mutates the caller’s list after a press
+  and checks that the visible target still opens the original conversation.
 
-## P07 follow-up
+## References
 
-The private opening probe observed 25 eligible arrivals, one lock notification,
-five banners and 19 focus suppressions. Six semantic taps drove the notice
-surfaces. All 25 dwell checks passed, and the replayed world hash matched at
-the accepted engine step. The step included seven more items beyond the chosen
-boundary. A second probe compared 50 rendered states with 17 focus visits,
-five locked steps, 37 banners and ten multi-group states. Neither run claims
-the production director or device path.
+All 68 recorded references matched the integrated phone tests, and a second reviewer checked the images.
+Both themes cover 32 lock layouts, 22 full-screen arrivals and endings, six sets of card variants and
+eight motion strips. The strips cover sleep, wake, banner entry and exit, and the ending. The small phone
+at 1.3× font scale fits the five-row stack. The review caught a banner crossing the status bar and low
+contrast on light wallpaper. The new clip and shared dim layer address both issues.
 
-## P08 integration
+Robolectric used Android API 37 at mdpi. The two phone sizes were 360 × 640 dp and
+412 × 915 dp. Both were reviewed in light and dark themes. The smaller phone also ran at
+1.3× font scale. A second review sampled 100 frames across sleep, wake, banner entry,
+banner exit and the ending. It caught a jump between 4,049 and 4,050 ms. The held
+notification now reserves the measured height of the wrapped Continue label. The button
+stays hidden from screen readers and touch until the hold ends. Four affected references
+were reviewed again.
 
-Three restored-badge cases passed. Latest complete snapshots replace older
-ones and repeated message IDs count once. The common ordered path scans
-without allocating a set of IDs. Two private routing and read probes covered
-live history and negative seeds, including the 299 and 300 ms dwell boundary.
-The checks used in-memory read marks. Durable storage is still pending.
+The reference scenes use neutral sample messages. The opening test compares the actual script in memory.
+The [arrival cue table](../notification-cues.md) covers nine kinds in three situations.
+The verified phone profile can replace either channel of a single arrival before ringer policy applies. Vibrate mode suppresses sound and silent mode suppresses both channels.
+The [haptic sheet](../haptics.md) lists the seven shared patterns and three arrival patterns.
+Three platform checks cover the inert system notifier and the absence of notification permission.
 
-## P09 integration
+## Device review
 
-P15.17 is resolved. The default platform binding uses the inert notifier and the merged debug manifest contains no notification permission. Actual session tests cover the first presentation gap, six notices in three groups, focus pruning, a seven-hour recap and visible read dwell. The P10.11 save round trip remains open.
+- With a private debug build at Play, run `tools/device/record-opening.sh` and tap Play at the prompt.
+  Judge the first 30 seconds, especially the fade, the first pause and the readability of the first row.
+  Keep the recording private. The script passed a syntax check and a simulated success and interruption.
+- Use the [debug audition](../../tools/device/haptics-demo.md) to rate all ten patterns by feel.
+- Check the balance of arrival sounds in person, including the reminder, group and focused tones.
+  The current host dispatches the haptics. Sound requests await playback integration.
+  Check normal, vibrate and silent modes once audio is connected.
+- Judge the pace of the ending from the final conversation through sleep, wake, hold and Continue.
 
-## P10 integration
+The owner’s device verdicts remain pending. Phase gate and pocket status are recorded in the
+[ledger](../ledger.csv).
 
-Four mounted notice tests exercise the opening, persistent pill, banner swipe, empty lock and seven-hour return. The lock tap also passed through the real session navigator. Overlay styling, reference frames and persisted read marks remain outstanding.
+## Pocket checks
 
-## P11 integration
+The table groups the 114 phone checks by their main assertion. A shared test appears once.
+Three platform checks and four engine interleaving checks run separately. The file names omit
+`.kt` and the common package prefix. Phone code lives under `studio.ui.phone.lock` and
+`studio.ui.phone.notify`, phone tests under `studio.ui.phone`. For example, the test name
+`Badges` denotes `BadgesTest.kt`. The 68 PNG files in `ui/phone/src/test/snapshots/notice-*`
+are counted separately from the methods that verify them.
 
-The P11.14 bot and mounted lock, banner and home controls passed six private checkpoints. Six notice taps, two home visits, two sends and two first choices yielded the same accepted inputs and final world hash as the independent engine run. Dwell advanced 32 marks. Read persistence and approved overlay references remain open.
-
-## Additional verification after P12.25
-
-Eighteen focused phone cases passed. Four ending cases cover the full hold, reduced motion, retained input suppression and lifecycle delivery. No cue was emitted before resume. Resuming repeatedly delivered one event for each of the two cue stages. A 2,880 ms pause did not advance the visible hold. Two Continue taps emitted one return.
-
-Lock and shade matched through 50 deliveries and 12 mark changes. The focused banner stayed visible for ten seconds. The pill avoided a second live region. The recap boundary distinguished one, six and seven hours. Real accessibility events, haptics, the installed title owner, durable completion and final visual references remain open.
+| Pocket | Implementation and fixtures | Tests | Result |
+| --- | --- | --- | --- |
+| P15.01 | NotificationCenter, DirectorNotices, PlaybackNotices | NotificationCenter, DirectorNotices, RevealedNotice | 14 passed. Six notices group into three contexts. |
+| P15.02 | LockScreen, LockSurface, DirectorLock, NoticeCard, NoticeTheme, NoticeViews | LockScreen, LockShots, DirectorLock | 8 passed. 32 layouts cover two times, themes and phone sizes. |
+| P15.03 | ColdOpen, ColdOpenSurface, OpeningNotices | ColdOpen | 3 passed. The mounted opening in P15.18 waits one minute without advancing. |
+| P15.04 | BannerHost, BannerOverlay, NoticeWindow, SessionNoticeSurfaces | BannerHost, BannerShots, NoticeWindow, SessionNoticeSurfaces | 10 passed. Swiping removes only the banner. |
+| P15.05 | Leading, DirectorLeading, LeadingPill | Leading | 2 passed. One prompt persists until focus changes. |
+| P15.06 | Badges, ReadExposure | Badges, BadgeRestore, ReadExposure | 8 passed. Three of five rows read leave two unread. |
+| P15.07 | EpisodeEnding, EndingSurface, SessionEnding, shell/StoryPhone | EpisodeEnding, EpisodeEndingShots, SessionEnding | 8 passed. Hold of 2,500 ms, then Continue. |
+| P15.08 | SleepWake, ScreenMotion | SleepWake, SleepWakeShots | 3 passed. Sleep takes 350 ms and full wake takes 800 ms. |
+| P15.09 | NotifyCues, ArrivalCues, NoticeCuePlayer, NotificationHaptics, notification-cues.md | NotifyCues, ArrivalCues | 7 passed. Nine event kinds across three situations, with per-channel title overrides. |
+| P15.10 | ReminderRow, ReminderSurface | ReminderRow, ReminderShots | 3 passed. Banner, lock row and pill. |
+| P15.11 | CallRows, CallSurface, DirectorNotices | CallRows, CallRowsShots | 3 passed. Four presentations include grouped calls and duration. |
+| P15.12 | AppNotices, AppNoticeSurface, engine/Attention, NoticePlayback | AppNotices, AppNoticesShots | 3 passed. Two external apps and passive dismissal. |
+| P15.13 | BannerBurst, BurstSurface, PlaybackNotices, engine/Interleave | BannerBurst, engine/Interleave | 3 phone and 4 engine checks passed. Four arrivals, three visible at once. |
+| P15.14 | Previews | Previews, AnonymousNotice, HiddenContactNotice | 7 passed. Group, media, hidden contact and two-line previews. |
+| P15.15 | SessionNotices, SessionShade | NoticeConsistency, ConsistencyNoticeWindow, SessionNotices, SessionShade | 8 passed. No disagreement across 50 deliveries and 12 read changes. |
+| P15.16 | LockWidgets, WidgetSlot | LockWidgets, MountedWidgets | 3 passed. One countdown tick and visibility changes. |
+| P15.17 | platform/SystemNotifier | platform/SystemNotifier | 3 platform checks passed. No notification permission. |
+| P15.18 | OpeningNotices, OpeningPlan, OpeningRoutes, OpeningSlot, E1OpeningUiTest, sim/Bot, RunTrace, SessionTypes, ui/phone/build.gradle.kts | OpeningBot, OpeningTrace | 3 passed. Six checkpoints, two choices, two sends and a matching replay. |
+| P15.19 | NotifyA11y | NotifyA11y, NotifySemantics | 4 passed. Labels, actions and announcement suppression. |
+| P15.20 | LockSurface, SessionNoticeSurfaces | NotifyIsolation | 1 passed. No additional row compositions or list measurements. |
+| P15.21 | ArrivalScenes, notice-*.png | ArrivalGoldens, NoticeMotionGoldens, NotifyShots | 5 passed. All 68 references matched. |
+| P15.22 | debug/AndroidManifest.xml, DebugMenu, HapticAudition, haptics.md, haptics-demo.md | Debug audition | Ten patterns documented. Physical ratings pending. |
+| P15.23 | NoticeRouting, shell/SessionNavigation | NotifyEdge | 6 passed. Missing routes show a redacted warning and return Home. |
+| P15.24 | Recap, RecapSurface, SeenNotices | Recap | 2 passed. Seven hours away, three earlier rows and a safe return. |
+| P15.25 | record-opening.sh, phase-15-report.md | Script syntax and simulated device flows | Three passed. The phase gate is tracked in the ledger. Device verdicts pending. |

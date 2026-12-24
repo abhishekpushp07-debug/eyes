@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import studio.apps.chat.composer.LocalArchivedConversation
+import studio.apps.chat.composer.LocalConversationProof
 import studio.apps.chat.composer.LocalQuote
 import studio.apps.chat.gesture.SwipeReply
 import studio.apps.chat.gesture.SwipeTarget
@@ -28,6 +30,15 @@ internal class QuoteGestures(
         outgoing: Boolean,
         content: @Composable () -> Unit,
     ) {
+        if (item.seq < FIRST_LIVE_SEQUENCE || LocalArchivedConversation.current) {
+            content()
+            return
+        }
+        val proof = LocalConversationProof.current
+        if (proof != null) {
+            proof.CurrentBubble(item, outgoing, reserved, tick, content)
+            return
+        }
         val swipe =
             remember(this, item, outgoing) {
                 val action = SwipeReply(outgoing, tick) { quote(item) }
@@ -51,3 +62,5 @@ internal fun rememberQuoteGestures(cues: ChatCues): QuoteGestures {
         }
     }
 }
+
+private const val FIRST_LIVE_SEQUENCE = 0

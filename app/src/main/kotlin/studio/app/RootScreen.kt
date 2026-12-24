@@ -10,13 +10,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -24,12 +27,14 @@ import kotlinx.coroutines.CancellationException
 import studio.apps.chat.media.LocalVoiceMuted
 import studio.apps.evidence.objectviewer.LocalObjectAllowance
 import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
 import studio.render.fx.LocalFxAllowance
 import studio.script.model.Lexicons
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
-import studio.ui.kit.components.LocalHapticPlayer
-import studio.ui.kit.tokens.HapticSpec
+import studio.ui.kit.layout.safeBottom
+import studio.ui.kit.layout.safeTop
 
 @Composable
 internal fun RootScreen(
@@ -54,8 +59,10 @@ internal fun RootScreen(
                         if (phone) {
                             // The library stays composed for predictive back. Keep empty phone space inert.
                             Spacer(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} })
-                            PhoneMotion {
-                                TitleLayer(host, route, preferences, finish)
+                            StudioTheme(textScale = preferences.textScale, reduceMotion = preferences.reduceMotion) {
+                                PhoneMotion {
+                                    TitleLayer(host, route, preferences, finish)
+                                }
                             }
                         }
                     }
@@ -103,9 +110,10 @@ private fun TitleLayer(
             LocalObjectAllowance provides LocalFxAllowance.current,
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
-                PhoneEffects(host, { host.tension.level.floatValue }) {
-                    PlayPhone(host, route, selection, wallpaper) {
-                        host.exit { if (soloTitle != null) finish() }
+                val leave = { host.exit { if (soloTitle != null) finish() } }
+                SessionContent(route, leave) {
+                    PhoneEffects(host, { host.tension.level.floatValue }) {
+                        PlayPhone(host, route, selection, wallpaper, leave)
                     }
                 }
             }
@@ -114,4 +122,47 @@ private fun TitleLayer(
 }
 
 private const val MUTED_VOLUME = 0f
+
+/** Read only the two presentation signals. Ordinary director updates do not recompose the phone. */
+@Composable
+private fun SessionContent(
+    route: State<RootState>,
+    leave: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val session = (route.value as? RootState.InTitle)?.session
+    if (session == null) {
+        content()
+        return
+    }
+    val state = session.state.collectAsState()
+    val fault by remember(session) {
+        derivedStateOf {
+            val frame = state.value
+            if (frame.status == SessionStatus.FAULTED) {
+                frame.lastRejection
+                    ?.code
+                    ?.name
+                    ?.removePrefix("ENGINE_") ?: "STORY"
+            } else {
+                null
+            }
+        }
+    }
+    val notice by remember(session) { derivedStateOf { state.value.notice } }
+    val code = fault
+    if (code != null) {
+        Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
+            StoryProblem(code, { session.intent(Intent.RetryStep) }, leave)
+        }
+    } else {
+        content()
+        notice?.let {
+            Box(Modifier.fillMaxSize().safeBottom(), contentAlignment = Alignment.BottomCenter) {
+                RecoveryMessage(it) { session.intent(Intent.AcknowledgeNotice) }
+            }
+        }
+    }
+}
+
 private const val REST = 0f

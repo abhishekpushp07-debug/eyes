@@ -13,6 +13,7 @@ import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.SurfaceRequest
 import studio.ui.phone.shell.interactionSurface
+import studio.ui.phone.shell.overlayUnlessInline
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -52,6 +53,28 @@ internal class InteractionSurfaceTest {
     }
 
     @Test
+    fun notebookOwnsOnlyItsOwnInlineCard() {
+        val card =
+            InteractionView(
+                ASK,
+                Presentation.CARD,
+                null,
+                "Pick",
+                persistentListOf(OptionView(AVAILABLE, "New", false)),
+                null,
+                null,
+                false,
+                ZERO,
+                persistentSetOf(),
+            )
+        assertNull(card.overlayUnlessInline(card.copy()))
+        assertSame(card, card.overlayUnlessInline(null))
+        assertSame(card, card.overlayUnlessInline(card.copy(index = ASK.inc())))
+        val dialog = card.copy(present = Presentation.DIALOG)
+        assertSame(dialog, dialog.overlayUnlessInline(dialog))
+    }
+
+    @Test
     fun rejectedPicksStayOpenAndTriesAreIgnored() {
         val sheet = show(Presentation.CARD)
         sheet.dismiss()
@@ -68,6 +91,20 @@ internal class InteractionSurfaceTest {
         sheet.choose(ONE)
         assertEquals(listOf<Input>(option, option), inputs)
         assertNull(state.overlay)
+    }
+
+    @Test
+    fun leavingAnInstrumentReturnsToTheQuestionWithoutAnsweringOrDismissingIt() {
+        for (optional in listOf(false, true)) {
+            val sheet = show(Presentation.TOOL, dismissible = optional)
+            assertNotNull(state.modal)
+            sheet.dismiss()
+            sheet.choose(ONE)
+            assertNull(state.modal)
+            assertTrue(inputs.isEmpty())
+        }
+        show(Presentation.TOOL).choose(ONE)
+        assertEquals(listOf<Input>(Input.Choose(ASK, AVAILABLE)), inputs)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package studio.ui.phone
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -8,12 +9,21 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.director.Pace
+import studio.engine.query.OptionView
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.sender
@@ -22,6 +32,7 @@ import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.PluginRoutes
 import studio.ui.phone.shell.ShellController
 import studio.ui.phone.shell.SurfaceRequest
+import studio.ui.phone.shell.ToolChoices
 import studio.ui.phone.shell.mount
 import studio.ui.phone.shell.sessionSurface
 import kotlin.coroutines.ContinuationInterceptor
@@ -39,11 +50,11 @@ internal class SessionSurfaceTest {
     private val routes = PluginRoutes<String, Unit>({ null }, { _, _ -> null }, {})
     private val controller = ShellController(PhoneUiState<String>(locked = false), {}, {}, {})
 
-    private fun active(): VirtualDirector<TitleSession, SessionState> =
+    private fun active(episode: EpisodePack = fixture.episode): VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
             { scope, clock ->
                 val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, fixture.title, fixture.episode, clock, dispatcher = worker)
+                TitleSession(scope, fixture.title, episode, clock, dispatcher = worker)
             },
             { it.state },
         ).also { time ->
@@ -130,6 +141,61 @@ internal class SessionSurfaceTest {
             old.present()
             assertNull(controller.state.modal)
             mount.host.close()
+        }
+    }
+
+    @Test
+    fun onlyTheMountedSheetMayConfirmARevealedSearchResult() {
+        val target = Target.Message(chat.id, "Incoming")
+        val answer = OptionDef("Shown", targets = listOf(target))
+        val question = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, listOf(answer))
+        val episode = EpisodePack(fixture.episode.header, fixture.episode.ops, listOf(question))
+        active(episode).use { time ->
+            val actor = time.director
+            val prompt = assertNotNull(actor.state.value.interaction)
+            check(prompt.options.isEmpty())
+            val request = SurfaceRequest("card", prompt, SurfaceStyle.Sheet, required = false, canPin = true)
+            val mount = controller.mount(actor, fixture.title, routes, Unit, {})
+            val choices = RevealedChoice(actor)
+            val stale = assertNotNull(mount.sessionSurface(actor, request, time.scope, choices))
+            stale.present()
+            val live = assertNotNull(mount.sessionSurface(actor, request, time.scope, choices))
+            live.present()
+            stale.choose(FIRST)
+            assertEquals(FIRST, choices.count)
+            live.choose(FIRST)
+            live.choose(FIRST)
+            time.advanceUntilIdle()
+            assertEquals(FIRST.inc(), choices.count)
+            assertNull(controller.state.modal)
+            assertEquals(SessionStatus.EPISODE_ENDED, actor.state.value.status)
+            mount.host.close()
+        }
+    }
+
+    private class RevealedChoice(
+        private val actor: TitleSession,
+    ) : ToolChoices {
+        private val row = OptionView(FIRST, "Shown", false)
+        var count = FIRST
+            private set
+
+        override fun options(frame: SessionState) = persistentListOf(row)
+
+        override fun confirm(
+            frame: SessionState,
+            option: OptionView,
+            completed: (Boolean) -> Unit,
+        ): Boolean {
+            assertSame(row, option)
+            val item =
+                frame.view
+                    .items(chat)
+                    .filterIsInstance<Item.Bubble>()
+                    .single()
+            count++
+            actor.playFrom(frame, Input.Submit(FIRST, chat.id, item.seq)) { accepted, _ -> completed(accepted) }
+            return true
         }
     }
 

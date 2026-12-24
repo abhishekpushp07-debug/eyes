@@ -2,23 +2,34 @@ package studio.apps.chat
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.composer.LocalQuote
 import studio.apps.chat.composer.liveConversation
+import studio.apps.chat.live.ChatCues
 import studio.apps.chat.media.LocalVoiceMuted
+import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.liveAttachment
+import studio.apps.chat.media.savePhoto
+import studio.apps.chat.timeline.PillRegistry
+import studio.apps.chat.timeline.eventRow
+import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
+import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -38,12 +49,17 @@ internal class InstalledChat(
     session: TitleSession,
     title: TitlePack,
     pack: EpisodePack,
+    override val images: PhotoSlot = SessionPhotosTest.RecordingImages(),
+    search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
 ) : PhotoServices,
     PhoneNavigator<AppRoute, SurfaceRequest> {
     val voices = SessionVoiceTest.RecordingVoice()
-    override val images: PhotoSlot = SessionPhotosTest.RecordingImages()
     val cues = mutableListOf<String>()
-    val services = ChatServices(session, pack, this, voices).apply { transcripts = true }
+    val services =
+        ChatServices(session, pack, this, voices, tools = ChatTools(search = search)).apply {
+            transcripts =
+                true
+        }
     val host = SessionPhoneHost(session, title, this, services) { cues.add(it) }
 
     override fun open(
@@ -109,6 +125,24 @@ class InstalledChatTest {
     }
 
     @Test
+    fun freeSearchRequiresAVisibleConversationAndAnAttachedUnlockedPlayback() {
+        episode.playing().use { time ->
+            time.advance(0L)
+            val session = time.director
+            val graph = InstalledChat(session, episode.title, episode.pack) { _, _ -> }
+            assertFalse(graph.services.canSearch(graph.host, null))
+            episode.unlock(time)
+            val before = session.state.value.committedInputs
+            assertTrue(graph.services.canSearch(graph.host, null))
+            assertTrue(graph.services.canSearch(graph.host, episode.thread))
+            assertFalse(graph.services.canSearch(graph.host, ThreadId("unavailable")))
+            graph.host.close()
+            assertFalse(graph.services.canSearch(graph.host, episode.thread))
+            assertEquals(before, session.state.value.committedInputs)
+        }
+    }
+
+    @Test
     fun sameFrameBurstIssuesOneCueAndOneSendAgainstTheMountedVersion() {
         episode.playing().use { time ->
             episode.unlock(time)
@@ -169,6 +203,74 @@ class InstalledChatTest {
                 time.advanceUntilIdle()
                 assertEquals(frame.committedInputs, time.director.state.value.committedInputs)
                 assertTrue(graph.cues.isEmpty())
+            }
+            graph.host.close()
+        }
+    }
+
+    @Test
+    fun viewerSavesOnlyTheShownPageAndConfirmsOnlyOnePin() {
+        val photo = MediaSessionFixture()
+        photo.playing().use { time ->
+            photo.unlock(time)
+            val graph = InstalledChat(time.director, photo.title, photo.pack)
+            val photos = checkNotNull(graph.services.media(graph.host)).photos
+            val frame = time.director.state.value
+            val item = frame.view.items(photo.context).single()
+            val cues = ChatCues(photo.title.manifest.phone, emptyMap(), { _, id -> graph.host.cue(id) }) { _, _ -> }
+
+            fun save(page: Int) {
+                val target = PhotoPage(photo.thread, item, page)
+                val task = time.scope.launch { graph.host.savePhoto(photos, target, cues) }
+                time.advanceUntilIdle()
+                assertTrue(task.isCompleted)
+            }
+            save(1)
+            assertTrue(graph.cues.isEmpty())
+            save(0)
+            save(0)
+            graph.host.close()
+            save(0)
+            assertEquals(listOf("ui.pin"), graph.cues)
+            assertNull(time.director.state.value.lastRejection)
+        }
+    }
+
+    @Test
+    fun mediaEventsWithOnlyADescriptionUseTheirRevealedPreview() {
+        checkEvent("photo", "Evening sky")
+    }
+
+    @Test
+    fun systemDocumentsExposeTheirOwnNameAndFileCard() {
+        checkEvent("document", "notes.txt")
+    }
+
+    private fun checkEvent(
+        kind: String,
+        description: String,
+    ) {
+        val event = SysEvent("msg.media", mapOf("kind" to kind, "desc" to description))
+        val photo = MediaSessionFixture(systemMedia = event)
+        photo.playing().use { time ->
+            photo.unlock(time)
+            val graph = InstalledChat(time.director, photo.title, photo.pack)
+            graph.host.intent(Intent.Play(Input.Send))
+            time.advanceUntilIdle()
+            val frame = time.director.state.value
+            val row = frame.view.items(photo.context).last() as Item.Pill
+            val label = checkNotNull(frame.view.mediaPreview(photo.thread, row, graph.host.lex)).text
+            assertTrue(description in label)
+            val registry = PillRegistry.standard(graph.host.lex)
+            withConversation(content = {
+                StudioTheme { eventRow(row, graph.host, registry, photo.thread) }
+            }) { view ->
+                if (kind == "document") {
+                    assertTrue(description in view.chatTexts())
+                    assertTrue(view.chatNodes().any { SemanticsActions.OnClick in it.config })
+                } else {
+                    assertTrue(label in view.chatTexts())
+                }
             }
             graph.host.close()
         }

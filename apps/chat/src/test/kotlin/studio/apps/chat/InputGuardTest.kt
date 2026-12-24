@@ -8,8 +8,15 @@ import studio.apps.chat.composer.ReplyGate
 import studio.apps.chat.composer.ReplyOption
 import studio.apps.chat.composer.SendActions
 import studio.apps.chat.composer.SendFlow
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.Vm
 import studio.kernel.Rng
 import studio.kernel.ThreadId
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -146,8 +153,14 @@ class InputGuardTest {
 
     @Test
     fun fiveHundredEventStormNeverPostsAStaleOrRepeatedVersion() {
-        var version = 0L
-        val guard = InputGuard { version }
+        val fixture = ArtworkEpisode()
+        val send = Op.Say(fixture.start.player, Body.Text("Continue"))
+        val enter = Op.Enter(OpContext.InThread(fixture.thread))
+        val ops = listOf(enter) + List(500) { send } + Op.Lock("Done", true)
+        val pack = EpisodePack(fixture.pack.header, ops).withAssets(false, emptyList())
+        var state = Vm.run(pack, fixture.start)
+        var journal = Journal()
+        val guard = InputGuard { journal.inputs.size.toLong() }
         var draw = guard.drawn()
         var random = Rng(82)
         var now = 0L
@@ -161,15 +174,18 @@ class InputGuardTest {
             if (event <= 2) draw = guard.drawn()
             val ok =
                 guard.press(draw, now) {
-                    assertEquals(version, it)
+                    assertEquals(journal.inputs.size.toLong(), it)
                     trace.add(it)
-                    version++
+                    val before = state.world
+                    state = checkNotNull(Vm.apply(pack, before, Input.Send).getOrNull())
+                    journal = journal.append(Input.Send, before, state)
                 }
             if (ok) accepted++
         }
-        assertTrue(accepted in 1 until 500)
+        assertEquals(145, accepted)
+        assertEquals(accepted, journal.inputs.size)
         assertEquals(accepted, trace.size)
         assertEquals(trace.size, trace.toSet().size)
-        Logger.getLogger("InputGuard").info("taps=500 accepted=$accepted posted=${trace.size}")
+        Logger.getLogger("InputGuard").info("taps=500 accepted=$accepted journal=${journal.inputs.size}")
     }
 }

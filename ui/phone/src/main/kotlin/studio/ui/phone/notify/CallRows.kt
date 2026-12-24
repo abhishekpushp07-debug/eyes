@@ -1,5 +1,6 @@
 package studio.ui.phone.notify
 
+import androidx.compose.runtime.Immutable
 import studio.engine.world.Item
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
@@ -21,6 +22,7 @@ internal sealed interface CallStatus {
     ) : CallStatus
 }
 
+@Immutable
 internal data class CallRow(
     val thread: ThreadId,
     val contact: String,

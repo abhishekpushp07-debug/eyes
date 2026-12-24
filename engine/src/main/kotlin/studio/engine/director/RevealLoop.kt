@@ -14,6 +14,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.PacingProfile
 import studio.script.model.ir.EpisodePack
@@ -105,6 +106,10 @@ public class RevealLoop(
 
     public fun tapSend() {
         mailbox.trySend { this.tapSend() }
+    }
+
+    internal fun restoreSend(before: World) {
+        mailbox.trySend { restoreComposer(before) }
     }
 
     internal fun setAutoSend(enabled: Boolean) {
@@ -206,14 +211,18 @@ internal class Playback(
         }
     }
 
-    fun enqueueItem(event: Emit.ItemAdded) {
+    fun enqueueItem(
+        event: Emit.ItemAdded,
+        reply: ProofReply?,
+    ) {
         val (ctx, item) = event
         enqueueSceneExit(ctx, item)
         queue.add { attend(event) }
         event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
         queue.add {
             current = current.copy(mode = DirectorMode.REVEALING)
-            waitMs = pacing.gapBefore(item, previous, current.pace)
+            val ordinary = pacing.gapBefore(item, previous, current.pace)
+            waitMs = reply?.delay(ordinary, current.pace, pacing) ?: ordinary
         }
         enqueueDraft(ctx, item)
         queue.add {
@@ -223,24 +232,7 @@ internal class Playback(
             current = current.copy(typing = dots.active, receipts = receipts.states)
         }
         enqueueSceneBeats(ctx, item)
-        queue.add {
-            check(item.seq == current.revealed.inc())
-            typingMs = ZERO_MS
-            dots.reveal(ctx, item)
-            receipts.reveal(ctx, item, current.pace)
-            current =
-                current.copy(
-                    revealed = item.seq,
-                    typing = dots.active,
-                    receipts = receipts.states,
-                    scene = current.scene?.completeBeats(),
-                )
-            previous = item
-            watching = null
-            target = null
-            publishItem(event)
-            skipping = false
-        }
+        queue.add { revealItem(event, reply) }
     }
 
     fun capture(): DirectorSnapshot {

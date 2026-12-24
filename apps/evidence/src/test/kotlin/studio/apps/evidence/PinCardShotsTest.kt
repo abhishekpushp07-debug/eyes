@@ -26,6 +26,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.LocalTextLayoutAudit
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
@@ -92,12 +93,12 @@ internal class CardPhotos : PhotoSlot {
 
     @Composable
     override fun Image(
-        asset: AssetRef,
+        asset: PhoneImage,
         sizePx: IntSize,
         modifier: Modifier,
         contentDescription: String?,
     ) {
-        assertEquals("cover", asset.id)
+        assertEquals("cover", asset.ref.id)
         assertEquals(IntSize(BUCKET, BUCKET), sizePx)
         requested = true
         Box(modifier.background(Studio.colors.accent), contentAlignment = Alignment.Center) {

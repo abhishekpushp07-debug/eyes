@@ -10,6 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,6 +57,27 @@ class OptionTrayShotsTest {
                     "Top=$lastTop, height=$lastHeight, options=$size",
                 )
             }
+        }
+    }
+
+    @Test
+    fun largeTypeCanScrollToAndChooseTheFinalLongOption() {
+        val options = List(4) { index -> ReplyOption("Option $index " + "word ".repeat(45), "line", index != 0) }
+        val style = sampleComposer(false)
+        var picked: Int? = null
+        withConversation(ChatViewport(360, 640, 1.3f), content = {
+            replyChips(options, style, "Replies", "Already said") { picked = it }
+        }) { view ->
+            val tray = view.chatNodes().single { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
+            val range = tray.config[SemanticsProperties.VerticalScrollAxisRange]
+            assertTrue(range.maxValue() > 0f)
+            val scroll = checkNotNull(tray.config[SemanticsActions.ScrollBy].action)
+            assertTrue(scroll(0f, range.maxValue()))
+            view.settleChat(60)
+            view.layoutChat()
+            assertTrue(range.value() > 0f)
+            SemanticDriver(view).tap(options.last().label)
+            assertEquals(3, picked)
         }
     }
 }

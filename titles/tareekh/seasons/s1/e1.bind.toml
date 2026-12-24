@@ -1,6 +1,5 @@
 # Episode 1 · Questions for the writer
 ## L20 — Keep the default permission buttons and system wording?
-## L85 — Confirm the two incorrect time ranges for the group info tool.
 ## L106 — Keep the default nudge for the optional chat and manual pin?
 ## L184 and L208 — Confirm crop and four region bounds after the stage photos arrive.
 ## L280 — Keep the default composer timing before the deleted draft disappears?
@@ -66,23 +65,21 @@ say = false
 at = "GHADI · Read the grou"
 present = "tool"
 tool = "clock"
+artifact = "info(group-court-room-6)"
 resolve = "retry"
 route = "thread(group-court-room-6)"
 
 [[choice.option]]
 at = "Dono ko apni taree"
 say = false
-targets = ["time(23.52,13.10)"]
 
 [[choice.option]]
 at = "Dono khud group ch"
 say = false
-targets = ["time(23.52,23.52)"]
 
 [[choice.option]]
 at = "Yeh group kisi ne"
 say = false
-targets = ["time(13.10,13.10)"]
 
 [[choice]]
 at = "Swipe on Meera's \"Abh"
@@ -187,6 +184,10 @@ say = true
 at = "COMPARE · The stage a"
 present = "tool"
 tool = "compare"
+form = "overlay"
+earlier = "stage-before"
+later = "stage-after"
+tapOn = "stage-after"
 compare = ["stage-before", "stage-after"]
 resolve = "commit"
 weight = "heavy"
@@ -480,10 +481,44 @@ at = "event(\"22:24 · 1 message\")"
 hold = 1.6
 tension = 0.28
 
+[[doc]]
+id = "case-1"
+template = "typed"
+pages = ["State v. K. Sethi, 2012."]
+
+[[doc]]
+id = "case-2"
+template = "typed"
+pages = ["State v. L. Pawar, 2014."]
+
+[[doc]]
+id = "case-3"
+template = "typed"
+pages = ["State v. Y. Bhatia and R. Sanghvi, 2016: two defence witnesses, R. D'Mello and M. Kripalani; second chair, Z. Engineer. The last page of each says the same thing: \"Court Room 6. Before V. S. Rege, ASJ. For the accused: S. Kapoor. Acquitted.\""]
+
 [[info]]
 thread = "group-court-room-6"
-created = "14 March 2020"
-pinned = ["Rohit Sanghvi — 29 February.", "Yash Bhatia — 9 August."]
-members = [{name = "Rohit Sanghvi", removed = "29 Feb 2024 23:52"}, {name = "Yash Bhatia", removed = "9 Aug 2026 13:10"}]
 pin = "P02"
-text = "\"Created by ~Khata · 14 March 2020.\" · Pinned, 2024: \"Rohit Sanghvi — 29 February.\" · Pinned, 2026: \"Yash Bhatia — 9 August.\" · Past members, 2: Rohit Sanghvi, added 26 Feb 2024, removed 29 Feb 2024 at 23.52. Yash Bhatia, added 6 Aug 2026, removed 9 Aug 2026 at 13.10."
+createdBy = "khata"
+createdOn = "14 Mar 2020"
+visibleFrom = 55
+
+[[info.pinnedEntries]]
+row = "pinned-1"
+text = "Pinned, 2024: \"Rohit Sanghvi — 29 February.\""
+
+[[info.pinnedEntries]]
+row = "pinned-2"
+text = "Pinned, 2026: \"Yash Bhatia — 9 August.\""
+
+[[info.pastMembers]]
+row = "member-1"
+member = "rohit-sanghvi"
+added = "26 Feb 2024"
+removed = "29 Feb 2024 · 23:52"
+
+[[info.pastMembers]]
+row = "member-2"
+member = "yash-bhatia"
+added = "6 Aug 2026"
+removed = "9 Aug 2026 · 13:10"

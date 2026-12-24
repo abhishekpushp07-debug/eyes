@@ -40,6 +40,24 @@ internal class PageLayoutTest {
         assertEquals(entry.length, boxes.single { it.run is PageRun.Blank }.widthPx)
     }
 
+    @Test
+    fun punctuationStaysWithTheGapEvenWhenTheBankContainsALongWord() {
+        for (end in listOf(".", "؟", "।", "…")) {
+            val gap = PageRun.Blank(FIRST)
+            val runs = listOf(PageRun.Text("abc"), gap, PageRun.Text(end), PageRun.Text(" "), gap)
+            val bank = listOf("longer than the screen")
+            val page = PageLayout(runs, bank, String::length, String::length)
+            for (width in listOf(NARROW, NORMAL, WIDE)) {
+                val boxes = page.boxes(width)
+                val stop = boxes.single { it.run == PageRun.Text(end) }
+                val slots = boxes.filter { it.run == gap }
+                assertEquals(slots.first().line, stop.line)
+                assertEquals(slots.first().widthPx, slots.last().widthPx)
+                assertTrue(stop.offsetPx + stop.widthPx <= width)
+            }
+        }
+    }
+
     private companion object {
         const val FIRST = 0
         const val COUNT = 8

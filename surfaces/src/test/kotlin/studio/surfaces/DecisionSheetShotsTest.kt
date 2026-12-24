@@ -49,7 +49,7 @@ internal class DecisionSheetShotsTest {
                 renderDecisionShot("choices-$count", dark, count)
             }
             renderDecisionShot("choices-long", dark, prompt = LONG_PROMPT)
-            renderDecisionShot("choices-retry", dark, tried = ONE)
+            renderDecisionShot("choices-retry", dark, tried = DECISION_SHOT_FIRST)
             renderDecisionShot("choices-scene", dark, scene = true)
         }
     }
@@ -58,7 +58,7 @@ internal class DecisionSheetShotsTest {
 private val choices = listOf("Station entrance", "Museum steps", "Clock tower", "River crossing")
 private const val MIN_ROWS = 2
 private const val MAX_ROWS = 4
-private const val ONE = 1
+private const val DECISION_SHOT_FIRST = 1
 private const val DEFAULT_ROWS = 3
 private const val LONG_PROMPT =
     "Search · Which location would let you see the station entrance and the river crossing without " +
@@ -86,7 +86,7 @@ internal fun renderDecisionShot(
     val options = choices.take(count).mapIndexed { index, label -> OptionView(index, label, index < tried) }
     val view =
         InteractionView(
-            index = ONE,
+            index = DECISION_SHOT_FIRST,
             present = Presentation.CARD,
             tool = null,
             prompt = prompt,
@@ -94,7 +94,7 @@ internal fun renderDecisionShot(
             anchor = null,
             patienceLeft = null,
             dismissible = false,
-            hints = 0,
+            hints = NO_HINTS,
             actTargets = persistentSetOf(),
         )
     val plugin = cardSurface(setOf("Search"), fullScreen = { scene }, hint = { error("No automatic hint") })
@@ -122,12 +122,12 @@ private fun Conversation() {
     val margin = Studio.dimens.space16
     Column {
         Text(
-            "Station desk",
+            SAMPLE_NAME,
             Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(margin),
             style = Studio.type.header,
         )
         Text(
-            "I was on the footpath.",
+            SAMPLE_MESSAGE,
             Modifier
                 .padding(
                     margin,
@@ -137,3 +137,7 @@ private fun Conversation() {
         )
     }
 }
+
+private const val NO_HINTS = 0
+private const val SAMPLE_NAME = "Station desk"
+private const val SAMPLE_MESSAGE = "I was on the footpath."

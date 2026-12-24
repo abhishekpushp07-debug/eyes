@@ -67,7 +67,13 @@ internal fun Execution.evidence(pin: PinId): PinId? {
 
 private val messageSource = Regex("""message\(\s*([^,]+),\s*([^,]+),\s*"(.+)"\s*\)""")
 
-private fun Item.Bubble.matchesSource(
+internal fun sourceThread(source: String?): ThreadId? {
+    val binding = messageSource.matchEntire(source ?: return null) ?: return null
+    val (thread) = binding.destructured
+    return ThreadId.of(thread.trim()).getOrNull()
+}
+
+internal fun Item.Bubble.matchesSource(
     thread: ThreadId,
     source: String?,
 ): Boolean {

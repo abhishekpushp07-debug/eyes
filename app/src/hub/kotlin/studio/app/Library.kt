@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,20 +56,15 @@ internal fun Library(
         HubSkeleton()
         return
     }
-    val controller =
-        remember(host, loaded) {
-            HubController(host.scope, host.hubSource(loaded)) { id ->
-                host.detail.value = null
-                host.open(id)
-            }
-        }
+    val controller = remember(host, loaded) { HubController(host.scope, host.hubSource(loaded), host::open) }
+    DisposableEffect(host, controller) {
+        host.prepareLibrary = controller::returnToLibrary
+        onDispose { host.prepareLibrary = null }
+    }
     val state by controller.state.collectAsState()
     val route by host.state.collectAsState()
-    var away by remember(host) { mutableStateOf(false) }
     LaunchedEffect(route) {
-        val hub = route as? RootState.Hub
-        if (hub != null && (away || hub.failedTitle != null)) controller.returned()
-        away = route !is RootState.Hub
+        if ((route as? RootState.Hub)?.failedTitle != null) controller.returned()
     }
     LaunchedEffect(state !is HubState.Loading) {
         if (state !is HubState.Loading) {
@@ -180,12 +176,11 @@ private fun LaunchMessage(
         return
     }
     val context = LocalContext.current
-    val update = route.message == BootResult.Failure.NeedsNewerApp.message
-    var unavailable by remember(route) { mutableStateOf(false) }
-    BootProblemCard(if (update) BootProblem.UPDATE else BootProblem.RETRY) {
-        if (update) unavailable = !context.showUpdate() else host.open(failed)
+    var hint by remember(route) { mutableStateOf<String?>(null) }
+    BootProblemCard(bootProblem(route.message)) {
+        hint = context.handleBootFailure(route.message) { host.open(failed) }
     }
-    if (unavailable) Text("Check for updates in your app store.", Modifier.padding(Studio.dimens.space16))
+    hint?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
 }
 
 @Composable
@@ -204,3 +199,10 @@ private fun PreviewSound(
     }
     CompositionLocalProvider(LocalSoundPreview provides sample, content = content)
 }
+
+private fun bootProblem(message: String?): BootProblem =
+    when (message) {
+        BootResult.Failure.NeedsNewerApp.message -> BootProblem.UPDATE
+        BootResult.Failure.Storage.message -> BootProblem.STORAGE
+        else -> BootProblem.RETRY
+    }

@@ -36,7 +36,7 @@ internal class AllChoicesSheetTest {
     private val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
     private val title = checkNotNull(TitlePack.decode(Fixtures.bytes("build/titles/$id/title.pack")).getOrNull())
     private val packs =
-        (1..EPISODES).map { n ->
+        (FIRST..EPISODES).map { n ->
             val bytes = Fixtures.bytes("script/compiler/build/fixtures/engine-level-zero/e$n.pack")
             checkNotNull(PackCodec.V1.decode(bytes).getOrNull())
         }
@@ -51,11 +51,11 @@ internal class AllChoicesSheetTest {
         val seeded = journey(Random(SEED))
         val seen = (direct + seeded).toMutableSet()
         // Some questions are mutually exclusive. Exercise their actual branch in a fresh session.
-        for (seed in 1..MAX_DETOURS) {
+        for (seed in FIRST..MAX_DETOURS) {
             if (seen == expected) break
             seen.addAll(journey(Random(seed.toLong())))
         }
-        println("First-right ${direct.size}, seeded ${seeded.size}, distinct across branches ${seen.size}")
+        assertEquals(SEEDED_ATTEMPTS, seeded.size)
         assertEquals(expected, seen)
     }
 
@@ -82,10 +82,12 @@ internal class AllChoicesSheetTest {
 
     private companion object {
         const val TOTAL = 90
+        const val SEEDED_ATTEMPTS = 102
         const val EPISODES = 6
         const val SEED = 2019L
         const val MAX_DETOURS = 12
-        val FIRST_RIGHT_COUNTS = listOf(17, 14, 15, 15, 9, 12)
+        val FIRST_RIGHT_COUNTS =
+            listOf(EPISODE_ONE, EPISODE_TWO, EPISODE_THREE, EPISODE_FOUR, EPISODE_FIVE, EPISODE_SIX)
     }
 }
 
@@ -129,23 +131,7 @@ private class SheetRoute(
             .firstOrNull()
             ?.let { return Input.PinIt(it) }
         val index = pending.optional.firstOrNull() ?: (step.block as? Block.NeedsChoice)?.interaction
-        if (index != null) {
-            val view = checkNotNull(visible)
-            assertEquals(index, view.index)
-            val options = pack.interactions[index].options
-            val tried = pending.attempt(index).tried
-            val choices = options.indices.filterNot { it in tried }
-            val picked =
-                random?.let { choices[it.nextInt(choices.size)] }
-                    ?: choices.firstOrNull { options[it].result == ChoiceResult.RIGHT }
-                    ?: choices.first { options[it].result == ChoiceResult.PARTIAL }
-            val rows = options.mapIndexed { n, option -> OptionView(n, option.label, n in tried) }
-            // The test flag forces a list for proofs. Only the projected label, index and tried bit cross this seam.
-            val forced = if (view.options.isEmpty()) view.copy(options = rows.toPersistentList()) else view
-            assertEquals(rows, forced.options)
-            selections.add(pack.header.episode to index)
-            return press(forced, picked)
-        }
+        if (index != null) return select(step, visible, index)
         return when (val block = step.block) {
             Block.NeedsSend -> {
                 Input.Send
@@ -161,6 +147,29 @@ private class SheetRoute(
                 error("No answer for pending action")
             }
         }
+    }
+
+    private fun select(
+        step: Step,
+        visible: InteractionView?,
+        index: Int,
+    ): Input.Choose {
+        val pending = step.world.pending
+        val view = checkNotNull(visible)
+        assertEquals(index, view.index)
+        val options = pack.interactions[index].options
+        val tried = pending.attempt(index).tried
+        val choices = options.indices.filterNot { it in tried }
+        val picked =
+            random?.let { choices[it.nextInt(choices.size)] }
+                ?: choices.firstOrNull { options[it].result == ChoiceResult.RIGHT }
+                ?: choices.first { options[it].result == ChoiceResult.PARTIAL }
+        val rows = options.mapIndexed { n, option -> OptionView(n, option.label, n in tried) }
+        // The test flag forces a list for proofs. Only the projected label, index and tried bit cross this seam.
+        val forced = if (view.options.isEmpty()) view.copy(options = rows.toPersistentList()) else view
+        assertEquals(rows, forced.options)
+        selections.add(pack.header.episode to index)
+        return press(forced, picked)
     }
 
     private fun press(
@@ -210,3 +219,11 @@ private class SheetRoute(
         const val MAX_INPUTS = 512
     }
 }
+
+private const val FIRST = 1
+private const val EPISODE_ONE = 17
+private const val EPISODE_TWO = 14
+private const val EPISODE_THREE = 15
+private const val EPISODE_FOUR = 15
+private const val EPISODE_FIVE = 9
+private const val EPISODE_SIX = 12

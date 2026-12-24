@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +38,7 @@ private const val FILL = 1f
 private const val SINGLE = 1
 private const val PREVIEW_LINES = 2
 
+@Immutable
 internal data class NoticePalette(
     val surface: Color,
     val title: TextStyle,
@@ -43,6 +46,7 @@ internal data class NoticePalette(
     val count: TextStyle,
 )
 
+@Stable
 internal class NoticeStyle<C : Any>(
     val palette: NoticePalette,
     val icon: @Composable (Arrival<C>) -> Unit,

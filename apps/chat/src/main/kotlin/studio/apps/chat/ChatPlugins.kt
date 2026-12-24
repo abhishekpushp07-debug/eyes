@@ -1,9 +1,12 @@
 package studio.apps.chat
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import studio.apps.chat.composer.LocalInventory
 import studio.engine.query.incomingMessages
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
@@ -67,8 +70,16 @@ private class Messenger(
                 .singleOrNull { it.id == route.app && it.kind == kind } ?: return
         key(host, app.id) {
             val plugin = remember { ChatPlugin.fromManifest(app.id, skin, host.title.cast.threads) }
-            val target = route.thread?.let { ChatRoute.Thread(it) } ?: ChatRoute.List
-            plugin.withSkin { plugin.messengerScreen(host, plugin.route(target)) }
+            val target = route.thread?.let { ChatRoute.Thread(it, route.at) } ?: ChatRoute.List
+            val inventory =
+                if (target is ChatRoute.Thread && (host.services as? ChatServices)?.proof != null) {
+                    host.session.pins.collectAsStateWithLifecycle(initialValue = null)
+                } else {
+                    null
+                }
+            CompositionLocalProvider(LocalInventory provides inventory) {
+                plugin.withSkin { plugin.messengerScreen(host, plugin.route(target)) }
+            }
         }
     }
 }

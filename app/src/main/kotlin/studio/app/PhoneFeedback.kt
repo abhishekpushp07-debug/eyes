@@ -16,6 +16,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -67,15 +68,20 @@ private fun rememberFeedback(
     activity: ComponentActivity,
     session: TitleSession?,
 ): Feedback? {
-    val overrides = remember(host, session) { host.title.value?.let(host.graph.cache::sounds) }
     val sounds =
-        if (session == null || overrides == null) {
+        if (session == null) {
             remember { SoundSet() }
         } else {
-            val result by produceState<SoundSet?>(null, session) {
-                value = withContext(host.graph.dispatchers.io) { loadSounds(activity.applicationContext, host) }
-            }
-            result ?: return null
+            val result =
+                key(session) {
+                    produceState<SoundSet?>(null) {
+                        value =
+                            withContext(host.graph.dispatchers.io) {
+                                loadSounds(activity.applicationContext, host, session)
+                            }
+                    }
+                }
+            result.value ?: return null
         }
     val feedback = remember(host, session, sounds) { Feedback(host, activity, sounds) }
     BindFeedback(host, activity, session, feedback)

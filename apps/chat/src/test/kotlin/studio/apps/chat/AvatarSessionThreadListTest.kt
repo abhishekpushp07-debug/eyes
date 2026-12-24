@@ -35,6 +35,7 @@ import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.ImageSlot
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
@@ -130,14 +131,14 @@ internal class AvatarSessionThreadListTest {
         @Composable
         @Suppress("ktlint:standard:function-naming") // Name from the public ImageSlot.
         override fun Image(
-            asset: AssetRef,
+            asset: PhoneImage,
             sizePx: IntSize,
             modifier: Modifier,
             contentDescription: String?,
         ) {
             SideEffect {
                 assertNull(contentDescription)
-                requests += asset to sizePx
+                requests += asset.ref to sizePx
             }
             if (ready.value) Box(modifier.background(Color.Blue).onSizeChanged { drawn += it })
         }

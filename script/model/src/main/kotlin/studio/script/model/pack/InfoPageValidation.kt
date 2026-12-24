@@ -62,6 +62,7 @@ private fun List<Target>.haveInfoRows(pages: Map<ThreadId, Set<String>>): Boolea
     all { target ->
         when (target) {
             is InfoTarget -> target.row in pages[target.thread].orEmpty()
+            is Target.Against -> listOf(target.target).haveInfoRows(pages)
             is Target.Sequence -> target.items.haveInfoRows(pages)
             else -> true
         }

@@ -2,6 +2,7 @@ package studio.apps.chat.timeline
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,13 +40,19 @@ internal class FollowLatest(
     private var rows = initial
     private var pending by mutableStateOf<NewRows?>(null)
     private var holding = false
+    private var measuredKey: Any? = null
+    private var measuredOffsets = IntArray(AT_BOTTOM)
     val followBottom get() = !holding
 
     private fun distancePx(): Float {
         if (!list.canScrollBackward) return NO_DISTANCE
-        val info = list.layoutInfo
-        val newest = info.visibleItemsInfo.firstOrNull { it.index == AT_BOTTOM }
-        return if (newest == null) Float.POSITIVE_INFINITY else list.firstVisibleItemScrollOffset.toFloat()
+        val index = list.firstVisibleItemIndex
+        val offset = list.firstVisibleItemScrollOffset.toFloat()
+        if (index == AT_BOTTOM) return offset
+        if (index !in measuredOffsets.indices || rows.size == AT_BOTTOM || measuredKey != rows.key(AT_BOTTOM)) {
+            return Float.POSITIVE_INFINITY
+        }
+        return measuredOffsets[index] + offset
     }
 
     fun published(
@@ -54,8 +61,8 @@ internal class FollowLatest(
     ) {
         if (rows === next) return
         val before = rows
-        rows = next
         val distance = distancePx() / density
+        rows = next
         val count = next.messageCount() - before.messageCount()
         val typing = next.hasTyping()
         var request: ScrollRequest = ScrollRequest.Stay
@@ -70,7 +77,12 @@ internal class FollowLatest(
         issue(request)
     }
 
-    fun reachedBottom() {
+    /** Short messages can disappear entirely within the 120 dp follow range. Keep only measured offsets. */
+    fun reachedBottom(layout: LazyListLayoutInfo) {
+        val visible = layout.visibleItemsInfo
+        measuredKey = visible.firstOrNull()?.key
+        if (measuredOffsets.size != visible.size) measuredOffsets = IntArray(visible.size)
+        visible.forEachIndexed { index, item -> measuredOffsets[index] = item.offset }
         motion.reachedBottom()
         pending = null
     }
@@ -132,8 +144,8 @@ internal fun rememberFollowLatest(
     val follow = remember(state, density, reduced) { FollowLatest(state, scope, density, reduced, rows) }
     SideEffect { follow.published(rows, player) }
     LaunchedEffect(follow) {
-        snapshotFlow { state.canScrollBackward }.collect { canScroll ->
-            if (!canScroll) follow.reachedBottom()
+        snapshotFlow { if (state.canScrollBackward) null else state.layoutInfo }.collect { layout ->
+            if (layout != null) follow.reachedBottom(layout)
         }
     }
     return follow

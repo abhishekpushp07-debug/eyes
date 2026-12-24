@@ -59,9 +59,24 @@ internal fun EpisodePack.offerOptions(
     index: Int,
     misses: Int,
 ): Boolean {
-    val cap = (choiceDirection(index)?.get("missLimit") as? JsonPrimitive)?.intOrNull ?: return false
+    val kind = interactions.getOrNull(index)?.tool
+    val fields = choiceDirection(index)
+    if (kind == "compare" && header.release && fields != null && comparisonUnavailable(fields)) return true
+    val configured = (fields?.get("missLimit") as? JsonPrimitive)?.intOrNull
+    val cap = configured ?: if (kind == "compare" || kind == "cross") ARGUMENT_MISSES else return false
     return misses >= cap
 }
+
+/** A release cannot show diagnostic art. Its list must be usable without deliberately missing first. */
+private fun EpisodePack.comparisonUnavailable(fields: JsonObject): Boolean {
+    if ((fields["form"] as? JsonPrimitive)?.content != "overlay") return false
+    return listOf("earlier", "later").any { key ->
+        val asset = (fields[key] as? JsonPrimitive)?.content
+        header.assetRefs.none { it.id == asset && it.kind == "image" && !it.placeholder }
+    }
+}
+
+private const val ARGUMENT_MISSES = 3
 
 internal fun InteractionDef.matchingOption(target: Target): Int? =
     options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
@@ -75,8 +90,21 @@ internal fun World.selection(
     target: Target,
     seq: Int? = null,
 ): Target? {
-    if (target is Target.Sequence) return Target.Sequence(target.items.map { selection(it) ?: return null })
+    if (target is Target.Against) {
+        return Target.Against(target.claim, selection(target.target, seq) ?: return null)
+    }
+    if (target is Target.Sequence) {
+        if (target.openTail) return null
+        return Target.Sequence(target.items.map { selection(it) ?: return null })
+    }
     if (target !is Target.Message) return target.takeIf { seq == null }
+    return selectedMessage(target, seq)
+}
+
+private fun World.selectedMessage(
+    target: Target.Message,
+    seq: Int?,
+): Target.Message? {
     val items = threads[target.thread]?.items ?: return null
     val key = Fold.normalize(target.fragment)
     val message =

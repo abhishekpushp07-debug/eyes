@@ -1,5 +1,9 @@
 package studio.ui.phone.lock
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.StoryInstant
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.NoticeGroup
@@ -8,9 +12,10 @@ private const val FADE_MS = 600L
 private const val FIRST = 1
 
 /** The director owns the initial gap, wait, burst exception and nudge delay. */
+@Immutable
 internal data class ColdOpen<C : Any>(
-    val firstMinute: StoryInstant,
-    val rows: List<NoticeGroup<C>> = emptyList(),
+    val firstMinute: StoryInstant?,
+    val rows: PersistentList<NoticeGroup<C>> = persistentListOf(),
     val nudged: Boolean = false,
     val opened: C? = null,
 ) {
@@ -27,7 +32,7 @@ internal data class ColdOpen<C : Any>(
         val previous = rows.firstOrNull { it.newest.context == arrival.context }
         val group = NoticeGroup(arrival, previous?.count?.inc() ?: FIRST)
         val updated = listOf(group) + rows.filterNot { it == previous }
-        return OpeningStep(copy(rows = updated), cue = arrival)
+        return OpeningStep(copy(rows = updated.toPersistentList()), cue = arrival)
     }
 
     fun nudge(): OpeningStep<C> {

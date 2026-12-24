@@ -9,14 +9,29 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.director.LockState
 import studio.engine.director.Notice
+import studio.engine.search.BoundFileSearch
+import studio.engine.search.BoundPhoneSearch
+import studio.engine.search.allowedSearchOptions
+import studio.engine.search.submitSearchOption
+import studio.engine.session.HistoryItem
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
+import studio.engine.world.EpisodeKey
+import studio.kernel.AssetId
+import studio.kernel.PinId
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.TitleManifest
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
+import studio.script.model.pack.TitlePack
 
 public val TitleSession.selectors: Selectors get() = Selectors(state)
 
@@ -50,6 +65,17 @@ public class Selectors(
                 view.pack?.takeIf { active }?.let { view.raw.infoAt(it, thread, view.revealed) }
             }.distinctUntilChanged(::sameGroupInfo)
 
+    /** One visible message behind a held story pin, with no raw binding or hidden interaction data. */
+    public class PinOrigin internal constructor(
+        public val thread: ThreadId,
+        public val label: String,
+        public val seq: Int,
+        public val image: AssetRef?,
+    )
+
+    /** Read once when a newly held pin appears on the board. */
+    public fun pinOrigin(id: PinId): PinOrigin? = states.value.pinOrigin(id)
+
     public fun timeline(ctx: Ctx): Flow<Timeline> =
         states.map { it.timeline(ctx) }.distinctUntilChanged { old, next ->
             // Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
@@ -58,7 +84,125 @@ public class Selectors(
                 old.ready == next.ready && old.draft == next.draft
         }
 
+    /** Localized text and the skin's glyph name for an already revealed attachment. */
+    @ConsistentCopyVisibility
+    public data class MediaPreview internal constructor(
+        public val glyph: String,
+        public val text: String,
+    ) {
+        override fun toString(): String = "MediaPreview(glyph=$glyph)"
+    }
+
     private fun <T> select(project: (SessionState) -> T): Flow<T> = states.map { project(it) }.distinctUntilChanged()
+
+    /** A disclosed file and its individually addressable passages. Candidate order follows the directory. */
+    public class ArgumentFile internal constructor(
+        public val file: FileDef,
+        public val template: String?,
+        public val passages: PersistentList<Pair<Target, String>>,
+    )
+
+    /** A null part denotes an unfilled slot. Answers and result data stay in the engine. */
+    public class NotebookPage internal constructor(
+        location: PageLocation,
+        public val lines: PersistentList<PersistentList<String?>>,
+        public val bank: PersistentList<String>,
+        public val written: PersistentList<String>? = null,
+    ) {
+        public val episode: EpisodeKey = location.episode
+        public val number: Int = location.number
+        public val date: StoryDate = location.date
+
+        /** Handwritten entries only. A page still being edited has no searchable text. */
+        public val text: String get() = signedText()
+    }
+
+    public interface NotebookReader {
+        public fun badged(state: SessionState): Boolean
+
+        public fun page(state: SessionState): NotebookPage?
+
+        public fun signed(state: SessionState): PersistentList<NotebookPage>
+
+        public suspend fun previous(state: SessionState): PersistentList<NotebookPage>
+
+        public suspend fun bookmarks(state: SessionState): PersistentList<NotebookPage>
+
+        public suspend fun setBookmark(
+            state: SessionState,
+            page: NotebookPage,
+            saved: Boolean,
+        ): Boolean
+
+        public suspend fun search(
+            state: SessionState,
+            text: String,
+        ): PersistentList<NotebookPage>
+
+        public fun inline(state: SessionState): InteractionView?
+
+        public fun synced(state: SessionState): String?
+
+        public companion object {
+            public operator fun invoke(
+                session: TitleSession,
+                manifest: TitleManifest,
+            ): NotebookReader = BoundNotebookReader(session, manifest)
+        }
+    }
+
+    /** A revealed address and folded token offsets. Resolve the bubble again in the current view before rendering. */
+    public class MessageMatch internal constructor(
+        public val thread: ThreadId,
+        public val seq: Int,
+        public val offsets: PersistentList<Int>,
+        public val earlier: HistoryItem? = null,
+    )
+
+    public interface PhoneSearch : AutoCloseable {
+        /** Read only validated, completed episodes on first search. Never replay while mounting the field. */
+        public suspend fun prepareHistory()
+
+        public fun query(
+            text: String,
+            from: StoryInstant? = null,
+            to: StoryInstant? = null,
+            thread: ThreadId? = null,
+        ): PersistentList<MessageMatch>
+
+        public fun countBetween(
+            from: StoryInstant,
+            to: StoryInstant,
+        ): Int
+
+        public fun acceptsMessages(frame: SessionState): Boolean
+
+        public fun confirm(
+            frame: SessionState,
+            thread: ThreadId,
+            seq: Int,
+            miss: () -> Unit,
+            completed: (Boolean) -> Unit,
+        ): Boolean
+
+        public companion object {
+            public operator fun invoke(
+                session: TitleSession,
+                title: TitlePack,
+            ): PhoneSearch = BoundPhoneSearch(session, title)
+        }
+    }
+
+    public interface FileSearch {
+        public fun find(text: String): PersistentList<AssetId>
+
+        public companion object {
+            public operator fun invoke(
+                displayed: FileDirectory,
+                lines: (FileDef) -> List<String>,
+            ): FileSearch = BoundFileSearch(displayed, lines)
+        }
+    }
 }
 
 private fun sameGroupInfo(
@@ -95,3 +239,18 @@ private fun SessionState.visiblePins(): Pins {
 }
 
 private const val START = 0
+
+public fun TitleSession.argumentFiles(frame: SessionState): PersistentList<ArgumentFile> = visibleArgumentFiles(frame)
+
+/** Only choices supported by a message already on this playback can be confirmed. */
+public fun TitleSession.searchOptions(
+    frame: SessionState,
+    misses: Int,
+): PersistentList<OptionView> = allowedSearchOptions(frame, misses)
+
+public fun TitleSession.confirmSearchOption(
+    frame: SessionState,
+    option: OptionView,
+    misses: Int,
+    completed: (Boolean) -> Unit,
+): Boolean = submitSearchOption(frame, option, misses, completed)

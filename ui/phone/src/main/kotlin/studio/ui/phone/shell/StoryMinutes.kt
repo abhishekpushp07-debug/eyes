@@ -54,7 +54,13 @@ internal fun storyMinutes(
     owner: TitleSession,
     initial: StoryInstant,
 ): State<StoryInstant> =
-    produceState(initial, owner, initial) {
+    produceState(
+        owner.state.value
+            .window(initial)
+            .start,
+        owner,
+        initial,
+    ) {
         val windows = owner.state.map { it.window(initial) }.distinctUntilChanged()
         windows.collectLatest { window ->
             val end = window.end

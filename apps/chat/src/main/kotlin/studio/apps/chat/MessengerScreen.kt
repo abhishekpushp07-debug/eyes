@@ -1,10 +1,12 @@
 package studio.apps.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import studio.apps.chat.info.INFO_AVATAR_DP
 import studio.apps.chat.info.messengerInfo
 import studio.apps.chat.list.AVATAR_DP
@@ -45,9 +48,18 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.shell.PageBackHandler
 
 private const val TITLE_WEIGHT = 1f
 private const val SINGLE = 1
+private const val SHEET_SHARE = 0.7f
+
+/** The kit sheet scrolls its heading and body, so child scrollers need a finite viewport. */
+@Composable
+internal fun chatSheetBody(content: @Composable () -> Unit) {
+    val height = LocalWindowInfo.current.containerDpSize.height * SHEET_SHARE
+    Box(Modifier.heightIn(max = height)) { content() }
+}
 
 @Composable
 internal fun ChatPlugin.messengerScreen(
@@ -63,7 +75,7 @@ internal fun ChatPlugin.messengerScreen(
         sheet?.let { target ->
             BottomSheet(host.lex.text(LexKeys.CHAT_INFO)) {
                 val info = rememberChatStyle(host.title.cast, host.lex, INFO_AVATAR_DP)
-                messengerInfo(host, local, target, info.row)
+                chatSheetBody { messengerInfo(host, local, target, info.row) }
             }
         }
     OverlayHost(overlay, onDismiss = { sheet = null }) {
@@ -79,8 +91,35 @@ internal fun ChatPlugin.messengerScreen(
                     messengerTimeline(host, route, sheet != null)
                 }
             } else {
-                messengerList(local, scroll, style)
+                searchableList(host, local, scroll, style)
             }
+        }
+    }
+}
+
+@Composable
+private fun ChatPlugin.searchableList(
+    host: AppPluginHost,
+    local: ChatHost,
+    scroll: LazyListState,
+    style: SessionListStyle,
+) {
+    val service = host.services as? ChatServices
+    var requested by remember(host, local) { mutableStateOf<SearchScope?>(null) }
+    val allowed = service?.canSearch(host, null) == true
+    val entry =
+        remember(host, local, allowed) {
+            SearchEntry(allowed, { scope ->
+                if (service?.canSearch(host, (scope as? SearchScope.Thread)?.thread) == true) requested = scope
+            }, ChatStrings(host.lex).searchHint)
+        }
+    Box(Modifier.fillMaxSize()) {
+        messengerList(local, scroll, style, entry)
+        val scope = requested
+        val thread = (scope as? SearchScope.Thread)?.thread
+        if (scope != null && service?.canSearch(host, thread) == true) {
+            PageBackHandler { requested = null }
+            service.search?.invoke(thread) { requested = null }
         }
     }
 }
@@ -90,9 +129,9 @@ private fun ChatPlugin.messengerList(
     host: ChatHost,
     scroll: LazyListState,
     style: SessionListStyle,
+    search: SearchEntry,
 ) {
     val strings = remember(host) { ChatStrings(host.lex) }
-    val search = remember(strings) { SearchEntry(false, null, strings.searchHint) }
     val haptic = LocalHapticPlayer.current
     val tick = Studio.haptics.tick
     val fallback = LocalHapticFeedback.current

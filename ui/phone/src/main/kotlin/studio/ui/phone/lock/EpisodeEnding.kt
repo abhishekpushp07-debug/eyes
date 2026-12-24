@@ -1,5 +1,6 @@
 package studio.ui.phone.lock
 
+import androidx.compose.runtime.Immutable
 import studio.engine.world.EpisodeKey
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.notify.Arrival
@@ -38,6 +39,7 @@ internal data class EndingTiming(
 )
 
 /** Time starts on the frame actually displayed. A delayed frame must never shorten the final hold. */
+@Immutable
 internal data class EpisodeEnding<C : Any>(
     val finalLine: Arrival<C>,
     val timing: EndingTiming,

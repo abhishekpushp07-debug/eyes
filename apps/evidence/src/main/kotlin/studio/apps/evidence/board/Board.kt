@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
+import studio.apps.evidence.card.CardSize
 
 internal const val BOARD_COLUMNS = 2
 internal const val TILE_GAP = 8
@@ -21,7 +23,7 @@ internal data class BoardTab(
 
 @Composable
 internal fun pinGrid(
-    pins: List<HeldPin>,
+    pins: ImmutableList<HeldPin>,
     modifier: Modifier,
     card: @Composable (HeldPin) -> Unit,
 ) {
@@ -34,7 +36,7 @@ internal fun pinGrid(
         verticalArrangement = Arrangement.spacedBy(TILE_GAP.dp),
         horizontalArrangement = Arrangement.spacedBy(TILE_GAP.dp),
     ) {
-        items(items = pins, key = { it.key }) { PinCell(it, card) }
+        items(items = pins, key = { it.key }, contentType = { CardSize.Tile }) { PinCell(it, card) }
     }
 }
 

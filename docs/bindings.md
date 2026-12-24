@@ -30,6 +30,16 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `thread` | string | current thread | `contact` |
 | `choice` | `draft` | string | absent | `Follow-up draft` |
 | `choice` | `compare` | asset ID pair | absent | `[stage-before, stage-after]` |
+| `choice` | `artifact` | clock artifact reference | absent | `doc(receipt)` or `pins(P01,P02)` |
+| `choice` | `form` | comparison form | option list | `overlay` or `pick` |
+| `choice` | `earlier` | first image ID | required for overlay | `stage-before` |
+| `choice` | `later` | second image ID | required for overlay | `stage-after` |
+| `choice` | `tapOn` | image with selectable regions | required for overlay | `stage-after` |
+| `choice` | `reference` | item to pair | required for pick | `file(receipt)` |
+| `choice` | `kinds` | allowed item kinds | required for pick | `["document", "pin"]` |
+| `choice` | `claim` | table array | empty | `[[choice.claim]]` |
+| `choice.claim` | `id` | local claim ID | required | `arrival` |
+| `choice.claim` | `from` | message anchor or verbatim quote | required | `text("I found it")` |
 | `choice.option` | `at` | string | required | `Open the notes` |
 | `choice.option` | `say` | boolean or text | inferred | `false` |
 | `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
@@ -125,6 +135,8 @@ Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`.
 
 | Target | Example |
 | --- | --- |
+| Claim and evidence | `against(arrival, pin(P01))` |
+| Ordered prefix | `sequence(pin(P01), file(receipt), *)` |
 | Message | `message(contact, 06:05, "I found it")` |
 | Pin | `pin(P01)` |
 | Hotspot | `hotspot(note-photo, folder)` |
@@ -199,6 +211,11 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 
 ## Diagnostics
 
+- `BIND_TARGET_NOT_IN_ARTIFACT` — check the time against the selected clock artifact.
+- `BIND_COMPARE_ASPECT` — give the two photographs the same aspect ratio.
+- `BIND_COMPARE_WRONG_IMAGE` — choose one of the two images for taps and use its regions for every target.
+- `BIND_SEQUENCE_SHADOWED` — put a specific sequence before an open prefix that would match it.
+- `BIND_CLAIM_NOT_IN_SCRIPT` — use an exact quotation or a message anchor in this episode.
 - `BIND_DUPLICATE_KEY` — keep one value for the key.
 - `BIND_ANCHOR_NOT_FOUND` — check the anchor against the episode and use a unique prefix.
 - `BIND_ANCHOR_AMBIGUOUS` — lengthen the prefix so one item matches.

@@ -1,5 +1,10 @@
 package studio.apps.evidence.picker
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentSet
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.board.HeldPin
 import java.util.Collections
@@ -10,22 +15,21 @@ internal class PickerState(
     alreadyShown: Set<String>,
     viewedNewestFirst: List<String>,
 ) {
-    private val disabled = alreadyShown.toSet()
+    private val disabled = alreadyShown.toPersistentSet()
     private val recent =
-        Collections.unmodifiableList(
-            viewedNewestFirst
-                .asSequence()
-                .distinct()
-                .mapNotNull { board[it] }
-                .take(RECENT)
-                .toList(),
-        )
-    var committed = false
+        viewedNewestFirst
+            .asSequence()
+            .distinct()
+            .mapNotNull { board[it] }
+            .take(RECENT)
+            .toList()
+            .toPersistentList()
+    var committed by mutableStateOf(false)
         private set
-    private var query = ""
-    var results: List<HeldPin> = board.newest
+    private var query by mutableStateOf("")
+    var results by mutableStateOf<List<HeldPin>>(Collections.unmodifiableList(board.newest))
         private set
-    val recentlyViewed: List<HeldPin> get() = if (query.isEmpty()) recent else emptyList()
+    val recentlyViewed: List<HeldPin> get() = if (query.isEmpty()) Collections.unmodifiableList(recent) else emptyList()
 
     fun search(text: String) {
         val term = text.trim()
@@ -39,7 +43,7 @@ internal class PickerState(
     fun filtered(text: String): List<HeldPin> {
         val term = text.trim()
         return if (term.isEmpty()) {
-            board.newest
+            Collections.unmodifiableList(board.newest)
         } else {
             Collections.unmodifiableList(board.newest.filter { it.matches(term) })
         }

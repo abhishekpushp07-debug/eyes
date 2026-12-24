@@ -1,35 +1,47 @@
 # ADR-0015 · Engine API version 1
 
-Proposed. Version zero remains active. P11.24 requests the filename ADR-0006-engine-api-v1.md. The earlier ADR-0006 covers test dispatchers.
+Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already covers test dispatchers.
 
-## Proposed decision
+## Decision
 
-Android should receive a session, visible rows, input factories, cues and the ports needed to drive them. The simulation harness and writer tools also need access to full worlds, journal replay and verified story packs. Keep those tools working while the Android boundary is separated. Never expose unrevealed outcomes through presentation types.
+Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-After version 1 is accepted, additive changes are free. Removing a member or changing its meaning requires the owner's approval and a higher `EngineApi.CURRENT`. Each title declares the API version it requires. Check compatibility on load and exercise affected consumers before accepting the change.
+The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 90. `EngineApiTest` excludes nested and generated classes and the seven known Kotlin file facades from the ceiling. It compares all 263 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
-## Open conditions
+The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
-The current JVM dump exposes 152 types. The target is at most 60. The save and recovery contract also awaits P10.24. [The blocker](../blockers/P11.24.md) describes two migration paths. The inventory below records current compatibility obligations for the next review. The [API guide](../engine-api.md) explains their purpose.
+Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
-## Current public JVM inventory
+Additive changes are free. A removal or a change of meaning requires the owner's approval and a higher `EngineApi.CURRENT`. Each title declares the API version it requires. Check compatibility on load and exercise affected consumers before accepting a change.
 
-### director (27)
+## Public JVM inventory
+
+### director (41)
 
 - `studio.engine.director.Ambient`
+- `studio.engine.director.Ambient$$serializer`
+- `studio.engine.director.Ambient$Companion`
 - `studio.engine.director.Composing`
 - `studio.engine.director.Cue`
 - `studio.engine.director.Director`
 - `studio.engine.director.DirectorMode`
 - `studio.engine.director.DirectorSnapshot`
+- `studio.engine.director.DirectorSnapshot$$serializer`
+- `studio.engine.director.DirectorSnapshot$Companion`
 - `studio.engine.director.DirectorState`
 - `studio.engine.director.DraftGhost`
 - `studio.engine.director.DraftPhase`
 - `studio.engine.director.EpisodeEnding`
+- `studio.engine.director.EpisodeEnding$$serializer`
+- `studio.engine.director.EpisodeEnding$Companion`
 - `studio.engine.director.Gate`
+- `studio.engine.director.Gate$$serializer`
+- `studio.engine.director.Gate$Companion`
 - `studio.engine.director.ItemsPrefix`
 - `studio.engine.director.LockState`
 - `studio.engine.director.Notice`
+- `studio.engine.director.Notice$$serializer`
+- `studio.engine.director.Notice$Companion`
 - `studio.engine.director.NoticeKind`
 - `studio.engine.director.Nudge`
 - `studio.engine.director.Pace`
@@ -39,43 +51,120 @@ The current JVM dump exposes 152 types. The target is at most 60. The save and r
 - `studio.engine.director.RevealLoop`
 - `studio.engine.director.RevealedWorld`
 - `studio.engine.director.SceneStarts`
+- `studio.engine.director.SceneStarts$$serializer`
+- `studio.engine.director.SceneStarts$Companion`
 - `studio.engine.director.Silence`
 - `studio.engine.director.Sleeper`
 - `studio.engine.director.Tension`
+- `studio.engine.director.Tension$$serializer`
+- `studio.engine.director.Tension$Companion`
 - `studio.engine.director.Typing`
 
-### query (9)
+### query (29)
 
 - `studio.engine.query.AnchorView`
+- `studio.engine.query.ConversationRow`
 - `studio.engine.query.InteractionView`
+- `studio.engine.query.InteractionView$ArgumentView`
+- `studio.engine.query.InteractionView$ComparisonFeedback`
+- `studio.engine.query.InteractionView$ComparisonFeedback$Companion`
+- `studio.engine.query.InteractionView$DecisionInfo`
 - `studio.engine.query.InteractionViewKt`
+- `studio.engine.query.MediaPreviewQueryKt`
 - `studio.engine.query.OptionView`
 - `studio.engine.query.Pins`
+- `studio.engine.query.ReplyLineKt`
+- `studio.engine.query.RevealedMessagesKt`
 - `studio.engine.query.Selectors`
+- `studio.engine.query.Selectors$ArgumentFile`
+- `studio.engine.query.Selectors$FileSearch`
+- `studio.engine.query.Selectors$FileSearch$Companion`
+- `studio.engine.query.Selectors$MediaPreview`
+- `studio.engine.query.Selectors$MessageMatch`
+- `studio.engine.query.Selectors$NotebookPage`
+- `studio.engine.query.Selectors$NotebookReader`
+- `studio.engine.query.Selectors$NotebookReader$Companion`
+- `studio.engine.query.Selectors$PhoneSearch`
+- `studio.engine.query.Selectors$PhoneSearch$Companion`
+- `studio.engine.query.Selectors$PhoneSearch$DefaultImpls`
+- `studio.engine.query.Selectors$PinOrigin`
 - `studio.engine.query.SelectorsKt`
 - `studio.engine.query.ThreadRow`
 - `studio.engine.query.Timeline`
 
-### session (16)
+### save (10)
 
+- `studio.engine.save.AtomicFile`
+- `studio.engine.save.AtomicStore`
+- `studio.engine.save.AtomicStore$Companion`
+- `studio.engine.save.CurrentEpisode`
+- `studio.engine.save.CurrentEpisode$$serializer`
+- `studio.engine.save.CurrentEpisode$Companion`
+- `studio.engine.save.SaveCodec`
+- `studio.engine.save.SaveFile`
+- `studio.engine.save.SaveFile$$serializer`
+- `studio.engine.save.SaveFile$Companion`
+
+### session (56)
+
+- `studio.engine.session.CatalogItem`
+- `studio.engine.session.CatalogLoader`
+- `studio.engine.session.FileSpace`
+- `studio.engine.session.HistoryItem`
 - `studio.engine.session.Intent`
+- `studio.engine.session.Intent$AcknowledgeNotice`
 - `studio.engine.session.Intent$ClearGate`
 - `studio.engine.session.Intent$Close`
+- `studio.engine.session.Intent$CoachSeen`
+- `studio.engine.session.Intent$EditPage`
+- `studio.engine.session.Intent$ExportSave`
 - `studio.engine.session.Intent$Focus`
 - `studio.engine.session.Intent$Hurry`
+- `studio.engine.session.Intent$ImportSave`
 - `studio.engine.session.Intent$Pause`
 - `studio.engine.session.Intent$Play`
+- `studio.engine.session.Intent$Read`
+- `studio.engine.session.Intent$ResetTitle`
+- `studio.engine.session.Intent$RestartEpisode`
 - `studio.engine.session.Intent$Resume`
+- `studio.engine.session.Intent$RetryStep`
+- `studio.engine.session.Intent$Route`
 - `studio.engine.session.Intent$SetPace`
+- `studio.engine.session.Intent$Slot`
 - `studio.engine.session.Intent$StartEpisode`
 - `studio.engine.session.Intent$Unlock`
+- `studio.engine.session.Intent$View`
+- `studio.engine.session.Intent$View$Companion`
+- `studio.engine.session.Loader`
 - `studio.engine.session.PackSource`
 - `studio.engine.session.PackSourceKt`
+- `studio.engine.session.Progress`
+- `studio.engine.session.SaveHealth`
+- `studio.engine.session.SaveHealth$DefaultImpls`
+- `studio.engine.session.SaveHealth$FAILING`
+- `studio.engine.session.SaveHealth$OK`
+- `studio.engine.session.ScrollAnchor`
+- `studio.engine.session.ScrollAnchor$$serializer`
+- `studio.engine.session.ScrollAnchor$Companion`
+- `studio.engine.session.SessionNotice`
 - `studio.engine.session.SessionState`
 - `studio.engine.session.SessionStatus`
+- `studio.engine.session.SessionStorage`
 - `studio.engine.session.TitleSession`
+- `studio.engine.session.ViewState`
+- `studio.engine.session.ViewState$$serializer`
+- `studio.engine.session.ViewState$Companion`
+- `studio.engine.session.ViewState$Draft`
+- `studio.engine.session.ViewState$Draft$$serializer`
+- `studio.engine.session.ViewState$Draft$Companion`
+- `studio.engine.session.ViewState$PagePin`
+- `studio.engine.session.ViewState$PagePin$$serializer`
+- `studio.engine.session.ViewState$PagePin$Companion`
+- `studio.engine.session.ViewState$Player`
+- `studio.engine.session.ViewState$Player$$serializer`
+- `studio.engine.session.ViewState$Player$Companion`
 
-### vm (71)
+### vm (74)
 
 - `studio.engine.vm.Block`
 - `studio.engine.vm.Block$Ended`
@@ -141,6 +230,9 @@ The current JVM dump exposes 152 types. The target is at most 60. The save and r
 - `studio.engine.vm.Input$Timeout$Companion`
 - `studio.engine.vm.Invariants`
 - `studio.engine.vm.Journal`
+- `studio.engine.vm.Journal$$serializer`
+- `studio.engine.vm.Journal$Companion`
+- `studio.engine.vm.MediaOrigin`
 - `studio.engine.vm.ReplayResult`
 - `studio.engine.vm.ReplayResult$Finished`
 - `studio.engine.vm.ReplayResult$Rejected`
@@ -149,18 +241,30 @@ The current JVM dump exposes 152 types. The target is at most 60. The save and r
 - `studio.engine.vm.Vm`
 - `studio.engine.vm.WorldHash`
 
-### world (29)
+### world (53)
 
 - `studio.engine.world.Attempt`
 - `studio.engine.world.AttemptState`
 - `studio.engine.world.CardKey`
+- `studio.engine.world.CardKey$$serializer`
+- `studio.engine.world.CardKey$Companion`
 - `studio.engine.world.Carry`
+- `studio.engine.world.Carry$$serializer`
+- `studio.engine.world.Carry$Companion`
 - `studio.engine.world.Cursor`
 - `studio.engine.world.EngineFault`
 - `studio.engine.world.EpisodeKey`
+- `studio.engine.world.EpisodeKey$$serializer`
+- `studio.engine.world.EpisodeKey$Companion`
 - `studio.engine.world.EpisodeResult`
+- `studio.engine.world.EpisodeResult$$serializer`
+- `studio.engine.world.EpisodeResult$Companion`
 - `studio.engine.world.InteractionRecord`
+- `studio.engine.world.InteractionRecord$$serializer`
+- `studio.engine.world.InteractionRecord$Companion`
 - `studio.engine.world.Inventory`
+- `studio.engine.world.Inventory$$serializer`
+- `studio.engine.world.Inventory$Companion`
 - `studio.engine.world.Item`
 - `studio.engine.world.Item$Bubble`
 - `studio.engine.world.Item$CardEarned`
@@ -173,9 +277,21 @@ The current JVM dump exposes 152 types. The target is at most 60. The save and r
 - `studio.engine.world.Pending`
 - `studio.engine.world.PinOffer`
 - `studio.engine.world.PinState`
+- `studio.engine.world.PinState$$serializer`
+- `studio.engine.world.PinState$Companion`
 - `studio.engine.world.PlayerPin`
+- `studio.engine.world.PlayerPin$$serializer`
+- `studio.engine.world.PlayerPin$Companion`
+- `studio.engine.world.ProofAnchorKt`
+- `studio.engine.world.Replay`
+- `studio.engine.world.Replay$$serializer`
+- `studio.engine.world.Replay$Companion`
 - `studio.engine.world.SeasonState`
+- `studio.engine.world.SeasonState$$serializer`
+- `studio.engine.world.SeasonState$Companion`
 - `studio.engine.world.Stats`
+- `studio.engine.world.Stats$$serializer`
+- `studio.engine.world.Stats$Companion`
 - `studio.engine.world.Status`
 - `studio.engine.world.ThreadState`
 - `studio.engine.world.World`

@@ -85,7 +85,8 @@ public class Loader(
     private suspend fun read(id: TitleId): Outcome<Start> =
         try {
             val store = stores(id)
-            val loaded = if (store.exists()) store.load() else Outcome.Ok(null)
+            var fromBackup = false
+            val loaded = if (store.exists()) store.load { fromBackup = true } else Outcome.Ok(null)
             val title = source.title(id)
             when {
                 loaded is Outcome.Err -> {
@@ -102,7 +103,9 @@ public class Loader(
                     if (installed.manifest.id != id || (file != null && file.titleId != id)) {
                         issue(ProblemCode.SAVE_CORRUPT, "Save belongs to another title")
                     } else {
-                        source.restore(installed, file, seed).map { Start(installed, SessionStorage(store, io), it) }
+                        source.restore(installed, file, seed).map {
+                            Start(installed, SessionStorage(store, io), it.withRecoveryNotice(fromBackup))
+                        }
                     }
                 }
             }

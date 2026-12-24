@@ -41,6 +41,15 @@ internal class InstalledRoutesTest {
     }
 
     @Test
+    fun recoveryKeepsAnUnsentLineInItsThreadWithoutBypassingALock() {
+        val pending = OpContext.InThread(id)
+        val direct = PhoneReducer.reduce(home, PhoneAction.OpenApp(app, AppRoute(app, id)))
+        assertEquals(direct, routes.restore(ViewState(), false, pending))
+        assertEquals(home.copy(locked = true), routes.restore(ViewState(), true, pending))
+        assertEquals(home, routes.restore(ViewState(), false, OpContext.InThread(ThreadId("absent"))))
+    }
+
+    @Test
     fun staleTitleDataIsNeverRoutedToTheWrongPlugin() {
         val absent = ThreadId("removed")
         assertNull(routes.destination(OpContext.InThread(absent)))

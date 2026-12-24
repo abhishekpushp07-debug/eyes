@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.world.Ctx
@@ -135,7 +136,7 @@ internal fun sessionAlerts(
         if (current != null) {
             val playback = current.playback
             key(playback) {
-                burstSurface(current.burst?.lines.orEmpty(), style.palette, motion)
+                burstSurface(current.burst?.lines ?: persistentListOf(), style.palette, motion)
                 when {
                     current.burst != null -> {
                         Unit
@@ -149,7 +150,7 @@ internal fun sessionAlerts(
                     }
 
                     else -> {
-                        val focus = bannerFocus(notices, playback, current.banner?.seq)
+                        val focus = bannerFocusModifier(notices, playback, current.banner?.seq)
                         bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
                             when (action) {
                                 is BannerAction.Open -> notices.tap(playback, action.context, open)
@@ -164,7 +165,7 @@ internal fun sessionAlerts(
 }
 
 @Composable
-private fun bannerFocus(
+private fun bannerFocusModifier(
     notices: SessionNotices,
     playback: Long,
     seq: Long?,

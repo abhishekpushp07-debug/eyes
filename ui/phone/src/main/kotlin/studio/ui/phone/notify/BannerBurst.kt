@@ -1,5 +1,9 @@
 package studio.ui.phone.notify
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.Split
 
 private const val CADENCE_MS = 350L
@@ -9,6 +13,7 @@ private const val FULL = 1f
 private const val SHRINK = 0.04f
 private val quotes = Regex("\"([^\"]+)\"")
 
+@Immutable
 internal data class BurstLine(
     val index: Int,
     val text: String,
@@ -26,13 +31,13 @@ internal class BannerBurst(
 
     val collapseAtMs: Long get() = lines.size * CADENCE_MS
 
-    fun visible(elapsedMs: Long): List<BurstLine> {
-        if (elapsedMs < TOP || elapsedMs >= collapseAtMs) return emptyList()
+    fun visible(elapsedMs: Long): PersistentList<BurstLine> {
+        if (elapsedMs < TOP || elapsedMs >= collapseAtMs) return persistentListOf()
         val newest = (elapsedMs / CADENCE_MS).toInt()
         return List(minOf(VISIBLE_ROWS, newest.inc())) { depth ->
             val index = newest - depth
             BurstLine(index, lines[index], FULL - SHRINK * depth)
-        }
+        }.toPersistentList()
     }
 
     /** Count only newly crossed arrival boundaries, including frame skips. */
@@ -52,7 +57,7 @@ internal class BannerBurst(
 /** A batch shares the director's occurrence order but never enters the four-second single-banner queue. */
 internal data class BurstFrame(
     val sequence: Int,
-    val lines: List<BurstLine>,
+    val lines: PersistentList<BurstLine>,
 )
 
 internal class BurstPlayback {

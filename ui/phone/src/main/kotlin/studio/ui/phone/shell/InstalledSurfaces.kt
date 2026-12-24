@@ -3,11 +3,13 @@ package studio.ui.phone.shell
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -17,24 +19,27 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
-import studio.engine.session.TitleSession
+import studio.engine.query.NotebookReader
+import studio.engine.session.SessionState
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
+import studio.ui.kit.components.QuietButton
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppRoute
-import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SurfaceStyle
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 internal typealias InstalledMount = PhoneMount<AppRoute, PluginRequest, studio.ui.phone.plugin.PlaybackServices>
 
 internal class InstalledSurfaces(
-    private val session: TitleSession,
+    val installation: PhoneInstallation,
     private val scope: CoroutineScope,
-    private val plugins: Plugins,
 ) {
+    private val session = installation.owner
+    private val plugins = installation.plugins
+    private val notebook = NotebookReader(session, installation.title.manifest)
     lateinit var mount: InstalledMount
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null
@@ -42,10 +47,17 @@ internal class InstalledSurfaces(
     fun present(request: PluginRequest) {
         val prompt = request.interaction
         val key = prompt.index.toString()
-        val old = mount.controller.state.modal
+        val old = mount.controller.state.overlay
+        if (old?.pinned == true && shown == request) {
+            host?.pin(false)
+            return
+        }
         if (old?.required == true && old.key != key) return
-        val layer = SurfaceRequest(key, prompt, SurfaceStyle.Sheet, !prompt.dismissible, canPin = false)
-        val next = mount.sessionSurface(session, layer, scope) ?: return
+        val canRoam = prompt.present == Presentation.TOOL
+        val style = if (canRoam && request.kind != "card") SurfaceStyle.Full else request.style
+        val layer = SurfaceRequest(key, prompt, style, !canRoam && !prompt.dismissible, canPin = request.canPin())
+        val choices = if (request.kind == "card") installation.tools.choices else null
+        val next = mount.sessionSurface(session, layer, scope, choices) ?: return
         host = next
         shown = request
         next.present()
@@ -55,16 +67,21 @@ internal class InstalledSurfaces(
         if (target == BackTarget.DismissOverlay && host != null) host?.dismiss() else mount.controller.back(target)
     }
 
+    private fun visiblePrompt(frame: SessionState): InteractionView? {
+        val prompt = frame.interaction ?: return null
+        if (frame.director.locked || frame.director.gate != null) return null
+        return prompt.overlayUnlessInline(notebook.inline(frame))
+    }
+
     @Composable
     fun observe() {
         LaunchedEffect(this) {
             session.state
-                .map { frame ->
-                    frame.interaction.takeIf { !frame.director.locked && frame.director.gate == null }
-                }.distinctUntilChanged()
+                .map(::visiblePrompt)
+                .distinctUntilChanged()
                 .collect { prompt ->
                     if (shown?.interaction != prompt) {
-                        val old = mount.controller.state.modal
+                        val old = mount.controller.state.overlay
                         if (old != null && old.key == shown?.interaction?.index?.toString()) {
                             mount.controller.dispatch(PhoneAction.HideOverlay(old.key, old.owner))
                         }
@@ -83,12 +100,36 @@ internal class InstalledSurfaces(
     }
 
     @Composable
+    fun promptBar() {
+        val request = shown ?: return
+        val receiver = host ?: return
+        val prompt = request.interaction.prompt.ifBlank { mount.host.title.manifest.name }
+        pinnedPrompt(prompt) { receiver.pin(false) }
+    }
+
+    @Composable
     fun draw(overlay: Overlay) {
         val request = shown ?: return
         val receiver = host ?: return
         if (request.interaction.index.toString() != overlay.key) return
+        key(receiver) {
+            toolVisibility(overlay.pinned) { content(request, receiver, overlay) }
+        }
+    }
+
+    @Composable
+    private fun content(
+        request: PluginRequest,
+        receiver: SurfaceLayer<Target, InteractionView>,
+        overlay: Overlay,
+    ) {
+        if (overlay.coversContext) {
+            Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+                plugins.surface(request.kind).Surface(request, receiver)
+            }
+            return
+        }
         val colors = Studio.colors
-        val type = Studio.type
         Box(
             Modifier
                 .fillMaxSize()
@@ -99,23 +140,44 @@ internal class InstalledSurfaces(
             contentAlignment = Alignment.Center,
         ) {
             if (request.interaction.present == Presentation.DIALOG) {
-                val prompt = request.interaction
-                val words = prompt.options.map { it.label }
-                val style =
-                    PromptStyle(
-                        colors.surface1,
-                        type.header.copy(color = colors.onSurfaceHigh),
-                        type.body.copy(color = colors.onSurfaceHigh),
-                        type.body.copy(color = colors.accent),
-                    )
-                systemPrompt(SystemPrompt(mount.host.title.manifest.name, prompt.prompt, words), style, {
-                    Icon(Icons.Phone, null)
-                }, receiver::choose)
+                dialog(request.interaction, receiver)
             } else {
-                Box(Modifier.background(colors.surface1, Studio.shapes.card).padding(Studio.dimens.space24)) {
+                Column(Modifier.background(colors.surface1, Studio.shapes.card).padding(Studio.dimens.space24)) {
+                    if (request.canPin()) {
+                        val label = mount.host.title.lexicon["phone.minimize"] ?: "Minimize"
+                        QuietButton(label, { receiver.pin(true) })
+                    }
                     plugins.surface(request.kind).Surface(request, receiver)
                 }
             }
         }
     }
+
+    @Composable
+    private fun dialog(
+        prompt: InteractionView,
+        receiver: SurfaceLayer<Target, InteractionView>,
+    ) {
+        val colors = Studio.colors
+        val type = Studio.type
+        val words = prompt.options.map { it.label }
+        val style =
+            PromptStyle(
+                colors.surface1,
+                type.header.copy(color = colors.onSurfaceHigh),
+                type.body.copy(color = colors.onSurfaceHigh),
+                type.body.copy(color = colors.accent),
+            )
+        systemPrompt(SystemPrompt(mount.host.title.manifest.name, prompt.prompt, words), style, {
+            Icon(Icons.Phone, null)
+        }, receiver::choose)
+    }
 }
+
+private fun PluginRequest.canPin(): Boolean =
+    style == SurfaceStyle.Sheet &&
+        (interaction.present == Presentation.TOOL || interaction.present == Presentation.PROOF)
+
+/** Only the page owns an inline notebook choice. Ordinary cards still go through the phone. */
+internal fun InteractionView.overlayUnlessInline(inline: InteractionView?): InteractionView? =
+    takeUnless { present == Presentation.CARD && this == inline }

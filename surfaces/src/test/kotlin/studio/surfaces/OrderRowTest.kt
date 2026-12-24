@@ -8,7 +8,7 @@ import studio.surfaces.cross.OrderRow
 import studio.surfaces.cross.earlier
 import studio.surfaces.cross.later
 
-class OrderRowTest {
+internal class OrderRowTest {
     private fun row(): OrderRow<String> {
         val row = OrderRow<String>(setOf(TWO, FOUR))
         assertEquals(FOUR, row.capacity)
@@ -34,6 +34,20 @@ class OrderRowTest {
         assertFalse(actions.complete)
         assertTrue(actions.remove(ONE))
         assertTrue(actions.complete)
+    }
+
+    @Test
+    fun repeatedEvidenceRetainsDistinctKeysAcrossReorderAndRemoval() {
+        val slots = row()
+        assertTrue(slots.set(ONE, "a"))
+        val moved = slots.identity(ONE)
+        val kept = slots.identity(FIRST)
+        assertTrue(slots.move(ONE, FIRST))
+        assertEquals(moved, slots.identity(FIRST))
+        assertEquals(kept, slots.identity(ONE))
+        assertTrue(slots.remove(FIRST))
+        assertEquals(kept, slots.identity(FIRST))
+        assertEquals(FOUR, (FIRST until FOUR).map(slots::identity).distinct().size)
     }
 
     private companion object {

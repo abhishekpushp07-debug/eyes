@@ -4,6 +4,16 @@ plugins {
 
 android {
     namespace = "studio.apps.chat"
+    val optimized = buildTypes.getByName("release")
+    buildTypes.create("benchmark") {
+        initWith(optimized)
+        matchingFallbacks.add("release")
+    }
+    // The device fixture uses precisely the same disabled counters as the release timeline.
+    sourceSets
+        .getByName("benchmark")
+        .kotlin.directories
+        .add("src/release/kotlin")
 }
 
 dependencies {

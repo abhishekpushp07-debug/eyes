@@ -1,0 +1,57 @@
+package studio.apps.files
+
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.files.list.FileCatalog
+import studio.apps.files.list.FileQueries
+import studio.apps.files.list.fileListing
+import studio.kernel.AssetId
+import studio.kernel.SeasonId
+import studio.kernel.ThreadId
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.test.Test
+
+private const val EPISODE = 1
+private const val PAGES = 1
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class FilesListShotsTest {
+    private val queries = FileQueries(EmptyCoroutineContext) { emptyList() }
+    private val origin = FileOrigin(SeasonId("s1"), EPISODE)
+    private val folder = listOf(FileFolder("work", "Work"), FileFolder("old", "Archive"), FileFolder("media", "Photos"))
+    private val files =
+        listOf(
+            entry("notes", "Dispatch notes", "work", FileContent.Document("notes", origin, PAGES)),
+            entry("desk", "Desk register", "work", FileContent.Log("desk", origin)),
+            entry("calls", "Calls register", "old", FileContent.Log("calls", origin)),
+            entry("chat", "Shift handover", "old", FileContent.OldChat(ThreadId("chat"))),
+            entry("photo", "Delivery room", "media", FileContent.Image(AssetId("photo"))),
+        )
+    private val directory = FileDirectory(folder, files)
+
+    @Test
+    fun groupedSearchAndNarration() {
+        fileFrames("files-folders") { fileListing(FileCatalog(directory), queries, { true }) }
+        fileFrames("files-query") { fileListing(FileCatalog(directory), queries, { true }, "register") }
+        fileFrames("files-narration") {
+            fileListing(FileCatalog(directory, persistentListOf("Five files are ready.")), queries, { true })
+        }
+    }
+
+    private fun entry(
+        id: String,
+        name: String,
+        folder: String,
+        source: FileContent,
+    ) = FileDef(AssetId(id), FileDetails(folder, name, exampleDate), source, FileVisibility.Always)
+}

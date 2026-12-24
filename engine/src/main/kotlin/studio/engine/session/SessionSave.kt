@@ -56,6 +56,8 @@ internal class SessionSave(
         storage.boot?.file?.copy(titleVersion = title.manifest.version)
             ?: SaveFile(title.manifest.id, title.manifest.version, createdMs = clock.epochMs())
     val season: SeasonState get() = latest.season
+    private val packs = storage.source as? CachedPacks
+    private var reportedOp: Int? = null
     private val playTime = SessionTime(clock, latest)
     private val reported = MutableStateFlow<SaveHealth>(SaveHealth.OK)
     val health: SaveHealth get() = reported.value
@@ -80,8 +82,13 @@ internal class SessionSave(
     ) {
         val view = frame.viewState
         val previous = latest.current
-        if (previous == null && latest.season.results.size >= state.world.episode.episode) return
+        if (previous == null && latest.season.results.size >= state.world.episode.episode) {
+            // Repair a missing primary from its compacted backup without making the episode playable again.
+            if (replacement) writer.offer(Revision(latest, run, state.journal.inputs.size, frame), input = true)
+            return
+        }
         val current = state.episode(playTime.elapsed(state.world.episode, state.paused || state.point.ended))
+        reportProgress(current)
         if (!replacement && previous == current && view == latest.view) return
         val credited = previous?.takeIf { it.key == current.key }?.playSeconds ?: ZERO_SECONDS
         latest =
@@ -94,6 +101,13 @@ internal class SessionSave(
                 ).compact(title, state.pack, state.world)
         val input = previous?.journal !== current.journal
         writer.offer(Revision(latest, run, state.journal.inputs.size, frame), input)
+    }
+
+    /** A restored episode may already be past the prefetch threshold on its first frame. */
+    private fun reportProgress(current: CurrentEpisode) {
+        if (packs == null || (latest.current?.key == current.key && reportedOp == current.opIndex)) return
+        packs.progress(current.key, current.opIndex, current.totalOps)
+        reportedOp = current.opIndex
     }
 
     suspend fun flush(): Boolean = writer.flush()

@@ -1,0 +1,167 @@
+package studio.surfaces
+
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextStyle
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import studio.engine.vm.Input
+import studio.kernel.StoryDate
+import studio.script.model.ir.Target
+import studio.surfaces.clock.ClockAction
+import studio.surfaces.clock.ClockAnswers
+import studio.surfaces.clock.ClockStyle
+import studio.surfaces.clock.clockPanel
+import studio.surfaces.search.TimeControls
+import studio.surfaces.search.TimeSearch
+import studio.surfaces.search.TimeStrip
+import studio.ui.kit.StudioTheme
+import kotlin.test.Test
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class ToolSemanticsTest {
+    @Test
+    fun selectAnIntervalThroughOnlyCustomActions() {
+        val interval = Target.Time(FROM, TO)
+        ClockFixture(interval).use { run ->
+            run.uncover()
+            val page = checkNotNull(run.open(run.file(LOG), ClockAnswers(intervals = true)))
+            val plain = TextStyle.Default
+            val style = ClockStyle(plain, plain, plain, "Choose time", "min")
+            inspect({ clockPanel(ClockAction(page), style, Modifier.fillMaxSize()) }) { rows ->
+                val controls = rows.filter { it.any { action -> action.label == "Select as start" } }
+                check(controls.size == TWO)
+                check(controls.first().single { it.label == "Select as start" }.action())
+                check(controls.last().single { it.label == "Select as end" }.action())
+                run.assertOnly(Input.Submit(ZERO, interval))
+            }
+        }
+    }
+
+    @Test
+    fun bothHandlesOfferFourMinuteAdjustments() {
+        val day = StoryDate(YEAR, ONE, ONE)
+        val window = TimeSearch(day)
+        val controls = TimeControls(setOf(day), { _, _ -> ZERO }, {}, { it.name }, { it.toString() })
+        inspect({ TimeStrip(window, controls) }) { rows ->
+            val handles = rows.filter { it.size == FOUR }
+            check(handles.size == TWO)
+            check(
+                handles.all { actions ->
+                    actions.map { it.label }.toSet() ==
+                        setOf("-10 min", "-1 min", "+1 min", "+10 min")
+                },
+            )
+        }
+    }
+
+    @Test
+    fun separatedTouchLanesCanChangeEitherEndOfACollapsedOrQuarterHourWindow() {
+        for (width in listOf(WIDTH, SMALL)) {
+            for (duration in listOf(ZERO, QUARTER_HOUR)) {
+                checkHandles(width, duration)
+            }
+        }
+    }
+
+    private fun checkHandles(
+        width: Int,
+        duration: Int,
+    ) {
+        val day = StoryDate(YEAR, ONE, ONE)
+        val range = TimeSearch(day, EVENING, EVENING + duration)
+        var selected = range
+        val controls = TimeControls(setOf(day), { _, _ -> ZERO }, { selected = it }, { it.name }, { it.toString() })
+        inspectNodes(width, { TimeStrip(range, controls) }) { view, nodes ->
+            val handles =
+                nodes
+                    .filter { it.config.getOrNull(SemanticsActions.SetProgress) != null }
+                    .map { it.boundsInRoot }
+                    .sortedBy { it.top }
+            check(handles.size == TWO && handles.first().bottom <= handles.last().top)
+            check(handles.all { it.width >= TOUCH && it.height >= TOUCH })
+            view.drag(handles.first().center, -STEP)
+            check(selected.start < range.start && selected.end == range.end)
+            selected = range
+            view.drag(handles.last().center, STEP)
+            check(selected.start == range.start && selected.end > range.end)
+        }
+    }
+
+    private fun ComposeView.drag(
+        point: Offset,
+        step: Float,
+    ) {
+        val start = SystemClock.uptimeMillis()
+        val events =
+            listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP)
+        for ((i, action) in events.withIndex()) {
+            val touch = MotionEvent.obtain(start, start + i * FRAME_MS, action, point.x + i * step, point.y, ZERO)
+            try {
+                dispatchTouchEvent(touch)
+            } finally {
+                touch.recycle()
+            }
+        }
+    }
+
+    private fun inspect(
+        content: @Composable () -> Unit,
+        verify: (List<List<CustomAccessibilityAction>>) -> Unit,
+    ) {
+        inspectNodes(WIDTH, content) { _, nodes ->
+            verify(nodes.mapNotNull { it.config.getOrNull(SemanticsActions.CustomActions) })
+        }
+    }
+
+    private fun inspectNodes(
+        width: Int,
+        content: @Composable () -> Unit,
+        verify: (ComposeView, List<SemanticsNode>) -> Unit,
+    ) {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val view = ComposeView(owner.get())
+            owner.get().setContentView(view)
+            view.setContent { StudioTheme(dark = false) { content() } }
+            shadowOf(Looper.getMainLooper()).idle()
+            view.measure(
+                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
+            )
+            view.layout(ZERO, ZERO, width, HEIGHT)
+            val root = view.getChildAt(ZERO) as RootForTest
+            root.measureAndLayoutForTest()
+            verify(view, root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true))
+        }
+    }
+
+    private companion object {
+        const val EVENING = 1_080
+        const val QUARTER_HOUR = 15
+        const val SMALL = 320
+        const val TOUCH = 48f
+        const val STEP = 18f
+        const val FRAME_MS = 16L
+        const val YEAR = 2024
+        const val WIDTH = 412
+        const val HEIGHT = 915
+    }
+}

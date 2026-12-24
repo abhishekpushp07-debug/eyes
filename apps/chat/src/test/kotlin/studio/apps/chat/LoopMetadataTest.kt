@@ -21,6 +21,16 @@ class LoopMetadataTest {
     }
 
     @Test
+    fun actualHeadersStillEnforceLimitsWhenLengthAndDurationWereNotProvided() {
+        val clip = LoopClip(null, null, 1024L)
+        assertTrue(LoopMetadata.matches(clip, container(4000, 2000)))
+        assertFalse(LoopMetadata.matches(clip, container(4000, 2001)))
+        assertFalse(LoopMetadata.matches(clip, container(0)))
+        assertFalse(LoopMetadata.matches(clip, container(1).copyOf(2_000_001)))
+        assertFalse(LoopMetadata.matches(clip.copy(durationMs = 100L), container(101)))
+    }
+
+    @Test
     fun truncatedHeadersAndOverflowingChunkLengthsFailClosed() {
         val bytes = container(250, 250)
         val clip = LoopClip(bytes.size.toLong(), 500L, 1024L)

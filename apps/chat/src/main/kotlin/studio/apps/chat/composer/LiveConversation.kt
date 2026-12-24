@@ -97,12 +97,7 @@ private fun mountedArea(
     scroll: () -> Unit,
     timeline: @Composable () -> Unit,
 ) {
-    val definitions = host.title.cast.threads
-    val request =
-        remember(sender) {
-            val archive = definitions.firstOrNull { it.id == sender.thread }?.kind == ThreadKind.ARCHIVE
-            BottomRequest(sender.thread, readOnly = archive)
-        }
+    val request = remember(host, sender) { host.requestFor(sender) }
     val state = frame.value
     val projected =
         remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
@@ -110,7 +105,15 @@ private fun mountedArea(
         }
     val current = if (sender.busy) request else projected.request
     holdChosenLine(sender, flightDuration(host, state), scroll)
-    bottomArea(current, Studio.reduceMotion, timeline = { quoteTimeline(host, sender, frame, timeline) }) { kind ->
+    val proof = rememberLiveProof(host, sender, current, scroll)
+    if (proof != null) {
+        proof.Conversation(host, sender, state, current, timeline)
+        return
+    }
+    val rows: @Composable () -> Unit = {
+        mountedTimeline(current.readOnly, host, sender, frame, timeline)
+    }
+    bottomArea(current, Studio.reduceMotion, timeline = rows) { kind ->
         idleHints(sender, state, kind)
         val style = studioComposerStyle()
         val token = sender.drawn()
@@ -272,4 +275,24 @@ private fun progress(
         }
     }
     autoSendProgress(timer, style.accent) { time.longValue }
+}
+
+@Composable
+private fun mountedTimeline(
+    archived: Boolean,
+    host: AppPluginHost,
+    sender: LiveSending,
+    frame: State<SessionState>,
+    timeline: @Composable () -> Unit,
+) {
+    if (archived) {
+        CompositionLocalProvider(LocalArchivedConversation provides true, content = timeline)
+    } else {
+        quoteTimeline(host, sender, frame, timeline)
+    }
+}
+
+private fun AppPluginHost.requestFor(sender: LiveSending): BottomRequest {
+    val entry = title.cast.threads.firstOrNull { it.id == sender.thread }
+    return BottomRequest(sender.thread, readOnly = entry?.kind == ThreadKind.ARCHIVE)
 }

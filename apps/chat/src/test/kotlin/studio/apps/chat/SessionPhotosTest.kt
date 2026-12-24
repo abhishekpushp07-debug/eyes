@@ -28,6 +28,7 @@ import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ir.AssetRef
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -225,9 +226,11 @@ class SessionPhotosTest {
 
     private fun photos(time: MediaSession) = SessionPhotos(time.director, episode.pack, episode.cast, slot)
 
-    internal class RecordingImages(
+    internal open class RecordingImages(
         private val speakLabel: Boolean = false,
-    ) : PhotoSlot {
+    ) : PhotoSlot,
+        ChatImageErrors {
+        override var onImageUnavailable: ((AssetRef) -> Unit)? = null
         val viewers = mutableListOf<String>()
         val prefetched = mutableListOf<Pair<String, IntSize>>()
         var suspendViewer = false
@@ -264,13 +267,13 @@ class SessionPhotosTest {
         @Composable
         @Suppress("ktlint:standard:function-naming") // Matches the ImageSlot contract.
         override fun Image(
-            asset: AssetRef,
+            asset: PhoneImage,
             sizePx: IntSize,
             modifier: Modifier,
             contentDescription: String?,
         ) {
             assertTrue(!contentDescription.isNullOrBlank())
-            val label = if (speakLabel) checkNotNull(contentDescription) else asset.id
+            val label = if (speakLabel) checkNotNull(contentDescription) else asset.ref.id
             Box(modifier.semantics { this.contentDescription = label })
         }
     }

@@ -90,7 +90,7 @@ internal fun randomPlay(
     repeat(INPUT_LIMIT) {
         if (state.world.status == Status.ENDED) return inputs
         check(state.world.status == Status.RUNNING) { "The fixture faulted during play" }
-        val next = rng.shuffled(candidates(pack, state.block))
+        val next = rng.shuffled(candidates(pack, state))
         rng = next.second
         val accepted =
             next.first.firstNotNullOfOrNull { input ->
@@ -105,15 +105,17 @@ internal fun randomPlay(
 
 private fun candidates(
     pack: EpisodePack,
-    block: Block,
-): List<Input> =
-    if (block is Block.NeedsChoice) {
-        pack.interactions[block.interaction]
-            .options.indices
-            .map { Input.Choose(block.interaction, it) }
-    } else {
-        listOfNotNull(firstRightInput(pack, block))
+    step: Step,
+): List<Input> {
+    val pending = step.world.pending
+    val question = (step.block as? Block.NeedsChoice)?.interaction
+    if (question == null || pending.offers.isNotEmpty() || pending.optional.isNotEmpty()) {
+        return listOfNotNull(firstRightInput(pack, step))
     }
+    return pack.interactions[question]
+        .options.indices
+        .map { Input.Choose(question, it) }
+}
 
 private fun fill(
     pack: EpisodePack,

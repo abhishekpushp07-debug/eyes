@@ -54,29 +54,38 @@ internal fun mountedSwipe(
             ProofAnchor(current.index.toString(), anchor.seq.toString())
         }
     check((controller == null) == (proof == null))
+    exerciseGesture(item, outgoing, controller, proof)
+}
+
+private fun exerciseGesture(
+    item: Item.Bubble,
+    outgoing: Boolean,
+    controller: ProofAttachment?,
+    proof: ProofAnchor?,
+) {
     val preview = ProofFlow()
-    var replies = 0
-    var ticks = 0
-    val sign = if (outgoing) -1f else 1f
+    var replies = NONE
+    var ticks = NONE
+    val sign = if (outgoing) -UNIT_SIGN else UNIT_SIGN
     val swipe =
         SwipeReply(outgoing, { ticks++ }) {
             replies++
             if (controller == null) preview.swipe(item.seq.toString(), null) else check(controller.swipe(item.seq))
         }
     swipe.begin(true)
-    check(swipe.move(sign * TRAVEL_DP, 0f) == SwipeAxis.LIST)
+    check(swipe.move(sign * TRAVEL_DP, FLAT) == SwipeAxis.LIST)
     swipe.end()
-    check(ticks == 0 && replies == 0)
+    check(ticks == NONE && replies == NONE)
     swipe.begin(false)
-    swipe.move(sign * TRIGGER_DP, 0f)
+    swipe.move(sign * TRIGGER_DP, FLAT)
     swipe.end(cancelled = true)
-    check(ticks == 1 && replies == 0 && (controller == null || controller.stage == ProofStage.Idle))
+    check(ticks == ONCE && replies == NONE && (controller == null || controller.stage == ProofStage.Idle))
     swipe.begin(false)
-    check(swipe.move(sign * TRIGGER_DP, 0f) == SwipeAxis.BUBBLE)
-    swipe.move(sign * TRAVEL_DP, 0f)
+    check(swipe.move(sign * TRIGGER_DP, FLAT) == SwipeAxis.BUBBLE)
+    swipe.move(sign * TRAVEL_DP, FLAT)
     swipe.end()
     swipe.end()
-    check(ticks == 2 && replies == 1)
+    check(ticks == TWICE && replies == ONCE)
     if (controller != null) {
         check(controller.stage == ProofStage.Picking(item.seq.toString(), checkNotNull(proof)))
         check(preview.stage == ProofStage.Idle)
@@ -86,3 +95,9 @@ internal fun mountedSwipe(
         check(preview.stage == ProofStage.Idle)
     }
 }
+
+private const val UNIT_SIGN = 1f
+private const val NONE = 0
+private const val FLAT = 0f
+private const val TWICE = 2
+private const val ONCE = 1

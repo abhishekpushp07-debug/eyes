@@ -1,5 +1,6 @@
 package studio.ui.phone.lock
 
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealLoop
@@ -16,7 +17,7 @@ internal fun DirectorState.opening(
     selection: NoticeSelection<NoticeTarget>,
 ): ColdOpen<NoticeTarget>? {
     if (!locked || ending != null || lockText != null || revealed != view.revealed) return null
-    val minute = view.storyClock ?: view.nextTimed ?: return null
+    val minute = view.storyClock ?: view.nextTimed
     val center = NotificationCenter<NoticeTarget>().advance(selection, START_MS)
     val first =
         center.lockStack
@@ -24,7 +25,7 @@ internal fun DirectorState.opening(
             ?.newest
             ?.context as? NoticeTarget.Open
     val nudged = first != null && nudge?.context == first.context
-    return ColdOpen(minute, center.lockStack, nudged)
+    return ColdOpen(minute, center.lockStack.toPersistentList(), nudged)
 }
 
 /** Revalidate a pressed row against the latest director state before unlocking or navigating. */
@@ -81,6 +82,5 @@ internal fun DirectorState.midLock(
 ): LockScreen<NoticeTarget>? {
     val text = lockText ?: return null
     if (!locked || ending != null || revealed != view.revealed) return null
-    val minute = view.storyClock ?: return null
-    return LockScreen(minute, center.lockStack, lockText = text)
+    return LockScreen(view.storyClock, center.lockStack, lockText = text)
 }

@@ -27,7 +27,6 @@ import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Badge
 import studio.ui.kit.components.Banner
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Text
@@ -44,12 +43,14 @@ import studio.ui.phone.shell.StatusProfile
 import studio.ui.phone.shell.SystemPrompt
 import studio.ui.phone.shell.WallpaperLayer
 import studio.ui.phone.shell.WallpaperPalette
+import studio.ui.phone.shell.homeBadge
 import studio.ui.phone.shell.homePill
 import studio.ui.phone.shell.homeScreen
 import studio.ui.phone.shell.launcher
 import studio.ui.phone.shell.shadePanel
 import studio.ui.phone.shell.statusBar
 import studio.ui.phone.shell.systemPrompt
+import studio.ui.phone.shell.tileTints
 import studio.ui.phone.shell.wallpaper
 
 internal enum class GalleryPage { HOME, NOTICE, APP, SHADE, DIALOG, SCENE }
@@ -85,6 +86,7 @@ internal object ShellGallery {
         val badges = listOf(0, 3, 12)
         val ink = Studio.colors
         val apps = title.manifest.apps
+        val tints = ink.tileTints()
         val icons =
             apps
                 .mapIndexed { index, app ->
@@ -98,7 +100,7 @@ internal object ShellGallery {
                             else -> Icons.Pin
                         }
                     val content =
-                        IconContent(mutableStateOf(badges[index % badges.size]), ink.accent) {
+                        IconContent(mutableStateOf(badges[index % badges.size]), tints[index % tints.size]) {
                             Icon(vector, null, Modifier.size(32.dp), ink.onAccent)
                         }
                     app.id to content
@@ -107,9 +109,12 @@ internal object ShellGallery {
     }
 
     @Composable
-    fun home(title: TitlePack) {
+    fun home(title: TitlePack) = home(launcher(title))
+
+    @Composable
+    fun home(layout: HomeLayout) {
         val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
-        homeScreen(launcher(title), style, {}, { backdrop() }) { Badge(it) }
+        homeScreen(layout, style, {}, { backdrop() }) { homeBadge(it) }
     }
 
     @Composable

@@ -7,6 +7,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import studio.engine.director.Cue
 import studio.engine.director.CueBus
 import studio.engine.director.DirectorMode
+import studio.engine.director.RevealLoop
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.world.Status
+import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -73,6 +78,30 @@ internal class SessionPublication(
     fun reject(reason: String) {
         val problem = Problem(ProblemCode.ENGINE_INPUT_INVALID, Severity.ERROR, reason)
         offer(current.copy(lastRejection = problem))
+    }
+
+    /** Keep the last good world and its journal intact. Failed input never becomes a durable step. */
+    fun accepted(
+        result: Outcome<Step>,
+        input: Input,
+        loop: RevealLoop,
+    ): Step? {
+        if (result is Outcome.Err) {
+            offer(current.copy(lastRejection = result.problems.first()))
+            return null
+        }
+        val step = checkNotNull(result.getOrNull())
+        val fault = step.world.fault ?: return step
+        if (input == Input.Send) step.lastGood?.let(loop::restoreSend)
+        val issue = Problem(fault.code, Severity.ERROR, fault.message)
+        offer(current.copy(status = SessionStatus.FAULTED, lastRejection = issue))
+        return null
+    }
+
+    fun retryStep() {
+        if (current.status == SessionStatus.FAULTED && current.view.raw.status == Status.RUNNING) {
+            offer(current.copy(status = SessionStatus.PLAYING, lastRejection = null))
+        }
     }
 
     fun cue(

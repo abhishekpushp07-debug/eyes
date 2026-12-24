@@ -43,6 +43,8 @@ internal class SurfaceLayerTest {
         state = PhoneReducer.reduce(state, PhoneAction.Home)
         assertTrue(state.overlay?.pinned == true)
         assertNull(state.modal)
+        layer.choose(0)
+        assertTrue(output.isEmpty())
         layer.pin(false)
         assertEquals("tool", state.modal?.key)
         layer.choose(-1)

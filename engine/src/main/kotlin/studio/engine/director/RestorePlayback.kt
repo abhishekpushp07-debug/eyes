@@ -38,13 +38,14 @@ internal fun Playback.scheduleEmits(step: Step) {
         restoreLabels(step)
         rehydrate(step.world)
     }
+    val reply = step.proofReply(pack)
     val skip = point?.completedEmits ?: START
     progress.completed = skip
     var context = current.focus ?: step.world.context
     for ((index, event) in step.emits.withIndex()) {
         context = event.contextOr(context)
         if (alreadyPlayed(event, index < skip)) continue
-        scheduleEvent(event, context)
+        scheduleEvent(event, context, reply)
         queue.add { progress.completed = index.inc() }
     }
 }
@@ -69,9 +70,10 @@ private fun Playback.alreadyPlayed(
 private fun Playback.scheduleEvent(
     event: Emit,
     ctx: Ctx,
+    reply: ProofReply?,
 ) {
     when (event) {
-        is Emit.ItemAdded -> enqueueItem(event)
+        is Emit.ItemAdded -> enqueueItem(event, reply?.takeIf { it.seq == event.item.seq })
         is Emit.Locked -> enqueueLock(event)
         is Emit.Held -> enqueueSilence(ctx, event.storyMinutes)
         else -> return

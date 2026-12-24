@@ -1,5 +1,8 @@
 package studio.ui.phone.lock
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.StoryInstant
 import studio.ui.phone.notify.Arrival
 
@@ -11,9 +14,10 @@ internal data class RecapRow<C : Any>(
     val earlier: Boolean,
 )
 
+@Immutable
 internal data class Recap<C : Any>(
     val minute: StoryInstant,
-    val rows: List<RecapRow<C>>,
+    val rows: PersistentList<RecapRow<C>>,
 ) {
     companion object {
         /** The caller owns the previous route and resumes it unchanged after unlocking. */
@@ -37,7 +41,7 @@ internal data class Recap<C : Any>(
                     if (outstanding != null) add(RecapRow(outstanding, earlier = false))
                     addAll(earlier)
                 }
-            return Recap(minute, rows)
+            return Recap(minute, rows.toPersistentList())
         }
     }
 }

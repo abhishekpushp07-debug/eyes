@@ -41,13 +41,13 @@ import studio.ui.phone.plugin.VoiceTarget
 import java.io.InputStream
 
 /** Voice streams must validate the selected edition, including after an installation update. */
-internal fun PackSource.openVoice(
+internal fun PackSource.openVerifiedMedia(
     title: TitleId,
     asset: AssetId,
     expected: ContentHash,
 ): Outcome<InputStream> =
     (this as? AssetPackSource)?.openAsset(title, asset, expected)
-        ?: Outcome.Err(listOf(Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Verified voice unavailable")))
+        ?: Outcome.Err(listOf(Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Verified media unavailable")))
 
 /** One owner per playback. Images still belong to the application. */
 internal class AppAudio(
@@ -62,7 +62,7 @@ internal class AppAudio(
         pack: EpisodePack,
     ): SessionMedia {
         val catalog = VoiceCatalog(title, pack)
-        val player = PackAudio(mixer, lifecycle, title.manifest.id, catalog.clips, packs::openVoice)
+        val player = PackAudio(mixer, lifecycle, title.manifest.id, catalog.clips, packs::openVerifiedMedia)
         return SessionMedia(images.forTitle(title), session, lifecycle, catalog, player)
     }
 }

@@ -13,8 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -25,6 +27,13 @@ import studio.ui.phone.notify.noticeCard
 private const val INSET = 20
 private const val MINIMUM_TARGET = 48
 private const val SINGLE = 1
+
+/** Measure the real wrapped label so its arrival cannot move the notice. Leave it unplaced and silent. */
+private val reservedAction =
+    Modifier.clearAndSetSemantics {}.layout { measurable, constraints ->
+        val label = measurable.measure(constraints)
+        layout(label.width, label.height) {}
+    }
 
 @Composable
 internal fun <C : Any> endingSurface(
@@ -53,15 +62,19 @@ internal fun <C : Any> endingSurface(
                         val card = NoticeStyle(style.card.palette, style.card.icon) { "${it.sender}, ${it.preview}" }
                         noticeCard(NoticeGroup(row, SINGLE), card, announce = true, onTap = null)
                     }
-                    if (state.stage == EndingStage.CONTINUE) {
-                        val button =
+                    val action =
+                        if (state.stage == EndingStage.CONTINUE) {
                             Modifier
-                                .defaultMinSize(minHeight = MINIMUM_TARGET.dp)
                                 .clickable(role = Role.Button, onClick = onContinue)
                                 .semantics { liveRegion = LiveRegionMode.Polite }
-                                .padding(INSET.dp)
-                        BasicText(continueLabel, modifier = button, style = style.date)
-                    }
+                        } else {
+                            reservedAction
+                        }
+                    BasicText(
+                        continueLabel,
+                        Modifier.defaultMinSize(minHeight = MINIMUM_TARGET.dp).then(action).padding(INSET.dp),
+                        style = style.date,
+                    )
                 }
             }
         }

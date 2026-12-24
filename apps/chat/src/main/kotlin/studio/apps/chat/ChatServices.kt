@@ -1,43 +1,90 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.live.MountedIdle
 import studio.apps.chat.media.AssetFailures
+import studio.apps.chat.media.SessionLoops
 import studio.apps.chat.media.SessionPhotos
 import studio.apps.chat.media.SessionVoice
 import studio.apps.chat.media.sessionPhotos
 import studio.apps.chat.media.sessionVoice
+import studio.apps.chat.proof.ProofPresentation
+import studio.engine.director.DirectorMode
 import studio.engine.session.TitleSession
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AudioServices
 import studio.ui.phone.plugin.PhotoServices
+import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
+
+public class ChatTools(
+    internal val autoSend: Boolean = false,
+    internal val proof: ProofPresentation? = null,
+    internal val search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
+)
 
 /** One installation per playback. The session writer never crosses the public plugin boundary. */
 public class ChatServices(
     private val owner: TitleSession,
     private val pack: EpisodePack,
     photos: PhotoServices,
-    voices: AudioServices,
-    internal val autoSend: Boolean = false,
-) : PhotoServices by photos,
+    private val voices: AudioServices,
+    tools: ChatTools = ChatTools(),
+) : PhotoServices,
     AudioServices by voices {
+    internal val autoSend = tools.autoSend
+    internal val proof = tools.proof
+    internal val search = tools.search
     public var transcripts: Boolean by mutableStateOf(false)
     public var nudgesEnabled: Boolean by mutableStateOf(true)
     internal val idle = MountedIdle()
     private val active = ChatPlayback(owner, owner.state.value.playback)
     private val failures = AssetFailures()
+    private val pictures =
+        SessionImages(photos.images, failures) { asset ->
+            active.owns(owner.state.value) && asset.kind == "image" && asset in pack.header.assetRefs
+        }
+    internal val loops = (photos.images as? ChatLoopAssets)?.let { SessionLoops(it, pictures) }
+    override val images: PhotoSlot get() = pictures
     public val unavailableAssets: Int get() = failures.count
+
+    override fun close() {
+        pictures.detach()
+        voices.close()
+    }
 
     internal fun playback(host: AppPluginHost): ChatPlayback? =
         active.takeIf {
             host.services === this && host is SessionPhoneHost<*, *, *> && host.attachedTo(owner) &&
                 host.title.manifest.id == pack.header.title && active.owns(owner.state.value)
         }
+
+    internal fun canSearch(
+        host: AppPluginHost,
+        thread: ThreadId?,
+    ): Boolean {
+        if (search == null || playback(host) == null) return false
+        val frame = owner.state.value
+        val screen = frame.director
+        if (!active.owns(frame) || screen.locked || screen.gate != null ||
+            screen.mode == DirectorMode.PAUSED
+        ) {
+            return false
+        }
+        if (thread == null) return true
+        val known =
+            host.title.cast.threads
+                .singleOrNull { it.id == thread } ?: return false
+        return known.kind != ThreadKind.ARCHIVE && frame.view.items(OpContext.InThread(thread)).isNotEmpty()
+    }
 
     internal fun media(host: AppPluginHost): ChatMedia? {
         if (playback(host) == null) return null
@@ -55,6 +102,7 @@ internal class ChatMedia(
     val voice: SessionVoice,
     private val service: ChatServices,
 ) {
+    val loops: SessionLoops? get() = service.loops
     val transcripts: Boolean get() = service.transcripts
 }
 

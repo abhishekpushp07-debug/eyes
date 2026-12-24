@@ -239,7 +239,8 @@ private class OpeningBot(
     private fun play(input: Input) {
         val name = if (input is Input.Choose) "option-${input.option}" else "send"
         click(name)
-        check(inputs.last() == input)
+        slot.flush(session)
+        check(inputs.last() == input && state.committedInputs == inputs.size) { "Uncommitted input at ${inputs.size}" }
     }
 
     private fun tap(context: Ctx?) {

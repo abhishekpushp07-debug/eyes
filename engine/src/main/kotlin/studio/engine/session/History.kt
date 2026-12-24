@@ -5,6 +5,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import studio.engine.director.RevealedWorld
+import studio.engine.query.NotebookPage
+import studio.engine.query.signedPage
 import studio.engine.vm.Replayer
 import studio.engine.vm.history
 import studio.engine.world.EpisodeKey
@@ -49,6 +51,20 @@ internal class History(
             val current = view.items(OpContext.InThread(id))
             if (current.isEmpty()) return@withLock earlier
             earlier.addingAll(current.map { HistoryItem(priorCount + it.seq, key.episode, it, view.ended) })
+        }
+
+    /** Return only episodes strictly before the active playback. A restart may revisit an older key. */
+    suspend fun pages(
+        key: EpisodeKey,
+        season: SeasonState,
+    ): PersistentList<NotebookPage> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            val pages = persistentListOf<NotebookPage>().builder()
+            for (index in episodes.indices.reversed()) {
+                if (index.inc() < key.episode) pages.addAll(episodes[index].pages)
+            }
+            pages.build()
         }
 
     private suspend fun update(
@@ -96,7 +112,8 @@ internal class History(
         val journal = journal(pack, result) ?: return null
         val world = Replayer.history(pack, start, journal) ?: return null
         if (world.result?.attempts != result.attempts) return null
-        return Transcript(world.seq, world.threads.mapValues { it.value.items })
+        val pages = world.pages.keys.sortedDescending().mapNotNull { pack.signedPage(world, it) }
+        return Transcript(world.seq, world.threads.mapValues { it.value.items }, pages)
     }
 
     private fun journal(
@@ -115,6 +132,7 @@ internal class History(
     private data class Transcript(
         val count: Int,
         val threads: Map<ThreadId, PersistentList<Item>>,
+        val pages: List<NotebookPage> = emptyList(),
     )
 
     private companion object {

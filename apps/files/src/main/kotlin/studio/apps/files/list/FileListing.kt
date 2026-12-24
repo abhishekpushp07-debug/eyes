@@ -1,0 +1,153 @@
+package studio.apps.files.list
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import studio.kernel.AssetId
+import studio.script.model.LexKeys
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDirectory
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
+
+/** FileDirectory freezes its contents when constructed or decoded. */
+@Immutable
+internal data class FileCatalog(
+    val directory: FileDirectory,
+    val narration: ImmutableList<String> = persistentListOf(),
+)
+
+@Composable
+internal fun fileListing(
+    catalog: FileCatalog,
+    queries: FileQueries,
+    open: (AssetId) -> Boolean,
+    initialQuery: String = "",
+) {
+    val directory = catalog.directory
+    val input = remember(directory) { TextFieldState(initialQuery) }
+    val query = input.text.toString()
+    var obsolete by remember(directory) { mutableStateOf(false) }
+    if (obsolete) return
+    val lookup = remember(directory, queries) { queries.forDirectory(directory) }
+    var groups by remember(lookup, query) { mutableStateOf<FileGroups?>(null) }
+    LaunchedEffect(lookup, query) { groups = lookup(query) }
+    Column(
+        Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16),
+        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+    ) {
+        Text(Studio.lexicon.text(LexKeys.FILES_TITLE), style = Studio.type.title)
+        fileField(input)
+        LazyColumn {
+            items(catalog.narration, contentType = { "narration" }) {
+                Text(it, Modifier.padding(vertical = Studio.dimens.space8), color = Studio.colors.onSurfaceMedium)
+            }
+            val displayed = groups ?: return@LazyColumn
+            for (folder in directory.folders) {
+                val children = displayed[folder.id] ?: continue
+                item(key = "folder:${folder.id}", contentType = "folder") { folderHeading(folder.name) }
+                items(children, key = { it.id.value }, contentType = { "entry" }) { file ->
+                    fileRow(file) { obsolete = !open(file.id) }
+                }
+            }
+            if (displayed.isEmpty() && query.isNotBlank()) {
+                item(contentType = "empty") {
+                    Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun folderHeading(name: String) {
+    Text(
+        name,
+        Modifier.padding(vertical = Studio.dimens.space12),
+        Studio.type.label,
+        Studio.colors.accent,
+    )
+}
+
+@Composable
+private fun fileField(input: TextFieldState) {
+    val hint = Studio.lexicon.text(LexKeys.FILES_SEARCH)
+    Row(
+        Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(Studio.dimens.space12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+    ) {
+        Icon(Icons.Search, null, Modifier.size(Studio.dimens.space24))
+        BasicTextField(
+            state = input,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
+            textStyle = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
+            decorator = { field ->
+                Box {
+                    if (input.text.isEmpty()) Text(hint, color = Studio.colors.onSurfaceMedium)
+                    field()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun fileRow(
+    file: FileDef,
+    open: () -> Unit,
+) {
+    val (icon, kind) =
+        when (file.source) {
+            is FileContent.Document -> Icons.File to LexKeys.CHAT_DOCUMENT
+            is FileContent.Image -> Icons.Image to LexKeys.CHAT_PHOTO
+            is FileContent.Log -> Icons.Clock to LexKeys.FILES_LOG
+            is FileContent.OldChat -> Icons.Phone to LexKeys.FILES_ARCHIVE
+        }
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(vertical = Studio.dimens.space12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+    ) {
+        Icon(icon, null, Modifier.size(Studio.dimens.space24), Studio.colors.onSurfaceMedium)
+        Column {
+            Text(file.details.name)
+            val lex = Studio.lexicon
+            Text(
+                lex.text(LexKeys.FILES_META, "kind" to lex.text(kind), "date" to file.details.date.format()),
+                style = Studio.type.meta,
+                color = Studio.colors.onSurfaceMedium,
+            )
+        }
+    }
+}

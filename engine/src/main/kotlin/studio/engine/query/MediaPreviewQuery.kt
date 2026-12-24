@@ -10,6 +10,9 @@ import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.pack.TitlePack
 
+/** Source name for the preview shared by list rows and notifications. */
+public typealias MediaPreview = Selectors.MediaPreview
+
 /** Only an exact member of this thread prefix can authorize a rich preview. A notice cannot. */
 public fun RevealedWorld.mediaPreview(
     thread: ThreadId,

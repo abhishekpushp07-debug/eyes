@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.longOrNull
+import studio.engine.session.TitleSession
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
 import studio.media.audio.SoundFile
@@ -19,12 +20,17 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /** Resolve only the edition that was verified at boot. No author path reaches a decoder. */
-internal fun loadSounds(
+internal suspend fun loadSounds(
     context: Context,
     host: RootHost,
+    session: TitleSession,
 ): SoundSet {
     val title = host.title.value ?: return SoundSet()
-    val overrides = host.graph.cache.sounds(title) ?: return SoundSet()
+    val overrides =
+        host.graph.cache
+            .find(session.state.value.episode, title)
+            ?.direction
+            ?.get("sounds") ?: return SoundSet()
     val source = host.graph.packs as? AssetPackSource ?: return SoundSet()
     val cache = File(context.cacheDir, "title-audio")
     return resolveSounds(overrides) { name ->

@@ -22,9 +22,8 @@ public data class ProofPin(
     val source: String,
     val description: String = "",
     val player: Boolean = false,
-    val image: AssetRef? = null,
 ) {
-    internal fun held(): HeldPin = HeldPin(key, title, description, PinSource(key, source, null, "", image?.id), player)
+    internal fun held(): HeldPin = HeldPin(key, title, description, PinSource(key, source, null, ""), player)
 
     @Composable
     public fun Row() {
@@ -32,27 +31,47 @@ public data class ProofPin(
     }
 }
 
+/** Optional preview lookup for the current inventory only. */
+public class PickerInventory(
+    internal val newest: List<ProofPin>,
+    internal val recent: List<String>,
+    internal val photos: PhotoSlot? = null,
+    internal val image: (String) -> AssetRef? = { null },
+)
+
 /** Keep one instance per revealed proof and inventory revision. The caller validates the current publication. */
 public class ProofPicker(
-    newest: List<ProofPin>,
+    inventory: PickerInventory,
     shown: Set<String>,
-    recent: List<String>,
     private val current: () -> Boolean,
-    photos: PhotoSlot? = null,
     private val submit: (String) -> Unit,
 ) {
-    private val board = BoardState(newest.asReversed().map { it.held() })
+    public constructor(
+        newest: List<ProofPin>,
+        shown: Set<String>,
+        recent: List<String>,
+        current: () -> Boolean,
+        submit: (String) -> Unit,
+    ) : this(PickerInventory(newest, recent), shown, current, submit)
+
     private val shown = shown.toSet()
-    private val recent = recent.toList()
+    private val recent = inventory.recent.toList()
     private val images =
-        if (photos == null) {
-            emptyMap()
-        } else {
-            newest
-                .mapNotNull { pin ->
-                    pin.image?.let { pin.key to PinThumbnail(it, photos) }
-                }.toMap()
-        }
+        inventory.photos
+            ?.let { slot ->
+                inventory.newest
+                    .mapNotNull { pin ->
+                        inventory.image(pin.key)?.let { pin.key to PinThumbnail(it, slot) }
+                    }.toMap()
+            }.orEmpty()
+    private val board =
+        BoardState(
+            inventory.newest.asReversed().map {
+                val row = it.held()
+                val image = images[row.key]
+                if (image == null) row else row.copy(source = row.source.copy(thumbnail = image.asset))
+            },
+        )
     private var owner by mutableStateOf(prepare())
 
     private fun prepare(): Picker =
@@ -76,6 +95,6 @@ public class ProofPicker(
         // A non-anchor quote can consume a selection without changing the inventory or proof.
         // Prepare a new one-shot picker while hidden so its next open has no inherited search or tap.
         if (!open && active.used) SideEffect { if (owner === active) owner = prepare() }
-        PickerLayer(active, open, dismiss, quote, onOpened = onOpened, content = content)
+        active.layerWithQuote(open, dismiss, quote, onOpened, content)
     }
 }

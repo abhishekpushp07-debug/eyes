@@ -27,6 +27,24 @@ class ChatMotionTest {
         }
     }
 
+    @Test
+    fun kitMotionNamesStayOnTheTuningSheet() {
+        val sheet = File("../../docs/chat-motion.md").readText()
+        val kit = Regex("""\b(?:Studio\.motion|MotionTokens\.Default)\.([a-zA-Z]+)""")
+        val source = File("src/main/kotlin/studio/apps/chat")
+        val references =
+            source
+                .walkTopDown()
+                .filter { it.extension == "kt" }
+                .flatMap { file ->
+                    kit.findAll(file.readText()).map { match -> "${file.nameWithoutExtension}.${match.groupValues.last()}" }
+                }.toSet()
+        assertTrue(references.isNotEmpty())
+        references.forEach { name ->
+            assertTrue("| `$name` |" in sheet, "Missing kit token $name")
+        }
+    }
+
     private fun File.timings() =
         namedTime.findAll(readText()).mapNotNull { match ->
             val (token, digits) = match.destructured

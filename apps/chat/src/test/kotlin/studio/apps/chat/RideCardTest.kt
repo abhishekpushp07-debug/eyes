@@ -1,7 +1,10 @@
 package studio.apps.chat
 
+import studio.apps.chat.media.RevealedRides
 import studio.apps.chat.media.RideRows
 import studio.apps.chat.media.RideStatus
+import studio.engine.world.Item
+import studio.script.model.ir.SysEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,6 +15,30 @@ import kotlin.test.assertTrue
 // Sequence numbers model interleaved shares, live updates and duplicate delivery.
 @Suppress("MagicNumber")
 class RideCardTest {
+    @Test
+    fun revealedPrefixUpdatesOneCardAndRewindRemovesItsFuture() {
+        val rides = RevealedRides()
+        val start = Item.Pill(1, null, SysEvent("ride.shared", mapOf("who" to "A", "status" to "Waiting")))
+        val next = Item.Pill(2, null, SysEvent("ride.update", mapOf("who" to "A", "status" to "Here")))
+        rides.consume(listOf(start))
+        val original = checkNotNull(rides.card(start))
+        assertEquals("Waiting", original.value.current.status)
+        repeat(2) { rides.consume(listOf(start, next)) }
+        assertEquals("Here", original.value.current.status)
+        assertEquals(1, original.value.earlier.size)
+        rides.consume(listOf(start))
+        assertEquals(
+            "Waiting",
+            rides
+                .card(start)
+                ?.value
+                ?.current
+                ?.status,
+        )
+        rides.consume(emptyList())
+        assertNull(rides.card(start))
+    }
+
     private val notices = mutableListOf<Long>()
     private val rows = RideRows { _, event -> notices.add(event.sequence) }
 

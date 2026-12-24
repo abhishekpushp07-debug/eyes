@@ -17,6 +17,6 @@ internal data class PinCardData(
 ) {
     companion object {
         fun from(pin: HeldPin): PinCardData =
-            PinCardData(pin.key, pin.title, pin.source.label, pin.source.thumbnail, pin.player)
+            PinCardData(pin.key, pin.title, pin.source.label, pin.source.thumbnail?.id, pin.player)
     }
 }

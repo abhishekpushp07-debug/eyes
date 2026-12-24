@@ -1,68 +1,109 @@
-# Phase 14 · Phone shell checkpoint
+# Phase 14 · The installed phone
 
-**Blocked for title integration.** The phone can display registered content through
-slots. The installed app registry, title session, design tokens, view-state codec
-and outer phone frame still need to be bound to those slots. No title launch,
-release build or integrated navigation result is implied.
+The hub supplies the title, active episode, app registry, wallpaper and media slots. The phone
+restores the saved route behind the lock. A replacement playback retires its old controls.
+Opening the same chat again uses the title’s verified pack and keeps the read position separate
+from the story journal.
 
-## Measured on Android JVM tests
+## Two installations
 
-The phone module ran 32 tests across 25 classes with zero failures or skips.
-The reducer checked 20 sequences and 10,000 seeded actions. A semantics walk
-opened two apps, navigated to a detail, cancelled a back preview, pulsed a
-required prompt once and rebuilt the view from its saved route. A separate
-test retained a prompt across three sizes. The world hash and journal require
-a live session.
+| Tareekh | Mini |
+| --- | --- |
+| ![Tareekh home](../../ui/phone/src/test/snapshots/shell-home-primary-w412dp-h915dp-notnight-1.0.png) | ![Mini home](../../ui/phone/src/test/snapshots/shell-home-mini-w412dp-h915dp-notnight-1.0.png) |
 
-| Probe | Observed result | Remaining evidence |
-| --- | --- | --- |
-| App open and close | Four probes stayed at one composition each over six layer changes | Installed grid and app, spring frame strips |
-| Shade | The same four probes stayed at one through six changes | Integrated pull and settle |
-| Overlay | The same four probes stayed at one through six changes | Installed surface transitions |
-| Status clock | One read over 30 same-minute updates, two after advancing a minute | Director interpolation |
-| Badge | One changed badge redrew while the other icon stayed unchanged | Manifest and plugin mapping |
-| Ghost keys | One parent composition for 40 key changes | Director playback |
-| Theme baselines | Zero approved title goldens | Both home images and the complete screenshot matrix |
+Both captures call the same launcher on the same tall, light phone. The manifest supplies
+the app definitions, grid and dock. The gallery supplies identical test badge rules.
+A search for `studio.apps.` and the primary title’s name in `ui/phone/src/main` returned no hits.
 
-The Compose compiler reported a stable host parameter in the fixture plugin.
-The module graph covered 22 projects. The genericity guard checked 83 terms.
-The phone source has no imports from app plugin implementations.
+## Navigation and redraws
 
-## Public surface
+An independent run passed 58 phone tests before the gallery and pinned-tool additions.
+Twenty reducer walks and 10,000 seeded actions checked stack behavior. A mounted walk
+checked 15 destinations and focus states across two apps, the shade, a notice, a required
+dialog, a cancelled back gesture, a resize and reconstructed routes. The visible world stayed
+identical at every checkpoint. A separate opening walk took six notification actions and
+restored the same world digest and read positions.
 
-Seven public types are exposed. The navigation contracts are `PhoneNavigator`
-and `PhoneHost`. Surfaces use `SurfaceStyle`, `SurfaceHost`, `SystemPrompt` and
-`PromptStyle`. The decorative keyboard uses `GhostKeys`. The parameterized host
-keeps route, selector and intent types separate until the session contract lands.
-No binary API baselines changed in this phase.
+| Transition | Layer updates | Compositions per observed child, before → after |
+| --- | ---: | --- |
+| Open and close | 6 | 1 → 1 for all four children |
+| Shade pull and return | 6 | 1 → 1 for all four children |
+| Overlay show and hide | 6 | 1 → 1 for all four children |
 
-See [the exit blocker](../blockers/P14.25.md) before assessing phase completion.
+Thirty same-minute updates held the clock at one composition. The next minute raised it
+to two. Forty key changes left the parent at one composition. A badge change touched one
+badge. Three simulated keyboard insets kept the field visible. The in-app gesture
+check triggered Home once over three drags. The pill uses the bottom navigation inset.
+Swipe-to-reply leaves both system edges free. The exclusion allocator limits eligible
+proof gestures to 200 dp per edge. No proof gesture is mounted in this build.
 
-## P08 integration
+The Compose performance review followed the state reads for app travel, back previews
+and the shade. The desktop uses measured launch positions. Layer motion avoids rebuilding
+each child. The clock and shade use the same story minute, with a separate derived date.
+The battery counts from the first revealed, non-archive minute even after a restore.
 
-Two requests may display the same key when the player retries. The pending
-overlay now belongs to one presentation. A delayed tap or the previous
-completion cannot remove the replacement. Four surface tests, two typed
-mapping checks and the dialog index check passed. Tool, proof, choice and
-dismissal inputs reach the acceptance callback. A real session still has
-to verify the view version and acknowledge the input.
+## Public contracts
 
-## P09 integration
+The phone exports 25 top-level types and one Kotlin alias.
 
-The session supplies scene beats, a final readable beat interval and the active focus context. Virtual time covers one tap per beat, restore midway, a repeated location and the return to the same app stack. The registered phone root and approved captures remain open.
+| Area | Names |
+| --- | --- |
+| Installation and navigation | `PhoneInstallation`, `PhoneNavigator`, `PhoneHost`, `SessionPhoneHost`, `PlaybackServices`, `ShellCueOverrides` |
+| Apps | `AppPlugin`, `AppRoute`, `Plugins`, `AppPluginHost` (alias) |
+| Surfaces and prompts | `SurfacePlugin`, `SurfaceRequest`, `SurfaceHost`, `SurfaceStyle`, `SystemPrompt`, `PromptStyle` |
+| Images | `ImageServices`, `ImageSlot`, `PhotoServices`, `PhotoSlot` |
+| Audio and touch | `VoiceTarget`, `VoicePlayback`, `AudioServices`, `AudioSlot`, `NotificationHaptics` |
+| Keyboard | `GhostKeys` |
 
-## P10 integration
+## Implementation by pocket
 
-The graph can mount a session host with a fresh stack per playback. Restart retires the old controls, releases title services once and fences late focus reports. The registered app root and view persistence still depend on P13 and P10.11.
+Paths below are relative to the phone source tree unless qualified. The corresponding tests
+live in the phone unit-test tree, with the integrated captures in `InstalledShellShotsTest.kt`.
 
-## P11 integration
+| Pocket | Main files |
+| --- | --- |
+| 14.01 | shell/PhoneUiState.kt, shell/PhoneReducer.kt |
+| 14.02 | shell/BackHandling.kt, shell/ShellLayers.kt |
+| 14.03 | plugin/PhoneHost.kt, plugin/SessionPhoneHost.kt, shell/StoryPhone.kt, app/PlayPhone.kt |
+| 14.04 | shell/SurfaceLayer.kt, shell/InstalledSurfaces.kt, shell/PinnedPrompt.kt, plugin/SurfacePlugin.kt |
+| 14.05 | shell/StatusBar.kt, shell/StoryMinutes.kt, engine/director/Revealed.kt |
+| 14.06 | shell/InstalledDesktop.kt, shell/AppIcon.kt, shell/HomeScreen.kt |
+| 14.07 | shell/AppTransitions.kt, shell/InstalledDesktop.kt |
+| 14.08 | ADR-0007 |
+| 14.09 | shell/GestureArea.kt |
+| 14.10 | scene/SceneLayer.kt, scene/SceneUi.kt |
+| 14.11 | scene/NarrationCard.kt |
+| 14.12 | shell/FocusReporter.kt, shell/StoryPhone.kt |
+| 14.13 | shell/Wallpaper.kt, app/PhonePreview.kt |
+| 14.14 | shell/SystemPrompts.kt, shell/InteractionSurface.kt |
+| 14.15 | shell/StoryPhone.kt, shell/Shade.kt |
+| 14.16 | shell/Indicators.kt, script/model/PhoneProfile.kt, engine/session/TitleSession.kt |
+| 14.17 | shell/GhostKeyboard.kt |
+| 14.18 | shell/ImeSupport.kt |
+| 14.19 | shell/ShellCues.kt, app/AppShellCues.kt, app/PlayPhone.kt |
+| 14.20 | shell/InstalledRoutes.kt, app/RootScreen.kt, app/AppGraph.kt |
+| 14.21 | shell/ShellLayers.kt, ShellPerfTest.kt |
+| 14.22 | ShellGallery.kt, InstalledShellShotsTest.kt |
+| 14.23 | MountedNavigationTest.kt, ShellNavigationTest.kt, StoryPhoneTest.kt |
+| 14.24 | ShellLargeScreenShotsTest.kt, InstalledShellShotsTest.kt |
+| 14.25 | this report and the ledger |
 
-The mounted decision uses the drawn world and rechecks owner identity before delivery. Only the acknowledged request may dismiss its own overlay. Two mounted decisions, six earlier surface cases and three mailbox regression cases passed. Five navigation tests included a predictive back preview that stayed below RESUMED. Final registration, hub transitions and installed device behavior remain open.
+## Screens and exit checks
 
-The page scope now retires its own overlay on cancellation. The third mounted test confirms that an old callback cannot commit an answer or reopen the page. The two earlier scenarios remain green.
+The integrated gallery recorded 61 references. The independent review included the two
+home screens, notification shade, large windows, permission prompt, keyboard states,
+wallpaper, fixed-time transitions and the opening scene of Episode 4. That scene has
+two compiled beats. The requested three-beat capture therefore matches the complete
+capture. No extra beat was added.
 
-## Additional verification after P12.25
+The title’s sound and haptic set assets can override individual shell events. Each set
+accepts a small UTF-8 properties table keyed by the lower-case event name. Missing keys
+preserve the defaults and empty values select silence. The shell requests audio tokens.
+The app currently delivers haptics and still needs the production sound player.
 
-The navigation walk checked focus at 15 points across two synthetic apps, a live shade notice, a required prompt, Back, resize and route reconstruction. A private engine observer confirmed one world digest and zero accepted inputs throughout. Three pointer drags triggered one Home action. A mounted search field stayed above three simulated insets and consumed Back before route navigation. Four mounted child counters held steady across 18 layer updates.
+P14.22 asks for 16 images but names six destinations in three configurations. The suite
+covers all 18 combinations. P14.24 adds a separate six captures for home, shade and scene
+in the unfolded and tablet windows. The theme pairs use placeholder art. A JVM walk cannot
+measure physical gesture conflicts on a device.
 
-The viewport helper now asserts dimensions after layout. The unfolded, tablet and small configurations passed. All 24 synthetic shell images matched a second mount at the requested size. The shade followed the pointer with its reveal edge while the first 420 pixels of content stayed identical between half and full height. Three additional shade states matched independent remounts. Covered semantics and retired notice actions were checked. Release visual approval, device behavior, installed routes and a disk-backed process restore are still open.
+Check the [ledger](../ledger.csv) for prerequisite and phase-gate status.

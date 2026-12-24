@@ -50,6 +50,7 @@ internal class RootHost(
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
     val title: StateFlow<TitlePack?> = display.asStateFlow()
     val detail = MutableStateFlow<TitleId?>(null)
+    var prepareLibrary: (suspend () -> Unit)? = null
     val settingsVisible = MutableStateFlow(false)
     val preferences = MutableStateFlow(PhonePreferences())
 
@@ -150,7 +151,6 @@ internal class RootHost(
     fun open(id: TitleId) {
         if (current.value !is RootState.Hub || exiting) return
         current.value = current.value.next(RootEvent.Open(id))
-        detail.value = null
         boot(id)
     }
 
@@ -163,6 +163,7 @@ internal class RootHost(
                 is BootResult.Failure -> {
                     graph.recovery.enter(null)
                     display.value = null
+                    detail.value = null
                     current.value = current.value.next(RootEvent.Failed(id, result.message))
                 }
 
@@ -188,6 +189,8 @@ internal class RootHost(
         scope.launch {
             holder.close()
             withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
+            prepareLibrary?.invoke()
+            detail.value = null
             current.value = current.value.next(RootEvent.Exit)
             display.value = null
             exiting = false

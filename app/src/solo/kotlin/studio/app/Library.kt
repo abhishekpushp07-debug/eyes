@@ -31,18 +31,23 @@ internal fun Library(
     val failure = hub.message ?: return
     val target = hub.failedTitle ?: soloTitle ?: return
     val context = LocalContext.current
-    val update = failure == BootResult.Failure.NeedsNewerApp.message
-    var unavailable by remember(hub) { mutableStateOf(false) }
+    val action =
+        when (failure) {
+            BootResult.Failure.NeedsNewerApp.message -> "Update app"
+            BootResult.Failure.Storage.message -> "Free some space"
+            else -> "Try again"
+        }
+    var hint by remember(hub) { mutableStateOf<String?>(null) }
     StudioTheme {
         Column(
             Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space24),
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space16),
         ) {
             Text(failure, style = Studio.type.header)
-            PrimaryButton(if (update) "Update app" else "Try again", {
-                if (update) unavailable = !context.showUpdate() else host.open(target)
+            PrimaryButton(action, {
+                hint = context.handleBootFailure(failure) { host.open(target) }
             })
-            if (unavailable) Text("Check for updates in your app store.")
+            hint?.let { Text(it) }
         }
     }
     LaunchedEffect(failure) {

@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.engine.query.InteractionView
+import studio.engine.query.OptionView
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Presentation
@@ -18,35 +20,75 @@ internal fun SurfaceRequest<InteractionView>.interactionSurface(
     dispatch: (PhoneAction<Nothing>) -> Unit,
     accept: (InteractionView, Input) -> Boolean,
 ): SurfaceLayer<Target, InteractionView> =
-    SurfaceLayer(copy(required = required || !view.dismissible), view.options.size, active, dispatch) { result ->
-        view.input(result)?.let { accept(view, it) } ?: false
+    SurfaceLayer(forDisplay(), view.options.size, active, dispatch) { result ->
+        returnsToQuestion(result) || (view.input(result)?.let { accept(view, it) } ?: false)
     }
+
+private val SurfaceRequest<InteractionView>.roaming: Boolean
+    get() = canPin && view.present == Presentation.TOOL
+
+private fun SurfaceRequest<InteractionView>.forDisplay() = copy(required = required || (!roaming && !view.dismissible))
+
+private fun SurfaceRequest<InteractionView>.returnsToQuestion(result: SurfaceResult<Target>) =
+    roaming && result == SurfaceResult.Dismiss
 
 /** Bind a request to the revealed world it was drawn from. Return acknowledgements on the UI scope. */
 internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurface(
     owner: TitleSession,
     request: SurfaceRequest<InteractionView>,
     ui: CoroutineScope,
+    choices: ToolChoices? = null,
 ): SurfaceLayer<Target, InteractionView>? {
     val original = owner.state.value
     val prompt = original.interaction ?: return null
-    if (!ui.isActive || !host.attachedTo(owner) || prompt != request.view) return null
+
+    if (prompt != request.view || !attached(owner, ui)) return null
+    val extra = choices?.forHiddenOptions(original, prompt)
     return SurfaceLayer.awaiting<Target, InteractionView>(
-        request.copy(required = request.required || !prompt.dismissible),
-        prompt.options.size,
+        request.forDisplay(),
+        extra?.size ?: prompt.options.size,
         controller,
         ui,
     ) { result, complete ->
         val current = owner.state.value
-        val input = prompt.input(result)
-        if (!ui.isActive || !host.attachedTo(owner) || current.view !== original.view || input == null) {
+        if (current.view !== original.view || !attached(owner, ui)) {
             complete(false)
+        } else if (request.returnsToQuestion(result)) {
+            // Back closes the instrument, never the question in the journal.
+            complete(true)
+        } else if (result is SurfaceResult.Choose && extra != null) {
+            val choice = extra.getOrNull(result.index)
+            choices.submitExtra(current, choice) { accepted -> ui.launch { complete(accepted) } }
         } else {
-            owner.playFrom(current, input) { accepted, _ ->
-                ui.launch { complete(accepted) }
-            }
+            owner.submitInput(current, prompt.input(result)) { accepted -> ui.launch { complete(accepted) } }
         }
     }
+}
+
+private fun <R, Request, Services> PhoneMount<R, Request, Services>.attached(
+    owner: TitleSession,
+    ui: CoroutineScope,
+) = ui.isActive && host.attachedTo(owner)
+
+private fun TitleSession.submitInput(
+    current: SessionState,
+    input: Input?,
+    complete: (Boolean) -> Unit,
+) {
+    if (input == null) complete(false) else playFrom(current, input) { accepted, _ -> complete(accepted) }
+}
+
+private fun ToolChoices.forHiddenOptions(
+    frame: SessionState,
+    prompt: InteractionView,
+): List<OptionView>? = if (prompt.options.isEmpty()) options(frame) else null
+
+private fun ToolChoices?.submitExtra(
+    current: SessionState,
+    option: OptionView?,
+    complete: (Boolean) -> Unit,
+) {
+    if (option == null || this == null || !confirm(current, option, complete)) complete(false)
 }
 
 private fun InteractionView.input(result: SurfaceResult<Target>): Input? =

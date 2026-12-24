@@ -3,7 +3,6 @@ package studio.apps.chat
 import studio.apps.chat.proof.ProofAttachment
 import studio.apps.chat.proof.ProofFlow
 import studio.apps.evidence.picker.ProofPicker
-import studio.apps.evidence.picker.ProofPin
 import studio.engine.query.Pins
 import studio.engine.query.selectors
 import studio.engine.session.Intent
@@ -33,7 +32,7 @@ internal class E1ProofUiTest {
     private val pack = packs.episode
     private val proofs = pack.interactions.indices.filter { pack.interactions[it].present == Presentation.PROOF }
     private val first = proofs.first()
-    private val second = proofs[1]
+    private val second = proofs[SECOND]
     private val start get() = Vm.run(pack, World.start(packs.title, pack))
 
     @Test
@@ -46,7 +45,8 @@ internal class E1ProofUiTest {
         val near = options.first { it.result != ChoiceResult.RIGHT }.pins.first { it in held }
         val accepted = opening + Input.Present(first, right)
         run("accepted", accepted)
-        run("declined", opening + Input.Present(first, near))
+        val declined = opening + Input.Present(first, near)
+        run("declined", declined)
         val (thread, bubble) =
             question.world.threads.entries.firstNotNullOf { (id, rows) ->
                 rows.items
@@ -59,7 +59,9 @@ internal class E1ProofUiTest {
             apply(question, save)
                 .world.inventory.playerPins
                 .single()
-        run("unlisted", opening + save + Input.Present(first, saved))
+        val unlisted = opening + save + Input.Present(first, saved)
+        run("unlisted", unlisted)
+        packs.checkReplyTiming(accepted, declined, unlisted)
         val continued = advance(start, accepted)
         val (ask, show) = branches(continued)
         val later = advance(continued, ask)
@@ -110,7 +112,6 @@ internal class E1ProofUiTest {
             owner.retire()
             val hash = assertNotNull(session.debugHash())
             assertEquals(WorldHash.of(expected.world), hash)
-            println("Proof $case inputs=${inputs.size} hash=$hash")
         }
         return lastThread
     }
@@ -136,21 +137,15 @@ internal class E1ProofUiTest {
         val controller = assertNotNull(owner.open())
         val other = bubbles.first { it.seq != line.seq }
         mountedSwipe(state, line.thread, other, other.from == world.player, controller)
-        var explanations = 0
+        var explanations = NONE
         check(!controller.select(input.pin.value, nowMs) { explanations++ })
-        check(explanations == 1 && !controller.advance(nowMs + ProofFlow.SEND_MS))
+        check(explanations == ONCE && !controller.advance(nowMs + ProofFlow.SEND_MS))
         mountedSwipe(state, line.thread, target, target.from == world.player, controller)
-        val held =
-            pins.held.map { id ->
-                val def = pack.pins.single { it.id == id }
-                ProofPin(id.value, def.title, line.thread.value, def.description)
-            }
-        val saved =
-            pins.saved.map {
-                ProofPin(Input.Present(view.index, it).pin.value, "Saved", it.thread.value, player = true)
-            }
         val picker =
-            ProofPicker((held + saved).asReversed(), emptySet(), emptyList(), { owner.open() === controller }) {
+            ProofPicker(packs.visiblePins(pins, line.thread, view.index), emptySet(), emptyList(), {
+                owner.open() ===
+                    controller
+            }) {
                 check(controller.select(it, nowMs) { error("Stale quote") })
             }
         val inventory = world.inventory
@@ -161,7 +156,7 @@ internal class E1ProofUiTest {
         advance(ProofFlow.SEND_MS.dec())
         check(!controller.advance(nowMs))
         assertEquals(state.committedInputs, session.state.value.committedInputs)
-        advance(1)
+        advance(ONE_MS)
         check(controller.advance(nowMs) && !controller.advance(nowMs))
         return line.thread
     }
@@ -188,7 +183,7 @@ internal class E1ProofUiTest {
         if (case == "later") {
             val beat = assertNotNull(option).outcome.filterIsInstance<Op.Narrate>().single()
             val position = added.indexOfFirst { it is Item.Narration && it.beats == beat.beats }
-            check(position >= 0 && replies.size == REPLIES)
+            check(position >= FIRST && replies.size == REPLIES)
             assertEquals(
                 messages.take(REPLIES),
                 added.drop(position.inc()).filterIsInstance<Item.Bubble>().take(REPLIES),
@@ -291,3 +286,9 @@ internal class E1ProofUiTest {
         const val MINUTE = 628
     }
 }
+
+private const val SECOND = 1
+private const val NONE = 0
+private const val ONCE = 1
+private const val ONE_MS = 1L
+private const val FIRST = 0

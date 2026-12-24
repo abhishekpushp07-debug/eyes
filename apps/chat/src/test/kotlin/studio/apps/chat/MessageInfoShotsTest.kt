@@ -47,5 +47,8 @@ class MessageInfoShotsTest {
             }
             assertEquals(listOf(target), events)
         }
+        for ((index, item) in listOf(plain, delayed, photo).withIndex()) {
+            cardShot("live-info-$index") { messageInfo(target, item, words, TextStyle.Default) {} }
+        }
     }
 }

@@ -13,6 +13,8 @@ import studio.engine.director.Gate
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.files.SessionFileIndex
+import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
@@ -61,6 +63,7 @@ internal class SessionActor(
     var episode = pack
         private set
     val mediaOrigins = SessionMediaIndex()
+    val files = SessionFileIndex(title)
     val mailbox = sessionMailbox()
     val output =
         SessionPublication(
@@ -87,6 +90,7 @@ internal class SessionActor(
                 } finally {
                     mailbox.cancel()
                     mediaOrigins.clear()
+                    files.clear()
                     active?.close()
                     saving?.close()
                 }
@@ -140,6 +144,7 @@ internal class SessionActor(
         opening = world
         val step = boot?.step ?: Vm.run(episode, world)
         mediaOrigins.begin(output.current.playback.inc(), step)
+        files.begin(output.current.playback.inc(), step, boot?.files)
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
         loop.onStep(step)
@@ -153,24 +158,22 @@ internal class SessionActor(
             is Intent.Play -> play(intent.input)
             is Intent.StartEpisode -> restart(intent.n)
             is Intent.Slot -> slot(intent)
-            is Intent.View -> update(intent.state)
-            is Intent.Read -> update(output.current.withReadMark(intent, loop.state.value).viewState)
-            is Intent.Route -> update(output.current.withRoute(intent))
-            Intent.AcknowledgeNotice -> output.offer(output.current.copy(notice = null))
-            Intent.Close -> close()
-            else -> navigate(intent)
+            Intent.Close -> {
+                saveAndFlush()
+                closing = true
+            }
+
+            else -> {
+                val next = output.current.viewAfter(intent, loop.state.value, title.manifest)
+                if (next == null) handleDirectorOrRecovery(intent) else update(next)
+            }
         }
     }
 
-    private fun update(view: ViewState) {
+    fun update(view: ViewState) {
         if (view == output.current.viewState) return
         output.offer(output.current.copy(viewState = view, readThrough = view.readThrough))
         save()
-    }
-
-    private suspend fun close() {
-        saveAndFlush()
-        closing = true
     }
 
     private suspend fun saveAndFlush(): Boolean {
@@ -182,7 +185,9 @@ internal class SessionActor(
         return ok
     }
 
-    private suspend fun navigate(intent: Intent) {
+    private suspend fun handleDirectorOrRecovery(intent: Intent) {
+        if (intent == Intent.AcknowledgeNotice) return output.offer(output.current.copy(notice = null))
+        if (intent == Intent.RetryStep) return output.retryStep()
         loop.navigate(intent)
         loop.sync()
         publish()
@@ -246,19 +251,20 @@ internal class SessionActor(
     /** A tap and a timer can race. Only the director can authorize a send, once per ready line. */
     suspend fun commitSend(): Boolean {
         if (!checkNotNull(active).sends.tryReceive().isSuccess) return false
+        if (output.current.status == SessionStatus.FAULTED) {
+            loop.restoreSend(world)
+            return false
+        }
         apply(Input.Send)
         return true
     }
 
     suspend fun apply(input: Input) {
+        if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
         val before = world
-        val result = Vm.apply(episode, before, input)
-        if (result is Outcome.Err) {
-            output.offer(output.current.copy(lastRejection = result.problems.first()))
-            return
-        }
-        val step = checkNotNull(result.getOrNull())
+        val step = output.accepted(Vm.apply(episode, before, input), input, loop) ?: return
         mediaOrigins.append(step)
+        files.append(step)
         journal = journal.append(input, before, step)
         world = step.world
         if (world !== before) {
@@ -279,7 +285,7 @@ internal class SessionActor(
         val replacement = restart && storage != null && storage.boot == null && previous.status != SessionStatus.BOOTING
         if (restart) output.beginRun(replacement)
         output.offer(next, journal.inputs.size)
-        save(replacement)
+        save(replacement || storage?.boot?.notice == SessionNotice.RESTORED_FROM_BACKUP)
         val ended = next.status == SessionStatus.EPISODE_ENDED && previous.status != next.status
         if (replacement || ended) saving?.flush()
     }

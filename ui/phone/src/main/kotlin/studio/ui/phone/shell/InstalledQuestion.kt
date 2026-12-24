@@ -1,0 +1,101 @@
+package studio.ui.phone.shell
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import studio.engine.query.InteractionView
+import studio.script.model.LexKeys
+import studio.ui.kit.Studio
+import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.PrimaryButton
+import studio.ui.kit.components.QuietButton
+import studio.ui.kit.components.Text
+import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
+
+/** The question belongs to this playback. Opening a file or putting the phone to sleep does not answer it. */
+@Composable
+internal fun installedQuestion(
+    installation: PhoneInstallation,
+    surfaces: InstalledSurfaces,
+    state: PhoneUiState<AppRoute>,
+    status: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val owner = installation.owner
+    val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
+    val current by questions.collectAsState(owner.state.value.visibleTool())
+    val prompt = current?.takeIf { !state.locked && state.scene == null }
+    val kind = prompt?.tool.orEmpty()
+    val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
+    val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
+    val tool = installation.toolLabel(kind, options)
+    var seen by remember(installation) { mutableStateOf<Int?>(null) }
+    val open = { selected: String ->
+        if (prompt != null) {
+            seen = prompt.index
+            surfaces.present(PluginRequest(selected, prompt))
+        }
+    }
+    val intro =
+        prompt
+            ?.takeIf { it.index != seen && state.modal == null }
+            ?.let { introSheet(it.prompt, tool) { open(kind) } }
+    OverlayHost(intro, { seen = prompt?.index }) {
+        Column {
+            CompositionLocalProvider(LocalQuestion provides (bar != null)) {
+                if (!state.locked) status()
+            }
+            val actions: @Composable () -> Unit = {
+                Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
+                    if (kind.isNotBlank()) QuietButton(tool, { open(kind) }, Modifier.weight(ACTION_WIDTH))
+                    if (prompt != null && installation.hasOptions(prompt)) {
+                        QuietButton(options, { open("card") }, Modifier.weight(ACTION_WIDTH))
+                    }
+                }
+            }
+            questionFrame(bar?.takeIf { state.modal == null }, actions = actions, content = content)
+        }
+    }
+}
+
+private fun PhoneInstallation.hasOptions(prompt: InteractionView): Boolean {
+    if (prompt.options.isNotEmpty()) return true
+    val frame = owner.state.value
+    return prompt == frame.interaction && tools.choices?.options(frame)?.isNotEmpty() == true
+}
+
+private fun PhoneInstallation.toolLabel(
+    kind: String,
+    fallback: String,
+): String =
+    title.manifest.vocab.tools.entries
+        .firstOrNull { it.value == kind }
+        ?.key ?: kind.ifBlank { fallback }
+
+private fun introSheet(
+    question: String,
+    tool: String,
+    open: () -> Unit,
+): BottomSheet =
+    BottomSheet(tool) {
+        Column(Modifier.padding(Studio.dimens.space16)) {
+            Text(question, style = Studio.type.header)
+            PrimaryButton(tool, open, Modifier.fillMaxWidth())
+        }
+    }
+
+private const val ACTION_WIDTH = 1f

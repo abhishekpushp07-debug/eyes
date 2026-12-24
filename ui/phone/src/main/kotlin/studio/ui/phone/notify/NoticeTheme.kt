@@ -2,6 +2,7 @@ package studio.ui.phone.notify
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,12 +21,14 @@ import studio.ui.kit.tokens.ColorTokens
 import studio.ui.kit.tokens.MotionTokens
 import studio.ui.kit.tokens.TypeTokens
 import studio.ui.phone.lock.LockStyle
+import studio.ui.phone.shell.PhoneTitle
 
 private const val ICON_DP = 36
 private const val CLOCK_SCALE = 2.5f
 private const val OPEN_TIME_MS = 300
 
 /** Resolve title overrides once. Changes to the palette or text scale replace both surfaces together. */
+@Stable
 internal class NoticeTheme(
     title: TitlePack,
     private val colors: ColorTokens,
@@ -67,7 +70,15 @@ internal class NoticeTheme(
     val pill = AlertLabel(words["notice.new"] ?: "1 new", labels::pill)
     val alert = NoticeStyle(palette, card.icon, labels::banner)
     val motion = BannerMotion(movement.bannerIn.durationMs ?: OPEN_TIME_MS, movement.reduced, movement.bannerIn.spec)
-    val lock = LockStyle(card, clock, date, motion.durationMs, wallpaper)
+    val lock =
+        LockStyle(
+            card,
+            clock,
+            date,
+            motion.durationMs,
+            wallpaper,
+            words["lock.unlock"]?.takeIf { it.isNotBlank() } ?: "Unlock",
+        )
     val ending =
         LockStyle(
             NoticeStyle<Unit>(palette, { Icon(Icons.Lock, null, Modifier.size(ICON_DP.dp)) }, labels::banner),
@@ -82,6 +93,7 @@ internal class NoticeTheme(
 }
 
 /** Attach an avatar only if its public name is already on this row. Hidden contacts never reveal a photo. */
+@Stable
 private class NoticeIcons(
     title: TitlePack,
 ) {
@@ -115,9 +127,10 @@ private class NoticeIcons(
 
 @Composable
 internal fun rememberNoticeTheme(
-    title: TitlePack,
+    source: PhoneTitle,
     wallpaper: @Composable () -> Unit,
 ): NoticeTheme {
+    val title = source.pack
     val colors = Studio.colors
     val type = Studio.type
     val motion = Studio.motion

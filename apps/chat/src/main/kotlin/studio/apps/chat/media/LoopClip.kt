@@ -1,12 +1,14 @@
 package studio.apps.chat.media
 
 internal data class LoopClip(
-    val encodedBytes: Long,
-    val durationMs: Long,
+    val encodedBytes: Long?,
+    val durationMs: Long?,
     val decodedBytes: Long,
 ) {
     val valid: Boolean
-        get() = encodedBytes in MIN..BYTE_LIMIT && durationMs in MIN..TIME_LIMIT && decodedBytes >= MIN
+        get() =
+            (encodedBytes == null || encodedBytes in MIN..BYTE_LIMIT) &&
+                (durationMs == null || durationMs in MIN..TIME_LIMIT) && decodedBytes >= MIN
 
     private companion object {
         const val MIN = 1L

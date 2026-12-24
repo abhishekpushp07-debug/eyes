@@ -64,7 +64,7 @@ internal class ProofFlowShotsTest {
                         PatienceHeader(contact, null)
                         val text = (line.body as Body.Text).text
                         Bubble(text)
-                        val quote = QuotedLine(1L, contact, text, Studio.colors.accent)
+                        val quote = QuotedLine(LINE, contact, text, Studio.colors.accent)
                         ProofQuote(quote, {}, sent = true) { pin.Row() }
                         Bubble((reply.body as Body.Text).text)
                     }
@@ -84,7 +84,7 @@ internal class ProofFlowShotsTest {
             val allowed = pins.map { it.key }.toSet()
             val picker =
                 ProofPicker(pins, emptySet(), emptyList(), { flow.stage is ProofStage.Picking }) {
-                    flow.select(it, anchor, allowed, 0L) { error("Unrelated quote") }
+                    flow.select(it, anchor, allowed, START_MS) { error("Unrelated quote") }
                 }
             for (config in listOf(sheet, small)) {
                 Shot.capture("proof-picker", config) {
@@ -111,7 +111,7 @@ internal class ProofFlowShotsTest {
     }
 
     @Composable
-    private fun quote() = QuotedLine(1L, CONTACT, PREVIEW, Studio.colors.accent)
+    private fun quote() = QuotedLine(LINE, CONTACT, PREVIEW, Studio.colors.accent)
 
     @Composable
     private fun Conversation(
@@ -156,3 +156,6 @@ internal class ProofFlowShotsTest {
         const val FULL = 3
     }
 }
+
+private const val START_MS = 0L
+private const val LINE = 1L

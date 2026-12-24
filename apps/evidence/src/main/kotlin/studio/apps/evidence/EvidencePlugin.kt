@@ -3,9 +3,11 @@ package studio.apps.evidence
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -18,7 +20,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.board.BoardTab
@@ -30,9 +34,10 @@ import studio.apps.evidence.board.visibleBoards
 import studio.apps.evidence.card.CardSize
 import studio.apps.evidence.card.PinCard
 import studio.apps.evidence.card.PinCardData
+import studio.apps.evidence.card.PinThumbnail
 import studio.apps.evidence.detail.DetailActions
-import studio.apps.evidence.detail.PinDetail
-import studio.apps.evidence.detail.PinDetailView
+import studio.apps.evidence.detail.EvidenceActions
+import studio.apps.evidence.detail.MountedPinDetail
 import studio.apps.evidence.mine.PlayerPins
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -50,9 +55,17 @@ import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.PhotoServices
+import studio.ui.phone.plugin.PhotoSlot
 
 /** Resolve labels only for the revealed inventory. An unbound title can still show a held identifier. */
 public fun evidenceApp(
+    episode: String = "",
+    grant: (PinId) -> PinDef? = { null },
+): AppPlugin = evidenceApp(null, episode, grant)
+
+public fun evidenceApp(
+    actions: EvidenceActions?,
     episode: String = "",
     grant: (PinId) -> PinDef? = { null },
 ): AppPlugin =
@@ -63,12 +76,14 @@ public fun evidenceApp(
             val origin = PinSource(id.value, episode.ifBlank { id.value }, null, episode)
             HeldPin(id.value, definition?.title ?: id.value, definition?.description.orEmpty(), origin, false)
         },
+        actions,
     )
 
 /** A host owns one playback. Its inventory and selected filter expire together. */
 internal class EvidencePlugin(
     private val episode: String,
     private val grant: (PinId) -> HeldPin?,
+    private val actions: EvidenceActions? = null,
     private val tile: @Composable (HeldPin) -> Unit = { EvidenceTile(it) },
 ) : AppPlugin {
     override val kind = "evidence"
@@ -89,8 +104,9 @@ internal class EvidencePlugin(
                     host.session.visibleBoards(episode, words.text(LexKeys.EVIDENCE_MINE), grant)
                 }
             val board by stream.collectAsState(initial = null)
-            CompositionLocalProvider(LocalStudioLexicon provides words) {
-                board?.let { EvidenceScreen(it, host, tile) }
+            val photos = (host.services as? PhotoServices)?.images
+            CompositionLocalProvider(LocalStudioLexicon provides words, LocalEvidencePhotos provides photos) {
+                board?.let { EvidenceScreen(it, host, tile, actions) }
             }
         }
     }
@@ -105,6 +121,7 @@ private fun EvidenceScreen(
     board: BoardState,
     host: AppPluginHost,
     tile: @Composable (HeldPin) -> Unit,
+    links: EvidenceActions?,
 ) {
     var selected by remember { mutableStateOf<String?>(null) }
     var names by remember { mutableStateOf(emptyMap<String, String>()) }
@@ -135,7 +152,7 @@ private fun EvidenceScreen(
                     }
                 },
             )
-        PinDetailView(PinDetail(current, current.source.episode, emptyList(), null), actions)
+        MountedPinDetail(current, actions, links, LocalEvidencePhotos.current)
     }
 }
 
@@ -203,14 +220,20 @@ private fun BoardState.filters(words: Lexicon): List<BoardTab> =
         }
     }
 
+private val LocalEvidencePhotos = staticCompositionLocalOf<PhotoSlot?> { null }
+
 @Composable
 internal fun EvidenceTile(pin: HeldPin) {
     Column {
-        if (!pin.player &&
-            pin.key != pin.title
-        ) {
-            Text(pin.key, style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
+        val meta = Studio.type.meta
+        Box(Modifier.heightIn(min = with(LocalDensity.current) { meta.lineHeight.toDp() })) {
+            if (!pin.player && pin.key != pin.title) {
+                Text(pin.key, style = meta, color = Studio.colors.onSurfaceMedium)
+            }
         }
-        PinCard(PinCardData.from(pin), CardSize.Tile)
+        val slot = LocalEvidencePhotos.current
+        val image = pin.source.thumbnail
+        val preview = if (slot != null && image != null) PinThumbnail(image, slot) else null
+        PinCard(PinCardData.from(pin), CardSize.Tile, thumbnail = preview)
     }
 }

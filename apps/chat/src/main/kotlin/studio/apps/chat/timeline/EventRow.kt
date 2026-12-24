@@ -2,12 +2,22 @@ package studio.apps.chat.timeline
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import studio.apps.chat.ChatServices
 import studio.apps.chat.ChatStrings
+import studio.apps.chat.chatPlayback
+import studio.apps.chat.composer.LocalInventory
+import studio.apps.chat.media.RIDE_SHARE
+import studio.apps.chat.media.attachmentBody
+import studio.apps.chat.media.liveRide
+import studio.apps.chat.media.messageDocument
 import studio.apps.chat.thread.MembershipKind
 import studio.apps.chat.thread.MembershipLine
+import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.world.Item
+import studio.kernel.ThreadId
 import studio.script.model.LexKeys
+import studio.script.model.ir.Body
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
@@ -18,6 +28,7 @@ internal fun eventRow(
     item: Item,
     host: AppPluginHost,
     events: PillRegistry,
+    thread: ThreadId,
 ) {
     val ink = Studio.colors
     val type = Studio.type
@@ -38,7 +49,7 @@ internal fun eventRow(
         }
 
         is Item.PinDrop -> {
-            Pill(host.lex.text(LexKeys.EVIDENCE_TITLE), studio.ui.kit.icons.Icons.Pin)
+            grantedPin(item, host)
         }
 
         is Item.SceneHeader -> {
@@ -50,14 +61,53 @@ internal fun eventRow(
         }
 
         is Item.Pill -> {
-            val line = remember(item, host) { item.event.message(host, events) }
-            eventLabel(line)
+            eventPill(item, host, thread, events)
         }
 
         is Item.Bubble -> {
             return
         }
     }
+}
+
+@Composable
+private fun eventPill(
+    item: Item.Pill,
+    host: AppPluginHost,
+    thread: ThreadId,
+    events: PillRegistry,
+) {
+    val event = item.event
+    if (event.kind == RIDE_SHARE) {
+        liveRide(item)
+        return
+    }
+    val document = remember(item) { event.attachmentBody() as? Body.Doc }
+    if (document != null) {
+        messageDocument(document, host.lex)
+        return
+    }
+    val line =
+        remember(item, host, thread) {
+            if (event.kind == "msg.media") {
+                host.mediaEventLabel(thread, item)
+            } else {
+                event.message(host, events)
+            }
+        }
+    eventLabel(line)
+}
+
+private fun AppPluginHost.mediaEventLabel(
+    thread: ThreadId,
+    item: Item.Pill,
+): String {
+    val playback = chatPlayback()
+    val frame = playback?.session?.state?.value
+    val preview = frame?.view?.mediaPreview(thread, item, lex)
+    return preview?.text ?: item.event.fields["desc"]
+        .orEmpty()
+        .ifBlank { lex.text(LexKeys.MEDIA_ATTACHMENT) }
 }
 
 @Composable
@@ -89,3 +139,19 @@ private fun membershipKind(kind: String): MembershipKind? =
         "group.joined" -> MembershipKind.JOINED
         else -> null
     }
+
+@Composable
+private fun grantedPin(
+    item: Item.PinDrop,
+    host: AppPluginHost,
+) {
+    val display = (host.services as? ChatServices)?.proof
+    if (display != null && host.chatPlayback() != null) {
+        val inventory = LocalInventory.current?.value
+        if (inventory != null && item.pin in inventory.held) {
+            display.Pin(item.pin.value, inventory)
+            return
+        }
+    }
+    Pill(host.lex.text(LexKeys.EVIDENCE_TITLE), studio.ui.kit.icons.Icons.Pin)
+}

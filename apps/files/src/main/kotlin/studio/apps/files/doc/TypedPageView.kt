@@ -41,12 +41,12 @@ internal fun typedPageView(
     page: TypedPage,
     paper: Color,
     ink: Color,
-    modifier: Modifier = Modifier,
     zoom: Float = NORMAL,
+    lineContent: @Composable (DocumentLine, TextStyle) -> Unit = { line, style -> selectableLine(line, style) },
 ) {
     val visibleZoom = if (zoom.isFinite()) zoom.coerceIn(NORMAL, MAXIMUM) else NORMAL
     val layer =
-        modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT).graphicsLayer {
+        Modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT).graphicsLayer {
             transformOrigin = TransformOrigin(TOP_LEFT, TOP_LEFT)
             scaleX = visibleZoom
             scaleY = visibleZoom
@@ -65,7 +65,7 @@ internal fun typedPageView(
                 top = maxHeight * margins.top,
                 bottom = maxHeight * margins.bottom,
             )
-        Column(inset) { pageBody(page, style, typeSize) }
+        Column(inset) { pageBody(page, style, typeSize, lineContent) }
         if (page.template.footerLine) {
             Spacer(
                 Modifier
@@ -101,6 +101,7 @@ private fun pageBody(
     page: TypedPage,
     style: TextStyle,
     typeSize: Dp,
+    lineContent: @Composable (DocumentLine, TextStyle) -> Unit,
 ) {
     page.template.header?.let { title ->
         BasicText(title, style = style.copy(fontWeight = FontWeight.Bold))
@@ -108,6 +109,6 @@ private fun pageBody(
     }
     for (line in page.lines) {
         if (line.index != FIRST && line.prefix.isNotEmpty()) Spacer(Modifier.height(typeSize))
-        selectableLine(line, style)
+        lineContent(line, style)
     }
 }

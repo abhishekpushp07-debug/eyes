@@ -10,6 +10,7 @@ import studio.script.model.ir.Target
 public data class SurfaceRequest(
     val kind: String,
     val interaction: InteractionView,
+    val style: SurfaceStyle = SurfaceStyle.Sheet,
 )
 
 @Stable

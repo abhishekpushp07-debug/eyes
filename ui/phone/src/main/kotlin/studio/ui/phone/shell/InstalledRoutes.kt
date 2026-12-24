@@ -32,8 +32,14 @@ internal class InstalledRoutes(
     fun restore(
         view: ViewState,
         locked: Boolean,
+        pendingSend: Ctx? = null,
     ): PhoneUiState<AppRoute> {
         val home = PhoneUiState<AppRoute>(locked)
+        // A failed automatic send can precede the first saved route. Keep the draft in focus on retry.
+        if (!locked && view.route == HOME && pendingSend is OpContext.InThread) {
+            val open = destination(pendingSend) ?: return home
+            return home.copy(stack = persistentListOf(PhoneRoute.Home, open))
+        }
         val direct = view.route.startsWith(DIRECT)
         if (!direct && !view.route.startsWith(APP)) return home
         val id = AppId(view.route.substringAfter('/'))

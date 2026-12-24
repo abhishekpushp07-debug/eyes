@@ -3,15 +3,6 @@ package studio.engine.query
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 
-/** Localized text and the skin's glyph name for an already revealed attachment. */
-@ConsistentCopyVisibility
-public data class MediaPreview internal constructor(
-    public val glyph: String,
-    public val text: String,
-) {
-    override fun toString(): String = "MediaPreview(glyph=$glyph)"
-}
-
 internal sealed interface PreviewMedia {
     data class Photo(
         val count: Int,

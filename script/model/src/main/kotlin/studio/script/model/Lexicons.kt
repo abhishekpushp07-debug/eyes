@@ -7,168 +7,6 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 
-/** Engine-owned key names stay independent of each title's visible labels. */
-public object LexKeys {
-    public const val PACING_NUMBERS: String = "pacing.numbers"
-    public const val PACING_MINUTES: String = "pacing.minutes"
-    public const val PACING_SECONDS: String = "pacing.seconds"
-    public const val PACING_LATER: String = "pacing.later"
-    public const val PACING_PASS: String = "pacing.pass"
-    public const val PACING_SILENCE: String = "pacing.silence"
-    public const val LIVE_PLACEHOLDER: String = "chat.composer.placeholder"
-    public const val LIVE_SEND: String = "chat.composer.send"
-    public const val LIVE_FINISH: String = "chat.composer.finish"
-    public const val LIVE_MESSAGE: String = "chat.composer.message"
-    public const val LIVE_REPLY_ACTION: String = "chat.a11y.reply"
-    public const val LIVE_TRAY_ONE: String = "chat.tray.one"
-    public const val LIVE_TRAY_COUNT: String = "chat.tray.count"
-    public const val LIVE_DISABLED: String = "chat.tray.disabled"
-    public const val LIVE_TYPING_ONE: String = "chat.typing.one"
-    public const val LIVE_TYPING_PAIR: String = "chat.typing.pair"
-    public const val LIVE_MENU_SAVE: String = "chat.menu.save"
-    public const val LIVE_MENU_USE: String = "chat.menu.use"
-    public const val LIVE_MENU_INFO: String = "chat.menu.info"
-    public const val LIVE_DRAFT_DELETED: String = "chat.draft.deleted"
-    public const val LIVE_INFO_TYPED: String = "chat.info.typed"
-    public const val LIVE_INFO_SENT: String = "chat.info.sent"
-    public const val LIVE_INFO_DELIVERED: String = "chat.info.delivered"
-    public const val LIVE_INFO_READ: String = "chat.info.read"
-    public const val LIVE_INFO_TAKEN: String = "chat.info.taken"
-    public const val LIVE_INFO_FILE_SENT: String = "chat.info.fileSent"
-    public const val LIVE_INFO_DEVICE: String = "chat.info.device"
-    public const val LIVE_DELAYED: String = "msg.delayed"
-    public const val LIVE_FORWARDED: String = "chat.action.forwarded"
-    public const val LIVE_ANNOUNCE: String = "chat.a11y.incoming"
-    public const val MEDIA_BY_TIME: String = "chat.media.byTime"
-    public const val MEDIA_SAVE: String = "chat.media.save"
-    public const val MEDIA_SPOKEN: String = "chat.media.spoken"
-    public const val MEDIA_NO_TRANSCRIPT: String = "chat.media.noTranscript"
-    public const val MEDIA_FORWARD_LABEL: String = "chat.media.forwardLabel"
-    public const val MEDIA_ONE_MESSAGE: String = "chat.media.oneMessage"
-    public const val MEDIA_MESSAGES: String = "chat.media.messages"
-    public const val MEDIA_ONE_PAGE: String = "chat.media.onePage"
-    public const val MEDIA_PAGES: String = "chat.media.pages"
-    public const val MEDIA_FILE_DETAIL: String = "chat.media.fileDetail"
-    public const val MEDIA_RIDE_SHARED: String = "chat.media.rideShared"
-    public const val MEDIA_RIDE_UPDATE: String = "chat.media.rideUpdate"
-    public const val MEDIA_LOOP_BADGE: String = "chat.media.loopBadge"
-    public const val MEDIA_EMPTY: String = "chat.media.empty"
-    public const val MEDIA_VOICE_NOTES: String = "chat.media.voiceNotes"
-    public const val MEDIA_DIFFERENCES: String = "chat.media.differences"
-    public const val MEDIA_PHOTO_ALT: String = "chat.media.photoAlt"
-    public const val MEDIA_PHOTOS: String = "chat.media.photos"
-    public const val MEDIA_SCREENSHOT: String = "chat.media.screenshot"
-    public const val MEDIA_SCAN: String = "chat.media.scan"
-    public const val MEDIA_VOICE_DURATION: String = "chat.media.voiceDuration"
-    public const val MEDIA_DETAIL: String = "chat.media.detail"
-    public const val MEDIA_FORWARD_COUNT: String = "chat.media.forwardCount"
-    public const val MEDIA_FORWARD_SINGLE: String = "chat.media.forwardSingle"
-    public const val MEDIA_SEPARATOR: String = "chat.media.separator"
-    public const val MEDIA_RIDE_STATUS: String = "chat.media.rideStatus"
-    public const val MEDIA_VIDEO_LOOP: String = "chat.media.videoLoop"
-    public const val MEDIA_CAPTION: String = "chat.media.caption"
-    public const val MEDIA_ATTACHMENT: String = "chat.media.attachment"
-    public const val CHAT_TYPING: String = "chat.typing"
-    public const val CHAT_LINK_DISABLED: String = "chat.a11y.link"
-    public const val CHAT_TODAY: String = "chat.today"
-    public const val CHAT_YESTERDAY: String = "chat.yesterday"
-    public const val CHAT_LAST_SEEN: String = "chat.lastSeen"
-    public const val CHAT_ONLINE: String = "chat.online"
-    public const val CHAT_DELETED: String = "chat.deleted"
-    public const val CHAT_MEMBER_CREATED: String = "chat.member.created"
-    public const val CHAT_MEMBER_ADDED: String = "chat.member.added"
-    public const val CHAT_MEMBER_ADDED_YOU: String = "chat.member.addedYou"
-    public const val CHAT_MEMBER_REMOVED: String = "chat.member.removed"
-    public const val CHAT_MEMBER_LEFT: String = "chat.member.left"
-    public const val CHAT_MEMBER_JOINED: String = "chat.member.joined"
-    public const val CHAT_FORWARDED: String = "chat.forwarded"
-    public const val CHAT_PHOTO: String = "chat.media.photo"
-    public const val CHAT_VIDEO: String = "chat.media.video"
-    public const val CHAT_VOICE: String = "chat.media.voice"
-    public const val CHAT_AUDIO: String = "chat.media.audio"
-    public const val CHAT_DOCUMENT: String = "chat.media.document"
-    public const val CHAT_STICKER: String = "chat.media.sticker"
-    public const val CHAT_LOCATION: String = "chat.media.location"
-    public const val CHAT_CONTACT: String = "chat.media.contact"
-    public const val CHAT_NEW_MESSAGES: String = "chat.newMessages"
-    public const val CHAT_NEW_MESSAGE: String = "chat.newMessage"
-    public const val CHAT_OLD: String = "chat.old"
-    public const val CHAT_GROUP_PREVIEW: String = "chat.groupPreview"
-    public const val CHAT_GROUP_CREATED: String = "chat.info.created"
-    public const val CHAT_INFO: String = "chat.info.title"
-    public const val CHAT_PINNED: String = "chat.info.pinned"
-    public const val CHAT_PIN_ENTRY: String = "chat.info.entry"
-    public const val CHAT_MEMBERS: String = "chat.info.members"
-    public const val CHAT_ADMIN: String = "chat.info.admin"
-    public const val CHAT_YOU: String = "chat.info.you"
-    public const val CHAT_PAST: String = "chat.info.past"
-    public const val CHAT_ADDED_AT: String = "chat.info.addedAt"
-    public const val CHAT_REMOVED_AT: String = "chat.info.removedAt"
-    public const val CHAT_COMMON: String = "chat.info.common"
-    public const val CHAT_UNKNOWN: String = "chat.info.unknown"
-    public const val CHAT_SHARED: String = "chat.info.media"
-    public const val CHAT_ABOUT: String = "chat.info.about"
-    public const val CHAT_SEARCH: String = "chat.search.all"
-    public const val CHAT_SEARCH_THREAD: String = "chat.search.thread"
-    public const val CHAT_SEARCH_LATER: String = "chat.search.later"
-    public const val CHAT_CALL_DISABLED: String = "chat.a11y.call"
-    public const val CHAT_VIDEO_DISABLED: String = "chat.a11y.video"
-    public const val CHAT_BACK: String = "chat.a11y.back"
-    public const val CHAT_DESCRIPTION: String = "chat.a11y.description"
-    public const val CHAT_DESCRIPTION_READ: String = "chat.a11y.read"
-    public const val CHAT_HEADING: String = "chat.a11y.heading"
-    public const val CHAT_JOIN: String = "chat.names.join"
-    public const val CHAT_TITLE: String = "chat.title"
-    public const val CHAT_EARLIER: String = "chat.earlier"
-    public const val CHAT_MESSAGES: String = "chat.messages"
-    public const val NOTICE_PHOTO: String = "notice.photo"
-    public const val NOTICE_VOICE: String = "notice.voice"
-    public const val NOTICE_DOCUMENT: String = "notice.document"
-    public const val NOTICE_FORWARDED: String = "notice.forwarded"
-    public const val NOTICE_SCREENSHOT: String = "notice.screenshot"
-    public const val NOTICE_SCAN: String = "notice.scan"
-    public const val NOTICE_VIDEO: String = "notice.video"
-    public const val NOTICE_LOCATION: String = "notice.location"
-    public const val NOTICE_MEDIA: String = "notice.media"
-    public const val EVIDENCE_TITLE: String = "evidence.title"
-    public const val EVIDENCE_SAVE: String = "evidence.save"
-    public const val EVIDENCE_USE: String = "evidence.use"
-    public const val EVIDENCE_SHOW_TO: String = "evidence.showTo"
-    public const val EVIDENCE_SOURCE: String = "evidence.source"
-    public const val EVIDENCE_SHOWN_TO: String = "evidence.shownTo"
-    public const val EVIDENCE_ALREADY_SHOWN: String = "evidence.alreadyShown"
-    public const val EVIDENCE_ATTACH: String = "evidence.attach"
-    public const val EVIDENCE_PICKER_TITLE: String = "evidence.picker.title"
-    public const val EVIDENCE_PICKER_SEARCH: String = "evidence.picker.search"
-    public const val EVIDENCE_PICKER_COUNT: String = "evidence.picker.count"
-    public const val EVIDENCE_SAVED: String = "evidence.saved"
-    public const val EVIDENCE_LIMIT: String = "evidence.limit"
-    public const val EVIDENCE_RENAME: String = "evidence.rename"
-    public const val EVIDENCE_REMOVE: String = "evidence.remove"
-    public const val EVIDENCE_MINE: String = "evidence.mine"
-    public const val EVIDENCE_ALL: String = "evidence.all"
-    public const val EVIDENCE_BY_EPISODE: String = "evidence.byEpisode"
-    public const val EVIDENCE_BY_THREAD: String = "evidence.byThread"
-    public const val EVIDENCE_RECENT: String = "evidence.recent"
-    public const val EVIDENCE_EMPTY: String = "evidence.empty"
-    public const val EVIDENCE_NO_MATCHES: String = "evidence.noMatches"
-    public const val PROOF_NO_CHALLENGE: String = "proof.noChallenge"
-    public const val PROOF_STRIP: String = "proof.strip"
-    public const val DECISION_TITLE: String = "decision.title"
-    public const val DECISION_SHOW_OPTIONS: String = "decision.showOptions"
-    public const val DECISION_CONFIRM: String = "decision.confirm"
-    public const val DECISION_TRIED: String = "decision.tried"
-    public const val HINT_LINK: String = "hint.link"
-    public const val HINT_TITLE: String = "hint.title"
-    public const val HINT_NEXT: String = "hint.next"
-    public const val HINT_REMAINING: String = "hint.remaining"
-    public const val PROOF_BRUSHOFF_DEFAULT: String = "proof.brushoff.default"
-    public const val PROOF_EXHAUSTED_DEFAULT: String = "proof.exhausted.default"
-    public const val TOOL_MISS_DEFAULT: String = "tool.miss.default"
-    public const val HINT_DEFAULT: String = "hint.default"
-    public const val LEDGER_COMMIT: String = "ledger.commit"
-}
-
 public object Lexicons {
     private val english =
         mapOf(
@@ -343,7 +181,59 @@ public object Lexicons {
             LexKeys.PROOF_BRUSHOFF_DEFAULT to "I can’t help with that.",
             LexKeys.PROOF_EXHAUSTED_DEFAULT to "No more replies.",
             LexKeys.TOOL_MISS_DEFAULT to "No matches found.",
+            LexKeys.FILES_TITLE to "Files",
+            LexKeys.FILES_SEARCH to "Search files",
+            LexKeys.FILES_EMPTY to "Empty",
+            LexKeys.FILES_LOG to "Log",
+            LexKeys.FILES_ARCHIVE to "Old chat",
+            LexKeys.FILES_META to "{kind} · {date}",
+            LexKeys.FILES_PAGE to "{page} / {count}",
+            LexKeys.FILES_ENTRY to "Entry",
+            LexKeys.FILES_GAP to "Select gap after this row",
+            LexKeys.CLOCK_CHOOSE to "Choose time",
+            LexKeys.CLOCK_START to "Select as start",
+            LexKeys.CLOCK_END to "Select as end",
+            LexKeys.CLOCK_RANGE to "{start} – {end}",
+            LexKeys.CLOCK_MINUTES to "min",
+            LexKeys.CLOCK_ADJUST to "{delta} min",
+            LexKeys.SEARCH_LABEL to "Search",
+            LexKeys.SEARCH_MINIMIZE to "Minimize",
+            LexKeys.SEARCH_RESTORE to "Resume search",
+            LexKeys.SEARCH_EMPTY to "No matches",
+            LexKeys.SEARCH_COUNT to "{count} results",
+            LexKeys.SEARCH_TIME to "Time",
+            LexKeys.SEARCH_CONVERSATION to "Conversation",
+            LexKeys.SEARCH_KIND to "Kind",
+            LexKeys.SEARCH_MESSAGE to "Message",
+            LexKeys.SEARCH_MEDIA to "Media",
+            LexKeys.SEARCH_FROM to "From",
+            LexKeys.SEARCH_TO to "To",
+            LexKeys.SEARCH_HANDLE to "{label}  {time}",
             LexKeys.HINT_DEFAULT to "Read the last messages again.",
+            LexKeys.COMPARE_CONFIRM to "Answer with this spot?",
+            LexKeys.COMPARE_CHOOSE to "Choose an item",
+            LexKeys.COMPARE_DETAILS to "Details",
+            LexKeys.COMPARE_SWAP to "Swap",
+            LexKeys.COMPARE_TEMPLATE to "Template",
+            LexKeys.GUIDE_DIVIDER to "Drag the divider to compare.",
+            LexKeys.GUIDE_CHIP to "Attach evidence to a slot.",
+            LexKeys.GUIDE_RING to "Tap a mark on the clock.",
+            LexKeys.GUIDE_SEARCH to "Type a word to search.",
+            LexKeys.COMPARE_HOLD to "Hold for earlier",
+            LexKeys.COMPARE_DIVIDER to "Picture divider",
+            LexKeys.COMPARE_EARLIER to "Earlier",
+            LexKeys.COMPARE_LATER to "Later",
+            LexKeys.COMPARE_DESCRIBE_EARLIER to "Describe earlier",
+            LexKeys.COMPARE_DESCRIBE_LATER to "Describe later",
+            LexKeys.COMPARE_ELSEWHERE to "Somewhere else",
+            LexKeys.COMPARE_PLACES to "Places you can choose",
+            LexKeys.ORDER_EARLIER to "Move earlier",
+            LexKeys.ORDER_LATER to "Move later",
+            LexKeys.NOTEBOOK_PAGES to "Pages",
+            LexKeys.NOTEBOOK_CARDS to "Cards",
+            LexKeys.NOTEBOOK_EMPTY to "No signed pages yet.",
+            LexKeys.LEDGER_BLANK to "Blank {index} of {count} · {word}",
+            LexKeys.ARGUMENT_NUMBERED to "{index}. {text}",
             LexKeys.LEDGER_COMMIT to "Commit",
         )
 

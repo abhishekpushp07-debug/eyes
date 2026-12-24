@@ -49,6 +49,8 @@ internal class E1ListCheckpointsTest {
     fun threeMountedBestRouteListsMatchTheRecordedOrderAndPreview() {
         val samples = EpisodeListSession(route).play()
         val expected = expected()
+        val last = expected.getValue(ListMoment.END).map { it.thread }
+        assertTrue(last == route.finalOrder, "Ending order disagrees with the accepted route")
         val actual = mutableMapOf<ListMoment, List<ListObservation>>()
         val height = (expected.values.maxOf { it.size } + 1) * ROW_HEIGHT_DP
         withConversation(ChatViewport(height = height), {

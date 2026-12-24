@@ -34,6 +34,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -207,7 +208,7 @@ internal class SessionPhotos(
                     ?.format()
                     .orEmpty()
             val label = MediaA11y.photo(asset.picture?.alt, name, time, LocalMediaWords.current)
-            slot.Image(asset, size, frame, label)
+            slot.Image(PhoneImage(asset), size, frame, label)
         }
     }
 
@@ -239,7 +240,7 @@ internal class SessionPhotos(
             if (asset.placeholder) {
                 artwork.resolve(target.thread, target.item, target.page)?.draw(modifier)
             } else {
-                slot.Image(asset, size, modifier, asset.picture?.alt)
+                slot.Image(PhoneImage(asset), size, modifier, asset.picture?.alt)
             }
         }
     }
@@ -265,10 +266,24 @@ internal class SessionPhotos(
         return body.takeIf { item is Item.Bubble && body === item.body && body.kind in STILL }
     }
 
+    @Composable
+    fun visibleLoop(page: PhotoPage): AssetRef? {
+        val id = ArtworkKey(episode, page.thread, page.item)
+        visible(page, id) ?: return null
+        return loopAsset(page)
+    }
+
+    fun loopAsset(page: PhotoPage): AssetRef? {
+        if (page.page != START || session.state.value.visiblePlayback() == null) return null
+        val message = page.item as? Item.Bubble ?: return null
+        if ((message.body as? Body.Media)?.kind != "video.loop") return null
+        return pages(page.thread, message).singleOrNull()
+    }
+
     private fun SessionState.visiblePlayback(): Long? = playback.takeIf { attached() && allowsMedia() }
 
     private companion object {
         const val START = 0
-        val STILL = setOf("photo", "screenshot", "scan")
+        val STILL = setOf("photo", "screenshot", "scan", "location.pin", "video.loop")
     }
 }

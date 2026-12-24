@@ -3,6 +3,7 @@ package studio.apps.chat
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
@@ -87,6 +88,7 @@ internal class InstalledChatPluginTest {
                     view.layoutChat()
                     assertTrue(view.labels().any { it.contains("Earlier") })
                     assertFalse(view.labels().any { it.contains("Unrevealed") })
+                    inspectContact(view)
                     inspectMessage(view)
                     host.nav.back()
                     view.layoutChat()
@@ -94,6 +96,19 @@ internal class InstalledChatPluginTest {
                 }
             }
         }
+
+    private fun inspectContact(view: ComposeView) {
+        val header =
+            view.chatNodes().first {
+                it.config.contains(SemanticsProperties.Heading) && it.config.contains(SemanticsActions.OnClick)
+            }
+        assertTrue(header.config[SemanticsActions.OnClick].action?.invoke() == true)
+        view.layoutChat()
+        assertTrue(view.chatTexts().any { it.startsWith("Shared media") })
+        val dismiss = view.chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.Dismiss) }
+        assertTrue(dismiss.action?.invoke() == true)
+        view.layoutChat()
+    }
 
     private fun inspectMessage(view: ComposeView) {
         val press = view.chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnLongClick) }

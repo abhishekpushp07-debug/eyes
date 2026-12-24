@@ -23,6 +23,7 @@ import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.ImageSlot
 import kotlin.math.roundToInt
+import studio.ui.phone.plugin.PhoneImage
 
 private const val AVATAR_SCALE = 2
 private const val LIMIT_PX = 4096
@@ -83,7 +84,7 @@ private fun avatarBox(
         val side = with(LocalDensity.current) { minOf(bounds.width, bounds.height).toDp().value.roundToInt() }
         if (side > EMPTY) {
             val pixels = side.coerceAtMost(LIMIT_PX / AVATAR_SCALE) * AVATAR_SCALE
-            images.Image(asset, IntSize(pixels, pixels), Modifier.matchParentSize(), null)
+            images.Image(PhoneImage(asset), IntSize(pixels, pixels), Modifier.matchParentSize(), null)
         }
     }
 }

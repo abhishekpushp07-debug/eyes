@@ -9,6 +9,7 @@ import studio.ui.phone.notify.NotifyCue
 import studio.ui.phone.notify.NotifyCues
 import studio.ui.phone.notify.Ringer
 import studio.ui.phone.notify.Situation
+import studio.ui.phone.notify.notificationOverrides
 import studio.ui.phone.notify.pattern
 import studio.ui.phone.notify.token
 import kotlin.test.Test
@@ -66,5 +67,21 @@ class NotifyCuesTest {
         assertEquals(replacement, title.resolve(key.kind, key.situation, Ringer.NORMAL))
         assertNull(title.resolve(key.kind, key.situation, Ringer.VIBRATE).sound)
         assertEquals(NoticeSound.APP, title.resolve(key.kind, Situation.ELSEWHERE, Ringer.NORMAL).sound)
+    }
+
+    @Test
+    fun profileChangesAreCopiedByChannelAndEmptyMeansSilent() {
+        val sounds = mutableMapOf("notice.direct.locked" to Sounds.reminder, "notice.app.focused" to "")
+        val touches = mapOf("notice.direct.locked" to "pair", "notice.group.locked" to "unknown")
+        val table = notificationOverrides(sounds, touches)
+        sounds.clear()
+        val selected = NotifyCue(NoticeSound.CHIME, NoticeHaptic.PAIR)
+        assertEquals(selected, table.resolve(NoticeKind.DIRECT, Situation.LOCKED, Ringer.NORMAL))
+        assertEquals(selected.copy(sound = null), table.resolve(NoticeKind.DIRECT, Situation.LOCKED, Ringer.VIBRATE))
+        assertEquals(NotifyCue(null, null), table.resolve(NoticeKind.DIRECT, Situation.LOCKED, Ringer.SILENT))
+        assertEquals(NotifyCue(null, null), table.resolve(NoticeKind.APP, Situation.FOCUSED, Ringer.NORMAL))
+        val group = NotifyCue(NoticeSound.GROUP, NoticeHaptic.LONG_SOFT)
+        assertEquals(group, table.resolve(NoticeKind.GROUP, Situation.LOCKED, Ringer.NORMAL))
+        assertEquals(NoticeSound.NOTIFY, table.resolve(NoticeKind.DIRECT, Situation.ELSEWHERE, Ringer.NORMAL).sound)
     }
 }

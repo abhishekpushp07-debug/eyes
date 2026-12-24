@@ -3,10 +3,37 @@ package studio.engine.session
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.query.InteractionView
+import studio.engine.query.decisionInfo
+import studio.engine.query.withDraft
 import studio.engine.vm.Input
+import studio.script.model.TitleManifest
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+
+internal fun SessionState.viewAfter(
+    intent: Intent,
+    screen: DirectorState,
+    manifest: TitleManifest,
+): ViewState? =
+    when (intent) {
+        is Intent.View -> intent.state.copy(player = viewState.player)
+        is Intent.EditPage -> withDraft(intent, manifest)
+        is Intent.CoachSeen -> withCoachSeen(intent)
+        is Intent.Read -> withReadMark(intent, screen).viewState
+        is Intent.Route -> withRoute(intent)
+        else -> null
+    }
+
+internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
+    val prompt = interaction ?: return viewState
+    if (intent.playback != playback || status != SessionStatus.PLAYING || !director.interactive()) return viewState
+    if (prompt.present != Presentation.TOOL || prompt.index != intent.interaction || prompt.tool != intent.kind) {
+        return viewState
+    }
+    if (intent.kind in viewState.coached) return viewState
+    return viewState.copy(player = viewState.player.copy(coached = viewState.coached.adding(intent.kind)))
+}
 
 internal fun SessionState.withRoute(intent: Intent.Route): ViewState =
     if (intent.playback == playback && status == SessionStatus.PLAYING) {
@@ -35,10 +62,28 @@ internal fun SessionState.allows(
     input: Input,
 ): Boolean {
     if (!matches(expected, screen)) return false
-    return when (input) {
-        Input.Send -> screen.focus != null && expected.director.sendContextMatches() && screen.sendContextMatches()
-        else -> screen.mode == DirectorMode.IDLE && allowsDecision(input)
+    if (input == Input.Send) {
+        return screen.focus != null && expected.director.sendContextMatches() && screen.sendContextMatches()
     }
+    if (screen.mode != DirectorMode.IDLE) return false
+    return when (input) {
+        is Input.PinIt -> input.pin in view.offers
+        is Input.Act -> interaction?.acceptsAction(input) == true
+        is Input.Fill -> acceptsPage(screen, input)
+        else -> allowsDecision(input)
+    }
+}
+
+private fun InteractionView.acceptsAction(input: Input.Act): Boolean =
+    present == Presentation.ACTION && input.target !is Target.Pick && input.target in actTargets
+
+private fun SessionState.acceptsPage(
+    screen: DirectorState,
+    input: Input.Fill,
+): Boolean {
+    val world = view.raw
+    return (screen.focus ?: world.context) is OpContext.InApp &&
+        world.pending.page == input.page && input.page !in world.pages
 }
 
 private fun SessionState.matches(
@@ -71,6 +116,10 @@ private fun SessionState.allowsDecision(input: Input): Boolean {
             prompt.acceptsTarget(input)
         }
 
+        is Input.Hint -> {
+            canAsk(prompt, input)
+        }
+
         is Input.Dismiss -> {
             prompt.dismissible && prompt.index == input.interaction
         }
@@ -80,6 +129,13 @@ private fun SessionState.allowsDecision(input: Input): Boolean {
         }
     }
 }
+
+private fun SessionState.canAsk(
+    prompt: InteractionView,
+    input: Input.Hint,
+): Boolean = prompt.index == input.interaction && (decisionInfo(prompt)?.remaining ?: NO_HINTS) > NO_HINTS
+
+private const val NO_HINTS = 0
 
 private fun InteractionView.offers(
     input: Input.Choose,

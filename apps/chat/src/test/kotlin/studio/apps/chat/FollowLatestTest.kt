@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
@@ -54,8 +55,7 @@ class FollowLatestTest {
             .first()
             .key
 
-    @Test
-    fun aReaderInHistorySeesTheChipAndCanReturnToTheFirstNewMessage() {
+    private fun conversation(check: (ComposeView) -> Unit) {
         withConversation(content = {
             StudioTheme(reduceMotion = true) {
                 val rows = feed.value
@@ -67,7 +67,32 @@ class FollowLatestTest {
                     follow.chip(words, Modifier.align(Alignment.BottomCenter))
                 }
             }
-        }) { view ->
+        }, check = check)
+    }
+
+    @Test
+    fun anEntireShortRowStillCountsTowardsTheFollowDistance() {
+        conversation { view ->
+            state.requestScrollToItem(1, 40)
+            view.layoutChat()
+            feed.value = rows(25)
+            view.layoutChat()
+            assertEquals(25L, key())
+            assertTrue(view.chatTexts().isEmpty())
+
+            state.requestScrollToItem(1, 41)
+            view.layoutChat()
+            val anchor = key()
+            feed.value = rows(26)
+            view.layoutChat()
+            assertEquals(anchor, key())
+            assertTrue(view.chatTexts().single().contains(words.divider(1)))
+        }
+    }
+
+    @Test
+    fun aReaderInHistorySeesTheChipAndCanReturnToTheFirstNewMessage() {
+        conversation { view ->
             state.requestScrollToItem(9)
             view.layoutChat()
             val anchor = key()

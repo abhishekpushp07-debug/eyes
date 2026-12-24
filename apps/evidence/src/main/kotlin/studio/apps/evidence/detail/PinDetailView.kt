@@ -32,13 +32,12 @@ import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.SecondaryButton
 import studio.ui.kit.components.Text
 
-internal class DetailActions(
+internal data class DetailActions(
     val back: () -> Unit,
     val showSource: ((PinSource) -> Unit)? = null,
     val rename: ((String) -> Boolean)? = null,
     val remove: ((String) -> Unit)? = null,
     val model: (@Composable (String) -> Unit)? = null,
-    val destinations: (@Composable () -> Unit)? = null,
 )
 
 @Composable
@@ -46,6 +45,7 @@ internal fun PinDetailView(
     detail: PinDetail,
     actions: DetailActions,
     image: PinThumbnail? = null,
+    destinations: @Composable () -> Unit = {},
 ) {
     val words = Studio.lexicon
     Column(
@@ -66,7 +66,7 @@ internal fun PinDetailView(
             SecondaryButton(words.text(LexKeys.EVIDENCE_SOURCE), { detail.showSource(source) })
         }
         detail.modelKey?.let { actions.model?.invoke(it) }
-        actions.destinations?.invoke()
+        destinations()
         if (detail.removable) {
             actions.rename?.let { edit -> Rename(detail, edit) }
             actions.remove?.let { drop ->

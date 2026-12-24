@@ -18,6 +18,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SayMeta
+import studio.script.model.ir.SysEvent
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
@@ -33,6 +34,7 @@ internal class MediaSessionFixture(
     private val voice: Boolean = false,
     outgoing: Boolean = false,
     unknown: Boolean = false,
+    systemMedia: SysEvent? = null,
 ) {
     private val base = ArtworkEpisode()
     private val lexicon = mapOf(LexKeys.CHAT_PHOTO to "Foto", LexKeys.NOTICE_PHOTO to "Image")
@@ -82,7 +84,11 @@ internal class MediaSessionFixture(
             } else {
                 Op.Say(player, Body.Text("Continue"))
             },
-            Op.Say(sender, later),
+            if (systemMedia != null) {
+                Op.Sys(systemMedia)
+            } else {
+                Op.Say(sender, later)
+            },
             Op.Say(player, Body.Text("Next")),
             Op.Lock("Done", true),
         )
@@ -97,6 +103,7 @@ internal class MediaSessionFixture(
             if (mixedAlbum) add(AssetRef("real", "image", false, hash = "a".repeat(64), op = 3))
             add(AssetRef("wide", "image", true, "4:3", op = 3))
             if (outgoing) add(AssetRef("outgoing", "image", false, hash = hash, op = 4))
+            if (systemMedia != null) return@buildList
             if (mixedAlbum) {
                 add(AssetRef("second", "image", false, hash = "b".repeat(64), op = 5))
             } else {
@@ -115,11 +122,11 @@ internal class MediaSessionFixture(
         return Cast(original.contacts, listOf(masked))
     }
 
-    fun playing(): MediaSession =
+    fun playing(source: EpisodePack = pack): MediaSession =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+                TitleSession(scope, title, source, clock, dispatcher = dispatcher)
             },
             { it.state },
         )

@@ -57,25 +57,17 @@ internal class PinDropShotsTest {
         val arrival = DockArrival(PinId("map"), flight, MotionTokens.Default.pinDrop)
         Shot.frameStrip(
             "pin-arc",
-            listOf(0L, EARLY, LATE, Flight.DURATION),
+            listOf(START_MS, EARLY, LATE, Flight.DURATION),
             ShotConfig(WIDTH, HEIGHT, dark = true),
             false,
         ) { clock ->
             Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-                FlyingTitle("Map", Studio.type.label) { arrival.frame(clock.progress(arrival.token.spec)) }
-                DockTab(
-                    DockBehaviour(
-                        DockSide.Right,
-                        false,
-                        if (clock.timeMs ==
-                            Flight.DURATION
-                        ) {
-                            MANY
-                        } else {
-                            MANY.dec()
-                        },
-                    ),
-                ) {}
+                // The mounted overlay retires the chip as soon as the arc finishes.
+                val arrived = clock.timeMs >= Flight.DURATION
+                if (!arrived) {
+                    FlyingTitle("Map", Studio.type.label) { arrival.frame(clock.progress(arrival.token.spec)) }
+                }
+                DockTab(DockBehaviour(DockSide.Right, false, if (arrived) MANY else MANY.dec())) {}
             }
         }
     }
@@ -93,3 +85,5 @@ internal class PinDropShotsTest {
         const val LATE = 280L
     }
 }
+
+private const val START_MS = 0L

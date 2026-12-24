@@ -2,6 +2,7 @@ package studio.ui.phone.notify
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -13,6 +14,7 @@ import studio.ui.phone.shell.ShadePull
 import studio.ui.phone.shell.shadeLayer
 import studio.ui.phone.shell.shadePanel
 
+@Stable
 internal class ShadePresentation(
     val date: String,
     val empty: String,

@@ -12,6 +12,8 @@ import studio.engine.director.Cue
 import studio.engine.director.Gate
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.files.RevealedFiles
+import studio.engine.query.NotebookPage
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.WorldHash
@@ -21,6 +23,7 @@ import studio.engine.world.World
 import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileDirectory
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -42,7 +45,9 @@ public class TitleSession(
 ) {
     private val archive =
         History(title) { key ->
-            storage?.source?.episode(key)?.getOrNull() ?: episodes(key.episode)
+            val source = storage?.source
+            val loaded = if (source is CachedPacks) source.history(key) else source?.episode(key)
+            loaded?.getOrNull() ?: episodes(key.episode)
         }
     private val actor =
         SessionActor(scope, title, pack, clock, sleeper, carry, seed, dispatcher, autoSend, gate, episodes, storage)
@@ -52,6 +57,13 @@ public class TitleSession(
     @get:JvmSynthetic internal val journal: Journal get() = actor.journal
 
     @get:JvmSynthetic internal val mediaOrigins: SessionMediaIndex get() = actor.mediaOrigins
+
+    @JvmSynthetic
+    internal fun fileProjection(frame: SessionState): RevealedFiles? =
+        actor.files.visible(frame)?.takeIf { state.value === frame }
+
+    /** A directory belongs to one current reveal boundary and expires with that frame. */
+    public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
 
     public fun playFrom(
         expected: SessionState,
@@ -93,6 +105,30 @@ public class TitleSession(
         val (season, view) = snapshot ?: return persistentListOf()
         return withContext(storage?.io ?: EmptyCoroutineContext) { archive.thread(thread, season, view) }
     }
+
+    @JvmSynthetic
+    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> {
+        if (state.value !== frame || frame.status != SessionStatus.PLAYING) return persistentListOf()
+        var snapshot: SeasonState? = null
+        actor.mailbox.barrier(actor.reader) {
+            if (state.value === frame) snapshot = actor.saving?.season
+            true
+        }
+        val season = snapshot ?: return persistentListOf()
+        val pages = withContext(storage?.io ?: EmptyCoroutineContext) { archive.pages(frame.episode, season) }
+        return if (state.value === frame) pages else persistentListOf()
+    }
+
+    @JvmSynthetic
+    internal suspend fun savePagePins(
+        frame: SessionState,
+        pins: PersistentList<ViewState.PagePin>,
+    ): Boolean =
+        actor.mailbox.barrier(actor.reader) {
+            if (actor.output.current !== frame) return@barrier false
+            actor.update(frame.viewState.copy(player = frame.viewState.player.copy(pagePins = pins)))
+            true
+        }
 
     public fun debugHash(): String? = if (storage?.debug == true) WorldHash.of(state.value.view.raw) else null
 }

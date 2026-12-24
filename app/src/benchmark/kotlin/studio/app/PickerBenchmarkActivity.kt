@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import studio.apps.chat.proof.ProofSwipe
+import studio.apps.evidence.picker.PickerInventory
 import studio.apps.evidence.picker.ProofPicker
 import studio.apps.evidence.picker.ProofPin
 import studio.script.model.ir.AssetRef
@@ -39,16 +40,16 @@ import studio.ui.phone.plugin.PhotoSlot
 
 /** Isolated synthetic activity. No title, session or persisted user state is opened. */
 internal class PickerBenchmarkActivity : ComponentActivity() {
-    private var released = 0L
+    private var released = NO_RELEASE
     private var committed = Long.MAX_VALUE
-    private var frames = 0
-    private var jank = 0
-    private var missed = 0
+    private var frames = NONE
+    private var jank = NONE
+    private var missed = NONE
     private var sample by mutableStateOf("")
 
     private val observer =
         Window.OnFrameMetricsAvailableListener { _, frame, dropped ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && released != 0L) record(frame, dropped)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && released != NO_RELEASE) record(frame, dropped)
         }
 
     @RequiresApi(Build.VERSION_CODES.S)
@@ -79,7 +80,7 @@ internal class PickerBenchmarkActivity : ComponentActivity() {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_UP && released == 0L) released = event.eventTime
+        if (event.actionMasked == MotionEvent.ACTION_UP && released == NO_RELEASE) released = event.eventTime
         return super.dispatchTouchEvent(event)
     }
 
@@ -107,9 +108,10 @@ internal class PickerBenchmarkActivity : ComponentActivity() {
                     List(COUNT) { index ->
                         val name = if (index == MAP) "Map" else "Ticket $index"
                         val key = index.toString()
-                        ProofPin(key, name, "Station", image = AssetRef(key, "image", false))
+                        ProofPin(key, name, "Station")
                     }
-                ProofPicker(pins, emptySet(), emptyList(), { open }, SyntheticPhotos()) { id ->
+                val inventory = PickerInventory(pins, emptyList(), SyntheticPhotos()) { AssetRef(it, "image", false) }
+                ProofPicker(inventory, emptySet(), { open }) { id ->
                     sent = pins.single { it.key == id }
                     open = false
                 }
@@ -184,3 +186,6 @@ private class SyntheticPhotos : PhotoSlot {
         const val RADIUS = 20f
     }
 }
+
+private const val NONE = 0
+private const val NO_RELEASE = 0L

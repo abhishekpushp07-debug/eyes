@@ -117,11 +117,19 @@ internal fun mountedCardView(
                     }
                 }
             }
-            val link = input.hint
-            if (link != null && RetryFeedback.forOption(false, rows.count { !it.enabled }, true).hintVisible) {
-                QuietButton(Studio.lexicon.text(LexKeys.HINT_LINK), link)
-            }
+            hintLink(input, card)
         }
+    }
+}
+
+@Composable
+private fun hintLink(
+    input: CardInput,
+    card: MountedCard,
+) {
+    val link = input.hint
+    if (link != null && RetryFeedback.forOption(false, card.rows.count { !it.enabled }, true).hintVisible) {
+        QuietButton(Studio.lexicon.text(LexKeys.HINT_LINK), link)
     }
 }
 

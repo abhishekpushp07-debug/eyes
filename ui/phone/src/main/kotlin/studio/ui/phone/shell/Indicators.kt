@@ -18,6 +18,7 @@ import studio.script.model.ir.AssetRef
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.ImageServices
+import studio.ui.phone.plugin.PhoneImage
 
 /** Null condition means always visible. The only dynamic input is an evaluated Boolean. */
 internal data class Indicator(
@@ -64,7 +65,7 @@ internal fun titleIndicators(
         } else {
             val asset = remember(id, hash) { AssetRef(id.value, "image", false, hash = hash) }
             val px = with(LocalDensity.current) { symbol.roundToPx() }
-            images.images.Image(asset, IntSize(px, px), modifier, null)
+            images.images.Image(PhoneImage(asset), IntSize(px, px), modifier, null)
         }
     }
 }

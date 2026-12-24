@@ -4,9 +4,18 @@ plugins {
 
 android {
     namespace = "studio.surfaces"
+    val measuredRelease = buildTypes.getByName("release")
+    buildTypes.create("benchmark") {
+        initWith(measuredRelease)
+        matchingFallbacks.add("release")
+    }
 }
 
 dependencies {
+    testImplementation(libs.activity.compose)
+    testImplementation(project(":apps:files"))
+    testImplementation(project(":apps:evidence"))
+    add("benchmarkImplementation", libs.activity.compose)
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))

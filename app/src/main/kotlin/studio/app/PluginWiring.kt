@@ -10,10 +10,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import studio.apps.chat.ChatPlugins
+import studio.apps.evidence.detail.EvidenceActions
+import studio.apps.evidence.detail.EvidenceMedia
+import studio.apps.evidence.evidenceApp
+import studio.apps.evidence.picker.EvidenceRecents
+import studio.apps.files.filesApp
+import studio.apps.ledger.LedgerPlugin
 import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
+import studio.surfaces.cardSurface
+import studio.surfaces.clock.clockSurface
+import studio.surfaces.coach.coached
+import studio.surfaces.compare.ComparePlugin
+import studio.surfaces.cross.CrossPlugin
+import studio.surfaces.search.SearchFeedback
+import studio.surfaces.search.searchSurface
+import studio.surfaces.sessionCard
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
@@ -24,10 +40,64 @@ import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.MessageLinks
+import kotlin.coroutines.CoroutineContext
+
+internal class PlaybackTools(
+    val links: MessageLinks,
+    val background: CoroutineContext,
+    val feedback: SearchFeedback,
+    val images: AppImages? = null,
+    val recent: EvidenceRecents = EvidenceRecents(),
+)
 
 internal object PluginWiring {
     val pendingApps: Set<String> = setOf("external")
     val pendingTools: Set<String> = setOf("clock", "compare", "search", "cross")
+
+    /** Retain only the current playback's title resources. Never cache a session in the launcher registry. */
+    fun install(
+        title: TitlePack,
+        pack: EpisodePack,
+        owner: TitleSession,
+        tools: PlaybackTools,
+    ): Plugins {
+        require(pack.header.title == title.manifest.id)
+        val coach = title.manifest.phone.gestureCoach
+        val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback)
+        val evidence =
+            EvidenceActions(media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent))
+        val inventory =
+            evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
+        return Plugins(
+            applications =
+                ChatPlugins.forTitle(title) +
+                    listOfNotNull(
+                        filesApp(owner, title, pack, tools.background),
+                        LedgerPlugin.forTitle(owner, title),
+                        inventory,
+                        PlaceholderApp("recorder", "Recorder") { Icons.Mic },
+                    ),
+            tools =
+                listOf(
+                    card,
+                    PlaceholderSurface("dialog"),
+                    clockSurface(owner, title, pack).coached(owner, coach),
+                    searchSurface(
+                        owner,
+                        title,
+                        tools.background,
+                        tools.links::open,
+                        tools.feedback,
+                    ).coached(owner, coach),
+                    ComparePlugin(
+                        owner,
+                        card,
+                    ) { name -> tools.images?.comparison(title, pack, name) }.coached(owner, coach),
+                    CrossPlugin(owner, card).coached(owner, coach),
+                ),
+        )
+    }
 
     fun build(title: TitlePack? = null): Plugins =
         Plugins(
@@ -36,10 +106,21 @@ internal object PluginWiring {
                     listOf(
                         PlaceholderApp("files", "Files") { Icons.Folder },
                         PlaceholderApp("ledger", "Ledger") { Icons.File },
-                        PlaceholderApp("evidence", "Evidence") { Icons.Pin },
+                        evidenceApp(),
                         PlaceholderApp("recorder", "Recorder") { Icons.Mic },
                     ),
-            tools = listOf(PlaceholderSurface("card"), PlaceholderSurface("dialog")),
+            tools =
+                listOf(
+                    cardSurface(
+                        title
+                            ?.manifest
+                            ?.vocab
+                            ?.tools
+                            ?.keys
+                            .orEmpty(),
+                    ),
+                    PlaceholderSurface("dialog"),
+                ),
         )
 }
 
@@ -79,7 +160,7 @@ private class PlaceholderSurface(
             for (option in prompt.options) {
                 QuietButton(option.label, { host.choose(option.index) }, enabled = !option.tried)
             }
-            if (prompt.dismissible || prompt.options.isEmpty()) QuietButton("Close", host::dismiss)
+            if (prompt.dismissible) QuietButton("Close", host::dismiss)
         }
     }
 }
