@@ -66,3 +66,7 @@ chat.studio.apps.chat.composer.rememberLiveProof | Returns the remembered live p
 chat.studio.apps.chat.proof.rememberConversationProof | Returns the remembered conversation controller for the active session and available pins.
 chat.studio.apps.chat.proof.ProofPresentation.Picker | Abstract declaration with no composable body. InstalledProof.Picker is checked separately.
 chat.studio.apps.chat.proof.ProofPresentation.Pin | Abstract declaration with no composable body. InstalledProof.Pin is checked separately.
+evidence.studio.apps.evidence.board.rememberBoardClue | Returns the current board selection registered for one playback and activity.
+evidence.studio.apps.evidence.drop.OfferHints.hint | Returns a source modifier for a live pin offer and the current motion preference.
+phone.studio.ui.phone.plugin.EvidenceAnchors.anchor | Returns a placement modifier and unregisters that source when its row leaves the screen.
+phone.studio.ui.phone.plugin.evidenceSource | Returns a modifier using the current evidence anchor provider for a message or group.
