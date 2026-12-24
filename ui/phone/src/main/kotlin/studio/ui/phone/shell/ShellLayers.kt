@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -107,6 +108,7 @@ private fun <R> shellPage(
     state.overlay?.let { slots.overlay(it) }
 }
 
+@Stable
 internal class ShellController<R>(
     initial: PhoneUiState<R>,
     private val leaveTitle: () -> Unit,

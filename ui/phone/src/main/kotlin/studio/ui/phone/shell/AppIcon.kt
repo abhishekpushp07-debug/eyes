@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,12 +36,18 @@ internal data class HomeApp(
     val dock: Boolean,
 )
 
+@Stable
 internal class IconContent(
     val badge: State<Int>,
     val background: Color,
     val draw: @Composable (AssetId?) -> Unit,
 ) {
-    var placed: LayoutCoordinates? = null
+    private var placed: LayoutCoordinates? = null
+
+    fun place(coordinates: LayoutCoordinates) {
+        placed = coordinates
+    }
+
     val bounds: Rect get() = placed?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero
 }
 
@@ -67,7 +74,7 @@ internal fun appIcon(
                     Modifier
                         .size(iconSize)
                         .onPlaced {
-                            content.placed = it
+                            content.place(it)
                         }.background(content.background, iconShape),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -25,6 +25,7 @@ import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.plugin.PhoneHost
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PhoneRoute
+import studio.ui.phone.shell.PhoneSession
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.SessionNavigation
 import studio.ui.phone.shell.ShellController
@@ -92,7 +93,9 @@ internal class SessionPhoneHostTest {
                 SessionNavigation(controller, session) { ctx ->
                     (ctx as? OpContext.InThread)?.let { PhoneRoute.App(app, it.id) }
                 }
-            withShell({ bindNavigation(session, controller, routes, { _, row -> row }, { OPEN }) }) { view ->
+            withShell(
+                { bindNavigation(PhoneSession(session), controller, routes, { _, row -> row }, { OPEN }) },
+            ) { view ->
                 val frame = notices.state.value
                 val notice =
                     frame.center.lockStack

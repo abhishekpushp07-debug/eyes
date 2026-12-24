@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.AssetId
 import studio.script.model.ir.AssetRef
 import studio.ui.kit.components.Icon
@@ -29,7 +31,7 @@ internal data class Indicator(
 
 @Composable
 internal fun indicators(
-    items: List<Indicator>,
+    items: ImmutableList<Indicator>,
     draw: @Composable (AssetId) -> Unit,
 ) {
     items.forEach { item ->
@@ -48,15 +50,16 @@ private const val INDICATOR_DP = 16
 @Composable
 internal fun titleIndicators(
     installation: PhoneInstallation,
-    images: ImageServices?,
+    source: () -> ImageServices?,
 ) {
+    val images = source()
     val title = installation.title
     val entries =
         title.manifest.phone.indicators.mapIndexed { index, item ->
             val updates = remember(installation, index) { installation.owner.indicator(index) }
             Indicator(item.icon, item.label, updates.collectAsState(item.condition == "always"))
         }
-    indicators(entries) { id ->
+    indicators(entries.toPersistentList()) { id ->
         val hash = title.assets[id.value]
         val symbol = INDICATOR_DP.dp
         val modifier = Modifier.size(symbol)

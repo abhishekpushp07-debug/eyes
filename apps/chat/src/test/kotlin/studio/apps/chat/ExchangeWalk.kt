@@ -56,7 +56,10 @@ private class ExchangeWalk(
     fun walk(): FlowCounts {
         var result: FlowCounts? = null
         withConversation(ChatViewport(412, 915), content = {
-            StudioTheme(title.manifest.phone, reduceMotion = true) { StoryPhone(phone, null, emit = {}, leave = {}) }
+            StudioTheme(
+                title.manifest.phone,
+                reduceMotion = true,
+            ) { StoryPhone(phone, { null }, emit = {}, leave = {}) }
         }) { view ->
             val driver = SemanticDriver(view)
             while (time.nowMs < 600_000L && observed.size < plan.samples.size) {
@@ -116,7 +119,10 @@ private class ExchangeWalk(
         val threadId = (notice.context as? OpContext.InThread)?.id
         val thread = title.cast.threads.firstOrNull { it.id == threadId }
         val application = (notice.context as? OpContext.InApp)?.id
-        val appTitle = title.manifest.apps.firstOrNull { it.id == application }?.label
+        val appTitle =
+            title.manifest.apps
+                .firstOrNull { it.id == application }
+                ?.label
         val names = listOfNotNull(sender, thread?.title, appTitle, notice.preview.takeIf { it.isNotBlank() })
         val pills = names.map { from.replace("{sender}", it) }
         return chatNodes().firstNotNullOfOrNull { node ->
@@ -151,7 +157,10 @@ private class ExchangeWalk(
                 driver.tap(checkNotNull(current.interaction).prompt)
                 view.layoutChat()
                 val target = input.target as Target.Time
-                target.from.format().filter(Char::isDigit).forEach { driver.tap(it.toString()) }
+                target.from
+                    .format()
+                    .filter(Char::isDigit)
+                    .forEach { driver.tap(it.toString()) }
                 driver.tap(ExchangeSheet.CONFIRM)
             }
 
@@ -213,7 +222,11 @@ private class ExchangeWalk(
             .filter { it.boundsInRoot.height > 0 }
             .flatMap { node ->
                 val descriptions = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-                val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+                val texts =
+                    node.config
+                        .getOrNull(SemanticsProperties.Text)
+                        .orEmpty()
+                        .map { it.text }
                 descriptions + texts
             }
 

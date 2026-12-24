@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import androidx.compose.runtime.Stable
 import studio.kernel.AppId
 import studio.kernel.PlaceId
 
@@ -7,6 +8,7 @@ private const val HALF_VISIBLE = 0.5f
 private const val FULLY_VISIBLE = 1f
 
 /** The session supplies the context mapping, so the shell cannot inspect app-specific route payloads. */
+@Stable
 internal class FocusReporter<R, C : Any>(
     private val route: (AppId, R) -> C?,
     private val scene: (PlaceId) -> C,

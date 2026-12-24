@@ -20,6 +20,7 @@ import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.plugin.PlaybackServices
 import studio.ui.phone.shell.PhoneMount
 import studio.ui.phone.shell.PhoneRoute
+import studio.ui.phone.shell.PhoneSession
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.PluginRoutes
 import studio.ui.phone.shell.ShellController
@@ -86,7 +87,7 @@ internal class SessionShellTest {
             val actor = time.director
             time.advance(START)
             val first = actor.state.value.playback
-            withShell({ sessionShell(actor, { create(actor, it) }, { OPEN }) { slots } }) { view ->
+            withShell({ sessionShell(PhoneSession(actor), { create(actor, it) }, { OPEN }) { slots } }) { view ->
                 val old = runs.single()
                 unlock(time, view)
                 actor.intent(Intent.StartEpisode(fixture.episode.header.episode))

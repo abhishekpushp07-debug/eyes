@@ -104,7 +104,8 @@ private fun TitleLayer(
                 val leave = { host.exit { if (soloTitle != null) finish() } }
                 SessionContent(active?.session, leave) {
                     if (active != null && title != null && active.titleId == title.manifest.id) {
-                        PlayPhone(host, active.session, title, wallpaper, leave)
+                        val source = remember(active.session, title) { PhonePlayback(active.session, title) }
+                        PlayPhone(host, source, { wallpaper }, leave)
                     } else {
                         PhonePreview(title?.manifest?.name.orEmpty(), true, { wallpaper }) {
                             host.settingsVisible.value = true

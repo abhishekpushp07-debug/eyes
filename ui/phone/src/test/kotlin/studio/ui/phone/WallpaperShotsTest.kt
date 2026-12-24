@@ -28,7 +28,7 @@ internal class WallpaperShotsTest {
         asset.eraseColor(android.graphics.Color.WHITE)
         val layer = mutableStateOf(WallpaperLayer.Home)
         val source = mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
-        withShell({ wallpaper(source.value, palette, layer.value) }) { view ->
+        withShell({ wallpaper({ source.value }, palette, layer.value) }) { view ->
             val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             val target = Canvas(frame)
             view.draw(target)

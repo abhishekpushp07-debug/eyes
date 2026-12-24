@@ -55,11 +55,12 @@ private fun SessionState.visibleRun(): Long? =
 /** A restart creates a fresh stack and disposes the old bindings even if all route IDs repeat. */
 @Composable
 internal fun <R, Request, Services> sessionShell(
-    owner: TitleSession,
+    binding: PhoneSession,
     create: (SessionState) -> PhoneMount<R, Request, Services>,
     opening: () -> Float,
     slots: @Composable (PhoneMount<R, Request, Services>) -> ShellSlots<R>,
 ) {
+    val owner = binding.owner
     key(owner) {
         val changes = remember { owner.state.map { it.visibleRun() }.distinctUntilChanged() }
         val playback by changes.collectAsState(owner.state.value.visibleRun())
@@ -73,7 +74,7 @@ internal fun <R, Request, Services> sessionShell(
                             ?.let(create)
                     }
                 if (mount != null) {
-                    bindNavigation(owner, mount.controller, mount.navigation, mount.thread, opening)
+                    bindNavigation(binding, mount.controller, mount.navigation, mount.thread, opening)
                     shellLayers(mount.controller::state, slots(mount), mount.controller::back)
                 }
             }

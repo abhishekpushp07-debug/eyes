@@ -18,14 +18,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import kotlinx.collections.immutable.toPersistentList
 
-internal data class ShadeContent<N>(
+internal class ShadeContent<N>(
     val date: String,
     val empty: String,
-    val groups: List<List<N>>,
+    groups: List<List<N>>,
     val background: Color,
     val style: TextStyle,
-)
+) {
+    val groups = groups.map { it.toPersistentList() }.toPersistentList()
+}
 
 private const val COVERED = 1f
 private const val HIDDEN = 0f
