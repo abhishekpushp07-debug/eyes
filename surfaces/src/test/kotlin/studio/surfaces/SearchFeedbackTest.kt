@@ -6,7 +6,6 @@ import studio.engine.search.PhoneSearch
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.Fold
-import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -25,7 +24,7 @@ internal class SearchFeedbackTest {
             val target = route.choice.options.first().targets.filterIsInstance<Target.Message>().first()
             val rows = frame.view.items(OpContext.InThread(target.thread)).filterIsInstance<Item.Bubble>()
             val found = rows.first { Fold.normalize(target.fragment) in Fold.normalize(it.body.displayText()) }
-            val unrelated = rows.first { it !== found && it.body is Body.Text }
+            val unrelated = route.unrelatedMessage(target.thread)
             check(feedback.options(frame).isEmpty())
             PhoneSearch(route.session, route.title).use { search ->
                 repeat(LIMIT) { count ->

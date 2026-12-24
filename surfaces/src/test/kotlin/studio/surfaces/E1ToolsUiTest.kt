@@ -73,15 +73,7 @@ internal class E1ToolsUiTest {
     fun unrelatedMessageOnlyShowsAMiss() =
         withSearch { search ->
             val thread = message(ZERO).thread
-            val unrelated =
-                bubbles(thread).first { row ->
-                    row.body is Body.Text &&
-                        choice.options.indices.none { position ->
-                            val target = message(position)
-                            target.thread == thread &&
-                                Fold.normalize(target.fragment) in Fold.normalize(row.body.displayText())
-                        }
-                }
+            val unrelated = unrelatedMessage(thread)
             val before = state.committedInputs
             val hash = checkNotNull(session.debugHash())
             var missed = false
@@ -226,6 +218,14 @@ private fun ToolSession.message(position: Int) = choice.options[position].target
 
 private fun ToolSession.bubbles(thread: ThreadId) =
     state.view.items(OpContext.InThread(thread)).filterIsInstance<Item.Bubble>()
+
+internal fun ToolSession.unrelatedMessage(thread: ThreadId): Item.Bubble {
+    val targets = choice.options.flatMap { it.targets }.filterIsInstance<Target.Message>().filter { it.thread == thread }
+    return bubbles(thread).first { row ->
+        val text = Fold.normalize(row.body.displayText())
+        row.body is Body.Text && targets.none { Fold.normalize(it.fragment) in text }
+    }
+}
 
 private fun ToolSession.find(
     search: PhoneSearch,
