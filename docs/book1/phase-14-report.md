@@ -202,3 +202,13 @@ The workflow redacts diagnostics. Locally the formatter passed all 1,493 Kotlin
 files. Type analysis then spent 117 of 125 seconds in full collections in one sample.
 C ended this attempt after 125 full collections with the old generation at 99.98%.
 The separate analysis process now has a 2 GiB ceiling, tested at process launch.
+
+The focused run on `87ad34db` passed all 1,493 Kotlin files and the independent
+child-process assertion in 11 min 21 s. Only the analysis worker received more memory.
+
+B's join `91176b5f` includes C through `dc82fafb`. The engine's production tree is
+unchanged. The original B tests remain in place. On `7f44bc81`, all 46 overlap checks
+passed in 7 min 13 s, with none skipped. The 4 model and 10 compiler checks cover
+lexicon defaults and duplicate document diagnostics. Eleven engine and 21 phone
+checks cover pending actions, scene cuts, headerless visits, single notice targets
+and preventing an overlay tap from reaching the chat behind it.
