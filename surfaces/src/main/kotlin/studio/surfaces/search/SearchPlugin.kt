@@ -1,0 +1,138 @@
+package studio.surfaces.search
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.persistentListOf
+import studio.engine.query.ThreadRow
+import studio.engine.query.selectors
+import studio.engine.search.PhoneSearch
+import studio.engine.session.TitleSession
+import studio.engine.world.Item
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
+import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.plugin.SurfacePlugin
+import studio.ui.phone.plugin.SurfaceRequest
+
+/** The shell owns navigation. The search surface hands it only an address in the current revealed view. */
+public fun searchSurface(
+    session: TitleSession,
+    title: TitlePack,
+    jump: (ThreadId, Int) -> Unit,
+): SurfacePlugin = SearchPlugin(session, title, jump)
+
+private class SearchPlugin(
+    private val session: TitleSession,
+    private val title: TitlePack,
+    private val jump: (ThreadId, Int) -> Unit,
+) : SurfacePlugin {
+    override val kind = "search"
+
+    @Composable
+    override fun Surface(
+        request: SurfaceRequest,
+        host: SurfaceHost<Target>,
+    ) {
+        val frame by session.state.collectAsState()
+        if (request.kind != kind || request.interaction != frame.interaction) return
+        val page =
+            remember(session, frame.playback, request.interaction.index) {
+                SearchResults(session, SearchSurface { id, seq -> jump(id, seq.toInt()) })
+            }
+        val index = remember(page) { PhoneSearch(session, title) }
+        DisposableEffect(page) {
+            onDispose {
+                page.close()
+                index.close()
+            }
+        }
+        if (!page.visible(frame)) return
+        val rows by remember(session) { session.selectors.threadRows }.collectAsState(persistentListOf())
+        val threads = remember(rows) { rows.filterNot { it.kind == ThreadKind.ARCHIVE } }
+        val days =
+            remember(frame.view, threads) {
+                buildSet<StoryDate> {
+                    for (thread in threads) {
+                        for (item in frame.view.items(OpContext.InThread(thread.id))) {
+                            if (item is Item.Bubble) item.at?.let { add(it.date) }
+                        }
+                    }
+                }
+            }
+        searchPanel(page, index, threads, days, host)
+    }
+}
+
+@Composable
+private fun searchPanel(
+    page: SearchResults,
+    index: PhoneSearch,
+    threads: List<ThreadRow>,
+    days: Set<StoryDate>,
+    host: SurfaceHost<Target>,
+) {
+    var thread by remember(page) { mutableStateOf<ThreadId?>(null) }
+    var kind by remember(page) { mutableStateOf<SearchKind?>(null) }
+    var time by remember(page) { mutableStateOf<TimeSearch<StoryDate>?>(null) }
+    var missed by remember(page) { mutableStateOf(false) }
+    val conversation = threads.firstOrNull { it.id == thread }
+    val window = time?.takeIf { it.day in days }
+    val actions =
+        SearchActions(
+            index,
+            avatar = { Icon(Icons.Phone, null, tint = Studio.colors.onSurfaceMedium) },
+            time = FilterChip("Time", window != null) {
+                time = if (window == null) days.lastOrNull()?.let { TimeSearch(it) } else null
+            },
+            conversation = FilterChip(conversation?.title ?: "Conversation", conversation != null) {
+                thread = threads.getOrNull(threads.indexOfFirst { it.id == thread }.inc())?.id
+            },
+            category = FilterChip(kind?.name?.lowercase()?.replaceFirstChar { it.titlecase() } ?: "Kind", kind != null) {
+                kind = SearchKind.entries.getOrNull(kind?.ordinal?.inc() ?: FIRST)
+            },
+            missed = { missed = true },
+            completed = { accepted -> if (accepted) host.dismiss() },
+        )
+    val scope =
+        SearchScope(
+            conversation?.id,
+            kind,
+            window?.let { StoryInstant(it.day, StoryClock(it.start)) },
+            window?.let { StoryInstant(it.day, StoryClock(it.end)) },
+        )
+    val layer = if (page.minimized) Modifier else Modifier.fillMaxSize().background(Studio.colors.surface0)
+    Column(layer.padding(Studio.dimens.space12)) {
+        if (!page.minimized && window != null) {
+            TimeStrip(
+                window,
+                TimeControls(days, index::countBetween, { time = it }, { if (it == Handle.START) "From" else "To" }, words.count),
+            )
+        }
+        if (!page.minimized && missed) Text("Try another message", style = Studio.type.label)
+        ConversationSearch(page, scope, actions, words)
+    }
+}
+
+private val words =
+    SearchWords("Search", "Minimize", "Resume search", "No matches", { "$it results" }, "Use as answer", "Confirm")
+private const val FIRST = 0
