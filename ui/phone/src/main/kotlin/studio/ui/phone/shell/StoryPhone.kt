@@ -41,6 +41,7 @@ import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.PlaybackServices
 import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.scene.SceneBackdrop
@@ -175,7 +176,7 @@ private fun installedPages(
             sessionShade(notices, pull, theme.shade(date), mount.navigation::open) {
                 Column(Modifier.fillMaxSize().background(colors.surface0)) {
                     val state = mount.controller.state
-                    if (!state.locked) installedStatus(installation, pull)
+                    if (!state.locked) installedStatus(installation, pull, mount.host.services as? ImageServices)
                     Box(Modifier.weight(FULL)) {
                         shellLayers(mount.controller::state, slots, surfaces::back)
                         if (!state.locked && state.modal == null) {
@@ -203,6 +204,7 @@ private fun storyDate(session: TitleSession): String {
 private fun installedStatus(
     installation: PhoneInstallation,
     pull: ShadePull,
+    images: ImageServices?,
 ) {
     val session = installation.owner
     val initial = remember { session.state.value.storyClock ?: StoryInstant(EPOCH) }
@@ -211,7 +213,9 @@ private fun installedStatus(
     val phone = installation.title.manifest.phone
     val profile = remember { StatusProfile(phone.carrier, phone.battery, initial) }
     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
-    statusBar(now, profile, style, pull.handle) {}
+    statusBar(now, profile, style, pull.handle) {
+        titleIndicators(installation, images)
+    }
 }
 
 @Composable

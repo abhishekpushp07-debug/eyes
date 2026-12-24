@@ -114,6 +114,7 @@ private fun references(
             it.value
         }
         source.cast.contacts.mapNotNullTo(this) { it.avatar?.value }
+        phone.indicators.mapTo(this) { it.icon.value }
         title.apps.mapNotNullTo(this) { it.icon?.value }
         for (path in source.bindings) {
             val result = BindingFile.read(path)
