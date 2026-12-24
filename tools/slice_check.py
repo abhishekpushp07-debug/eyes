@@ -61,6 +61,8 @@ def suite_check(module, cls):
         return False, "duplicate source" if sources else "source missing"
     source = sources[0]
     folder = "testDebugUnitTest" if module.name == "app" else "test"
+    if module.name == "sim" and cls == "studio.sim.FinalCampaignTest":
+        folder = "finalCampaign"
     xml = module / "build/test-results" / folder / f"TEST-{cls}.xml"
     try:
         text = source.read_text(encoding="utf-8")

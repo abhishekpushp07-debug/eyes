@@ -1,4 +1,4 @@
-# ./gradlew gate sliceCheck reads the same run's test reports. No prose is evidence.
+# Run gate and :sim:finalCampaign before sliceCheck on the same checkout.
 [story]
 report = "build/reports/slice/episodes.json"
 coverage = 100
@@ -42,7 +42,7 @@ minimum = { episodeCount = 6, baselineRules = 1, profileBytes = 1 }
 
 [budgets.campaign]
 report = "build/reports/campaign-final.json"
-exact = { runs = 24000, faults = 0, deadEnds = 0 }
+exact = { runs = 24000, faults = 0, deadEnds = 0, ruleViolations = 0 }
 below = { elapsedMs = 90000 }
 
 [budgets.floor]

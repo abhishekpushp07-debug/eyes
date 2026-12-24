@@ -40,6 +40,23 @@ class SliceChecks(unittest.TestCase):
             xml.write_text(green.replace("/></testsuite>", f"><{tag}/></testcase></testsuite>"))
             self.assertFalse(suite_check(app, "demo.GameTest")[0])
 
+    def test_only_the_release_campaign_task_supplies_campaign_results(self):
+        sim = self.root / "sim"
+        cls = "studio.sim.FinalCampaignTest"
+        src = sim / "src/test/kotlin/studio/sim/FinalCampaignTest.kt"
+        src.parent.mkdir(parents=True)
+        src.write_text("package studio.sim\nclass FinalCampaignTest\n")
+        result = sim / "build/test-results"
+        xml = result / "test" / f"TEST-{cls}.xml"
+        xml.parent.mkdir(parents=True)
+        xml.write_text(f'<testsuite name="{cls}" tests="1" skipped="0" errors="0" failures="0">'
+                       f'<testcase name="campaign" classname="{cls}"/></testsuite>')
+        self.assertFalse(suite_check(sim, cls)[0])
+        campaign = result / "finalCampaign"
+        campaign.mkdir()
+        xml.rename(campaign / xml.name)
+        self.assertTrue(suite_check(sim, cls)[0])
+
     def test_repeated_episode_cannot_substitute_for_another(self):
         spec = dict(report=self.report.name, episodes=[1, 2], fields=["pins"],
                     errors=0, coverage=100, packBytes=60000)
