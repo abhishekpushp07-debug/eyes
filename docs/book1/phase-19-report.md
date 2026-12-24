@@ -94,7 +94,7 @@ revision. The integrated review above gives the current inventory and tests.
 | Fault matrix | 27 cases, 27 diagnostics, 0 escaped exceptions | 9 kind keys × 3 invalid inputs, Compose size 240 × 180, voice transcript expanded |
 | Photo viewer | 120 gesture updates, 0 extra image compositions | Isolated native Compose layer and sibling overlay |
 | Voice note | 60 sampled frames, 0 extra content compositions | Isolated player position callback |
-| Typed pages | 6 original lines × 2 templates × 2 zooms | Native semantics, 24 index and text pairs |
+| Typed pages | 6 original lines × 2 templates × 2 zooms | 7 tests, 24 index and text pairs, 4 matched references and a source mutation check |
 | Mini images | 2 lossless WebP files at 64 × 48 | Only the lower-right 8 × 8 mark moved |
 | Mini voice | 1,000 ms, 64 peaks | Mono Opus, 48 kHz, target 32 kbps |
 | Synthetic comparisons | 49 local captures, 13 shot tests | 45 chat and 4 typed-page images, no approved title baseline |
