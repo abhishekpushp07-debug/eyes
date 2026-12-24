@@ -12,11 +12,20 @@ internal data class RankedHit<C : Any>(
 internal fun <C : Any> IndexedField<C>.rank(terms: SearchTerms): RankedHit<C>? {
     val words = terms.words
     if (words.size == SINGLE_WORD) return rankWord(words.first(), terms.prefix)
-    val offsets = BitSet()
     if (words.isEmpty()) return RankedHit(Rank.WHOLE, Hit(entry, emptyList()))
+    val offsets = BitSet()
     for (phrase in terms.phrases) {
         if (!matchPhrase(words, phrase, offsets)) return null
     }
+    val rank = matchUnquoted(terms, offsets) ?: return null
+    return RankedHit(rank, Hit(entry, indices.filter { offsets[it] }))
+}
+
+private fun <C : Any> IndexedField<C>.matchUnquoted(
+    terms: SearchTerms,
+    offsets: BitSet,
+): Rank? {
+    val words = terms.words
     var whole = true
     for (position in words.indices) {
         if (terms.phrases.any { position in it }) continue
@@ -24,13 +33,11 @@ internal fun <C : Any> IndexedField<C>.rank(terms: SearchTerms): RankedHit<C>? {
         val match = matchWord(words[position], prefix, offsets) ?: return null
         if (match == Rank.PREFIX) whole = false
     }
-    val rank =
-        when {
-            !whole -> Rank.PREFIX
-            matchPhrase(words, words.indices, offsets) -> Rank.PHRASE
-            else -> Rank.WHOLE
-        }
-    return RankedHit(rank, Hit(entry, indices.filter { offsets[it] }))
+    return when {
+        !whole -> Rank.PREFIX
+        matchPhrase(words, words.indices, offsets) -> Rank.PHRASE
+        else -> Rank.WHOLE
+    }
 }
 
 private fun <C : Any> IndexedField<C>.matchWord(

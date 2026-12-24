@@ -73,9 +73,9 @@ internal class SessionSearch(
         from: StoryInstant,
         to: StoryInstant,
     ): Int {
-        val before = current() ?: return 0
+        val before = current() ?: return NO_HITS
         val count = before.search.countBetween(from, to)
-        return if (current() === before) count else 0
+        return if (current() === before) count else NO_HITS
     }
 
     fun query(request: Query<Ctx>): List<Hit<Ctx>> {
@@ -115,3 +115,5 @@ internal class SessionSearch(
         return false
     }
 }
+
+private const val NO_HITS = 0

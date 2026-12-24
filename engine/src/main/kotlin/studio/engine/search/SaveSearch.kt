@@ -122,8 +122,10 @@ internal class SaveSearch {
 
 private fun SessionState.transcript(seq: Int): DisplayedText? {
     val context = director.focus as? OpContext.InThread ?: return null
-    if (view.incomingMessages()[context.id]?.binarySearch(seq)?.let { it >= 0 } != true) return null
+    if (view.incomingMessages()[context.id]?.binarySearch(seq)?.let { it >= FIRST_INDEX } != true) return null
     val rows = view.items(context)
     val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
     return DisplayedText.transcript(context, row)
 }
+
+private const val FIRST_INDEX = 0

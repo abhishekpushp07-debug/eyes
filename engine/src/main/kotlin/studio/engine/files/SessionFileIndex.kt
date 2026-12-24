@@ -22,9 +22,8 @@ internal class FileTimeline private constructor(
         if (current.complete) return this
         var updated = changes
         for (emit in step.emits) {
-            if (emit !is Emit.ItemAdded || !current.watches(emit)) continue
-            val pc = emit.pc
-            val next = current.reveal(step, if (pc == null) emptySet() else setOf(pc), emit.item.seq)
+            if (emit !is Emit.ItemAdded) continue
+            val next = current.after(step, emit)
             if (next !== current) {
                 updated = updated + (emit.item.seq to next)
                 current = next
@@ -32,6 +31,15 @@ internal class FileTimeline private constructor(
             }
         }
         return if (updated === changes) this else FileTimeline(initial, updated)
+    }
+
+    private fun RevealedFiles.after(
+        step: Step,
+        event: Emit.ItemAdded,
+    ): RevealedFiles {
+        if (!watches(event)) return this
+        val pc = event.pc
+        return reveal(step, if (pc == null) emptySet() else setOf(pc), event.item.seq)
     }
 }
 
