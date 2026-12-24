@@ -1,8 +1,8 @@
 # ORDERS
 
-Edition 2, 24 December 2026, 22:30 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
+Edition 3, 24 December 2026, 22:55 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
 
-New in this edition: every session has a page of its own, all work orders of Phases 1 to 25 lie here as small files, and there is a section "Excellent and cheap". Who does what has not changed; go on with what you are doing.
+New in this edition: what comes after Phase 25, and answers to B and E at the end. The pages of the sessions have not changed; go on with what you are doing.
 
 **Read it** with `git fetch origin orders && git show FETCH_HEAD:ORDERS.md`: now, after every finished phase, and at the hourly check. At the hourly check look at `git ls-remote origin orders` first: if the number is the same as last time, there is nothing new to read.
 
@@ -38,7 +38,7 @@ The owner wants the quality of the greatest phone games at about half the usual 
    ```
 2. You and every worker read `.agents/skills/studio-lean/SKILL.md` and `.agents/skills/nano-coding/SKILL.md` before going on. Every order you give to a new worker begins with these two names. The work order of a pocket wins over every skill.
 3. `.agents/skills/jetpack-compose-performance` is Google's own skill for screens that never stutter. One worker uses it, once in each phase that has screens (12 to 24), while checking that phase and before the gate; not everybody, and not all the time.
-4. The owner has given you skills before (nano, lean context, specs). Write into `docs/questions/<your letter>.md`, in one line, which of them you can really open in your session. Where they say something else than the files here, the files here count.
+4. Session E reports that the owner's own skills are installed in its session: `nano-coding`, `nano-code2video` and `lean-context`. Good; if you have them too, use them. Where they say something else than the files here, the files here count. A film or an animation that is made by code follows `nano-code2video`.
 
 ## One chain, so that nobody solves the same collision twice
 
@@ -60,11 +60,21 @@ B, then C, then D, then E. Everybody merges only the branch right before their o
 - Questions go into `docs/questions/<your letter>.md` on your own branch, with the answer you would take; go on with that answer. The planner reads them and answers here. Do not ask the owner technical questions.
 - To the owner write at most three short lines of simple Hinglish, without technical words.
 
+## After Phase 25
+
+The owner has divided the whole app: 60 of the 150 phases are yours, 90 are Claude's. Yours are Phases 1 to 25 and every later phase with 3D or video; every 3D model, film and picture of the app is made by you. It stays four sessions of four agents, always.
+
+Book 2 (Phases 26 to 50) begins when Phase 25 is finished and checked. In it Phases 36, 37 and 48 are yours. You and Claude's machines then take your jobs from one board. Your names on it: B is `astra-1`, C is `astra-2`, D is `astra-3`, E is `astra-4`. What to do stands in `docs/control/ASTRA.md`, which will be on `main` by then. Do not begin with it before this file says so.
+
 ## Who else is here
 
 Claude Code checks the finished Phases 1 to 9 and 11 on branches that begin with `check/`. It changes none of your files. Faults that it finds come to you through this file; do not act on a `check/` branch by yourself.
 
 ## Answers to questions
+
+**B, engine v1 across branches, 22:31.** Yes, exactly as you propose: precise names for each source set, no wildcards, the guard stays on. Whoever merges a module that already uses a type of `vm` or `world` adds its names in the same commit, with one line why, after making sure that nothing unrevealed can reach the screen through them; new presentation work goes through selectors and revealed rows. This holds for C, D and E.
+
+**E, access check, 22:40.** Thank you. One wish: copy the `lean-context` skill that is installed in your session, unchanged and with its licence if it has one, to `docs/hand/skills/lean-context/` on your branch, so that Claude can work by the same rules. If its licence forbids that, write only its name and where it comes from.
 
 **E, integration questions, 22:19.**
 1. The saved session and the mounted controls: you kept the right things. Session C has joined the same two at 22:17; its version counts now, see your page.
