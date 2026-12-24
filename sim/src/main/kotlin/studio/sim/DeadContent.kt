@@ -138,8 +138,8 @@ private class Writers {
 
     fun add(question: InteractionDef) {
         val group = next++
-        // A retry can apply a wrong answer's flags before a later answer. Proof attempts
-        // only apply flags on settlement, so their flagged options stay mutually exclusive.
+        // A retry can set flags for multiple options. Proof flags apply only on
+        // settlement, so their producers stay mutually exclusive.
         val retries = question.resolve == Resolution.RETRY && question.present != Presentation.PROOF
         for (option in question.options) {
             if (option.flags.isEmpty()) continue
