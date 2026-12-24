@@ -24,6 +24,7 @@ import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.liveConversation
 import studio.apps.chat.live.ChatEvent
+import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.thread.UnreadDivider
@@ -51,6 +52,7 @@ internal fun messengerTimeline(
     host: AppPluginHost,
     route: ChatRoute.Thread,
     covered: Boolean,
+    shared: TypingPresence? = null,
 ) {
     val thread = route.threadId
     val data = remember(host, thread) { host.session.timeline(OpContext.InThread(thread)) }
@@ -64,6 +66,12 @@ internal fun messengerTimeline(
             .singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
     val playback = host.chatPlayback()
+    val swap =
+        if (shared != null && playback != null) {
+            rememberTypingSwap(playback, thread, shared, Studio.reduceMotion)
+        } else {
+            null
+        }
     val divider = remember(playback, thread) { playback?.divider(thread) }
     val cues = rememberChatCues(host)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -81,7 +89,8 @@ internal fun messengerTimeline(
                     selection,
                     width,
                     divider,
-                ) { Display(host, graphics, width, selection, divider) }
+                    swap,
+                ) { Display(host, graphics, width, selection, divider, swap) }
             val messages = remember(current.items) { RevealedRows(current) }
             messageActions(host, selection, graphics, messages) { modal ->
                 if (playback != null && !covered && !modal) observeViewport(playback, state, thread)
@@ -106,6 +115,7 @@ private class Display(
     val width: Int,
     val selection: ConversationSelection,
     val divider: UnreadDivider?,
+    val swap: TypingSwap?,
 ) {
     val thread = graphics.cast.thread
     val words = ChatStrings(host.lex)
@@ -127,8 +137,12 @@ private class Display(
                     .singleOrNull { it.id == id }
             }
         val dots =
-            LocalChatSkin.current.typing && speaker?.kind == ContactKind.PERSON &&
-                speaker.typing.indicator && thread.kind in listOf(ThreadKind.CHAT, ThreadKind.GROUP)
+            if (swap == null) {
+                LocalChatSkin.current.typing && speaker?.kind == ContactKind.PERSON &&
+                    speaker.typing.indicator && thread.kind in listOf(ThreadKind.CHAT, ThreadKind.GROUP)
+            } else {
+                swap.showsSlot
+            }
         val rows =
             remember(graphics, messages, dots) {
                 graphics.warm(frame.items)
@@ -142,9 +156,15 @@ private class Display(
             val placement = with(selection.jump) { follow.watch().listFade() }
             conversationTimeline(rows, state, placement, follow.followBottom) { item ->
                 if (item == null) {
+                    val playback = host.chatPlayback()
                     val label = speaker?.name?.takeIf { thread.kind == ThreadKind.GROUP }
                     val pill = PillStyle(Studio.colors.bubbleIn, Studio.type.label.copy(color = Studio.colors.accent))
-                    typingRow(label, TypingStyle(pill, Studio.colors.accent, words.typing), still = Studio.reduceMotion)
+                    val style = TypingStyle(pill, Studio.colors.accent, words.typing)
+                    if (playback != null && swap != null) {
+                        typingSlot(playback, swap, style)
+                    } else {
+                        typingRow(label, style, still = Studio.reduceMotion)
+                    }
                 } else {
                     val index = frame.items.binarySearchBy(item.seq) { it.seq }
                     if (index >= BOTTOM) row(messages, index, day, gestures, batch)
@@ -213,8 +233,15 @@ private class Display(
             }
             if (item is Item.Bubble) {
                 gestures.bubble(item, outgoing) {
-                    arrivalLayer(batch, item.seq.toLong(), DisplayClock::monotonicMs) {
-                        bubble(item, first, last, it)
+                    val key = item.seq.toLong()
+                    val replacesDots = remember(swap, key) { swap?.exit?.row == key }
+                    if (swap != null && replacesDots) {
+                        val label = Studio.type.label.copy(color = Studio.colors.accent)
+                        val pill = PillStyle(Studio.colors.bubbleIn, label)
+                        val style = TypingStyle(pill, Studio.colors.accent, words.typing)
+                        typingArrival(swap, key, style) { bubble(item, first, last, it) }
+                    } else {
+                        arrivalLayer(batch, key, DisplayClock::monotonicMs) { bubble(item, first, last, it) }
                     }
                 }
             } else {

@@ -61,6 +61,9 @@ internal class TypingSwap(
     var exit: DotExit? by mutableStateOf(null)
         private set
 
+    /** A hesitation owns the slot until it fades. A replacement instead belongs to the new message key. */
+    val showsSlot: Boolean get() = presence.preview.value || exit?.let { it.row == null } == true
+
     fun measured(
         speaker: TypingSpeaker,
         size: PixelSize,

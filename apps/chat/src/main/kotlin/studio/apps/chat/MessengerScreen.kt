@@ -31,6 +31,10 @@ import studio.apps.chat.list.SearchScope
 import studio.apps.chat.list.SessionListStyle
 import studio.apps.chat.list.pullToSearch
 import studio.apps.chat.list.rowMenu
+import studio.apps.chat.live.TypingSpeaker
+import studio.apps.chat.live.rememberDirectorTyping
+import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
 import studio.apps.chat.list.searchControl
 import studio.apps.chat.list.sessionThreadList
 import studio.apps.chat.thread.HEADER_AVATAR_DP
@@ -86,8 +90,20 @@ internal fun ChatPlugin.messengerScreen(
                         host.intent(Intent.Focus(context))
                         onDispose { host.intent(Intent.Focus(null)) }
                     }
-                    sessionHeader(local, route.threadId, style.row)
-                    messengerTimeline(host, route, sheet != null)
+                    val playback = host.chatPlayback()
+                    val kind = remember(host, route.threadId) {
+                        host.title.cast.threads.firstOrNull { it.id == route.threadId }?.kind
+                    }
+                    val shared =
+                        playback?.takeIf { kind == ThreadKind.CHAT || kind == ThreadKind.GROUP }?.let {
+                            rememberDirectorTyping(it, route.threadId, kind == ThreadKind.GROUP, host.lex) { id ->
+                                host.title.cast.contacts
+                                    .firstOrNull { person -> person.id == id && person.kind == ContactKind.PERSON }
+                                    ?.let { person -> TypingSpeaker(id, person.name, person.typing) }
+                            }
+                        }
+                    sessionHeader(local, route.threadId, style.row, shared)
+                    messengerTimeline(host, route, sheet != null, shared)
                 }
             } else {
                 messengerList(local, scroll, style)
