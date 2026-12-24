@@ -25,6 +25,26 @@ class LoopRuntimeReplacementTest {
     private val runtime = LoopRuntime(budget)
 
     @Test
+    fun compareFractionsOnlyWhileTwoLoopsAreAtLeastHalfVisible() {
+        val a = LoopPlayback()
+        val b = LoopPlayback()
+        val other = first.copy(id = 8L)
+        runtime.visible(first, a, 0.5f)
+        runtime.visible(other, b, 0.49f)
+        assertTrue(!runtime.competing)
+        assertEquals(LoopMode.PLAYING, a.mode)
+        runtime.visible(other, b, 0.75f)
+        assertTrue(runtime.competing)
+        assertEquals(LoopMode.PLAYING, b.mode)
+        assertEquals(LoopMode.PAUSED, a.mode)
+        runtime.remove(other.id, b)
+        assertTrue(!runtime.competing)
+        assertEquals(LoopMode.PLAYING, a.mode)
+        runtime.remove(first.id, a)
+        assertEquals(0L, budget.held)
+    }
+
+    @Test
     fun equalMetadataStopsTheOriginalBeforeReservingForTheReplacement() {
         val previous = LoopPlayback()
         val current = LoopPlayback()
