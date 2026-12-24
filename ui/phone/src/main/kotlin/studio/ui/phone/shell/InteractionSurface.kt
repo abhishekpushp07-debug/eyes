@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.engine.query.InteractionView
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Presentation
@@ -28,26 +29,47 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
     request: SurfaceRequest<InteractionView>,
     ui: CoroutineScope,
 ): SurfaceLayer<Target, InteractionView>? {
-    val original = owner.state.value
-    val prompt = original.interaction ?: return null
-    if (!ui.isActive || !host.attachedTo(owner) || prompt != request.view) return null
-    return SurfaceLayer.awaiting<Target, InteractionView>(
-        request.copy(required = request.required || !prompt.dismissible),
-        prompt.options.size,
-        controller,
-        ui,
-    ) { result, complete ->
-        val current = owner.state.value
-        val input = prompt.input(result)
-        if (!ui.isActive || !host.attachedTo(owner) || current.view !== original.view || input == null) {
-            complete(false)
-        } else {
-            owner.playFrom(current, input) { accepted, _ ->
-                ui.launch { complete(accepted) }
+    var bound = owner.state.value
+    val prompt = bound.interaction ?: return null
+    if (!isMounted(owner, ui) || prompt != request.view) return null
+    val layer =
+        SurfaceLayer.awaiting<Target, InteractionView>(
+            request.copy(required = request.required || !prompt.dismissible),
+            prompt.options.size,
+            controller,
+            ui,
+        ) { result, complete ->
+            val current = owner.state.value
+            val input = prompt.input(result)
+            if (!isMounted(owner, ui) || current.view !== bound.view || input == null) {
+                complete(false)
+            } else {
+                owner.playFrom(current, input) { accepted, _ ->
+                    ui.launch { complete(accepted) }
+                }
             }
         }
+    // A saved message changes the visible inventory while a tool is minimized. Rebind only on
+    // that owner's explicit reopen, never during delivery of a retained click.
+    layer.onReopen {
+        val frame = owner.state.value
+        if (!host.attachedTo(owner) || !frame.sameQuestion(bound)) return@onReopen false
+        bound = frame
+        true
     }
+    return layer
 }
+
+private fun PhoneMount<*, *, *>.isMounted(
+    owner: TitleSession,
+    ui: CoroutineScope,
+): Boolean = ui.isActive && host.attachedTo(owner)
+
+private fun SessionState.sameQuestion(previous: SessionState): Boolean =
+    playback == previous.playback &&
+        episode == previous.episode &&
+        view.revealed == previous.view.revealed &&
+        interaction == previous.interaction
 
 private fun InteractionView.input(result: SurfaceResult<Target>): Input? =
     when (result) {

@@ -327,7 +327,7 @@ P13.25,pending-device,7ed961e0,2026-12-24,"Integrated gate passed. App 32/32, ot
 P14.01,done,32527039,2026-12-24,jvm_tests=2; failures=0; skipped=0,20 walks + 10000 actions. Incorrect required-modal dismissal caught L65.
 P14.02,done,32527039,2026-12-24,jvm_tests=5; failures=0; skipped=0,"Back order, cancel and commit."
 P14.03,done,32527039,2026-12-24,jvm_tests=5; failures=0; skipped=0,"A mounted plugin reads selectors, sends intents and navigates with the same host. Old playback controls are retired."
-P14.04,done,32527039,2026-12-24,jvm_tests=8; failures=0; skipped=0,"Unknown tools use the card. Decisions, confirmation, pinning and stale requests were checked on the mounted session."
+P14.04,done,4fdb5390,2026-12-24,"12 independent checks, 2 installed returns, 1 bookmark. Previous 8 passed.",Unknown tools fall back to the card. Both reopen paths preserve drafts and reject stale choices.
 P14.05,done,32527039,2026-12-24,jvm_tests=3; failures=0; skipped=0; reviewed_images=8,"Both themes at both clock extremes, with one and three indicators. Same-minute ticks hold one composition."
 P14.06,done,96848f90,2026-12-24,tests=2; images=8; themes=2; windows=2; badges=0/3/12; icon_redraws=0,"Both launchers use manifest order, suppress absent plugins and update one badge only. All ten glyph and tile pairs exceed 4.5:1."
 P14.07,done,96848f90,2026-12-24,tests=4; fixed_frames=22; directions=2; failures=0,"Both directions include 0, 80, 160 and 320 ms. Back preserves spring velocity. Only moving pages overlap. Covered collectors are disposed and reduced motion releases the page."
