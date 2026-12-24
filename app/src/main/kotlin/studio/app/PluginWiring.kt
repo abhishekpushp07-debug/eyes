@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import studio.apps.chat.ChatPlugins
+import studio.apps.chat.info.groupInfoArtifact
 import studio.apps.evidence.board.EvidenceBookmarks
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
@@ -91,7 +92,7 @@ internal object PluginWiring {
                 listOf(
                     card,
                     PlaceholderSurface("dialog"),
-                    clockSurface(owner, title, pack).coached(owner, coach),
+                    clockSurface(owner, title, pack, groupInfoArtifact(title.cast)).coached(owner, coach),
                     searchSurface(
                         owner,
                         title,

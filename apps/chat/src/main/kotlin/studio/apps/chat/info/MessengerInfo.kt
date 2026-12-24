@@ -28,7 +28,6 @@ import studio.script.model.ir.Target
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
-import studio.script.model.ir.InfoTarget as BoundRow
 
 private const val GRID = 0L
 
@@ -74,12 +73,7 @@ private fun groupDetails(
 ) {
     val lex = host.lex
     val cast = host.title.cast
-    val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
-    val projection =
-        remember(host) {
-            val words = GroupLexicon(lex, ::stamp)
-            GroupProjection(words, cast.contacts, player.id)
-        }
+    val projection = remember(cast, lex) { cast.groupProjection(lex) } ?: return
     val query = remember(host, group.id) { host.session.groupInfo(group.id) }
     val visible by query.collectAsStateWithLifecycle(initialValue = null)
     val interaction by host.session.interaction.collectAsStateWithLifecycle(initialValue = null)
@@ -90,24 +84,18 @@ private fun groupDetails(
         groupInfoScreen(basic, style, rememberScrollState(), InfoActions({}))
     } else {
         val choice = interaction
-        val read = Target.Thread(group.id)
+        val thread = Target.Thread(group.id)
+        val read = {
+            if (choice?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
+        }
         val actions =
-            InfoActions(
-                read = {
-                    if (choice?.actTargets?.contains(read) == true) host.intent(Intent.Play(Input.Act(read)))
-                },
-                answer =
-                    if (choice?.tool == null) {
-                        null
-                    } else {
-                        { row ->
-                            val target = BoundRow(group.id, row.key)
-                            if (visible?.target(row.key) == target) {
-                                host.intent(Intent.Play(Input.Submit(choice.index, target)))
-                            }
-                        }
-                    },
-            )
+            if (choice?.tool == null) {
+                InfoActions(read)
+            } else {
+                val source = checkNotNull(visible)
+                val answer = InfoAnswerable(source, choice.index) { visible.takeIf { interaction === choice } }
+                answer.actions(read) { host.intent(Intent.Play(it)) }
+            }
         groupInfoScreen(details, style, rememberScrollState(), actions)
     }
 }
@@ -133,5 +121,3 @@ private fun contactDetails(
     val media = lex.text(LexKeys.CHAT_SHARED, "count" to count.toString())
     return ContactInfo.Known(label, maskedNumber(thread.title), null, media, common)
 }
-
-private fun stamp(time: studio.kernel.StoryInstant): String = time.date.format() + " · " + time.clock.format()

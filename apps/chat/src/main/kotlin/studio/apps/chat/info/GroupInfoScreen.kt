@@ -110,8 +110,17 @@ internal fun groupInfoScreen(
             .first { it }
         read()
     }
-    val body = Modifier.fillMaxWidth().verticalScroll(scroll).padding(INSET.dp)
-    Column(body, Arrangement.spacedBy(GAP.dp)) {
+    groupInfoContent(page, style, actions, Modifier.verticalScroll(scroll))
+}
+
+@Composable
+internal fun groupInfoContent(
+    page: GroupInfo,
+    style: RowStyle,
+    actions: InfoActions,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
         infoHead(page.group, style)
         infoDetail(page.creation, page.targets?.creation, style, actions.answer)
         page.description?.let { infoDetail(it, page.targets?.description, style, actions.answer) }
