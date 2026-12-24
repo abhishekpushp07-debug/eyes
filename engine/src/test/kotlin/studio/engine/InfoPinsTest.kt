@@ -30,7 +30,10 @@ import kotlin.test.assertTrue
 
 internal class InfoPinsTest {
     private val title = sample().first
-    private val group = title.cast.threads.first { it.kind == ThreadKind.GROUP }.id
+    private val group =
+        title.cast.threads
+            .first { it.kind == ThreadKind.GROUP }
+            .id
     private val context = OpContext.InThread(group)
     private val row = InfoTarget(group, "description")
     private val label = "Visible group introduction"
@@ -72,11 +75,20 @@ internal class InfoPinsTest {
             val restored = rig.start()
             val current = restored.state.value
             assertEquals(row, restored.savedInfo(current).single().first)
-            assertEquals(label, restored.savedInfo(current).single().second.page.description)
+            assertEquals(
+                label,
+                restored
+                    .savedInfo(current)
+                    .single()
+                    .second.page.description,
+            )
             val remove = rig.time.scope.launch { assertTrue(restored.setInfoPin(current, row, false)) }
             rig.time.advanceUntilIdle()
             assertTrue(remove.isCompleted && !remove.isCancelled)
-            assertTrue(restored.state.value.viewState.infoPins.isEmpty())
+            assertTrue(
+                restored.state.value.viewState.infoPins
+                    .isEmpty(),
+            )
             rig.close(restored)
         }
     }

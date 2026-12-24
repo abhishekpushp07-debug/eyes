@@ -24,17 +24,20 @@ private fun SessionState.canSaveInfo(): Boolean =
 
 private fun SessionState.offeredInfo(thread: ThreadId): PinId? {
     val source = "info(${thread.value})"
-    return view.offers.entries.singleOrNull { it.value.source == source }?.key
+    return view.offers.entries
+        .singleOrNull { it.value.source == source }
+        ?.key
 }
 
 internal fun SessionState.infoBookmarks(): PersistentList<Pair<InfoTarget, VisibleInfo>> {
     val saved = viewState.infoPins
     if (saved.isEmpty()) return persistentListOf()
     val pages = saved.map { it.thread }.distinct().associateWith { groupPage(it) }
-    return saved.mapNotNull { key ->
-        val visible = pages[key.thread] ?: return@mapNotNull null
-        if (visible.includes(key)) key to visible else null
-    }.toPersistentList()
+    return saved
+        .mapNotNull { key ->
+            val visible = pages[key.thread] ?: return@mapNotNull null
+            if (visible.includes(key)) key to visible else null
+        }.toPersistentList()
 }
 
 internal fun SessionState.editInfoPin(
