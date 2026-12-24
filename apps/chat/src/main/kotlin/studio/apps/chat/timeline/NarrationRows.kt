@@ -5,18 +5,28 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 
 private const val AIR_DP = 12
 
 /** Only beats already released by the director enter the card. A tap requests progress, never reveals locally. */
+@Immutable
 internal data class NarrationProgress(
-    val revealed: List<String>,
+    val revealed: PersistentList<String>,
     val hasNextBeat: Boolean,
     val history: Boolean,
 ) {
+    constructor(
+        revealed: List<String>,
+        hasNextBeat: Boolean,
+        history: Boolean,
+    ) : this(revealed.toPersistentList(), hasNextBeat, history)
+
     val canHurry: Boolean get() = !history && hasNextBeat
 }
 

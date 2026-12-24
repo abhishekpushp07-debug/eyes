@@ -1,5 +1,6 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.runtime.Stable
 import kotlin.math.roundToInt
 
 private const val EMPTY = 0
@@ -47,6 +48,8 @@ internal data class MeasuredText<T>(
     val bounds: TextBounds,
 )
 
+/** The measured text is a fixed result for this layout window, replaced on density or font changes. */
+@Stable
 internal data class PreparedBubble<T>(
     val input: BubbleInput,
     val layout: BubbleLayout,

@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -57,16 +58,6 @@ private const val BOTTOM = 0
 private const val ZERO = 0L
 private const val TYPING = Long.MIN_VALUE + 1
 
-/** One virtual typing slot, with no copies of the revealed engine prefix. */
-private class Stream(
-    val source: List<Item>,
-    typing: Boolean,
-) : AbstractList<Item?>() {
-    override val size = if (typing) source.size.inc() else source.size
-
-    override fun get(index: Int): Item? = if (index in indices && index == source.size) null else source[index]
-}
-
 @Composable
 internal fun messengerTimeline(
     host: AppPluginHost,
@@ -101,14 +92,16 @@ internal fun messengerTimeline(
                     width,
                     divider,
                 ) { Display(host, graphics, width, selection, divider) }
-            messageActions(host, selection, graphics, current.items) { modal ->
+            val messages = remember(current.items) { RevealedRows(current) }
+            messageActions(host, selection, graphics, messages) { modal ->
                 if (playback != null && !covered && !modal) observeViewport(playback, state, thread)
-                display.body(current, state, gestures)
+                display.body(current, messages, state, gestures)
             }
         }
     }
 }
 
+@Stable
 private class Display(
     val host: AppPluginHost,
     val graphics: MessageGraphics,
@@ -124,6 +117,7 @@ private class Display(
     @Composable
     fun body(
         frame: Frame,
+        messages: RevealedRows,
         state: LazyListState,
         gestures: QuoteGestures,
     ) {
@@ -136,9 +130,9 @@ private class Display(
             LocalChatSkin.current.typing && speaker?.kind == ContactKind.PERSON &&
                 speaker.typing.indicator && thread.kind in listOf(ThreadKind.CHAT, ThreadKind.GROUP)
         val rows =
-            remember(graphics, frame.items, dots) {
+            remember(graphics, messages, dots) {
                 graphics.warm(frame.items)
-                Timeline(Stream(frame.items, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
+                Timeline(Stream(messages, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
             }
         val follow = rememberFollowLatest(state, rows, graphics.cast.player)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
@@ -151,7 +145,7 @@ private class Display(
                     typingRow(label, TypingStyle(pill, Studio.colors.accent, words.typing), still = Studio.reduceMotion)
                 } else {
                     val index = frame.items.binarySearchBy(item.seq) { it.seq }
-                    if (index >= BOTTOM) row(frame.items, index, day, gestures)
+                    if (index >= BOTTOM) row(messages, index, day, gestures)
                 }
             }
             follow.chip(words, Modifier.align(Alignment.BottomCenter))
@@ -186,11 +180,12 @@ private class Display(
 
     @Composable
     private fun row(
-        items: List<Item>,
+        messages: RevealedRows,
         index: Int,
         day: StoryDate?,
         gestures: QuoteGestures,
     ) {
+        val items = messages.items
         val item = items[index]
         val previous = items.getOrNull(index.dec())
         val next = items.getOrNull(index.inc())

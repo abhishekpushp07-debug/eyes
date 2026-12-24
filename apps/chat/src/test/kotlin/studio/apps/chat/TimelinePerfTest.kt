@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -95,7 +96,7 @@ class TimelinePerfTest {
         item: BubbleInput,
         bubble: @Composable () -> Unit,
     ) {
-        counters.observe(item.key)
+        SideEffect { counters.observe(item.key) }
         Row(counters.measure(item.key, Modifier.fillMaxWidth().height(64.dp))) {
             if (item == typing) typingRow(null, dotStyle) else bubble()
         }

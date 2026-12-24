@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import studio.apps.chat.timeline.NarrationProgress
 import studio.apps.chat.timeline.RowKind
 import studio.apps.chat.timeline.Timeline
 import studio.apps.chat.timeline.TimelineAnchor
@@ -38,6 +39,20 @@ class TimelineTest {
         assertEquals(96..99, timeline.window(98..99, 100) { 60 })
         assertEquals(RowKind.BUBBLE, timeline.kind(0))
         assertNull(view(emptyList()).anchor(TimelinePosition(0, 0)))
+    }
+
+    @Test
+    fun publishedRowsAndRevealedBeatsCannotBeChangedByTheCaller() {
+        val source = mutableListOf(Row(1L))
+        val words = mutableListOf("Already visible")
+        val timeline = view(source)
+        val narration = NarrationProgress(words, hasNextBeat = true, history = false)
+        source.add(Row(2L))
+        words.add("Next")
+
+        assertEquals(1, timeline.size)
+        assertEquals(1L, timeline.key(0))
+        assertEquals(listOf("Already visible"), narration.revealed)
     }
 
     private data class Row(

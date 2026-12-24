@@ -1,5 +1,7 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import studio.kernel.Lexicon
 
 internal enum class PillKind(
@@ -28,6 +30,7 @@ internal data class PillEvent(
     val fields: Map<String, String> = emptyMap(),
 )
 
+@Immutable
 internal data class PillContent(
     val text: String,
     val glyph: String? = null,
@@ -38,6 +41,7 @@ internal fun interface PillFormatter {
 }
 
 /** Scoped to a title. Registration returns a new registry so a different title cannot inherit overrides. */
+@Stable
 internal class PillRegistry private constructor(
     private val formatters: Map<String, PillFormatter>,
 ) {
