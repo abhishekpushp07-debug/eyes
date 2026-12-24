@@ -1,6 +1,10 @@
 package studio.engine
 
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import studio.engine.world.Carry
 import studio.engine.world.PlayerPin
 import studio.engine.world.SeasonState
@@ -13,6 +17,7 @@ import studio.engine.world.pins
 import studio.engine.world.playerPins
 import studio.engine.world.save
 import studio.engine.world.wrongAttempts
+import studio.script.model.TitleManifest
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import kotlin.test.Test
@@ -51,6 +56,22 @@ internal class CarryTest {
         val branch = second.ops[gate] as Op.JumpUnless
         val visited = visit(second, next)
         assertTrue((gate.inc() until branch.to).all { it in visited })
+    }
+
+    @Test
+    fun episodeTwoKeepsOnePointOfPatienceWhenTheTitleDisablesReset() {
+        val (title, first) = sample()
+        val codec = TitleManifest.serializer()
+        val manifest = Json.encodeToJsonElement(codec, title.manifest).jsonObject
+        val proof = manifest["proof"]?.jsonObject.orEmpty() + ("resetEachEpisode" to JsonPrimitive(false))
+        val changed = JsonObject(manifest + ("proof" to JsonObject(proof)))
+        val continuous = title.copy(manifest = Json.decodeFromJsonElement(codec, changed))
+        val start = World.start(continuous, first)
+        val contact = start.patience.keys.first { it != start.player }
+        assertTrue(start.patience.getValue(contact) > FIRST)
+        val ended = start.copy(patience = start.patience.putting(contact, FIRST)).finish()
+        val next = World.start(continuous, sample(episode = SECOND).second, ended.carry)
+        assertEquals(FIRST, next.patience[contact])
     }
 
     @Test fun bookmarksAndTotalsPersistButAttemptsAndPatienceRestart() {
