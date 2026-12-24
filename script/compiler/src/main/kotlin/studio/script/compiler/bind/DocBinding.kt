@@ -5,8 +5,8 @@ import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
-import studio.kernel.StoryClock
 import studio.kernel.ThreadId
+import studio.script.model.ir.FileContent
 
 public data class DocBinding(
     val kind: String,
@@ -23,16 +23,8 @@ public data class DocBinding(
     }
 
     public companion object {
-        private fun validLog(block: BindingBlock): Boolean {
-            val width = block.strings("columns").size
-            val rows = block.children("rows")
-            return rows.isNotEmpty() &&
-                rows.all {
-                    StoryClock.parse(it["time"].orEmpty()).getOrNull() != null &&
-                        it["text"] != null &&
-                        it.strings("cells").size == width
-                }
-        }
+        private fun validLog(block: BindingBlock): Boolean =
+            FileContent.Log.Table.read(block.data)?.rows?.isNotEmpty() == true
 
         private fun valid(
             anchors: Anchors,
