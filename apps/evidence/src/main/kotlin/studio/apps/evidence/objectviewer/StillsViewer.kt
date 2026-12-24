@@ -19,7 +19,9 @@ internal class StillsViewer<A : Any, R : Any, Q : Any>(
     private var active: A? = null
 
     fun visibleImage(id: A) {
-        active = id.takeIf { it in images }
+        val next = id.takeIf { it in images }
+        if (active != next && state.phase == ViewerPhase.STILLS) state.dismissAnswer()
+        active = next
     }
 
     fun tapped(

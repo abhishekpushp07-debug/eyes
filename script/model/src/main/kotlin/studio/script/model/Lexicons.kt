@@ -19,6 +19,15 @@ public object LexKeys {
     public const val CHAT_LAST_SEEN: String = "chat.lastSeen"
     public const val CHAT_ONLINE: String = "chat.online"
     public const val CHAT_DELETED: String = "chat.deleted"
+    public const val NOTICE_PHOTO: String = "notice.photo"
+    public const val NOTICE_VOICE: String = "notice.voice"
+    public const val NOTICE_DOCUMENT: String = "notice.document"
+    public const val NOTICE_FORWARDED: String = "notice.forwarded"
+    public const val NOTICE_SCREENSHOT: String = "notice.screenshot"
+    public const val NOTICE_SCAN: String = "notice.scan"
+    public const val NOTICE_VIDEO: String = "notice.video"
+    public const val NOTICE_LOCATION: String = "notice.location"
+    public const val NOTICE_MEDIA: String = "notice.media"
     public const val EVIDENCE_TITLE: String = "evidence.title"
     public const val EVIDENCE_SAVE: String = "evidence.save"
     public const val EVIDENCE_USE: String = "evidence.use"
@@ -54,6 +63,7 @@ public object LexKeys {
     public const val PROOF_BRUSHOFF_DEFAULT: String = "proof.brushoff.default"
     public const val PROOF_EXHAUSTED_DEFAULT: String = "proof.exhausted.default"
     public const val TOOL_MISS_DEFAULT: String = "tool.miss.default"
+    public const val HINT_DEFAULT: String = "hint.default"
     public const val LEDGER_COMMIT: String = "ledger.commit"
 }
 
@@ -85,6 +95,15 @@ public object Lexicons {
             LexKeys.CHAT_LAST_SEEN to "last seen {when}",
             LexKeys.CHAT_ONLINE to "online",
             LexKeys.CHAT_DELETED to "This message was deleted",
+            LexKeys.NOTICE_PHOTO to "Photo",
+            LexKeys.NOTICE_VOICE to "Voice note · {length}",
+            LexKeys.NOTICE_DOCUMENT to "Document · {name}",
+            LexKeys.NOTICE_FORWARDED to "Forwarded messages · {count}",
+            LexKeys.NOTICE_SCREENSHOT to "Screenshot",
+            LexKeys.NOTICE_SCAN to "Scan",
+            LexKeys.NOTICE_VIDEO to "Video",
+            LexKeys.NOTICE_LOCATION to "Location",
+            LexKeys.NOTICE_MEDIA to "Attachment",
             LexKeys.EVIDENCE_TITLE to "Evidence",
             LexKeys.EVIDENCE_SAVE to "Save as evidence",
             LexKeys.EVIDENCE_USE to "Use as answer",
@@ -120,6 +139,7 @@ public object Lexicons {
             LexKeys.PROOF_BRUSHOFF_DEFAULT to "I can’t help with that.",
             LexKeys.PROOF_EXHAUSTED_DEFAULT to "No more replies.",
             LexKeys.TOOL_MISS_DEFAULT to "No matches found.",
+            LexKeys.HINT_DEFAULT to "Read the last messages again.",
             LexKeys.LEDGER_COMMIT to "Commit",
         )
 

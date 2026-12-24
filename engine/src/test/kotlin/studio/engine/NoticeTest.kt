@@ -1,0 +1,75 @@
+package studio.engine
+
+import kotlinx.collections.immutable.persistentListOf
+import studio.engine.director.NoticeKind
+import studio.engine.director.clearing
+import studio.engine.director.notice
+import studio.engine.world.Item
+import studio.kernel.Graphemes
+import studio.script.model.ContactKind
+import studio.script.model.LexKeys
+import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+internal class NoticeTest {
+    private val title = sample(referenceId).first
+    private val contact =
+        title.cast.contacts
+            .first { it.kind == ContactKind.PERSON }
+            .id
+    private val thread =
+        OpContext.InThread(
+            title.cast.threads
+                .first()
+                .id,
+        )
+    private val app = title.manifest.apps.first()
+
+    private fun bubble(body: Body) = Item.Bubble(FIRST, null, contact, body)
+
+    @Test
+    fun mediaUsesTheTitleLexiconAndOnlyRelevantMetadata() {
+        val phrases =
+            mapOf(
+                LexKeys.NOTICE_PHOTO to "Image",
+                LexKeys.NOTICE_VOICE to "Audio {length}",
+                LexKeys.NOTICE_DOCUMENT to "File {name}",
+                LexKeys.NOTICE_FORWARDED to "{count} messages",
+            )
+        val custom = title.copy(lexicon = phrases)
+
+        fun preview(body: Body) = custom.notice(thread, bubble(body)).preview
+        assertEquals("Image", preview(Body.Media("photo", caption = "Hidden")))
+        assertEquals("Audio 1:02", preview(Body.Media("voice", seconds = DURATION, transcript = "Hidden")))
+        assertEquals("File record", preview(Body.Doc("record")))
+        assertEquals("3 messages", preview(Body.Forward("3 notes")))
+    }
+
+    @Test
+    fun previewEndsAtAWholeGraphemeAndFocusClearsOnlyThatContext() {
+        val cluster = "👩🏿‍💻"
+        val text = "a".repeat(LIMIT.dec()) + cluster + "b".repeat(LENGTH - LIMIT)
+        assertEquals(LENGTH, Graphemes.count(text))
+        val message = bubble(Body.Text(text))
+        val notice = title.notice(thread, message)
+        assertEquals(contact, notice.sender)
+        assertEquals(LIMIT, Graphemes.count(notice.preview))
+        assertTrue(notice.preview.endsWith(cluster))
+        val other = title.notice(OpContext.InApp(app.id), message)
+        assertEquals(NoticeKind.APP, other.kind)
+        assertEquals(app.label, other.preview)
+        val all = persistentListOf(notice, other, notice)
+        assertEquals(listOf(other), all.clearing(thread).toList())
+        assertEquals(all, all.clearing(null))
+    }
+
+    private companion object {
+        const val FIRST = 1
+        const val LIMIT = 80
+        const val LENGTH = 300
+        const val DURATION = 62
+    }
+}

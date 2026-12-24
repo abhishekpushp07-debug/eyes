@@ -1,0 +1,36 @@
+package studio.engine.vm
+
+import studio.kernel.Fold
+import studio.script.model.ir.Target
+
+/** Matching is directional. A declaration can be less specific than the selected item. */
+internal fun Target.matches(submitted: Target): Boolean =
+    when (this) {
+        is Target.Message -> submitted is Target.Message && contains(submitted)
+        is Target.Text -> submitted is Target.Text && Fold.tokens(submitted.folded).containsAll(Fold.tokens(folded))
+        is Target.Time -> submitted is Target.Time && overlaps(submitted)
+        is Target.Sequence -> submitted is Target.Sequence && inOrder(submitted)
+        else -> this == submitted
+    }
+
+private fun Target.Message.contains(selected: Target.Message): Boolean =
+    thread == selected.thread && Fold.normalize(fragment) in Fold.normalize(selected.fragment)
+
+private fun Target.Sequence.inOrder(selected: Target.Sequence): Boolean =
+    items.size == selected.items.size && items.indices.all { items[it].matches(selected.items[it]) }
+
+/** View the declared start as minute zero. An overnight selection may touch both copies of the range. */
+private fun Target.Time.overlaps(selected: Target.Time): Boolean {
+    val span = (to.minuteOfDay - from.minuteOfDay).mod(DAY)
+    val start = (selected.from.minuteOfDay - from.minuteOfDay).mod(DAY)
+    val duration = (selected.to.minuteOfDay - selected.from.minuteOfDay).mod(DAY)
+    if (duration == ZERO) return start <= span
+    val end = start + duration
+    val inside = (minOf(end, span) - start).coerceAtLeast(ZERO)
+    val wrapped = (end - DAY).coerceIn(ZERO, span)
+    val overlap = inside + wrapped
+    return overlap >= duration - overlap
+}
+
+private const val DAY = 1_440
+private const val ZERO = 0

@@ -49,12 +49,14 @@ public class BindingFile private constructor(
                         "hints",
                         "until",
                         "tool",
+                        "missLimit",
+                        "deadline",
                         "option",
                         "thread",
                         "draft",
                         "compare",
                     ),
-                "choice.option" to setOf("at", "say", "targets"),
+                "choice.option" to setOf("at", "say", "targets", "onTimeout"),
                 "pin" to setOf("id", "grant", "source", "card", "model", "alt"),
                 "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
                 "art.regions" to setOf("id", "shape", "coords", "altLabel"),
@@ -113,6 +115,10 @@ public class BindingFile private constructor(
             raw: JsonElement,
         ): Boolean =
             when (key) {
+                "onTimeout" -> {
+                    boolean(raw)
+                }
+
                 "coords" -> {
                     raw is JsonArray && raw.all(::number)
                 }
@@ -144,6 +150,10 @@ public class BindingFile private constructor(
                     number(raw) || raw == JsonPrimitive("none")
                 }
 
+                "missLimit", "deadline" -> {
+                    positiveInteger(raw)
+                }
+
                 "index" -> {
                     number(raw) && (raw as JsonPrimitive).intOrNull != null
                 }
@@ -152,6 +162,10 @@ public class BindingFile private constructor(
                     text(raw)
                 }
             }
+
+        private const val ZERO = 0
+
+        private fun positiveInteger(raw: JsonElement) = number(raw) && ((raw as JsonPrimitive).intOrNull ?: ZERO) > ZERO
 
         private fun text(value: JsonElement) = value is JsonPrimitive && value.isString && value.content.isNotBlank()
 

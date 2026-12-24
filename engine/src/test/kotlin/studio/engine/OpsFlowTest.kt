@@ -41,7 +41,8 @@ internal class OpsFlowTest {
             val held = prior.fold(Inventory()) { inventory, grant -> inventory.grant(grant.pin, START) }
             val flags = names.map { assertNotNull(FlagId.of(it).getOrNull()) }.toPersistentSet()
             val carry = Carry(flags = flags, inventory = held)
-            val world = World.start(title, pack, carry)
+            // The author fixture counts script deliveries, excluding the optional player action lines.
+            val world = World.start(title, pack, carry).copy(showActions = false)
             assertEquals(expected, play(pack, world, bits), bits)
         }
     }

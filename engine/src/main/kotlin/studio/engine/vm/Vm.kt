@@ -91,8 +91,7 @@ private fun Execution.waiting(): Block? {
     if (world.status == Status.ENDED) return Block.Ended
     if (world.status == Status.FAULTED) return Block.Faulted
     if (world.cursor.frame != null) return null
-    expireOffers()
-    expireOptional()
+    expire()
     return pendingBlock()
 }
 
@@ -128,6 +127,7 @@ private fun Execution.executeNext() {
         fault(ProblemCode.ENGINE_OP_INVALID, "Instruction is invalid in an outcome")
         return
     }
+    origin = world.cursor.pc.takeIf { world.cursor.frame == null }
     execute(op)
 }
 

@@ -1,5 +1,7 @@
 package studio.engine.vm
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.Problem
@@ -16,7 +18,7 @@ public sealed interface ReplayResult {
     public data class Rejected(
         val index: Int,
         override val step: Step,
-        val problems: List<Problem>,
+        val problems: PersistentList<Problem>,
     ) : ReplayResult
 }
 
@@ -30,7 +32,7 @@ public object Replayer {
         for ((index, input) in journal.inputs.withIndex()) {
             when (val result = Vm.apply(pack, current.world, input)) {
                 is Outcome.Ok -> current = result.value
-                is Outcome.Err -> return ReplayResult.Rejected(index, current, result.problems)
+                is Outcome.Err -> return ReplayResult.Rejected(index, current, result.problems.toPersistentList())
             }
         }
         return ReplayResult.Finished(current)

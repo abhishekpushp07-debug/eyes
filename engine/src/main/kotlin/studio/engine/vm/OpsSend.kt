@@ -12,6 +12,7 @@ internal fun Execution.send(): String? {
     val line = world.cursor.current(pack) as? Op.Say ?: return "No message waits to be sent"
     if (!waitsForSend(line)) return "Message does not require a send"
     visited.add(world.cursor.pc)
+    origin = world.cursor.pc
     bubble(line)
     advance()
     return null
