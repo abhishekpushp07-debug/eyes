@@ -3,8 +3,8 @@
 ORDERS edition 9 and D edition 2. Practice story only. Leave story/ and check/ closed. Keep builders, credentials and LFS out.
 D checkpoint 816cd58c includes C ce4f6013 and P14.13, P14.22 and P14.24. All 39 overlap tests passed. The 114 originals and 475 earlier rows match.
 At acc95429 the planner found zero unmounted files for Phases 20–22 among 997 main files. P25.11 waits until Phase 25.
-Edition 8 reopened P21.09 and three dependents. Seven rows remain done. Earlier evidence remains in the phase reports.
-At d6401106 the compiler flagged four value-returning helpers, a log row and a chat input. Check the new report before the phase gate.
+P21.09, P21.11, P21.12 and P21.19 cleared review again after the live search repair. Eleven of 100 rows are done.
+At acc95429 all 79 declarations in surfaces, files, evidence and ledger have zero compiler findings. One chat input remains with C.
 The two engine reference runs end together after 36 inputs. The three mounted routes stop at input 14 awaiting repair 27 and the live offer.
 P20.24 passed 5 language checks and P21.10 passed 20 directory checks before the review rotation.
 
@@ -29,3 +29,8 @@ P20.07 A local rehearsal with E at 91ed4c4c used the mounted board, two stills a
 The watcher saw Front, Cancel and Confirm return on 1/2, with the controls 1 px lower. Page 2/2 matched exactly. E still checks its own viewer connection.
 P22.03 Two equal taps retire the older action. Replacing identity with equality failed the stale tap assertion. Lead checked.
 P22.22 Choices watched six mounted inspector pictures in both themes including 360dp large type. The question expands and the selection keeps both times visible.
+P21.09 Argument checked three broken searches and the first frame, lead watched the list. Six images matched. All 18 files tests passed.
+P21.11 Argument checked line 7 and broke the answer with line 6. Lead watched the reader in both themes. Six images matched.
+P21.12 Argument checked inverted intervals and missing cell labels, lead watched the register. Four images matched.
+P21.19 Argument checked the shifted historical answer. Lead watched eight messages in two groups. Four images matched.
+P21.10 Argument ran 11 binding tests. Ignoring an unresolved document broke both missing-document and ambiguous-directory checks.

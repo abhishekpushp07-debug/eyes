@@ -18,7 +18,7 @@ Reviewed 4 of 25 pockets. The other 21 await prerequisite marks and remaining re
 | P22.01 | Two target forms an argument needs | P21.25 |
 | P22.02 | The compare surface: one picture over another | P22.01, P19.05, P19.07 |
 | P22.03 | Touching what changed | P22.02, P21.06 |
-| P22.04 | Compare by choosing the second thing | P22.02, P21.09 |
+| P22.04 | Compare by choosing the second thing | P22.02 |
 | P22.05 | Two papers, side by side | P22.04 |
 | P22.06 | Binding a compare question | P22.01 |
 | P22.07 | Comparing before the art exists | P22.03, P19.03 |
