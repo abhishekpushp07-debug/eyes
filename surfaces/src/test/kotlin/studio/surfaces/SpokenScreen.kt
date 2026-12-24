@@ -52,7 +52,7 @@ internal class SpokenScreen(
     private val screen: ComposeView,
     private val clock: BroadcastFrameClock,
 ) {
-    private var elapsed = 0L
+    private var elapsed = START_MS
 
     fun advance(duration: Long) {
         val end = elapsed + duration
@@ -101,6 +101,7 @@ internal class SpokenScreen(
     }
 
     private companion object {
+        const val START_MS = 0L
         const val FIRST = 0
         const val FRAME = 16L
         const val SETTLE = 48L
