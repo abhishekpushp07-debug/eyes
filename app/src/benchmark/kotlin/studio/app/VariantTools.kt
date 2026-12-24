@@ -13,7 +13,13 @@ internal fun VariantTools(
     host: RootHost,
     content: @Composable () -> Unit,
 ) {
-    val launch = LocalActivity.current?.intent?.getStringExtra("studio.debug.title")
+    val intent = LocalActivity.current?.intent
+    val scene = intent?.getStringExtra("studio.effects.scene")
+    if (intent != null && (scene == "chat" || scene == "photo")) {
+        EffectsWorkload(scene, intent.getBooleanExtra("studio.effects.enabled", false))
+        return
+    }
+    val launch = intent?.getStringExtra("studio.debug.title")
     LaunchedEffect(host) {
         val id = launch?.let { TitleId.of(it).getOrNull() } ?: return@LaunchedEffect
         host.startup.filterNotNull().first()
