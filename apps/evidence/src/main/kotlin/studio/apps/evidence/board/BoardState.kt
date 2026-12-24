@@ -1,7 +1,10 @@
 package studio.apps.evidence.board
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentMap
 import studio.script.model.ir.AssetRef
-import java.util.Collections
 
 /** A visible source can be a bubble, a file line, or an info row. No answer metadata crosses here. */
 private data class Origin(
@@ -12,6 +15,8 @@ private data class Origin(
 
 private fun PinSource.origin(): Origin = Origin(episode, thread, key)
 
+/** AssetRef stores frozen picture metadata and waveform samples. All other source fields are strings. */
+@Immutable
 internal data class PinSource(
     val key: String,
     val label: String,
@@ -28,6 +33,7 @@ internal data class HeldPin(
     val player: Boolean,
 )
 
+@Immutable
 internal sealed interface PinFilter {
     data object All : PinFilter
 
@@ -46,23 +52,24 @@ internal sealed interface PinFilter {
 internal class BoardState(
     acquired: List<HeldPin>,
 ) {
-    private val storySources = acquired.filterNot { it.player }.mapTo(hashSetOf()) { it.source.origin() }
-    val newest: List<HeldPin> =
-        Collections.unmodifiableList(
-            acquired
-                .asReversed()
-                .filterNot { it.player && it.source.origin() in storySources }
-                .distinctBy { it.key },
-        )
-    private val index = newest.associateBy { it.key }
+    val newest: ImmutableList<HeldPin> = acquired.visiblePins()
+    private val index = newest.associateBy { it.key }.toPersistentMap()
 
     operator fun get(key: String): HeldPin? = index[key]
 
-    fun filter(filter: PinFilter): List<HeldPin> =
+    fun filter(filter: PinFilter): ImmutableList<HeldPin> =
         when (filter) {
             PinFilter.All -> newest
-            PinFilter.Mine -> newest.filter { it.player }
-            is PinFilter.Episode -> newest.filter { it.source.episode == filter.key }
-            is PinFilter.Thread -> newest.filter { it.source.thread == filter.key }
+            PinFilter.Mine -> newest.filter { it.player }.toPersistentList()
+            is PinFilter.Episode -> newest.filter { it.source.episode == filter.key }.toPersistentList()
+            is PinFilter.Thread -> newest.filter { it.source.thread == filter.key }.toPersistentList()
         }
+}
+
+private fun List<HeldPin>.visiblePins(): ImmutableList<HeldPin> {
+    val storySources = filterNot { it.player }.mapTo(hashSetOf()) { it.source.origin() }
+    return asReversed()
+        .filterNot { it.player && it.source.origin() in storySources }
+        .distinctBy { it.key }
+        .toPersistentList()
 }

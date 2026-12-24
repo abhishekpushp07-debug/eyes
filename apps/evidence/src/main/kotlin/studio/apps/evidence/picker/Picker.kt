@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.card.CardSize
 import studio.apps.evidence.card.PinCard
@@ -52,7 +53,7 @@ internal class Picker(
     private val image: (HeldPin) -> PinThumbnail? = { null },
 ) {
     private val searchBox = TextFieldState()
-    private val latest = state.recentlyViewed
+    private val latest = state.recentlyViewed.toPersistentList()
     val query: String get() = searchBox.text.toString()
     val used: Boolean get() = state.committed || query.isNotEmpty()
     val keys: List<String> get() = state.results.map { it.key }
