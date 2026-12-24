@@ -13,7 +13,7 @@ import studio.ui.kit.components.PreparedSheetHost
 /** The host supplies only the current authorized interaction. Clear it on revoke, submit or playback change. */
 @Composable
 internal fun PickerLayer(
-    owner: EvidencePicker?,
+    owner: Picker?,
     open: Boolean,
     dismiss: () -> Unit,
     quote: @Composable () -> Unit = {},

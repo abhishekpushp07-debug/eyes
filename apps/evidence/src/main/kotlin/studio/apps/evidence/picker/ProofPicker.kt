@@ -45,14 +45,20 @@ public class ProofPicker(
     private val shown = shown.toSet()
     private val recent = recent.toList()
     private val images =
-        if (photos == null) emptyMap() else newest.mapNotNull { pin ->
-            pin.image?.let { pin.key to PinThumbnail(it, photos) }
-        }.toMap()
+        if (photos == null) {
+            emptyMap()
+        } else {
+            newest
+                .mapNotNull { pin ->
+                    pin.image?.let { pin.key to PinThumbnail(it, photos) }
+                }.toMap()
+        }
     private var owner by mutableStateOf(prepare())
 
-    private fun prepare(): EvidencePicker = EvidencePicker(PickerState(board, shown, recent), current, submit) {
-        images[it.key]
-    }
+    private fun prepare(): Picker =
+        Picker(PickerState(board, shown, recent), current, submit) {
+            images[it.key]
+        }
 
     public val keys: List<String> get() = owner.keys
 

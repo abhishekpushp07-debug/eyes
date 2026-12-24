@@ -52,7 +52,10 @@ internal class PickerBenchmarkActivity : ComponentActivity() {
         }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun record(frame: FrameMetrics, dropped: Int) {
+    private fun record(
+        frame: FrameMetrics,
+        dropped: Int,
+    ) {
         val vsync = frame.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP) / NANOS_PER_MS
         if (vsync !in released..committed) return
         frames++
@@ -140,11 +143,13 @@ internal class PickerBenchmarkActivity : ComponentActivity() {
 
 private class SyntheticPhotos : PhotoSlot {
     private val thumbnail =
-        Bitmap.createBitmap(BUCKET, BUCKET, Bitmap.Config.ARGB_8888).apply {
-            eraseColor(android.graphics.Color.DKGRAY)
-            val ink = android.graphics.Paint().apply { color = android.graphics.Color.LTGRAY }
-            android.graphics.Canvas(this).drawCircle(CENTER, CENTER, RADIUS, ink)
-        }.asImageBitmap()
+        Bitmap
+            .createBitmap(BUCKET, BUCKET, Bitmap.Config.ARGB_8888)
+            .apply {
+                eraseColor(android.graphics.Color.DKGRAY)
+                val ink = android.graphics.Paint().apply { color = android.graphics.Color.LTGRAY }
+                android.graphics.Canvas(this).drawCircle(CENTER, CENTER, RADIUS, ink)
+            }.asImageBitmap()
 
     override fun thumbnailSize(bounds: IntSize): IntSize = IntSize(BUCKET, BUCKET)
 
@@ -158,11 +163,20 @@ private class SyntheticPhotos : PhotoSlot {
         Image(thumbnail, contentDescription, modifier)
     }
 
-    override fun viewerSize(window: IntSize, source: IntSize): IntSize? = null
+    override fun viewerSize(
+        window: IntSize,
+        source: IntSize,
+    ): IntSize? = null
 
-    override fun prefetch(asset: AssetRef, sizePx: IntSize) = Unit
+    override fun prefetch(
+        asset: AssetRef,
+        sizePx: IntSize,
+    ) = Unit
 
-    override suspend fun prefetchViewer(asset: AssetRef, sizePx: IntSize) = Unit
+    override suspend fun prefetchViewer(
+        asset: AssetRef,
+        sizePx: IntSize,
+    ) = Unit
 
     private companion object {
         const val BUCKET = 64

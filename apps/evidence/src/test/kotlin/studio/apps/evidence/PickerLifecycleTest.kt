@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.evidence.picker.Picker
 import studio.apps.evidence.picker.PickerLayer
 import studio.apps.evidence.picker.ProofPicker
 import studio.apps.evidence.picker.ProofPin
@@ -34,10 +35,11 @@ internal class PickerLifecycleTest {
     fun selectingForAnUnrelatedQuoteCannotLockOutTheNextSwipe() {
         val keys = mutableListOf<String>()
         var open by mutableStateOf(true)
-        val picker = ProofPicker(listOf(ProofPin(CHAT, CHAT, SHEET)), emptySet(), emptyList(), { open }) {
-            keys += it
-            open = false
-        }
+        val picker =
+            ProofPicker(listOf(ProofPin(CHAT, CHAT, SHEET)), emptySet(), emptyList(), { open }) {
+                keys += it
+                open = false
+            }
         withShell({
             StudioTheme(reduceMotion = true) { picker.Layer(open, {}, {}) {} }
         }) { view ->
@@ -51,9 +53,30 @@ internal class PickerLifecycleTest {
     }
 
     @Test
+    fun retiringDuringEntryCancelsTheCompletionSignal() {
+        var opened = 0
+        var owner by mutableStateOf<Picker?>(pickerFixture())
+        var open by mutableStateOf(false)
+        withShell({
+            StudioTheme(reduceMotion = false) {
+                PickerLayer(owner, open, dismiss = {}, onOpened = { opened++ }) {}
+            }
+        }) { view ->
+            open = true
+            view.settleShell(1)
+            owner = null
+            view.settleShell(SETTLE_FRAMES)
+            assertEquals(0, opened)
+            owner = pickerFixture()
+            view.settleShell(SETTLE_FRAMES)
+            assertEquals(1, opened)
+        }
+    }
+
+    @Test
     fun onlyVisibleOpeningsReportCompletion() {
         var opened = 0
-        var owner by mutableStateOf<studio.apps.evidence.picker.EvidencePicker?>(pickerFixture())
+        var owner by mutableStateOf<Picker?>(pickerFixture())
         var open by mutableStateOf(false)
         withShell({
             StudioTheme(reduceMotion = true) {
@@ -156,5 +179,6 @@ internal class PickerLifecycleTest {
 private const val CHAT = "chat"
 private const val SHEET = "sheet"
 
+private const val SETTLE_FRAMES = 12
 private const val POINTER = 25f
 private const val NO_META = 0

@@ -11,7 +11,7 @@ import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.evidence.picker.EvidencePicker
+import studio.apps.evidence.picker.Picker
 import studio.apps.evidence.picker.PickerLayer
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
@@ -27,7 +27,7 @@ import kotlin.time.measureTime
 internal class PickerFrameTest {
     @Test
     fun measureSixtyPinsFromPreparedOwnerToFirstLayout() {
-        var owner by mutableStateOf<EvidencePicker?>(null)
+        var owner by mutableStateOf<Picker?>(null)
         var open by mutableStateOf(false)
         val samples = mutableListOf<Double>()
         var mounts = ROOT

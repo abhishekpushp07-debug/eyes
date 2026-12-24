@@ -45,7 +45,7 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 
 /** Construct once per published interaction before opening. Replace the owner on any inventory change. */
-internal class EvidencePicker(
+internal class Picker(
     private val state: PickerState,
     private val current: () -> Boolean,
     private val submit: (String) -> Unit,
