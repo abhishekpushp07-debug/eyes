@@ -25,7 +25,15 @@ class SliceChecks(unittest.TestCase):
                  '<testcase name="play" classname="demo.GameTest"/></testsuite>')
         xml.write_text(green)
         self.assertTrue(suite_check(app, "demo.GameTest")[0])
+        debug = app / "src/testDebug/kotlin/demo/GameTest.kt"
+        release = app / "src/testRelease/kotlin/demo/GameTest.kt"
+        for path in (debug, release):
+            path.parent.mkdir(parents=True)
+        debug.write_text(src.read_text())
+        self.assertEqual(suite_check(app, "demo.GameTest"), (False, "duplicate source"))
         src.unlink()
+        self.assertTrue(suite_check(app, "demo.GameTest")[0])
+        debug.rename(release)
         self.assertEqual(suite_check(app, "demo.GameTest"), (False, "source missing"))
         src.write_text("package demo\nclass GameTest\n")
         for tag in ("skipped", "error", "failure"):

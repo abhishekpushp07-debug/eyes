@@ -51,7 +51,15 @@ def story_checks(root, spec):
 def suite_check(module, cls):
     # Refuse orphaned green XML after a test has been removed or renamed.
     package, short = cls.rsplit(".", 1)
-    source = module / "src/test/kotlin" / (cls.replace(".", "/") + ".kt")
+    # The internal playtest suite lives with the debug variant. Never accept a release-only
+    # test as evidence for the debug runner, or an ambiguous pair of source files.
+    sets = ("test", "testDebug") if module.name == "app" else ("test",)
+    relative = cls.replace(".", "/") + ".kt"
+    paths = (module / "src" / name / "kotlin" / relative for name in sets)
+    sources = [path for path in paths if path.is_file()]
+    if len(sources) != 1:
+        return False, "duplicate source" if sources else "source missing"
+    source = sources[0]
     folder = "testDebugUnitTest" if module.name == "app" else "test"
     xml = module / "build/test-results" / folder / f"TEST-{cls}.xml"
     try:
