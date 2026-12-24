@@ -12,3 +12,29 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.roborazzi)
 }
+
+for (preview in listOf(false, true)) {
+    tasks.register<JavaExec>(if (preview) "contactSheetPreview" else "contactSheet") {
+        group = "verification"
+        description = if (preview) "Review the reference screens." else "Review references and the Episode 1 route."
+        val host = tasks.named<Test>("testDebugUnitTest").get()
+        javaLauncher.set(host.javaLauncher)
+        classpath = host.classpath + host.testClassesDirs
+        mainClass.set("studio.ui.testkit.sheet.SheetGenerator")
+        val root = rootProject.layout.projectDirectory
+        args(root.asFile.absolutePath, preview.toString())
+        inputs.files(
+            root.asFileTree.matching {
+                include("*/src/test/snapshots/*.png", "*/*/src/test/snapshots/*.png")
+            },
+        )
+        inputs.file(root.file("docs/book1/screens/guide.tsv"))
+        if (preview) {
+            outputs.file(layout.buildDirectory.file("reports/screens-preview.html"))
+        } else {
+            inputs.dir(root.dir("app/build/reports/episode-one"))
+            outputs.file(root.file("docs/book1/screens/index.html"))
+        }
+        outputs.doNotCacheIf("Private screen captures") { true }
+    }
+}

@@ -37,3 +37,11 @@ Five release budget tests passed. A control that summed the two ABIs changed
 the measured result and failed the guard. Strict Tareekh staging failed before
 bundling with 20 missing-asset diagnostics. The earlier paired native measurements
 in `docs/size.md` exclude episode packs and cannot pass this check.
+
+## P25.13 · Screen review
+
+The generated preview has 60 captions and 6 paired themes, drawn from 667
+reference images in 11 modules. The watcher reviewed widths 388 and 1,360.
+The seven tests passed. Omitting journey frames caused one failure, and restoring
+the line returned 7/7. The full contact sheet still needs the six Episode 1
+captures from the joined player. The preview is separate and cannot fill that gap.

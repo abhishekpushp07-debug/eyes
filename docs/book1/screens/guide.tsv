@@ -1,0 +1,60 @@
+Open	:ui:phone	notice-lock-360-1-w412dp-h915dp-notnight-1.0.png	pair	Wake the phone to one unread notice
+Open	:ui:phone	notice-lock-360-4-w412dp-h915dp-notnight-1.0.png	single	Read the grouped lock screen
+Open	:ui:phone	notice-banner-w412dp-h915dp-notnight-1.0.png	single	Follow a new message from a banner
+Open	:ui:phone	shell-home-primary-w412dp-h915dp-notnight-1.0.png	single	Find the installed apps on the home screen
+Open	:ui:phone	shell-page-SHADE-w412dp-h915dp-notnight-1.0.png	single	Pull down the notification shade
+Open	:ui:phone	shell-narration-w412dp-h915dp-notnight-1.0.png	single	Read a short narration card
+Conversation	:apps:chat	chat-list-early-w412dp-h915dp-notnight-1.0.png	pair	Find the first conversation
+Conversation	:apps:chat	chat-list-typing-w412dp-h915dp-notnight-1.0.png	single	See which conversation is active
+Conversation	:apps:chat	timeline-direct-w412dp-h915dp-notnight-1.0.png	single	Read a direct message
+Conversation	:apps:chat	timeline-group-w412dp-h915dp-notnight-1.0.png	single	Identify speakers in a group
+Conversation	:apps:chat	timeline-unread-w412dp-h915dp-notnight-1.0.png	single	Resume at the unread marker
+Conversation	:apps:chat	timeline-typing-w412dp-h915dp-notnight-1.0.png	single	Watch the next reply arrive
+Conversation	:apps:chat	timeline-forwarded-w412dp-h915dp-notnight-1.0.png	single	Recognise a forwarded message
+Conversation	:apps:chat	timeline-deleted-w412dp-h915dp-notnight-1.0.png	single	Check a removed message
+Conversation	:apps:chat	live-callpills-w412dp-h915dp-notnight-1.0.png	single	Review the call history
+Conversation	:apps:chat	media-album-w412dp-h915dp-notnight-1.0.png	single	Inspect a group of attachments
+Conversation	:apps:chat	voice-expanded-w412dp-h915dp-notnight-1.0.png	single	Read the expanded transcript
+Conversation	:apps:chat	live-options-w412dp-h915dp-notnight-1.0.png	single	Weigh the available replies
+Conversation	:apps:chat	live-ready-w412dp-h915dp-notnight-1.0.png	single	Review a reply before sending
+Proof	:apps:evidence	evidence-board-w412dp-h915dp-notnight-1.0.png	pair	Browse the collected evidence
+Proof	:apps:evidence	detail-text-w360dp-h640dp-notnight-1.0.png	single	Read a saved text clue
+Proof	:apps:evidence	detail-history-w360dp-h640dp-notnight-1.0.png	single	Trace how a clue was collected
+Proof	:apps:evidence	ObjectViewer-loading-w360dp-h640dp-night-1.0.png	single	Keep the first still visible while loading
+Proof	:apps:evidence	ObjectViewer-answer-w360dp-h640dp-night-1.0.png	single	Review a selected part before confirming
+Proof	:apps:chat	proof-composer-w412dp-h915dp-notnight-1.0.png	single	Step 1 · Compose a reply with evidence
+Proof	:apps:chat	proof-picker-w412dp-h915dp-notnight-1.0.png	pair	Step 2 · Choose a supporting pin
+Proof	:apps:chat	proof-sent-w412dp-h915dp-notnight-1.0.png	single	Step 3 · Check the sent quotation
+Proof	:apps:chat	proof-episode-reply-w412dp-h915dp-notnight-1.0.png	single	Step 4 · Read the response
+Proof	:apps:chat	proof-patience-w412dp-h915dp-notnight-1.0.png	single	Check how much patience remains
+Proof	:apps:evidence	picker-filtered-w412dp-h915dp-notnight-1.0.png	single	Filter the evidence picker
+Files	:apps:files	files-folders-w412dp-h915dp-notnight-1.0.png	single	Open the file browser
+Files	:apps:files	files-query-w412dp-h915dp-notnight-1.0.png	single	Find a file by its name
+Files	:apps:files	archive-days-w412dp-h915dp-notnight-1.0.png	single	Read the archive across days
+Files	:apps:files	archive-selected-w412dp-h915dp-notnight-1.0.png	single	Select an archived message
+Files	:apps:files	document-pages-w412dp-h915dp-notnight-1.0.png	single	Flip through the document
+Files	:apps:files	document-hit-w412dp-h915dp-notnight-1.0.png	single	Locate a match on the page
+Files	:apps:files	log-register-w412dp-h915dp-notnight-1.0.png	single	Inspect the register
+Files	:apps:files	log-gap-w412dp-h915dp-notnight-1.0.png	single	Spot a gap in the record
+Tools	:ui:phone	question-expanded-w412dp-h915dp-notnight-1.0.png	single	Reveal the current question
+Tools	:surfaces	clock-rows-w412dp-h915dp-notnight-1.0.png	single	Compare reported times
+Tools	:surfaces	clock-deduction-w412dp-h915dp-notnight-1.0.png	single	Review the time deduction
+Tools	:surfaces	search-phone-w412dp-h915dp-notnight-1.0.png	single	Search across the phone
+Tools	:surfaces	search-filters-w412dp-h915dp-notnight-1.0.png	single	Narrow the search
+Tools	:surfaces	search-confirm-w412dp-h915dp-notnight-1.0.png	single	Confirm a search result
+Tools	:surfaces	compare-wipe-1-w412dp-h915dp-notnight-1.0.png	single	Inspect two pictures together
+Tools	:surfaces	compare-zoom-w412dp-h915dp-notnight-1.0.png	single	Look closely at matching details
+Tools	:surfaces	cross-claims-w412dp-h915dp-notnight-1.0.png	single	Review the competing claims
+Tools	:surfaces	cross-order-w412dp-h915dp-notnight-1.0.png	single	Arrange evidence in order
+Tools	:surfaces	choices-conversation-w412dp-h915dp-notnight-1.0.png	single	Open a decision in a conversation
+Tools	:surfaces	choices-retry-w412dp-h915dp-notnight-1.0.png	single	Try a different response
+Day	:apps:ledger	day-empty-w412dp-h915dp-notnight-1.0.png	single	Start the day page
+Day	:apps:ledger	day-full-w412dp-h915dp-notnight-1.0.png	pair	Review all entries for the day
+Day	:apps:ledger	day-signed-w412dp-h915dp-notnight-1.0.png	single	Check the signed page
+Day	:apps:ledger	notebook-archive-w412dp-h915dp-notnight-1.0.png	single	Return to an earlier entry
+Day	:ui:phone	card-row-w412dp-h915dp-notnight-1.0.png	single	Read a collected card
+Day	:ui:phone	notice-continue-w412dp-h915dp-notnight-1.0.png	single	Continue after the final notice
+Library	:ui:hub	hub-pair-w412dp-h915dp-notnight-1.0.png	pair	Browse the library
+Library	:ui:hub	title-current-w412dp-h915dp-night-1.0.png	single	Return to a title in progress
+Library	:ui:hub	settings-w412dp-h1420dp-notnight-1.0.png	single	Set reading and motion preferences
+Library	:ui:hub	sound-settings-w412dp-h780dp-notnight-1.0.png	single	Adjust sound and vibration
