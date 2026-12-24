@@ -10,13 +10,20 @@ The test keeps names, message text, journal contents and the hash out of its rep
 | --- | --- |
 | First arrival | 06:00 on the locked phone, one row after the first gap and no further row for a minute without input |
 | Arrivals 2 through 6 | One visible banner at each change of conversation, in script order |
-| All six taps | Sender, preview, row count, unread totals, minute, previous focus and destination |
+| All six taps | Visible label, preview, row count, unread totals, minute, previous focus and destination |
 | Accepted inputs | Two sends and two first choices, with the same journal and world hash as replay |
 | Save and reopen | The in-memory file store preserves the revealed prefix, read marks and world hash across a fresh session |
 
 The opening run passed all six checkpoints, with six notice taps, two visits to Home and
 32 read marks. The bot waits for storage to acknowledge each accepted input before selecting another
 control. The expected media preview comes from the title lexicon.
+
+With B’s question routing, the fifth notice changes conversations before the next
+message. The player has seen 32 items. The notice shows the destination alone and
+has no source sequence or preview. The first accepted reply becomes item 33 in
+that conversation. The earlier expectation failed at this boundary. The revised
+check derives the destination from the engine interaction and checks it against
+the mounted notice and the previous focus. All three opening and replay tests passed.
 
 A separate untimed opening showed an Unlock action without a clock or date. Tapping it opened
 Home. The timed opening still displays the authored minute.
