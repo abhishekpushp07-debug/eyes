@@ -6,6 +6,7 @@ import studio.engine.session.TitleSession
 import studio.kernel.SeasonId
 import studio.kernel.TitleId
 import studio.script.model.AppDef
+import studio.script.model.ir.AssetRef
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.testkit.Fixtures
@@ -15,6 +16,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -71,6 +73,20 @@ internal class PluginWiringTest {
         }
     }
 
+    @Test
+    fun comparisonOnlyLoadsVerifiedImagesFromItsTitle() {
+        val folder = Fixtures.repoRoot().resolve("build/titles/tareekh").toFile()
+        val id = assertNotNull(TitleId.of(folder.name).getOrNull())
+        val title = assertNotNull(PackReader.readTitle(folder.resolve("title.pack").readBytes(), id).getOrNull())
+        val image = AssetRef("receipt", "image", false, hash = "a".repeat(HASH_LENGTH))
+        val signed = title.copy(assets = mapOf(image.id to requireNotNull(image.hash)))
+        assertEquals(id, assertNotNull(signed.resolve(image)).title)
+        assertNull(signed.resolve(image.copy(hash = "b".repeat(HASH_LENGTH))))
+        assertNull(signed.resolve(image.copy(placeholder = true)))
+        assertNull(signed.resolve(image.copy(kind = "audio")))
+        assertNull(signed.resolve(image.copy(id = "unknown")))
+    }
+
     /** The template is a source skeleton. It does not ship a compiled title pack. */
     private fun addTemplate(
         apps: MutableSet<String>,
@@ -95,3 +111,4 @@ internal class PluginWiringTest {
 }
 
 private const val FIRST = 1
+private const val HASH_LENGTH = 64

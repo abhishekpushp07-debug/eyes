@@ -21,6 +21,7 @@ import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.surfaces.cardSurface
 import studio.surfaces.clock.clockSurface
+import studio.surfaces.coach.coached
 import studio.surfaces.compare.ComparePlugin
 import studio.surfaces.cross.CrossPlugin
 import studio.surfaces.search.searchSurface
@@ -46,8 +47,10 @@ internal object PluginWiring {
         pack: EpisodePack,
         owner: TitleSession,
         links: MessageLinks,
+        images: AppImages? = null,
     ): Plugins {
         require(pack.header.title == title.manifest.id)
+        val coach = title.manifest.phone.gestureCoach
         val card = cardSurface(title.manifest.vocab.tools.keys)
         val inventory = evidenceApp(pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
         return Plugins(
@@ -63,10 +66,10 @@ internal object PluginWiring {
                 listOf(
                     card,
                     PlaceholderSurface("dialog"),
-                    clockSurface(owner, title, pack),
-                    searchSurface(owner, title, links::open),
-                    ComparePlugin(owner, card),
-                    CrossPlugin(owner, card),
+                    clockSurface(owner, title, pack).coached(owner, coach),
+                    searchSurface(owner, title, links::open).coached(owner, coach),
+                    ComparePlugin(owner, card) { name -> images?.comparison(title, pack, name) }.coached(owner, coach),
+                    CrossPlugin(owner, card).coached(owner, coach),
                 ),
         )
     }

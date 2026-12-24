@@ -3,6 +3,7 @@ package studio.ui.phone.shell
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import studio.ui.phone.notify.sessionAlerts
 import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
+import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.PlaybackServices
@@ -62,6 +64,7 @@ public class PhoneInstallation(
     internal val plugins: Plugins,
     internal val clock: WallClock,
     internal val messageLinks: MessageLinks = MessageLinks(),
+    internal val dock: @Composable BoxScope.(AppPluginHost) -> Unit = {},
     internal val services: () -> PlaybackServices,
 ) {
     internal val apps =
@@ -193,6 +196,7 @@ private fun installedPages(
                         Box(Modifier.weight(FULL)) {
                             shellLayers(mount.controller::state, slots, surfaces::back)
                             if (!state.locked && state.modal == null) {
+                                if (state.scene == null) installation.dock(this, mount.host)
                                 sessionAlerts(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
                             }
                         }
