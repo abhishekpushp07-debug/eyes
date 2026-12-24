@@ -1,10 +1,13 @@
 # Session D
 
 Follow ORDERS.md and orders/D.md, editions 7 and 2. Use only the practice story. Stay off story/ and check/ branches.
-D owns 20, 21 and 22, then 25 after E. C through ea20a5c9 includes B. Keep build credentials, builders and LFS outside the branch.
+D owns 20, 21 and 22, then 25 after E. C through bb64a7c7 includes B. Keep build credentials, builders and LFS outside the branch.
 Verified all 114 original paths against main and preserved the 475 inherited rows of the 625-row ledger.
-Checkpoint 1f5ed4c5 passed 93 feature tests and 41 more focused checks after the C shell images were aligned.
-Both Episode 1 replays end together after 36 inputs. Ignoring the open offer or optional choice fails the replay.
+Checkpoint e59fff1b has 11 completed D rows. Integration results include 27 chat tests and 29 matching search, clock and question images.
+After scrolling on a 360 by 640 phone at 1.3 text scale, the final clock action measures 48 from y=460 to 508 and submits once.
+The compiled report fell from 368 findings to 12 at that checkpoint. Only four non-skippable declarations have documented exceptions since then.
+Changes after that checkpoint await their own report. The full exit checks for 20, 21 and 22 remain open.
+Both engine reference replays of Episode 1 end together after 36 inputs. Ignoring the open offer or optional choice fails the replay.
 Ledger and phase reports hold reviewed counts. Waiting rows replace dated pre-integration findings without claiming a pass.
 P20.24 5 language checks. P21.10 20 directory cases. These two results predate the four-worker review ring.
 
@@ -27,3 +30,6 @@ P22.15 600 ms, 1 submission, 0 public score paths. Lead checked, choices watched
 P21.19 4 images, 8 messages, 2 dates, source sequence −16. Argument checked, lead watched.
 P22.16 4 notebook images, 4 evidence checks. Lead checked, choices watched and reproduced the focus repair.
 P21.11 6 images, exact line 7, 1 saved line after long press. Argument checked, lead watched.
+P20.02 Choices observed navigation and sheet closure before the first visible consequence. The earlier implementation failed that probe.
+P21.08 The title and binding checks passed on 14 cases including old title pack bytes. The activation delay belongs to one question and playback.
+P22.23 Six spoken-control checks passed. Changing the board order control broke the expected case. Lead checked the mounted controls.
