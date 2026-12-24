@@ -8,10 +8,12 @@ import studio.engine.vm.actTargets
 import studio.engine.vm.dismissible
 import studio.engine.vm.offerOptions
 import studio.engine.world.Attempt
+import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.ir.Presentation as Present
@@ -39,6 +41,7 @@ public data class InteractionView(
     val dismissible: Boolean,
     val hints: Int,
     val actTargets: PersistentSet<Target>,
+    val context: Ctx = OpContext.InScene,
 )
 
 /** Return only facts already available to the player. Closed prompts disappear from this query. */
@@ -62,6 +65,7 @@ public fun World.interactionView(
         dismissible = def.dismissible && !attempt.dismissed,
         hints = attempt.hints,
         actTargets = pack.actTargets(index, attempt.tried),
+        context = attempt.context,
     )
 }
 

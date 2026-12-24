@@ -181,7 +181,7 @@ internal class Playback(
         resetComposer()
         holds.reset()
         scheduleEmits(step)
-        if (step.block == Block.NeedsSend) enqueueComposer(step)
+        enqueueInput(step)
         queue.add { current = current.copy(mode = DirectorMode.IDLE) }
     }
 

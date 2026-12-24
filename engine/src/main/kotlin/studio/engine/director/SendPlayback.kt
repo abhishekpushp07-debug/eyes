@@ -1,9 +1,11 @@
 package studio.engine.director
 
+import studio.engine.vm.Block
 import studio.engine.vm.Step
 import studio.engine.world.World
 import studio.engine.world.current
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 
 /** A generation invalidates the single outstanding continuation on a tap or focus change. */
 internal class ComposerTrack {
@@ -12,7 +14,35 @@ internal class ComposerTrack {
     var generation = NONE
 }
 
-internal fun Playback.enqueueComposer(step: Step) {
+internal fun Playback.enqueueInput(step: Step) {
+    when (val block = step.block) {
+        Block.NeedsSend -> {
+            enqueueComposer(step)
+        }
+
+        is Block.NeedsChoice -> {
+            enqueueFocus(
+                step.world.pending
+                    .attempt(block.interaction)
+                    .context,
+            )
+        }
+
+        is Block.NeedsPage -> {
+            enqueueFocus(step.world.context)
+        }
+
+        Block.Faulted, Block.Ended -> {
+            Unit
+        }
+    }
+}
+
+private fun Playback.enqueueFocus(ctx: OpContext) {
+    if (ctx != OpContext.InScene) queue.add { requireFocus(ctx, title.inputNotice(ctx)) }
+}
+
+private fun Playback.enqueueComposer(step: Step) {
     val op = step.world.cursor.current(pack) as? Op.Say ?: return
     val line = title.composer(step.world.context, op)
     queue.add {
@@ -80,7 +110,7 @@ private fun Playback.advanceComposer(line: Composer) {
         line.context != current.focus -> {
             current = current.copy(composing = null, ready = null)
             queue.addFirst { if (composer.generation == token) advanceComposer(line) }
-            requireFocus(line.context, Notice(line.context, null, "", NoticeKind.MESSAGE))
+            requireFocus(line.context, title.inputNotice(line.context))
         }
 
         composer.typed == line.count -> {

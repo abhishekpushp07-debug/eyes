@@ -86,7 +86,12 @@ private fun Playback.restoreLabels(step: Step) {
     val labels =
         current.notices.map { old ->
             val item = items.firstOrNull { it.context == old.context && it.item.seq > current.revealed }
-            if (item == null || old.preview.isNotEmpty()) old else title.notice(old.context, item.item)
+            when {
+                old.preview.isNotEmpty() -> old
+                item != null -> title.notice(old.context, item.item)
+                old.sender == null && old.kind == NoticeKind.MESSAGE -> title.inputNotice(old.context)
+                else -> old
+            }
         }
     val line =
         step.emits
