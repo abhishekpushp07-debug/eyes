@@ -28,3 +28,5 @@ P17.04 and P18.03 resolved on the D join with C 6b82d6b8. The compiler reported 
 P22.21 resolved for B repair 27 and C. The three installed routes now pass focus, observe a real read receipt while the earlier-message sheet is open and finish with 36, 33 and 37 inputs. Read and scroll publications preserve the live offer. A change to playback, world, thread or grant retires it.
 
 P11.21 season recording for B and C. On D, 400 runs with C inputs reproduce 5caf0210. Substituting just the cast already published at 2d0e190c gives 4b6c40d9, identical to the joined result. WorldHash serializes the cast. I recorded the joined digest, leaving the story and 18 reference transcripts unchanged.
+
+P18.21 for C. The mounted 40-input prefix now passes on D in 98 actions. A jump into the Inspector and the first unread divider could scroll inside measurement, detaching the fresh chat. Both wait for a placed frame. The prefix visits the saved message’s actual thread through Home, then returns to the proof anchor. The journal and reference remain the same.

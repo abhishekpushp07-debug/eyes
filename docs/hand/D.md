@@ -4,14 +4,14 @@ ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined play
 D includes C 6b82d6b8 with pinned-sheet revalidation. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
 At b0eb8ba9 the planner found zero unmounted files for Phases 20–22 among 1016 main files, 31 elsewhere.
 P21.09, P21.11, P21.12 and P21.19 cleared review again after the live search repair. Eleven of 75 rows are done.
-At 30624c96 the compiler flagged 0 of 80 declarations in surfaces, files, evidence and ledger. Chat’s pace input changed in the join.
+On the 39e05814 join, 81 compiler declarations across surfaces, files, evidence and ledger had zero stability findings. Chat had zero in 199.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
 P20.24 passed 5 language checks and P21.10 passed 20 directory checks before the review rotation.
 
 ## Scope and checks
 
-P22.21 A read receipt kept the menu open. The three routes matched their worlds in 36, 33 and 37 inputs. Breaking compare failed all three.
-P20.04 The mounted dock passed three cases. Inverting the visible source condition lost the traveling pin and left off-screen behavior intact.
+P22.21 All three routes matched the reference after 36, 33 and 37 inputs at 39e05814. Dropping the comparison answer broke all three.
+P20.04 Four live dock frames end on badge 1 after 420 ms. Flipping the visible source guard failed the arrival check. Argument watched.
 Use GitHub gate/d at each phase exit. Record the hosted minutes, result, compiler findings and mount count. Keep local tests to changed pockets.
 E owns Phases 23–25 and the app. The lead owns joining, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
 In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
@@ -34,7 +34,7 @@ P21.11 Argument checked line 7 and broke the answer with line 6. Lead watched th
 P21.12 Argument checked inverted intervals and missing cell labels, lead watched the register. Four images matched.
 P21.19 Argument checked the shifted historical answer. Lead watched eight messages in two groups. Four images matched.
 P21.10 Argument ran 11 binding tests. Ignoring an unresolved document broke both missing-document and ambiguous-directory checks.
-P20.05 A visible manual offer on an empty existing chat needs a settled action and no earlier history. Search trapped four failures in seven checks.
+P20.05 Save survives a read or scroll on the same grant and question. The 40-input prefix passed in 98 actions after both jumps waited for layout.
 P20.20 Five mounted proof routes matched the reference worlds and inventories in 13 to 35 inputs. Delaying the send failed the first proof.
 P22.17 Four inline choice tests passed. Removing one-shot submission broke both the Episode 3 choice and the second tap. Lead checked.
 P22.18–19 Six card and gesture tests passed. Three isolated changes broke six checks on repeat visits, reduced motion and flip replay.
