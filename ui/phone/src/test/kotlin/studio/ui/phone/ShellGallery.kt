@@ -44,7 +44,6 @@ import studio.ui.phone.scene.sceneLayer
 import studio.ui.phone.shell.HomeLayout
 import studio.ui.phone.shell.IconContent
 import studio.ui.phone.shell.PhoneTitle
-import studio.ui.phone.shell.PromptStyle
 import studio.ui.phone.shell.ShadeContent
 import studio.ui.phone.shell.StatusProfile
 import studio.ui.phone.shell.SystemPrompt
@@ -56,7 +55,7 @@ import studio.ui.phone.shell.homeScreen
 import studio.ui.phone.shell.launcher
 import studio.ui.phone.shell.shadePanel
 import studio.ui.phone.shell.statusBar
-import studio.ui.phone.shell.systemPrompt
+import studio.ui.phone.shell.installedDialog
 import studio.ui.phone.shell.tileTints
 import studio.ui.phone.shell.wallpaper
 
@@ -183,20 +182,11 @@ internal object ShellGallery {
     @Composable
     fun prompt(long: Boolean = true) {
         val colors = Studio.colors
-        val type = Studio.type
         val permission = "Allow Messages to show previews while the phone is locked, including new contacts?"
         val question = if (long) permission else "Share this photo?"
         val actions = if (long) listOf("Allow", "Not now") else listOf("Share", "Save a copy", "Cancel")
-        val text = type.body.copy(color = colors.onSurfaceHigh)
-        val style =
-            PromptStyle(
-                colors.surface1,
-                type.header.copy(color = colors.onSurfaceHigh),
-                text,
-                text.copy(color = colors.accent),
-            )
         Box(Modifier.fillMaxSize().background(colors.scrim).padding(24.dp), contentAlignment = Alignment.Center) {
-            systemPrompt(SystemPrompt("Messages", question, actions), style, { Icon(Icons.Phone, null) }) {}
+            installedDialog(SystemPrompt("Messages", question, actions)) {}
         }
     }
 

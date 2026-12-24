@@ -23,6 +23,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
 
 @Immutable
 public data class PromptStyle(
@@ -45,6 +48,24 @@ private const val CORNER_DP = 22
 private const val PADDING_DP = 20
 private const val ACTION_DP = 48
 private const val FLEX = 1f
+
+/** The installed overlay and its references share all typography, colors and the leading icon. */
+@Composable
+internal fun installedDialog(
+    prompt: SystemPrompt,
+    choose: (Int) -> Unit,
+) {
+    val colors = Studio.colors
+    val type = Studio.type
+    val style =
+        PromptStyle(
+            colors.surface1,
+            type.header.copy(color = colors.onSurfaceHigh),
+            type.body.copy(color = colors.onSurfaceHigh),
+            type.body.copy(color = colors.accent),
+        )
+    systemPrompt(prompt, style, { Icon(Icons.Phone, null) }, choose)
+}
 
 /** Modal presentation and Back ownership live in the overlay host. */
 @Composable

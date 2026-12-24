@@ -23,9 +23,7 @@ import studio.engine.query.InteractionView
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Icon
 import studio.ui.kit.components.QuietButton
-import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SurfaceStyle
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -122,7 +120,6 @@ internal class InstalledSurfaces(
         required: Boolean,
     ) {
         val colors = Studio.colors
-        val type = Studio.type
         Box(
             Modifier
                 .fillMaxSize()
@@ -135,16 +132,7 @@ internal class InstalledSurfaces(
             if (request.interaction.present == Presentation.DIALOG) {
                 val prompt = request.interaction
                 val words = prompt.options.map { it.label }
-                val style =
-                    PromptStyle(
-                        colors.surface1,
-                        type.header.copy(color = colors.onSurfaceHigh),
-                        type.body.copy(color = colors.onSurfaceHigh),
-                        type.body.copy(color = colors.accent),
-                    )
-                systemPrompt(SystemPrompt(mount.host.title.manifest.name, prompt.prompt, words), style, {
-                    Icon(Icons.Phone, null)
-                }, receiver::choose)
+                installedDialog(SystemPrompt(mount.host.title.manifest.name, prompt.prompt, words), receiver::choose)
             } else {
                 Column(Modifier.background(colors.surface1, Studio.shapes.card).padding(Studio.dimens.space24)) {
                     if (request.canPin()) {
