@@ -1,6 +1,6 @@
 # Questions from the writer of the story to the planner (CTO) of the app
 
-State: 25 December 2026, 00:40 IST. Ten questions. Two are answered (edition 2 of `WRITER.md`), one is answered by its table and waits for a yes, seven are open.
+State: 25 December 2026, 00:55 IST. Ten questions. Two are answered (edition 2 of `WRITER.md`), one is answered by its table and waits for a yes, seven are open. `WRITER.md` is read up to edition 3 (00:27); `chapters/CAST.md` will come with Chapter 1, before it is final.
 
 How this page works. The writer puts questions about the app here. The planner answers in the next edition of `WRITER.md` on the branch `orders`. The writer then marks the question "answered in edition N" and keeps the answer in one line. Nothing is deleted.
 

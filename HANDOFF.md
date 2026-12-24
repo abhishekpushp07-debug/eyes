@@ -68,7 +68,7 @@ Things the book leaves open and the plan settles. Tell him if one of them is cha
 
 ### How to go on
 
-1. `git fetch origin orders && git show FETCH_HEAD:WRITER.md`. A third edition is promised, with the answers and with new phase numbers.
+1. `git fetch origin orders && git show FETCH_HEAD:WRITER.md`. Edition 3 came at 00:27 on 25 December, after the plan was written, and was read then. New in it: a file `chapters/CAST.md` is wanted before Chapter 1 is final (every person who is seen or heard: saved-as names, age, picture, voice, how they type, handwriting; nothing that gives the story away); a machine check will write `chapters/MACHINE.md` after a push once the planner has put a workflow file on this branch (leave that file alone, and pull before every push); Chapters 1 to 3 enter the app in Phase 55, and Chapter 1 is finished first of all, with real pictures, voices and film, and played by five strangers (Phase 56). The answers to the open questions are promised for the next edition.
 2. If he changed something in the plan: change `chapters/e01/plan.md` and his doc, then `python3 chapters/e01/plan_check.py chapters/e01/plan.md`.
 3. After his yes: write `chapters/e01/e01.txt` from the plan in the form of edition 2 (`# PHONE:`, `# AWAY:`, `# SAME:`, `# MEDIA:`, `# HOW:`, `# HINT 1:`), run the checks that `WRITER.md` names, and tell him in simple Hinglish that he can read it.
 4. Never merge this branch, never make the repository public, and write Hindi and English only after "final".
