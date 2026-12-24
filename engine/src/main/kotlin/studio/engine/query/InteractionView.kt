@@ -161,7 +161,16 @@ private fun InteractionDef.fullyBound(): Boolean =
 
 public fun SessionState.decisionInfo(request: InteractionView): DecisionInfo? = visibleDecisionInfo(request)
 
-public fun SessionState.argumentView(request: InteractionView): ArgumentView? = visibleArgumentView(request)
+public fun SessionState.argumentView(request: InteractionView): ArgumentView? = visibleArgumentView(request, null)
+
+/** Only an active session knows which old conversations belong to the file directory. */
+public fun TitleSession.argumentView(
+    frame: SessionState,
+    request: InteractionView,
+): ArgumentView? {
+    val files = fileProjection(frame) ?: return null
+    return frame.visibleArgumentView(request, files).takeIf { state.value === frame }
+}
 
 /** Search and overlay comparisons require a fresh target lookup, never a plain numbered answer. */
 public fun SessionState.delayedOptions(elapsedMs: Long): PersistentList<OptionView> {

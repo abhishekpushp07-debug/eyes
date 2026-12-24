@@ -59,7 +59,7 @@ public class CrossPlugin(
         host: SurfaceHost<Target>,
     ) {
         val state by session.state.collectAsState()
-        val view = remember(state, request) { state.argumentView(request.interaction) }
+        val view = remember(session, state, request) { session.argumentView(state, request.interaction) }
         if (view == null) {
             fallback.Surface(request, host)
             return

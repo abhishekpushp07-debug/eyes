@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
+import studio.engine.files.RevealedFiles
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -28,7 +29,10 @@ internal class ComparisonArt(
     val placeholders: Boolean,
 )
 
-internal fun SessionState.visibleArgumentView(request: InteractionView): ArgumentView? {
+internal fun SessionState.visibleArgumentView(
+    request: InteractionView,
+    files: RevealedFiles?,
+): ArgumentView? {
     val prompt = request.takeIf { interaction == it && acceptsArgument(it) } ?: return null
     val pack = view.pack ?: return null
     val compare = prompt.tool == "compare"
@@ -40,7 +44,7 @@ internal fun SessionState.visibleArgumentView(request: InteractionView): Argumen
         }
     val lengths = pack.slotCounts(prompt.index)
     if (lengths.isEmpty()) return null
-    val sources = if (images.isEmpty()) evidence(pack) else emptyList()
+    val sources = if (images.isEmpty()) evidence(pack, files) else emptyList()
     return ArgumentView(
         fields,
         images.toPersistentMap(),
@@ -90,16 +94,20 @@ private fun EpisodePack.comparisonImages(choice: JsonObject): Map<String, JsonOb
     }
 }
 
-private fun SessionState.evidence(pack: EpisodePack): List<Pair<Target, String>> =
+private fun SessionState.evidence(
+    pack: EpisodePack,
+    files: RevealedFiles?,
+): List<Pair<Target, String>> =
     buildList {
         addAll(pinSources(pack))
         for (thread in view.raw.cast.threads) {
             if (thread.kind == ThreadKind.ARCHIVE) continue
             val rows = view.items(OpContext.InThread(thread.id))
-            if (rows.none { it.seq >= FIRST_ARGUMENT_ROW }) continue
+            val ordinary = files?.ordinarySeed(thread) == true
+            if (rows.none { ordinary || it.seq >= FIRST_ARGUMENT_ROW }) continue
             val name = sourceLabel(thread.id) ?: continue
             add(Target.Thread(thread.id) to name)
-            addMessages(thread.id, name, rows)
+            addMessages(thread.id, name, rows, ordinary)
         }
     }
 
@@ -107,9 +115,10 @@ private fun MutableList<Pair<Target, String>>.addMessages(
     id: ThreadId,
     name: String,
     rows: List<Item>,
+    includeSeeds: Boolean,
 ) {
     for (row in rows) {
-        if (row !is Item.Bubble || row.seq < FIRST_ARGUMENT_ROW) continue
+        if (row !is Item.Bubble || (!includeSeeds && row.seq < FIRST_ARGUMENT_ROW)) continue
         val text = row.visibleFragment()
         add(Target.Message(id, text) to (name + " · " + text))
     }

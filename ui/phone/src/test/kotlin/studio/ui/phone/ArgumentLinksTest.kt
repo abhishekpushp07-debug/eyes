@@ -60,7 +60,8 @@ internal class ArgumentLinksTest {
     ): VirtualDirector<TitleSession, SessionState> {
         val answer = OptionDef("Show", targets = listOf(Target.Thread(chat.id)))
         val cross = InteractionDef(Presentation.TOOL, "cross", Resolution.RETRY, "Find", null, listOf(answer))
-        val fields = mapOf("choice.${incoming.size}" to JsonObject(emptyMap()))
+        val ask = program.episode.ops.indexOfFirst { it is Op.Ask }
+        val fields = mapOf("choice.$ask" to JsonObject(emptyMap()))
         val ops = program.episode.ops.map { if (it is Op.Say) it.copy(body = body) else it }
         val episode = EpisodePack(program.episode.header, ops, listOf(cross), direction = fields)
         return VirtualDirector(
@@ -242,20 +243,62 @@ internal class ArgumentLinksTest {
         }
     }
 
-    private fun archive(granted: Boolean): TitlePack {
+    @Test
+    fun anOrdinaryEarlierMessageIsAttachableWithoutBorrowingAnArchiveGrant() {
+        val shared = archive(granted = false, kind = ThreadKind.CHAT)
+        val released = archive(granted = true, kind = ThreadKind.CHAT)
+        val directory = checkNotNull(released.files)
+        val file = directory.files.single()
+        val ambiguous = released.copy(files = FileDirectory(directory.folders, listOf(file, file.copy(id = AssetId("other")))))
+        checkSeed(shared.copy(files = null), ordinary = true, available = true)
+        checkSeed(shared, ordinary = false, available = false)
+        checkSeed(released, ordinary = false, available = true)
+        checkSeed(ambiguous, ordinary = false, available = false)
+    }
+
+    private fun checkSeed(
+        title: TitlePack,
+        ordinary: Boolean,
+        available: Boolean,
+    ) {
+        active(title).use { time ->
+            val owner = time.director
+            val frame = owner.state.value
+            val prompt = checkNotNull(frame.interaction)
+            val view = checkNotNull(owner.argumentView(frame, prompt))
+            val message = Target.Message(group.id, EXCERPT)
+            check(view.evidence.any { it.first == message } == ordinary)
+            check(owner.argumentView(frame.copy(), prompt) == null)
+            val links = ArgumentLinks(owner, { pinned = it }, { pinned })
+            val selection = mutableListOf<Target>()
+            val binding = checkNotNull(links.find(frame, selection::add))
+            check((links.offer(Target.Thread(group.id)) != null) == ordinary)
+            check((links.offer(message) != null) == available)
+            val offered = links.message(group.id, SEED)
+            check((offered != null) == available)
+            if (offered != null) check(offered() && selection.single() == message)
+            check(owner.state.value.committedInputs == frame.committedInputs)
+            binding.close()
+        }
+    }
+
+    private fun archive(
+        granted: Boolean,
+        kind: ThreadKind = ThreadKind.ARCHIVE,
+    ): TitlePack {
         val base = program.title
         val threads =
             base.cast.threads.map { thread ->
-                val kind =
+                val role =
                     when (thread.id) {
                         chat.id -> ThreadKind.UNKNOWN_NUMBER
-                        group.id -> ThreadKind.ARCHIVE
+                        group.id -> kind
                         else -> return@map thread
                     }
                 ThreadDef(
                     thread.id,
                     thread.written,
-                    kind,
+                    role,
                     PRIVATE_TITLE,
                     thread.host,
                     thread.members,
