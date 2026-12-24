@@ -9,6 +9,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 
 internal data class ProofAnchor(
@@ -22,6 +23,7 @@ public enum class AttemptState { OPEN, RESOLVED, EXHAUSTED, EXPIRED, TIMED_OUT }
 @Suppress("LongParameterList")
 @ConsistentCopyVisibility
 public data class Attempt internal constructor(
+    internal val context: Ctx = OpContext.InScene,
     internal val tries: Int = 0,
     val tried: PersistentSet<Int> = persistentSetOf(),
     internal val dismissed: Boolean = false,

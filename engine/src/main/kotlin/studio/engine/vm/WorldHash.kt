@@ -126,6 +126,7 @@ private class WorldEncoding {
         list(pending.attempts.entries.sortedBy { it.key }) { (interaction, record) ->
             fields(
                 interaction.toString(),
+                contextKey(record.context),
                 record.state.name,
                 record.presentation?.name,
                 record.tries.toString(),
