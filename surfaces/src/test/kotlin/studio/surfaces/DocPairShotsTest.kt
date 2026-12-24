@@ -33,8 +33,8 @@ internal class DocPairShotsTest {
 internal fun samplePair() {
     val detail =
         pairedDetails(
-            mapOf("Paper" to "A4", "Face" to "Serif", "Margin" to "12 mm"),
-            mapOf("Paper" to "A4", "Face" to "Mono", "Margin" to "22 mm"),
+            mapOf("Paper" to "A4", "Face" to "Serif", "Margin" to ArgumentSample.NARROW),
+            mapOf("Paper" to "A4", "Face" to "Mono", "Margin" to ArgumentSample.WIDE),
         )
     docPair(detail, "Details", "Swap", expanded = true) { samplePaper(it) }
 }
@@ -51,12 +51,12 @@ internal fun samplePaper(right: Boolean) {
             .background(colors.paper)
             .padding(inset.dp),
     ) {
-        BasicText("WEST LIBRARY", style = Studio.type.header.copy(color = colors.onPaper, fontFamily = font))
+        BasicText(ArgumentSample.LIBRARY, style = Studio.type.header.copy(color = colors.onPaper, fontFamily = font))
         val body = Studio.type.bodySmall.copy(color = colors.onPaper, fontFamily = font)
-        BasicText(if (right) "Service log" else "Return slip", style = body)
-        BasicText("28 February 2028", style = body)
-        BasicText(if (right) "01  Gate 104" else "i.  Card 104", style = body)
-        BasicText(if (right) "02  Desk B" else "ii. Cart B", style = body)
+        BasicText(if (right) ArgumentSample.SERVICE else ArgumentSample.SLIP, style = body)
+        BasicText(ArgumentSample.DATE, style = body)
+        BasicText(if (right) ArgumentSample.GATE_LINE else ArgumentSample.CARD_LINE, style = body)
+        BasicText(if (right) ArgumentSample.DESK_LINE else ArgumentSample.CART_LINE, style = body)
     }
 }
 

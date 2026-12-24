@@ -36,19 +36,10 @@ internal fun <T : Any> comparePick(
     Column {
         if (choosing) {
             BasicText(Studio.lexicon.text(LexKeys.CHAT_BACK), action.clickable { choosing = false }, style)
-            LazyColumn {
-                items(picker.candidates) { item ->
-                    BasicText(
-                        name(item),
-                        action
-                            .clickable(role = Role.Button) {
-                                if (picker.pick(item)) {
-                                    selection = picker.selected
-                                    choosing = false
-                                }
-                            }.padding(PAD.dp),
-                        style,
-                    )
+            chooseItem(picker.candidates, name, action) { item ->
+                if (picker.pick(item)) {
+                    selection = picker.selected
+                    choosing = false
                 }
             }
         } else {
@@ -73,6 +64,25 @@ internal fun <T : Any> comparePick(
                 )
             }
             pages(current?.item)
+        }
+    }
+}
+
+@Composable
+private fun <T : Any> chooseItem(
+    candidates: List<T>,
+    name: (T) -> String,
+    action: Modifier,
+    select: (T) -> Unit,
+) {
+    val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    LazyColumn {
+        items(candidates) { item ->
+            BasicText(
+                name(item),
+                action.clickable(role = Role.Button) { select(item) }.padding(PAD.dp),
+                style,
+            )
         }
     }
 }

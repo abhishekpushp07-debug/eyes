@@ -30,7 +30,7 @@ internal class ToolsTwoShotsTest {
 
     @Test
     fun pickAndBoardProfiles() {
-        for (profile in profiles.drop(1)) {
+        for (profile in profiles.drop(BASE_PROFILES)) {
             toolShot("compare-pick-true", profile) { pickSample(true) }
             for (mode in BoardMode.entries) {
                 toolShot("cross-${mode.name.lowercase()}", profile) { boardSample(mode) }
@@ -48,15 +48,16 @@ internal class ToolsTwoShotsTest {
             Studio.type.header.copy(color = colors.onSurfaceHigh),
         )
         BasicText(
-            "Look closely at both photos.",
+            ArgumentSample.INSPECT,
             Modifier.background(colors.bubbleIn).padding(INSET.dp),
             style.copy(color = colors.onBubbleIn),
         )
         overlaySample(ring = ring)
-        if (ring != null) answerBar("Number plate", "Confirm", style) {}
+        if (ring != null) answerBar(ArgumentSample.PLATE, "Confirm", style) {}
     }
 
     private companion object {
+        const val BASE_PROFILES = 1
         const val INSET = 8
         const val X = 0.65f
         const val Y = 0.5f

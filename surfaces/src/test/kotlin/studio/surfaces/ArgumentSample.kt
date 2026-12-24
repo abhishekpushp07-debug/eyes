@@ -1,0 +1,30 @@
+package studio.surfaces
+
+/** Synthetic wording shared by the document, comparison and board screenshot fixtures. */
+internal object ArgumentSample {
+    const val SERVICE = "Service log"
+    const val GATE = "Gate log"
+    const val CHOOSE = "Choose a document"
+    const val DIVIDER = "Picture divider"
+    const val HOLD = "Hold for earlier"
+    const val DESK = "NIGHT DESK"
+    const val NUMBER = "Which number matches the receipt?"
+    const val TIMES = "23:48                           23:58"
+    const val CLOSED = "The gate is shut."
+    const val HATCH = "The hatch is rattling."
+    const val MACHINE = "A machine is feeding pages into the slot."
+    const val WARM = "Warm receipt"
+    const val CLOCK = "Gate clock"
+    const val CALLS = "Which sound came through both calls?"
+    const val NARROW = "12 mm"
+    const val WIDE = "22 mm"
+    const val LIBRARY = "WEST LIBRARY"
+    const val SLIP = "Return slip"
+    const val DATE = "28 February 2028"
+    const val GATE_LINE = "01  Gate 104"
+    const val CARD_LINE = "i.  Card 104"
+    const val DESK_LINE = "02  Desk B"
+    const val CART_LINE = "ii. Cart B"
+    const val INSPECT = "Look closely at both photos."
+    const val PLATE = "Number plate"
+}

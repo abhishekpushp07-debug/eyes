@@ -74,12 +74,12 @@ internal fun overlaySample(
             val transform = SharedTransform(scale, ImagePoint(ORIGIN, ORIGIN))
             CompareImages(gate(false), gate(true), mutableStateOf(transform), mutableStateOf(ring))
         }
-    val labels = CompareLabels("Picture divider", "Hold for earlier", "Earlier", "Both")
+    val labels = CompareLabels(ArgumentSample.DIVIDER, ArgumentSample.HOLD, "Earlier", "Both")
     val text = Studio.type.label.copy(color = Studio.colors.onSurfaceHigh)
-    BasicText("NIGHT DESK", style = Studio.type.meta.copy(color = Studio.colors.accent))
-    BasicText("Which number matches the receipt?", style = Studio.type.header.copy(color = text.color))
-    compareSurface(images, labels, text, {}, wipe = remember { Wipe(position, held) })
-    BasicText("23:48                           23:58", style = text)
+    BasicText(ArgumentSample.DESK, style = Studio.type.meta.copy(color = Studio.colors.accent))
+    BasicText(ArgumentSample.NUMBER, style = Studio.type.header.copy(color = text.color))
+    images.compareSurface(labels, text, {}, wipe = remember { Wipe(position, held) })
+    BasicText(ArgumentSample.TIMES, style = text)
 }
 
 private fun gate(later: Boolean): androidx.compose.ui.graphics.ImageBitmap {
@@ -88,7 +88,7 @@ private fun gate(later: Boolean): androidx.compose.ui.graphics.ImageBitmap {
     canvas.drawColor(Color.parseColor(if (later) "#274558" else "#48687A"))
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     paint.color = Color.parseColor("#162B35")
-    for (column in 0 until BARS) {
+    for (column in FIRST_BAR until BARS) {
         val left = column * SPACING
         canvas.drawRect(left, ORIGIN, left + BAR, HEIGHT.toFloat(), paint)
     }
@@ -103,6 +103,7 @@ private fun gate(later: Boolean): androidx.compose.ui.graphics.ImageBitmap {
     return image.asImageBitmap()
 }
 
+private const val FIRST_BAR = 0
 private const val GAP = 12
 private const val INSET = 16
 private const val WIDTH = 800
