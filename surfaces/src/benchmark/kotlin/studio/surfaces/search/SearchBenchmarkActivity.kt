@@ -55,7 +55,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
 
-/** Debug-only. Launches an isolated synthetic session and never opens an installed title or save. */
+/** Benchmark-only. Launches an isolated synthetic session and never opens an installed title or save. */
 public class SearchBenchmarkActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
