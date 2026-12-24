@@ -26,3 +26,7 @@ Use the named tests in repairs 6–10 and the five acceptance checks in B editio
 | P01.09 | W3 passed 2,000 paths, last-file violation caught | W4 | — |
 | P01.15 | W1 wired in 16 build tests, both negative gates named the test, all 15 steps match docs | W2 | — |
 | P02.22 | W4 covered missing golden, 8/8 passed, forced update caught | W1 | — |
+| P03.10 | W2 tested 24 roles, one accepted and one rejected override, 2 API checks | W3 and W1 | — |
+| P04.12 | W2 caught 2 dead ends and 4 unmatched brace cases, 0 new warnings in either title | W3 and W1 | — |
+| P04.15 | W2 tested 2 direct-thread kinds and 2 outsider warnings | W3 and W1 | — |
+| P04.05 | W2 tested 3 empty labels and the trailing arrow, unchanged parser parity, 68 diagnostic fixtures overall | W3 and W1 | — |
