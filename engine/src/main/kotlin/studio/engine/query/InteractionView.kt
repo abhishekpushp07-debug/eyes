@@ -104,6 +104,12 @@ public data class InteractionView(
 
         public companion object {
             public operator fun invoke(owner: TitleSession): ComparisonFeedback = BoundComparisonFeedback(owner)
+
+            /** Only a non-debuggable client needs a list for a development overlay without real images. */
+            public fun unavailableArt(
+                owner: TitleSession,
+                debuggable: Boolean,
+            ): ComparisonFeedback? = if (debuggable) null else BoundComparisonFeedback(owner, placeholdersOnly = true)
         }
     }
 }
