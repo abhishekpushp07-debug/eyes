@@ -82,8 +82,8 @@ private fun HeaderHost.headerData(
             val context = OpContext.InThread(thread.id)
             var source: ContactId? = null
             try {
-                session.timeline(context).collect { timeline ->
-                    data.value = cursor.project(timeline.items)
+                session.header(thread.id).collect { (timeline, presence) ->
+                    data.value = cursor.project(timeline.items, presence)
                     val contact = timeline.typing?.takeIf { it.context == context }?.contact
                     if (typing != null && enabled && source != contact) {
                         source = contact

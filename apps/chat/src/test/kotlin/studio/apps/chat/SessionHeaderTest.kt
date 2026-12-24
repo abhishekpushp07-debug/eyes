@@ -57,14 +57,14 @@ internal class SessionHeaderTest {
     private var draws = 0
     private val header = RowStyle(style.palette, { SideEffect { draws++ } }, style.typing, style.describe)
 
-    private fun session(): MediaSession {
+    private fun session(written: String = "11:42"): MediaSession {
         val fields = mapOf("who" to peer.name)
         val ops =
             buildList {
                 add(Op.Enter(OpContext.InThread(thread)))
                 add(Op.Sys(SysEvent("presence.online", fields), StoryInstant(10)))
                 repeat(50) { add(Op.Say(peer.id, Body.Text("Message $it"), StoryInstant(11L + it))) }
-                add(Op.Sys(SysEvent("presence.seen", fields + ("when" to "11:42")), StoryInstant(61)))
+                add(Op.Sys(SysEvent("presence.seen", fields + ("when" to written)), StoryInstant(61)))
                 add(Op.Say(me.id, Body.Text("Send")))
                 add(Op.Lock("Finish", true))
             }
@@ -102,6 +102,21 @@ internal class SessionHeaderTest {
                     val heading = view.chatNodes().single { it.chatLabel()?.contains("11:42") == true }
                     assertTrue(heading.config[SemanticsActions.OnClick].action?.invoke() == true)
                     assertEquals(ChatRoute.Info(thread), actions.info)
+                }
+            }
+        }
+
+    @Test
+    fun installedHeaderRetainsTheWrittenLastSeenPunctuation() =
+        session("20.52").use { time ->
+            time.advance(0L)
+            val owner = time.director
+            SessionPhoneHost(owner, title, actions, Unit) {}.use { host ->
+                withConversation(content = { plugin.sessionHeader(host, thread, header) }) { view ->
+                    val notice = owner.state.value.director.notices.single()
+                    host.intent(Intent.Unlock(notice))
+                    reveal(time, view, 52)
+                    assertTrue(view.chatNodes().any { it.chatLabel()?.contains("20.52") == true })
                 }
             }
         }
