@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -35,6 +36,7 @@ import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.continueLabel
 import studio.ui.phone.lock.sessionEnding
+import studio.ui.phone.notify.LocalNoticeIcons
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.noticeCues
@@ -123,7 +125,9 @@ public fun StoryPhone(
                 desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
             )
         PhoneFrame(wallpaper = backdrop) {
-            installedPages(surfaces, slots, notices, theme, overrides)
+            CompositionLocalProvider(LocalNoticeIcons provides (mount.host.services as? ImageServices)?.images) {
+                installedPages(surfaces, slots, notices, theme, overrides)
+            }
         }
     }
 }
