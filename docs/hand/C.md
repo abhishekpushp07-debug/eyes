@@ -1,16 +1,11 @@
 # Session C · Book 1
-Use the latest ORDERS.md and orders/C.md on origin/orders. Edition 6 assigns the joined repairs.
-Lead 1 integrates only studio/b-08-13 into studio/c-14-19 and owns marks, gates and publication.
-B through 5b21e8b7 is joined. P14.01 still needs P13.10.
-Everyone reads studio-team, studio-lean and nano-coding. Keep the writer’s branches closed.
-Use the practice title and fixtures from main unchanged. Keep builders, credentials and LFS out.
-
-## Goals and assignments
-Each row names the builder, checker and watcher in that order. Work only in the named area and its tests.
-For each phase use the exit checks and every Done when item in docs/book1/phase-NN.md.
-The checker runs those checks on the joined branch, challenges weak assertions and plays After this phase.
-The watcher reviews each new reference, the motion strips and any new audio. Only the builder fixes findings.
-
+Orders edition 6. Merge only B into studio/c-14-19. Joined B through 309e7443, including P13.10 and P13.16.
+Next check revised launcher, transitions, gesture exclusions and dependent images. Full gate at phase exit only.
+Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
+Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. Only the owner receives the post-P19 APK.
+## Plan
+Per phase use every Done when and the exit gate in docs/book1/phase-NN.md, then the After this phase player walk.
+Each row lists builder, independent checker and watcher. The last column defines the edit area.
 | Phase | Player goal and acceptance checks | Workers | Builder files |
 | --- | --- | --- | --- |
 | 14 | Open the installed phone, navigate and restore. Check routes, clock, redraws, genericity and screen captures. | 1 / 2 / 3 | ui/phone shell, scene, plugin, app host, session boundary |
@@ -19,9 +14,21 @@ The watcher reviews each new reference, the motion strips and any new audio. Onl
 | 17 | Scroll and inspect a conversation. Check the 2,000-row replay, heap, layouts and benchmark. | 3 / 4 / 1 | apps/chat timeline, gestures and benchmark-only sources |
 | 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
 | 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
-
-Lead owns shared app, media cache and pack connections. Worker 2 checks them and worker 3 watches visible changes.
-Worker 3 owns the four requested scrolling fixes in P17 and P19. Worker 4 checks them and worker 1 watches.
-Phase reports list files by pocket and numeric results. Record only checked pockets here and in the ledger.
-Use one Gradle build at a time. Rebuild engine API files with apiDump. Run one gate at each phase exit.
-Follow the C page after P19 is marked and pushed. The hub debug APK goes only to the owner.
+## Reviewed
+P14.01 · 2/2 JVM · 2 checked
+P14.02 · 5/5 JVM · 2 checked, 3 watched
+P14.03 · 5/5 JVM · 2 checked, 3 watched
+P14.04 · 8/8 JVM · 2 checked, 3 watched
+P14.05 · 3/3 JVM, 8 images · 2 checked, 3 watched
+P14.08 · 6/6 decisions · 2 checked
+P14.10 · 4/4 JVM, 4 images · 2 checked, 3 watched
+P14.11 · 1/1 JVM, 1 images · 2 checked, 3 watched
+P14.12 · 2/2 JVM · 2 checked
+P14.14 · 3/3 JVM, 2 images · 2 checked, 3 watched
+P14.15 · 4/4 JVM, 3 images · 2 checked, 3 watched
+P14.16 · 1/1 JVM · 2 checked, 3 watched
+P14.17 · 1/1 JVM, 1 images · 2 checked, 3 watched
+P14.18 · 4/4 JVM · 2 checked, 3 watched
+P14.19 · 2/2 JVM · 2 checked
+P14.20 · 4/4 JVM · 2 checked, 3 watched
+P14.23 · 3/3 JVM · 2 checked, 3 watched
