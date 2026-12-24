@@ -67,12 +67,21 @@ internal fun World.selection(
 ): Target? {
     if (target is Target.Sequence) return Target.Sequence(target.items.map { selection(it) ?: return null })
     if (target !is Target.Message) return target.takeIf { seq == null }
+    val message = message(target, seq) ?: return null
+    return Target.Message(target.thread, message.searchableText())
+}
+
+/** First matching delivery in a VM world. The simulator uses the same lookup as a tool submission. */
+public fun World.firstMessageSequence(target: Target.Message): Int? = message(target, null)?.seq
+
+private fun World.message(
+    target: Target.Message,
+    seq: Int?,
+): Item.Bubble? {
     val items = threads[target.thread]?.items ?: return null
     val key = Fold.normalize(target.fragment)
-    val message =
-        items.firstOrNull {
-            it is Item.Bubble &&
-                if (seq != null) it.seq == seq else key.isNotEmpty() && key in Fold.normalize(it.searchableText())
-        } as? Item.Bubble ?: return null
-    return Target.Message(target.thread, message.searchableText())
+    return items.firstOrNull {
+        it is Item.Bubble &&
+            if (seq != null) it.seq == seq else key.isNotEmpty() && key in Fold.normalize(it.searchableText())
+    } as? Item.Bubble
 }
