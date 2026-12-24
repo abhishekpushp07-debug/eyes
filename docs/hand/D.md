@@ -1,12 +1,12 @@
 # Session D
 
 ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. First requests from E are P20.07, P22.21 and P22.25.
-D includes C 6b82d6b8 with pinned-sheet revalidation. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
-At b0eb8ba9 the planner found zero unmounted files for Phases 20–22 among 1016 main files, 31 elsewhere.
+D includes C ef653fcc with cross-chat proof focus and D’s live time entry. P20.01 needs P19.25, P20.04 needs P19.04 and P22.18 needs P17.11.
+At e73df5a6 the mount scan found 0 unmounted in Phases 20–22 among 1022 main files, 31 elsewhere.
 P21.09, P21.11, P21.12 and P21.19 cleared review again after the live search repair. Eleven of 75 rows are done.
 On the 39e05814 join, 81 compiler declarations across surfaces, files, evidence and ledger had zero stability findings. Chat had zero in 199.
 P20.19 Both six-episode routes finished with 82 direct answers, 102 seeded and 90 distinct. Disabling the first choice failed the sheet check.
-P20.24 passed 5 language checks and P21.10 passed 20 directory checks before the review rotation.
+P22.05 Six real paper and picker views passed visual review. Five aligned lines, 9% and 17% margins. Removing the second scroll failed the check.
 
 ## Scope and checks
 
