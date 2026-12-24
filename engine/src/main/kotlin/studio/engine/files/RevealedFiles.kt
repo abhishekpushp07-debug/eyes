@@ -20,6 +20,10 @@ internal class RevealedFiles private constructor(
     private val pending: Set<FileVisibility>,
 ) {
     val visible: FileDirectory = directory.without(pending)
+    val complete: Boolean get() = pending.isEmpty()
+    private val anchors = pending.filterIsInstance<FileVisibility.AtAnchor>().mapTo(mutableSetOf()) { it.pc }
+
+    fun watches(event: Emit.ItemAdded): Boolean = event.pc in anchors || event.item is Item.PinDrop
 
     /** Acknowledgments belong to this exact step. Execution alone does not imply presentation. */
     fun reveal(

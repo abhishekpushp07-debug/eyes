@@ -97,6 +97,23 @@ internal class RevealedFilesTest {
     }
 
     @Test
+    fun restoredFilesAppearAtTheirOriginalRevealCutsIncludingGrantsFromEarlierSteps() {
+        val pack = program()
+        val start = World.start(title, pack)
+        val first = Vm.run(pack, start)
+        val branch = branch(pack, ZERO)
+        val grant = assertNotNull(Vm.apply(pack, branch.world, Input.PinIt(pin)).getOrNull())
+        val restored = FileTimeline(title).record(first).record(branch).record(grant)
+        assertEquals(baseline.visible, restored.at(ZERO).visible)
+        val before = restored.at(grant.world.seq.dec())
+        assertEquals(listOf(fromStart, hidden), before.visible.files.map { it.id })
+        assertEquals(listOf(fromStart, hidden, gated), restored.at(grant.world.seq).visible.files.map { it.id })
+        assertSame(before, restored.at(grant.world.seq.dec()))
+        val skipped = FileTimeline(title).record(first).record(branch(pack, ONE))
+        assertEquals(baseline.visible, skipped.at(grant.world.seq).visible)
+    }
+
+    @Test
     fun executingAnAnchorAloneNeverAddsAFileOrFolder() {
         val step = branch(program(), ZERO)
         assertTrue(NARRATION in step.visited)
