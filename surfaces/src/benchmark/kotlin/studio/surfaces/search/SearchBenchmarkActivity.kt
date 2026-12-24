@@ -186,7 +186,10 @@ private fun benchmarkActions(
     context: OpContext.InThread,
 ): SearchActions {
     val words = Studio.lexicon
-    val initial = context.id.value.take(FIRST_LETTER).uppercase()
+    val initial =
+        context.id.value
+            .take(FIRST_LETTER)
+            .uppercase()
     return SearchActions(
         index,
         Dispatchers.Default,
