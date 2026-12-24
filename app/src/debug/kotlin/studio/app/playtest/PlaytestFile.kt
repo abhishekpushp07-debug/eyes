@@ -24,20 +24,28 @@ internal class PlaytestFile {
         }
     }
 
-    suspend fun export(destination: () -> OutputStream?): Boolean {
+    suspend fun ready(): Boolean = read { true }
+
+    suspend fun export(destination: () -> OutputStream?): Boolean =
+        read { file ->
+            val output = destination() ?: return@read false
+            output.use { to -> file.inputStream().use { from -> from.copyTo(to) == file.length() } }
+        }
+
+    private suspend fun read(action: (File) -> Boolean): Boolean {
         val result = CompletableDeferred<Boolean>()
         val request =
             queue.trySend { file ->
-                val copied =
-                    attempt {
-                        if (failed || !file.isFile) return@attempt false
-                        val output = destination() ?: return@attempt false
-                        output.use { to -> file.inputStream().use { from -> from.copyTo(to) == file.length() } }
-                    }
-                result.complete(copied)
+                result.complete(attempt { !failed && hasRows(file) && action(file) })
             }
         return request.isSuccess && result.await()
     }
+
+    private fun hasRows(file: File): Boolean =
+        file.isFile &&
+            file.bufferedReader().use { reader ->
+                reader.readLine() == HEADER.trimEnd() && !reader.readLine().isNullOrBlank()
+            }
 
     suspend fun persist(directory: File) {
         val file = File(directory, "playtest.csv")

@@ -73,5 +73,20 @@ private fun rememberExport(file: PlaytestFile): () -> Unit {
                 }
             }
         }
-    return remember(picker) { { picker.launch("playtest.csv") } }
+    return remember<() -> Unit>(picker, file, context, scope) {
+        {
+            scope.launch {
+                if (file.ready()) {
+                    picker.launch("playtest.csv")
+                } else {
+                    Toast
+                        .makeText(
+                            context,
+                            "No readable playtest log. Play a chapter and try again.",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                }
+            }
+        }
+    }
 }

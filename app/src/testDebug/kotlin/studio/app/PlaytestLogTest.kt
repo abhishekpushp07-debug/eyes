@@ -55,6 +55,27 @@ internal class PlaytestLogTest {
             assertFalse(file.export { out })
         }
 
+    @Test
+    fun pickerWaitsForQueuedWritesAndRefusesMissingOrFailedCapture() =
+        runTest {
+            val file = PlaytestFile()
+            val writer = launch { file.persist(directory.root) }
+            val path = directory.root.resolve("playtest.csv")
+            assertFalse(file.ready())
+            path.writeText(EXPECTED.substringBefore('\n') + "\n")
+            assertFalse(file.ready())
+            file.append("start,1,1,,0\n")
+            assertTrue(file.ready())
+            assertTrue(path.delete() && path.mkdir())
+            file.append("hurry,1,2,0,0\n")
+            assertFalse(file.ready())
+            assertTrue(path.delete())
+            path.writeText(EXPECTED)
+            assertFalse(file.ready())
+            assertFalse(file.export { error("Destination should not open") })
+            writer.cancelAndJoin()
+        }
+
     private companion object {
         const val FIRST = 1
         const val NEXT = 2
