@@ -1,10 +1,13 @@
 package studio.apps.ledger
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontStyle
 import kotlinx.coroutines.launch
@@ -16,6 +19,7 @@ import studio.apps.ledger.page.PageInk
 import studio.apps.ledger.page.display
 import studio.apps.ledger.page.editPage
 import studio.apps.ledger.page.readPage
+import studio.engine.query.NotebookPage
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -81,7 +85,10 @@ public class LedgerPlugin private constructor(
             if (signed != null && question != null) {
                 readPage(signed.display(), signed.written.orEmpty(), ink, synced, question)
             } else {
-                notebookHome(title, state, ink, pages, synced)
+                var past by remember(reader, state.playback) { mutableStateOf<List<NotebookPage>>(emptyList()) }
+                LaunchedEffect(reader, state) { past = reader.previous(state) }
+                val archive = remember(pages, past) { pages + past }
+                notebookHome(title, state, ink, archive, synced?.takeIf { signed != null })
             }
             return
         }

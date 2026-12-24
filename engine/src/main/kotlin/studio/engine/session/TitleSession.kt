@@ -13,6 +13,7 @@ import studio.engine.director.Gate
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.files.RevealedFiles
+import studio.engine.query.NotebookPage
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.WorldHash
@@ -101,6 +102,19 @@ public class TitleSession(
         }
         val (season, view) = snapshot ?: return persistentListOf()
         return withContext(storage?.io ?: EmptyCoroutineContext) { archive.thread(thread, season, view) }
+    }
+
+    @JvmSynthetic
+    internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> {
+        if (state.value !== frame || frame.status != SessionStatus.PLAYING) return persistentListOf()
+        var snapshot: SeasonState? = null
+        actor.mailbox.barrier(actor.reader) {
+            if (state.value === frame) snapshot = actor.saving?.season
+            true
+        }
+        val season = snapshot ?: return persistentListOf()
+        val pages = withContext(storage?.io ?: EmptyCoroutineContext) { archive.pages(frame.episode, season) }
+        return if (state.value === frame) pages else persistentListOf()
     }
 
     public fun debugHash(): String? = if (storage?.debug == true) WorldHash.of(state.value.view.raw) else null

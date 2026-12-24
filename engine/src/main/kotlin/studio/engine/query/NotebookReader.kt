@@ -10,9 +10,12 @@ import studio.engine.session.TitleSession
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.Status
+import studio.engine.world.World
 import studio.kernel.StoryDate
 import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PageDef
 import studio.script.model.ir.PagePart
 
 /** A null part denotes an unfilled slot. Answers and result data stay in the engine. */
@@ -49,6 +52,12 @@ public class NotebookReader(
             .toPersistentList()
     }
 
+    /** Signed pages from earlier completed episodes, newest first. Nothing from the editor is retained. */
+    public suspend fun previous(state: SessionState): PersistentList<NotebookPage> {
+        if (state.episode.title != title || !focused(state)) return persistentListOf()
+        return session.pastPages(state)
+    }
+
     public fun inline(state: SessionState): InteractionView? {
         if (!focused(state) || state.view.raw.context != notebook) return null
         return state.interaction?.takeIf { it.options.isNotEmpty() }
@@ -74,18 +83,13 @@ public class NotebookReader(
         val pack = view.pack ?: return null
         if (index !in pack.pages.indices || pack.header.title != title) return null
         val page = pack.pages[index]
-        val lines =
-            page.lines
-                .map { line ->
-                    line.map { (it as? PagePart.Text)?.text }.toPersistentList()
-                }.toPersistentList()
         val date = view.storyDate ?: pack.header.date
         val words =
             view.raw.pages[index]
                 ?.values
                 ?.map { page.bank[it] }
                 ?.toPersistentList()
-        return NotebookPage(view.raw.episode, index, date, lines, page.bank.toPersistentList(), words)
+        return NotebookPage(view.raw.episode, index, date, page.visibleLines(), page.bank.toPersistentList(), words)
     }
 
     private fun current(state: SessionState): Boolean =
@@ -100,6 +104,25 @@ public class NotebookReader(
         val index = world.pending.page ?: return null
         return index.takeIf { it in pack.pages.indices && it !in world.pages }
     }
+}
+
+private fun PageDef.visibleLines(): PersistentList<PersistentList<String?>> =
+    lines
+        .map { line ->
+            line.map { (it as? PagePart.Text)?.text }.toPersistentList()
+        }.toPersistentList()
+
+/** No answer key, score or unused bank entries cross the archive boundary. */
+@JvmSynthetic
+internal fun EpisodePack.signedPage(
+    world: World,
+    number: Int,
+): NotebookPage? {
+    if (world.status != Status.ENDED) return null
+    val page = pages.getOrNull(number) ?: return null
+    val values = world.pages[number]?.values ?: return null
+    val words = values.map { page.bank.getOrNull(it) ?: return null }.toPersistentList()
+    return NotebookPage(world.episode, number, header.date, page.visibleLines(), words, words)
 }
 
 private fun SessionState.settled(): Boolean {
