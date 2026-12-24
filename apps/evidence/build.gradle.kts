@@ -13,6 +13,7 @@ dependencies {
     testImplementation(project(":script:model"))
     testImplementation(project(":script:compiler"))
     testImplementation(libs.tomlj)
+    testImplementation(libs.activity.compose)
 }
 
 tasks.withType<Test>().configureEach {

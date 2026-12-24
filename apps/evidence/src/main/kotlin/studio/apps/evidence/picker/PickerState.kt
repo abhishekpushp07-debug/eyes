@@ -30,12 +30,18 @@ internal class PickerState(
         val term = text.trim()
         if (term == query) return
         query = term
-        results =
-            if (term.isEmpty()) {
-                board.newest
-            } else {
-                Collections.unmodifiableList(board.newest.filter { it.matches(term) })
-            }
+        results = filtered(term)
+    }
+
+    fun wasShown(id: String): Boolean = id in disabled
+
+    fun filtered(text: String): List<HeldPin> {
+        val term = text.trim()
+        return if (term.isEmpty()) {
+            board.newest
+        } else {
+            Collections.unmodifiableList(board.newest.filter { it.matches(term) })
+        }
     }
 
     private fun HeldPin.matches(term: String): Boolean =
