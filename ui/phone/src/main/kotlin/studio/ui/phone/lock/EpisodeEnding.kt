@@ -12,7 +12,12 @@ internal fun TitlePack.continueLabel(key: EpisodeKey): String {
     val action = lexicon["episode.continue"]?.takeIf { it.isNotBlank() } ?: "Continue"
     if (key.title != manifest.id) return action
     val season = catalog.seasons.firstOrNull { it.id == key.season }
-    val name = season?.episodes?.firstOrNull { it.number == key.episode }?.name?.takeIf { it.isNotBlank() }
+    val name =
+        season
+            ?.episodes
+            ?.firstOrNull { it.number == key.episode }
+            ?.name
+            ?.takeIf { it.isNotBlank() }
     return listOfNotNull(key.episode.toString(), name, action).joinToString(" · ")
 }
 
