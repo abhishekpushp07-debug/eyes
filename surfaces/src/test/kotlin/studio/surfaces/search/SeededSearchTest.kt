@@ -5,11 +5,14 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.search.PhoneSearch
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -211,8 +214,18 @@ internal class SeededSearchTest {
             val session = run.director
             session.intent(Intent.SetPace(Pace.INSTANT))
             session.intent(Intent.Unlock())
-            session.intent(Intent.Focus(OpContext.InThread(chat)))
+            val focus = OpContext.InThread(if (live) archive else chat)
+            session.intent(Intent.Focus(focus))
             run.advanceUntilIdle()
+            val ready = session.state.value
+            assertEquals(SessionStatus.PLAYING, ready.status)
+            assertEquals(focus, ready.director.focus)
+            assertEquals(DirectorMode.IDLE, ready.director.mode)
+            if (live) {
+                val rows = ready.view.items(focus).filterIsInstance<Item.Bubble>()
+                val delivered = rows.single { it.seq > INDEX }
+                assertEquals(Body.Text(TERM), delivered.body)
+            }
         }
     }
 
@@ -234,7 +247,7 @@ internal class SeededSearchTest {
         val host = AppId("chat")
         val members = listOf(sender.id)
         val room = ThreadDef(chat, "Lobby", ThreadKind.CHAT, "Lobby", host, members, preexisting = true)
-        val old = ThreadDef(archive, "Old", kind, "Old", host, members)
+        val old = ThreadDef(archive, "Old", kind, "Old", host, members, preexisting = kind == ThreadKind.CHAT)
         val cast = Cast(listOf(player, sender), listOf(room, old))
         val past = SeedEntry(HIDDEN, archive, at + PREVIOUS_DAY, sender.id, TERM)
         val shown = SeedEntry(VISIBLE, chat, at, sender.id, TERM)
