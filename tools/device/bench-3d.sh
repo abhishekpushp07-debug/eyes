@@ -14,7 +14,7 @@ models=titles/_fixtures/mini/assets/models
 for model in "$models"/*.glb; do
     id=$(basename "$model" .glb)
     [[ -f "$models/$id-front.webp" && -f "$models/$id-back.webp" ]]
-    run="viewer-$(date +%s)-$$"
+    run="viewer-$(date +%s)-$$-$id"
     output="build/reports/device/scene3d/$tier-$id"
     mkdir -p "$output"
     : > "$output/result.txt"
@@ -25,7 +25,7 @@ for model in "$models"/*.glb; do
     reader=$!
     trap 'kill "$reader" 2>/dev/null || true' EXIT
     adb shell dumpsys thermalservice > "$output/before.txt"
-    ./gradlew :benchmark:connectedDebugAndroidTest \
+    ./gradlew :benchmark:connectedDebugAndroidTest "-Pstudio.applicationId=$target" \
         -Pandroid.testInstrumentationRunnerArguments.class=studio.benchmark.ViewerBenchmark \
         "-Pandroid.testInstrumentationRunnerArguments.viewerPackage=$target" \
         "-Pandroid.testInstrumentationRunnerArguments.viewerRun=$run" \
@@ -53,25 +53,35 @@ for match in re.finditer(r"(ready|end) " + re.escape(key) + r"-(\d+) ([01]) ([\d
     records[identity] = list(map(int, values.split()))
 runs = [(index, opening) for index in range(1, 11) for opening in (0, 1)]
 if len(records) != 2 * len(runs) or any(
-    len(records.get((*run, stage), [])) != size for run in runs for stage, size in (("ready", 1), ("end", 5))
+    len(records.get((*run, stage), [])) != size for run in runs for stage, size in (("ready", 1), ("end", 6))
 ):
     sys.exit("Incomplete trials. Keep the device awake and check logcat retention.")
 if any(records[(*run, "ready")][0] < 0 for run in runs):
     sys.exit("Invalid opening duration.")
 cold, warm = [max(records[i, n, "ready"][0] for i in range(1, 11)) for n in (0, 1)]
-idle, added, p95, late, count = zip(*(records[(*run, "end")] for run in runs))
+idle, added, p95, late, count, skipped = zip(*(records[(*run, "end")] for run in runs))
 if min(count) < 1 or min(p95) < 1:
     sys.exit("No orbit frames captured.")
-if min(idle) < 0 or any(not 0 <= n <= total for n, total in zip(late, count)):
+if min(idle + skipped) < 0 or any(not 0 <= n <= total for n, total in zip(late, count)):
     sys.exit("Invalid frame counts.")
-over = 100 * sum(late) / sum(count)
+# A skipped attempt has no cost sample. Count it as missed, never as a fast frame.
+limit = 8_300_000 if tier == "reference" else 16_700_000
+if any((cost > limit) != (100 * n > 5 * total) for cost, n, total in zip(p95, late, count)):
+    sys.exit("Inconsistent frame costs.")
+misses = [n + lost for n, lost in zip(late, skipped)]
+attempts = [n + lost for n, lost in zip(count, skipped)]
+over = 100 * sum(misses) / sum(attempts)
 duration = max(p95) / 1_000_000
-budget = max(p95) <= 8_300_000 if tier == "reference" else over <= 5
+if tier == "reference":
+    budget = max(p95) <= limit and all(100 * n <= 5 * total for n, total in zip(misses, attempts))
+else:
+    budget = 100 * sum(misses) <= 5 * sum(attempts)
 memory = max(added) * 1024
 print((folder / "device.txt").read_text().strip(), tier, "10 cold/warm pairs")
 print(f"Slowest open cold {cold}/900 ms, warm {warm}/400 ms")
-print(f"Orbit worst P95 {duration} ms (Reference 8.3 ms), over 16.7 ms {over:.2f}% (Mid 5%)")
-print(f"Rest frames {max(idle)}/0, peak PSS added {memory}/80000000 bytes")
+print(f"Orbit worst rendered P95 {duration} ms, over {limit / 1_000_000} ms or skipped {over:.2f}% (5%)")
+print(f"Orbit attempts {sum(attempts)}, skipped {sum(skipped)}, bottleneck of frontend, backend and GPU")
+print(f"Rest frames {max(idle)}/0, largest sampled PSS added {memory}/80000000 bytes")
 
 
 def skin(name):

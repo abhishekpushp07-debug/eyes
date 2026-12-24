@@ -99,6 +99,8 @@ internal class NativeRenderer(
         shift: Int,
     ): Double = ((color ushr shift) and BYTE_MASK).toDouble() / BYTE_MASK
 
+    fun readHistory(history: Array<Renderer.FrameInfo>): Int = renderer.getFrameInfoHistory(history)
+
     fun draw(
         orbit: OrbitCamera,
         quality: Quality,

@@ -3,6 +3,7 @@ package studio.render.scene3d.filament
 import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
+import com.google.android.filament.Renderer
 import com.google.android.filament.gltfio.FilamentAsset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +74,10 @@ internal class NativeViewer(
         private set
     override var height = DETACHED
         private set
+
+    val attempts: Long get() = loop.frames
+
+    fun readHistory(history: Array<Renderer.FrameInfo>): Int = checkNotNull(renderer).readHistory(history)
 
     fun start() {
         faults.guard(SceneFault.ENGINE) {
@@ -232,13 +237,7 @@ internal class NativeViewer(
     }
 
     private fun elapsed(time: Long): Double =
-        if (lastTime ==
-            IDLE
-        ) {
-            ZERO
-        } else {
-            ((time - lastTime) / SECOND).coerceIn(ZERO, MAX_STEP)
-        }
+        if (lastTime == IDLE) ZERO else ((time - lastTime) / SECOND).coerceIn(ZERO, MAX_STEP)
 
     private fun presented() {
         frameCount++

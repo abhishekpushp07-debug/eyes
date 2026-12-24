@@ -34,10 +34,10 @@ import studio.render.scene3d.api.Scene3d
 import studio.render.scene3d.api.Viewer3d
 import studio.render.scene3d.api.ViewerState
 import studio.render.scene3d.filament.FilamentScene3d
+import studio.render.scene3d.filament.FrameHistory
 import studio.script.model.ir.PictureMetadata
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.PrimaryButton
-import kotlin.math.ceil
 
 private const val NO_FRAME = 0L
 private const val FIRST_OPEN = 0
@@ -51,11 +51,12 @@ private const val TITLE = "Painted box"
 /** The benchmark variant exercises the production screen and renderer, with no hooks in shipping builds. */
 public class ViewerActivity : ComponentActivity() {
     private val scope = MainScope()
+    private val reference get() = intent.getBooleanExtra("reference", false)
     private val native by lazy {
         FilamentScene3d(
             this,
             readModel = { asset -> assets.open("${asset.value}.glb").use { it.readBytes() } },
-            reference = intent.getBooleanExtra("reference", false),
+            reference = reference,
         )
     }
     private var baseline = MISSING
@@ -112,7 +113,7 @@ public class ViewerActivity : ComponentActivity() {
                     check(state == ViewerState.Showing) { state }
                     Log.i(LOG, "ready $token ${SystemClock.uptimeMillis() - start}")
                 }
-                return FrameProbe(viewer, token, baseline)
+                return FrameProbe(viewer, token, baseline, reference)
             }
         }
 
@@ -123,70 +124,73 @@ public class ViewerActivity : ComponentActivity() {
     }
 }
 
-/** Sample consecutive rendered frames only during orbit. During rest there are no frame callbacks. */
+/** Collect submitted orbit work only. During rest there are no frame callbacks. */
 private class FrameProbe(
     private val viewer: Viewer3d,
     private val token: String,
     private val baseline: Long,
+    reference: Boolean,
 ) : Viewer3d by viewer,
     Choreographer.FrameCallback {
     private val clock = Choreographer.getInstance()
     private val timer = Handler(Looper.getMainLooper())
-    private var previous = NO_FRAME
-    private var count = NO_FRAME
+    private val budget = if (reference) REFERENCE_BUDGET else MID_BUDGET
+    private var history: FrameHistory? = null
     private var moving = false
-    private val intervals = ArrayList<Long>()
+    private var pinchedOpen = false
 
     override fun orbit(
         dx: Float,
         dy: Float,
     ) {
-        if (!moving) {
+        if (history == null) {
             moving = true
-            count = viewer.frameCount
+            history = FrameHistory(viewer)
             clock.postFrameCallback(this)
         }
         viewer.orbit(dx, dy)
     }
 
     override fun doFrame(now: Long) {
-        if (!moving) return
-        val current = viewer.frameCount
-        if (current != count) {
-            if (previous != NO_FRAME) intervals += now - previous
-            previous = now
-            count = current
-        }
+        history?.poll() ?: return
         clock.postFrameCallback(this)
     }
 
     override fun zoom(factor: Float) {
-        moving = false
-        clock.removeFrameCallback(this)
+        val orbit = checkNotNull(history)
+        if (moving) {
+            moving = false
+            orbit.stop()
+        }
         viewer.zoom(factor)
+        if (factor < UNITY) pinchedOpen = true
         timer.removeCallbacksAndMessages(null)
+        if (!pinchedOpen || factor <= UNITY) return
         timer.postDelayed({
+            clock.removeFrameCallback(this)
+            val sample = orbit.finish().sorted()
             val rest = viewer.frameCount
             timer.postDelayed({
                 val added = Debug.getPss() - baseline
                 val idle = viewer.frameCount - rest
-                val sample = intervals.sorted()
-                val p95 = sample.getOrNull(ceil(sample.size * PERCENTILE).toInt().dec()) ?: MISSING
-                val slow = sample.count { it > MID_BUDGET }
-                Log.i(LOG, "end $token $idle $added $p95 $slow ${sample.size}")
+                val p95 = sample.getOrNull(sample.lastIndex - sample.size / TWENTIETH) ?: MISSING
+                val slow = sample.count { it > budget }
+                Log.i(LOG, "end $token $idle $added $p95 $slow ${sample.size} ${orbit.skipped}")
             }, REST_MS)
         }, SETTLE_MS)
     }
 
     override fun close() {
-        moving = false
+        history = null
         timer.removeCallbacksAndMessages(null)
         clock.removeFrameCallback(this)
         viewer.close()
     }
 
     private companion object {
-        const val PERCENTILE = 0.95
+        const val UNITY = 1f
+        const val TWENTIETH = 20
+        const val REFERENCE_BUDGET = 8_300_000L
         const val MID_BUDGET = 16_700_000L
         const val REST_MS = 3_000L
         const val SETTLE_MS = 250L
