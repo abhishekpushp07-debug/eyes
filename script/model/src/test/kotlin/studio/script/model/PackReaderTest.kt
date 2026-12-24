@@ -7,6 +7,7 @@ import studio.kernel.Rng
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.TitleId
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -46,6 +47,15 @@ internal class PackReaderTest {
         )
         val malformed = PackCodec.V1.encode(EpisodePack(header, ops.dropLast(FIRST)))
         assertEquals(ProblemCode.PACK_INVARIANT, code(malformed, expect))
+    }
+
+    @Test
+    fun releasePacksCannotContainDevelopmentPlaceholders() {
+        val placeholder = AssetRef("missing", "photo", placeholder = true)
+        val development = header.copy(assetRefs = listOf(placeholder))
+        assertNotNull(PackReader.read(encode(development), expect).getOrNull())
+        val release = encode(development.copy(release = true))
+        assertEquals(ProblemCode.PACK_INVARIANT, code(release, expect.copy(release = true)))
     }
 
     private fun code(

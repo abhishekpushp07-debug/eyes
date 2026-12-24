@@ -10,6 +10,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.PackEnvelope
 import studio.script.model.pack.PackHeader
+import studio.script.model.pack.StructureHash
 import kotlin.experimental.xor
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -45,5 +46,27 @@ internal class PackCodecTest {
         assertEquals(ProblemCode.PACK_HASH_MISMATCH, changed(bytes.size / 2))
         assertEquals(ProblemCode.PACK_NOT_A_PACK, changed(0))
         assertEquals(ProblemCode.PACK_FORMAT_TOO_NEW, changed(4))
+    }
+
+    @Test
+    @Suppress("MagicNumber")
+    fun validGzipCannotHideStaleContentOrStructureHashes() {
+        val header = PackHeader(TitleId("sample"), SeasonId("s1"), 1, "Open", StoryDate(2028, 1, 1), "Hook")
+        val start = Op.Enter(OpContext.InScene)
+        val end = Op.Lock("End", true)
+        val original = EpisodePack(header, listOf(start, end)).withHashes()
+        val reworded = EpisodePack(original.header, listOf(start, Op.Lock("Done", true)))
+        assertEquals(original.header.structureHash, StructureHash.of(reworded))
+        val stale = EpisodePack(original.header.copy(contentHash = ""), listOf(start, Op.Narrate(listOf("Wait")), end))
+        val rehashed = stale.withContentHash(PackEnvelope.hash(stale.encode()))
+        for (changed in listOf(reworded, rehashed)) {
+            val bytes = PackEnvelope.encode(changed.encode())
+            val problem =
+                PackCodec.V1
+                    .decode(bytes)
+                    .problemsOrEmpty()
+                    .single()
+            assertEquals(ProblemCode.PACK_HASH_MISMATCH, problem.code)
+        }
     }
 }
