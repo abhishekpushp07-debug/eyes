@@ -106,15 +106,23 @@ private fun JsonObject.scopeCarry(
     val inventory = carry["inventory"]?.jsonObject ?: return this
     val oldCarry = previous?.get("carry")?.jsonObject
     val prior = oldCarry?.get("inventory")?.jsonObject
-    val oldPins = prior?.get("pins")?.jsonObject
     val bookmarks = prior.items("playerPins").associateBy { it.jsonObject - "episode" }
     val saved =
         inventory.items("playerPins").mapNotNull { pin ->
             if (pin.jsonObject in removed) return@mapNotNull null
             bookmarks[pin.jsonObject] ?: episode?.let { pin.jsonObject.with("episode", JsonPrimitive(it)) }
         }
+    val updated = inventory.with("playerPins", JsonArray(saved)).with("pins", inventory.scopeUses(prior, episode))
+    return with("carry", carry.with("inventory", updated))
+}
+
+private fun JsonObject.scopeUses(
+    prior: JsonObject?,
+    episode: Int?,
+): JsonObject {
+    val oldPins = prior?.get("pins")?.jsonObject
     val pins =
-        inventory["pins"]?.jsonObject.orEmpty().mapValues { (id, state) ->
+        this["pins"]?.jsonObject.orEmpty().mapValues { (id, state) ->
             val history = oldPins?.get(id)?.jsonObject.items("usedIn")
             val uses =
                 state.jsonObject.items("usedIn").mapIndexedNotNull { index, use ->
@@ -127,8 +135,7 @@ private fun JsonObject.scopeCarry(
                 }
             state.jsonObject.with("usedIn", JsonArray(uses))
         }
-    val updated = inventory.with("playerPins", JsonArray(saved)).with("pins", JsonObject(pins))
-    return with("carry", carry.with("inventory", updated))
+    return JsonObject(pins)
 }
 
 private fun JsonObject?.items(key: String) = this?.get(key)?.jsonArray.orEmpty()
