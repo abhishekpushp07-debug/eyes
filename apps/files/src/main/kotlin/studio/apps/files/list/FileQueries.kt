@@ -3,12 +3,23 @@ package studio.apps.files.list
 import androidx.compose.runtime.Stable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import studio.apps.files.doc.DocumentLocation
 import studio.engine.search.FileSearch
+import studio.kernel.AssetId
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
 import kotlin.coroutines.CoroutineContext
 
-internal typealias FileGroups = Map<String, List<FileDef>>
+internal typealias FileGroups = Map<String, List<FileHit>>
+
+/** Line addresses are one-based within the exact revealed document, register or archived thread. */
+internal class FileHit(
+    val file: FileDef,
+    val line: Int? = null,
+    private val query: String = "",
+) {
+    fun documentLocation(): DocumentLocation? = line?.let { DocumentLocation(it, query) }
+}
 
 /** Only the displayed directory can supply content. Replacing it also replaces the lazy index. */
 @Stable
@@ -22,15 +33,23 @@ internal class FileQueries(
         return { query ->
             withContext(background) {
                 ensureActive()
+                var positions = emptyMap<AssetId, Int>()
                 val files =
                     listing.search(query) { text, _ ->
                         val search = index
                         ensureActive()
-                        search.find(text)
+                        positions = search.firstLines(text)
+                        positions.keys
                     }
                 ensureActive()
-                files.groupBy { it.details.folder }
+                files
+                    .map { file ->
+                        val row = positions[file.id]?.takeIf { it > NAME_ONLY }
+                        FileHit(file, row, query)
+                    }.groupBy { it.file.details.folder }
             }
         }
     }
 }
+
+private const val NAME_ONLY = 0

@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import studio.kernel.AssetId
 import studio.script.model.LexKeys
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
@@ -50,7 +49,7 @@ internal data class FileCatalog(
 internal fun fileListing(
     catalog: FileCatalog,
     queries: FileQueries,
-    open: (AssetId) -> Boolean,
+    open: (FileHit) -> Boolean,
     initialQuery: String = "",
 ) {
     val directory = catalog.directory
@@ -75,8 +74,8 @@ internal fun fileListing(
             for (folder in directory.folders) {
                 val children = displayed[folder.id] ?: continue
                 item(key = "folder:${folder.id}", contentType = "folder") { folderHeading(folder.name) }
-                items(children, key = { it.id.value }, contentType = { "entry" }) { file ->
-                    fileRow(file) { obsolete = !open(file.id) }
+                items(children, key = { it.file.id.value }, contentType = { "entry" }) { hit ->
+                    fileRow(hit.file) { obsolete = !open(hit) }
                 }
             }
             if (displayed.isEmpty() && query.isNotBlank()) {

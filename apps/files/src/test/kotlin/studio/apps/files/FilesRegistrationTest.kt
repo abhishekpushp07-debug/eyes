@@ -6,9 +6,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import studio.apps.files.list.FileQueries
-import studio.engine.director.Pace
-import studio.engine.session.Intent
-import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.kernel.AssetId
@@ -41,14 +38,10 @@ import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.pack.TitlePack
-import studio.testkit.VirtualDirector
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
-import studio.ui.phone.plugin.SurfaceRequest
-import studio.ui.phone.shell.PhoneNavigator
-import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
@@ -77,8 +70,8 @@ internal class FilesRegistrationTest {
 
     @Test
     fun appRegistrationRechecksTheRevealedInventoryBeforeOpeningAViewer() {
-        playing().use { run ->
-            val host = host(run.director)
+        title.playing(episode).use { run ->
+            val host = title.filesHost(run.director)
             val plugin = plugin(run.director)
             val registry = Registry.build<String, AppPlugin> { register(plugin.kind, plugin) }.getOrNull()
             check(registry?.get(app.kind) === plugin && plugin.badge(run.director.state.value) == ZERO)
@@ -96,8 +89,8 @@ internal class FilesRegistrationTest {
 
     @Test
     fun rejectForeignRoutesSubstitutedContentsAndDetachedControls() {
-        playing().use { run ->
-            val host = host(run.director)
+        title.playing(episode).use { run ->
+            val host = title.filesHost(run.director)
             val plugin = plugin(run.director)
             visible.value = FileDirectory(all.folders, listOf(file.copy(details = file.details.copy(name = "B"))))
             check(plugin.page(route, host, visible.value) == null)
@@ -137,7 +130,7 @@ internal class FilesRegistrationTest {
             check(stale.isCancelled && events.isEmpty())
             val current =
                 launch(start = CoroutineStart.UNDISPATCHED) {
-                    check(lookup("receipt")["a"] == listOf(file))
+                    check(lookup("receipt")["a"]?.single()?.file === file)
                     check(lookup("received").isEmpty())
                     check(queries.forDirectory(hidden)("receipt").isEmpty())
                 }
@@ -156,40 +149,8 @@ internal class FilesRegistrationTest {
             directory = { host: AppPluginHost ->
                 if (host is SessionPhoneHost<*, *, *> && host.attachedTo(session)) visible else null
             },
-            activate = { _, item -> events.add(item) },
+            activate = { _, hit -> events.add(hit.file) },
         )
-
-    private fun host(session: TitleSession): SessionPhoneHost<AppRoute, SurfaceRequest, Unit> {
-        val nav =
-            object : PhoneNavigator<AppRoute, SurfaceRequest> {
-                override fun open(
-                    app: AppId,
-                    route: AppRoute,
-                ): Unit = error("Unexpected app switch")
-
-                override fun push(route: AppRoute): Unit = error("Unexpected route")
-
-                override fun back(): Unit = error("Unexpected back")
-
-                override fun home(): Unit = error("Unexpected home")
-
-                override fun showSurface(request: SurfaceRequest): Unit = error("Unexpected surface")
-            }
-        return SessionPhoneHost(session, title, nav, Unit) {}
-    }
-
-    private fun playing(): VirtualDirector<TitleSession, SessionState> =
-        VirtualDirector(
-            { scope, time ->
-                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, episode, time, dispatcher = dispatcher)
-            },
-            { it.state },
-        ).also {
-            it.director.intent(Intent.SetPace(Pace.INSTANT))
-            it.director.intent(Intent.Unlock())
-            it.advanceUntilIdle()
-        }
 
     private companion object {
         const val YEAR = 2024
