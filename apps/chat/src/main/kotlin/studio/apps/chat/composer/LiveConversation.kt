@@ -25,18 +25,15 @@ import kotlinx.coroutines.delay
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.live.ChatEvent
-import studio.apps.chat.live.idleHints
 import studio.apps.chat.live.nudgeGlow
 import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.resetIdleOnTouch
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.rememberChatMedia
-import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.PacingProfile
-import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -112,13 +109,7 @@ private fun mountedArea(
         return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, timeline)
     }
     val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, timeline) }
-    bottomArea(current, Studio.reduceMotion, timeline = rows) { kind ->
-        // During inventory loading or a pending receipt the generic prompt would reveal the proof.
-        if (kind == BottomKind.PROOF && sender.service.proof != null) return@bottomArea
-        if (state.director.mode == DirectorMode.IDLE) {
-            val ready = state.director.ready?.context == OpContext.InThread(sender.thread)
-            idleHints(sender, state.committedInputs.toLong(), ready, kind)
-        }
+    sender.liveBottomArea(current, frame, rows) { kind ->
         val style = studioComposerStyle()
         val token = sender.drawn()
         when (kind) {

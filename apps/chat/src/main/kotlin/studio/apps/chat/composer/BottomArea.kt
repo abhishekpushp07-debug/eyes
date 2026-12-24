@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,8 +18,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import studio.apps.chat.live.idleHints
+import studio.engine.director.DirectorMode
+import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.plugin.AppPluginHost
@@ -67,6 +72,25 @@ internal data class BottomRequest(
 internal fun composerResize(reduceMotion: Boolean): Modifier {
     if (reduceMotion) return Modifier
     return Modifier.animateContentSize(MotionTokens.timed(checkNotNull(Studio.motion.pillIn.durationMs)))
+}
+
+@Composable
+internal fun LiveSending.liveBottomArea(
+    request: BottomRequest,
+    frame: State<SessionState>,
+    timeline: @Composable () -> Unit,
+    controls: @Composable (BottomKind) -> Unit,
+) {
+    bottomArea(request, Studio.reduceMotion, timeline = timeline) { kind ->
+        // During inventory loading or a pending receipt the generic prompt would reveal the proof.
+        if (kind == BottomKind.PROOF && service.proof != null) return@bottomArea
+        val state = frame.value
+        if (state.director.mode == DirectorMode.IDLE) {
+            val ready = state.director.ready?.context == OpContext.InThread(thread)
+            idleHints(this, state.committedInputs.toLong(), ready, kind)
+        }
+        controls(kind)
+    }
 }
 
 /** The height is consumed by the same column that measures the list. No frame-late padding state. */
