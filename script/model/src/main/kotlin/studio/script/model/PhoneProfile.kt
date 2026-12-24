@@ -60,7 +60,15 @@ public data class PhoneProfile private constructor(
     @Serializable(with = FrozenListSerializer::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val indicators: List<StatusIndicator> = emptyList(),
+    @Serializable(with = FrozenListSerializer::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val widgets: List<LockWidgetDef> = emptyList(),
 ) {
+    init {
+        require(widgets.size <= MAX_LOCK_WIDGETS)
+    }
+
+
     public constructor(
         owner: String = "",
         wallpaper: AssetId? = null,
@@ -75,6 +83,8 @@ public data class PhoneProfile private constructor(
         hapticSet: AssetId? = null,
         @IntroducedAt("1.1")
         indicators: Collection<StatusIndicator> = emptyList(),
+        @IntroducedAt("1.2")
+        widgets: Collection<LockWidgetDef> = emptyList(),
     ) : this(
         owner,
         wallpaper,
@@ -88,6 +98,7 @@ public data class PhoneProfile private constructor(
         soundSet,
         hapticSet,
         indicators.frozenList(),
+        widgets.frozenList(),
     )
 
     public fun validate(
@@ -132,3 +143,5 @@ private fun ValidationScope.checkPlacement(
 
 private const val FULL_CHARGE = 100
 private const val EMPTY_CHARGE = 0
+
+private const val MAX_LOCK_WIDGETS = 2
