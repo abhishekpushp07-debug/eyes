@@ -1,5 +1,10 @@
 package studio.script.compiler.bind
 
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.script.compiler.ast.Item
+import studio.script.model.ir.Target
+
 /** Quotes are checked only against the resolver's script text, never against binding metadata. */
 internal data class CrossOption<C, T>(
     val claim: C?,
@@ -56,3 +61,58 @@ private fun String.includesQuote(quote: String): Boolean {
     }
     return false
 }
+
+internal fun BindingBlock.checkArgument(
+    targets: Map<Int, List<Target>>,
+    anchors: Anchors,
+): Problem? {
+    val claims = mutableMapOf<String, String>()
+    val source = anchors.items.mapNotNull(Item::claimSource)
+    for (entry in children("claim")) {
+        val id = entry["id"] ?: return invalid(ref, "Claim id required")
+        if (id in claims) return invalid(ref, "Duplicate claim", ProblemCode.BIND_DUPLICATE_KEY)
+        claims[id] = entry.quote(anchors).orEmpty()
+    }
+    val options =
+        targets.toSortedMap().values.flatten().map { target ->
+            val against = target as? Target.Against
+            val evidence = against?.target ?: target
+            val sequence = evidence as? Target.Sequence
+            if (!evidence.validEvidence()) return invalid(ref, "Check argument evidence")
+            CrossOption(against?.claim?.value, sequence?.items, sequence?.openTail == true)
+        }
+    val issue = validateCross(claims, source, options, Target::equals) ?: return null
+    val code =
+        when (issue) {
+            CrossIssue.BIND_CLAIM_NOT_IN_SCRIPT -> ProblemCode.BIND_CLAIM_NOT_IN_SCRIPT
+            CrossIssue.BIND_SEQUENCE_SHADOWED -> ProblemCode.BIND_SEQUENCE_SHADOWED
+            else -> ProblemCode.BIND_INVALID
+        }
+    return invalid(ref, "Check argument: " + issue.name, code)
+}
+
+private fun Target.validEvidence(): Boolean =
+    when (this) {
+        is Target.Against -> false
+        is Target.Sequence -> items.size >= MIN_SEQUENCE && items.all(Target::validEvidence)
+        else -> true
+    }
+
+private fun BindingBlock.quote(anchors: Anchors): String? {
+    val from = this["from"] ?: return null
+    return when {
+        from.startsWith("message(") -> (anchors.at(from, ref).getOrNull() as? Item.Message)?.text
+        from.startsWith("text(\"") && from.endsWith("\")") -> from.removePrefix("text(\"").removeSuffix("\")")
+        else -> null
+    }
+}
+
+private fun Item.claimSource(): String? =
+    when (this) {
+        is Item.Message -> text
+        is Item.Event -> text
+        is Item.Pin -> description
+        is Item.Choice -> prompt
+        is Item.Notif -> text
+        else -> null
+    }

@@ -169,7 +169,13 @@ public data class EpisodePack private constructor(
                 val pack = Json.decodeFromString(serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
                 if (pack.formatMinor != pack.interactions.requiredMinor()) {
                     val code =
-                        if (pack.formatMinor > ARGUMENT_MINOR) ProblemCode.PACK_FORMAT_TOO_NEW else ProblemCode.PACK_INVARIANT
+                        if (pack.formatMinor >
+                            ARGUMENT_MINOR
+                        ) {
+                            ProblemCode.PACK_FORMAT_TOO_NEW
+                        } else {
+                            ProblemCode.PACK_INVARIANT
+                        }
                     Outcome.Err(listOf(Problem(code, Severity.ERROR, "Invalid argument format")))
                 } else {
                     Outcome.Ok(pack)

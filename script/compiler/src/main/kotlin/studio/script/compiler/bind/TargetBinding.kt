@@ -9,8 +9,8 @@ import studio.kernel.ProblemCode
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
-import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
 
 public class TargetBinding(
@@ -19,11 +19,19 @@ public class TargetBinding(
     private val apps: Set<AppId> = anchors.tree.apps,
 ) {
     public fun resolve(choice: InteractionBinding): Outcome<Map<Int, List<Target>>> {
+        val block = choice.block
+        val tool = block["tool"] ?: anchors.tree.vocab.toolFor(choice.item.prompt)
+        if (tool == "compare" && block["form"] == null) return Outcome.Ok(emptyMap())
         val assigned = mutableMapOf<Target, Int>()
         val results = mutableMapOf<Int, List<Target>>()
         for ((index, option) in choice.options) {
             val resolved =
                 option.targets.map { raw ->
+                    if (tool == "compare" && block.wrongImage(raw.trim())) {
+                        return Outcome.Err(
+                            listOf(invalid(block.ref, "Wrong tapped image", ProblemCode.BIND_COMPARE_WRONG_IMAGE)),
+                        )
+                    }
                     val target =
                         parse(raw.trim(), choice.block, ROOT)
                             ?: return Outcome.Err(listOf(invalid(choice.block.ref, "Unknown or malformed target $raw")))
@@ -37,7 +45,13 @@ public class TargetBinding(
                 }
             results[index] = resolved.distinct()
         }
-        return Outcome.Ok(results)
+        val issue =
+            when (tool) {
+                "compare" -> block.checkComparison(results, file, anchors)
+                "cross" -> block.checkArgument(results, anchors)
+                else -> null
+            }
+        return if (issue == null) Outcome.Ok(results) else Outcome.Err(listOf(issue))
     }
 
     private fun parse(
