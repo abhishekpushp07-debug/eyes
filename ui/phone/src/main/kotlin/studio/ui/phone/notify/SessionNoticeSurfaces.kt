@@ -101,6 +101,23 @@ internal fun sessionAlerts(
     leadingLabel: String,
     open: (Ctx) -> Unit,
 ) {
+    sessionAlerts(notices, style, motion, AlertLabel(leadingLabel, style.description), open)
+}
+
+internal class AlertLabel(
+    val text: String,
+    val description: (Arrival<NoticeTarget>) -> String,
+)
+
+/** A persistent pill should announce the sender without repeating the banner preview. */
+@Composable
+internal fun sessionAlerts(
+    notices: SessionNotices,
+    style: NoticeStyle<NoticeTarget>,
+    motion: BannerMotion,
+    pillLabel: AlertLabel,
+    open: (Ctx) -> Unit,
+) {
     key(notices) {
         val frame = notices.state.collectAsState()
         val visible =
@@ -120,7 +137,8 @@ internal fun sessionAlerts(
             val playback = current.playback
             key(playback) {
                 if (current.leading.pill != null && current.banner == null) {
-                    leadingPill(current.leading, style, leadingLabel, motion.reduceMotion) {
+                    val pill = NoticeStyle(style.palette, style.icon, pillLabel.description)
+                    leadingPill(current.leading, pill, pillLabel.text, motion.reduceMotion) {
                         notices.tap(playback, it, open)
                     }
                 } else {

@@ -8,3 +8,4 @@
 7. Keep one wallpaper decode per window across lock, home and the outer frame.
 8. Measure the grid, status bar, wallpaper and app after their first composition.
 9. Use the studio.shell.reduce trace to distinguish commits from animation frames.
+10. Check the mounted child counters after each transition step and confirm each moving layer reads its progress.

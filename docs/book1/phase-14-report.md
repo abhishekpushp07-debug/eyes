@@ -60,3 +60,9 @@ The graph can mount a session host with a fresh stack per playback. Restart reti
 The mounted decision uses the drawn world and rechecks owner identity before delivery. Only the acknowledged request may dismiss its own overlay. Two mounted decisions, six earlier surface cases and three mailbox regression cases passed. Five navigation tests included a predictive back preview that stayed below RESUMED. Final registration, hub transitions and installed device behavior remain open.
 
 The page scope now retires its own overlay on cancellation. The third mounted test confirms that an old callback cannot commit an answer or reopen the page. The two earlier scenarios remain green.
+
+## Additional verification after P12.25
+
+The navigation walk checked focus at 15 points across two synthetic apps, a live shade notice, a required prompt, Back, resize and route reconstruction. A private engine observer confirmed one world digest and zero accepted inputs throughout. Three pointer drags triggered one Home action. A mounted search field stayed above three simulated insets and consumed Back before route navigation. Four mounted child counters held steady across 18 layer updates.
+
+The viewport helper now asserts dimensions after layout. The unfolded, tablet and small configurations passed. All 24 synthetic shell images matched a second mount at the requested size. The shade followed the pointer with its reveal edge while the first 420 pixels of content stayed identical between half and full height. Three additional shade states matched independent remounts. Covered semantics and retired notice actions were checked. Release visual approval, device behavior, installed routes and a disk-backed process restore are still open.

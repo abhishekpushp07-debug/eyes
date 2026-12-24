@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,7 +120,7 @@ private fun photoGestures(
         )
 }
 
-/** Attach only a registered outgoing row. Never infer a timestamp from the presence of ticks. */
+/** Observe outgoing rows before registration and release only the layer owned by this node. */
 @Composable
 internal fun rememberPhotoTicks(
     receipts: Receipts?,
@@ -129,9 +130,9 @@ internal fun rememberPhotoTicks(
     if (!outgoing || receipts == null || !LocalChatSkin.current.ticks) return null
     var layer by remember(receipts, sequence) { mutableStateOf<TickLayer?>(null) }
     DisposableEffect(receipts, sequence) {
-        val attached = receipts.attach(sequence)
+        val attached = receipts.observe(sequence)
         layer = attached
-        onDispose { if (attached != null) receipts.detach(sequence) }
+        onDispose { receipts.release(sequence, attached) }
     }
     return layer
 }
@@ -143,12 +144,17 @@ private fun photoStamp(
     modifier: Modifier,
 ) {
     val show = bubble.outgoing && LocalChatSkin.current.ticks
-    val stamp = if (show && layer == null) bubble.stamp else bubble.time
+    // Only a stored fallback needs to recompose when the first live status appears.
+    val useStored = show && !bubble.receipt.isNullOrBlank() && (layer == null || !layer.hasLiveStamp())
+    val stamp = if (useStored) bubble.stamp else bubble.time
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         mediaText(stamp, style = MediaTokens.detail, color = Color.White)
-        if (show && layer != null) {
+        if (show && !useStored && layer != null) {
             val style = TickStyle(Color.White, Color.Cyan)
             receiptTicks(layer, style, show, Modifier.padding(start = MediaTokens.small))
         }
     }
 }
+
+@Composable
+private fun TickLayer.hasLiveStamp(): Boolean = remember(this) { derivedStateOf { hasReceipt } }.value

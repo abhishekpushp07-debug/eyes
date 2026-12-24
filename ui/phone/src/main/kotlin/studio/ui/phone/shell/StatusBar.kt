@@ -53,18 +53,32 @@ internal fun statusBar(
     indicators: @Composable RowScope.() -> Unit,
 ) {
     val onDrag by rememberUpdatedState(drag)
+    val gestures =
+        Modifier.pointerInput(Unit) {
+            detectVerticalDragGestures { change, delta ->
+                change.consume()
+                onDrag(delta)
+            }
+        }
+    statusBar(time, profile, style, gestures, indicators)
+}
+
+@Composable
+internal fun statusBar(
+    time: State<StoryInstant>,
+    profile: StatusProfile,
+    style: TextStyle,
+    gestures: Modifier,
+    indicators: @Composable RowScope.() -> Unit,
+) {
     val minute = time.value
     val clock = remember(minute) { minute.clock.format() }
     val battery = remember(minute, profile) { profile.chargeAt(minute).toString() + "%" }
     Row(
         Modifier
             .fillMaxWidth()
-            .pointerInput(Unit) {
-                detectVerticalDragGestures { change, delta ->
-                    change.consume()
-                    onDrag(delta)
-                }
-            }.padding(horizontal = gutter, vertical = separation),
+            .then(gestures)
+            .padding(horizontal = gutter, vertical = separation),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(separation),
     ) {

@@ -3,6 +3,9 @@ package studio.apps.chat
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -12,6 +15,20 @@ import studio.apps.chat.timeline.RowKind
 import studio.apps.chat.timeline.RowLayouts
 import studio.apps.chat.timeline.Timeline
 import studio.apps.chat.timeline.rememberRowLayouts
+import studio.engine.director.DirectorState
+import studio.engine.director.RevealedWorld
+import studio.engine.query.Selectors
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.vm.Block
+import studio.engine.vm.Vm
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.kernel.StoryInstant
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import java.lang.management.ManagementFactory
 import java.lang.ref.Reference
 import java.util.logging.Logger
@@ -21,12 +38,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-// Measure retained JVM heap with real shaped text. This excludes native graphics and the upstream engine.
+// Retain the VM world, selector prefix, reverse list and both full text caches. Native graphics are outside the JVM budget.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber")
 class TimelineMemoryTest {
     private val log = Logger.getLogger("TimelineMemory")
+    private val fixture = ArtworkEpisode()
+    private val owner = OpContext.InThread(fixture.thread)
     private val budget = RowCacheBudget(36, 128)
 
     @Test
@@ -41,7 +60,9 @@ class TimelineMemoryTest {
             val deltas = List(5) { sample(cache) }
             val median = deltas.sorted()[2]
             val largest = deltas.max()
-            log.info("synthetic_rows=2000 heap_bytes=$deltas median=$median")
+            log.info(
+                "engine_rows=2000 shared_items=2000 cached_rows=36 cached_texts=128 heap_bytes=$deltas median=$median",
+            )
             assertTrue(median > 0, "Inconclusive JVM samples: $deltas")
             assertTrue(largest <= 6_000_000, "Retained $largest bytes. " + topClassesIfExceeded(largest))
         }
@@ -55,11 +76,17 @@ class TimelineMemoryTest {
         cache.resize(other.copy(width = 360))
         assertEquals(0, cache.retainedRows)
         val baseline = heap()
-        val items = List(2000) { row(it) }
-        val rows = Timeline(items, { it.key }, { RowKind.BUBBLE })
-        cache.prefetch(items.takeLast(150))
+        val (world, state) = populated()
+        val selector = Selectors(MutableStateFlow(state))
+        val items = runBlocking { selector.timeline(owner).first().items }
+        val rows = Timeline(items, { it.seq.toLong() }, { RowKind.BUBBLE })
+        val source = world.threads.getValue(fixture.thread).items
+        assertEquals(2000, rows.size)
+        for (index in source.indices) assertSame(source[index], rows[source.lastIndex - index])
+        cache.prefetch(items.takeLast(150).map { input(it as Item.Bubble) })
         val retained = heap() - baseline
-        assertSame(items.last(), rows[0])
+        Reference.reachabilityFence(world)
+        Reference.reachabilityFence(selector)
         assertEquals(budget.rows, cache.retainedRows)
         assertEquals(budget.texts, cache.retainedTexts)
         Reference.reachabilityFence(rows)
@@ -67,7 +94,31 @@ class TimelineMemoryTest {
         return retained
     }
 
-    private fun row(id: Int) = BubbleInput(id.toLong(), "A sample with varied words $id", "Guest", ":${id % 60}")
+    private fun populated(): Pair<World, SessionState> {
+        val sender =
+            fixture.titlePack.cast.contacts
+                .single { it.id != fixture.start.player }
+                .id
+        val ops =
+            buildList {
+                add(Op.Enter(owner))
+                repeat(2000) { index ->
+                    add(Op.Say(sender, Body.Text("A sample with varied words $index"), StoryInstant(1400L + index)))
+                }
+                add(Op.Say(fixture.start.player, Body.Text("Next")))
+            }
+        val pack = EpisodePack(fixture.pack.header, ops)
+        val step = Vm.run(pack, World.start(fixture.titlePack, pack))
+        assertEquals(Block.NeedsSend, step.block)
+        val director = DirectorState(revealed = step.world.seq, locked = false, focus = owner)
+        val view = RevealedWorld(step.world, director.revealed, pack)
+        return step.world to SessionState(view, director, SessionStatus.PLAYING)
+    }
+
+    private fun input(bubble: Item.Bubble): BubbleInput {
+        val time = checkNotNull(bubble.at).clock.format()
+        return BubbleInput(bubble.seq.toLong(), (bubble.body as Body.Text).text, null, time)
+    }
 
     private fun heap(): Long {
         val runtime = Runtime.getRuntime()

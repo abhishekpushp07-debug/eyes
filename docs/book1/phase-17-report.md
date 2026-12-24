@@ -30,3 +30,9 @@ Connect the production revealed query, text cache, design tokens, director and t
 ## P09 integration
 
 Real session signals now drive typing and receipt layers. Six focused replacement and frame cases include measured message bounds, hesitation, a pixel match after 160 ms and reduced motion. The registered thread, production references and combined memory budget are still pending.
+
+## Additional verification after P12.25
+
+Mixed prefetch preserved receipt space through a second generic warmup with zero extra text measurements. The paired JVM samples over 2,000 engine bubbles retained 36 cached rows and 128 texts. All reversed items retained engine identity. The median difference was 766,848 bytes. The largest was 782,824 bytes against 6,000,000. Native rendering allocations are outside this measure.
+
+A mounted native receipt changed 38 pixels on delivery and 76 on read. All changes were within the glyph. No extra row measurement or recomposition was observed. The installed render trace, approved frames and device checks remain open.

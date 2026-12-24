@@ -1,8 +1,22 @@
 package studio.apps.chat.timeline
 
+import kotlin.math.roundToInt
+
 private const val EMPTY = 0
 private const val INITIAL_CAPACITY = 16
 private const val LOAD_FACTOR = 0.75f
+
+internal object TickBounds {
+    const val WIDTH_DP = 18
+    const val HEIGHT_DP = 12
+    private const val GAP_DP = 3
+
+    fun reserve(density: Float): PixelSize =
+        PixelSize(
+            (WIDTH_DP * density).roundToInt() + (GAP_DP * density).roundToInt(),
+            (HEIGHT_DP * density).roundToInt(),
+        )
+}
 
 internal data class LayoutWindow(
     val width: Int,
@@ -25,6 +39,7 @@ internal data class TextKey(
     val text: String,
     val role: TextRole,
     val style: Int,
+    val ticks: Boolean = false,
 )
 
 internal data class MeasuredText<T>(
@@ -53,7 +68,12 @@ internal class RowLayouts<T : Any>(
     textCapacity: Int,
     private val measure: (TextKey, Int, LayoutWindow) -> MeasuredText<T>,
 ) {
-    private val rows = BoundedCache<Long, PreparedBubble<T>>(rowCapacity)
+    private data class Entry<T>(
+        val row: PreparedBubble<T>,
+        val ticks: Boolean,
+    )
+
+    private val rows = BoundedCache<Long, Entry<T>>(rowCapacity)
     private val text = BoundedCache<TextKey, MeasuredText<T>>(textCapacity)
     private var window = initial
     private val absent = PixelSize(EMPTY, EMPTY)
@@ -73,29 +93,54 @@ internal class RowLayouts<T : Any>(
 
     /** Open transition and lazy prefetch pass in only the rows of their bounded window. */
     fun prefetch(inputs: Iterable<BubbleInput>) {
-        for (input in inputs) prepare(input)
+        for (input in inputs) {
+            // A generic window warmup must not evict a matching row already prepared with tick space.
+            if (rows[input.key]?.row?.input != input) prepare(input)
+        }
+    }
+
+    /** Select tick space independently for each outgoing row in a mixed window. */
+    fun prefetch(
+        inputs: Iterable<BubbleInput>,
+        ticks: (BubbleInput) -> Boolean,
+    ) {
+        for (input in inputs) prepare(input, ticks(input))
     }
 
     /** The draw/composition path is lookup only, including after a content edit under the same key. */
-    fun cached(input: BubbleInput): PreparedBubble<T>? = rows[input.key]?.takeIf { it.input == input }
+    fun cached(input: BubbleInput): PreparedBubble<T>? = cached(input, ticks = false)
 
-    fun prepare(input: BubbleInput): PreparedBubble<T> {
-        cached(input)?.let { return it }
+    fun cached(
+        input: BubbleInput,
+        ticks: Boolean,
+    ): PreparedBubble<T>? = rows[input.key]?.takeIf { it.ticks == ticks && it.row.input == input }?.row
+
+    fun prepare(input: BubbleInput): PreparedBubble<T> = prepare(input, ticks = false)
+
+    /** Tick space changes the stamp width but never the author's text style or the row key. */
+    fun prepare(
+        input: BubbleInput,
+        ticks: Boolean,
+    ): PreparedBubble<T> {
+        cached(input, ticks)?.let { return it }
         val width = BubbleSpec.maxWidth(window.width, window.density)
         val inner = BubbleSpec.contentWidth(width, window.density)
         val body = glyphs(TextKey(input.body, TextRole.BODY, input.style), inner)
         val name = input.name?.let { glyphs(TextKey(it, TextRole.NAME, input.style), inner) }
-        val meta = glyphs(TextKey(input.meta, TextRole.META, input.style), inner)
+        val tick = if (ticks) TickBounds.reserve(window.density) else absent
+        val available = (inner - tick.width).coerceAtLeast(EMPTY)
+        val meta = glyphs(TextKey(input.meta, TextRole.META, input.style, ticks), available)
+        val stamp = meta.bounds.size
         val layout =
             BubbleSpec.measure(
                 body.bounds,
                 name?.bounds?.size ?: absent,
-                meta.bounds.size,
+                PixelSize(stamp.width + tick.width, maxOf(stamp.height, tick.height)),
                 width,
                 window.density,
             )
         val result = PreparedBubble(input, layout, body.glyphs, name?.glyphs, meta.glyphs)
-        rows[input.key] = result
+        rows[input.key] = Entry(result, ticks)
         return result
     }
 

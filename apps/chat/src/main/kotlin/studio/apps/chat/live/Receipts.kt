@@ -2,6 +2,7 @@ package studio.apps.chat.live
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import studio.apps.chat.list.Receipt
@@ -31,6 +32,7 @@ internal class Receipts(
 ) {
     private val records = mutableMapOf<Long, ReceiptTimes>()
     private val attached = mutableSetOf<Long>()
+    private val mounted = mutableMapOf<Long, TickLayer>()
     private var projection: DirectorReceipts? = initial?.let(::DirectorReceipts)
     private val previewState = mutableStateOf<Receipt?>(null)
     private var previewKey: Long? = null
@@ -49,6 +51,7 @@ internal class Receipts(
         if (records.containsKey(key)) return
         records[key] = ReceiptTimes(time)
         lastOutgoing = key
+        ticks.registered(key, status(key))
         if (key == previewKey) previewState.value = status(key)
     }
 
@@ -69,12 +72,29 @@ internal class Receipts(
     }
 
     fun attach(key: Long): TickLayer? {
-        val receipt = status(key) ?: return null
+        val current = status(key) ?: return null
+        if (key in mounted) return null
         attached.add(key)
-        return ticks.attach(key, receipt)
+        return ticks.attach(key, current)
+    }
+
+    /** A mounted row may precede a status publication, or briefly survive its removal on rewind. */
+    fun observe(key: Long): TickLayer {
+        attached.add(key)
+        return ticks.replace(key, status(key)).also { mounted[key] = it }
+    }
+
+    fun release(
+        key: Long,
+        layer: TickLayer,
+    ) {
+        if (mounted[key] !== layer) return
+        mounted.remove(key)
+        detach(key)
     }
 
     fun detach(key: Long) {
+        if (key in mounted) return
         attached.remove(key)
         ticks.detach(key)
     }
@@ -90,10 +110,8 @@ internal class Receipts(
         coroutineScope {
             for ((key, previous) in before) {
                 val next = status(key)
-                if (next == null) {
-                    detach(key)
-                } else if (next != previous) {
-                    launch { ticks.changed(key, next) }
+                if (next != previous) {
+                    launch(start = CoroutineStart.UNDISPATCHED) { ticks.changed(key, next) }
                 }
             }
         }

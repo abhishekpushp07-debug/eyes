@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import studio.script.model.LexKeys
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.util.WeakHashMap
 
 private const val ANIMATED_API = 28
 private const val EMPTY = 0
@@ -42,6 +43,8 @@ internal data class LoopSource(
 )
 
 internal class LoopPlayback {
+    var retired = false
+        private set
     var mode by mutableStateOf(LoopMode.FIRST_FRAME)
         private set
     var frame by mutableStateOf<Drawable?>(null)
@@ -53,6 +56,11 @@ internal class LoopPlayback {
             frame = null
         }
         mode = next
+    }
+
+    fun retire() {
+        retired = true
+        change(LoopMode.PAUSED)
     }
 
     @RequiresApi(ANIMATED_API)
@@ -68,7 +76,8 @@ internal class LoopPlayback {
 internal class LoopRuntime(
     budget: LoopBudget,
 ) {
-    private val failed = mutableSetOf<Long>()
+    // Keep a failed source quiet without retaining its pack reader or poisoning a later source at this row.
+    private val failed = WeakHashMap<LoopSource, Unit>()
     private val rows = mutableMapOf<Long, LoopPlayback>()
     private val coordinator =
         LoopCoordinator(Build.VERSION.SDK_INT, budget) { id, mode ->
@@ -84,17 +93,33 @@ internal class LoopRuntime(
         playback: LoopPlayback,
         fraction: Float,
     ) {
-        if (source.id in failed) return playback.change(LoopMode.UNAVAILABLE)
+        if (playback.retired) return
+        val prior = rows[source.id]
+        if (prior != null && prior !== playback) remove(source.id, prior)
+        if (source in failed) {
+            playback.retire()
+            return playback.change(LoopMode.UNAVAILABLE)
+        }
         rows[source.id] = playback
         coordinator.visible(source.id, source.clip, fraction)
     }
 
-    fun fail(id: Long) {
-        failed.add(id)
-        remove(id)
+    fun fail(
+        source: LoopSource,
+        playback: LoopPlayback,
+    ) {
+        if (rows[source.id] !== playback || playback.mode != LoopMode.PLAYING) return
+        failed[source] = Unit
+        remove(source.id, playback)
+        playback.change(LoopMode.UNAVAILABLE)
     }
 
-    fun remove(id: Long) {
+    fun remove(
+        id: Long,
+        playback: LoopPlayback,
+    ) {
+        playback.retire()
+        if (rows[id] !== playback) return
         coordinator.remove(id)
         rows.remove(id)
     }
@@ -108,17 +133,16 @@ internal fun loopClipView(
     modifier: Modifier = Modifier,
     firstFrame: @Composable () -> Unit,
 ) {
-    val playback = remember(source.id, runtime) { LoopPlayback() }
-    DisposableEffect(source.id, runtime) {
-        onDispose { runtime.remove(source.id) }
+    val playback = remember(source, runtime) { LoopPlayback() }
+    DisposableEffect(playback) {
+        onDispose { runtime.remove(source.id, playback) }
     }
-    LaunchedEffect(playback.mode, source.id) {
+    LaunchedEffect(playback.mode, playback) {
         if (playback.mode == LoopMode.UNAVAILABLE) unavailable()
         if (Build.VERSION.SDK_INT >= ANIMATED_API && playback.mode == LoopMode.PLAYING) {
             val decoded = withContext(source.worker) { decodeLoop(source) }
             if (decoded == null) {
-                runtime.fail(source.id)
-                unavailable()
+                runtime.fail(source, playback)
             } else {
                 playback.install(decoded)
             }

@@ -5,6 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -18,8 +21,6 @@ import studio.apps.chat.list.Receipt
 private const val FADE_MS = 150
 private const val FROM = 0f
 private const val TO = 1f
-private const val WIDTH = 18
-private const val HEIGHT = 12
 private const val OFFSET = 4
 private const val LINE = 1.5f
 private const val LEFT = 1
@@ -35,27 +36,45 @@ internal data class TickStyle(
 )
 
 internal class TickLayer(
-    initial: Receipt,
+    initial: Receipt?,
 ) {
-    private val fade = Animatable(TO)
-    private var previous = initial
-    private var current = initial
+    private class Glyph(
+        val current: Receipt?,
+        val previous: Receipt? = current,
+    )
 
-    suspend fun update(next: Receipt) {
+    private val fade = Animatable(TO)
+    private var glyph by mutableStateOf(Glyph(initial))
+    val hasReceipt: Boolean get() = glyph.current != null
+
+    fun reset(next: Receipt?) {
+        glyph = Glyph(next)
+    }
+
+    suspend fun update(next: Receipt?) {
+        val current = glyph.current
         if (current == next) return
-        previous = current
-        current = next
-        fade.snapTo(FROM)
-        fade.animateTo(TO, tween(FADE_MS))
+        if (current == null || next == null) return reset(next)
+        val transition = Glyph(next, current)
+        glyph = transition
+        try {
+            fade.snapTo(FROM)
+            fade.animateTo(TO, tween(FADE_MS))
+        } finally {
+            // A resumed collector can see the same projection. Settle only the fade that still owns this layer.
+            if (glyph === transition) reset(next)
+        }
     }
 
     fun draw(
         scope: DrawScope,
         style: TickStyle,
     ) {
-        val progress = fade.value
-        if (progress < TO) scope.marks(previous, style, TO - progress)
-        if (progress > FROM) scope.marks(current, style, progress)
+        val frame = glyph
+        val active = frame.current ?: return
+        val progress = if (frame.previous == active) TO else fade.value
+        if (progress < TO) frame.previous?.let { scope.marks(it, style, TO - progress) }
+        if (progress > FROM) scope.marks(active, style, progress)
     }
 }
 
@@ -65,16 +84,33 @@ internal class ThreadTicks {
 
     fun attach(
         key: Long,
-        current: Receipt,
+        current: Receipt?,
     ): TickLayer = layers.getOrPut(key) { TickLayer(current) }
 
+    /** Retire the displaced draw state even when the old node disposes after the new node enters. */
+    fun replace(
+        key: Long,
+        current: Receipt?,
+    ): TickLayer {
+        val next = TickLayer(current)
+        layers.put(key, next)?.reset(null)
+        return next
+    }
+
+    fun registered(
+        key: Long,
+        receipt: Receipt?,
+    ) {
+        layers[key]?.reset(receipt)
+    }
+
     fun detach(key: Long) {
-        layers.remove(key)
+        layers.remove(key)?.reset(null)
     }
 
     suspend fun changed(
         key: Long,
-        state: Receipt,
+        state: Receipt?,
     ) {
         layers[key]?.update(state)
     }
@@ -88,7 +124,7 @@ internal fun receiptTicks(
     modifier: Modifier = Modifier,
 ) {
     if (!show || !LocalChatSkin.current.ticks) return
-    Canvas(modifier.size(WIDTH.dp, HEIGHT.dp).graphicsLayer()) { layer.draw(this, style) }
+    Canvas(modifier.size(TickBounds.WIDTH_DP.dp, TickBounds.HEIGHT_DP.dp).graphicsLayer()) { layer.draw(this, style) }
 }
 
 private fun DrawScope.marks(

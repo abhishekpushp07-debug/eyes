@@ -77,6 +77,13 @@ internal fun ComposeView.resizeShell(
     w: Int,
     h: Int,
 ) {
+    // The activity can remeasure MATCH_PARENT during the next frame. Keep the requested
+    // dimensions on the child so the following draw and semantics use the same viewport.
+    layoutParams =
+        layoutParams.apply {
+            width = w
+            height = h
+        }
     requestLayout()
     measure(
         MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
@@ -84,6 +91,7 @@ internal fun ComposeView.resizeShell(
     )
     layout(ORIGIN, ORIGIN, w, h)
     settleShell()
+    check(width == w && height == h) { "Requested ${w}x$h but laid out ${width}x$height" }
 }
 
 internal fun ComposeView.shellNodes(): List<SemanticsNode> {

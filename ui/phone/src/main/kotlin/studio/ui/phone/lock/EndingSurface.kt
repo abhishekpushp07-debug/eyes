@@ -66,12 +66,12 @@ internal fun <C : Any> endingSurface(
                 }
             }
         }
-        if (state.stage != EndingStage.CONTINUE && state.stage != EndingStage.READING) blockTouches()
+        if (state.stage != EndingStage.CONTINUE && state.stage != EndingStage.READING) blockEndingTouches()
     }
 }
 
 @Composable
-private fun blockTouches() {
+internal fun blockEndingTouches() {
     Box(
         Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope {

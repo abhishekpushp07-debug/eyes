@@ -69,3 +69,9 @@ P16.02 is resolved. The selector matched the first 20 mini reveals and a single 
 The earlier hidden P16.10 candidate is superseded. The private Episode 1 binding passed compilation, pack reading and all 24 choice prefixes up to the evidence drop. Twelve paths reached it at the earlier sequence and twelve after a retry. The selector checks the displayed grant and revealed membership before exposing any rows. Eight engine and five group projection and UI tests passed. Three private list observations contained 6, 7 and 16 rows. The independent accepted journal and world hash match. The first group has no explicit creation event in this edition. Six viewport profiles included 174 accessible rows. The header handled fifty live messages without an extra header composition. References and installed routing remain open.
 
 Anonymous thread or contact metadata now suppresses the preview sender and avatar. Both visible and former group members use a typed contact lookup before labels are built. Mounted trials covered anonymous direct conversations, group rosters, shared typing and notices. Public implementation tests use synthetic identities.
+
+## Additional verification after P12.25
+
+The first integrated return from a notification lost the saved scroll offset. The list now waits for the resumed selector to publish before its first measurement. A new regression retained the first key and eight-pixel offset. A real session walk preserved an eight-pixel offset at insertion. Shade selection, conversation and Back restored the pre-shade key and offset. It selected the first unread item and returned home with an empty journal.
+
+The active mark changed at 300 ms, with another thread left unread. The compiler fixture contained six thread kinds. Installation, process persistence and accessibility focus still require their owners.

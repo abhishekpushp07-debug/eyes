@@ -19,4 +19,10 @@ service-account*.json
 google-services.json
 .env
 .env.*
+*.env
+*.env.*
+key.properties
+keystore.properties
+secrets.properties
+*.p8
 **/src/test/golden/**/*.actual
