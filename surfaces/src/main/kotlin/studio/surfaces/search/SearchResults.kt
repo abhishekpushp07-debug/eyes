@@ -25,6 +25,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.surfaces.forSearch
 import java.lang.ref.WeakReference
 import java.util.Collections
 
@@ -81,6 +82,7 @@ internal class FoundRow(
 internal class SearchResults(
     private val session: TitleSession,
     private val navigation: SearchSurface<ThreadId>,
+    private val anonymous: Set<ThreadId> = emptySet(),
 ) : AutoCloseable {
     private val playback = session.state.value.playback
     private val queries = SearchState<SearchScope, FoundRow>(RECENT_LIMIT)
@@ -128,7 +130,7 @@ internal class SearchResults(
         val threads =
             session.selectors.threadRows
                 .first()
-                .associateBy { it.id }
+                .associate { it.id to it.forSearch(anonymous) }
         val projected =
             matches
                 .mapNotNull {

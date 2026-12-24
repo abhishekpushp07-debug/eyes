@@ -30,6 +30,8 @@ import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
+import studio.surfaces.anonymousThreads
+import studio.surfaces.forSearch
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
@@ -115,9 +117,10 @@ private fun SearchMemory.show(
 ) {
     val frame by session.state.collectAsState()
     val latestJump by rememberUpdatedState(jump)
+    val anonymous = remember(title) { title.cast.anonymousThreads() }
     val page =
-        remember(session, this) {
-            SearchResults(session, SearchSurface { id, seq -> latestJump(id, seq.toInt()) })
+        remember(session, this, anonymous) {
+            SearchResults(session, SearchSurface { id, seq -> latestJump(id, seq.toInt()) }, anonymous)
         }
     val index = remember(page) { PhoneSearch(session, title) }
     DisposableEffect(page) {
@@ -128,7 +131,10 @@ private fun SearchMemory.show(
     }
     if (!page.visible(frame)) return
     val rows by remember(session) { session.selectors.threadRows }.collectAsState(persistentListOf())
-    val threads = remember(rows) { rows.filterNot { it.kind == ThreadKind.ARCHIVE } }
+    val threads =
+        remember(rows, anonymous) {
+            rows.filterNot { it.kind == ThreadKind.ARCHIVE }.map { it.forSearch(anonymous) }
+        }
     val days =
         remember(frame.view, threads) {
             buildSet<StoryDate> {

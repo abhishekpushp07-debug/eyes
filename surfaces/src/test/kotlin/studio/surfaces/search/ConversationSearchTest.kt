@@ -3,6 +3,7 @@ package studio.surfaces.search
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import studio.engine.director.Pace
+import studio.engine.query.ThreadRow
 import studio.engine.search.PhoneSearch
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -34,6 +35,9 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
+import studio.surfaces.anonymousThreads
+import studio.surfaces.clockLabel
+import studio.surfaces.forSearch
 import studio.testkit.VirtualDirector
 import studio.ui.kit.tokens.ColorTokens
 import kotlin.coroutines.ContinuationInterceptor
@@ -48,6 +52,20 @@ internal class ConversationSearchTest {
     private val at = StoryInstant(date, StoryClock(MINUTE))
     private val jumps = mutableListOf<Pair<ThreadId, Long>>()
     private val nav = SearchSurface<ThreadId> { thread, seq -> jumps.add(thread to seq) }
+
+    @Test
+    fun anonymousMembersStayMaskedInFiltersResultsAndClocks() {
+        val hidden = Contact(sender.id, "+1234567890", kind = ContactKind.UNKNOWN_NUMBER)
+        val anonymous = Cast(listOf(player, hidden), listOf(chat)).anonymousThreads()
+        val row = ThreadRow(chat.id, hidden.name, chat.kind, "", FIRST, at, false, null)
+        check(row.forSearch(anonymous).title == "••••")
+        check(row.forSearch(anonymous).kind == ThreadKind.UNKNOWN_NUMBER)
+        check(row.copy(kind = ThreadKind.ARCHIVE).forSearch(anonymous).kind == ThreadKind.ARCHIVE)
+        check(row.copy(kind = ThreadKind.UNKNOWN_NUMBER).forSearch(emptySet()).title == "••••")
+        check(hidden.clockLabel("You") == "••••")
+        check(player.clockLabel("You") == "You")
+        check(sender.clockLabel("You") == sender.name)
+    }
 
     @Test
     fun threeFoldedMatchesUseWholeOriginalGraphemesAndTheKitAccent() {

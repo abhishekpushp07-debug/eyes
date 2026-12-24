@@ -21,6 +21,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
+import studio.surfaces.clockLabel
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
@@ -48,7 +49,8 @@ private class ClockPlugin(
         val frame by session.state.collectAsState()
         if (request.kind != kind || request.interaction != frame.interaction) return
         val index = request.interaction.index
-        key(frame.view, frame.playback, host) {
+        val you = Studio.lexicon.text(LexKeys.CHAT_YOU)
+        key(frame.view, frame.playback, host, you) {
             val page by produceState<ClockAction?>(null) {
                 val targets = pack.interactions[index].options.flatMap { it.targets }
                 val answers =
@@ -56,7 +58,7 @@ private class ClockPlugin(
                         rows = targets.any { it !is Target.Time && it !is Target.Pick },
                         intervals = targets.any { it is Target.Time },
                     )
-                value = ClockQuestion.open(ClockRequest(session, host, source(index), answers))?.let(::ClockAction)
+                value = ClockQuestion.open(ClockRequest(session, host, source(index, you), answers))?.let(::ClockAction)
             }
             val style =
                 ClockStyle(
@@ -76,7 +78,10 @@ private class ClockPlugin(
         }
     }
 
-    private fun source(index: Int): ClockSource? {
+    private fun source(
+        index: Int,
+        you: String,
+    ): ClockSource? {
         val pc = pack.ops.indexOfFirst { it is Op.Ask && it.interaction == index }
         val reference = (pack.direction["choice.$pc"]?.get("artifact") as? JsonPrimitive)?.content ?: return null
         val id = reference.substringAfter('(').substringBeforeLast(')')
@@ -85,8 +90,7 @@ private class ClockPlugin(
                 ClockSource.Info(ThreadId(id)) { contact ->
                     title.cast.contacts
                         .firstOrNull { it.id == contact }
-                        ?.name
-                        .orEmpty()
+                        .clockLabel(you)
                 }
             }
 
