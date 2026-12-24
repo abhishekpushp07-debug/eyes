@@ -1,0 +1,1 @@
+render/scene3d/src/main/kotlin/studio/render/scene3d/filament/FrameHistory.kt P24.24 reads native renderer history only from benchmark ViewerActivity. Sampling would add allocations to normal playback.
