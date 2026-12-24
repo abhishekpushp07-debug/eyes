@@ -13,6 +13,8 @@ import studio.script.model.TitleManifest
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.time.LocalDate
 
 internal data class PackEntry(
     val size: Int,
@@ -42,6 +44,21 @@ internal class PackIndex private constructor(
                 }
             }
         }
+
+    /** A missing companion denotes a legacy installation. Never fall back to a different directory. */
+    fun catalogDays(
+        count: Int,
+        open: (String) -> InputStream,
+    ): List<LocalDate> {
+        val days = entries[CATALOG_DAYS] ?: return emptyList()
+        require(days.size == count * Int.SIZE_BYTES)
+        val buffer = ByteBuffer.wrap(pack(CATALOG_DAYS, open))
+        return List(count) {
+            LocalDate.ofEpochDay(buffer.int.toLong()).also { date ->
+                require(date.year in FIRST_YEAR..LAST_YEAR)
+            }
+        }
+    }
 
     fun pack(
         path: String,
@@ -95,6 +112,9 @@ internal class PackIntegrityFailure : IOException()
 internal val EpisodeKey.packPath: String
     get() = "${season.value}/e${episode.toString().padStart(DIGITS, '0')}.pack"
 
+private const val CATALOG_DAYS = "catalog.days"
+private const val FIRST_YEAR = 1
+private const val LAST_YEAR = 9999
 private const val DIGITS = 2
 private const val ZERO = 0
 private const val MAX_PACK = 4 * 1024 * 1024

@@ -18,6 +18,10 @@ public class StudioDebugApp : StudioApp() {
     }
 
     override fun openTools(activity: StudioActivity): Boolean {
+        if (activity.intent.action == "studio.app.action.KILL_TEST" && packageName == "studio.app.devicetest") {
+            KillTestRunner(activity).start()
+            return true
+        }
         if (activity.intent.action == OPEN_GALLERY) {
             activity.setContent { Gallery { readProfiles(graph.packs) } }
             return true

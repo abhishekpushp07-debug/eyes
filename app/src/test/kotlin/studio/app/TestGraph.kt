@@ -1,5 +1,10 @@
 package studio.app
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import studio.engine.session.FileSpace
 import studio.engine.session.PackSource
 import studio.engine.world.EpisodeKey
 import studio.kernel.AppDispatchers
@@ -10,38 +15,110 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.TitleId
+import studio.kernel.WallClock
+import studio.platform.SettingsStore
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
 import studio.testkit.FakeWallClock
 import studio.testkit.Fixtures
+import studio.testkit.TestDispatchers
 import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
+/** Only the Android storage boundary is replaced. Loader, slot codec, settings and director are real. */
 internal class TestGraph(
     override val dispatchers: AppDispatchers,
     val library: PackSource,
+    override val clock: WallClock = FakeWallClock(),
     private val onFile: () -> Unit = {},
 ) : GraphPorts {
-    override val clock = FakeWallClock()
+    constructor(
+        tasks: TestDispatchers,
+        packs: PackSource,
+    ) : this(tasks.dispatchers, packs, SchedulerClock(tasks.scheduler))
+
     override val debug = true
     val accesses = AtomicInteger()
     val sources = AtomicInteger()
+    private val slots = ConcurrentHashMap<TitleId, FileSpace>()
+    private val global = MemorySpace(::record)
     val graph = AppGraph(this)
 
-    override fun source(): PackSource {
+    private fun record() {
         onFile()
         accesses.incrementAndGet()
+    }
+
+    override fun source(): PackSource {
         sources.incrementAndGet()
         return library
     }
+
+    override fun files(id: TitleId): FileSpace = slots.computeIfAbsent(id) { MemorySpace(::record) }
+
+    override suspend fun settings(): SettingsStore = SettingsStore.open(global, dispatchers.io)
 
     override fun log(
         level: Level,
         tag: String,
         name: String,
     ) = Unit
+}
+
+/** A deferred autosave must see the same elapsed milliseconds as the coroutine waiting for it. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private class SchedulerClock(
+    private val scheduler: TestCoroutineScheduler,
+) : WallClock {
+    override fun monotonicMs(): Long = scheduler.currentTime
+
+    override fun epochMs(): Long = scheduler.currentTime
+}
+
+private class MemorySpace(
+    private val access: () -> Unit,
+) : FileSpace {
+    private val data = ConcurrentHashMap<String, ByteArray>()
+
+    override fun read(name: String): ByteArray? {
+        access()
+        return data[name]?.copyOf()
+    }
+
+    override fun writeTemp(
+        name: String,
+        bytes: ByteArray,
+    ) {
+        access()
+        data[name] = bytes.copyOf()
+    }
+
+    override fun sync(name: String) {
+        access()
+        check(name in data.keys)
+    }
+
+    override fun rename(
+        from: String,
+        to: String,
+    ): Boolean {
+        access()
+        data[to] = data.remove(from) ?: return false
+        return true
+    }
+
+    override fun delete(name: String) {
+        access()
+        data.remove(name)
+    }
+
+    override fun list(): PersistentList<String> {
+        access()
+        return data.keys.sorted().toPersistentList()
+    }
 }
 
 /** Snapshot genuine compiler output before creating the startup spy. */

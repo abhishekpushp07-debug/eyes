@@ -13,9 +13,10 @@ import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.robolectric.Shadows.shadowOf
@@ -27,7 +28,7 @@ internal fun ComponentActivity.pressedFrame(
     content: @Composable () -> Unit,
 ): Bitmap {
     val clock = BroadcastFrameClock()
-    val scope = CoroutineScope(Dispatchers.Main.immediate + clock)
+    val scope = CoroutineScope(lifecycleScope.coroutineContext.minusKey(Job) + clock)
     val recomposer = Recomposer(scope.coroutineContext)
     val view = ComposeView(this)
     view.setParentCompositionContext(recomposer)

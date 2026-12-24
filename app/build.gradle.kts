@@ -9,8 +9,16 @@ val publicId = providers.gradleProperty("studio.applicationId")
 android {
     namespace = "studio.app"
     buildFeatures.buildConfig = true
-    if (solo == null) sourceSets.getByName("test").kotlin.directories.add("src/hubTest/kotlin")
-    sourceSets.getByName("main").kotlin.directories.add("src/$library/kotlin")
+    if (solo == null) {
+        sourceSets
+            .getByName("test")
+            .kotlin.directories
+            .add("src/hubTest/kotlin")
+    }
+    sourceSets
+        .getByName("main")
+        .kotlin.directories
+        .add("src/$library/kotlin")
     defaultConfig {
         buildConfigField("String", "SOLO_TITLE", "\"" + solo.orEmpty() + "\"")
         applicationId = publicId.get()
@@ -20,10 +28,11 @@ android {
     }
 }
 
-val checkIdentity = tasks.register<CheckIdentityTask>("checkIdentity") {
-    identityStrings.set(layout.projectDirectory.file("src/main/res/values/strings.xml"))
-    applicationId.set(publicId)
-}
+val checkIdentity =
+    tasks.register<CheckIdentityTask>("checkIdentity") {
+        identityStrings.set(layout.projectDirectory.file("src/main/res/values/strings.xml"))
+        applicationId.set(publicId)
+    }
 
 tasks.named("checkReleaseSigning") {
     dependsOn(checkIdentity)

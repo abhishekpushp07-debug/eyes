@@ -19,17 +19,18 @@ public interface PackCodec {
 }
 
 private object CanonicalGzip : PackCodec {
-    override fun encode(pack: EpisodePack): ByteArray {
-        val hash = PackEnvelope.hash(pack.withContentHash("").encode())
-        return PackEnvelope.encode(pack.withContentHash(hash).encode())
-    }
+    override fun encode(pack: EpisodePack): ByteArray = PackEnvelope.encode(pack.withHashes().encode())
 
     override fun decode(bytes: ByteArray): Outcome<EpisodePack> =
         decodeEnvelope(bytes) { json ->
             val pack = EpisodePack.decode(json).getOrNull() ?: return@decodeEnvelope null
             val header = pack.header
             val hash = PackEnvelope.hash(pack.withContentHash("").encode())
-            pack.takeIf { header.formatVersion == PackFormat.CURRENT && header.contentHash == hash }
+            // Original V1 files omitted the structure field. Validate their original canonical bytes.
+            pack.takeIf {
+                header.formatVersion == PackFormat.CURRENT && header.contentHash == hash &&
+                    (header.structureHash.isEmpty() || header.structureHash == StructureHash.of(pack))
+            }
         }
 }
 

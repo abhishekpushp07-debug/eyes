@@ -4,20 +4,28 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.Serializable
+import studio.engine.save.OmittedText
+import studio.engine.save.SavedList
+import studio.engine.save.SavedMap
 import studio.engine.world.Ctx
 
 /** The journal reconstructs story facts. Only presentation facts survive here. */
 @Suppress("LongParameterList")
+@Serializable
 public data class DirectorSnapshot(
     val revealed: Int = 0,
     val focus: Ctx? = null,
     val locked: Boolean = true,
     val pace: Pace = Pace.NORMAL,
+    @Serializable(with = SavedList::class)
     val notices: PersistentList<Notice> = persistentListOf(),
+    @Serializable(with = SavedMap::class)
     val receipts: PersistentMap<Int, Receipt> = persistentMapOf(),
     val gate: Gate? = null,
     val elapsedHoldMs: Long = 0L,
     val completedEmits: Int = 0,
+    @Serializable(with = OmittedText::class)
     val lockText: String? = null,
     val ending: EpisodeEnding? = null,
     val scene: SceneStarts? = null,

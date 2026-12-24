@@ -1,5 +1,6 @@
 package studio.engine.director
 
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
@@ -33,7 +34,10 @@ internal fun Playback.rehydrate(world: World) {
 internal fun Playback.scheduleEmits(step: Step) {
     val point = progress.restored
     progress.restored = null
-    if (point != null) rehydrate(step.world)
+    if (point != null) {
+        restoreLabels(step)
+        rehydrate(step.world)
+    }
     val skip = point?.completedEmits ?: START
     progress.completed = skip
     var context = current.focus ?: step.world.context
@@ -75,3 +79,24 @@ private fun Playback.scheduleEvent(
 }
 
 private const val START = 0
+
+/** Refresh displayed labels on a text-only update, without storing a second copy of the script. */
+private fun Playback.restoreLabels(step: Step) {
+    val items = step.emits.filterIsInstance<Emit.ItemAdded>()
+    val labels =
+        current.notices.map { old ->
+            val item = items.firstOrNull { it.context == old.context && it.item.seq > current.revealed }
+            if (item == null || old.preview.isNotEmpty()) old else title.notice(old.context, item.item)
+        }
+    val line =
+        step.emits
+            .filterIsInstance<Emit.Locked>()
+            .lastOrNull()
+            ?.text
+    current =
+        current.copy(
+            notices = labels.toPersistentList(),
+            lockText = current.lockText?.ifEmpty { line.orEmpty() },
+            ending = current.ending?.let { EpisodeEnding(it.text.ifEmpty { line.orEmpty() }) },
+        )
+}

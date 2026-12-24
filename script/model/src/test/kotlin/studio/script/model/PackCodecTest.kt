@@ -8,6 +8,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.PackCodec
+import studio.script.model.pack.PackEnvelope
 import studio.script.model.pack.PackHeader
 import kotlin.experimental.xor
 import kotlin.test.Test
@@ -27,7 +28,10 @@ internal class PackCodecTest {
         assertContentEquals(ByteArray(4), bytes.copyOfRange(9, 13))
         val restored = assertNotNull(codec.decode(bytes).getOrNull())
         assertEquals(64, restored.header.contentHash.length)
-        assertEquals(pack, restored.withContentHash(""))
+        assertEquals(64, restored.header.structureHash.length)
+        assertEquals(pack.withHashes(), restored)
+        val legacy = pack.withContentHash(PackEnvelope.hash(pack.encode()))
+        assertEquals(legacy, codec.decode(PackEnvelope.encode(legacy.encode())).getOrNull())
 
         fun changed(index: Int) =
             codec

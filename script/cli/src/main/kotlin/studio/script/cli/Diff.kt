@@ -8,6 +8,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
+import studio.script.model.pack.StructureHash
 import studio.script.model.pack.TitlePack
 import java.io.PrintStream
 import java.nio.file.Files
@@ -51,11 +52,7 @@ internal object Diff {
         later: Collection<EpisodePack>,
     ): DiffKind {
         if (old == null) return DiffKind.STRUCTURE
-        if (new != null &&
-            (old == new || (old.header.contentHash.isNotEmpty() && old.header.contentHash == new.header.contentHash))
-        ) {
-            return DiffKind.SAME
-        }
+        if (old == new) return DiffKind.SAME
         if (breaksCarry(old, new, later)) return DiffKind.BREAKING
         return if (new != null && sameStructure(old, new)) DiffKind.TEXT else DiffKind.STRUCTURE
     }
@@ -132,6 +129,7 @@ internal object Diff {
         old: EpisodePack,
         new: EpisodePack,
     ): Boolean {
+        if (StructureHash.of(old) != StructureHash.of(new)) return false
         if (old.ops.map(::opShape) != new.ops.map(::opShape) || reordered(old.ops, new.ops)) return false
         if (old.pins.map { it.id } != new.pins.map { it.id } || old.pages.size != new.pages.size) return false
         if (old.interactions.size != new.interactions.size) return false

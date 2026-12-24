@@ -139,7 +139,7 @@ private object BankValues : KSerializer<PersistentList<Int>> {
     override fun deserialize(decoder: Decoder) = list.deserialize(decoder).toPersistentList()
 }
 
-private object JournalPin : KSerializer<PinId> {
+internal object JournalPin : KSerializer<PinId> {
     override val descriptor = PrimitiveSerialDescriptor("journal.pin", PrimitiveKind.STRING)
 
     override fun serialize(

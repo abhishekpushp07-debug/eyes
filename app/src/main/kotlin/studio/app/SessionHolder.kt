@@ -14,6 +14,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.session.ViewState
 import studio.kernel.TitleId
 import studio.script.model.pack.TitlePack
 
@@ -32,20 +33,52 @@ internal class SessionHolder(
     ): BootResult =
         writer.withLock {
             release()
-            val job = SupervisorJob(owner.coroutineContext[Job])
-            val scope = CoroutineScope(owner.coroutineContext + job)
+            val result = load(id, preview)
+            if (foreground && result is BootResult.Ready) result.session.intent(Intent.Resume)
+            result
+        }
+
+    /** A hub action must never clear or close a newly opened reader. */
+    suspend fun reset(id: TitleId): Boolean =
+        writer.withLock {
+            if (active != null) return@withLock false
+            withContext(graph.dispatchers.io) { graph.store(id).clear() }
+            true
+        }
+
+    suspend fun restart(id: TitleId): Boolean =
+        writer.withLock {
+            if (active != null) return@withLock false
             try {
-                val result = TitleBoot(graph).open(scope, id, preview)
-                if (result is BootResult.Ready) {
-                    lease = job
-                    active = result.session
-                    if (foreground) result.session.intent(Intent.Resume)
-                }
-                result
+                val result = load(id) {}
+                if (result !is BootResult.Ready) return@withLock false
+                val session = result.session
+                session.intent(Intent.View(ViewState(route = "title")))
+                session.intent(Intent.RestartEpisode)
+                session.flush() && session.state.value.lastRejection == null
             } finally {
-                if (lease !== job) withContext(NonCancellable) { job.cancelAndJoin() }
+                release()
+                graph.recovery.enter(null)
             }
         }
+
+    private suspend fun load(
+        id: TitleId,
+        preview: (TitlePack) -> Unit,
+    ): BootResult {
+        val job = SupervisorJob(owner.coroutineContext[Job])
+        val scope = CoroutineScope(owner.coroutineContext + job)
+        return try {
+            val result = TitleBoot(graph).open(scope, id, preview)
+            if (result is BootResult.Ready) {
+                lease = job
+                active = result.session
+            }
+            result
+        } finally {
+            if (lease !== job) withContext(NonCancellable) { job.cancelAndJoin() }
+        }
+    }
 
     suspend fun start() {
         writer.withLock {
@@ -61,7 +94,7 @@ internal class SessionHolder(
             session.intent(Intent.Pause)
             withTimeoutOrNull(FLUSH_LIMIT_MS) {
                 session.state.first { it.director.mode == DirectorMode.PAUSED || it.status != SessionStatus.PLAYING }
-                true
+                session.flush()
             } ?: false
         }
 
