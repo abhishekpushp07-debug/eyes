@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -70,12 +72,21 @@ private fun mountedDocument(
             )
         }
     }
-    sheet?.let { name ->
+    if (sheet != null) {
         Dialog(onDismissRequest = { sheet = null }) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                val panel = Modifier.fillMaxWidth().background(palette.surface, MediaTokens.rounded)
-                mediaText(name, panel.padding(MediaTokens.inset))
-            }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { documentPanel(document) }
+        }
+    }
+}
+
+@Composable
+internal fun documentPanel(document: DocCard) {
+    val palette = LocalMediaPalette.current
+    val panel = Modifier.fillMaxWidth().background(palette.surface, MediaTokens.rounded)
+    Column(panel.verticalScroll(rememberScrollState()).padding(MediaTokens.inset)) {
+        mediaText(document.fileName, style = MediaTokens.title)
+        document.typedPreview?.takeIf { it.isNotBlank() }?.let { text ->
+            mediaText(text, Modifier.padding(top = MediaTokens.inset))
         }
     }
 }

@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
@@ -42,7 +43,7 @@ class GroupBehaviourShotsTest {
         assertFalse(middle.avatar)
         val styled = styleBody(body, spans, Color.Blue)
         assertEquals(1, styled.text.spanStyles.size)
-        withConversation(content = {
+        val passageFrame: @Composable () -> Unit = {
             Column {
                 for (row in passage) {
                     groupBubble(row, { BasicText(it.name.take(1)) }) { name, color ->
@@ -53,6 +54,8 @@ class GroupBehaviourShotsTest {
                     }
                 }
             }
-        }) { view -> assertEquals(360, view.captureChat().width) }
+        }
+        withConversation(content = passageFrame) { view -> assertEquals(360, view.captureChat().width) }
+        cardShot("live-groupbehaviour", content = passageFrame)
     }
 }

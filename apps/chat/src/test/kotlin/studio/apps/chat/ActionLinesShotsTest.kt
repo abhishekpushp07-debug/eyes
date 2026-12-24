@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
@@ -40,7 +41,7 @@ class ActionLinesShotsTest {
         assertEquals("2 forwarded", actions.last().text)
         val glyphs = mutableListOf<String>()
         val style = PillStyle(Color.LightGray, TextStyle.Default)
-        withConversation(content = {
+        val passageFrame: @Composable () -> Unit = {
             Column {
                 for (line in actions) {
                     playerAction(line, style) {
@@ -49,6 +50,8 @@ class ActionLinesShotsTest {
                     }
                 }
             }
-        }) { assertEquals(listOf("→", "☎", "●"), glyphs) }
+        }
+        withConversation(content = passageFrame) { assertEquals(listOf("→", "☎", "●"), glyphs) }
+        cardShot("live-actionlines", content = passageFrame)
     }
 }
