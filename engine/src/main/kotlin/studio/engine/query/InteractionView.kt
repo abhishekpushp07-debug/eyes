@@ -14,6 +14,7 @@ import studio.engine.vm.choiceDirection
 import studio.engine.vm.dismissible
 import studio.engine.vm.offerOptions
 import studio.engine.world.Attempt
+import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -21,6 +22,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.ir.Presentation as Present
@@ -48,6 +50,7 @@ public data class InteractionView(
     val dismissible: Boolean,
     val hints: Int,
     val actTargets: PersistentSet<Target>,
+    val context: Ctx = OpContext.InScene,
 ) {
     /** Clock controls reveal the accepted shapes, never the expected row or endpoints. */
     public class ClockInputs internal constructor(
@@ -126,6 +129,7 @@ public fun World.interactionView(
         dismissible = def.dismissible && !attempt.dismissed,
         hints = attempt.hints,
         actTargets = pack.actTargets(index, attempt.tried).filter { allowsInfo(pack, it) }.toPersistentSet(),
+        context = attempt.context,
     )
 }
 

@@ -1,11 +1,16 @@
 package studio.app
 
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
 import studio.kernel.ProblemCode
+import studio.kernel.TitleId
 import studio.testkit.TestDispatchers
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -43,6 +48,42 @@ internal class AppGraphTest {
             val replacement = checkNotNull(packs.title(MINI_ID).getOrNull())
             cache.source(packs, replacement, backgroundScope, dispatchers)
             assertNull(cache.find(key, title))
+        }
+
+    @Test
+    fun onlyTheOpenedReaderOwnsAnInertGateObserverAndCloseReleasesIt() =
+        runTest {
+            val packs = TestPacks()
+            val fixture = TestGraph(TestDispatchers(testScheduler).dispatchers, packs)
+            val bound = mutableListOf<TitleSession>()
+            var completed = ZERO
+            val ports =
+                object : GraphPorts by fixture {
+                    override suspend fun bindReminders(
+                        title: TitleId,
+                        session: TitleSession,
+                    ) {
+                        assertEquals(MINI_ID, title)
+                        bound.add(session)
+                        super<GraphPorts>.bindReminders(title, session)
+                        completed++
+                    }
+                }
+            val graph = AppGraph(ports)
+            val boot = graph.session(MINI_ID)
+            val title = packs.installed(MINI_ID)
+            val reader = checkNotNull(boot.open(this, title).getOrNull())
+            try {
+                assertNull(boot.open(this, title).getOrNull())
+                testScheduler.runCurrent()
+                assertSame(reader, bound.single())
+                assertEquals(ZERO, completed)
+            } finally {
+                reader.intent(Intent.Close)
+                reader.state.first { it.status == SessionStatus.CLOSED }
+            }
+            testScheduler.runCurrent()
+            assertEquals(ONE, completed)
         }
 
     @Test

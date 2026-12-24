@@ -65,6 +65,19 @@ internal class PauseResumeTest {
         }
     }
 
+    @Test
+    fun onlyAnAbsenceLongerThanTheCeilingShowsTheRecap() {
+        timingDirector(profile).use { time ->
+            for (duration in listOf(TICK, profile.ceilMs, profile.ceilMs.inc())) {
+                time.director.pause()
+                time.advance(duration)
+                time.director.resume()
+                time.advance(NONE.toLong())
+                assertEquals(duration > profile.ceilMs, time.director.state.value.recap != null)
+            }
+        }
+    }
+
     private companion object {
         const val FIRST = 1
         const val NONE = 0

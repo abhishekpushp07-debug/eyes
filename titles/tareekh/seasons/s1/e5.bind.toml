@@ -1,0 +1,15 @@
+[[choice]]
+at = "The page is folded"
+route = "scene"
+
+[[choice.option]]
+at = '"Sign karo.'
+say = false
+
+[[choice.option]]
+at = '"Faisla tumhara'
+say = false
+
+[[choice.option]]
+at = '"Mat karo.'
+say = false

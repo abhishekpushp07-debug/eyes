@@ -21,6 +21,7 @@ internal class Playtest(
     season: List<SeasonRule> = emptyList(),
 ) {
     private val expectations = episodes.indices.map { SeasonRules(it.inc(), season) }
+    private val refs = title.manifest.seasons.flatMap { it.episodes }
     private val metrics = episodes.map(::EpisodeMetrics)
     private val carries = CarryMatrix().also { matrix -> episodes.forEach { matrix.usage(it.pack) } }
     private val failures = mutableListOf<RuleFailure>()
@@ -59,6 +60,7 @@ internal class Playtest(
     }
 
     private fun play(
+        run: Int,
         episode: Int,
         previous: World?,
         policy: Policy<Input>,
@@ -67,8 +69,18 @@ internal class Playtest(
         val pack = episodes[episode.dec()].pack
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
         val start = World.start(title, pack, carry)
-        val evidence = RouteEvidence(pack, policy is Random, expectations[episode.dec()].start(start))
+        val evidence =
+            RouteEvidence(
+                pack,
+                policy is Random,
+                expectations[episode.dec()].start(start),
+                sample = run.inc() % INVARIANT_INTERVAL == ZERO,
+            )
         val trace = VmRun(pack, title.manifest.vocab, evidence::observe).play(start, policy, rng)
+        if (trace.stop != Stop.ENDED) {
+            val index = episode.dec()
+            evidence.diagnosis = Stuck.diagnose(refs[index].id, episodes[index], start, trace)
+        }
         val counts = ExecutionCounts(trace.ops, trace.picks, trace.counts)
         return RunTrace(trace.journal, trace.world, counts, trace.stop, evidence)
     }
@@ -82,12 +94,17 @@ internal class Playtest(
         if (episode == FIRST) endings.clear()
         if (episode == episodes.size && trace.stop == Stop.ENDED) finalHashes.add(WorldHash.of(world))
         val index = episode.dec()
-        if (Invariants.check(episodes[index].pack, world).isNotEmpty()) invariantFailures++
+        val evidence = checkNotNull(trace.evidence)
+        if (evidence.sample) {
+            invariantFailures += evidence.violations
+        } else if (Invariants.check(episodes[index].pack, world).isNotEmpty()) {
+            invariantFailures++
+        }
         metrics[index].record(trace)
         carries.record(episode, CarryKey(world.flags, world.inventory.pins.keys, world.meters))
         endings.add(world.flags)
         val runSeed = Rng(seed).fork(run.toString()).state
-        trace.evidence?.season?.let { expectations[index].record(runSeed, it) }
+        evidence.season?.let { expectations[index].record(runSeed, it) }
         failures += EndingRules.check(runSeed, endings, rules).filter { it.episode == episode }
     }
 }
@@ -103,7 +120,7 @@ internal data class PlaytestResult(
         val selected =
             report.stops.filterIndexed { index, _ ->
                 request.episode == null ||
-                    request.episode == index.inc()
+                    index < request.episode
             }
 
         fun count(stop: Stop) = selected.sumOf { it[stop] ?: ZERO }
@@ -229,5 +246,6 @@ private class RouteWords(
         }
 }
 
+internal const val INVARIANT_INTERVAL = 10
 private const val ZERO = 0
 private const val FIRST = 1

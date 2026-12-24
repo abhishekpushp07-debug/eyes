@@ -20,7 +20,7 @@ import studio.apps.chat.rememberControlAction
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 
-private const val WINDOW_MS = 1_000L
+internal const val ANNOUNCEMENT_WINDOW_MS = 1_000L
 
 @Composable
 internal fun Modifier.replyAction(
@@ -110,7 +110,7 @@ internal class IncomingAnnouncements(
             return
         }
         lastObserved = atMs
-        if (atMs - start < WINDOW_MS) return
+        if (atMs - start < ANNOUNCEMENT_WINDOW_MS) return
         val message = batch.mapNotNull { it() }.joinToString("\n")
         discard()
         if (message.isNotEmpty()) announce(message)

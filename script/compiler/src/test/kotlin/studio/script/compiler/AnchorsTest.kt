@@ -7,6 +7,7 @@ import studio.script.compiler.bind.AnchorRef
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.resolve.Context
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -32,6 +33,27 @@ internal fun block(
 ): BindingBlock = bindingFile("[[$name]]\n$text").blocks(name).single()
 
 internal class AnchorsTest {
+    @Test
+    @Suppress("MagicNumber")
+    fun nthDistinguishesIdenticalQuestionsOnly() {
+        val tree = firstAnchors.tree
+        for ((number, line, next) in listOf(Triple(3, 75, 82), Triple(5, 239, 253))) {
+            val episode = tree.episodes.single { it.number == number }
+            val anchors = Anchors(tree, episode)
+            val question = anchors.items.filterIsInstance<Item.Choice>().single { it.ref.line == line }
+            val thread = assertIs<Context.InThread>(tree.resolved.contexts.getValue(question.ref))
+            val start = "at=\"${question.prompt.take(10)}\"\nthread=\"${thread.id}\""
+            val ambiguous = anchors.choice(block("choice", start)).problemsOrEmpty().single()
+            assertEquals(ProblemCode.BIND_ANCHOR_AMBIGUOUS, ambiguous.code)
+            val second = anchors.choice(block("choice", "$start\nnth=2"))
+            assertEquals(next, assertNotNull(second.getOrNull()).ref.line)
+            val outOfRange = anchors.choice(block("choice", "$start\nnth=3"))
+            assertEquals(ProblemCode.BIND_INVALID, outOfRange.problemsOrEmpty().single().code)
+        }
+        val different = firstAnchors.choice(block("choice", "at='Swipe on'\nnth=2"))
+        assertEquals(ProblemCode.BIND_ANCHOR_AMBIGUOUS, different.problemsOrEmpty().single().code)
+    }
+
     @Test
     fun matchesOnlyOneAndExplainsOtherCases() {
         val anchors = firstAnchors

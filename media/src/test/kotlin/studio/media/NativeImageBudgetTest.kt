@@ -53,7 +53,7 @@ class NativeImageBudgetTest {
             repeat(40) { thumbnail(images, it) }
             val cache = assertNotNull(images.memory)
             assertEquals(budget, cache.maxSize)
-            val retention = PackImageRetention(cache, ::schedule)
+            val retention = PackImageRetention({ images.memory }, ::schedule)
             repeat(20) { inspect(images, retention, it) }
             val grid = List(60) { thumbnail(images, it % 40) }
             assertEquals(200, actions)
@@ -63,14 +63,16 @@ class NativeImageBudgetTest {
             val visible = grid.takeLast(2).toSet()
             assertEquals(2, visible.size)
             assertTrue(cache.keys.size > visible.size)
-            retention.onTrim(visible)
+            val handles = visible.map { retention.track(it, viewer = false) }
+            retention.onTrim()
             assertEquals(visible, cache.keys)
             val retained = cache.size
             assertTrue(retained in 1L until peak)
             assertEquals(24_576L, retained)
             assertEquals(64, opens)
             assertEquals(opens, closes)
-            retention.onTrim(emptySet())
+            handles.forEach(AutoCloseable::close)
+            retention.onTrim()
             assertEquals(0L, cache.size)
         }
     }
@@ -92,20 +94,22 @@ class NativeImageBudgetTest {
         retention: PackImageRetention,
         index: Int,
     ) {
-        val key = viewer(images, index, retention)
+        val key = viewer(images, index)
+        val shown = retention.track(key, viewer = true)
         val cache = assertNotNull(images.memory)
         val before = cache.size
         assertNotNull(cache[key])
         actions++ // Zoom reuses the viewer decode.
-        retention.viewerClosed()
+        shown.close()
         actions++
         val reads = opens
-        assertEquals(key, viewer(images, index, retention))
+        assertEquals(key, viewer(images, index))
+        val reopened = retention.track(key, viewer = true)
         assertEquals(reads, opens)
         assertEquals(before, cache.size)
         expiry.removeAt(0).invoke()
         assertNotNull(cache[key])
-        retention.viewerClosed()
+        reopened.close()
         actions++
         expiry.removeAt(0).invoke()
         assertNull(cache[key])
@@ -114,12 +118,10 @@ class NativeImageBudgetTest {
     private suspend fun viewer(
         images: PackImages,
         index: Int,
-        retention: PackImageRetention,
     ): MemoryCache.Key {
         val result = assertIs<SuccessResult>(images.load("pack://mini/p$index", 128, 96))
         if (result.dataSource == DataSource.MEMORY_CACHE) hits++
         val key = assertNotNull(result.memoryCacheKey)
-        retention.viewerOpened(key)
         measure(images)
         return key
     }

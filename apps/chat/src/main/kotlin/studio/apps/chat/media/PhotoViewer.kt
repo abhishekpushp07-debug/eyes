@@ -190,6 +190,7 @@ internal fun viewerToolbar(
             viewerAction(LocalMediaWords.current.text(LexKeys.MEDIA_SAVE), save)
             viewerAction("Info", info)
         }
+        showInChatControl()
     }
 }
 

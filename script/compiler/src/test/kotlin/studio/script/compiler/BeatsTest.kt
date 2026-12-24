@@ -1,11 +1,14 @@
 package studio.script.compiler
 
+import studio.kernel.ContactId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.Segment
+import studio.script.model.Cast
+import studio.script.model.ContactKind
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,7 +34,12 @@ internal class BeatsTest {
                 }
                 if (item is Item.Choice) {
                     val prefix = episode.number.toString() + "\t" + item.ref.line + "\t"
-                    val segments = item.options.flatMap { beats.split(it.outcome, context) }
+                    val segments =
+                        item.options.flatMap {
+                            beats.split(it.outcome, context).also { parts ->
+                                assertSpeakers(parts, source.cast)
+                            }
+                        }
                     rows.addAll(segments.map { prefix + it.kind + "\t" + spelling(it) })
                 }
             }
@@ -47,12 +55,39 @@ internal class BeatsTest {
     }
 
     @Test
+    fun aForeignSpeakerEndsThePreviousSpeakersTurn() {
+        val source = AstFixture.load("titles/_fixtures/mini").source
+        val context = Context.InThread(assertNotNull(source.cast.thread("Nell")).id)
+        val parts = Beats(source.manifest, source.cast).split("""Nell: "One" · Kit: "Two" · "Three"""", context)
+        assertEquals(listOf("say", "narration.foreign", "say.cont"), parts.map { it.kind })
+        assertEquals(listOf(ContactId("nell"), null, null), parts.map { it.speaker })
+    }
+
+    @Test
     fun directSpeechCanHaveANarrativeTail() {
         val source = AstFixture.load().source
         val context = Context.InThread(assertNotNull(source.cast.thread("Ratan Bhatia")).id)
         val input = authorExcerpt("e1:134:95:172")
         val parts = Beats(source.manifest, source.cast).split(input, context)
         assertEquals(listOf("say", "narration"), parts.map { it.kind })
+    }
+
+    private fun assertSpeakers(
+        parts: List<Segment>,
+        cast: Cast,
+    ) {
+        var last: ContactId? = null
+        for (part in parts) {
+            val speaker =
+                when (part.kind) {
+                    "say.me" -> cast.contacts.single { it.kind == ContactKind.ME }.id
+                    "say" -> assertNotNull(cast.resolve(assertNotNull(part.alias))).id
+                    "say.cont", "say.led" -> last
+                    else -> null
+                }
+            assertEquals(speaker, part.speaker, part.kind)
+            if (part.kind != "narration" && part.kind != "sys") last = speaker
+        }
     }
 
     private fun spelling(s: Segment): String =

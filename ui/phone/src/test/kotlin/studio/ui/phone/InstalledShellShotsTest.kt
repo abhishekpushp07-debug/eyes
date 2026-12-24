@@ -123,7 +123,7 @@ internal class InstalledShellShotsTest {
     fun keyboardHighlightAndCustomSpace() {
         frame("keys") {
             val colors = Studio.colors
-            val keys = GhostKeys("Space", colors.surface2, colors.accent, colors.onSurfaceHigh, false)
+            val keys = GhostKeys("Space", colors.surface2, colors.accent, colors.onSurfaceHigh, false, colors.onAccent)
             Column {
                 ghostKeyboard(keys) { null }
                 ghostKeyboard(keys) { 'h' }

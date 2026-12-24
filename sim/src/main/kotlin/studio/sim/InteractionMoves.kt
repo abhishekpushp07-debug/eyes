@@ -40,7 +40,7 @@ internal class InteractionMoves(
     fun <I : Any> targets(
         moves: Moves<I>,
         miss: I,
-        submit: (Target) -> I,
+        submit: (Target) -> I?,
     ) {
         val listed =
             buildList {
@@ -48,10 +48,13 @@ internal class InteractionMoves(
                     if (number in tried) continue
                     val key = OptionKey(index, number)
                     val right = option.result == ChoiceResult.RIGHT
-                    for (target in option.targets) add(Move(submit(target), MoveKind.TARGET, key, right))
+                    for (target in option.targets) {
+                        val input = submit(target) ?: continue
+                        add(Move(input, MoveKind.TARGET, key, right))
+                    }
                 }
             }
-        moves.targets(listed, miss)
+        if (listed.isNotEmpty()) moves.targets(listed, miss)
     }
 
     fun <I : Any> pins(

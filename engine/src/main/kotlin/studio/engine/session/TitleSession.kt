@@ -158,6 +158,14 @@ public class TitleSession(
         return state.indicator(definition)
     }
 
+    /** Expose only a declared widget's visibility at the current reveal boundary. */
+    public fun widgetVisible(index: Int): Flow<Boolean> {
+        val definition =
+            title.manifest.phone.widgets
+                .getOrNull(index) ?: return kotlinx.coroutines.flow.flowOf(false)
+        return state.visibleWhen(definition.condition)
+    }
+
     public fun intent(intent: Intent) {
         actor.intent(intent)
     }

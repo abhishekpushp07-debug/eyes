@@ -144,6 +144,13 @@ internal class NoticeProgram(
     private val header = PackHeader(id, SeasonId("s1"), 1, "Alerts", StoryDate(2024, 2, 10), "")
     private val ask =
         InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Wait", null, listOf(OptionDef("OK")))
-    private val stop = if (ending) Op.Lock("End", true) else Op.Ask(0)
+
+    // Pause synthetic scripts without requesting focus for the last conversation.
+    private val stop =
+        when {
+            ending -> listOf(Op.Lock("End", true))
+            ops.lastOrNull() is Op.Ask -> emptyList()
+            else -> listOf(Op.Enter(OpContext.InScene), Op.Ask(0))
+        }
     val episode = EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask))
 }

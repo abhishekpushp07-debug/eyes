@@ -70,6 +70,12 @@ internal class HeaderProjection(
         return current.takeIf { thread.preexisting || items.isNotEmpty() }
     }
 
+    fun sharedWith(
+        player: ContactId,
+        contact: ContactId,
+        items: List<Item>,
+    ): Boolean = project(items) != null && player in roster && contact in roster
+
     private fun apply(row: Item.Pill) {
         when (base.label.kind) {
             ThreadKind.GROUP -> if (membership(row.event)) current = current.copy(members = names())

@@ -4,6 +4,7 @@ import studio.engine.query.interactionView
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.firstMessageSequence
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -12,6 +13,7 @@ import studio.script.model.Vocab
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
 
 /** Enumerate the UI's real submissions. A skipped offer requires no synthetic journal entry. */
 internal object VmMoves {
@@ -65,7 +67,8 @@ internal object VmMoves {
         val builder = InteractionMoves(index, definition, attempt.tried)
         when (view.present) {
             Presentation.PROOF -> {
-                val held = world.inventory.pins.keys + world.inventory.playerPins.map { Input.Present(index, it).pin }
+                val saved = world.inventory.playerPins.filter { it.episode == world.episode.episode }
+                val held = world.inventory.pins.keys + saved.map { Input.Present(index, it).pin }
                 val shown = attempt.pins.toSet()
                 val evidence = AvailableEvidence(held.sortedBy { it.value }, shown)
                 val dismiss = Input.Dismiss(index).takeIf { view.dismissible }
@@ -73,13 +76,10 @@ internal object VmMoves {
             }
 
             Presentation.TOOL, Presentation.ACTION -> {
-                // The ordinal form is a validated reference into the declared target table.
                 val table = definition.options.flatMap { it.targets }
                 // Delivered sequences start at one. Zero denotes a deliberate miss, never an invalid ordinal.
                 val miss = Input.Submit(index, ThreadId("unknown"), MISSING_SEQUENCE)
-                builder.targets(this, miss) { target ->
-                    Input.Submit(index, table.indexOfFirst { it === target })
-                }
+                builder.targets(this, miss) { target -> world.submit(index, target, table) }
                 fallback(index, definition, builder)
             }
 
@@ -88,6 +88,17 @@ internal object VmMoves {
             }
         }
     }
+
+    private fun World.submit(
+        index: Int,
+        target: Target,
+        table: List<Target>,
+    ): Input.Submit? =
+        when (target) {
+            is Target.Message -> firstMessageSequence(target)?.let { Input.Submit(index, target.thread, it) }
+            is Target.Pin -> Input.Submit(index, target).takeIf { target.id in inventory.pins }
+            else -> Input.Submit(index, table.indexOfFirst { it === target })
+        }
 
     private fun Moves<Input>.fallback(
         index: Int,

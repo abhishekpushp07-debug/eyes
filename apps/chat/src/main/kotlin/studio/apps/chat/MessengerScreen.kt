@@ -72,7 +72,7 @@ internal fun ChatPlugin.messengerScreen(
     val style = rememberChatStyle(host.title.cast, host.lex, side)
     val scroll = rememberLazyListState()
     var sheet by remember(route) { mutableStateOf<ChatRoute?>(null) }
-    val local = remember(host, route) { RouteHost(host, appId) { sheet = it } }
+    val local = remember(host, route) { RouteHost(host, appId) { target: ChatRoute? -> sheet = target } }
     val overlay =
         sheet?.let { target ->
             BottomSheet(host.lex.text(LexKeys.CHAT_INFO)) {

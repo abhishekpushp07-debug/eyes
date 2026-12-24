@@ -7,8 +7,11 @@ import kotlinx.serialization.json.jsonObject
 import studio.engine.save.AtomicStore
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
+import studio.engine.vm.Input
+import studio.engine.world.PlayerPin
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
+import studio.kernel.ThreadId
 import studio.script.model.CanonicalJson
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -35,6 +38,47 @@ internal class MigratorTest {
     }
 
     @Test
+    fun versionOnePreservesKnownEpisodesAndDropsUnplacedCarryEntries() {
+        val bookmark = """{"thread":"nell","seq":1}"""
+        val proof = """{"interaction":0,"result":"RIGHT"}"""
+        val first = """{"playerPins":[$bookmark],"pins":{"P01":{"grantedSeq":1,"usedIn":[$proof]}}}"""
+        val second = first.replace("[$proof]", "[$proof,$proof]")
+        val start = second.replace("[$bookmark]", """[$bookmark,{"thread":"nell","seq":2}]""")
+        val old =
+            """
+            {"formatVersion":1,"titleId":"mini","titleVersion":1,
+             "season":{"results":[{"carry":{"inventory":$first},"stats":{}},
+                                  {"carry":{"inventory":$second},"stats":{}}]},
+             "current":{"key":{"title":"mini","season":"s1","episode":3},"contentHash":"","structureHash":"",
+                        "carry":{"inventory":$start},"journal":{"inputs":[
+                            {"type":"save","thread":"nell","seq":1},
+                            {"type":"present","interaction":0,"pin":"saved:nell:1"}]}}}
+            """.trimIndent()
+        val bytes = SaveCodec.envelope(FIRST, old.encodeToByteArray())
+        val file = assertIs<Outcome.Ok<SaveFile>>(SaveCodec.decode(bytes)).value
+        assertEquals(CURRENT, file.formatVersion)
+        val current = checkNotNull(file.current)
+        val inventory = current.carry.inventory
+        assertEquals(
+            file.season.results
+                .last()
+                .carry.inventory,
+            inventory,
+        )
+        val saved = PlayerPin(ThreadId("nell"), FIRST, FIRST)
+        assertEquals(setOf(saved), inventory.playerPins)
+        assertEquals(
+            listOf(FIRST, SECOND),
+            inventory.pins.values
+                .single()
+                .usedIn
+                .map { it.episode },
+        )
+        assertEquals(Input.Present(OLD, saved.copy(episode = THIRD)), current.journal.inputs.last())
+        assertEquals(file, SaveCodec.decode(SaveCodec.encode(file)).getOrNull())
+    }
+
+    @Test
     fun newerSavesCannotBeReplacedEvenWithAGoodBackup() {
         val file = miniSave()
         val files = MemoryFileSpace()
@@ -50,7 +94,10 @@ internal class MigratorTest {
 
     private companion object {
         const val OLD = 0
-        const val CURRENT = 1
+        const val FIRST = 1
+        const val SECOND = 2
+        const val THIRD = 3
+        const val CURRENT = 2
         const val FUTURE = 99
     }
 }

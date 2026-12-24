@@ -52,6 +52,14 @@ internal class EngineApiTest {
                 .toList()
         assertTrue(classes.isNotEmpty())
         assertEquals(classes.sorted(), decision.sorted())
+        checkPublicTypeBudget(classes)
+        assertEquals(classes.sorted(), documented.sorted())
+        assertTrue("Lstudio/script/model/ir/ChoiceResult;" !in dump)
+        val mutable = Regex("""\)Ljava/util/(List|Map|Set|Collection|ArrayList|HashSet|HashMap);""")
+        assertTrue(dump.lineSequence().none(mutable::containsMatchIn))
+    }
+
+    private fun checkPublicTypeBudget(classes: List<String>) {
         // The dump also includes nested classes, generated serializers and Kotlin file facades.
         val facades =
             setOf(
@@ -62,16 +70,18 @@ internal class EngineApiTest {
                 "studio.engine.query.SelectorsKt",
                 "studio.engine.world.ProofAnchorKt",
                 "studio.engine.session.PackSourceKt",
+                "studio.engine.vm.ResolveToolKt",
             )
+        for (name in facades) {
+            val facade = Class.forName(name, false, javaClass.classLoader)
+            assertEquals(FILE_FACADE, facade.getAnnotation(Metadata::class.java)?.kind, name)
+        }
         val handwritten = classes.filterNot { '$' in it || it in facades }
         assertTrue(handwritten.size <= MAX_TYPES, "Public top-level types ${handwritten.size} exceed $MAX_TYPES")
-        assertEquals(classes.sorted(), documented.sorted())
-        assertTrue("Lstudio/script/model/ir/ChoiceResult;" !in dump)
-        val mutable = Regex("""\)Ljava/util/(List|Map|Set|Collection|ArrayList|HashSet|HashMap);""")
-        assertTrue(dump.lineSequence().none(mutable::containsMatchIn))
     }
 
     private companion object {
         const val MAX_TYPES = 90
+        const val FILE_FACADE = 2
     }
 }

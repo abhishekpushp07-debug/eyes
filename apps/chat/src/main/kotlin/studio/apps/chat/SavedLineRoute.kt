@@ -18,6 +18,7 @@ internal fun ChatLinks.savedLine(
     current: World,
 ): ChatDestination? {
     val (origin, pin) = line
+    if (pin.episode != origin.episode) return null
     if (origin.title != current.episode.title || pin !in current.inventory.playerPins) return null
     if (pin.seq >= FIRST_LIVE && origin != current.episode) return null
     val items = current.threads[pin.thread]?.items ?: return null

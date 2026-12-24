@@ -94,10 +94,12 @@ class ReleaseGalleryTest {
         assertNull(read(1, image.copy(placeholder = true, hash = null)))
         val (first, carry) = play(1)
         val replay = play(1).first
-        val pins = carry.inventory.playerPins.adding(PlayerPin(base.thread, first.key.seq))
+        val original = PlayerPin(base.thread, first.key.seq, first.key.episode.episode)
+        val pins = carry.inventory.playerPins.adding(original)
         val saved = carry.copy(inventory = carry.inventory.copy(playerPins = pins))
         val (next, carried) = play(2, saved)
-        assertTrue(PlayerPin(base.thread, next.key.seq) in carried.inventory.playerPins)
+        assertTrue(original in carried.inventory.playerPins)
+        assertTrue(PlayerPin(base.thread, next.key.seq, next.key.episode.episode) !in carried.inventory.playerPins)
         var visible = setOf(first.key)
         val grid = MediaGrid(base.thread.value, sequenceOf(first)) { it in visible }
         assertEquals(listOf(first), grid.entries(MediaTab.IMAGES))

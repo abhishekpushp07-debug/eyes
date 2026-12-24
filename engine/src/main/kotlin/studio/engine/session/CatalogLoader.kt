@@ -7,10 +7,10 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNames
+import kotlinx.serialization.json.JsonObject
 import studio.engine.save.AtomicStore
 import studio.engine.save.SaveCodec
 import studio.engine.world.EpisodeKey
-import studio.engine.world.SeasonState
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
 import studio.kernel.SaveFormat
@@ -84,7 +84,7 @@ public class CatalogLoader(
 @Suppress("LongParameterList")
 private data class Header(
     @JsonNames("title") val titleId: String,
-    val season: SeasonState = SeasonState(),
+    val season: Finished = Finished(),
     val current: Position? = null,
     val updatedMs: Long,
     val playSeconds: Long,
@@ -99,6 +99,12 @@ private data class Header(
             playSeconds,
         )
 }
+
+/** Old slots have a different inventory layout. The shelf needs only the number of endings. */
+@Serializable
+private data class Finished(
+    val results: List<JsonObject> = emptyList(),
+)
 
 @Serializable
 private data class Position(

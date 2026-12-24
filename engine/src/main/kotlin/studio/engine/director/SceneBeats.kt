@@ -23,6 +23,27 @@ internal fun Playback.enqueueSceneBeats(
     }
 }
 
+/** Background delivery, history and instant replay always publish the original whole row. */
+internal fun Playback.enqueueThreadBeats(
+    context: Ctx,
+    item: Item,
+) {
+    if (context !is OpContext.InThread || item !is Item.Narration) return
+    for (index in FIRST_BEAT until item.beats.lastIndex) {
+        queue.add {
+            val shown = current.threadBeats?.released ?: persistentListOf()
+            if (shown.size == index && current.canShowBeats(context)) {
+                val next = DirectorState.ThreadBeats(context.id, shown.adding(item.beats[index]))
+                current = current.copy(threadBeats = next)
+                skipping = false
+                waitMs = pacing.scale(profile.bubbleGapMs, current.pace)
+            }
+        }
+    }
+}
+
+private fun DirectorState.canShowBeats(context: Ctx): Boolean = focus == context && !locked && pace != Pace.INSTANT
+
 /** Publishing the complete item and retiring the partial prefix are one state change. */
 internal fun SceneStarts.completeBeats(): SceneStarts =
     if (partialBeats.isEmpty()) this else copy(partialBeats = persistentListOf())

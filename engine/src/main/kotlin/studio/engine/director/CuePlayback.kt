@@ -18,6 +18,7 @@ internal fun Playback.revealItem(
             typing = dots.active,
             receipts = receipts.states,
             scene = current.scene?.completeBeats(),
+            threadBeats = null,
         )
     previous = item
     watching = null

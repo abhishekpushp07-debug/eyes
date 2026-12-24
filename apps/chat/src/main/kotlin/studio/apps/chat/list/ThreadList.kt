@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.semantics
@@ -81,7 +82,9 @@ private fun Modifier.liftFirst(
     layout { measurable, constraints ->
         val child = measurable.measure(constraints)
         layout(child.width, child.height) {
-            val depth = if (cell === order.value.firstOrNull()) FRONT else BACK
+            // A permanent front layer would move the first button to the end of the semantics tree.
+            val rising = cell === order.value.firstOrNull() && (coordinates?.positionInParent()?.y ?: BACK) > BACK
+            val depth = if (rising) FRONT else BACK
             child.place(TOP, TOP, zIndex = depth)
         }
     }

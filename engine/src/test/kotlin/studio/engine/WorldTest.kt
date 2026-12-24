@@ -5,15 +5,19 @@ import kotlinx.collections.immutable.persistentSetOf
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.Inventory
+import studio.engine.world.Item
 import studio.engine.world.PinState
 import studio.engine.world.Status
 import studio.engine.world.World
+import studio.engine.world.append
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.Rng
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.SayMeta
 import studio.script.model.pack.TitlePack
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,6 +40,22 @@ internal class WorldTest {
         assertEquals("Dispatch", custom.lexicon[key])
         assertEquals("More", start(full + ("extra" to "More")).lexicon["extra"])
         assertNotEquals(WorldHash.of(initial), WorldHash.of(custom))
+    }
+
+    @Test
+    fun deletionKeepsNoTextAndOnlyExplicitRetentionChangesTheReplay() {
+        val (title, pack) = sample()
+        val start = World.start(title, pack)
+        val (id, thread) = start.threads.entries.first()
+        val message = Item.Bubble(start.seq.inc(), null, start.player, Body.Text("Prior"))
+        val deleted = Item.Deleted(message)
+        val kept = Item.Deleted(message.copy(meta = SayMeta(lockKeeps = true)))
+        assertEquals(deleted.copy(lockKeeps = true), kept)
+
+        fun hash(item: Item.Deleted) =
+            WorldHash.of(start.copy(threads = start.threads.putting(id, thread.append(item))))
+        assertEquals(hash(deleted.copy(lockKeeps = false)), hash(deleted))
+        assertNotEquals(hash(deleted.copy(lockKeeps = true)), hash(deleted))
     }
 
     @Test fun startsFromDeclaredDefaults() {

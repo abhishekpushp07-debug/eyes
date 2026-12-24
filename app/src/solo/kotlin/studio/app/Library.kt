@@ -20,6 +20,16 @@ import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 
+/** A solo build has no shelf, refresh operations or dependency on the hub module. */
+internal interface LibraryOwner {
+    fun returned()
+
+    suspend fun returnToLibrary()
+}
+
+@Suppress("UnusedParameter")
+internal fun RootHost.createLibrary(data: StartupData): LibraryOwner? = null
+
 /** A failed boot still offers recovery when the library module is absent. */
 @Composable
 internal fun Library(

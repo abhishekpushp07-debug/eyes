@@ -53,8 +53,9 @@ internal class ResolveProofTest {
                 .toList(),
         )
         val history = right.world.inventory.pins
-        assertEquals(PinUse(inspector, ChoiceResult.PARTIAL), history.getValue(NEAR).usedIn.single())
-        assertEquals(PinUse(inspector, ChoiceResult.RIGHT), history.getValue(RIGHT).usedIn.single())
+        val episode = pack.header.episode
+        assertEquals(PinUse(inspector, ChoiceResult.PARTIAL, episode), history.getValue(NEAR).usedIn.single())
+        assertEquals(PinUse(inspector, ChoiceResult.RIGHT, episode), history.getValue(RIGHT).usedIn.single())
     }
 
     @Test
@@ -71,7 +72,7 @@ internal class ResolveProofTest {
         assertEquals(Body.Text(sample.first.lexicon.getValue(LexKeys.PROOF_BRUSHOFF_DEFAULT)), reply.body)
         assertEquals(start.patience.getValue(sender).dec(), missed.world.patience[sender])
         assertEquals(
-            PinUse(inspector, ChoiceResult.WRONG),
+            PinUse(inspector, ChoiceResult.WRONG, pack.header.episode),
             missed.world.inventory.pins
                 .getValue(pin)
                 .usedIn
@@ -99,6 +100,12 @@ internal class ResolveProofTest {
         rejectProof(episode, missed.world, Input.Dismiss(index))
         for ((position, option) in def.options.withIndex()) {
             val settled = validStep(episode, missed.world, Input.Present(index, option.pins.single()))
+            val used =
+                settled.world.inventory.pins
+                    .getValue(option.pins.single())
+                    .usedIn
+                    .single()
+            assertEquals(FIFTH, used.episode)
             val record = settled.world.pending.attempt(index)
             assertEquals(AttemptState.RESOLVED, record.state)
             assertEquals(position, record.settled)

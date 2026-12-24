@@ -85,20 +85,33 @@ abstract class SimTitles : DefaultTask() {
             val root = compiled.dir(id).get().asFile
             if (!root.resolve("title.pack").isFile) throw GradleException("Missing compiled title $id")
             val temp = Files.createTempDirectory(temporaryDir.toPath(), "campaign-").toFile()
-            exec
-                .javaexec {
+            val result =
+                exec.javaexec {
+                    isIgnoreExitValue = true
                     classpath(launcher)
                     mainClass.set(entry)
                     args("sim", root.absolutePath, "--runs", count.toString(), "--seed", "1")
                     systemProperty("studio.sim.reportDirectory", temp.absolutePath)
-                }.assertNormalExitValue()
+                }
+            val output = reports.dir(root.name).get().asFile
+            output.mkdirs()
+            for (name in listOf("index.md", "index.json", "failure.journal")) {
+                val source = temp.resolve(name)
+                val destination = output.resolve(name)
+                if (source.isFile) {
+                    source.copyTo(
+                        destination,
+                        overwrite = true,
+                    )
+                } else {
+                    Files.deleteIfExists(destination.toPath())
+                }
+            }
+            result.assertNormalExitValue()
             val pair = listOf("index.md", "index.json").map(temp::resolve)
             if (pair.any { !it.isFile || it.length() == EMPTY_REPORT }) {
                 throw GradleException("Missing campaign report for ${root.name}")
             }
-            val output = reports.dir(root.name).get().asFile
-            output.mkdirs()
-            pair.forEach { it.copyTo(output.resolve(it.name), overwrite = true) }
         }
     }
 }

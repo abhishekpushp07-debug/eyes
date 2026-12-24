@@ -10,6 +10,7 @@ import studio.apps.chat.live.ChatPlayback
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
@@ -89,6 +90,28 @@ class SessionControlsTest {
             assertFalse(tray.pick(0, 2))
             assertNull(controls.project(session.state.value, base, thread).tray)
             assertNotNull(run.controls().project(session.state.value, base, thread).tray)
+        }
+    }
+
+    @Test
+    fun openingAnotherChatAndReturningKeepsTheSameQuestionInItsOriginalChat() {
+        open().use { run ->
+            val session = run.director
+            val controls = run.controls()
+            val initial = assertNotNull(session.state.value.interaction)
+            assertEquals(ctx, initial.context)
+            assertNotNull(controls.project(session.state.value, base, thread).tray)
+            val other = ThreadId("elsewhere")
+            session.intent(Intent.Focus(OpContext.InThread(other)))
+            run.advance(0)
+            val away = session.state.value
+            assertEquals(OpContext.InThread(other), away.director.focus)
+            assertEquals(initial, away.interaction)
+            assertNull(controls.project(away, BottomRequest(other), other).tray)
+            session.intent(Intent.Focus(ctx))
+            run.advance(0)
+            assertNotNull(controls.project(session.state.value, base, thread).tray)
+            assertEquals(initial, session.state.value.interaction)
         }
     }
 

@@ -3,7 +3,6 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -116,13 +115,22 @@ public class Selectors(
         seq: Int,
     ): PinId? = states.value.matchingOffer(thread, seq)
 
-    public fun timeline(ctx: Ctx): Flow<Timeline> =
-        states.map { it.timeline(ctx) }.distinctUntilChanged { old, next ->
-            // Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
-            old.items.size == next.items.size && old.items.lastOrNull() === next.items.lastOrNull() &&
-                old.typing == next.typing && old.composing == next.composing &&
-                old.ready == next.ready && old.draft == next.draft
-        }
+    public fun timeline(ctx: Ctx): Flow<Timeline> = states.map { it.timeline(ctx) }.distinctUntilChanged(::sameTimeline)
+
+    /** A partial narration and its eventual complete row are published in the same frame. */
+    public class Conversation internal constructor(
+        public val timeline: Timeline,
+        public val releasing: PersistentList<String>?,
+    )
+
+    public fun conversation(thread: ThreadId): Flow<Conversation> {
+        val context = OpContext.InThread(thread)
+        return states
+            .map { state -> Conversation(state.timeline(context), state.releasingBeats(context)) }
+            .distinctUntilChanged { old, next ->
+                old.releasing === next.releasing && sameTimeline(old.timeline, next.timeline)
+            }
+    }
 
     /** Localized text and the skin's glyph name for an already revealed attachment. */
     @ConsistentCopyVisibility
@@ -265,23 +273,6 @@ private fun SessionState.timeline(ctx: Ctx): Timeline =
         director.ready?.takeIf { it.context == ctx },
         director.draft?.takeIf { it.context == ctx },
     )
-
-internal fun SessionState.visiblePins(): Pins {
-    val inventory = view.raw.inventory
-    val visible =
-        inventory.pins.filter { (id, pin) ->
-            pin.grantedSeq <= view.revealed || view.pack?.pins?.none { it.id == id } == true
-        }
-    // A bookmark can survive an episode change. Its old sequence alone cannot identify a visible item.
-    val saved =
-        inventory.playerPins.removingAll { pin ->
-            pin.seq > view.revealed ||
-                view.items(OpContext.InThread(pin.thread)).binarySearchBy(pin.seq) { it.seq } < START
-        }
-    return Pins(visible.keys.toPersistentSet(), view.offers.keys.toPersistentSet(), saved)
-}
-
-private const val START = 0
 
 public fun TitleSession.argumentFiles(frame: SessionState): PersistentList<ArgumentFile> = visibleArgumentFiles(frame)
 

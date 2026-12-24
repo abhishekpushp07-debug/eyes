@@ -9,6 +9,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -20,7 +22,11 @@ import studio.kernel.LogEvent
 import studio.kernel.PlaceId
 import studio.kernel.ThreadId
 
-/** A lock tap queues its destination until the actor actually unlocks this playback. */
+internal fun DirectorState.awaitingInput(context: Ctx): Boolean =
+    mode == DirectorMode.WAITING_FOCUS && focus != context &&
+        notices.any { it.context == context && it.seq == null && it.sender == null }
+
+/** Wait for the actor to unlock or release the current scene before mounting the destination. */
 @Stable
 internal class SessionNavigation<R>(
     private val controller: ShellController<R>,
@@ -36,7 +42,7 @@ internal class SessionNavigation<R>(
             Log.w { LogEvent.PLUGIN_APP_UNAVAILABLE }
             return home()
         }
-        request(PhoneAction.OpenApp(target.app, target.route))
+        request(PhoneAction.OpenApp(target.app, target.route), context)
     }
 
     fun followChoice(context: Ctx) {
@@ -54,10 +60,25 @@ internal class SessionNavigation<R>(
         if (current.playback == playback && current.status == SessionStatus.PLAYING) owner.intent(Intent.Focus(context))
     }
 
-    private fun request(destination: PhoneAction<R>) {
+    private fun request(
+        destination: PhoneAction<R>,
+        context: Ctx? = null,
+    ) {
         if (pending != null) return
-        pending = destination
-        update(owner.state.value)
+        val frame = owner.state.value
+        if (frame.director.scene != null) {
+            if (context == null || !frame.director.awaitingInput(context)) return
+            pending = destination
+            focus(context)
+        } else {
+            pending = destination
+            update(frame)
+        }
+    }
+
+    /** A dialog and its destination can become available in the same actor frame. */
+    fun beforeModal() {
+        if (pending != null) update(owner.state.value)
     }
 
     fun update(frame: SessionState) {
@@ -67,7 +88,7 @@ internal class SessionNavigation<R>(
             return
         }
         controller.synchronize(frame)
-        if (frame.director.locked) return
+        if (frame.director.locked || frame.director.scene != null) return
         val action = pending ?: return
         pending = null
         controller.dispatch(action)

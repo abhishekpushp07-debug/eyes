@@ -58,7 +58,7 @@ public class Beats(
             for (beat in Split.outsideQuotes(outcome).value) {
                 for (segment in read(beat, context, previous)) {
                     add(segment)
-                    if (segment.speaker != null) previous = segment.speaker
+                    if (segment.speaker != null || segment.kind == "narration.foreign") previous = segment.speaker
                 }
             }
         }

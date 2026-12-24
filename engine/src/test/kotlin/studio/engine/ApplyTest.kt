@@ -118,6 +118,35 @@ internal class ApplyTest {
     }
 
     @Test
+    fun deliveredMessagesCannotBeBookmarkedAfterAnEndingOrFault() {
+        val thread = start.threads.keys.first()
+        val sender =
+            start.cast.contacts
+                .first { it.id != start.player }
+                .id
+        val lines = listOf(Op.Enter(OpContext.InThread(thread)), Op.Say(sender, Body.Text("One")))
+        val save = Input.SavePin(thread, SECOND)
+        val complete = EpisodePack(base.header, lines + end)
+        val broken = EpisodePack(base.header, lines + Op.Jump(FIRST))
+        val ended = CheckedVm.run(complete, start)
+        val faulted = CheckedVm.run(broken, start)
+        assertEquals(Block.Ended, ended.block)
+        assertEquals(Block.Faulted, faulted.block)
+        for (step in listOf(ended, faulted)) {
+            assertEquals(
+                save.seq,
+                step.world.threads
+                    .getValue(thread)
+                    .items
+                    .single()
+                    .seq,
+            )
+        }
+        reject(complete, ended.world, save)
+        reject(broken, faulted.world, save)
+    }
+
+    @Test
     fun lateOptionalActionDoesNotConsumeAnotherAsk() {
         val extra = InteractionDef(Presentation.ACTION, null, Resolution.OPTIONAL, "Act", null, listOf(right))
         val program = EpisodePack(base.header, listOf(Op.Ask(FIRST), Op.Ask(SECOND), end), listOf(extra, retry))

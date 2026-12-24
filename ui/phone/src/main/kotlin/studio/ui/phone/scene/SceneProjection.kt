@@ -24,12 +24,10 @@ internal fun DirectorState.sceneUi(
     val current = scene ?: return null
     if (locked || revealed != view.revealed) return null
     val items = view.items(OpContext.InScene)
-    val start = items.indexOfLast { it is Item.SceneHeader }
-    val header = items.getOrNull(start) as? Item.SceneHeader ?: return null
-    if (!current.matches(header)) return null
+    val start = current.firstRow(items, revealed) ?: return null
     val beats = mutableListOf<String>()
     val pins = linkedSetOf<PinId>()
-    for (index in start.inc() until items.size) {
+    for (index in start until items.size) {
         when (val row = items[index]) {
             is Item.Narration -> beats.addAll(row.beats)
             is Item.PinDrop -> pins.add(row.pin)
@@ -38,8 +36,8 @@ internal fun DirectorState.sceneUi(
     }
     beats.addAll(current.partialBeats)
     return SceneUi(
-        header.place,
-        heading(header.place),
+        current.place,
+        heading(current.place),
         view.storyClock?.clock,
         beats.toPersistentList(),
         pins.toPersistentList(),
@@ -71,4 +69,19 @@ internal fun TitleSession.advanceScene(frame: SessionState) {
     if (screen.scene === frame.director.scene && screen.revealed == frame.director.revealed) intent(Intent.Hurry)
 }
 
-private fun SceneStarts.matches(header: Item.SceneHeader): Boolean = header.seq == headerSeq && header.place == place
+/** With no explicit header, the first narration or pin itself starts this visit. */
+private fun SceneStarts.firstRow(
+    items: List<Item>,
+    revealed: Int,
+): Int? {
+    val first = headerSeq ?: return null
+    val start = items.binarySearchBy(first) { it.seq }
+    val row = items.getOrNull(start)
+    return when {
+        row is Item.SceneHeader -> start.inc().takeIf { row.place == place }
+        place != PlaceId("scene") -> null
+        row != null -> start
+        first == revealed.inc() && partialBeats.isNotEmpty() -> items.size
+        else -> null
+    }
+}

@@ -27,10 +27,8 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
-import studio.ui.kit.components.Icon
 import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.QuietButton
-import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceStyle
@@ -91,6 +89,7 @@ internal class InstalledSurfaces(
     private fun visiblePrompt(frame: SessionState): InteractionView? {
         val prompt = frame.interaction ?: return null
         if (frame.director.locked || frame.director.gate != null) return null
+        if (frame.director.awaitingInput(prompt.context)) return null
         if (prompt.present == Presentation.CARD && frame.decisionContext == null) return null
         return prompt.overlayUnlessInline(notebook.inline(frame))
     }
@@ -110,11 +109,14 @@ internal class InstalledSurfaces(
                         host = null
                         shown = null
                         if (prompt != null) {
-                            when (prompt.present) {
-                                Presentation.DIALOG -> present(PluginRequest("dialog", prompt))
-                                Presentation.CARD -> present(PluginRequest("card", prompt))
-                                else -> return@collect
-                            }
+                            val kind =
+                                when (prompt.present) {
+                                    Presentation.DIALOG -> "dialog"
+                                    Presentation.CARD -> "card"
+                                    else -> return@collect
+                                }
+                            mount.navigation.beforeModal()
+                            present(PluginRequest(kind, prompt))
                         }
                     }
                 }
@@ -168,7 +170,9 @@ internal class InstalledSurfaces(
             contentAlignment = Alignment.Center,
         ) {
             if (request.interaction.present == Presentation.DIALOG) {
-                dialog(request.interaction, receiver)
+                val prompt = request.interaction
+                val words = prompt.options.map { it.label }
+                installedDialog(SystemPrompt(mount.host.title.manifest.name, prompt.prompt, words), receiver::choose)
             } else {
                 Column(Modifier.background(colors.surface1, Studio.shapes.card).padding(Studio.dimens.space24)) {
                     controls(request, receiver)
@@ -187,26 +191,6 @@ internal class InstalledSurfaces(
             QuietButton(label, { receiver.pin(true) })
         }
         plugins.surface(request.kind).Surface(request, receiver)
-    }
-
-    @Composable
-    private fun dialog(
-        prompt: InteractionView,
-        receiver: SurfaceLayer<Target, InteractionView>,
-    ) {
-        val colors = Studio.colors
-        val type = Studio.type
-        val words = prompt.options.map { it.label }
-        val style =
-            PromptStyle(
-                colors.surface1,
-                type.header.copy(color = colors.onSurfaceHigh),
-                type.body.copy(color = colors.onSurfaceHigh),
-                type.body.copy(color = colors.accent),
-            )
-        systemPrompt(SystemPrompt(mount.host.title.manifest.name, prompt.prompt, words), style, {
-            Icon(Icons.Phone, null)
-        }, receiver::choose)
     }
 }
 

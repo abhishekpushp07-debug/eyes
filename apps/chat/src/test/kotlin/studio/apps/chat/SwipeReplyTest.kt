@@ -9,6 +9,23 @@ import kotlin.test.assertEquals
 @Suppress("MagicNumber")
 class SwipeReplyTest {
     @Test
+    fun replyArmsAtExactlyFiftySixInBothDirections() {
+        for (outgoing in listOf(false, true)) {
+            val direction = if (outgoing) -1f else 1f
+            var ticks = 0
+            var replies = 0
+            val swipe = SwipeReply(outgoing, { ticks++ }, { replies++ })
+            swipe.begin(false)
+            swipe.move(55f * direction, 0f)
+            assertEquals(0, ticks)
+            swipe.move(56f * direction, 0f)
+            assertEquals(1, ticks)
+            swipe.end()
+            assertEquals(1, replies)
+        }
+    }
+
+    @Test
     fun armOnceRespectDirectionAndCancelOnRetreat() {
         var ticks = 0
         var replies = 0

@@ -17,6 +17,22 @@ class OptionTrayTest {
     private val gate = ReplyGate(thread, replyOpen = true, priorRevealed = true)
 
     @Test
+    fun pendingPickDisablesEveryLabelAndARejectionRestoresOnlyAvailableOptions() {
+        val labels = listOf(ReplyOption("First", null), ReplyOption("Second", null, enabled = false))
+        var reject: (() -> Unit)? = null
+        val tray =
+            OptionTray.deferred(thread, labels) { _, time, reply ->
+                reject = { reply(null, time) }
+                true
+            }
+        assertTrue(tray.pick(0, 0))
+        assertTrue(tray.options.none { it.enabled })
+        assertFalse(tray.pick(0, 0))
+        checkNotNull(reject).invoke()
+        assertEquals(labels, tray.options)
+    }
+
+    @Test
     fun callerMutationCannotChangeDrawnOptionsOrConfirmedWords() {
         val source = mutableListOf(ReplyOption("Hello", "First"))
         val tray = OptionTray.create(thread, gate, { source }) {}

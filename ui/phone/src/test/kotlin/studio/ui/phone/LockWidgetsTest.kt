@@ -20,7 +20,7 @@ class LockWidgetsTest {
     fun storyMinuteAcrossMidnightAndConditionRemoval() =
         runBlocking {
             val input = WidgetSelection(StoryInstant(1_439L), listOf(countdown))
-            val next = input.copy(minute = input.minute + 1L)
+            val next = input.copy(minute = StoryInstant(1_440L))
             val gone = next.copy(visible = emptyList())
             val actual = widgets.observe(flowOf(input, input, next, next, gone, gone)).toList()
             assertEquals(listOf(listOf("Due 2"), listOf("Due 1"), emptyList()), actual)
@@ -31,5 +31,6 @@ class LockWidgetsTest {
         val line = LockWidget.Line("Value", "7")
         val input = WidgetSelection(StoryInstant(1_445L), listOf(countdown, line, line))
         assertEquals(listOf("Due 0", "Value 7"), widgets.project(input))
+        assertEquals(listOf("Value 7"), widgets.project(input.copy(minute = null)))
     }
 }

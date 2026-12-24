@@ -126,6 +126,7 @@ private class WorldEncoding {
         list(pending.attempts.entries.sortedBy { it.key }) { (interaction, record) ->
             fields(
                 interaction.toString(),
+                contextKey(record.context),
                 record.state.name,
                 record.presentation?.name,
                 record.tries.toString(),
@@ -154,15 +155,11 @@ private class WorldEncoding {
     private fun inventory(inventory: Inventory) {
         list(inventory.pins.entries.sortedBy { it.key.value }) { (id, pin) ->
             fields(id.value, pin.grantedSeq.toString(), pin.source)
-            list(pin.usedIn) { fields(it.interaction.toString(), it.result.name) }
+            list(pin.usedIn) { fields(it.episode.toString(), it.interaction.toString(), it.result.name) }
         }
-        list(
-            inventory.playerPins.sortedWith(
-                compareBy({
-                    it.thread.value
-                }, { it.seq }),
-            ),
-        ) { fields(it.thread.value, it.seq.toString()) }
+        list(inventory.playerPins.sortedWith(compareBy({ it.episode }, { it.thread.value }, { it.seq }))) {
+            fields(it.episode.toString(), it.thread.value, it.seq.toString())
+        }
     }
 
     private fun stats(stats: Stats) {
@@ -184,12 +181,17 @@ private class WorldEncoding {
         }
     }
 
+    private fun tag(
+        kind: String,
+        lockKeeps: Boolean,
+    ): String = if (lockKeeps) "$kind.keep" else kind
+
     private fun item(item: Item) {
         fields(item.seq.toString(), item.at?.epochMinute?.toString())
         when (item) {
             is Item.Bubble -> {
                 fields(
-                    "bubble",
+                    tag(if (item.meta.dated) "dated" else "bubble", item.meta.lockKeeps),
                     item.from.value,
                     item.meta.forwarded.toString(),
                     item.meta.delayedStoryMinutes?.toString(),
@@ -227,7 +229,7 @@ private class WorldEncoding {
             }
 
             is Item.Deleted -> {
-                fields("deleted", item.from.value)
+                fields(tag("deleted", item.lockKeeps), item.from.value)
             }
         }
     }

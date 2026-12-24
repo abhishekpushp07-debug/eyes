@@ -36,6 +36,10 @@ internal class HoldsTest {
         val half = Holds(PacingMath(profile.copy(fastMultiplier = HALF), title.cast))
         assertEquals((profile.silenceMs * HALF).roundToLong(), half.silence(minutes, Pace.FAST))
         assertEquals(NONE, holds.silence(minutes, Pace.INSTANT))
+        for (minutesWritten in MINUTE.inc()..SHORT_GAP) {
+            val ratio = pacing.compressed(minutesWritten.toLong()).toDouble() / pacing.compressed(MINUTE.toLong())
+            assertEquals((profile.silenceMs * ratio).roundToLong(), holds.silence(minutesWritten))
+        }
         assertTrue(holds.silence(HOUR) > profile.silenceMs)
         assertTrue(holds.silence(HOUR) < profile.silenceMs * HOUR)
     }
@@ -57,6 +61,7 @@ internal class HoldsTest {
     private companion object {
         const val MINUTE = 1
         const val HOUR = 60
+        const val SHORT_GAP = 5
         const val HALF = 0.5
         const val SECONDS = 8
         const val FIRST = 0

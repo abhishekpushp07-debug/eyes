@@ -1,6 +1,7 @@
 package studio.engine.vm
 
 import studio.engine.world.AttemptState
+import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.engine.world.append
@@ -20,6 +21,8 @@ internal class Execution(
     val visited = mutableListOf<Int>()
     var block: Block? = null
     var origin: Int? = null
+    var resumeContext: Ctx? = null
+    var exhaustedProof: Int? = null
 
     fun item(
         value: Item,
@@ -30,7 +33,6 @@ internal class Execution(
     }
 
     fun bubble(op: Op.Say) {
-        if (op.at != null) world = world.copy(clock = op.at)
         val message = Item.Bubble(world.nextSeq, op.at ?: world.clock, op.from, op.body, op.meta)
         item(message, mediaOrigin(op))
     }

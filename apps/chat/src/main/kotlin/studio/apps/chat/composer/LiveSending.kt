@@ -60,6 +60,13 @@ internal class LiveSending(
 
     fun visible(): Boolean = active() && playback.current.allowsControls(owner)
 
+    fun canOpen(expected: SessionState): Boolean {
+        val current = session.state.value
+        if (!active() || !playback.owns(current)) return false
+        if (expected.view !== current.view || expected.director.mode != current.director.mode) return false
+        return current.director.allowsControls(owner) || current.showsDeferredProof(thread)
+    }
+
     fun idle() {
         display = null
         reply = null

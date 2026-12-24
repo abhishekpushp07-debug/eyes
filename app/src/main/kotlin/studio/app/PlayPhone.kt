@@ -79,6 +79,10 @@ internal fun PlayPhone(
             AppImages(context, graph.packs, io, graph.recovery.rendering.lowQuality)
         }
     DisposableEffect(images) { onDispose(images::close) }
+    DisposableEffect(host, images) {
+        val mounted = host.watchImageTrim(images::trim)
+        onDispose(mounted::close)
+    }
     key(owner, playback, title) {
         val frame = remember { owner.state.value }
         if (frame.playback != playback || frame.status == SessionStatus.BOOTING) {

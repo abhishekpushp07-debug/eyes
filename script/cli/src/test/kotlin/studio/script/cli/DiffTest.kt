@@ -8,18 +8,24 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.pack.StructureHash
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class DiffTest {
+    private val source =
+        assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/mini")).getOrNull())
+    private val episodes = checkSeason(source, source.manifest.seasons.single()).episodes.map { it.pack }
+    private val episode = episodes.first()
+
     @Test
     fun distinguishesFourSaveOutcomesFromMini() {
-        val source =
-            assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/mini")).getOrNull())
-        val episodes = checkSeason(source, source.manifest.seasons.single()).episodes.map { it.pack }
-        val episode = episodes.first()
         val later = episodes.drop(FIRST_EPISODE)
         val message = episode.ops.filterIsInstance<Op.Say>().first { it.body is Body.Text }
         val word = message.copy(body = Body.Text("Reworded"))
@@ -31,6 +37,30 @@ class DiffTest {
         assertEquals(DiffKind.TEXT, Diff.compare(episode, text, later))
         assertEquals(DiffKind.STRUCTURE, Diff.compare(episode, structure, later))
         assertEquals(DiffKind.BREAKING, Diff.compare(episode, breaking, later))
+    }
+
+    @Test
+    fun identifiesTheFileAndQuestionEvenWhenOnlyLabelsMove() {
+        fun version(vararg labels: String): EpisodePack {
+            val options = labels.mapIndexed { i, label -> OptionDef(label, targets = listOf(Target.Pick(i))) }
+            val choice = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Which?", null, options)
+            return replace(episode, interactions = episode.interactions + choice)
+        }
+        val old = version("Gate", "Desk")
+        val new = version("Desk", "Gate")
+        assertEquals(StructureHash.of(old), StructureHash.of(new))
+        assertEquals(DiffKind.BREAKING, Diff.compare(old, new, emptyList()))
+        val line = Diff.describe("s1" to FIRST_EPISODE, old, new, emptyList())
+        assertTrue("BREAKING" in line && "s1/e01.pack" in line && "question ${old.interactions.size}" in line)
+    }
+
+    @Test
+    fun retimingAMessageUsesThePhoneStructureHash() {
+        val old = episode.ops.filterIsInstance<Op.Say>().first()
+        val changed = old.copy(at = assertNotNull(old.at) + MINUTE)
+        val timed = replace(episode, ops = episode.ops.map { if (it === old) changed else it })
+        assertEquals(StructureHash.of(episode), StructureHash.of(timed))
+        assertEquals(DiffKind.TEXT, Diff.compare(episode, timed, emptyList()))
     }
 
     private fun renameCarry(interaction: InteractionDef): InteractionDef =
@@ -72,5 +102,6 @@ class DiffTest {
 
     private companion object {
         const val FIRST_EPISODE = 1
+        const val MINUTE = 1L
     }
 }

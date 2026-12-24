@@ -1,7 +1,9 @@
 package studio.sim
 
 import studio.engine.director.DirectorMode
+import studio.engine.query.interactionView
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Block
@@ -11,6 +13,8 @@ import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.Rng
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
 /** A robot drives visible actions only. Its independent replay model supplies answer keys to the policy. */
@@ -19,6 +23,7 @@ internal class LiveSession(
     private val title: TitlePack,
     private val pack: EpisodePack,
     private val advance: (Long) -> Unit,
+    private val observe: (Input) -> Unit = {},
 ) {
     private var current = Vm.run(pack, World.start(title, pack))
 
@@ -44,15 +49,12 @@ internal class LiveSession(
     private fun frame(rng: Rng): SessionFrame<Ctx, Input> {
         val state = session.state.value
         val director = state.director
-        val notices = director.notices.map { it.context }
-        val canUnlock = director.locked && director.mode == DirectorMode.IDLE && notices.isEmpty()
-        val focus = SessionAttention(director.locked, notices, director.focus, canUnlock)
         val active =
             director.mode == DirectorMode.IDLE && !director.locked && director.gate == null &&
                 state.view.revealed == current.world.seq
         val ready = Input.Send.takeIf { active && director.ready != null }
         val moves =
-            if (active && current.block != Block.NeedsSend) {
+            if (active && (current.block != Block.NeedsSend || ready != null)) {
                 VmMoves.valid(
                     pack,
                     current,
@@ -64,11 +66,26 @@ internal class LiveSession(
             }
         return SessionFrame(
             state.view.revealed,
-            focus,
+            attention(state),
             ready,
             moves,
             terminal(state.status, state.lastRejection != null),
         )
+    }
+
+    private fun attention(state: SessionState): SessionAttention<Ctx> {
+        val director = state.director
+        val notices = director.notices.map { it.context }
+        val canUnlock = director.locked && director.mode == DirectorMode.IDLE && notices.isEmpty()
+        val chats =
+            if (notices.isEmpty() || director.locked) {
+                emptyList()
+            } else {
+                title.cast.threads
+                    .map { OpContext.InThread(it.id) }
+                    .filter { state.view.items(it).isNotEmpty() }
+            }
+        return SessionAttention(director.locked, notices, director.focus, canUnlock, chats)
     }
 
     private fun terminal(
@@ -82,7 +99,63 @@ internal class LiveSession(
         }
 
     private fun play(input: Input) {
-        session.intent(Intent.Play(input))
-        current = requireNotNull(Vm.apply(pack, current.world, input).getOrNull())
+        val action = action(input)
+        val focus = destination(action)
+        if (focus != null && focus != session.state.value.director.focus) {
+            session.intent(Intent.Focus(focus))
+            advance(NOW)
+        }
+        observe(action)
+        session.intent(Intent.Play(action))
+        current = requireNotNull(Vm.apply(pack, current.world, action).getOrNull())
+    }
+
+    private fun action(input: Input): Input {
+        val target = (input as? Input.Submit)?.target as? Target.Pick ?: return input
+        val view = current.world.interactionView(pack, input.interaction) ?: return input
+        val declared =
+            pack.interactions[view.index]
+                .options
+                .flatMap { it.targets }
+                .getOrNull(target.index)
+        return if (declared is Target.Thread && declared in view.actTargets) Input.Act(declared) else input
+    }
+
+    private fun destination(input: Input): Ctx? {
+        val world = current.world
+        return when (input) {
+            is Input.Act -> {
+                (input.target as? Target.Thread)?.let { OpContext.InThread(it.id) }
+            }
+
+            is Input.Submit -> {
+                val message = input.target as? Target.Message
+                if (message != null && message.thread in world.threads) {
+                    OpContext.InThread(message.thread)
+                } else {
+                    world.interactionView(pack, input.interaction)?.context
+                }
+            }
+
+            is Input.Choose -> {
+                world.interactionView(pack, input.interaction)?.context
+            }
+
+            is Input.Present -> {
+                world.interactionView(pack, input.interaction)?.context
+            }
+
+            is Input.Dismiss -> {
+                world.interactionView(pack, input.interaction)?.context
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
+
+    private companion object {
+        const val NOW = 0L
     }
 }

@@ -1,0 +1,44 @@
+= EP 2 | Namoona do | 2 Jan 2030 | Forms answered on 25 December.
+# PHONE: Asha, from 15:10
+# AWAY: 09:00 to 15:10
+@ Ravi
+09:30 Ravi: Subah ho gayi.
+11:05 ME: [photo]
+# SEEN: 11:06
+13:40 Ravi: [voice note, 0.07]
+13:40 Ravi: "Chai pe milte hain."
+* 14:00 · Reminder · "Dawai"
+# AWAY END
+15:10 Ravi: Pahunch gaye?
+# DRAFT: D01
+* Draft, saved at 15.12 · "Main nahi aaungi."
+* 15:20 · Incoming voice call · Ravi
+@ CALL · Ravi
+15:20 Ravi: Gate par hoon.
+15:20 ME: Wahin ruko.
+* Voice call ended · Ravi · 0 min 52 sec
+@ Ravi
+# REAL TIME: from 15:22 to 15:26
+15:22 Ravi: Bahar khada hoon.
+# FUSE: 8
+# IF NO ANSWER: 2
+? Darwaza kholein?
+- [ok] Kholo => Ravi: "Shukriya." {KHOLA}
+- [ok] Mat kholo => Ravi: "Theek hai."
+# HOW: place a call
+* 15:30 · Calling · Ravi · ringing
+% IF KHOLA | he takes it at the first ring
+@ CALL · Ravi
+15:30 Ravi: Haan, bolo.
+* Voice call ended · Ravi · 0 min 05 sec
+% END
+@ Ravi
+# HOW: object O0201, turn it over
+* Dabba palatne par ek number dikhta hai.
++ N0201 | Notes · Kharcha | Do line, pehli ~~kaati hui~~.
+# HOW: phone or face
+? Phone dekhein, ya saamne wale ko?
+- [ok] Phone => Maa: "Doodh le aana."
+- [ok] Chehra => * Saamne wala muskurata hai.
+# LOCKED: G0201, opens in chapter 5
+* Gallery · "Purani" · band hai

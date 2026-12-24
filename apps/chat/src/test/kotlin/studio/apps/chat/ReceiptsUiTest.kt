@@ -30,6 +30,16 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber")
 class ReceiptsUiTest {
     @Test
+    fun aPreviewMountedBeforeSendFollowsOnlyItsSelectedLine() {
+        val receipts = Receipts(ThreadTicks())
+        receipts.showPreview(2)
+        receipts.sent(1, StoryInstant(20))
+        assertEquals(null, receipts.preview.value)
+        receipts.sent(2, StoryInstant(30))
+        assertEquals(Receipt.SENT, receipts.preview.value)
+    }
+
+    @Test
     fun offscreenReceiptsStaySilentAndFirstGroupReplyUpdatesTheCurrentPreview() {
         val thread = ThreadId("group")
         val typing = TypingPresence(thread, true, Lexicon(mapOf("chat.typing.one" to "{name}")))

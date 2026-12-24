@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -18,6 +19,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import studio.apps.chat.ChatImageErrors
 import studio.apps.chat.ChatLoopAssets
+import studio.apps.chat.media.LocalPhotoViewer
 import studio.engine.session.PackSource
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
@@ -59,11 +61,17 @@ internal class AppImages(
                 } ?: return@layer null
             val size = Sizing.thumbnail(LocalWindowInfo.current.containerSize.pixels()) ?: return@layer null
             key(store, source, size) {
+                DisposableEffect(store, source, size) {
+                    val handle = store.track(source, size.width, size.height, viewer = false)
+                    onDispose(handle::close)
+                }
                 val bitmap by produceState<Bitmap?>(null) { value = store.load(source, size.width, size.height) }
                 bitmap?.asImageBitmap()
             }
         }
     }
+
+    fun trim() = store.trim()
 
     override fun close() = store.close()
 }
@@ -115,7 +123,14 @@ private class BoundImages(
         contentDescription: String?,
     ) {
         val image = title.resolve(asset.ref)
+        val viewer = LocalPhotoViewer.current
         key(this, asset, sizePx) {
+            if (image != null) {
+                DisposableEffect(image, viewer) {
+                    val handle = store.track(image, sizePx.width, sizePx.height, viewer)
+                    onDispose(handle::close)
+                }
+            }
             val loaded by produceState<Bitmap?>(null) {
                 if (asset.ref.placeholder) return@produceState
                 val frame = image?.let { store.load(it, sizePx.width, sizePx.height) }

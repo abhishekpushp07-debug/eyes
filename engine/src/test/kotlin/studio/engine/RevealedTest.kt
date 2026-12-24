@@ -20,6 +20,17 @@ private const val LIMIT = 6
 
 internal class RevealedTest {
     @Test
+    fun anOfferIsHiddenUntilTheLastItemInItsStep() {
+        val world =
+            episodeOneAt {
+                it.world.pending.offers
+                    .isNotEmpty()
+            }.world
+        assertEquals(emptySet(), RevealedWorld(world, world.seq.dec()).offers.keys.toSet())
+        assertEquals(world.pending.offers, RevealedWorld(world, world.seq).offers)
+    }
+
+    @Test
     fun prefixesShareItemsAndHideThePendingPrompt() {
         val pack = sample(referenceId).second
         val source = episodeOneAt { it.block is Block.NeedsChoice }.world

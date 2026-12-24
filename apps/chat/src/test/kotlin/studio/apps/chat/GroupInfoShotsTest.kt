@@ -68,20 +68,22 @@ internal class GroupInfoShotsTest {
         withConversation(ChatViewport(height = 800), {
             plugin.sessionGroupInfo(
                 selectors,
-                GroupProfile(label, emptySet()),
+                GroupProfile(label, emptySet(), GroupInfo(label, "Current roster", null, emptyList())),
                 projection,
                 sampleStyle(),
-                InfoActions({ reads++ }),
-            )
+            ) { InfoActions({ reads++ }) }
         }) { view ->
+            assertTrue("Current roster" in view.chatTexts())
             assertTrue(page.description !in view.chatTexts())
             assertEquals(0, reads)
             states.value = frame(2)
             view.settleChat()
+            assertTrue("Current roster" !in view.chatTexts())
             assertTrue(page.description in view.chatTexts())
             assertEquals(1, reads)
             states.value = frame(1)
             view.settleChat()
+            assertTrue("Current roster" in view.chatTexts())
             assertTrue(page.description !in view.chatTexts())
             assertEquals(1, reads)
         }

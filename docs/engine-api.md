@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 270 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 274 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -13,7 +13,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | Public type | Purpose |
 | --- | --- |
 | `studio.engine.query.AnchorView` | Identifies the thread and delivered sequence of an evidence request. |
-| `studio.engine.query.InteractionView` | Describes an open question without revealing grades. |
+| `studio.engine.query.InteractionView` | Names the destination context of an open question without revealing grades. |
 | `studio.engine.query.InteractionViewKt` | Builds a presentation model from the current world and pack. |
 | `studio.engine.query.OptionView` | Shows a permitted label and prior selection state. |
 | `studio.engine.query.ReplyLineKt` | Reads the selected spoken words of an open, untried reply without exposing its outcome. |
@@ -73,7 +73,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.vm.Input$SavePin$$serializer` | Encodes and decodes the SavePin journal entry. |
 | `studio.engine.vm.Input$SavePin$Companion` | Provides the serialization entry point for Input.SavePin. |
 | `studio.engine.vm.Input$Send` | Sends the pending player line. |
-| `studio.engine.vm.Input$Submit` | Submits a phone selection to a tool or action. |
+| `studio.engine.vm.Input$Submit` | Submits a phone selection with its source episode when a bookmark is used. |
 | `studio.engine.vm.Input$Submit$$serializer` | Encodes and decodes the Submit journal entry. |
 | `studio.engine.vm.Input$Submit$Companion` | Provides the serialization entry point for Input.Submit. |
 | `studio.engine.vm.Input$Timeout` | Reports a deadline reached by the director. |
@@ -86,6 +86,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.vm.ReplayResult$Finished` | Carries the step reached after all inputs were accepted. |
 | `studio.engine.vm.ReplayResult$Rejected` | Locates the first invalid entry with the last accepted step. |
 | `studio.engine.vm.Replayer` | Applies saved inputs to the supplied initial state. |
+| `studio.engine.vm.ResolveToolKt` | Looks up the first message delivered to a thread that matches the tool target. |
 | `studio.engine.vm.Step` | Returns a snapshot, ordered events, visited operations and the reason for pausing. |
 | `studio.engine.vm.Vm` | Starts or resumes a compiled episode and validates individual inputs. |
 | `studio.engine.vm.WorldHash` | Computes a stable digest for replay comparison. |
@@ -111,7 +112,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.world.Pending` | Tracks blocking and optional interactions, offers and their histories. |
 | `studio.engine.world.PinOffer` | Describes how long a manual pickup remains available. |
 | `studio.engine.world.PinState` | Lists the grant sequence and source of an evidence pin. |
-| `studio.engine.world.PlayerPin` | Links a player bookmark to a thread and sequence number. |
+| `studio.engine.world.PlayerPin` | Links a player bookmark to an episode, thread and sequence number. |
 | `studio.engine.world.ProofAnchorKt` | Finds a contact or quoted message in a displayed thread prefix, including seeded history. |
 | `studio.engine.world.SeasonState` | Accumulates completed episode results. |
 | `studio.engine.world.Stats` | Counts accepted actions and attempts locally. |
@@ -125,6 +126,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.Director` | Receives a VM step and controls when its items become visible. |
 | `studio.engine.director.DirectorMode` | Identifies the current presentation phase. |
 | `studio.engine.director.DirectorState` | Captures the visible prefix, attention, typing and outstanding events. |
+| `studio.engine.director.DirectorState$ThreadBeats` | Shows the revealed narration prefix for the focused conversation while playback is advancing. |
 | `studio.engine.director.DraftGhost` | Gives the text and progress of a scripted deleted draft. |
 | `studio.engine.director.DraftPhase` | Distinguishes typing, resting and deleting a draft. |
 | `studio.engine.director.EpisodeEnding` | Holds the final text during the ending interval. |
@@ -168,6 +170,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.Timeline` | Describes a revealed item prefix with the active typing and composer. |
 | `studio.engine.query.ConversationRow` | Adds preview ownership, avatar, speaker, glyph, time and receipt to the visible conversation row. |
 | `studio.engine.query.Selectors$MediaPreview` | Provides the localized preview and glyph for one visible media item. |
+| `studio.engine.query.Selectors$Conversation` | Exposes the revealed rows and the currently released narration beats as one frame. |
 | `studio.engine.query.MediaPreviewQueryKt` | Reads an exact revealed item before formatting its preview or resolving its active playback address. |
 | `studio.engine.query.RevealedMessagesKt` | Projects incoming message sequences by conversation from the current revealed prefix. |
 | `studio.engine.session.Intent$Read` | Advances a displayed row mark only for its original playback and focused thread. |
@@ -282,3 +285,4 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.InteractionView$ClockInputs` | Names the visible clock controls without exposing the expected times. |
 | `studio.engine.query.InteractionView$FileAnswers` | Names the file answer formats available to the player without disclosing a correct choice. |
 | `studio.engine.session.SessionState$PinArrival` | Provides the visible arrival row and group for a pin the player can already see. |
+| `studio.engine.session.Intent$Scroll` | Persists a settled, revealed message and its pixel offset for the focused conversation. |

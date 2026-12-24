@@ -1,5 +1,6 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -14,7 +15,13 @@ import androidx.compose.ui.text.TextLayoutResult
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.sendLanding
+import studio.apps.chat.live.GroupMember
+import studio.apps.chat.live.groupAppearance
+import studio.apps.chat.live.groupBubble
+import studio.apps.chat.live.messageTime
 import studio.apps.chat.live.rememberDirectorReceipts
+import studio.apps.chat.live.senderColor
+import studio.apps.chat.media.registeredRow
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
@@ -24,6 +31,9 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Avatar
+import studio.ui.kit.components.GroupAvatar
+import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.maskedNumber
@@ -62,6 +72,40 @@ internal class MessageGraphics(
     }
 
     @Composable
+    fun groupRow(
+        item: Item.Bubble,
+        first: Boolean,
+        last: Boolean,
+        content: @Composable () -> Unit,
+    ) {
+        if (cast.thread.kind != ThreadKind.GROUP) {
+            content()
+            return
+        }
+        val colors = Studio.colors
+        val contact = cast.contact(item.from)
+        val appearance =
+            remember(cast, item.from, first, last, colors) {
+                val color = cast.nameColor(item.from, colors)
+                val member = GroupMember(item.from, cast.sender(item.from), color, contact?.avatar)
+                groupAppearance(member, cast.player, first, last, emptyList())
+            }
+        groupBubble(appearance, avatar = {
+            val side = Studio.dimens.space24
+            if (contact?.kind == ContactKind.PERSON) Avatar(contact, side) else GroupAvatar(side)
+        }) { name, color ->
+            if (name == null || item.body is Body.Text) {
+                content()
+            } else {
+                Column {
+                    Text(name, style = Studio.type.label, color = color)
+                    content()
+                }
+            }
+        }
+    }
+
+    @Composable
     fun drawMessage(
         item: Item.Bubble,
         input: BubbleInput,
@@ -76,18 +120,23 @@ internal class MessageGraphics(
         val ink = Studio.colors
         val density = LocalDensity.current.density
         val style =
-            remember(this, input, last, ink, density, skin) {
+            remember(this, input, item.from, last, ink, density, skin) {
                 val shape = BubbleSpec.corners(outgoing, last, density)
                 val corners = if (skin.ticks) shape else shape.copy(standard = (skin.radiusDp * density).roundToInt())
                 val description = cast.style(input.body).description
-                emoji.bubble(input, BubbleStyle(corners, ink.messageInk(outgoing), description))
+                val palette = ink.messageInk(outgoing)
+                val name = input.name?.let { cast.nameColor(item.from, ink).value.toLong() }
+                val bubble = if (name == null) palette else palette.copy(name = name)
+                emoji.bubble(input, BubbleStyle(corners, bubble, description))
             }
         val placed = if (outgoing) modifier.sendLanding(input.key) else modifier
-        if (ticks == null) {
-            conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
-        } else {
-            item.at?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
-            receiptBubble(ready, style, paths, ticks, placed)
+        registeredRow("text", ready.layout.size) {
+            if (ticks == null) {
+                conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
+            } else {
+                item.messageTime?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
+                receiptBubble(ready, style, paths, ticks, placed)
+            }
         }
     }
 }
@@ -115,6 +164,13 @@ internal class MessageCast(
 
     fun style(text: String): StyledBody = styled.getOrPut(text) { styleBody(text, spans.collect(text), accent) }
 
+    fun contact(id: ContactId) = people[id]
+
+    fun nameColor(
+        id: ContactId,
+        colors: ColorTokens,
+    ): Color = colors.senderColor(id, people[id]?.colourSeed)
+
     fun sender(id: ContactId): String {
         val contact = people[id]
         if (contact == null || contact.kind == ContactKind.UNKNOWN_NUMBER) return maskedNumber(contact?.name.orEmpty())
@@ -131,7 +187,7 @@ internal class MessageCast(
             item.seq.toLong(),
             (item.body as Body.Text).text,
             name,
-            typed?.let { "◷ ${it.clock.format()}" } ?: item.at
+            typed?.let { "◷ ${it.clock.format()}" } ?: item.messageTime
                 ?.clock
                 ?.format()
                 .orEmpty(),

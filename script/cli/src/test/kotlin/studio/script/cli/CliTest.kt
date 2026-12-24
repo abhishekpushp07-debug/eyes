@@ -8,6 +8,7 @@ import java.io.PrintStream
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CliTest {
@@ -27,6 +28,39 @@ class CliTest {
         Files.writeString(broken.resolve("title.toml"), "[broken")
         assertEquals(CONTENT_ERROR, run("check", broken.toString()).first)
         assertEquals(USAGE, run("unknown", "mini").first)
+    }
+
+    @Test
+    fun checkAndDoctorIdentifyCandidateLinesWithoutPrintingStoryText() {
+        val source = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+        val copy = temporary.newFolder().toPath()
+        for (file in listOf("title.toml", "cast.toml", "seasons/s1/e1.story", "seasons/s1/e2.story")) {
+            Files.createDirectories(copy.resolve(file).parent)
+            Files.copy(source.resolve(file), copy.resolve(file))
+        }
+        val binding = copy.resolve("seasons/s1/e1.bind.toml")
+        Files.writeString(binding, "[[choice]]\nat='Replx'\n")
+        for (command in listOf("check", "doctor")) {
+            val (status, text) = run(command, copy.toString())
+            assertEquals(CONTENT_ERROR, status)
+            val line = text.lineSequence().single { "BIND_ANCHOR_NOT_FOUND" in it }
+            assertTrue("Nearest candidates" in line && "line 18" in line)
+            assertFalse("Reply" in line)
+        }
+        Files.writeString(binding, "[[choice]]\nat='Reply'\nextraKey=true\n")
+        assertTrue("choice.extraKey" in run("check", copy.toString()).second)
+    }
+
+    @Test
+    fun checkAndDoctorExplainWhenNoDirectChatCanBeInferred() {
+        for (command in listOf("check", "doctor")) {
+            val (status, output) = run(command, "mini")
+            assertEquals(SUCCESS, status)
+            val warning = output.lineSequence().single { "SEMANTIC_CONTEXT_LEAK" in it }
+            assertTrue("e1.story:74:" in warning)
+            assertTrue("no unique one-to-one chat" in warning)
+            assertFalse("branch" in warning)
+        }
     }
 
     private fun run(vararg args: String): Pair<Int, String> {

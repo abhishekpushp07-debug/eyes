@@ -46,13 +46,13 @@ private const val MAX_SIDE = 4096
 private const val DEFAULT_W = 4
 private const val DEFAULT_H = 3
 
-private class MediaOwner(
+internal class MediaOwner(
     val media: ChatMedia,
     val receipts: Receipts,
     val rides: RevealedRides = RevealedRides(),
 )
 
-private val LocalMedia = staticCompositionLocalOf<MediaOwner?> { null }
+internal val LocalMedia = staticCompositionLocalOf<MediaOwner?> { null }
 
 /** The decoder caps the output at the original. Preserve aspect until the source header is available. */
 internal fun AssetRef.displaySize(): IntSize {
@@ -92,7 +92,7 @@ internal fun rememberChatMedia(
 internal fun liveRide(item: Item.Pill) {
     val name = item.event.fields["who"] ?: return
     val ride = LocalMedia.current?.rides?.card(item) ?: return
-    rideCardView(name, ride)
+    registeredRow("ride", intrinsicRide) { rideCardView(name, ride) }
 }
 
 @Stable
@@ -102,12 +102,14 @@ private class Attachment(
     val owner: MediaOwner,
     val reservation: MediaReservation,
     val select: () -> Unit,
-) {
+) : InstalledRow {
+    override val key = reservation.key
+    override val bounds = reservation.measure()
     val media get() = owner.media
     val item get() = page.item
     val thread get() = page.thread
     val body get() = reservation.body
-    val size = reservation.measure().let { IntSize(it.width, it.height) }
+    val size = IntSize(bounds.width, bounds.height)
     val label get() =
         host
             .chatPlayback()
@@ -119,29 +121,24 @@ private class Attachment(
             ?.text
 }
 
-private typealias LiveEntry = BodyRenderer<@Composable (Attachment) -> Unit, (Attachment) -> PixelSize>
+internal fun attachmentEntry(draw: String): InstalledEntry =
+    entry { row ->
+        when (draw) {
+            "photo", "album" -> mountedPicture(row)
+            "loop" -> sessionLoop(row.media, row.page, row.size, Studio.reduceMotion)
+            "voice" -> mountedVoice(row)
+            "forward" -> liveForward(row.host, row.thread, row.item)
+            "doc" -> mountedFile(row)
+            "location" -> mountedLocation(row)
+            else -> unavailable(row)
+        }
+    }
 
-private fun entry(draw: @Composable (Attachment) -> Unit) = LiveEntry(draw) { it.reservation.measure() }
-
-private val attachmentRenderers by lazy {
-    val fallback = entry { unavailable(it) }
-    checkNotNull(
-        BodyRenderers
-            .build(fallback, standard = { kind ->
-                when (kind) {
-                    "photo", "album" -> entry { mountedPicture(it) }
-                    "loop" -> entry { sessionLoop(it.media, it.page, it.size, Studio.reduceMotion) }
-                    "voice" -> entry { mountedVoice(it) }
-                    "forward" -> entry { mountedForward(it) }
-                    "doc" -> entry { mountedFile(it) }
-                    "location" -> entry { mountedLocation(it) }
-                    "text" -> entry { mediaText((it.body as Body.Text).text) }
-                    else -> fallback
-                }
-            })
-            .getOrNull(),
+private fun entry(draw: @Composable (Attachment) -> Unit) =
+    InstalledEntry(
+        render = { if (it is Attachment) draw(it) },
+        reserve = InstalledRow::bounds,
     )
-}
 
 @Composable
 internal fun liveAttachment(
@@ -163,7 +160,7 @@ internal fun liveAttachment(
             val aspect = asset?.displaySize()?.let { PixelSize(it.width, it.height) } ?: PixelSize(START, START)
             val reservation = MediaReservation(item.body, widthPx, density, aspect)
             val row = Attachment(host, PhotoPage(thread, item, START), owner, reservation, select)
-            MediaSlot(row, attachmentRenderers[reservation.key])
+            owner.media.bodies.resolve(row)
         }
     slot.draw()
 }
@@ -271,12 +268,6 @@ private fun mountedVoice(row: Attachment) {
 private fun mountedFile(row: Attachment) {
     val file = row.body as? Body.Doc ?: return unavailable(row)
     messageDocument(file.name, row.host.lex)
-}
-
-@Composable
-private fun mountedForward(row: Attachment) {
-    val forward = row.body as? Body.Forward ?: return unavailable(row)
-    forwardCardView(ForwardCard.Items(listOf(forward.what)), false, { emptySequence() }, {})
 }
 
 @Composable

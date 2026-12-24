@@ -50,6 +50,21 @@ internal class StuckTest {
     }
 
     @Test
+    fun theReportLocatesAndCountsLostOpportunitiesBeforeTheRequestedEpisode() {
+        val absent = OptionDef("Present", targets = listOf(Target.Pin(PinId("later"))))
+        val source = question(absent, Presentation.TOOL)
+        val title = LocalSimulation.mini.title
+        val result = Playtest(title, listOf(source, LocalPacks.mini.last()), emptyList()).run(FOUR, SEED)
+        val request = SimRequest("mini", FOUR, SEED, ONE.inc())
+        assertEquals(FOUR, result.report.lost)
+        assertEquals(FOUR, result.summary(request).softLocks)
+        assertFalse(result.summary(request).successful)
+        val markdown = SimReport.markdown(result, request, listOf(ONE))
+        assertTrue("Lost opportunities $FOUR" in markdown)
+        assertTrue("instruction $ONE, test.story line $SOURCE_LINE" in markdown)
+    }
+
+    @Test
     fun bothInstalledMiniEpisodesFinishWithoutFindings() {
         val inputs = LocalSimulation.mini
         var carry = Carry()

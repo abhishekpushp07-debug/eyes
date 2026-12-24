@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
 import studio.kernel.WallClock
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
@@ -34,6 +36,7 @@ import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.continueLabel
 import studio.ui.phone.lock.sessionEnding
+import studio.ui.phone.notify.LocalNoticeIcons
 import studio.ui.phone.notify.NoticeTheme
 import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.noticeCues
@@ -95,7 +98,11 @@ public fun StoryPhone(
             )
         val rewards = remember(installation) { installation.cardReveals { signal(it) } }
         LaunchedEffect(rewards) { rewards?.observe() }
-        CompositionLocalProvider(LocalCardReveals provides rewards, LocalArgumentLinks provides surfaces.arguments) {
+        CompositionLocalProvider(
+            LocalCardReveals provides rewards,
+            LocalArgumentLinks provides surfaces.arguments,
+            LocalNoticeIcons provides (mount.host.services as? ImageServices)?.images,
+        ) {
             PhoneFrame(wallpaper = backdrop) {
                 installedPages(surfaces, slots, notices, theme, overrides)
             }
@@ -248,7 +255,7 @@ private fun installedScene(installation: PhoneInstallation) {
         SceneText(
             Studio.type.header.copy(color = ink),
             Studio.type.body.copy(color = ink),
-            title.lexicon["scene.advance"] ?: "Continue",
+            title.lexicon[LexKeys.SCENE_ADVANCE] ?: Lexicons.defaults.text(LexKeys.SCENE_ADVANCE),
         )
     installation.session.sceneLayer(
         { title.places[it.value] ?: it.value },

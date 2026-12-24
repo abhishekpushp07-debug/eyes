@@ -13,6 +13,7 @@ import studio.engine.world.Item
 import studio.kernel.WallClock
 import studio.script.model.PacingProfile
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
 @Suppress("LongParameterList")
@@ -56,11 +57,16 @@ internal class Playback(
     var waitMs = ZERO_MS
 
     fun enqueue(step: Step) {
+        // A bookmark advances the journal, but has no playback of its own.
+        if (composer.active != null && step.block == Block.NeedsSend && step.emits.isEmpty()) {
+            progress.completed = step.emits.size
+            return
+        }
         interrupt()
         resetComposer()
         holds.reset()
         scheduleEmits(step)
-        if (step.block == Block.NeedsSend) enqueueComposer(step)
+        enqueueInput(step)
         queue.add { current = current.copy(mode = DirectorMode.IDLE) }
     }
 
@@ -94,13 +100,15 @@ internal class Playback(
     ) {
         val (ctx, item) = event
         enqueueSceneExit(ctx, item)
-        queue.add { attend(event) }
+        if (ctx != OpContext.InScene) queue.add { attend(event) }
         event.pc?.let { pc -> enqueueHold(holds.before(pack, pc)) }
         queue.add {
             current = current.copy(mode = DirectorMode.REVEALING)
             val ordinary = pacing.gapBefore(item, previous, current.pace)
             waitMs = reply?.delay(ordinary, current.pace, pacing) ?: ordinary
         }
+        // Let the previous line stay on its own screen for the gap before a scene cut.
+        if (ctx == OpContext.InScene) queue.add { attend(event) }
         enqueueDraft(ctx, item)
         queue.add {
             waitMs = pacing.scale(dots.begin(ctx, item), current.pace, typing = true)
@@ -109,6 +117,7 @@ internal class Playback(
             current = current.copy(typing = dots.active, receipts = receipts.states)
         }
         enqueueSceneBeats(ctx, item)
+        enqueueThreadBeats(ctx, item)
         queue.add { revealItem(event, reply) }
     }
 

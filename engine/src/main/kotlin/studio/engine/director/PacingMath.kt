@@ -1,6 +1,7 @@
 package studio.engine.director
 
 import studio.engine.world.Item
+import studio.engine.world.storyTime
 import studio.kernel.Curve
 import studio.kernel.Graphemes
 import studio.script.model.Cast
@@ -21,8 +22,8 @@ internal class PacingMath(
         previous: Item?,
         pace: Pace = Pace.NORMAL,
     ): Long {
-        val at = item.at
-        val before = previous?.at
+        val at = item.storyTime
+        val before = previous?.storyTime
         val gap =
             when {
                 at != null && before != null && at > before -> {
