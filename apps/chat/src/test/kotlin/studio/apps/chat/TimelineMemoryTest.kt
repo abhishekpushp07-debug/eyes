@@ -10,9 +10,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.timeline.BubbleInput
+import studio.apps.chat.timeline.RevealedRows
 import studio.apps.chat.timeline.RowCacheBudget
 import studio.apps.chat.timeline.RowKind
 import studio.apps.chat.timeline.RowLayouts
+import studio.apps.chat.timeline.Stream
 import studio.apps.chat.timeline.Timeline
 import studio.apps.chat.timeline.rememberRowLayouts
 import studio.engine.director.DirectorState
@@ -78,8 +80,9 @@ class TimelineMemoryTest {
         val baseline = heap()
         val (world, state) = populated()
         val selector = Selectors(MutableStateFlow(state))
-        val items = runBlocking { selector.timeline(owner).first().items }
-        val rows = Timeline(items, { it.seq.toLong() }, { RowKind.BUBBLE })
+        val messages = RevealedRows(runBlocking { selector.timeline(owner).first() })
+        val items = messages.items
+        val rows = Timeline(Stream(messages, typing = false), { checkNotNull(it).seq.toLong() }, { RowKind.BUBBLE })
         val source = world.threads.getValue(fixture.thread).items
         assertEquals(2000, rows.size)
         for (index in source.indices) assertSame(source[index], rows[source.lastIndex - index])

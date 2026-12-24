@@ -1,5 +1,8 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.min
@@ -14,6 +17,7 @@ private const val SLOP_DP = 12f
 
 private val ImagePoint.validFraction: Boolean get() = x in ZERO..UNIT && y in ZERO..UNIT
 
+/** All variants own their coordinates. A mutable list must never change a displayed target. */
 internal sealed interface RegionShape {
     data class Rect(
         val start: ImagePoint,
@@ -27,10 +31,13 @@ internal sealed interface RegionShape {
     ) : RegionShape
 
     data class Polygon(
-        val vertices: List<ImagePoint>,
-    ) : RegionShape
+        val vertices: PersistentList<ImagePoint>,
+    ) : RegionShape {
+        constructor(vertices: List<ImagePoint>) : this(vertices.toPersistentList())
+    }
 }
 
+@Immutable
 internal data class PictureRegion(
     val id: String,
     val shape: RegionShape,

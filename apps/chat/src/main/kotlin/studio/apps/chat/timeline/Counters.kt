@@ -1,8 +1,5 @@
 package studio.apps.chat.timeline
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 
@@ -18,10 +15,8 @@ internal class Counters {
         measurements.clear()
     }
 
-    @Composable
-    @NonRestartableComposable
     fun observe(key: Long) {
-        if (TimelineBuild.COUNTERS) SideEffect { compositions.add(key) }
+        if (TimelineBuild.COUNTERS) compositions.add(key)
     }
 
     fun measure(

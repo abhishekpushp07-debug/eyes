@@ -104,7 +104,7 @@ internal class NotifyIsolationTest {
 
     @Composable
     private fun screen() {
-        pull = rememberShadePull(MotionTokens.returning())
+        pull = rememberShadePull { MotionTokens.returning() }
         shadeLayer(pull, {
             Box(Modifier.fillMaxSize()) {
                 placeholder()
@@ -115,7 +115,7 @@ internal class NotifyIsolationTest {
             }
         }) { fraction ->
             val content = ShadeContent("Shade", "Empty", listOf(listOf(1L)), Color.Gray, TextStyle.Default)
-            shadePanel(content, fraction, { it }, {}) { BasicText("Notice") }
+            shadePanel({ content }, fraction, { it }, {}) { BasicText("Notice") }
         }
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -99,7 +100,7 @@ internal class InstalledShellShotsTest {
             val text = Studio.type.body.copy(color = colors.onSurfaceHigh)
             Column(Modifier.padding(vertical = 16.dp)) {
                 for (beats in listOf(four.take(1), four.take(2), four, listOf("“Did you hear that?”"))) {
-                    narrationCard(beats, text, colors.surface1, colors.onSurfaceLow)
+                    narrationCard(beats.toPersistentList(), text, colors.surface1, colors.onSurfaceLow)
                 }
                 playerActionLine("You close the door.", text)
             }

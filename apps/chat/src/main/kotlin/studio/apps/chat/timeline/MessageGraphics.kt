@@ -2,6 +2,7 @@ package studio.apps.chat.timeline
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -35,10 +36,11 @@ private const val FIRST = 0
 private const val PLAIN = 0L
 
 /** Hold the same bounded glyph and shape caches for every row in this conversation. */
+@Stable
 internal class MessageGraphics(
-    val layouts: RowLayouts<TextLayoutResult>,
-    val paths: BubblePaths<Path>,
-    val emoji: EmojiTypography,
+    private val layouts: RowLayouts<TextLayoutResult>,
+    private val paths: BubblePaths<Path>,
+    private val emoji: EmojiTypography,
     val receipts: BubbleReceipts?,
     val cast: MessageCast,
 ) {
@@ -56,6 +58,37 @@ internal class MessageGraphics(
         }
         warmed = items.size
         tail = items.lastOrNull()
+    }
+
+    @Composable
+    fun drawMessage(
+        item: Item.Bubble,
+        first: Boolean,
+        last: Boolean,
+        modifier: Modifier,
+        selection: ConversationSelection,
+    ) {
+        val skin = LocalChatSkin.current
+        val outgoing = item.from == cast.player
+        val input = remember(cast, item, first) { cast.input(item, first) }
+        val ticks = receipts.takeIf { outgoing && skin.ticks }
+        val ready = layouts.prepare(input, ticks != null)
+        val ink = Studio.colors
+        val density = LocalDensity.current.density
+        val style =
+            remember(this, input, last, ink, density, skin) {
+                val shape = BubbleSpec.corners(outgoing, last, density)
+                val corners = if (skin.ticks) shape else shape.copy(standard = (skin.radiusDp * density).roundToInt())
+                val description = cast.style(input.body).description
+                emoji.bubble(input, BubbleStyle(corners, ink.messageInk(outgoing), description))
+            }
+        val placed = if (outgoing) modifier.sendLanding(input.key) else modifier
+        if (ticks == null) {
+            conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
+        } else {
+            item.at?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
+            receiptBubble(ready, style, paths, ticks, placed)
+        }
     }
 }
 
@@ -116,7 +149,7 @@ internal fun rememberMessageGraphics(
     val ink = Studio.colors
     val type = Studio.type
     val cast = remember(host, thread, ink) { MessageCast(host, thread, player, ink.link) }
-    val emoji = rememberEmojiTypography(ForkJoinPool.commonPool())
+    val emoji = rememberEmojiTypography(ForkJoinPool.commonPool()::execute)
     val layouts =
         key(cast, type) {
             rememberRowLayouts(
@@ -142,37 +175,6 @@ internal fun rememberMessageGraphics(
             owner?.let { BubbleReceipts(it, TickStyle(ink.onSurfaceLow, ink.accent), selection::tint) }
         }
     return remember(cast, layouts, paths, emoji, receipts) { MessageGraphics(layouts, paths, emoji, receipts, cast) }
-}
-
-@Composable
-internal fun MessageGraphics.drawMessage(
-    item: Item.Bubble,
-    first: Boolean,
-    last: Boolean,
-    modifier: Modifier,
-    selection: ConversationSelection,
-) {
-    val skin = LocalChatSkin.current
-    val outgoing = item.from == cast.player
-    val input = remember(cast, item, first) { cast.input(item, first) }
-    val ticks = receipts.takeIf { outgoing && skin.ticks }
-    val ready = layouts.prepare(input, ticks != null)
-    val ink = Studio.colors
-    val density = LocalDensity.current.density
-    val style =
-        remember(this, input, last, ink, density, skin) {
-            val shape = BubbleSpec.corners(outgoing, last, density)
-            val corners = if (skin.ticks) shape else shape.copy(standard = (skin.radiusDp * density).roundToInt())
-            val description = cast.style(input.body).description
-            emoji.bubble(input, BubbleStyle(corners, ink.messageInk(outgoing), description))
-        }
-    val placed = if (outgoing) modifier.sendLanding(input.key) else modifier
-    if (ticks == null) {
-        conversationBubble(ready, style, paths, placed) { selection.tint(input.key) }
-    } else {
-        item.at?.let { time -> SideEffect { ticks.owner.sent(input.key, time) } }
-        receiptBubble(ready, style, paths, ticks, placed)
-    }
 }
 
 private fun ColorTokens.messageInk(outgoing: Boolean): BubbleInk =

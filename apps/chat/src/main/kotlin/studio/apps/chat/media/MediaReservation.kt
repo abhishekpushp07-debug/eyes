@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Immutable
 import studio.apps.chat.timeline.AttachmentSpec
 import studio.apps.chat.timeline.MediaKind
 import studio.apps.chat.timeline.MediaPlaceholders
@@ -42,6 +43,7 @@ internal fun SysEvent.attachmentBody(): Body? {
     }
 }
 
+@Immutable
 internal data class MediaReservation(
     val body: Body,
     val listWidth: Int,

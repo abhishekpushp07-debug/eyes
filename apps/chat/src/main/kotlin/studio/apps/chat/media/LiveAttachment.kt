@@ -2,8 +2,10 @@ package studio.apps.chat.media
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidedValue
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,6 +95,7 @@ internal fun liveRide(item: Item.Pill) {
     rideCardView(name, ride)
 }
 
+@Stable
 private class Attachment(
     val host: AppPluginHost,
     val page: PhotoPage,
@@ -182,6 +185,7 @@ private fun mountedPicture(row: Attachment) {
     opened?.let { openedPicture(row.host, photos, it) { opened = null } }
 }
 
+@Immutable
 internal class OpenedPage(
     val target: PhotoPage,
     val origin: PhotoBounds? = null,
@@ -263,7 +267,7 @@ private fun mountedVoice(row: Attachment) {
 @Composable
 private fun mountedFile(row: Attachment) {
     val file = row.body as? Body.Doc ?: return unavailable(row)
-    messageDocument(file, row.host.lex)
+    messageDocument(file.name, row.host.lex)
 }
 
 @Composable
@@ -285,7 +289,7 @@ private fun mountedLocation(row: Attachment) {
 @Composable
 private fun unavailable(row: Attachment) {
     val size = with(LocalDensity.current) { DpSize(row.size.width.toDp(), row.size.height.toDp()) }
-    val failure = AssetResult.Unavailable(row.reservation.key, size, AssetFault.MISSING)
+    val voice = (row.body as? Body.Media)?.takeIf { row.reservation.key == "voice" }
     val label = row.label ?: row.host.lex.text(LexKeys.MEDIA_ATTACHMENT)
-    assetUnavailableView(failure, label, transcript = (row.body as? Body.Media)?.let { Transcript(it.transcript) })
+    assetUnavailableView(size, label, transcript = voice?.let { Transcript(it.transcript) })
 }

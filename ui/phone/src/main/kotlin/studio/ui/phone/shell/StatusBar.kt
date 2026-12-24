@@ -30,11 +30,12 @@ import studio.kernel.StoryInstant
 internal data class StatusProfile(
     val carrier: String,
     val charge: Int,
-    val episodeStart: StoryInstant,
+    val episodeStart: StoryInstant?,
 ) {
-    fun chargeAt(time: StoryInstant): Int {
-        val elapsed = (time - episodeStart).coerceAtLeast(START)
+    fun chargeAt(time: StoryInstant?): Int {
         val initial = charge.coerceIn(RESERVE, FULL)
+        if (time == null || episodeStart == null) return initial
+        val elapsed = (time - episodeStart).coerceAtLeast(START)
         return (initial - elapsed / HALF_HOUR).coerceAtLeast(RESERVE.toLong()).toInt()
     }
 }
@@ -53,7 +54,7 @@ private val separation = SEPARATION_DP.dp
 /** Supply interpolated story minutes during waits. This composable never observes message state. */
 @Composable
 internal fun statusBar(
-    time: State<StoryInstant>,
+    time: State<StoryInstant?>,
     profile: StatusProfile,
     style: TextStyle,
     drag: (Float) -> Unit,
@@ -72,14 +73,14 @@ internal fun statusBar(
 
 @Composable
 internal fun statusBar(
-    time: State<StoryInstant>,
+    time: State<StoryInstant?>,
     profile: StatusProfile,
     style: TextStyle,
     gestures: Modifier,
     indicators: @Composable RowScope.() -> Unit,
 ) {
     val minute = time.value
-    val clock = remember(minute) { minute.clock.format() }
+    val clock = remember(minute) { minute?.clock?.format() }
     val battery = remember(minute, profile) { profile.chargeAt(minute).toString() + "%" }
     Row(
         Modifier
@@ -89,7 +90,7 @@ internal fun statusBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(separation),
     ) {
-        BasicText(clock, style = style, maxLines = SINGLE_LINE)
+        if (clock != null) BasicText(clock, style = style, maxLines = SINGLE_LINE)
         BasicText(
             profile.carrier,
             Modifier.weight(CARRIER_WEIGHT),

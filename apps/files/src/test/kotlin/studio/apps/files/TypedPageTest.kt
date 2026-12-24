@@ -38,6 +38,22 @@ class TypedPageTest {
         assertEquals(DocumentFace.SERIF, DocTemplates.resolve("unknown").face)
     }
 
+    @Test
+    fun changingTheSourceOrAnAliasCannotChangeVisibleOrSpokenLines() {
+        val input = mutableListOf("A\nB", "C")
+        val aliases = mutableMapOf("note" to TemplateAlias("typewriter", header = "Original"))
+        val page = TypedPage(DocTemplates.resolve("note", aliases), input)
+
+        input.clear()
+        aliases["note"] = TemplateAlias("plain", header = "Changed")
+        page.lines.builder().clear()
+
+        assertEquals("Original", page.template.header)
+        assertEquals(listOf("A", "B", "C"), page.lines.map { it.text })
+        assertEquals(listOf("1) ", "", "2) "), page.lines.map { it.prefix })
+        assertEquals(page.lines.indices.toList(), page.lines.map { it.index })
+    }
+
     private companion object {
         const val CONTINUATION = 1
     }

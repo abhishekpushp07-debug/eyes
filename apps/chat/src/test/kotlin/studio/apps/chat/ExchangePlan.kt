@@ -15,6 +15,7 @@ import studio.engine.vm.WorldHash
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.AppId
+import studio.kernel.ContactId
 import studio.script.model.Lexicons
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
@@ -71,10 +72,11 @@ internal class ExchangePlan {
         val focus = screen.focus as OpContext.InThread
         val expected = RevealedWorld(worlds[state.committedInputs], screen.revealed, pack)
         val pending = expected.interaction.takeIf { screen.mode == DirectorMode.IDLE }
+        val owner = pending?.anchor?.thread ?: focus.id
         val bottom =
             when {
                 pending?.present == Presentation.REPLY -> BottomKind.OPTIONS
-                pending?.present == Presentation.PROOF && (pending.anchor?.thread ?: focus.id) == focus.id -> BottomKind.PROOF
+                pending?.present == Presentation.PROOF && owner == focus.id -> BottomKind.PROOF
                 else -> BottomKind.COMPOSER
             }
         val typing = screen.typing[focus]?.contact
@@ -92,6 +94,13 @@ internal class ExchangePlan {
         return UiCheckpoint(focus.id, tail, bottom, checkNotNull(expected.storyClock).clock, badges(expected, state))
     }
 
+    private fun Item.incoming(player: ContactId): Boolean =
+        when (this) {
+            is Item.Bubble -> from != player
+            is Item.Deleted -> from != player
+            else -> false
+        }
+
     private fun badges(
         expected: RevealedWorld,
         state: SessionState,
@@ -105,13 +114,14 @@ internal class ExchangePlan {
             val messages = expected.items(OpContext.InThread(thread.id))
             val unread =
                 messages.count {
-                    val incoming = it is Item.Bubble && it.from != player || it is Item.Deleted && it.from != player
-                    it.seq >= 0 && it.seq > seen && incoming
+                    it.seq >= 0 && it.seq > seen && it.incoming(player)
                 }
             totals[thread.host] = totals.getValue(thread.host) + unread
         }
-        val file = title.manifest.apps.single { it.kind == ExchangeFiles.kind }
-        totals[file.id] = state.director.notices.count { it.context == OpContext.InApp(file.id) }
+        val others = exchangeApps.map { it.kind }
+        for (app in title.manifest.apps.filter { it.kind in others }) {
+            totals[app.id] = state.director.notices.count { it.context == OpContext.InApp(app.id) }
+        }
         return totals
     }
 }

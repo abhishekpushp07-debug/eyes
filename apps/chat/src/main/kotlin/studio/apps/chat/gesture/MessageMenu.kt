@@ -1,11 +1,13 @@
 package studio.apps.chat.gesture
 
+import androidx.compose.runtime.Immutable
 import studio.apps.chat.timeline.Selection
 import studio.apps.chat.timeline.SelectionAction
 import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 
+@Immutable
 internal data class MessageTarget(
     val thread: ThreadId,
     val seq: Long,

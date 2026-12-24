@@ -1,7 +1,9 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.runtime.Immutable
 import kotlin.math.roundToInt
 
+@Immutable
 internal data class PixelSize(
     val width: Int,
     val height: Int,

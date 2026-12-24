@@ -1,8 +1,11 @@
 package studio.apps.chat.media
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 
 internal data class RideStatus(
     val sequence: Long,
@@ -12,24 +15,24 @@ internal data class RideStatus(
 
 internal data class RideCard(
     val current: RideStatus,
-    val earlier: List<RideStatus> = emptyList(),
+    val earlier: PersistentList<RideStatus> = persistentListOf(),
 )
 
 /** Per-conversation single writer. A later share replaces the live pointer, never the old row. */
 internal class RideRows(
     private val notice: (String, RideStatus) -> Unit,
 ) {
-    private val active = mutableMapOf<String, MutableStateFlow<RideCard>>()
+    private val active = mutableMapOf<String, MutableState<RideCard>>()
 
     fun share(
         sender: String,
         initial: RideStatus,
-    ): StateFlow<RideCard>? {
+    ): State<RideCard>? {
         val existing = active[sender]
         if (existing != null && existing.value.current.sequence >= initial.sequence) return null
-        val row = MutableStateFlow(RideCard(initial))
+        val row = mutableStateOf(RideCard(initial))
         active[sender] = row
-        return row.asStateFlow()
+        return row
     }
 
     fun update(
@@ -40,7 +43,7 @@ internal class RideRows(
         val previous = row.value
         if (previous.current.sequence >= next.sequence) return false
         val trail = listOf(previous.current) + previous.earlier.take(KEPT_FROM_TRAIL)
-        row.value = RideCard(next, trail)
+        row.value = RideCard(next, trail.toPersistentList())
         notice(sender, next)
         return true
     }

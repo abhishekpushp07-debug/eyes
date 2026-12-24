@@ -3,6 +3,7 @@ package studio.ui.phone
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -19,7 +20,7 @@ internal class NarrationCardShotsTest {
         val beats = listOf("First", "“Second”")
         withShell({
             Column {
-                narrationCard(beats, TextStyle.Default, Color.White, Color.Gray)
+                narrationCard(beats.toPersistentList(), TextStyle.Default, Color.White, Color.Gray)
                 playerActionLine("Done", TextStyle.Default)
             }
         }) { view ->

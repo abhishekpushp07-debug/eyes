@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -20,12 +21,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.script.model.AppDef
 import studio.script.model.ir.AssetRef
@@ -38,14 +37,22 @@ import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.PhoneImage
 
+@Stable
 internal class InstalledDesktop(
-    val apps: Map<AppDef, AppPlugin>,
+    apps: Map<AppDef, AppPlugin>,
     val host: AppPluginHost,
     val layout: HomeLayout,
-    val icons: Map<AppId, IconContent>,
+    icons: Map<AppId, IconContent>,
 ) {
+    private val icons = icons.toMap()
     val renderers = apps.entries.associate { it.key.id to it.value }
-    var origin = Offset.Zero
+    private var origin = Offset.Zero
+
+    fun placed(offset: Offset) {
+        origin = offset
+    }
+
+    fun anchor(app: AppId): Rect = icons[app]?.bounds?.translate(-origin) ?: Rect.Zero
 }
 
 private const val SYMBOL_DP = 32
@@ -53,10 +60,11 @@ private val symbol = SYMBOL_DP.dp
 
 @Composable
 internal fun rememberDesktop(
-    owner: TitleSession,
+    installation: PhoneInstallation,
     host: AppPluginHost,
-    apps: Map<AppDef, AppPlugin>,
 ): InstalledDesktop {
+    val owner = installation.owner
+    val apps = installation.apps
     val colors = Studio.colors
     val tints =
         remember(colors, host.title) {
@@ -69,17 +77,21 @@ internal fun rememberDesktop(
     for ((app, plugin) in apps) {
         key(app.id) {
             val updates = remember(owner, plugin) { owner.state.map(plugin::badge).distinctUntilChanged() }
-            val badge = updates.collectAsState(remember(owner, plugin) { plugin.badge(owner.state.value) })
+            val badge: @Composable () -> Int = {
+                val initial = remember(owner, plugin) { plugin.badge(owner.state.value) }
+                updates.collectAsState(initial).value
+            }
             icons[app.id] =
                 remember(host, plugin, colors, badge) {
                     IconContent(badge, tints.getValue(app.id)) { asset ->
-                        Icon(plugin.defaultIcon, null, Modifier.size(symbol), colors.onAccent)
                         val hash = asset?.let { host.title.assets[it.value] }
                         val slot = (host.services as? ImageServices)?.images
                         if (asset != null && hash != null && slot != null) {
                             val px = with(LocalDensity.current) { symbol.roundToPx() }
                             val ref = remember(asset, hash) { AssetRef(asset.value, "image", false, hash = hash) }
                             slot.Image(PhoneImage(ref), IntSize(px, px), Modifier.size(symbol), null)
+                        } else {
+                            Icon(plugin.defaultIcon, null, Modifier.size(symbol), colors.onAccent)
                         }
                     }
                 }
@@ -104,30 +116,28 @@ internal fun TitlePack.launcher(
     return HomeLayout(entries, icons)
 }
 
-/** Keep the launcher under the window. A closing page is retired only after the reverse spring. */
+/** Retain only the last route and measured icon bounds when a page is covered. */
 @Composable
 internal fun InstalledDesktop.desktop(
-    route: PhoneRoute.App<AppRoute>?,
-    travel: Animatable<Float, AnimationVector1D>,
+    route: AppRoute?,
+    travel: () -> Animatable<Float, AnimationVector1D>,
     wallpaper: @Composable () -> Unit,
 ) {
     var previous by remember { mutableStateOf(route) }
     LaunchedEffect(route) { if (route != null) previous = route }
     val current = route ?: previous
-    val covered = if (route == null) Modifier else Modifier.clearAndSetSemantics {}
-    Box(Modifier.fillMaxSize().onPlaced { origin = it.positionInRoot() }) {
-        Box(covered.fillMaxSize()) {
+    val motion = Studio.motion
+    val bounds = { current?.let { anchor(it.app) } ?: Rect.Zero }
+    val window = WindowMotion(bounds, motion.appOpen.spec, motion.reduced, travel())
+    Box(Modifier.fillMaxSize().onPlaced { placed(it.positionInRoot()) }) {
+        appWindow(route != null, window, launcher = {
             homeScreen(layout, Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh), {
                 host.nav.open(it, AppRoute(it))
             }, wallpaper) { homeBadge(it) }
-        }
-        if (current != null) {
-            val bounds = { icons[current.app]?.bounds?.translate(-origin) ?: Rect.Zero }
-            val motion = Studio.motion
-            val window = WindowMotion(bounds, motion.appOpen.spec, motion.reduced, travel)
-            appWindow(route != null, window) {
+        }) {
+            if (current != null) {
                 Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-                    key(current.app) { renderers[current.app]?.Screen(current.route, host) }
+                    key(current.app) { renderers[current.app]?.Screen(current, host) }
                 }
             }
         }

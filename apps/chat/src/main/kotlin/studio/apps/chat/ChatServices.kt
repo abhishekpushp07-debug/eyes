@@ -1,6 +1,7 @@
 package studio.apps.chat
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -97,6 +98,7 @@ public class ChatServices(
     }
 }
 
+@Stable
 internal class ChatMedia(
     val photos: SessionPhotos,
     val voice: SessionVoice,

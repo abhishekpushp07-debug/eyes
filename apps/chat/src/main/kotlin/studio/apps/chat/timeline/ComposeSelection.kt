@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -20,20 +20,20 @@ import androidx.compose.ui.unit.dp
 import studio.apps.chat.rememberControlAction
 
 private const val TINT = 0.2f
-private const val CLEAR = 0f
 private const val SPACE = 12
 private const val TARGET = 48
 private const val EVEN = 1f
 
+@Stable
 internal class ConversationSelection(
     tick: () -> Unit,
 ) {
-    private val selected = mutableStateOf<Long?>(null)
-    val state = Selection(tick) { selected.value = it }
+    val state = Selection(tick)
+    val jump = JumpMotion()
 
-    fun tint(key: Long): Float = if (selected.value == key) TINT else CLEAR
+    fun tint(key: Long): Float = if (state.key == key) TINT else jump.tint(key)
 
-    fun activeKey(): Long? = selected.value
+    fun activeKey(): Long? = state.key
 }
 
 @Composable

@@ -56,7 +56,7 @@ internal class StoryPhoneTest {
             time.advance(program.title.manifest.pacing.bubbleGapMs)
             val plugins = Plugins(listOf(Inbox), listOf(Fallback))
             val installed = PhoneInstallation(owner, program.title, plugins, time.clock) { Handle() }
-            withShell({ StoryPhone(installed, null, {}, {}) }) { view ->
+            withShell({ StoryPhone(installed, { null }, {}, {}) }) { view ->
                 assertFalse(THREAD in view.shellText())
                 owner.intent(
                     Intent.Unlock(

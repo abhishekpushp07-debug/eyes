@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +55,7 @@ internal fun <R> shellLayers(
     val drag = remember(state) { mutableFloatStateOf(REST) }
     shellBackHandler(readState, { behind = it }, { drag.floatValue = it }, commit)
     Box(Modifier.fillMaxSize().clipToBounds()) {
-        behind?.let { shellPreview(it, slots) }
+        behind?.let { page -> shellPreview({ page }, slots) }
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 val scale = NORMAL - drag.floatValue * BACK_SHRINK
@@ -62,7 +63,7 @@ internal fun <R> shellLayers(
                 scaleY = scale
             },
         ) {
-            shellPage(state, slots)
+            shellPage(readState, slots)
         }
     }
 }
@@ -70,7 +71,7 @@ internal fun <R> shellLayers(
 /** A destination behind a drag may draw but cannot mark rows read or accept actions. */
 @Composable
 private fun <R> shellPreview(
-    destination: PhoneUiState<R>,
+    destination: () -> PhoneUiState<R>,
     slots: ShellSlots<R>,
 ) {
     val owner = rememberLifecycleOwner(Lifecycle.State.CREATED)
@@ -94,9 +95,10 @@ private fun <R> shellPreview(
 
 @Composable
 private fun <R> shellPage(
-    state: PhoneUiState<R>,
+    readState: () -> PhoneUiState<R>,
     slots: ShellSlots<R>,
 ) {
+    val state = readState()
     if (state.locked) {
         slots.lock()
         return
@@ -107,6 +109,7 @@ private fun <R> shellPage(
     state.overlay?.let { slots.overlay(it) }
 }
 
+@Stable
 internal class ShellController<R>(
     initial: PhoneUiState<R>,
     private val leaveTitle: () -> Unit,

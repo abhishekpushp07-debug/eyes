@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import androidx.compose.runtime.Immutable
 import studio.ui.phone.notify.notificationOverrides
 
 internal enum class ShellEvent { Open, Close, Unlock, Lock, Home, Shade, Dialog }
@@ -50,6 +51,7 @@ internal class ShellCues(
 }
 
 /** Title sets may change one channel of one event. Unknown names leave the built-in mapping intact. */
+@Immutable
 public class ShellCueOverrides(
     sounds: Map<String, String> = emptyMap(),
     touches: Map<String, String> = emptyMap(),

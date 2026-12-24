@@ -1,6 +1,7 @@
 package studio.apps.chat.media
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -35,6 +36,7 @@ internal fun SessionPhoneHost<*, *, AudioServices>.sessionVoice(
 }
 
 /** Only a still-visible voice operation may bind a player or publish transcript semantics. */
+@Stable
 internal class SessionVoice(
     private val host: SessionPhoneHost<*, *, AudioServices>,
     private val owner: TitleSession,

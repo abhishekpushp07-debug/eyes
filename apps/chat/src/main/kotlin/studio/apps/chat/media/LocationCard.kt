@@ -1,5 +1,8 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.Hash
 import studio.kernel.Rng
 
@@ -8,14 +11,15 @@ internal data class MapRoad(
     val end: ImagePoint,
 )
 
+@Immutable
 internal sealed interface LocationTile {
     data class Supplied(
         val assetId: String,
     ) : LocationTile
 
     data class Abstract(
-        val roads: List<MapRoad>,
-        val blocks: List<PhotoBounds>,
+        val roads: PersistentList<MapRoad>,
+        val blocks: PersistentList<PhotoBounds>,
     ) : LocationTile
 }
 
@@ -55,6 +59,6 @@ internal object LocationCard {
                 val height = MIN_SIZE + draw() * VARIATION
                 PhotoBounds(draw() * (FAR_EDGE - width), draw() * (FAR_EDGE - height), width, height)
             }
-        return LocationTile.Abstract(roads, blocks)
+        return LocationTile.Abstract(roads.toPersistentList(), blocks.toPersistentList())
     }
 }

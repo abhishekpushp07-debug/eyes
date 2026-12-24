@@ -13,16 +13,19 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
-import studio.engine.session.TitleSession
 import studio.kernel.PinId
 import studio.kernel.PlaceId
+import studio.ui.phone.shell.PhoneSession
 
+@Stable
 internal fun interface SceneBackdrop {
     @Composable
     fun draw(place: PlaceId)
@@ -76,16 +79,16 @@ internal fun sceneLayer(
 
 /** Scope scroll position and taps to this visit, including consecutive visits to the same place. */
 @Composable
-internal fun TitleSession.sceneLayer(
-    frame: SessionState,
+internal fun PhoneSession.sceneLayer(
     heading: (PlaceId) -> String,
     style: SceneText,
     backdrop: SceneBackdrop,
     pin: @Composable (PinId) -> Unit,
 ) {
+    val frame by owner.state.collectAsState()
     if (frame.status != SessionStatus.PLAYING) return
     val visible = frame.director.sceneUi(frame.view, heading) ?: return
     key(frame.playback, frame.director.scene?.headerSeq) {
-        sceneLayer(visible, style, backdrop, { advanceScene(frame) }, pin)
+        sceneLayer(visible, style, backdrop, { owner.advanceScene(frame) }, pin)
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -44,7 +45,7 @@ class OptionTrayShotsTest {
                         },
                     )
                 }
-                replyChips(options.value, style, "Replies", "Already said") {}
+                replyChips(options.value.toPersistentList(), style, "Replies", "Already said") {}
             }
         }) { view ->
             for (size in 2..4) {
@@ -66,7 +67,7 @@ class OptionTrayShotsTest {
         val style = sampleComposer(false)
         var picked: Int? = null
         withConversation(ChatViewport(360, 640, 1.3f), content = {
-            replyChips(options, style, "Replies", "Already said") { picked = it }
+            replyChips(options.toPersistentList(), style, "Replies", "Already said") { picked = it }
         }) { view ->
             val tray = view.chatNodes().single { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
             val range = tray.config[SemanticsProperties.VerticalScrollAxisRange]

@@ -1,7 +1,9 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Immutable
 import studio.kernel.Graphemes
 
+@Immutable
 internal data class DocCard(
     val fileName: String,
     val pages: Int,

@@ -1,10 +1,12 @@
 package studio.apps.chat.live
 
+import androidx.compose.runtime.Immutable
 import studio.apps.chat.timeline.ArrivalKind
 import studio.apps.chat.timeline.AutoScroll
 import studio.apps.chat.timeline.ScrollRequest
 import studio.kernel.ThreadId
 
+@Immutable
 internal data class ConversationFocus(
     val visibleThread: ThreadId?,
     val coveredByViewerOrInfo: Boolean,

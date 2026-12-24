@@ -1,5 +1,6 @@
 package studio.apps.chat.live
 
+import androidx.compose.runtime.Stable
 import studio.kernel.AssetId
 import studio.script.model.PhoneProfile
 
@@ -20,6 +21,7 @@ private val defaults =
         ChatEvent.SELECT to ChatCue(null, "tick"),
     )
 
+@Stable
 internal class ChatCues(
     private val profile: PhoneProfile,
     overrides: Map<ChatEvent, ChatCue>,

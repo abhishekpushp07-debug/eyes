@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -53,15 +54,23 @@ private data class LoadedEpisode(
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
 
+/** This playback keeps the same session identity and verified pack. Changes arrive on the session flow. */
+@Stable
+internal class PhonePlayback(
+    val owner: TitleSession,
+    val title: TitlePack,
+)
+
 /** The loader owns the verified episode. A cache eviction can trigger a fresh read, never a second writer. */
 @Composable
 internal fun PlayPhone(
     host: RootHost,
-    owner: TitleSession,
-    title: TitlePack,
-    wallpaper: ImageBitmap?,
+    source: PhonePlayback,
+    wallpaper: () -> ImageBitmap?,
     leave: () -> Unit,
 ) {
+    val owner = source.owner
+    val title = source.title
     val graph = host.graph
     val updates = remember(owner) { owner.state.map { it.visiblePlayback() }.distinctUntilChanged() }
     val playback by updates.collectAsState(owner.state.value.visiblePlayback())
@@ -76,7 +85,7 @@ internal fun PlayPhone(
     key(owner, playback, title) {
         val frame = remember { owner.state.value }
         if (frame.playback != playback || frame.status == SessionStatus.BOOTING) {
-            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
+            PhonePreview(title.manifest.name, true, wallpaper, leave)
         } else {
             val loaded = loadedEpisode(graph, frame, title, wallpaper, leave)
             val pack = loaded?.pack
@@ -97,7 +106,7 @@ private fun loadedEpisode(
     graph: AppGraph,
     frame: SessionState,
     title: TitlePack,
-    wallpaper: ImageBitmap?,
+    wallpaper: () -> ImageBitmap?,
     leave: () -> Unit,
 ): LoadedEpisode? {
     var attempt by remember { mutableIntStateOf(INITIAL_ATTEMPT) }
@@ -110,7 +119,7 @@ private fun loadedEpisode(
         }
         val pack = result?.pack
         if (result == null) {
-            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
+            PhonePreview(title.manifest.name, true, wallpaper, leave)
         } else if (pack == null) {
             StoryProblem("PACK", { attempt++ }, leave)
         }

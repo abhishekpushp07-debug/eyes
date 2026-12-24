@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +24,7 @@ private const val INSET = 16
 
 internal enum class RowOption { INFO, SEARCH }
 
+@Stable
 internal class RowMenu(
     val thread: ThreadId,
     private val search: SearchEntry,

@@ -1,13 +1,17 @@
 package studio.apps.chat.composer
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.ThreadId
 
 internal const val HOLD_MS = 150L
 private const val START = 0L
 
+@Immutable
 internal data class ReplyOption(
     val label: String,
     val spokenLine: String?,
@@ -38,15 +42,15 @@ internal typealias ReplySubmit = (Int, Long, (ConfirmedReply?, Long) -> Unit) ->
 /** The host confirms a single selected option. No answer tags or future outcomes reach the tray. */
 internal class OptionTray private constructor(
     private val thread: ThreadId,
-    private val labels: List<ReplyOption>,
+    private val labels: PersistentList<ReplyOption>,
     private val localRetry: Boolean,
     private val submit: ReplySubmit,
 ) {
     var chosen: ChosenLine? by mutableStateOf(null)
         private set
     private var pending by mutableStateOf<Any?>(null)
-    private val disabled by lazy { labels.map { it.copy(enabled = false) } }
-    val options: List<ReplyOption> get() = if (pending == null) labels else disabled
+    private val disabled by lazy { labels.map { it.copy(enabled = false) }.toPersistentList() }
+    val options: PersistentList<ReplyOption> get() = if (pending == null) labels else disabled
     private var launched = false
     private var reopened = false
     val open: Boolean get() = options.isNotEmpty() && chosen == null
@@ -117,7 +121,7 @@ internal class OptionTray private constructor(
             options: List<ReplyOption>,
             post: (Int) -> Unit,
         ): OptionTray =
-            OptionTray(thread, options, localRetry = true) { position, now, done ->
+            OptionTray(thread, options.toPersistentList(), localRetry = true) { position, now, done ->
                 post(position)
                 done(ConfirmedReply(options[position].spokenLine), now)
                 true
@@ -138,7 +142,7 @@ internal class OptionTray private constructor(
             thread: ThreadId,
             options: List<ReplyOption>,
             submit: ReplySubmit,
-        ): OptionTray = OptionTray(thread, options.toList(), localRetry = false, submit = submit)
+        ): OptionTray = OptionTray(thread, options.toPersistentList(), localRetry = false, submit = submit)
 
         fun create(
             current: ThreadId,

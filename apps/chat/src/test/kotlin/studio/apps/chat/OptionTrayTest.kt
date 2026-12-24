@@ -17,6 +17,16 @@ class OptionTrayTest {
     private val gate = ReplyGate(thread, replyOpen = true, priorRevealed = true)
 
     @Test
+    fun callerMutationCannotChangeDrawnOptionsOrConfirmedWords() {
+        val source = mutableListOf(ReplyOption("Hello", "First"))
+        val tray = OptionTray.create(thread, gate, { source }) {}
+        source.clear()
+        assertEquals("Hello", tray.options.single().label)
+        assertTrue(tray.pick(0, 0))
+        assertEquals("First", tray.chosen?.ready?.text)
+    }
+
+    @Test
     fun sendOnlyTheQuotedWordsAndNeverPostASecondChoice() {
         val calls = mutableListOf<Int>()
         val options = listOf(ReplyOption("First", "First", false), ReplyOption("Say hello", "hello"))

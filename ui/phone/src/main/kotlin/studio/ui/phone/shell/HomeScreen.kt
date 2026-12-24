@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.AppId
 
 private const val COLUMNS = 4
@@ -21,13 +23,14 @@ private const val CELL = 1f
 private const val INSET_DP = 12
 private val homeInset = INSET_DP.dp
 
+@Stable
 internal class HomeLayout(
     apps: List<HomeApp>,
     plugins: Map<AppId, IconContent>,
 ) {
     private val installed = apps.mapNotNull { app -> plugins[app.id]?.let { app to it } }
-    val grid = installed.filterNot { it.first.dock }.chunked(COLUMNS)
-    val dock = installed.filter { it.first.dock }.chunked(COLUMNS)
+    val grid = installed.filterNot { it.first.dock }.chunked(COLUMNS) { it.toPersistentList() }.toPersistentList()
+    val dock = installed.filter { it.first.dock }.chunked(COLUMNS) { it.toPersistentList() }.toPersistentList()
 }
 
 @Composable

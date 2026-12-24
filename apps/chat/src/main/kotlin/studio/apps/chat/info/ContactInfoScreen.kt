@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -24,6 +25,7 @@ private const val SIDE = 20
 private const val GAP = 12
 private const val TOUCH = 48
 
+@Immutable
 internal sealed interface ContactInfo {
     data class Known(
         val contact: ThreadLabel,

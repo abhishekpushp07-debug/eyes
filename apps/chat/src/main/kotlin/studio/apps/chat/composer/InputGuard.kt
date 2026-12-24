@@ -1,5 +1,8 @@
 package studio.apps.chat.composer
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import studio.apps.chat.gesture.MessageMenu
 import studio.apps.chat.timeline.SelectionAction
 
@@ -15,7 +18,12 @@ internal data class InputToken(
 internal class InputGuard(
     private val currentVersion: () -> Long,
 ) {
-    private var generation = INITIAL
+    private var stateGeneration = INITIAL
+
+    // A resize can retire the only drawn token without publishing any new session state.
+    // Observe just that invalidation. Taking a token during composition must never write a snapshot.
+    private var surfaceGeneration by mutableLongStateOf(INITIAL)
+    private val generation get() = stateGeneration + surfaceGeneration
     private var observedVersion: Long? = null
     private var claimedToken: InputToken? = null
     private var pressedAtMs = INITIAL
@@ -25,7 +33,7 @@ internal class InputGuard(
         val version = currentVersion()
         if (version != observedVersion) {
             observedVersion = version
-            generation++
+            stateGeneration++
             claimedToken = null
         }
         return version
@@ -36,7 +44,7 @@ internal class InputGuard(
 
     @Synchronized
     fun invalidateControls() {
-        generation++
+        surfaceGeneration++
     }
 
     @Synchronized

@@ -1,12 +1,15 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.Immutable
 import studio.kernel.ThreadId
 
 internal enum class ChatKind { CHAT, MESSAGES }
 
+@Immutable
 internal sealed interface ChatRoute {
     data object List : ChatRoute
 
+    @Immutable
     data class Thread(
         val threadId: ThreadId,
         val at: Long? = null,

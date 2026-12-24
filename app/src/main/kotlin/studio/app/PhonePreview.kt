@@ -1,6 +1,5 @@
 package studio.app
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,21 +13,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import studio.kernel.AssetId
-import studio.kernel.TitleId
-import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.layout.PhoneFrame
-import java.io.IOException
 
 @Composable
 internal fun PhonePreview(
@@ -82,36 +75,4 @@ private fun BootProgress() {
     }
 }
 
-internal suspend fun loadWallpaper(
-    host: RootHost,
-    pack: TitlePack?,
-): ImageBitmap? {
-    val manifest = pack?.manifest ?: return null
-    val asset = manifest.phone.wallpaper ?: return null
-    return withContext(host.graph.dispatchers.io) { host.graph.wallpaper(manifest.id, asset) }
-}
-
-private fun AppGraph.wallpaper(
-    id: TitleId,
-    asset: AssetId,
-): ImageBitmap? =
-    try {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        packs.openAsset(id, asset).getOrNull()?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        val extent = maxOf(bounds.outHeight, bounds.outWidth)
-        val limit = if (recovery.rendering.lowQuality) MAX_PIXELS / HALF else MAX_PIXELS
-        val size = BitmapFactory.Options()
-        while (extent / size.inSampleSize.coerceAtLeast(ONE) > limit) {
-            size.inSampleSize = size.inSampleSize.coerceAtLeast(ONE) * HALF
-        }
-        packs.openAsset(id, asset).getOrNull()?.use {
-            BitmapFactory.decodeStream(it, null, size)?.asImageBitmap()
-        }
-    } catch (_: IOException) {
-        null
-    }
-
 private const val PROGRESS_DELAY_MS = 600L
-private const val MAX_PIXELS = 1536
-private const val ONE = 1
-private const val HALF = 2

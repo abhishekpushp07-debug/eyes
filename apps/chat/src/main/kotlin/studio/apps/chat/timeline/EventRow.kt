@@ -1,9 +1,16 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import studio.apps.chat.ChatServices
 import studio.apps.chat.ChatStrings
+import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.LocalInventory
 import studio.apps.chat.media.RIDE_SHARE
@@ -57,7 +64,11 @@ internal fun eventRow(
         }
 
         is Item.Deleted -> {
-            messageDecoration(host.lex.text(LexKeys.CHAT_DELETED), label, true) {}
+            val radius = LocalChatSkin.current.radiusDp.dp
+            val inset = Studio.dimens.space8 + Studio.dimens.space2
+            Box(Modifier.background(ink.surface1, RoundedCornerShape(radius)).padding(inset)) {
+                messageDecoration(host.lex.text(LexKeys.CHAT_DELETED), label, true)
+            }
         }
 
         is Item.Pill -> {
@@ -84,7 +95,7 @@ private fun eventPill(
     }
     val document = remember(item) { event.attachmentBody() as? Body.Doc }
     if (document != null) {
-        messageDocument(document, host.lex)
+        messageDocument(document.name, host.lex)
         return
     }
     val line =

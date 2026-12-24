@@ -26,11 +26,21 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 
-/** Match the shell's installed file route while the file app is in the next book section. */
-internal object ExchangeFiles : AppPlugin {
-    override val kind = "files"
-    override val labelKey = "app.files"
-    override val defaultIcon: ImageVector get() = Icons.Folder
+/** Mirror the four installed placeholders. App notices can interrupt a conversation. */
+internal val exchangeApps =
+    listOf(
+        ExchangeApp("files") { Icons.Folder },
+        ExchangeApp("ledger") { Icons.File },
+        ExchangeApp("evidence") { Icons.Pin },
+        ExchangeApp("recorder") { Icons.Mic },
+    )
+
+internal class ExchangeApp(
+    override val kind: String,
+    private val icon: () -> ImageVector,
+) : AppPlugin {
+    override val labelKey = "app.$kind"
+    override val defaultIcon: ImageVector get() = icon()
 
     @Composable
     @Suppress("ktlint:standard:function-naming")
@@ -51,6 +61,7 @@ internal object ExchangeSheet : SurfacePlugin {
     const val CONFIRM = "Confirm time"
     private const val DIGITS = 4
     private const val HALF = 2
+    private const val FIRST = 0
     private const val LAST = 9
     private const val KEYS = 5
     private const val PAD = 10
@@ -75,7 +86,7 @@ internal object ExchangeSheet : SurfacePlugin {
         val text = typed.take(HALF) + ":" + typed.drop(HALF)
         val value = StoryClock.parse(text).getOrNull()?.takeIf { typed.length == DIGITS }
         BasicText(text)
-        for (group in (0..LAST).chunked(KEYS)) {
+        for (group in (FIRST..LAST).chunked(KEYS)) {
             Row {
                 for (digit in group) {
                     val key = Modifier.clickable { typed = (typed + digit).takeLast(DIGITS) }.padding(PAD.dp)

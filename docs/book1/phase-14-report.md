@@ -37,21 +37,34 @@ check triggered Home once over three drags. The pill uses the bottom navigation 
 Swipe-to-reply leaves both system edges free. The exclusion allocator limits eligible
 proof gestures to 200 dp per edge. No proof gesture is mounted in this build.
 
+Six focused launcher and transition checks passed on the joined sources. Back in
+the fourth opening frame used to lose all velocity for two frames. The same spring
+now keeps positive velocity through the turn, reverses and rests exactly at zero.
+A counter at each page saw Home and app counts of 1/0, 1/1, 0/1, 1/1 and 1/0,
+then 0/0 on disposal. The covered launcher releases its badge collectors. A moving
+window shields the page behind it from taps. Custom artwork replaces the default
+glyph, leaving transparency clear.
+
 The Compose performance review followed the state reads for app travel, back previews
 and the shade. The desktop uses measured launch positions. Layer motion avoids rebuilding
 each child. The clock and shade use the same story minute, with a separate derived date.
 The battery counts from the first revealed, non-archive minute even after a restore.
 
+The wallpaper decoder now chooses the largest power-of-two sample that covers the
+window, subject to the original memory limit. Two checks covered six combinations of
+source, window size and recovery mode. The same 2048 × 3072 image uses a sample factor
+of four on a 360 × 640 phone and two at 960 × 720. A title change drops the old image.
+
 ## Public contracts
 
-The phone exports 25 top-level types and one Kotlin alias.
+The phone exports 26 top-level types and one Kotlin alias.
 
 | Area | Names |
 | --- | --- |
 | Installation and navigation | `PhoneInstallation`, `PhoneNavigator`, `PhoneHost`, `SessionPhoneHost`, `PlaybackServices`, `ShellCueOverrides` |
 | Apps | `AppPlugin`, `AppRoute`, `Plugins`, `AppPluginHost` (alias) |
 | Surfaces and prompts | `SurfacePlugin`, `SurfaceRequest`, `SurfaceHost`, `SurfaceStyle`, `SystemPrompt`, `PromptStyle` |
-| Images | `ImageServices`, `ImageSlot`, `PhotoServices`, `PhotoSlot` |
+| Images | `ImageServices`, `ImageSlot`, `PhoneImage`, `PhotoServices`, `PhotoSlot` |
 | Audio and touch | `VoiceTarget`, `VoicePlayback`, `AudioServices`, `AudioSlot`, `NotificationHaptics` |
 | Keyboard | `GhostKeys` |
 
@@ -74,7 +87,7 @@ live in the phone unit-test tree, with the integrated captures in `InstalledShel
 | 14.10 | scene/SceneLayer.kt, scene/SceneUi.kt |
 | 14.11 | scene/NarrationCard.kt |
 | 14.12 | shell/FocusReporter.kt, shell/StoryPhone.kt |
-| 14.13 | shell/Wallpaper.kt, app/PhonePreview.kt |
+| 14.13 | shell/Wallpaper.kt, app/WindowWallpaper.kt, app/RootScreen.kt |
 | 14.14 | shell/SystemPrompts.kt, shell/InteractionSurface.kt |
 | 14.15 | shell/StoryPhone.kt, shell/Shade.kt |
 | 14.16 | shell/Indicators.kt, script/model/PhoneProfile.kt, engine/session/TitleSession.kt |

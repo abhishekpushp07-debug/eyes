@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import studio.kernel.AppId
@@ -18,6 +19,7 @@ internal sealed interface PhoneRoute<out R> {
 /** Session-local identity. A retry can reuse both the request key and the displayed content. */
 internal class OverlayOwner
 
+@Immutable
 internal data class Overlay(
     val key: String,
     val required: Boolean,

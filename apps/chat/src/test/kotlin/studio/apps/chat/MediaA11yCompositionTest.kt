@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -26,14 +27,14 @@ class MediaA11yCompositionTest {
     @Test
     fun descriptionAndOnlyTheActiveLabeledChoiceAppearInTheSemanticsTree() {
         val region = PictureRegion("selected", RegionShape.Circle(ImagePoint.Origin, RADIUS), "First detail")
-        val named = listOf(region, region.copy(id = "hidden", altLabel = null))
+        val named = persistentListOf(region, region.copy(id = "hidden", altLabel = null))
         val taps = mutableListOf<String>()
         withConversation(content = {
             Column {
                 Box(Modifier.size(SIDE.dp).photoDescription(null, "Sender", "12.30"))
                 Box(Modifier.size(SIDE.dp).photoDescription("Image label", "Sender", "12.30"))
                 regionChoices(named, taps::add)
-                regionChoices(listOf(region.copy(altLabel = "Inactive")), null)
+                regionChoices(persistentListOf(region.copy(altLabel = "Inactive")), null)
             }
         }) { view ->
             val labels = view.mediaLabels()

@@ -31,6 +31,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+private typealias SkinOwner = PhoneHost<Unit, ThreadDef, Unit, ChatRoute, *, *>
+
 private class SkinHost(
     override val title: ThreadDef,
     override val lex: Lexicon = Lexicons.defaults,
@@ -137,11 +139,11 @@ internal class LiveSkinTest {
     @Test
     fun changingHostsAtTheSameDestinationDisposesThePreviousVisit() {
         val plugin = ChatPlugin.fromManifest(app, ChatKind.CHAT, listOf(group))
-        val first = SkinHost(group)
-        val second = SkinHost(group)
+        val first: SkinOwner = SkinHost(group)
+        val second: SkinOwner = SkinHost(group)
         val current = mutableStateOf(first)
-        val mounted = mutableListOf<SkinHost>()
-        val disposed = mutableListOf<SkinHost>()
+        val mounted = mutableListOf<SkinOwner>()
+        val disposed = mutableListOf<SkinOwner>()
         withConversation(content = {
             plugin.chatContent(current.value, ChatRoute.Thread(thread), { host, _ -> host }) { _, _, owner ->
                 DisposableEffect(Unit) {

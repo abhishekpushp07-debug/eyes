@@ -32,7 +32,7 @@ internal class EmojiTypography(
 }
 
 @Composable
-internal fun rememberEmojiTypography(worker: Executor): EmojiTypography {
+internal fun rememberEmojiTypography(worker: (Runnable) -> Unit): EmojiTypography {
     val app = LocalContext.current.applicationContext
-    return remember(app, worker) { EmojiTypography(emojiLoader(app, worker)) }
+    return remember(app, worker) { EmojiTypography(emojiLoader(app, Executor(worker))) }
 }
