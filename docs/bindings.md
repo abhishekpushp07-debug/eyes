@@ -17,6 +17,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | Block | Key | Type | Default | Example value |
 | --- | --- | --- | --- | --- |
 | `choice` | `at` | string | required | `Choose a route` |
+| `choice` | `nth` | positive integer | absent | `2` selects the second of identical prompts in script order after filtering by thread |
 | `choice` | `present` | enum | inferred | `action` |
 | `choice` | `resolve` | enum | inferred | `optional` |
 | `choice` | `route` | target reference | current context | `thread(contact)` |

@@ -62,7 +62,7 @@ internal fun PackTimeline.direct(
 }
 
 private fun InteractionBinding.fields(): JsonObject {
-    val values = block.data - setOf("at", "option", "until", "thread")
+    val values = block.data - setOf("at", "option", "until", "thread", "nth")
     val option = onTimeout ?: return JsonObject(values)
     return JsonObject(values + ("onTimeout" to JsonPrimitive(option)))
 }
