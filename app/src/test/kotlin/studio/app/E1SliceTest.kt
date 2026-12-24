@@ -47,7 +47,8 @@ internal class E1SliceTest {
 internal fun SlicePlayer.playEpisodeOne(
     route: SliceRoute = SliceRoute.BEST,
     subject: EpisodeOne = episode,
-) {
+    onEnded: SlicePlayer.() -> Unit = {},
+): SliceTwin {
     val plan = subject.simulate(route)
     val twin = SliceTwin(subject.title, plan.pack)
     val tracker = SliceSignals(this)
@@ -71,7 +72,9 @@ internal fun SlicePlayer.playEpisodeOne(
     check(state.interaction == null && state.view.offers.isEmpty())
     check(session.debugHash() == plan.hash)
     tracker.verify(route, plan)
+    onEnded()
     finishEpisode()
+    return twin
 }
 
 internal fun SlicePlayer.act(

@@ -12,6 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
+import studio.engine.world.AttemptState
 import studio.engine.world.Carry
 import studio.engine.world.Item
 import studio.script.model.ContactKind
@@ -24,13 +25,20 @@ import studio.script.model.ir.Presentation
 
 private const val SETTLED = 28
 private const val FIRST = 1
-private const val CHOICES = 82
 private const val DEFINED = 90
 private const val PAGES = 5
 private const val DELTA = 16f
 private const val MOVES = 5
 private const val NO_FLAGS = 0
 private const val EMPTY_COUNT = 0
+
+// The first-right flags bypass these zero-based questions. Other branches exercise them.
+private const val E1_REPLY = 15
+private const val E3_REPLY = 7
+private const val E5_FIRST = 9
+private const val E5_LAST = 14
+private val skipped =
+    listOf(setOf(E1_REPLY), emptySet(), setOf(E3_REPLY), emptySet(), (E5_FIRST..E5_LAST).toSet(), emptySet())
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -49,10 +57,8 @@ internal class SeasonUiSmokeTest {
     private fun travel(random: Boolean) {
         SlicePlayer(frames).use { player ->
             val plans = SeasonPlans(player.episode, random).plans
-            check(plans.sumOf { it.pack.interactions.size } == DEFINED)
             player.boot()
-            player.playEpisodeOne()
-            val finished = mutableListOf(plans.first())
+            val finished = mutableListOf(player.playEpisodeOne { checkKinds() })
             for (plan in plans.drop(FIRST)) {
                 val carry =
                     checkNotNull(
@@ -63,19 +69,37 @@ internal class SeasonUiSmokeTest {
                 player.tap("resume", "Continue")
                 finished.add(player.playLater(plan, carry))
             }
-            val answers =
+            check(finished.sumOf { it.pack.interactions.size } == DEFINED)
+            val submissions =
                 finished.sumOf { episode ->
                     episode.inputs.count { it is Input.Present || it is Input.Choose || it is Input.Act }
                 }
             val pages = finished.sumOf { it.pages.size }
             check(finished.size == SEASON_LENGTH && pages == PAGES)
-            if (!random) check(answers == CHOICES)
+            val answered = finished.sumOf { it.answered(random) }
+            if (!random) check(submissions == answered)
             System.out.appendLine(
-                "seeded=$random choices=$answers definitions=$DEFINED pages=$pages endings=${finished.size}",
+                "seeded=$random choices=$answered submissions=$submissions definitions=$DEFINED " +
+                    "pages=$pages endings=${finished.size}",
             )
         }
         SliceAudio.verifyClosed()
     }
+}
+
+private fun SliceTwin.answered(random: Boolean): Int {
+    val number = pack.header.episode
+    val resolved =
+        checkNotNull(step.world.result)
+            .attempts
+            .filter { it.state == AttemptState.RESOLVED && it.settled != null }
+            .map { it.index }
+            .toSet()
+    if (!random) {
+        val expected = pack.interactions.indices.toSet() - skipped[number.dec()]
+        check(resolved == expected) { "Episode $number expected=$expected resolved=$resolved" }
+    }
+    return resolved.size
 }
 
 private fun SlicePlayer.playLater(
@@ -108,7 +132,7 @@ private fun SlicePlayer.playLater(
     checkKinds()
     finishEpisode()
     checkSave(plan)
-    System.out.appendLine("episode=$number inputs=${twin.inputs.size} listFallbacks=$lists")
+    System.out.appendLine("episode=$number inputs=${twin.inputs.size} toolListSelections=$lists")
     return twin
 }
 

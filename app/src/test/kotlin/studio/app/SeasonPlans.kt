@@ -95,7 +95,10 @@ internal fun SlicePlayer.checkKinds() {
         check(media.kind in MEDIA) { "Unreviewed media kind in episode ${state.episode.episode}" }
     }
     val generic = pills.filter { it.kind in RAW }.groupingBy { it.kind }.eachCount()
-    System.out.appendLine("events=${pills.size} messages=${messages.size} textFallbacks=$generic")
+    System.out.appendLine(
+        "episode=${state.episode.episode} publishedEvents=${pills.size} " +
+            "publishedMessages=${messages.size} textFallbackItems=$generic",
+    )
 }
 
 private val MEDIA = setOf("photo", "voice")

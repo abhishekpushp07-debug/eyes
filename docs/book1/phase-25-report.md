@@ -237,3 +237,43 @@ with no faults, soft locks or failed rules. The current writing list has 59
 items across four categories. The [owner’s guide](../handbook/owner-guide-hinglish.md)
 explains that only the test copy offers playtest export. A scratch check
 rejected omissions on all six pages. Owner feedback remains outstanding.
+
+## P25.03 · How the questions are counted
+
+The six practice episodes define 90 questions. On the first-right path the
+model settled 82 distinct questions. Eight others sit behind conditional
+jumps. The [earlier coverage test](phase-08-report.md) used seven paths to
+reach all 90. The count below is a model result. Interface playback still
+has to match it on the joined app.
+
+| Episode | Defined | Settled | Skipped question indices, starting at zero |
+| --- | ---: | ---: | --- |
+| 1 | 18 | 17 | 15 |
+| 2 | 14 | 14 | None |
+| 3 | 16 | 15 | 7 |
+| 4 | 15 | 15 | None |
+| 5 | 15 | 9 | 9, 10, 11, 12, 13, 14 |
+| 6 | 12 | 12 | None |
+| Total | 90 | 82 | 8 |
+
+The model settled 26 replies, 21 cards, 21 tools, 12 proofs, one action
+and one dialog. The other branches contain two replies, four cards and
+two proofs. Keep attempts separate from settled questions. Retrying an
+option cannot replace a missing question.
+
+The season check compares the exact settled indices for each episode to
+the reachable set. It uses the first episode’s verified result for carry
+and includes its published fallback items before dismissing the ending.
+Removing a settlement and swapping Episode 5 index 8 for index 9 each
+failed, even though the number of inputs stayed the same. Restoring the
+original records passed. The Episode 1 model produced 26 events, 160
+messages, seven media rows and five text fallback items. Actual screen
+counts still require the uninterrupted joined journey. The seeded plan’s
+108 submissions include retries.
+
+## Differences from the work orders
+
+- P25.03 uses 90 definitions and the exact 82 reachable settled questions
+  on first-right. Counting retries would conceal a missing question.
+- The P25.14 paired comparison holds the hub constant. Its historical
+  implementation commit also changed five Kotlin files, detailed above.
