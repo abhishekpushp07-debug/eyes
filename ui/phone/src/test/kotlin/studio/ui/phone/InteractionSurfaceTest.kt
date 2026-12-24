@@ -71,6 +71,20 @@ internal class InteractionSurfaceTest {
     }
 
     @Test
+    fun leavingAnInstrumentReturnsToTheQuestionWithoutAnsweringOrDismissingIt() {
+        for (optional in listOf(false, true)) {
+            val sheet = show(Presentation.TOOL, dismissible = optional)
+            assertNotNull(state.modal)
+            sheet.dismiss()
+            sheet.choose(ONE)
+            assertNull(state.modal)
+            assertTrue(inputs.isEmpty())
+        }
+        show(Presentation.TOOL).choose(ONE)
+        assertEquals(listOf<Input>(Input.Choose(ASK, AVAILABLE)), inputs)
+    }
+
+    @Test
     fun evidenceUsesThePinIdAndToolsUseTypedTargets() {
         val proof = show(Presentation.PROOF)
         val pin = PinId("sample")

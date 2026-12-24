@@ -18,9 +18,17 @@ internal fun SurfaceRequest<InteractionView>.interactionSurface(
     dispatch: (PhoneAction<Nothing>) -> Unit,
     accept: (InteractionView, Input) -> Boolean,
 ): SurfaceLayer<Target, InteractionView> =
-    SurfaceLayer(copy(required = required || !view.dismissible), view.options.size, active, dispatch) { result ->
-        view.input(result)?.let { accept(view, it) } ?: false
+    SurfaceLayer(forDisplay(), view.options.size, active, dispatch) { result ->
+        returnsToQuestion(result) || (view.input(result)?.let { accept(view, it) } ?: false)
     }
+
+private val SurfaceRequest<InteractionView>.roaming: Boolean
+    get() = canPin && view.present == Presentation.TOOL
+
+private fun SurfaceRequest<InteractionView>.forDisplay() = copy(required = required || (!roaming && !view.dismissible))
+
+private fun SurfaceRequest<InteractionView>.returnsToQuestion(result: SurfaceResult<Target>) =
+    roaming && result == SurfaceResult.Dismiss
 
 /** Bind a request to the revealed world it was drawn from. Return acknowledgements on the UI scope. */
 internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurface(
@@ -32,14 +40,19 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
     val prompt = original.interaction ?: return null
     if (!ui.isActive || !host.attachedTo(owner) || prompt != request.view) return null
     return SurfaceLayer.awaiting<Target, InteractionView>(
-        request.copy(required = request.required || !prompt.dismissible),
+        request.forDisplay(),
         prompt.options.size,
         controller,
         ui,
     ) { result, complete ->
         val current = owner.state.value
         val input = prompt.input(result)
-        if (!ui.isActive || !host.attachedTo(owner) || current.view !== original.view || input == null) {
+        if (!ui.isActive || !host.attachedTo(owner) || current.view !== original.view) {
+            complete(false)
+        } else if (request.returnsToQuestion(result)) {
+            // Back closes the instrument, never the question in the journal.
+            complete(true)
+        } else if (input == null) {
             complete(false)
         } else {
             owner.playFrom(current, input) { accepted, _ ->

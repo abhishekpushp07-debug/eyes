@@ -44,7 +44,9 @@ internal class InstalledSurfaces(
         val key = prompt.index.toString()
         val old = mount.controller.state.modal
         if (old?.required == true && old.key != key) return
-        val layer = SurfaceRequest(key, prompt, SurfaceStyle.Sheet, !prompt.dismissible, canPin = false)
+        val canRoam = prompt.present == Presentation.TOOL
+        val style = if (canRoam && request.kind != "card") SurfaceStyle.Full else SurfaceStyle.Sheet
+        val layer = SurfaceRequest(key, prompt, style, !canRoam && !prompt.dismissible, canPin = canRoam)
         val next = mount.sessionSurface(session, layer, scope) ?: return
         host = next
         shown = request
@@ -87,6 +89,12 @@ internal class InstalledSurfaces(
         val request = shown ?: return
         val receiver = host ?: return
         if (request.interaction.index.toString() != overlay.key) return
+        if (overlay.coversContext) {
+            Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+                plugins.surface(request.kind).Surface(request, receiver)
+            }
+            return
+        }
         val colors = Studio.colors
         val type = Studio.type
         Box(

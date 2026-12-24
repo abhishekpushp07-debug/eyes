@@ -40,7 +40,7 @@ import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 
-private val LocalQuestion = compositionLocalOf { false }
+internal val LocalQuestion = compositionLocalOf { false }
 private val reserved = 48.dp
 private val expandedLimit = 240.dp
 private const val DOWN = 90f
@@ -65,7 +65,7 @@ internal fun questionFrame(
     questionFrame(bar, content = content)
 }
 
-private fun SessionState.visibleTool() =
+internal fun SessionState.visibleTool() =
     interaction?.takeIf {
         status == SessionStatus.PLAYING && !director.locked && director.gate == null && it.present == Presentation.TOOL
     }
@@ -74,12 +74,18 @@ private fun SessionState.visibleTool() =
 internal fun questionFrame(
     bar: QuestionBar?,
     initiallyExpanded: Boolean = false,
+    actions: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalQuestion provides (bar != null)) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.padding(top = if (bar == null) 0.dp else reserved)) { content() }
-            if (bar != null) promptButton(bar, initiallyExpanded)
+            if (bar != null) {
+                androidx.compose.foundation.layout.Column {
+                    val expanded = promptButton(bar, initiallyExpanded)
+                    if (expanded) actions?.invoke()
+                }
+            }
         }
     }
 }
@@ -88,7 +94,7 @@ internal fun questionFrame(
 private fun promptButton(
     bar: QuestionBar,
     initiallyExpanded: Boolean,
-) {
+): Boolean {
     var expanded by remember(bar.spokenPrompt, bar.glyph) { mutableStateOf(initiallyExpanded) }
     val icon =
         when (bar.glyph) {
@@ -123,4 +129,5 @@ private fun promptButton(
         )
         Icon(Icons.Chevron, null, Modifier.size(Studio.dimens.space16).rotate(if (expanded) UP else DOWN))
     }
+    return expanded
 }
