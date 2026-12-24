@@ -40,11 +40,14 @@ internal fun resultCount(count: Int?) {
             liveRegion = LiveRegionMode.Polite
             if (announcement != null) contentDescription = announcement
         }
-    if (count == 0) {
-        Text(words.text(LexKeys.SEARCH_EMPTY), live.padding(Studio.dimens.space16))
-    } else {
-        Text(words.text(LexKeys.SEARCH_COUNT, "count" to count.toString()), live, style = Studio.type.meta)
-    }
+    // Use one live region across both branches so a zero response cannot start a second announcement.
+    val empty = count == 0
+    val label = if (empty) words.text(LexKeys.SEARCH_EMPTY) else words.text(LexKeys.SEARCH_COUNT, "count" to count.toString())
+    Text(
+        label,
+        if (empty) live.padding(Studio.dimens.space16) else live,
+        style = if (empty) Studio.type.body else Studio.type.meta,
+    )
 }
 
 /** Call poll at the next allowed announcement time to deliver the most recent count in a burst. */

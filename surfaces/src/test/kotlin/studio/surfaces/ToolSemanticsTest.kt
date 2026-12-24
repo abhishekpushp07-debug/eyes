@@ -58,18 +58,19 @@ internal class ToolSemanticsTest {
             zero = Studio.lexicon.text(LexKeys.SEARCH_COUNT, "count" to ZERO.toString())
             resultCount(count.value)
         }) { view, _ ->
-            check(view.announcement() == first)
+            val region = checkNotNull(view.announcement())
+            check(region.second == first)
             count.value = TWO
-            check(view.announcement() == first)
+            check(view.announcement() == region)
             count.value = ZERO
-            check(view.announcement() == first)
-            check(view.announcement(SECOND_MS) == zero)
+            check(view.announcement() == region)
+            check(view.announcement(SECOND_MS) == (region.first to zero))
             count.value = null
             check(view.announcement() == null)
         }
     }
 
-    private fun ComposeView.announcement(wait: Long = FRAME_MS * FOUR): String? {
+    private fun ComposeView.announcement(wait: Long = FRAME_MS * FOUR): Pair<Int, String>? {
         shadowOf(Looper.getMainLooper()).idleFor(wait, TimeUnit.MILLISECONDS)
         val root = getChildAt(ZERO) as RootForTest
         root.measureAndLayoutForTest()
@@ -78,7 +79,8 @@ internal class ToolSemanticsTest {
                 it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite
             }
         if (live.isEmpty()) return null
-        return live.single().config[SemanticsProperties.ContentDescription].single()
+        val node = live.single()
+        return node.id to node.config[SemanticsProperties.ContentDescription].single()
     }
 
     @Test
