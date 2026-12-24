@@ -108,15 +108,15 @@ internal class ChatListShotsTest {
         val episode = EpisodeShotHost()
         for (sample in samples) {
             val config = sample.config
-            Shot.capture("chat-list-${sample.scene.name.lowercase()}", config) {
-                StudioTheme(dark = config.dark, reduceMotion = true) {
-                    if (sample.scene == ChatScene.GROUPS) episode.screen() else chatScene(sample)
+            if (sample.scene == ChatScene.GROUPS) {
+                episode.captureList(config)
+            } else {
+                Shot.capture("chat-list-${sample.scene.name.lowercase()}", config) {
+                    StudioTheme(dark = config.dark, reduceMotion = true) { chatScene(sample) }
                 }
             }
         }
         val large = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)
-        Shot.capture("chat-list-groups", large) {
-            StudioTheme(dark = large.dark, reduceMotion = true) { episode.screen() }
-        }
+        episode.captureList(large)
     }
 }

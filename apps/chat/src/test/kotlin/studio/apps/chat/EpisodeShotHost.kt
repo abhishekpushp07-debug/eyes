@@ -45,22 +45,29 @@ internal class EpisodeShotHost(
         scene: String,
         kind: ThreadKind,
         config: ShotConfig,
+    ) = captureReady("timeline-${scene.lowercase()}", first(kind), config)
+
+    fun captureList(config: ShotConfig) = captureReady("chat-list-groups", null, config)
+
+    private fun captureReady(
+        name: String,
+        thread: ThreadId?,
+        config: ShotConfig,
     ) {
-        val thread = first(kind)
         val viewport = ChatViewport(config.widthDp, config.heightDp, config.fontScale)
         lateinit var frame: Bitmap
         withConversation(viewport, {
             StudioTheme(dark = config.dark, reduceMotion = true) { screen(thread) }
         }) { view ->
             view.layoutChat()
-            check(view.chatNodes().any { it.config.contains(SemanticsActions.OnLongClick) }) {
-                "No revealed messages on the $scene screen"
+            check(view.chatNodes().any { it.config.contains(SemanticsActions.OnLongClick) && it.boundsInRoot.height > 0 }) {
+                "No measured row on the $name screen"
             }
             frame = view.captureChat()
         }
         try {
             val bitmap = frame.asImageBitmap()
-            Shot.capture("timeline-${scene.lowercase()}", config) {
+            Shot.capture(name, config) {
                 Image(bitmap, contentDescription = null, modifier = Modifier.fillMaxSize())
             }
         } finally {
