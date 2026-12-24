@@ -56,7 +56,7 @@ internal class NoticeWindowTest {
     private val sample = lockStyle(false)
     private val lockCard =
         NoticeStyle<NoticeTarget>(sample.card.palette, {}, { labels.lock(it, NoticeAction.OPEN_CHAT) })
-    private val style = LockStyle(lockCard, sample.clock, sample.date, sample.insertionMs, sample.wallpaper)
+    private val style = LockStyle(lockCard, sample.heading, sample.insertionMs, sample.wallpaper)
     private val card = NoticeStyle<NoticeTarget>(sample.card.palette, {}, labels::banner)
     private val leading = AlertLabel("New", labels::pill)
 

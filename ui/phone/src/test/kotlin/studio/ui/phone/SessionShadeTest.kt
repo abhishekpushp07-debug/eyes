@@ -45,7 +45,7 @@ internal class SessionShadeTest {
     private val program = NoticeProgram(script, follow = true)
     private val sample = lockStyle(false)
     private val card = NoticeStyle<NoticeTarget>(sample.card.palette, {}, { it.preview })
-    private val lock = LockStyle(card, sample.clock, sample.date, sample.insertionMs, sample.wallpaper)
+    private val lock = LockStyle(card, sample.heading, sample.insertionMs, sample.wallpaper)
     private val shade = ShadePresentation("Date", "Empty", Color.White, TextStyle.Default, card)
 
     @Test

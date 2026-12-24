@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.kernel.StoryInstant
+import studio.ui.phone.lock.LockHeading
 import studio.ui.phone.lock.LockScreen
 import studio.ui.phone.lock.LockStyle
 import studio.ui.phone.notify.Arrival
@@ -54,8 +55,10 @@ internal fun noticeStyle(
 internal fun lockStyle(dark: Boolean): LockStyle<String> =
     LockStyle(
         noticeStyle(dark),
-        TextStyle(color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Light),
-        TextStyle(color = Color.White, fontSize = 16.sp),
+        LockHeading(
+            TextStyle(color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Light),
+            TextStyle(color = Color.White, fontSize = 16.sp),
+        ),
         0,
         wallpaper = {
             val background = if (dark) Color(0xFF253045) else Color(0xFF557789)

@@ -73,7 +73,7 @@ internal fun <C : Any> endingSurface(
                     BasicText(
                         continueLabel,
                         Modifier.defaultMinSize(minHeight = MINIMUM_TARGET.dp).then(action).padding(INSET.dp),
-                        style = style.date,
+                        style = style.heading.date,
                     )
                 }
             }
