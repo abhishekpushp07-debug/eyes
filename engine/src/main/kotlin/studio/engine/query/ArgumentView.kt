@@ -27,27 +27,34 @@ public class ArgumentView internal constructor(
 public fun SessionState.argumentView(request: InteractionView): ArgumentView? {
     val prompt = interaction ?: return null
     val pack = view.pack ?: return null
-    if (status != SessionStatus.PLAYING || director.mode != DirectorMode.IDLE || director.locked || director.gate != null) return null
+    if (status != SessionStatus.PLAYING || director.mode != DirectorMode.IDLE || director.locked ||
+        director.gate != null
+    ) {
+        return null
+    }
     if (prompt != request || prompt.present != Presentation.TOOL || prompt.tool !in TOOLS) return null
     val choice = pack.choiceDirection(prompt.index) ?: return null
     val fields = JsonObject(choice.filterKeys { it in PUBLIC_FIELDS })
     val compare = prompt.tool == "compare"
     if (compare && fields["form"] == null) return null
     val images = if (compare) pack.comparisonImages(fields) else emptyMap()
-    val placeholders = images.keys.any { name ->
-        pack.header.assetRefs.none { it.id == name && !it.placeholder }
-    }
+    val placeholders =
+        images.keys.any { name ->
+            pack.header.assetRefs.none { it.id == name && !it.placeholder }
+        }
     val lengths =
-        pack.interactions[prompt.index].options.flatMap { option ->
-            option.targets.mapNotNull { target ->
-                val item = (target as? Target.Against)?.target ?: target
-                when (item) {
-                    is Target.Pick -> null
-                    is Target.Sequence -> item.items.size
-                    else -> SINGLE
+        pack.interactions[prompt.index]
+            .options
+            .flatMap { option ->
+                option.targets.mapNotNull { target ->
+                    val item = (target as? Target.Against)?.target ?: target
+                    when (item) {
+                        is Target.Pick -> null
+                        is Target.Sequence -> item.items.size
+                        else -> SINGLE
+                    }
                 }
-            }
-        }.toSet()
+            }.toSet()
     if (lengths.isEmpty()) return null
     val sources = if (images.isEmpty()) evidence(pack) else emptyList()
     return ArgumentView(fields, images, lengths, sources, !pack.header.release, placeholders)

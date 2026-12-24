@@ -40,12 +40,13 @@ internal fun <T : Any> comparePick(
                 items(picker.candidates) { item ->
                     BasicText(
                         name(item),
-                        action.clickable(role = Role.Button) {
-                            if (picker.pick(item)) {
-                                selection = picker.selected
-                                choosing = false
-                            }
-                        }.padding(PAD.dp),
+                        action
+                            .clickable(role = Role.Button) {
+                                if (picker.pick(item)) {
+                                    selection = picker.selected
+                                    choosing = false
+                                }
+                            }.padding(PAD.dp),
                         style,
                     )
                 }
@@ -53,15 +54,21 @@ internal fun <T : Any> comparePick(
         } else {
             BasicText(
                 current?.item?.let(name) ?: empty,
-                action.background(Studio.colors.surface2).clickable(role = Role.Button) { choosing = true }.padding(PAD.dp),
+                action
+                    .background(
+                        Studio.colors.surface2,
+                    ).clickable(role = Role.Button) { choosing = true }
+                    .padding(PAD.dp),
                 style,
             )
             if (current != null) {
                 BasicText(
                     Studio.lexicon.text(LexKeys.DECISION_CONFIRM),
-                    action.background(Studio.colors.accent).clickable(role = Role.Button) {
-                        if (picker.confirm(current, submit)) selection = null
-                    }.padding(PAD.dp),
+                    action
+                        .background(Studio.colors.accent)
+                        .clickable(role = Role.Button) {
+                            if (picker.confirm(current, submit)) selection = null
+                        }.padding(PAD.dp),
                     style.copy(color = Studio.colors.onAccent),
                 )
             }

@@ -33,6 +33,7 @@ internal class PageEntryTest {
     @Test
     fun noProjectedPageTypeReturnsAnswersOrScores() {
         val seen = mutableSetOf<Type>()
+
         fun visit(type: Type) {
             if (!seen.add(type)) return
             when (type) {
@@ -40,7 +41,11 @@ internal class PageEntryTest {
                     visit(type.rawType)
                     type.actualTypeArguments.forEach(::visit)
                 }
-                is WildcardType -> type.upperBounds.forEach(::visit)
+
+                is WildcardType -> {
+                    type.upperBounds.forEach(::visit)
+                }
+
                 is Class<*> -> {
                     assertFalse(type.simpleName, type.simpleName in FORBIDDEN)
                     if (!type.name.startsWith("studio.")) return

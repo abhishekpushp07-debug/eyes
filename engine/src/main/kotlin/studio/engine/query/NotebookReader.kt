@@ -40,7 +40,9 @@ public class NotebookReader(
 
     public fun signed(state: SessionState): List<NotebookPage> {
         if (!focused(state)) return emptyList()
-        return state.view.raw.pages.keys.sortedDescending().mapNotNull { project(state, it) }
+        return state.view.raw.pages.keys
+            .sortedDescending()
+            .mapNotNull { project(state, it) }
     }
 
     public fun inline(state: SessionState): InteractionView? {
@@ -75,7 +77,10 @@ public class NotebookReader(
                 }
             }
         val date = view.storyDate ?: pack.header.date
-        val words = view.raw.pages[index]?.values?.map { page.bank[it] }
+        val words =
+            view.raw.pages[index]
+                ?.values
+                ?.map { page.bank[it] }
         return NotebookPage(view.raw.episode, index, date, lines, page.bank, words)
     }
 

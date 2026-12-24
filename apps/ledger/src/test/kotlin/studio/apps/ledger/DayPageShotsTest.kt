@@ -40,14 +40,20 @@ internal class DayPageShotsTest {
     fun pageStatesAcrossBothThemesAndLargePrint() {
         for (config in ledgerProfiles) {
             if (config != ledgerProfiles.last()) {
-                ledgerShot("day-empty", config) { page, ink -> renderDayPage(page, List(page.blanks) { null }, ink, null) }
+                ledgerShot(
+                    "day-empty",
+                    config,
+                ) { page, ink -> renderDayPage(page, List(page.blanks) { null }, ink, null) }
                 ledgerShot("day-full", config) { page, ink -> renderDayPage(page, answers, ink, null) }
             }
             ledgerShot("day-signed", config) { page, ink -> readPage(page, answers, ink, "Saved to the archive", null) }
         }
     }
 
-    private fun pageShot(name: String, filled: Int) {
+    private fun pageShot(
+        name: String,
+        filled: Int,
+    ) {
         ledgerShot("day-$name") { page, ink ->
             val words = answers.mapIndexed { index, word -> word.takeIf { index < filled } }
             renderDayPage(page, words, ink, null)
@@ -68,7 +74,11 @@ internal val ledgerSample =
     )
 
 internal val ledgerProfiles =
-    listOf(ShotConfig.PhoneTall, ShotConfig.PhoneTall.copy(dark = true), ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT))
+    listOf(
+        ShotConfig.PhoneTall,
+        ShotConfig.PhoneTall.copy(dark = true),
+        ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT),
+    )
 
 internal fun ledgerShot(
     name: String,

@@ -154,7 +154,11 @@ private fun pageColumn(
     content: @Composable () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxSize().background(ink.paper).verticalScroll(rememberScrollState()).padding(INSET.dp),
+        Modifier
+            .fillMaxSize()
+            .background(ink.paper)
+            .verticalScroll(rememberScrollState())
+            .padding(INSET.dp),
         verticalArrangement = Arrangement.spacedBy(GAP.dp),
     ) { content() }
 }

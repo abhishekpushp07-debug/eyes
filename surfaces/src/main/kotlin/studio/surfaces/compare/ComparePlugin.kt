@@ -52,7 +52,10 @@ public class ComparePlugin(
     override val kind: String = "compare"
 
     @Composable
-    override fun Surface(request: SurfaceRequest, host: SurfaceHost<Target>) {
+    override fun Surface(
+        request: SurfaceRequest,
+        host: SurfaceHost<Target>,
+    ) {
         val state by session.state.collectAsState()
         val view = remember(state, request) { state.argumentView(request.interaction) }
         if (view == null || view.fields.label("form") != "overlay") {
@@ -73,14 +76,26 @@ public class ComparePlugin(
     }
 
     @Composable
-    private fun picture(view: ArgumentView, side: String, mode: ComparePlaceholder): ImageBitmap? {
+    private fun picture(
+        view: ArgumentView,
+        side: String,
+        mode: ComparePlaceholder,
+    ): ImageBitmap? {
         val name = view.fields.label(side)
         val art = view.images[name] ?: return null
         return when (mode) {
-            ComparePlaceholder.IMAGES -> image(name)
-            ComparePlaceholder.OPTIONS -> null
-            ComparePlaceholder.REVIEW -> remember(art, name, view.fields) {
-                reviewImage(name, art, name == view.fields.label("tapOn"))
+            ComparePlaceholder.IMAGES -> {
+                image(name)
+            }
+
+            ComparePlaceholder.OPTIONS -> {
+                null
+            }
+
+            ComparePlaceholder.REVIEW -> {
+                remember(art, name, view.fields) {
+                    reviewImage(name, art, name == view.fields.label("tapOn"))
+                }
             }
         }
     }
@@ -109,17 +124,19 @@ private fun comparison(
     val later = view.images[view.fields.label("later")]
     val left = earlier?.label("taken").orEmpty().ifBlank { lex.text(LexKeys.COMPARE_EARLIER) }
     val right = later?.label("taken").orEmpty().ifBlank { lex.text(LexKeys.COMPARE_LATER) }
-    val labels = CompareLabels(lex.text(LexKeys.COMPARE_DIVIDER), lex.text(LexKeys.COMPARE_HOLD), left, "$left · $right")
+    val labels =
+        CompareLabels(lex.text(LexKeys.COMPARE_DIVIDER), lex.text(LexKeys.COMPARE_HOLD), left, "$left · $right")
     val elsewhere = lex.text(LexKeys.COMPARE_ELSEWHERE)
-    val descriptions = CompareDescriptions(
-        earlier?.label("alt").orEmpty().ifBlank { left },
-        later?.label("alt").orEmpty().ifBlank { right },
-        spots.map { it to it.label },
-        elsewhere,
-    ) { place ->
-        choseElsewhere = place == null
-        ring.value = place?.center ?: ImagePoint(ZERO_F, ZERO_F)
-    }
+    val descriptions =
+        CompareDescriptions(
+            earlier?.label("alt").orEmpty().ifBlank { left },
+            later?.label("alt").orEmpty().ifBlank { right },
+            spots.map { it to it.label },
+            elsewhere,
+        ) { place ->
+            choseElsewhere = place == null
+            ring.value = place?.center ?: ImagePoint(ZERO_F, ZERO_F)
+        }
     val describeEarlier = lex.text(LexKeys.COMPARE_DESCRIBE_EARLIER)
     val describeLater = lex.text(LexKeys.COMPARE_DESCRIBE_LATER)
     val body = Studio.type.body.copy(color = colors.onSurfaceHigh)
@@ -128,12 +145,33 @@ private fun comparison(
         verticalArrangement = Arrangement.spacedBy(SPACE.dp),
     ) {
         BasicText(prompt, style = Studio.type.header.copy(color = colors.onSurfaceHigh))
-        val frame = Modifier.zoom { factor, dx, dy, center -> pose.value = pose.value.change(factor, dx, dy, center) }.semantics {
-            customActions = listOf(
-                CustomAccessibilityAction(describeEarlier) { narration = descriptions.earlier; true },
-                CustomAccessibilityAction(describeLater) { narration = descriptions.later; true },
-            ) + descriptions.choices.map { action -> CustomAccessibilityAction(action.label) { action.activate(); true } }
-        }
+        val frame =
+            Modifier
+                .zoom {
+                    factor,
+                    dx,
+                    dy,
+                    center,
+                    ->
+                    pose.value = pose.value.change(factor, dx, dy, center)
+                }.semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(describeEarlier) {
+                            narration = descriptions.earlier
+                            true
+                        },
+                        CustomAccessibilityAction(describeLater) {
+                            narration = descriptions.later
+                            true
+                        },
+                    ) +
+                        descriptions.choices.map { action ->
+                            CustomAccessibilityAction(action.label) {
+                                action.activate()
+                                true
+                            }
+                        }
+                }
         compareSurface(CompareImages(first, last, pose, ring), labels, body, {
             choseElsewhere = false
             ring.value = pose.value.image(it)
@@ -167,12 +205,13 @@ public fun comparePictures(
     modifier: Modifier = Modifier,
 ) {
     val lex = Studio.lexicon
-    val labels = CompareLabels(
-        lex.text(LexKeys.COMPARE_DIVIDER),
-        lex.text(LexKeys.COMPARE_HOLD),
-        lex.text(LexKeys.COMPARE_EARLIER),
-        description,
-    )
+    val labels =
+        CompareLabels(
+            lex.text(LexKeys.COMPARE_DIVIDER),
+            lex.text(LexKeys.COMPARE_HOLD),
+            lex.text(LexKeys.COMPARE_EARLIER),
+            description,
+        )
     val pose = remember(earlier, later) { mutableStateOf(SharedTransform(ONE, ImagePoint(ZERO_F, ZERO_F))) }
     val images = remember(pose) { CompareImages(earlier, later, pose, mutableStateOf(null)) }
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
@@ -183,21 +222,27 @@ public fun comparePictures(
 @Composable
 private fun Modifier.zoom(change: (Float, Float, Float, ImagePoint) -> Unit): Modifier {
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val transform = rememberTransformableState { centroid, zoom, pan, _ ->
-        if (size.width > ZERO && size.height > ZERO) {
-            val center =
-                if (centroid.isSpecified) {
-                    ImagePoint(centroid.x / size.width - CENTER, centroid.y / size.height - CENTER)
-                } else {
-                    ImagePoint(ZERO_F, ZERO_F)
-                }
-            change(zoom, pan.x / size.width, pan.y / size.height, center)
+    val transform =
+        rememberTransformableState { centroid, zoom, pan, _ ->
+            if (size.width > ZERO && size.height > ZERO) {
+                val center =
+                    if (centroid.isSpecified) {
+                        ImagePoint(centroid.x / size.width - CENTER, centroid.y / size.height - CENTER)
+                    } else {
+                        ImagePoint(ZERO_F, ZERO_F)
+                    }
+                change(zoom, pan.x / size.width, pan.y / size.height, center)
+            }
         }
-    }
     return onSizeChanged { size = it }.transformable(transform)
 }
 
-private fun SharedTransform.change(zoom: Float, dx: Float, dy: Float, center: ImagePoint): SharedTransform {
+private fun SharedTransform.change(
+    zoom: Float,
+    dx: Float,
+    dy: Float,
+    center: ImagePoint,
+): SharedTransform {
     val next = (scale * zoom).coerceIn(ONE, MAX_ZOOM)
     val limit = (next - ONE) / HALF
     val x = (center.x + (pan.x - center.x) * next / scale + dx).coerceIn(-limit, limit)

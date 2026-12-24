@@ -28,8 +28,12 @@ class CompareBenchmark {
             startupMode = StartupMode.COLD,
             setupBlock = {
                 pressHome()
-                val launch = Intent(action).setPackage(target).putExtra("title", "mini")
-                    .putExtra("imageWidth", WIDTH).putExtra("imageHeight", HEIGHT)
+                val launch =
+                    Intent(action)
+                        .setPackage(target)
+                        .putExtra("title", "mini")
+                        .putExtra("imageWidth", WIDTH)
+                        .putExtra("imageHeight", HEIGHT)
                 startActivityAndWait(launch)
                 check(device.wait(Until.hasObject(frame), TIMEOUT_MS))
             },

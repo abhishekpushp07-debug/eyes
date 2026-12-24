@@ -61,6 +61,7 @@ internal class OrderRow<T : Any>(
     var revision = INITIAL_REVISION
         private set
     val capacity: Int get() = slots.size
+
     fun at(index: Int): T? = slots.getOrNull(index)
 
     val filled: List<T> get() = slots.filterNotNull()

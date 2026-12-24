@@ -61,9 +61,12 @@ internal class MiniToolsTest {
         val journal = mutableListOf<Input.Submit>()
         val transform = SharedTransform(ONE, ZERO)
         var misses = 0
+
         fun confirm(point: ImagePoint) {
             answer.place(point, transform)
-            assertTrue(answer.confirm(checkNotNull(answer.ring), { journal.add(Input.Submit(index, it)) }, { misses++ }))
+            assertTrue(
+                answer.confirm(checkNotNull(answer.ring), { journal.add(Input.Submit(index, it)) }, { misses++ }),
+            )
         }
         confirm(ZERO)
         assertEquals(1, misses)
@@ -85,10 +88,16 @@ internal class MiniToolsTest {
         val prompt = advance(second, start, index)
         val claims = listOf("gate", "recorder", "machine").map(::ClaimId)
         val journal = mutableListOf<Input.Submit>()
-        fun submit(claim: String, vararg pins: String) {
+
+        fun submit(
+            claim: String,
+            vararg pins: String,
+        ) {
             val state = CrossState<ClaimId, Target>(claims, setOf(1, 2))
             assertTrue(state.choose(ClaimId(claim)))
-            fun commit() = state.commit({ Target.Sequence(it) }, Target::Against) { journal.add(Input.Submit(index, it)) }
+
+            fun commit() =
+                state.commit({ Target.Sequence(it) }, Target::Against) { journal.add(Input.Submit(index, it)) }
             val before = journal.size
             assertFalse(commit())
             assertEquals(before, journal.size)
@@ -109,19 +118,30 @@ internal class MiniToolsTest {
         journal.forEachIndexed { number, input -> assertPicked(second, prompt, input, number % count) }
     }
 
-    private fun assertPicked(pack: EpisodePack, prompt: Step, input: Input.Submit, option: Int) {
+    private fun assertPicked(
+        pack: EpisodePack,
+        prompt: Step,
+        input: Input.Submit,
+        option: Int,
+    ) {
         val selected = checkNotNull(Vm.apply(pack, prompt.world, input).getOrNull())
         val expected = checkNotNull(Vm.apply(pack, prompt.world, Input.Choose(input.interaction, option)).getOrNull())
         assertEquals(WorldHash.of(expected.world), WorldHash.of(selected.world))
         assertEquals(expected.block, selected.block)
     }
 
-    private fun advance(pack: EpisodePack, start: World, goal: Int?): Step {
+    private fun advance(
+        pack: EpisodePack,
+        start: World,
+        goal: Int?,
+    ): Step {
         var step = Vm.run(pack, start)
         repeat(LIMIT) {
             val pending = step.world.pending
             val open = (step.block as? Block.NeedsChoice)?.interaction
-            if (goal == null && step.block == Block.Ended || goal != null && (goal == open || goal in pending.optional)) {
+            if (goal == null && step.block == Block.Ended ||
+                goal != null && (goal == open || goal in pending.optional)
+            ) {
                 return step
             }
             val input = next(pack, step, pending.optional.firstOrNull() ?: open)
@@ -130,9 +150,15 @@ internal class MiniToolsTest {
         error("Mini episode did not reach the requested prompt")
     }
 
-    private fun next(pack: EpisodePack, step: Step, index: Int?): Input {
+    private fun next(
+        pack: EpisodePack,
+        step: Step,
+        index: Int?,
+    ): Input {
         val pending = step.world.pending
-        pending.offers.keys.firstOrNull()?.let { return Input.PinIt(it) }
+        pending.offers.keys
+            .firstOrNull()
+            ?.let { return Input.PinIt(it) }
         if (index != null) {
             val options = pack.interactions[index].options
             val enabled = options.indices.filterNot { it in pending.attempt(index).tried }
