@@ -24,3 +24,4 @@ Phase 22 has worker 4 argument building, 1 lead checking and 2 choices watching.
 Each builder edits their phase's named files only. The lead owns merge seams, shared surfaces, FirstRightInput, notes, marks and gates.
 For lead changes 2 checks and 3 watches. No self review. Each complete pocket will have numbers and reviewer names here.
 P22.13 3 layout tests, 8 equal blanks at 3 widths, 10 joined images. Lead checked, choices watched.
+P20.08 6 joined images, 860160 pixels matched, 11505 changed with the faulty tile. Search checked, argument watched.
