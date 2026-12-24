@@ -115,14 +115,16 @@ private class ExchangeWalk(
         val from = title.lexicon["notice.from"] ?: "New message from {sender}"
         val threadId = (notice.context as? OpContext.InThread)?.id
         val thread = title.cast.threads.firstOrNull { it.id == threadId }
-        val names = listOfNotNull(sender, thread?.title, notice.preview.takeIf { it.isNotBlank() })
+        val application = (notice.context as? OpContext.InApp)?.id
+        val appTitle = title.manifest.apps.firstOrNull { it.id == application }?.label
+        val names = listOfNotNull(sender, thread?.title, appTitle, notice.preview.takeIf { it.isNotBlank() })
         val pills = names.map { from.replace("{sender}", it) }
         return chatNodes().firstNotNullOfOrNull { node ->
             val action = node.config.getOrNull(SemanticsActions.OnClick)
             node.chatLabel()?.takeIf { label ->
                 val summary = notice.preview.isNotBlank() && label.contains(notice.preview)
                 val arrival = names.any { label.startsWith("$it, ") }
-                action != null && (summary || arrival || label in pills || label == thread?.title)
+                action != null && (summary || arrival || label in pills || label == thread?.title || label == appTitle)
             }
         }
     }
