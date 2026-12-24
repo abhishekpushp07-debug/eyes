@@ -34,7 +34,7 @@ internal class ProblemsShotsTest {
         name: String,
         cause: BootResult.Failure,
     ) {
-        capture(name, CARD) { BootFailure(RootState.Hub(cause.message, MINI_ID)) {} }
+        capture(name, CARD) { BootFailure(MINI_ID.value, cause.message) {} }
     }
 
     private fun capture(

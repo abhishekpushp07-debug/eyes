@@ -37,7 +37,6 @@ import studio.script.model.ir.Body
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
 import studio.ui.phone.plugin.AppPluginHost
-import studio.engine.query.Selectors.Conversation as Frame
 
 private const val BOTTOM = 0
 private const val TYPING = Long.MIN_VALUE + 1
@@ -54,6 +53,8 @@ internal fun messengerTimeline(
     val data = remember(host, thread) { host.session.conversation(thread) }
     val timeline by data.collectAsStateWithLifecycle(initialValue = null)
     val current = timeline ?: return
+    val contact = current.timeline.typing?.contact
+    val slot = remember(contact, current.releasing) { TimelineSlot(contact, current.releasing) }
     val cast = host.title.cast
     val definition = cast.threads.firstOrNull { it.id == thread } ?: return
     val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
@@ -78,7 +79,7 @@ internal fun messengerTimeline(
                 val obscured = covered || modal || LocalViewerCoverage.current?.open == true
                 Box(content) {
                     visit.publish(messages, player.id, obscured) { batch ->
-                        display.body(current, messages, gestures, batch, obscured)
+                        display.body(slot, messages, gestures, batch, obscured)
                     }
                 }
             }
@@ -104,7 +105,7 @@ private class Display(
 
     @Composable
     fun body(
-        frame: Frame,
+        frame: TimelineSlot,
         messages: RevealedRows,
         gestures: QuoteGestures,
         batch: ArrivalBatch,
@@ -156,12 +157,12 @@ private class Display(
     }
 
     private fun speaker(
-        frame: Frame,
+        frame: TimelineSlot,
         enabled: Boolean,
     ): Contact? {
         if (swap != null || !enabled) return null
         if (thread.kind != ThreadKind.CHAT && thread.kind != ThreadKind.GROUP) return null
-        val id = frame.timeline.typing?.contact ?: return null
+        val id = frame.contact ?: return null
         return host.title.cast.contacts.firstOrNull {
             it.id == id && it.kind == ContactKind.PERSON && it.typing.indicator
         }
