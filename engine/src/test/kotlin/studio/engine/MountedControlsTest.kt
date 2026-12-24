@@ -44,7 +44,11 @@ internal class MountedControlsTest {
         open(List(COUNT) { incoming }).use { time ->
             val session = time.director
             val state = session.state.value
-            val seq = state.view.items(chat).last().seq
+            val seq =
+                state.view
+                    .items(chat)
+                    .last()
+                    .seq
             val anchor = ScrollAnchor(seq, SECOND)
             val save = Intent.Scroll(chat.id, anchor, state.playback, COUNT)
             session.intent(Intent.Route("app/chat", chat.id, state.playback))
@@ -65,7 +69,10 @@ internal class MountedControlsTest {
             session.intent(Intent.Route("app/chat", chat.id, state.playback))
             session.intent(clear)
             time.advanceUntilIdle()
-            assertTrue(session.state.value.viewState.scroll.isEmpty())
+            assertTrue(
+                session.state.value.viewState.scroll
+                    .isEmpty(),
+            )
             assertTrue(session.journal.inputs.isEmpty())
         }
     }
@@ -75,7 +82,11 @@ internal class MountedControlsTest {
         open(listOf(incoming)).use { time ->
             val session = time.director
             val state = session.state.value
-            val seq = state.view.items(chat).last().seq
+            val seq =
+                state.view
+                    .items(chat)
+                    .last()
+                    .seq
             val anchor = ScrollAnchor(seq, SECOND)
             val save = Intent.Scroll(chat.id, anchor, state.playback, COUNT)
             session.intent(Intent.Route("app/chat", chat.id, state.playback))
@@ -88,7 +99,10 @@ internal class MountedControlsTest {
             session.intent(Intent.Focus(null))
             session.intent(save)
             time.advanceUntilIdle()
-            assertTrue(session.state.value.viewState.scroll.isEmpty())
+            assertTrue(
+                session.state.value.viewState.scroll
+                    .isEmpty(),
+            )
         }
     }
 
