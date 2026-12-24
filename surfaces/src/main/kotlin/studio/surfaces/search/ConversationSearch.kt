@@ -174,10 +174,10 @@ private fun Results(
         }
     }
     Text(announcement, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Studio.type.meta)
-    val control = remember(frame, rows) { Answerable<SessionState, Unit, FoundRow> { Unit } }
+    val control = remember(frame, rows) { Answerable<SessionState, SearchKind, FoundRow> { it.address.kind } }
     var pending by remember(control) { mutableStateOf<Confirmation<SessionState, FoundRow>?>(null) }
     val enabled = actions.index.acceptsMessages(frame)
-    control.update(frame, if (enabled) setOf(Unit) else emptySet())
+    control.update(frame, if (enabled) setOf(SearchKind.MESSAGE, SearchKind.MEDIA) else emptySet())
     pending?.let { ticket ->
         val item = ticket.target.current(frame) ?: return@let
         answerBar(item.body.displayText(), words.confirm, Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)) {
@@ -200,7 +200,7 @@ private fun Results(
                 Pressable({ page.open(row) }, Modifier.weight(FILL).testTag("search.result.${index.inc()}")) {
                     ResultLine(row, item, actions)
                 }
-                if (enabled) QuietButton(words.select, { if (control.select(row)) pending = control.pending })
+                if (control.offers(row)) QuietButton(words.select, { if (control.select(row)) pending = control.pending })
             }
         }
     }
