@@ -1,7 +1,6 @@
 package studio.apps.chat.composer
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.TweenSpec
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.ThreadId
 import studio.ui.kit.Studio
+import studio.ui.kit.tokens.MotionTokens
 
 private const val FILL = 1f
 private const val INSET = 12
@@ -59,7 +59,7 @@ internal data class BottomRequest(
 @Composable
 internal fun composerResize(reduceMotion: Boolean): Modifier {
     if (reduceMotion) return Modifier
-    return Modifier.animateContentSize(TweenSpec(durationMillis = checkNotNull(Studio.motion.pillIn.durationMs)))
+    return Modifier.animateContentSize(MotionTokens.timed(checkNotNull(Studio.motion.pillIn.durationMs)))
 }
 
 /** The height is consumed by the same column that measures the list. No frame-late padding state. */
