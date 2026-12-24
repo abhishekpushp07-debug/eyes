@@ -1,7 +1,5 @@
 package studio.apps.chat
 
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +12,7 @@ import studio.apps.chat.list.RowActions
 import studio.apps.chat.list.ThreadCell
 import studio.apps.chat.list.threadList
 import studio.apps.chat.list.threadRow
+import studio.ui.kit.tokens.MotionTokens
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -26,7 +25,7 @@ internal class ListMotionShotsTest {
     @Test
     fun risingAndFirstAppearanceSettleInBothModes() {
         for (reduced in listOf(false, true)) {
-            val motion = ListMotion(reduced, spring(), tween(120))
+            val motion = ListMotion(reduced, MotionTokens.returning(), MotionTokens.timed(120))
             val cells = List(5) { cell(it) }
             val order = mutableStateOf(cells.dropLast(1))
             val style = sampleStyle()
