@@ -203,7 +203,14 @@ internal class DirectorNoticesTest {
             val waiting = playback.select()
             val cue = waiting.notices.single()
             assertEquals("Hi there", cue.preview)
-            assertEquals(1, start.advance(waiting, 0L).lockStack.single().count)
+            assertEquals(
+                1,
+                start
+                    .advance(waiting, 0L)
+                    .lockStack
+                    .single()
+                    .count,
+            )
             cue.context.tap(playback.director::focus) { error("A choice opens its thread") }
             playback.advance()
             assertEquals(chat, playback.state.focus)
