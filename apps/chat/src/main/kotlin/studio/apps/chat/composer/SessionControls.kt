@@ -91,6 +91,7 @@ internal class SessionControls(
         expected: SessionState,
         request: BottomRequest,
         routedThread: ThreadId?,
+        onConfirmed: (ChosenLine) -> Unit = {},
     ): ProjectedBottom {
         val owner = OpContext.InThread(request.thread)
         val scope = request.directorScope(expected.director, routedThread)
@@ -102,7 +103,9 @@ internal class SessionControls(
                 session.playFrom(expected, choice) { accepted, body ->
                     ui.launch {
                         val reveal = accepted && visible(session.state.value, owner)
-                        done(if (reveal) ConfirmedReply(body) else null, nowMs())
+                        val time = nowMs()
+                        done(if (reveal) ConfirmedReply(body) else null, time)
+                        if (reveal) onConfirmed(ChosenLine(index, body?.let(ComposerState::Ready), time))
                     }
                 }
                 true
