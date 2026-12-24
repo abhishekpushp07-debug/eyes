@@ -1,6 +1,8 @@
 package studio.apps.evidence.drop
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -18,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import studio.engine.director.ItemsPrefix
 import studio.engine.world.Item
 import studio.kernel.PinId
+import studio.ui.kit.Studio
 import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.Haptics
 import studio.ui.kit.tokens.MotionPath
@@ -97,20 +100,31 @@ internal fun PinFlightLayer(
         progress.animateTo(ONE, current.token.spec)
         dock.finish(current)
     }
+    FlyingTitle(title(current.pin), style) { current.frame(progress.value) }
+}
+
+@Composable
+internal fun FlyingTitle(
+    title: String,
+    style: TextStyle,
+    position: () -> DockFrame,
+) {
+    val ink = if (Studio.dark) Studio.colors.onPaper else Studio.colors.onAccent
     BasicText(
-        text = title(current.pin),
-        style = style,
+        text = title,
+        style = style.copy(color = ink),
         maxLines = MAX_TITLE_LINES,
         overflow = TextOverflow.Ellipsis,
         modifier =
             Modifier
                 .clearAndSetSemantics {}
                 .graphicsLayer {
-                    val frame = current.frame(progress.value)
+                    val frame = position()
                     translationX = frame.center.x - size.width * HALF
                     translationY = frame.center.y - size.height * HALF
                     alpha = frame.alpha
-                },
+                }.background(Studio.colors.pin, Studio.shapes.card)
+                .padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space8),
     )
 }
 
