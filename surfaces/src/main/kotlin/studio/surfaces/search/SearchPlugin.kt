@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
@@ -46,6 +47,19 @@ public fun searchSurface(
     jump: (ThreadId, Int) -> Unit,
 ): SurfacePlugin = SearchPlugin(session, title, jump)
 
+/** The chat entry is read-only. It never mounts a host for a tool submission. */
+@Composable
+public fun phoneSearch(
+    session: TitleSession,
+    title: TitlePack,
+    jump: (ThreadId, Int) -> Unit,
+    thread: ThreadId? = null,
+) {
+    val frame by session.state.collectAsState()
+    val memory = remember(session, frame.playback, thread) { SearchMemory(frame.playback, null, thread) }
+    memory.show(session, title, jump, null)
+}
+
 private class SearchPlugin(
     private val session: TitleSession,
     private val title: TitlePack,
@@ -66,41 +80,54 @@ private class SearchPlugin(
                 saved?.takeIf { it.playback == frame.playback && it.interaction == request.interaction.index }
                     ?: SearchMemory(frame.playback, request.interaction.index).also { saved = it }
             }
-        val page =
-            remember(session, frame.playback, request.interaction.index) {
-                SearchResults(session, SearchSurface { id, seq -> jump(id, seq.toInt()) })
-            }
-        val index = remember(page) { PhoneSearch(session, title) }
-        DisposableEffect(page) {
-            onDispose {
-                page.close()
-                index.close()
-            }
+        memory.show(session, title, jump, host)
+    }
+}
+
+@Composable
+private fun SearchMemory.show(
+    session: TitleSession,
+    title: TitlePack,
+    jump: (ThreadId, Int) -> Unit,
+    host: SurfaceHost<Target>?,
+) {
+    val frame by session.state.collectAsState()
+    val latestJump by rememberUpdatedState(jump)
+    val page =
+        remember(session, this) {
+            SearchResults(session, SearchSurface { id, seq -> latestJump(id, seq.toInt()) })
         }
-        if (!page.visible(frame)) return
-        val rows by remember(session) { session.selectors.threadRows }.collectAsState(persistentListOf())
-        val threads = remember(rows) { rows.filterNot { it.kind == ThreadKind.ARCHIVE } }
-        val days =
-            remember(frame.view, threads) {
-                buildSet<StoryDate> {
-                    for (thread in threads) {
-                        for (item in frame.view.items(OpContext.InThread(thread.id))) {
-                            if (item is Item.Bubble) item.at?.let { add(it.date) }
-                        }
+    val index = remember(page) { PhoneSearch(session, title) }
+    DisposableEffect(page) {
+        onDispose {
+            page.close()
+            index.close()
+        }
+    }
+    if (!page.visible(frame)) return
+    val rows by remember(session) { session.selectors.threadRows }.collectAsState(persistentListOf())
+    val threads = remember(rows) { rows.filterNot { it.kind == ThreadKind.ARCHIVE } }
+    val days =
+        remember(frame.view, threads) {
+            buildSet<StoryDate> {
+                for (thread in threads) {
+                    for (item in frame.view.items(OpContext.InThread(thread.id))) {
+                        if (item is Item.Bubble) item.at?.let { add(it.date) }
                     }
                 }
             }
-        memory.searchPanel(page, index, threads, days, host)
-    }
+        }
+    searchPanel(page, index, threads, days, host)
 }
 
 /** Retain only the user controls when the app navigates away. Re-query the current view on return. */
 private class SearchMemory(
     val playback: Long,
-    val interaction: Int,
+    val interaction: Int?,
+    initialThread: ThreadId? = null,
 ) {
     val input = TextFieldState()
-    var thread by mutableStateOf<ThreadId?>(null)
+    var thread by mutableStateOf(initialThread)
     var kind by mutableStateOf<SearchKind?>(null)
     var time by mutableStateOf<TimeSearch<StoryDate>?>(null)
 }
@@ -111,7 +138,7 @@ private fun SearchMemory.searchPanel(
     index: PhoneSearch,
     threads: List<ThreadRow>,
     days: Set<StoryDate>,
-    host: SurfaceHost<Target>,
+    host: SurfaceHost<Target>?,
 ) {
     var misses by remember(page) { mutableIntStateOf(FIRST) }
     LaunchedEffect(misses) {
@@ -136,11 +163,12 @@ private fun SearchMemory.searchPanel(
                 kind = SearchKind.entries.getOrNull(kind?.ordinal?.inc() ?: FIRST)
             },
             missed = { misses++ },
-            completed = { accepted -> if (accepted) host.dismiss() },
+            completed = { accepted -> if (accepted) host?.dismiss() },
+            canAnswer = host != null,
         )
     val scope =
         SearchScope(
-            conversation?.id,
+            thread,
             kind,
             window?.let { StoryInstant(it.day, StoryClock(it.start)) },
             window?.let { StoryInstant(it.day, StoryClock(it.end)) },

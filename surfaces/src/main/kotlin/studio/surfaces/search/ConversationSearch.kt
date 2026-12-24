@@ -75,6 +75,7 @@ internal class SearchActions(
     val category: FilterChip,
     val missed: () -> Unit,
     val completed: (Boolean) -> Unit,
+    val canAnswer: Boolean = true,
 )
 
 @Composable
@@ -177,7 +178,7 @@ private fun Results(
     Text(announcement, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Studio.type.meta)
     val control = remember(frame, rows) { Answerable<SessionState, SearchKind, FoundRow> { it.address.kind } }
     var pending by remember(control) { mutableStateOf<Confirmation<SessionState, FoundRow>?>(null) }
-    val enabled = actions.index.acceptsMessages(frame)
+    val enabled = actions.canAnswer && actions.index.acceptsMessages(frame)
     control.update(frame, if (enabled) setOf(SearchKind.MESSAGE, SearchKind.MEDIA) else emptySet())
     pending?.let { ticket ->
         val item = ticket.target.current(frame) ?: return@let
