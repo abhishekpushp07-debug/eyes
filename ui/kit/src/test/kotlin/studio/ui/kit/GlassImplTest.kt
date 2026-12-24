@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import studio.ui.kit.effects.GlassBackdrop
 import studio.ui.kit.effects.GlassLevel
+import studio.ui.kit.effects.strength
 
 internal class GlassImplTest {
     @Test
@@ -46,7 +47,17 @@ internal class GlassImplTest {
         closing.close { error("released twice") }
     }
 
+    @Test
+    fun radiiUseTheSurfaceTier() {
+        assertEquals(GlassLevel.LIGHT, strength(LOW))
+        assertEquals(GlassLevel.MEDIUM, strength(MIDDLE))
+        assertEquals(GlassLevel.STRONG, strength(HIGH))
+    }
+
     private companion object {
+        const val LOW = 1
+        const val MIDDLE = 2
+        const val HIGH = 3
         const val API_30 = 30
         const val API_31 = 31
     }
