@@ -722,6 +722,10 @@ public final class studio/script/model/PhoneProfile$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/PhoneProfileKt {
+	public static final fun getPhoneColorRoles ()Ljava/util/Set;
+}
+
 public final class studio/script/model/ProofRules {
 	public static final field Companion Lstudio/script/model/ProofRules$Companion;
 	public fun <init> ()V

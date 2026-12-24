@@ -66,6 +66,17 @@ class ManifestReaderTest {
     }
 
     @Test
+    fun acceptsKnownPhoneColorsAndWarnsOnlyForUnknownRoles() {
+        val dir = source("$TITLE\n[phone.tokens]\naccent = '#102030'\nacccent = '#405060'")
+        val result = ManifestReader.read(dir)
+        assertIs<Outcome.Ok<*>>(result)
+        val warning = result.problemsOrEmpty().single()
+        assertEquals(ProblemCode.SEMANTIC_TOKEN_UNKNOWN, warning.code)
+        assertEquals(Severity.WARNING, warning.severity)
+        assertContains(warning.message, "acccent")
+    }
+
+    @Test
     fun nestedWarningSurvivesDecodeAndModelValidation() {
         val dir = source("$TITLE\n[pacing]\nminCp = 15")
         val result = ManifestReader.read(dir)

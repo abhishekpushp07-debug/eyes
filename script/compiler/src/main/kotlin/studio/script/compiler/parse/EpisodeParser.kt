@@ -2,7 +2,9 @@ package studio.script.compiler.parse
 
 import studio.kernel.Outcome
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.script.compiler.lex.RawLine
 import studio.script.model.Vocab
 
@@ -27,6 +29,7 @@ private class Assembly(
     private val options = mutableListOf<RawOption>()
     private var thread: String? = null
     private var prompt: RawLine.Prompt? = null
+    private var awaitingAnswer = false
 
     fun read(
         header: RawHeader,
@@ -57,9 +60,11 @@ private class Assembly(
 
             is RawLine.Prompt -> {
                 prompt = line
+                awaitingAnswer = true
             }
 
             is RawLine.Option -> {
+                awaitingAnswer = false
                 OptionParser.parse(line, file, prompt != null).collect()?.let(options::add)
             }
 
@@ -123,6 +128,16 @@ private class Assembly(
 
     private fun finishChoice() {
         val line = prompt ?: return
+        if (awaitingAnswer) {
+            problems.add(
+                Problem(
+                    ProblemCode.PARSE_CHOICE_EMPTY,
+                    Severity.ERROR,
+                    "Add at least one answer directly after the question.",
+                    SourceRef(file, line.line),
+                ),
+            )
+        }
         items.add(RawItem.Choice(line.text, options.toList(), line.line, thread, branches.current))
         prompt = null
         options.clear()

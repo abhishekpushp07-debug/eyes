@@ -23,6 +23,7 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
@@ -31,12 +32,18 @@ import studio.ui.kit.components.Banner
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.notify.Arrival
+import studio.ui.phone.notify.NoticeGroup
+import studio.ui.phone.notify.NoticeTarget
+import studio.ui.phone.notify.noticeCard
+import studio.ui.phone.notify.rememberNoticeTheme
 import studio.ui.phone.scene.SceneBackdrop
 import studio.ui.phone.scene.SceneText
 import studio.ui.phone.scene.SceneUi
 import studio.ui.phone.scene.sceneLayer
 import studio.ui.phone.shell.HomeLayout
 import studio.ui.phone.shell.IconContent
+import studio.ui.phone.shell.PhoneTitle
 import studio.ui.phone.shell.PromptStyle
 import studio.ui.phone.shell.ShadeContent
 import studio.ui.phone.shell.StatusProfile
@@ -205,6 +212,20 @@ internal object ShellGallery {
         }
     }
 
+    /** Use the installed card's actual type, inset and wrapping over the launcher. */
+    @Composable
+    private fun floatingNotice(title: TitlePack) {
+        val theme = rememberNoticeTheme(PhoneTitle(title)) { backdrop() }
+        val context =
+            OpContext.InApp(
+                title.manifest.apps
+                    .first()
+                    .id,
+            )
+        val row = Arrival<NoticeTarget>(1L, NoticeTarget.Open(context), "Jo Carter", "Are you on your way?")
+        noticeCard(NoticeGroup(row, 1), theme.alert, announce = true) {}
+    }
+
     @Composable
     fun page(
         page: GalleryPage,
@@ -218,7 +239,7 @@ internal object ShellGallery {
                     GalleryPage.SCENE -> scene()
                     else -> home(title)
                 }
-                if (page == GalleryPage.NOTICE) notice()
+                if (page == GalleryPage.NOTICE) floatingNotice(title)
                 if (page == GalleryPage.DIALOG) prompt()
             }
             if (page != GalleryPage.SCENE) homePill("Home", Studio.colors.onSurfaceHigh) {}

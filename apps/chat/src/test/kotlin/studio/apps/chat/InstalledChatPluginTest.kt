@@ -104,7 +104,12 @@ internal class InstalledChatPluginTest {
             time.advance(0L)
             val files = OpContext.InApp(AppId("files"))
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
-                host.intent(Intent.Unlock(session.state.value.director.notices.single()))
+                host.intent(
+                    Intent.Unlock(
+                        session.state.value.director.notices
+                            .single(),
+                    ),
+                )
                 time.advanceUntilIdle()
                 routes.push(AppRoute(chat.host, chat.id))
                 withConversation(content = {

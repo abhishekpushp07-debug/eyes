@@ -149,7 +149,7 @@ internal class InstalledShellShotsTest {
         for (config in listOf(small, fold)) {
             for (layer in listOf(WallpaperLayer.Home, WallpaperLayer.Locked)) {
                 frame("wall-gradient-$layer", config) { shell.backdrop(null, layer) }
-                frame("wall-image-$layer", config) { shell.backdrop(bitmap, layer) }
+                frame("wall-image-$layer", config, bitmap) { shell.backdrop(bitmap, layer) }
             }
         }
     }
@@ -180,11 +180,12 @@ internal class InstalledShellShotsTest {
     private fun frame(
         name: String,
         config: ShotConfig = tall,
+        wallpaper: ImageBitmap? = null,
         render: @Composable () -> Unit,
     ) {
         Shot.capture("shell-$name", config) {
             StudioTheme(dark = config.dark) {
-                PhoneFrame(wallpaper = { shell.backdrop() }) {
+                PhoneFrame(wallpaper = { shell.backdrop(wallpaper) }) {
                     Box(
                         Modifier.fillMaxSize().background(Studio.colors.surface0),
                         contentAlignment = Alignment.TopStart,

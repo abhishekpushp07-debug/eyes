@@ -60,7 +60,9 @@ internal class EpisodeShotHost(
             StudioTheme(dark = config.dark, reduceMotion = true) { screen(thread) }
         }) { view ->
             view.layoutChat()
-            check(view.chatNodes().any { it.config.contains(SemanticsActions.OnLongClick) && it.boundsInRoot.height > 0 }) {
+            check(
+                view.chatNodes().any { it.config.contains(SemanticsActions.OnLongClick) && !it.boundsInRoot.isEmpty },
+            ) {
                 "No measured row on the $name screen"
             }
             frame = view.captureChat()

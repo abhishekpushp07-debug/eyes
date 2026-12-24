@@ -13,12 +13,12 @@ internal class OpeningTraceTest {
 
     @Test
     fun rejectsMissingObservationsAndDivergentWorlds() {
-        E1OpeningUiTest.compare(trace, trace.copy(checkpoints = trace.checkpoints.toList()))
-        assertFailsWith<AssertionError> { E1OpeningUiTest.compare(trace, trace.copy(checkpoints = emptyList())) }
+        OpeningComparison.compare(trace, trace.copy(checkpoints = trace.checkpoints.toList()))
+        assertFailsWith<AssertionError> { OpeningComparison.compare(trace, trace.copy(checkpoints = emptyList())) }
         val different = ContentHash("b".repeat(DIGEST_SIZE))
         val error =
             assertFailsWith<AssertionError> {
-                E1OpeningUiTest.compare(trace, trace.copy(world = different))
+                OpeningComparison.compare(trace, trace.copy(world = different))
             }
         assertFalse(error.message.orEmpty().contains(different.hex))
     }
@@ -30,7 +30,7 @@ internal class OpeningTraceTest {
         changed[changed.lastIndex] = step.copy(focus = context)
         val error =
             assertFailsWith<AssertionError> {
-                E1OpeningUiTest.compare(trace, trace.copy(checkpoints = changed))
+                OpeningComparison.compare(trace, trace.copy(checkpoints = changed))
             }
         assertFalse(error.message.orEmpty().contains(context))
     }
