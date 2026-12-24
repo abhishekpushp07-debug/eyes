@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,6 +47,7 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 
 /** Construct once per published interaction before opening. Replace the owner on any inventory change. */
+@Stable
 internal class Picker(
     private val state: PickerState,
     private val current: () -> Boolean,
