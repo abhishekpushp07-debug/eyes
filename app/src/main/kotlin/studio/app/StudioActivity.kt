@@ -6,20 +6,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
-import studio.ui.kit.StudioTheme
-import studio.ui.kit.components.Surface
-import studio.ui.kit.components.Text
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 
 public class StudioActivity : ComponentActivity() {
+    internal var host: RootHost? = null
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -27,11 +20,40 @@ public class StudioActivity : ComponentActivity() {
         val app = application as StudioApp
         if (app.openTools(this)) return
         val graph = traced("graph") { app.graph.also { it.installLogging() } }
+        val scope = CoroutineScope(SupervisorJob() + graph.dispatchers.main)
+        val root = RootHost(graph, scope, savedInstanceState?.getString(SAVED_ID))
+        host = root
+        val link = if (savedInstanceState == null) launchLink else null
         traced("content") {
             setContent {
-                StartupPreview({ Startup(graph).load(null) }, ::reportFullyDrawn)
+                RootScreen(root, link, ::reportFullyDrawn, ::finish)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        host?.onStart()
+    }
+
+    override fun onStop() {
+        host?.onStop()
+        super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(SAVED_ID, host?.state?.value?.savedId)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        host?.onTrim()
+    }
+
+    override fun onDestroy() {
+        host?.destroy()
+        super.onDestroy()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -51,29 +73,5 @@ public class StudioActivity : ComponentActivity() {
     }
 }
 
-@Composable
-private fun StartupPreview(
-    load: suspend () -> StartupData,
-    report: () -> Unit,
-) {
-    var data by remember { mutableStateOf<StartupData?>(null) }
-    DeferredStartup { data = load() }
-    val loaded = data
-    if (loaded == null) {
-        HubSkeleton()
-    } else {
-        StudioTheme {
-            Surface(modifier = Modifier.fillMaxSize()) {
-                androidx.compose.foundation.layout.Column {
-                    for (item in loaded.catalog.getOrNull().orEmpty()) Text(item.name)
-                }
-            }
-        }
-        LaunchedEffect(loaded) {
-            withFrameNanos { }
-            report()
-        }
-    }
-}
-
+private const val SAVED_ID = "studio.title"
 private const val EXPANDED = 600
