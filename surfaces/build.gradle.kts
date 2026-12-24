@@ -11,6 +11,7 @@ android {
 }
 
 dependencies {
+    testImplementation(project(":apps:files"))
     add("benchmarkImplementation", libs.activity.compose)
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
