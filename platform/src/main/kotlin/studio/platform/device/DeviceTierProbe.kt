@@ -61,3 +61,14 @@ internal object DeviceTierProbe {
     private const val FAST_CORES = 8
     private const val FAST_HZ = 90f
 }
+
+/** Stable labels at the platform boundary. Call once and cache the result per process. */
+public fun deviceTierName(
+    manager: ActivityManager,
+    refreshHz: Float,
+): String =
+    when (DeviceTierProbe.probe(manager, refreshHz)) {
+        DeviceTier.FLOOR -> "LOW"
+        DeviceTier.MID -> "STANDARD"
+        DeviceTier.REFERENCE -> "HIGH"
+    }
