@@ -43,6 +43,7 @@ import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.LocalArgumentLinks
 
