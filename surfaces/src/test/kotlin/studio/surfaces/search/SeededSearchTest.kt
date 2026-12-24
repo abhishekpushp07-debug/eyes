@@ -1,0 +1,123 @@
+package studio.surfaces.search
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import studio.engine.director.Pace
+import studio.engine.search.PhoneSearch
+import studio.engine.session.Intent
+import studio.engine.session.TitleSession
+import studio.kernel.AppId
+import studio.kernel.ContactId
+import studio.kernel.SeasonId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SeedEntry
+import studio.script.model.ir.SeedHistory
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+internal class SeededSearchTest {
+    private val player = Contact(ContactId("self"), "Player", kind = ContactKind.ME)
+    private val sender = Contact(ContactId("host"), "Host")
+    private val chat = ThreadId("lobby")
+    private val archive = ThreadId("old")
+    private val date = StoryDate(YEAR, FIRST, FIRST)
+    private val at = StoryInstant(date, StoryClock(NOON))
+    private val manifest = TitleManifest(TitleId("sample"), "Desk", FIRST, FIRST, seasons = emptyList())
+
+    @Test
+    fun anExistingChatsFirstMessageOpensByItsNegativeKeyButAnArchiveStaysHidden() {
+        val title = title()
+        val header = PackHeader(manifest.id, SeasonId("s"), FIRST, "", date, "")
+        val options = listOf(OptionDef("Done"))
+        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, options)
+        val pack = EpisodePack(header, listOf(Op.Ask(INDEX), Op.Lock("", true)), listOf(ask))
+        VirtualDirector(
+            { scope, time ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, pack, time, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).use { run ->
+            val session = run.director
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            session.intent(Intent.Unlock())
+            session.intent(Intent.Focus(OpContext.InThread(chat)))
+            run.advanceUntilIdle()
+            val jumps = mutableListOf<Pair<ThreadId, Long>>()
+            val page = SearchResults(session, SearchSurface { thread, seq -> jumps.add(thread to seq) })
+            PhoneSearch(session, title).use { index ->
+                page.change(TERM, SearchScope(), START)
+                runBlocking {
+                    assertTrue(page.refresh(SearchState.DEBOUNCE_MS) { index.lookup(it, session.state.value) })
+                }
+                val match = page.rows.single()
+                assertEquals(VISIBLE, match.address.seq)
+                assertTrue(page.open(match))
+                page.restore()
+                val before = session.state.value.playback
+                session.intent(Intent.StartEpisode(FIRST))
+                session.intent(Intent.Unlock())
+                run.advanceUntilIdle()
+                assertTrue(session.state.value.playback != before)
+                assertFalse(page.open(match))
+                assertEquals(listOf(chat to VISIBLE), jumps)
+            }
+        }
+    }
+
+    private fun title(): TitlePack {
+        val host = AppId("chat")
+        val members = listOf(sender.id)
+        val room = ThreadDef(chat, "Lobby", ThreadKind.CHAT, "Lobby", host, members, preexisting = true)
+        val old = ThreadDef(archive, "Old", ThreadKind.ARCHIVE, "Old", host, members)
+        val cast = Cast(listOf(player, sender), listOf(room, old))
+        val past = SeedEntry(HIDDEN, archive, at, sender.id, TERM)
+        val shown = SeedEntry(VISIBLE, chat, at, sender.id, TERM)
+        val seeds = SeedHistory(listOf(past, shown))
+        return TitlePack(
+            manifest,
+            cast,
+            emptyMap(),
+            CatalogEntry.from(manifest),
+            emptyMap(),
+            emptyMap(),
+            false,
+            seeds = seeds,
+        )
+    }
+
+    private companion object {
+        const val YEAR = 2024
+        const val NOON = 720
+        const val FIRST = 1
+        const val INDEX = 0
+        const val VISIBLE = -1L
+        const val HIDDEN = -2L
+        const val START = 0L
+        const val TERM = "bell"
+    }
+}

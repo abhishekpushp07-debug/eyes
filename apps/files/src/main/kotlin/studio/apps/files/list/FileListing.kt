@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,40 +49,76 @@ internal data class FileCatalog(
     val narration: ImmutableList<String> = persistentListOf(),
 )
 
+/** Keep the last visible rows during a lookup. A replaced directory always starts with its own rows. */
+@Stable
+internal class FileListingState(
+    directory: FileDirectory,
+    queries: FileQueries,
+    initialQuery: String = "",
+) {
+    val input = TextFieldState(initialQuery)
+    private val all = directory.files.groupBy({ it.details.folder }, { FileHit(it) })
+    private val lookup = queries.forDirectory(directory)
+    private var last by mutableStateOf("")
+    private var matches by mutableStateOf<FileGroups>(all)
+    private val blank: Boolean get() = input.text.isBlank()
+    val ready: Boolean get() = blank || last == input.text.toString()
+    val empty: Boolean get() = ready && !blank && matches.isEmpty()
+
+    operator fun get(folder: String): List<FileHit>? = if (blank) all[folder] else matches[folder]
+
+    fun accepts(hit: FileHit): Boolean = ready && this[hit.file.details.folder]?.any { it === hit } == true
+
+    suspend fun refresh() {
+        val query = input.text.toString()
+        if (query.isBlank() || query == last) return
+        val found = lookup(query)
+        if (input.text.toString() == query) {
+            matches = found
+            last = query
+        }
+    }
+}
+
 @Composable
 internal fun fileListing(
     catalog: FileCatalog,
     queries: FileQueries,
     open: (FileHit) -> Boolean,
-    initialQuery: String = "",
+) {
+    val state = remember(catalog.directory, queries) { FileListingState(catalog.directory, queries) }
+    catalogScreen(catalog, state, open)
+}
+
+@Composable
+internal fun catalogScreen(
+    catalog: FileCatalog,
+    state: FileListingState,
+    open: (FileHit) -> Boolean,
 ) {
     val directory = catalog.directory
-    val input = remember(directory) { TextFieldState(initialQuery) }
-    val query = input.text.toString()
-    var obsolete by remember(directory) { mutableStateOf(false) }
+    // A new frame can replace a stale action while reusing the same directory and search text.
+    var obsolete by remember(directory, open) { mutableStateOf(false) }
     if (obsolete) return
-    val lookup = remember(directory, queries) { queries.forDirectory(directory) }
-    var groups by remember(lookup, query) { mutableStateOf<FileGroups?>(null) }
-    LaunchedEffect(lookup, query) { groups = lookup(query) }
+    LaunchedEffect(state, state.input.text.toString()) { state.refresh() }
     Column(
         Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16),
         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
     ) {
         Text(Studio.lexicon.text(LexKeys.FILES_TITLE), style = Studio.type.title)
-        fileField(input)
+        fileField(state.input)
         LazyColumn {
             items(catalog.narration, contentType = { "narration" }) {
                 Text(it, Modifier.padding(vertical = Studio.dimens.space8), color = Studio.colors.onSurfaceMedium)
             }
-            val displayed = groups ?: return@LazyColumn
             for (folder in directory.folders) {
-                val children = displayed[folder.id] ?: continue
+                val children = state[folder.id] ?: continue
                 item(key = "folder:${folder.id}", contentType = "folder") { folderHeading(folder.name) }
                 items(children, key = { it.file.id.value }, contentType = { "entry" }) { hit ->
-                    fileRow(hit.file) { obsolete = !open(hit) }
+                    fileRow(hit.file, state.ready, { state.accepts(hit) }) { obsolete = !open(hit) }
                 }
             }
-            if (displayed.isEmpty() && query.isNotBlank()) {
+            if (state.empty) {
                 item(contentType = "empty") {
                     Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall)
                 }
@@ -127,6 +164,8 @@ private fun fileField(input: TextFieldState) {
 @Composable
 private fun fileRow(
     file: FileDef,
+    ready: Boolean,
+    current: () -> Boolean,
     open: () -> Unit,
 ) {
     val (icon, kind) =
@@ -137,7 +176,10 @@ private fun fileRow(
             is FileContent.OldChat -> Icons.Phone to LexKeys.FILES_ARCHIVE
         }
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(vertical = Studio.dimens.space12),
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = ready, role = Role.Button) { if (current()) open() }
+            .padding(vertical = Studio.dimens.space12),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
     ) {
@@ -150,7 +192,10 @@ private fun fileRow(
                 style = Studio.type.meta,
                 color = Studio.colors.onSurfaceMedium,
             )
-            evidenceButton(LocalArgumentLinks.current?.offer(Target.File(file.id)))
+            if (ready) {
+                val offer = LocalArgumentLinks.current?.offer(Target.File(file.id))
+                evidenceButton(offer?.let { attach -> { current() && attach() } })
+            }
         }
     }
 }

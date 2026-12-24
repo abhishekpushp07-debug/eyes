@@ -24,14 +24,21 @@ import studio.engine.session.TitleSession.SavedLine
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.TitleManifest
+import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.VisibleInfo
 
 /** One playback. Signed pages and revealed file lines never enter the proof picker. */
 @Stable
 public class EvidenceBookmarks(
     private val owner: TitleSession,
     manifest: TitleManifest,
+    private val describe: ((Lexicon, VisibleInfo, InfoTarget) -> Pair<String, String>?)? = null,
+    reading: EvidenceReading? = null,
+    group: (@Composable (VisibleInfo, String?) -> Unit)? = null,
 ) {
+    internal val groups = group?.let { GroupSources(owner, it) }
     private val reader = NotebookReader(owner, manifest)
+    internal val papers = reading?.let { ReadingSources(owner, reader, it) }
 
     internal fun boards(
         visible: Flow<BoardState>,
@@ -52,14 +59,30 @@ public class EvidenceBookmarks(
         words: Lexicon,
     ): List<HeldPin> {
         val pages = reader.bookmarks(frame).asReversed().mapNotNull { it.bookmark(words) }
-        if (frame.viewState.linePins.isEmpty()) return pages
-        val lines = owner.savedLines(frame).map { it.bookmark(words, frame.episode.episode.toString()) }
-        return pages + lines
+        if (frame.viewState.linePins.isEmpty() && frame.viewState.infoPins.isEmpty()) return pages
+        val episode = frame.episode.episode.toString()
+        val lines =
+            if (frame.viewState.linePins.isEmpty()) {
+                emptyList()
+            } else {
+                owner.savedLines(frame).map { it.bookmark(words, episode) }
+            }
+        val groups =
+            owner.savedInfo(frame).mapNotNull { (target, visible) ->
+                val entry = describe?.invoke(words, visible, target) ?: return@mapNotNull null
+                val origin = PinSource(target.key, words.text(LexKeys.CHAT_INFO), null, episode)
+                HeldPin(target.key, entry.first, entry.second, origin, true)
+            }
+        return pages + lines + groups
     }
 
     internal suspend fun remove(pin: HeldPin): Boolean {
         if (!pin.isReadOnlyBookmark) return false
         val frame = owner.state.value
+        if (pin.key.startsWith(INFO_KEY)) {
+            val row = owner.savedInfo(frame).singleOrNull { it.first.key == pin.key } ?: return false
+            return owner.setInfoPin(frame, row.first, false)
+        }
         if (pin.key.startsWith(LINE_KEY)) {
             val line = owner.savedLines(frame).singleOrNull { it.key == pin.key } ?: return false
             return line.excerpt == pin.description && owner.setLinePin(frame, line.line, false)
@@ -71,13 +94,20 @@ public class EvidenceBookmarks(
 
 private const val PAGE_KEY = "notebook:"
 private const val LINE_KEY = "document:"
+private const val INFO_KEY = "group:"
 
-private val NotebookPage.key: String get() = "$PAGE_KEY${episode.season.value}:${episode.episode}:$number"
+internal val InfoTarget.key: String get() = "$INFO_KEY${thread.value}:$row"
 
-private val SavedLine.key: String get() = "$LINE_KEY${line.file.value}:${line.number}"
+internal val NotebookPage.key: String get() = "$PAGE_KEY${episode.season.value}:${episode.episode}:$number"
+
+internal val SavedLine.key: String get() = "$LINE_KEY${line.file.value}:${line.number}"
+
+internal val HeldPin.isDocument: Boolean get() = key.startsWith(LINE_KEY)
 
 internal val HeldPin.isReadOnlyBookmark: Boolean
-    get() = player && source.thread == null && (key.startsWith(PAGE_KEY) || key.startsWith(LINE_KEY))
+    get() =
+        player && source.thread == null &&
+            (key.startsWith(PAGE_KEY) || isDocument || key.startsWith(INFO_KEY))
 
 private fun NotebookPage.bookmark(words: Lexicon): HeldPin? {
     if (written == null) return null
@@ -114,5 +144,13 @@ internal fun BookmarkDetail(
                 }
             },
         )
-    PinDetailView(PinDetail(pin, "", emptyList(), null), actions)
+    val detail: @Composable (((PinSource) -> Unit)?) -> Unit = { source ->
+        PinDetailView(PinDetail(pin, "", emptyList(), null), actions.copy(showSource = source))
+    }
+    val papers = bookmarks.papers
+    if (papers != null && (pin.isDocument || pin.key.startsWith(PAGE_KEY))) {
+        papers.Detail(pin, detail)
+    } else {
+        GroupOrigin(pin, bookmarks, detail)
+    }
 }

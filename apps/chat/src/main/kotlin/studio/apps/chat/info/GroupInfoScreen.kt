@@ -2,6 +2,7 @@ package studio.apps.chat.info
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
+import studio.script.model.LexKeys
+import studio.ui.kit.Studio
+import studio.ui.phone.plugin.evidenceSource
 
 internal const val INFO_AVATAR_DP = 88
 private const val INSET = 20
@@ -49,12 +53,14 @@ internal data class InfoLine(
     val text: String,
     val details: PersistentList<String>,
     val target: InfoTarget?,
+    val bookmark: InfoTarget? = target,
 ) {
     constructor(
         text: String,
         details: List<String> = emptyList(),
         target: InfoTarget? = null,
-    ) : this(text, details.toPersistentList(), target)
+        bookmark: InfoTarget? = target,
+    ) : this(text, details.toPersistentList(), target, bookmark)
 }
 
 @Immutable
@@ -122,7 +128,8 @@ internal fun groupInfoContent(
     modifier: Modifier = Modifier,
     search: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxWidth().padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
+    val anchored = if (LocalInfoSave.current == null) modifier else modifier.evidenceSource(page.group.id)
+    Column(anchored.fillMaxWidth().padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
         Box(Modifier.fillMaxWidth()) {
             infoHead(page.group, style)
             if (search != null) Box(Modifier.align(Alignment.TopEnd)) { search() }
@@ -167,15 +174,28 @@ private fun infoDetail(
     BasicText(text, Modifier.fillMaxWidth().answerable(target, answer), style = style.palette.detail)
 }
 
+@Composable
 private fun Modifier.answerable(
     target: InfoTarget?,
     answer: ((InfoTarget) -> Unit)?,
-): Modifier =
-    if (answer != null && target != null) {
-        defaultMinSize(minHeight = TOUCH.dp).clickable(role = Role.Button) { answer(target) }
-    } else {
-        this
+    bookmark: InfoTarget? = target,
+): Modifier {
+    val save = LocalInfoSave.current
+    val button = defaultMinSize(minHeight = TOUCH.dp)
+    if (save != null && bookmark != null) {
+        return button.combinedClickable(
+            role = Role.Button,
+            onLongClickLabel = Studio.lexicon.text(LexKeys.EVIDENCE_SAVE),
+            onLongClick = { save(bookmark) },
+            onClick = { if (answer != null && target != null) answer(target) else save(bookmark) },
+        )
     }
+    return if (answer != null && target != null) {
+        button.clickable(role = Role.Button) { answer(target) }
+    } else {
+        focusSource(bookmark)
+    }
+}
 
 @Composable
 internal fun infoLine(
@@ -184,7 +204,7 @@ internal fun infoLine(
     answer: ((InfoTarget) -> Unit)?,
 ) {
     val row = Modifier.fillMaxWidth().defaultMinSize(minHeight = TOUCH.dp)
-    Column(row.answerable(line.target, answer), verticalArrangement = Arrangement.Center) {
+    Column(row.answerable(line.target, answer, line.bookmark), verticalArrangement = Arrangement.Center) {
         BasicText(line.text, style = style.palette.title)
         line.details.forEach { BasicText(it, style = style.palette.detail) }
     }

@@ -1,44 +1,14 @@
 package studio.surfaces.card
 
-/** Navigate from wherever the player wandered before revealing any item. */
-internal sealed interface OutcomeRoute {
-    data class Thread(
-        val key: String,
-    ) : OutcomeRoute
+import studio.engine.query.InteractionView
+import studio.engine.session.SessionState
+import studio.script.model.ir.OpContext
 
-    data class AppMain(
-        val key: String,
-    ) : OutcomeRoute
-
-    data object Scene : OutcomeRoute
-}
-
-internal class OutcomeRouting<Token : Any> {
-    private data class Reveal<Token : Any>(
-        val token: Token,
-        val last: Long,
-    )
-
-    private var awaiting: Reveal<Token>? = null
-
-    fun start(
-        token: Token,
-        context: OutcomeRoute,
-        retryAfter: Long?,
-        focus: (OutcomeRoute) -> Unit,
-    ) {
-        awaiting = retryAfter?.let { Reveal(token, it) }
-        focus(context)
-    }
-
-    fun revealed(
-        token: Token,
-        through: Long,
-        reopen: () -> Unit,
-    ) {
-        val reveal = awaiting ?: return
-        if (reveal.token != token || through < reveal.last) return
-        awaiting = null
-        reopen()
-    }
+/**
+ * Keep the origin that the phone follows on acceptance. No card can be remounted for a partial
+ * reveal, a stale request or a director that has yet to release the last beat of the outcome.
+ */
+internal fun SessionState.outcomeOrigin(request: InteractionView): OpContext? {
+    if (interaction != request || view.revealed != director.revealed) return null
+    return decisionContext
 }

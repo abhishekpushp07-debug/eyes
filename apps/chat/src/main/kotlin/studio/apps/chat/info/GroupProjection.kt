@@ -53,7 +53,8 @@ internal class GroupProjection(
         val members =
             info.members.keys.map { member ->
                 val display = label(member)
-                InfoLine(if (member in admins) words.admin(display) else display)
+                val label = if (member in admins) words.admin(display) else display
+                InfoLine(label, bookmark = InfoTarget("member:${member.value}"))
             }
         val past =
             info.previous.map { member ->

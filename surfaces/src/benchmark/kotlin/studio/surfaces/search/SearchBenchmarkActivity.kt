@@ -107,7 +107,8 @@ public class SearchBenchmarkActivity : ComponentActivity() {
                 add(Op.Enter(context))
                 repeat(SIZE) { row ->
                     val gate = row % GATES
-                    val text = "Dispatch $row discovered a new route near gate $gate after the last inspection."
+                    val word = if (row % STRIDE == ZERO) "discovered" else "discoverer"
+                    val text = "Dispatch $row $word a new route near gate $gate after the last inspection."
                     add(Op.Say(sender, Body.Text(text), start + row.toLong()))
                 }
                 add(Op.Ask(ZERO))
@@ -128,6 +129,7 @@ public class SearchBenchmarkActivity : ComponentActivity() {
         const val YEAR = 2024
         const val SIZE = 2_000
         const val GATES = 21
+        const val STRIDE = 2
     }
 }
 
@@ -144,10 +146,7 @@ private fun SearchRun(
                 session,
                 SearchSurface { thread, seq ->
                     check(thread == context.id)
-                    val rows =
-                        session.state.value.view
-                            .items(context)
-                    opened = rows[rows.binarySearchBy(seq) { it.seq.toLong() }] as Item.Bubble
+                    opened = session.result(context, seq)
                 },
             )
         }
@@ -158,7 +157,13 @@ private fun SearchRun(
             index.close()
         }
     }
-    Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+    val measured =
+        Modifier
+            .fillMaxSize()
+            .background(Studio.colors.surface0)
+            .semantics { testTagsAsResourceId = true }
+            .testTag("search.size.${page.rows.size}")
+    Box(measured) {
         val selected = opened
         if (selected != null) {
             Text(
@@ -172,13 +177,24 @@ private fun SearchRun(
     }
 }
 
+private fun TitleSession.result(
+    context: OpContext.InThread,
+    seq: Long,
+): Item.Bubble {
+    val rows = state.value.view.items(context)
+    return rows[rows.binarySearchBy(seq) { it.seq.toLong() }] as Item.Bubble
+}
+
 @Composable
 private fun benchmarkActions(
     index: PhoneSearch,
     context: OpContext.InThread,
 ): SearchActions {
     val words = Studio.lexicon
-    val initial = context.id.value.take(FIRST_LETTER).uppercase()
+    val initial =
+        context.id.value
+            .take(FIRST_LETTER)
+            .uppercase()
     return SearchActions(
         index,
         Dispatchers.Default,

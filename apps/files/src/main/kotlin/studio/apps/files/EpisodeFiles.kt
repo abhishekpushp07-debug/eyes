@@ -16,37 +16,31 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import studio.apps.files.archive.ArchiveActions
 import studio.apps.files.archive.RevealedArchive
 import studio.apps.files.archive.archiveScreen
 import studio.apps.files.archive.openSession
-import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.DocumentActions
-import studio.apps.files.doc.TypedPage
 import studio.apps.files.doc.documentScreen
 import studio.apps.files.doc.savedLines
 import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
-import studio.apps.files.log.LogEntry
+import studio.apps.files.log.LogAnswers
+import studio.apps.files.log.LogTable
 import studio.apps.files.log.logScreen
 import studio.apps.files.log.withMatch
+import studio.engine.query.fileAnswers
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
-import studio.kernel.StoryClock
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileOrigin
-import studio.script.model.ir.LogRowTarget
-import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
@@ -60,8 +54,11 @@ import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.plugin.evidenceViewer
 import studio.ui.phone.shell.PageBackHandler
 import kotlin.coroutines.CoroutineContext
+
+private typealias FileAnswer = (Target) -> Unit
 
 public fun filesApp(
     session: TitleSession,
@@ -115,11 +112,11 @@ private class EpisodeFiles(
     ): List<String> =
         when (val content = file.source) {
             is FileContent.Document -> {
-                pages(content).flatMap { it.lines.map { row -> row.text } }
+                pack.documentPages(content).flatMap { it.lines.map { row -> row.text } }
             }
 
             is FileContent.Log -> {
-                log(content).map { it.time.format() + " " + it.text }
+                log(content).lines
             }
 
             is FileContent.OldChat -> {
@@ -140,28 +137,33 @@ private class EpisodeFiles(
         host: AppPluginHost,
     ) {
         val file = hit.file
-        val ask = frame.interaction?.takeIf { it.present == Presentation.TOOL || it.present == Presentation.ACTION }
-        val kinds = ask?.let { pack.interactions[it.index].options.flatMap { row -> row.targets } }.orEmpty()
-        val answer: (
-            (
-                Target,
-            ) -> Unit
-        )? = ask?.let { open -> { target -> send(frame, Input.Submit(open.index, target)) } }
+        val kinds = session.fileAnswers(frame)
+        val question = frame.interaction?.index
+        val answer: FileAnswer? = question?.let { index -> { target -> send(frame, Input.Submit(index, target)) } }
         when (val content = file.source) {
             is FileContent.Document -> {
-                document(hit, content, frame, kinds, answer)
+                val line = kinds?.line == true
+                document(hit, content, frame, line, answer.takeIf { line || kinds?.text == true })
             }
 
             is FileContent.Log -> {
-                val rows = remember(content, hit.line) { log(content).withMatch(hit.line) }
-                val send = answer.takeIf { kinds.any { it is LogRowTarget || it is Target.Time } }
+                val table = remember(content) { log(content) }
+                val rows = remember(table, hit.line) { table.rows.withMatch(hit.line) }
+                val answers =
+                    LogAnswers(
+                        row = answer.takeIf { kinds?.row == true },
+                        gap = answer.takeIf { kinds?.gap == true },
+                    )
                 val headers =
-                    persistentListOf(Studio.lexicon.text(LexKeys.SEARCH_TIME), Studio.lexicon.text(LexKeys.FILES_ENTRY))
-                logScreen(file.id, rows, headers, submit = send)
+                    persistentListOf(
+                        Studio.lexicon.text(LexKeys.SEARCH_TIME),
+                        Studio.lexicon.text(LexKeys.FILES_ENTRY),
+                    ).addingAll(table.columns)
+                logScreen(file.id, rows, headers, answers = answers)
             }
 
             is FileContent.OldChat -> {
-                oldChat(hit, frame, ask?.index?.takeIf { kinds.any { it is Target.Message } })
+                oldChat(hit, frame, question?.takeIf { kinds?.message == true })
             }
 
             is FileContent.Image -> {
@@ -175,13 +177,12 @@ private class EpisodeFiles(
         hit: FileHit,
         content: FileContent.Document,
         frame: SessionState,
-        kinds: List<Target>,
-        answer: ((Target) -> Unit)?,
+        line: Boolean,
+        submit: FileAnswer?,
     ) {
+        evidenceViewer()
         val file = hit.file
-        val pages = remember(content) { pages(content).toPersistentList() }
-        val line = kinds.any { it is Target.Line }
-        val submit = answer.takeIf { line || kinds.any { it is Target.Text } }
+        val pages = remember(content) { pack.documentPages(content).toPersistentList() }
         val pin =
             frame.view.offers.entries
                 .singleOrNull { it.value.source == "file(${file.id.value})" }
@@ -234,6 +235,7 @@ private class EpisodeFiles(
         file: FileDef,
         content: FileContent.Image,
     ) {
+        evidenceViewer()
         evidenceButton(LocalArgumentLinks.current?.offer(Target.File(file.id)))
         val service = (host.services as? ImageServices)?.images
         val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }
@@ -269,23 +271,9 @@ private class EpisodeFiles(
         if (session.revealedFiles(frame) != null) session.playFrom(frame, input) { _, _ -> }
     }
 
-    private fun pages(source: FileContent.Document): List<TypedPage> {
-        if (!current(source.origin)) return emptyList()
-        val record = pack.direction["doc.${source.id}"] ?: return emptyList()
-        val template = DocTemplates.resolve((record["template"] as? JsonPrimitive)?.content ?: "typewriter")
-        val raw = record["pages"] as? JsonArray ?: return emptyList()
-        return raw.map { TypedPage(template, listOf((it as? JsonPrimitive)?.content ?: return emptyList())) }
-    }
-
-    private fun log(source: FileContent.Log): List<LogEntry> {
-        if (!current(source.origin)) return emptyList()
-        val raw = pack.direction["log.${source.id}"]?.get("rows") as? JsonArray ?: return emptyList()
-        return raw.map { row ->
-            val entry = row as? JsonObject ?: return emptyList()
-            val time = (entry["time"] as? JsonPrimitive)?.content ?: return emptyList()
-            val text = (entry["text"] as? JsonPrimitive)?.content ?: return emptyList()
-            LogEntry(StoryClock.parse(time).getOrNull() ?: return emptyList(), text)
-        }
+    private fun log(source: FileContent.Log): LogTable {
+        val sourceKey = "log.${source.id}"
+        return LogTable.read(if (current(source.origin)) pack.direction[sourceKey] else null)
     }
 
     private fun current(origin: FileOrigin) =

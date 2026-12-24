@@ -1,8 +1,17 @@
 package studio.apps.chat
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import studio.engine.query.InteractionView
 import studio.engine.query.Selectors
 import studio.engine.session.Intent
+import studio.engine.vm.Input
 import studio.kernel.AppId
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -24,6 +33,44 @@ internal class RouteHost(
     override val session get() = source.session
     override val services get() = source.services
     override val nav get() = this
+
+    private var pending: CoroutineScope? = null
+
+    /** Only a deliberate direct-chat row tap can fulfill a visible thread action. */
+    fun openThread(
+        id: ThreadId,
+        prompt: InteractionView?,
+        ui: CoroutineScope,
+    ) {
+        if (!ui.isActive || pending === ui) return
+        val target = Target.Thread(id)
+        if (prompt?.present == Presentation.ACTION && target in prompt.actTargets && direct(id)) {
+            actOnThread(target, prompt, ui)
+        } else {
+            push(ChatRoute.Thread(id))
+        }
+    }
+
+    private fun direct(id: ThreadId): Boolean =
+        title.cast.threads.any { it.id == id && it.host == app && it.kind == ThreadKind.CHAT }
+
+    private fun actOnThread(
+        target: Target.Thread,
+        prompt: InteractionView,
+        ui: CoroutineScope,
+    ) {
+        val owner = source.chatPlayback()?.session ?: return
+        val frame = owner.state.value
+        if (frame.decisionContext == null || frame.interaction != prompt) return
+        pending = ui
+        owner.playFrom(frame, Input.Act(target)) { accepted, _ ->
+            ui.launch {
+                if (pending !== ui) return@launch
+                pending = null
+                if (accepted && owner.state.value.playback == frame.playback) push(ChatRoute.Thread(target.id))
+            }
+        }
+    }
 
     override fun intent(intent: Intent) = source.intent(intent)
 

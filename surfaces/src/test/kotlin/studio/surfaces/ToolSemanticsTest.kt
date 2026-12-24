@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
-import kotlin.test.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -42,6 +41,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ShotConfig
 import studio.ui.testkit.ViewFrames
+import kotlin.test.Test
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -111,7 +111,14 @@ internal class ToolSemanticsTest {
             val content: @Composable () -> Unit = {
                 CompositionLocalProvider(LocalDensity provides Density(ONE.toFloat(), ShotConfig.LARGE_FONT)) {
                     val plain = TextStyle.Default
-                    val style = ClockStyle(plain, plain, plain, "Choose time", "min")
+                    val style =
+                        ClockStyle(
+                            plain,
+                            plain,
+                            plain,
+                            Studio.lexicon.text(LexKeys.CLOCK_CHOOSE),
+                            Studio.lexicon.text(LexKeys.CLOCK_MINUTES),
+                        )
                     clockPanel(action, style, Modifier.fillMaxSize())
                 }
             }
@@ -121,11 +128,16 @@ internal class ToolSemanticsTest {
                 val answer = view.lastDeduction()
                 val bounds = answer.boundsInRoot
                 val measurement =
-                    "clock_last viewport=${view.width}x${view.height} top=${bounds.top} bottom=${bounds.bottom} height=${bounds.height}"
-                System.out.println(measurement)
+                    "clock_last viewport=${view.width}x${view.height} " +
+                        "top=${bounds.top} bottom=${bounds.bottom} height=${bounds.height}"
                 check(view.width == small.widthDp && view.height == small.heightDp) { measurement }
                 check(bounds.height >= TOUCH && bounds.bottom <= small.heightDp) { measurement }
-                check(answer.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
+                check(
+                    answer.config
+                        .getOrNull(SemanticsActions.OnClick)
+                        ?.action
+                        ?.invoke() == true,
+                )
                 run.assertOnly(Input.Choose(ZERO, TWO))
             }
         }

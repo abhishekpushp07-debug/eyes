@@ -93,17 +93,25 @@ internal fun archiveScreen(
             }
         }
         selection?.let { seq ->
-            Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-                QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { actions.save(seq) })
-                val entry =
-                    remember(days, seq) {
-                        days.firstNotNullOfOrNull { day -> day.messages.firstOrNull { it.seq == seq } }
-                    }
-                val links = LocalArgumentLinks.current
-                val attach = entry?.let { links?.message(it.thread, it.seq.toInt()) }
-                evidenceButton(attach, actions.answer?.let { send -> { send(seq) } })
-            }
+            val entry =
+                remember(days, seq) {
+                    days.firstNotNullOfOrNull { day -> day.messages.firstOrNull { it.seq == seq } }
+                }
+            if (entry != null) archiveSelection(entry, actions)
         }
+    }
+}
+
+@Composable
+private fun archiveSelection(
+    entry: SeedEntry,
+    actions: ArchiveActions,
+) {
+    val seq = entry.seq
+    Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
+        QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), { actions.save(seq) })
+        val attach = LocalArgumentLinks.current?.message(entry.thread, seq.toInt())
+        evidenceButton(attach, actions.answer?.let { send -> { send(seq) } })
     }
 }
 

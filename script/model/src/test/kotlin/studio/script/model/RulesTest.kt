@@ -1,5 +1,6 @@
 package studio.script.model
 
+import kotlinx.serialization.json.Json
 import studio.kernel.CardId
 import studio.kernel.EngineApi
 import studio.kernel.MeterId
@@ -11,6 +12,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 internal class RulesTest {
+    @Test
+    fun oldMissRulesKeepTheirBytesAndAnExplicitFreeChoiceSurvives() {
+        val format = Json { encodeDefaults = true }
+        val codec = ToolMisses.Rule.serializer()
+        val before = """{"line":"Retry","limit":null,"optionPolicy":null,"optionDelayMs":null}"""
+        val original = format.decodeFromString(codec, before)
+        assertEquals(ToolMisses.Rule(line = "Retry"), original)
+        assertEquals(before, format.encodeToString(codec, original))
+        for (cost in listOf(START, COUNT)) {
+            val explicit = original.copy(cost = cost)
+            assertEquals(explicit, format.decodeFromString(codec, format.encodeToString(codec, explicit)))
+        }
+    }
+
     @Test
     fun boundsMeterChangesWithoutIntegerOverflow() {
         val meter = MeterDef(MeterId("score"), "M+", "M-", START, Int.MIN_VALUE, Int.MAX_VALUE)

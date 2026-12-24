@@ -10,6 +10,21 @@ import kotlin.test.Test
 
 internal class MountedToolTest {
     @Test
+    fun closingTheClockInvalidatesRetainedControlsEvenWhenTheQuestionIsStillOpen() {
+        ClockFixture().use { run ->
+            val old = checkNotNull(run.open(run.info))
+            check(old.question != null)
+            old.close()
+            check(old.question == null && !old.choose(ONE))
+            run.drain()
+            check(run.inputs.isEmpty())
+            val next = checkNotNull(run.open(run.info))
+            check(next.choose(ONE))
+            run.assertOnly(Input.Choose(ZERO, ONE))
+        }
+    }
+
+    @Test
     fun theBarOutlivesThreeFocusChangesAndOldControlsCannotAnswer() {
         ClockFixture().use { run ->
             val owner = run.mount()

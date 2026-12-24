@@ -48,7 +48,8 @@ internal class InteractionBindingTest {
 
     @Test
     fun optionAccessAcceptsOneRuleAndIndependentFeedback() {
-        val approved = block("choice", "optionDelayMs=1\nmissLine='Look again'")
+        val approved = block("choice", "optionDelayMs=1\nmissLine='Look again'\nmissCost=0")
+        assertEquals("0", approved["missCost"])
         assertEquals("1", approved["optionDelayMs"])
         assertEquals("Look again", approved["missLine"])
         for (mode in listOf("always", "never")) {
@@ -62,6 +63,9 @@ internal class InteractionBindingTest {
                 "optionPolicy='sometimes'",
                 "optionDelayMs=0",
                 "optionDelayMs='2'",
+                "missCost=-1",
+                "missCost=1.5",
+                "missCost='1'",
                 "missLine=' '",
             )
         for (setting in invalid) {

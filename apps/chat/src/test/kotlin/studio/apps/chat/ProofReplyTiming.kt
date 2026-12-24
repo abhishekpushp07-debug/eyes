@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import studio.apps.chat.composer.proofFeedback
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
@@ -22,8 +23,11 @@ internal fun ProofPacks.checkReplyTiming(
     assertTrue(assertNotNull(caught.typing) > assertNotNull(ordinary.typing))
     assertTrue(assertNotNull(ordinary.typing) > assertNotNull(quick.typing))
     assertEquals(listOf("proof.confirm" to assertNotNull(caught.firstReply)), caught.cues)
+    assertEquals(listOf("ui.right", "confirm"), caught.signals)
     assertNotNull(ordinary.firstReply)
     assertTrue(ordinary.cues.isEmpty())
+    assertTrue(ordinary.signals.isEmpty())
+    assertEquals(listOf("reject"), quick.signals)
     assertEquals(listOf("proof.reject" to assertNotNull(quick.firstReply)), quick.cues)
 }
 
@@ -47,6 +51,7 @@ private class ReplyTrace {
     var typing: Long? = null
     var firstReply: Long? = null
     val cues = mutableListOf<Pair<String, Long>>()
+    val signals = mutableListOf<String>()
 
     fun observe(
         clock: ProofTime,
@@ -57,6 +62,7 @@ private class ReplyTrace {
         val context = OpContext.InThread(anchor.thread)
         val start = clock.nowMs
         clock.observe(session.cues) {
+            it.proofFeedback(context, true, signals::add)
             if (it.context == context && it.id.startsWith("proof.")) cues += it.id to (clock.nowMs - start)
         }
         clock.observe(session.state) { frame ->

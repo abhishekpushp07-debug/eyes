@@ -16,14 +16,19 @@ import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
 /** Real atomic save, codec and loader, with a fresh virtual disk for each attempt. */
 internal class ExchangeSlot(
-    private val plan: ExchangePlan,
+    private val book: TitlePack,
+    private val episode: EpisodePack,
 ) : AutoCloseable,
     PackSource {
+    constructor(plan: ExchangePlan) : this(plan.title, plan.pack)
+
     private val disk = AtomicStore(ExchangeDisk())
     val timer =
         VirtualDirector(
@@ -34,12 +39,11 @@ internal class ExchangeSlot(
             { MutableStateFlow(Unit) },
         )
 
-    override suspend fun titles() = listOf(plan.title.manifest.id)
+    override suspend fun titles() = listOf(book.manifest.id)
 
-    override suspend fun title(id: TitleId) = Outcome.Ok(plan.title.also { check(it.manifest.id == id) })
+    override suspend fun title(id: TitleId) = Outcome.Ok(book.also { check(it.manifest.id == id) })
 
-    override suspend fun episode(key: EpisodeKey) =
-        Outcome.Ok(plan.pack.also { check(it.header.episode == key.episode) })
+    override suspend fun episode(key: EpisodeKey) = Outcome.Ok(episode.also { check(it.header.episode == key.episode) })
 
     override fun openAsset(
         title: TitleId,
@@ -48,7 +52,7 @@ internal class ExchangeSlot(
 
     fun open(): TitleSession {
         var next: TitleSession? = null
-        timer.scope.launch { next = timer.director.open(plan.title.manifest.id).getOrNull() }
+        timer.scope.launch { next = timer.director.open(book.manifest.id).getOrNull() }
         timer.advance(NOW)
         return checkNotNull(next)
     }

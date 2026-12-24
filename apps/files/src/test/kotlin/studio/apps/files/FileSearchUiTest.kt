@@ -2,6 +2,7 @@ package studio.apps.files
 
 import android.os.Looper
 import android.view.View.MeasureSpec
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -10,11 +11,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,8 +23,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.apps.files.list.FileHit
+import studio.apps.files.list.FileListingState
+import studio.apps.files.list.FileQueries
+import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
+import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.kernel.AppId
 import studio.kernel.AssetId
@@ -60,6 +66,11 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.testkit.ViewFrames
+import java.util.concurrent.Executor
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -92,6 +103,74 @@ internal class FileSearchUiTest {
     private val pages = JsonArray(listOf(JsonPrimitive("First\nSecond"), JsonPrimitive(HIT)))
     private val direction = mapOf("doc.notes" to JsonObject(mapOf("pages" to pages)))
     private val pack = EpisodePack(header, listOf(Op.Ask(ZERO), Op.Lock("", true)), listOf(ask), direction = direction)
+
+    @Test
+    fun aDelayedFirstQueryCannotReplaceTheSecondOrActivateARetainedRow() =
+        runBlocking {
+            val pending = ArrayDeque<Runnable>()
+            val queue = Executor { pending.addLast(it) }.asCoroutineDispatcher()
+            val queries = FileQueries(queue) { entry -> listOf(if (entry === file) "alpha" else "beta") }
+            val other = FileDef(AssetId("desk"), FileDetails("old", "Desk", date), source, FileVisibility.Always)
+            val folders = directory.folders + FileFolder("old", "Old")
+            val state = FileListingState(FileDirectory(folders, listOf(file, other)), queries)
+            val original = checkNotNull(state["work"]).single()
+            val prior = checkNotNull(state["old"]).single()
+            state.assertVisible(original, prior)
+            assertTrue(pending.isEmpty())
+            state.input.setTextAndPlaceCursorAtEnd("alpha")
+            val first = launch(start = CoroutineStart.UNDISPATCHED) { state.refresh() }
+            val waitingFirst = state.pending(original)
+            state.input.setTextAndPlaceCursorAtEnd("beta")
+            val second = launch(start = CoroutineStart.UNDISPATCHED) { state.refresh() }
+            val waitingSecond = state.pending(prior)
+            pending.removeLast().run()
+            second.join()
+            val secondOnly = state.ready && state["work"] == null && !state.accepts(prior)
+            val hit = state["old"]?.singleOrNull()
+            pending.removeFirst().run()
+            first.join()
+            assertTrue(waitingFirst)
+            assertTrue(waitingSecond)
+            assertTrue(secondOnly)
+            val found = checkNotNull(hit)
+            assertTrue(state["work"] == null)
+            assertTrue(state.accepts(found))
+            state.input.setTextAndPlaceCursorAtEnd("")
+            state.assertVisible(original, prior)
+            assertTrue(!state.accepts(found))
+            assertTrue(pending.isEmpty())
+        }
+
+    private fun FileListingState.pending(hit: FileHit) = !ready && !accepts(hit) && !empty
+
+    private fun FileListingState.assertVisible(vararg rows: FileHit) {
+        assertTrue(ready)
+        for (row in rows) assertTrue(accepts(row))
+    }
+
+    @Test
+    fun aRejectedTapCannotBlankTheNextFrameWithTheSameDirectory() {
+        title.playing(pack).use { run ->
+            val session = run.director
+            session.intent(Intent.Focus(OpContext.InApp(app.id)))
+            run.advanceUntilIdle()
+            val plugin = filesApp(session, title, pack, EmptyCoroutineContext)
+            val host = title.filesHost(session)
+            frames.mount { view ->
+                view.setContent { StudioTheme(dark = false) { plugin.Screen(route, host) } }
+                val before = session.state.value
+                val shown = checkNotNull(session.revealedFiles(before))
+                val tap = view.nodes().named(file.details.name).config[SemanticsActions.OnClick]
+                session.intent(Intent.SetPace(Pace.NORMAL))
+                run.advanceUntilIdle()
+                val current = session.state.value
+                assertTrue(current !== before && session.revealedFiles(current) === shown)
+                assertTrue(tap.action?.invoke() == true)
+                view.findHit()
+            }
+            host.close()
+        }
+    }
 
     @Test
     fun searchOpensHighlightedSecondPageAndLongPressSavesExactlyOneLine() {
@@ -140,7 +219,8 @@ internal class FileSearchUiTest {
                 StudioTheme(dark = false) {
                     gap = Studio.lexicon.text(LexKeys.FILES_GAP)
                     use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
-                    logScreen(id, entries, persistentListOf("Time", "Event")) { submitted.add(it) }
+                    val answers = LogAnswers(gap = { submitted.add(it) })
+                    logScreen(id, entries, persistentListOf("Time", "Event"), answers = answers)
                 }
             }
             val visible = view.nodes()

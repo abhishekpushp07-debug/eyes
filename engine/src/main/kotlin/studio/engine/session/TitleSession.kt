@@ -16,6 +16,8 @@ import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
 import studio.engine.query.NotebookPage
+import studio.engine.query.editInfoPin
+import studio.engine.query.infoBookmarks
 import studio.engine.search.ShownTranscripts
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
@@ -28,7 +30,9 @@ import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
+import studio.script.model.ir.VisibleInfo
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -102,6 +106,24 @@ public class TitleSession(
             if (saved && !actor.files.reading(frame)) return@barrier false
             val files = revealedFiles(frame) ?: return@barrier false
             val next = frame.editLine(files, line, saved) ?: return@barrier false
+            actor.update(next)
+            true
+        }
+
+    /** Only addresses are persisted. Reconstruct their content from this playback's revealed prefix. */
+    public fun savedInfo(frame: SessionState): PersistentList<Pair<InfoTarget, VisibleInfo>> {
+        if (state.value !== frame) return persistentListOf()
+        return frame.infoBookmarks().takeIf { state.value === frame } ?: persistentListOf()
+    }
+
+    public suspend fun setInfoPin(
+        frame: SessionState,
+        target: InfoTarget,
+        saved: Boolean,
+    ): Boolean =
+        actor.mailbox.barrier(actor.reader) {
+            if (!canBookmark(frame)) return@barrier false
+            val next = frame.editInfoPin(target, saved) ?: return@barrier false
             actor.update(next)
             true
         }

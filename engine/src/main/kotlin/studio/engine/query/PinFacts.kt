@@ -187,3 +187,13 @@ internal fun SessionState.visibleProofOptions(
 
 private const val FIRST_DELAY_MS = 1
 private val LIST_RULES = setOf("optionPolicy", "optionDelayMs", "missLimit")
+
+/** The same held ID or question number can recur after replay or a season change. */
+internal fun SessionState.clueScope(): String? {
+    if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return null
+    if (director.mode != DirectorMode.IDLE || view.revealed != view.raw.seq) return null
+    val here = episode
+    val ask = interaction
+    return "evidence:${here.title.value}:${here.season.value}:${here.episode}:$playback:" +
+        "$committedInputs:${ask?.index}:${ask?.tool}"
+}

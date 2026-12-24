@@ -1,5 +1,13 @@
 package studio.apps.files.log
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.json.JsonObject
+import studio.kernel.StoryClock
+import studio.script.model.ir.FileContent
+
 /** Selection uses original row numbers, including rows that are outside the rendered viewport. */
 internal class LogViewer<T : Comparable<T>>(
     times: List<T>,
@@ -34,5 +42,34 @@ internal class LogViewer<T : Comparable<T>>(
 
     private companion object {
         const val FIRST = 1
+    }
+}
+
+/** StoryClock is a value class around one Int. Every displayed cell belongs to a frozen list. */
+@Immutable
+internal data class LogEntry(
+    val time: StoryClock,
+    val text: String,
+    val columns: ImmutableList<String> = persistentListOf(),
+    val matched: Boolean = false,
+) {
+    fun fields(): ImmutableList<String> = persistentListOf(time.format(), text).addingAll(columns)
+}
+
+/** Search and the reader use the same cells, in the order the player sees them. */
+internal class LogTable private constructor(
+    val columns: ImmutableList<String>,
+    val rows: ImmutableList<LogEntry>,
+) {
+    val lines: List<String> get() = rows.map { it.fields().joinToString(" ") }
+
+    companion object {
+        private val empty = LogTable(persistentListOf(), persistentListOf())
+
+        fun read(record: JsonObject?): LogTable {
+            val table = FileContent.Log.Table.read(record) ?: return empty
+            val rows = table.rows.map { LogEntry(it.time, it.text, it.cells.toPersistentList()) }
+            return LogTable(table.columns.toPersistentList(), rows.toPersistentList())
+        }
     }
 }

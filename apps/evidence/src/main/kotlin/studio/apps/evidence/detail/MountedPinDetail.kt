@@ -3,6 +3,7 @@ package studio.apps.evidence.detail
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import studio.apps.evidence.board.GroupOrigin
 import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.card.PinThumbnail
 import studio.apps.evidence.picker.EvidenceRecents
@@ -47,6 +48,16 @@ private fun HeldPin.details(
     return PinDetail(row, time, history?.shownTo.orEmpty(), model)
 }
 
+private fun HeldPin.thumbnail(
+    grant: PinId?,
+    media: EvidenceMedia?,
+    photos: PhotoSlot?,
+): PinThumbnail? {
+    if (photos == null) return null
+    val photo = source.thumbnail ?: grant?.let { media?.image?.invoke(it) }?.takeIf { it.kind == "image" }
+    return photo?.let { PinThumbnail(it, photos) }
+}
+
 @Composable
 internal fun MountedPinDetail(
     pin: HeldPin,
@@ -60,8 +71,7 @@ internal fun MountedPinDetail(
     if (recent != null) LaunchedEffect(pin.key, recent) { recent.viewed(pin.key) }
     val grant = if (pin.player) null else PinId(pin.key)
     val model = grant?.let { media?.models?.lookup?.invoke(it) }?.takeIf { it.isNotBlank() }
-    val photo = pin.source.thumbnail ?: grant?.let { media?.image?.invoke(it) }?.takeIf { it.kind == "image" }
-    val image = if (photos != null && photo != null) PinThumbnail(photo, photos) else null
+    val image = pin.thumbnail(grant, media, photos)
     val detail = pin.details(links, model, image)
     val callbacks =
         actions.copy(
@@ -69,7 +79,10 @@ internal fun MountedPinDetail(
             model = media?.models?.entry,
         )
     key(pin.key) {
-        PinDetailView(detail, callbacks, image) { pinAnswers(grant, pin.key, links?.answers) }
+        GroupOrigin(pin, links?.bookmarks) { source ->
+            val routes = if (source == null) callbacks else callbacks.copy(showSource = source)
+            PinDetailView(detail, routes, image) { pinAnswers(grant, pin.key, links?.answers) }
+        }
     }
 }
 

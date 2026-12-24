@@ -244,7 +244,8 @@ private fun SessionState.bubble(address: SearchAddress): Item.Bubble? {
         if (!past.history || past.episode >= episode.episode || past.seq.toLong() != address.seq) return null
         return past.item as? Item.Bubble
     }
-    if (address.seq !in FIRST_MESSAGE..view.revealed.toLong()) return null
+    // Seeded rows precede the first live message. The exact key must still exist in this revealed thread.
+    if (address.seq > view.revealed.toLong()) return null
     val items = view.items(OpContext.InThread(address.thread))
     return items.getOrNull(items.binarySearchBy(address.seq) { it.seq.toLong() }) as? Item.Bubble
 }

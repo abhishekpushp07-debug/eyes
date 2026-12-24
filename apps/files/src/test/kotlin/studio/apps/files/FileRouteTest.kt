@@ -2,6 +2,8 @@ package studio.apps.files
 
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import studio.apps.files.archive.ArchiveThread
 import studio.apps.files.archive.focusLine
 import studio.apps.files.doc.DocTemplates
@@ -12,6 +14,7 @@ import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
 import studio.apps.files.log.LogEntry
+import studio.apps.files.log.LogTable
 import studio.apps.files.log.withMatch
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -64,6 +67,40 @@ internal class FileRouteTest {
                 else -> error("unknown file")
             }
         }.forDirectory(directory)
+
+    @Test
+    fun logSearchIncludesEveryDisplayedCellButDiscardsAnIncompleteRow() =
+        runBlocking {
+            val legacy = """{"rows":[{"time":"12:00","text":"Open"}]}"""
+            val before = LogTable.read(Json.parseToJsonElement(legacy).jsonObject)
+            assertTrue(before.columns.isEmpty())
+            assertEquals(listOf(rows.first()), before.rows.toList())
+            val data =
+                """{"columns":["Gate","Desk"],"rows":[
+                    |{"time":"12:00","text":"Open","cells":["West","Red"]},
+                    |{"time":"12:01","text":"Arrival","cells":["East","Blue"]}]}
+                """.trimMargin()
+            val table = LogTable.read(Json.parseToJsonElement(data).jsonObject)
+            assertEquals(listOf("Gate", "Desk"), table.columns.toList())
+            assertEquals(
+                listOf("East", "Blue"),
+                table.rows
+                    .last()
+                    .columns
+                    .toList(),
+            )
+            val search = FileQueries(EmptyCoroutineContext) { file -> if (file === log) table.lines else emptyList() }
+            val hit =
+                search
+                    .forDirectory(directory)("east blue")
+                    .values
+                    .flatten()
+                    .single()
+            assertEquals(log.id, hit.file.id)
+            assertEquals(rows.size, hit.line)
+            val broken = data.replace(",\"Blue\"", "")
+            assertTrue(LogTable.read(Json.parseToJsonElement(broken).jsonObject).rows.isEmpty())
+        }
 
     @Test
     fun savedRowsAreFrozenAndOnlySuppressActionsInTheMatchingFile() {

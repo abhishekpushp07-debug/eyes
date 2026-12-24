@@ -1,8 +1,5 @@
 package studio.app
 
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -17,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -25,7 +21,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import studio.apps.chat.ChatServices
 import studio.apps.chat.ChatTools
-import studio.apps.evidence.drop.EvidenceDockTab
+import studio.apps.evidence.drop.PlaybackDock
+import studio.apps.evidence.drop.PlaybackEvidenceDock
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -34,9 +31,8 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.surfaces.search.SearchEntry
 import studio.surfaces.search.SearchFeedback
-import studio.ui.phone.plugin.AppPluginHost
-import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.LocalDirectedCues
+import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.LocalLockWallpaperImage
 import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.MessageLinks
@@ -100,17 +96,18 @@ private fun MountedPhone(
         } else {
             val pack = loadedEpisode(host.graph, frame, title, background, leave)?.pack
             if (pack != null) {
+                val dock = remember(pack) { source.dock(pack) }
                 val phone =
                     remember(pack, lifecycle, images, feedback) {
                         val audio = AppAudio(lifecycle, host.graph.packs, images, feedback.audio)
-                        host.installPhone(owner, title, pack, audio, images)
+                        host.installPhone(source, pack, audio, images, dock)
                     }
-                val wallpaper = background()
-                val motion = remember(wallpaper) { wallpaper?.motion() ?: Modifier }
+                val motion = rememberLockMotion(background())
                 CompositionLocalProvider(
                     LocalLockWallpaperImage provides { background()?.image },
                     LocalLockWallpaperMotion provides motion,
                     LocalDirectedCues provides true,
+                    LocalEvidenceAnchors provides dock.anchors,
                 ) {
                     StoryPhone(
                         phone,
@@ -124,6 +121,14 @@ private fun MountedPhone(
         }
     }
 }
+
+@Composable
+private fun rememberLockMotion(value: LockWallpaper?): Modifier = remember(value) { value?.motion() ?: Modifier }
+
+private fun PhonePlayback.dock(pack: EpisodePack) =
+    PlaybackDock(owner, title.manifest) { id ->
+        pack.pins.singleOrNull { it.id == id }?.title ?: id.value
+    }
 
 @Composable
 private fun rememberImages(host: RootHost): AppImages {
@@ -165,19 +170,21 @@ private fun loadedEpisode(
 }
 
 private fun RootHost.installPhone(
-    owner: TitleSession,
-    title: TitlePack,
+    source: PhonePlayback,
     pack: EpisodePack,
     audio: AppAudio,
     images: AppImages,
+    dock: PlaybackDock,
 ): PhoneInstallation {
+    val owner = source.owner
+    val title = source.title
     val links = MessageLinks()
     val feedback = SearchFeedback(owner)
     val models = viewerMedia(title, pack, owner, images, graph.packs)
     val details = ProofLinks(owner, links::openEvidence)
     val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, models = models)
     val plugins = PluginWiring.install(title, pack, owner, tools, details)
-    val phoneTools = PhoneTools(graph.clock, links, feedback.choices) { playbackDock(it) }
+    val phoneTools = PhoneTools(graph.clock, links, feedback.choices) { PlaybackEvidenceDock(it, dock) }
     val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
     return PhoneInstallation(owner, title, plugins, phoneTools) {
         val media = audio.forSession(owner, title, pack)
@@ -192,22 +199,3 @@ private fun RootHost.installPhone(
         ChatServices(owner, pack, media, media, chatTools)
     }
 }
-
-@Composable
-private fun BoxScope.playbackDock(host: AppPluginHost) {
-    val app =
-        remember(host) {
-            host.title.manifest.apps
-                .singleOrNull { it.kind == "evidence" }
-        } ?: return
-    val available by host.session.pins.collectAsState(initial = null)
-    val pins = available ?: return
-    EvidenceDockTab(
-        count = pins.held.size + pins.saved.size,
-        visible = true,
-        open = { host.nav.open(app.id, AppRoute(app.id)) },
-        tucked = WindowInsets.ime.getBottom(LocalDensity.current) > NO_INSET,
-    )
-}
-
-private const val NO_INSET = 0

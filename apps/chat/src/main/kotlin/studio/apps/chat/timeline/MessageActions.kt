@@ -185,7 +185,10 @@ internal suspend fun AppPluginHost.saveMessage(
         state.first {
             it !== before && (it.lastRejection != null || !playback.owns(it) || holds(input, target))
         }
-    if (result.lastRejection == null && result.saveHealth == SaveHealth.OK && chatPlayback() === playback) {
+    // A manual story grant has its own director cue and dock receipt.
+    if (input is Input.SavePin && result.lastRejection == null &&
+        result.saveHealth == SaveHealth.OK && chatPlayback() === playback
+    ) {
         cues.request(ChatEvent.PIN)
     }
 }

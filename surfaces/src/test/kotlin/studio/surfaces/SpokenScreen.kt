@@ -2,6 +2,7 @@ package studio.surfaces
 
 import android.os.Looper
 import android.view.View.MeasureSpec
+import android.view.ViewGroup.LayoutParams
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
@@ -37,7 +38,10 @@ internal fun spokenScreen(
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         try {
             screen.setParentCompositionContext(recomposer)
-            owner.get().setContentView(screen)
+            // Keep Android traversal and explicit measurement on the same viewport. A resize
+            // correctly retires the previously drawn send control, even at the same story step.
+            val device = ShotConfig.PhoneTall
+            owner.get().setContentView(screen, LayoutParams(device.widthDp, device.heightDp))
             screen.setContent { StudioTheme(dark = false, reduceMotion = true, content = content) }
             SpokenScreen(screen, clock).play()
         } finally {

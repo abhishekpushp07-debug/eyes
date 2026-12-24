@@ -234,11 +234,14 @@ internal class ClockFixture(
                 "log.a" to
                     buildJsonObject {
                         put("id", "a")
+                        putJsonArray("columns") { add(kotlinx.serialization.json.JsonPrimitive("Gate")) }
                         putJsonArray("rows") {
                             for (clock in listOf(FROM, TO)) {
                                 addJsonObject {
                                     put("time", clock.format())
-                                    put("text", "A")
+                                    put("text", "Entry")
+                                    val gate = if (clock == FROM) "West" else "East"
+                                    putJsonArray("cells") { add(kotlinx.serialization.json.JsonPrimitive(gate)) }
                                 }
                             }
                         }

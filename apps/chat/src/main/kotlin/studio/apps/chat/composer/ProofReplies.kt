@@ -1,5 +1,6 @@
 package studio.apps.chat.composer
 
+import studio.apps.chat.proof.ProofFeedback
 import studio.engine.director.Cue
 import studio.script.model.ir.OpContext
 
@@ -10,14 +11,5 @@ internal fun Cue.proofFeedback(
     emit: (String) -> Unit,
 ) {
     if (context != thread || !visible) return
-    when (id) {
-        "proof.confirm" -> {
-            emit("ui.right")
-            emit("confirm")
-        }
-
-        "proof.reject" -> {
-            emit("reject")
-        }
-    }
+    ProofFeedback.release(id, emit)
 }

@@ -146,10 +146,27 @@ internal class SearchFeedbackTest {
                 val allowed = policy == "always"
                 check(feedback.options(frame).isNotEmpty() == allowed)
                 repeat(ATTEMPTS) { feedback.record(frame) }
+                check(feedback.choices.costs(frame).isEmpty())
                 feedback.elapsed(frame, PAST_HINT)
                 check(feedback.options(frame).isNotEmpty() == allowed)
                 route.verify()
             }
+        }
+    }
+
+    @Test
+    fun localMissCostsAreScopedToTheCurrentPublishedFrameAndUseWideTotals() {
+        ToolSession { withFallback(it, "missCost", JsonPrimitive(Int.MAX_VALUE)) }.use { route ->
+            route.toSearch()
+            val frame = route.state
+            val feedback = SearchFeedback(route.session)
+            check(frame.toolMissCost(route.index.inc()) == ZERO)
+            check(frame.copy(director = frame.director.copy(locked = true)).toolMissCost(route.index) == ZERO)
+            repeat(ATTEMPTS) { feedback.record(frame) }
+            val total = ATTEMPTS.toLong() * Int.MAX_VALUE
+            check(feedback.choices.costs(frame) == mapOf(route.index to total))
+            check(feedback.choices.costs(frame.copy()).isEmpty())
+            route.verify()
         }
     }
 

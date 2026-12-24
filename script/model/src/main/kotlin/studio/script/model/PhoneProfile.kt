@@ -62,6 +62,8 @@ public data class PhoneProfile private constructor(
     val indicators: List<StatusIndicator> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val gestureCoach: Boolean = true,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val evidenceDockLeft: Boolean = false,
 ) {
     public constructor(
         owner: String = "",
@@ -79,6 +81,8 @@ public data class PhoneProfile private constructor(
         indicators: Collection<StatusIndicator> = emptyList(),
         @IntroducedAt("1.2")
         gestureCoach: Boolean = true,
+        @IntroducedAt("1.3")
+        evidenceDockLeft: Boolean = false,
     ) : this(
         owner,
         wallpaper,
@@ -93,6 +97,7 @@ public data class PhoneProfile private constructor(
         hapticSet,
         indicators.frozenList(),
         gestureCoach,
+        evidenceDockLeft,
     )
 
     public fun validate(

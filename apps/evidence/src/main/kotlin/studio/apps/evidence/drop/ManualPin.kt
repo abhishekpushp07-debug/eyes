@@ -42,7 +42,7 @@ internal class ManualPin<Source : Any>(
         }
     }
 
-    private companion object {
+    companion object {
         const val WAIT_MS = 8_000L
     }
 }

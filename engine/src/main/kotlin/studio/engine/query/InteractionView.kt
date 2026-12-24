@@ -18,7 +18,9 @@ import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.ir.Presentation as Present
@@ -47,6 +49,21 @@ public data class InteractionView(
     val hints: Int,
     val actTargets: PersistentSet<Target>,
 ) {
+    /** Clock controls reveal the accepted shapes, never the expected row or endpoints. */
+    public class ClockInputs internal constructor(
+        public val rows: Boolean,
+        public val intervals: Boolean,
+    )
+
+    /** A reader may display generic controls. The option labels and accepted values stay in the engine. */
+    public class FileAnswers internal constructor(
+        public val line: Boolean,
+        public val text: Boolean,
+        public val row: Boolean,
+        public val gap: Boolean,
+        public val message: Boolean,
+    )
+
     /** Only the last hint that was actually journaled is available to the renderer. */
     public class DecisionInfo internal constructor(
         public val heavy: Boolean,
@@ -176,3 +193,42 @@ public fun TitleSession.argumentMessage(
     thread: ThreadId,
     seq: Int,
 ): Target.Message? = visibleArgumentMessage(frame, thread, seq)
+
+/** A locked, hidden or superseded question has no active controls. */
+private fun TitleSession.activeTargets(frame: SessionState): List<Target>? {
+    if (state.value !== frame || frame.decisionContext == null) return null
+    val question = frame.interaction ?: return null
+    if (question.present != Present.TOOL && question.present != Present.ACTION) return null
+    val definition =
+        frame.view.pack
+            ?.interactions
+            ?.getOrNull(question.index) ?: return null
+    val tried =
+        frame.view.raw.pending
+            .attempt(question.index)
+            .tried
+    return definition.options.filterIndexed { index, _ -> index !in tried }.flatMap { it.targets }
+}
+
+public fun TitleSession.clockInputs(frame: SessionState): InteractionView.ClockInputs? {
+    val targets = activeTargets(frame) ?: return null
+    if (frame.interaction?.tool != "clock") return null
+    return InteractionView.ClockInputs(
+        rows = targets.any { it is InfoTarget || it is LogRowTarget || it is Target.Line || it is Target.Pin },
+        intervals = targets.any { it is Target.Time },
+    )
+}
+
+public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAnswers? {
+    val targets = activeTargets(frame) ?: return null
+    return InteractionView.FileAnswers(
+        line = targets.any { it is Target.Line },
+        text = targets.any { it is Target.Text },
+        row = targets.any { it is LogRowTarget },
+        gap = targets.any { it is Target.Time },
+        message = targets.any { it is Target.Message },
+    )
+}
+
+/** An active manual offer can replace a personal save only on its own visible group page. */
+public fun SessionState.infoGrant(target: InfoTarget): PinId? = matchingInfoGrant(target)

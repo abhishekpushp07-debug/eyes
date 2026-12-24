@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.session.SessionState
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.World
@@ -14,6 +15,8 @@ import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Membership
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
 import studio.script.model.ir.reveal
@@ -136,5 +139,33 @@ private class MemberHistory(
     private fun resolve(value: String): ContactId? {
         val name = value.trim()
         return cast.resolve(name)?.id ?: cast.contacts.firstOrNull { it.id.value == name }?.id
+    }
+}
+
+internal fun sameGroupInfo(
+    previous: VisibleInfo?,
+    next: VisibleInfo?,
+): Boolean {
+    if (previous == null || next == null) return previous === next
+    return previous.page === next.page && previous.members == next.members &&
+        previous.previous == next.previous && previous.changes == next.changes
+}
+
+internal fun SessionState.acceptsInfoAnswer(
+    prompt: InteractionView,
+    page: VisibleInfo,
+): Boolean {
+    if (decisionContext == null || interaction != prompt) return false
+    if (prompt.present != Presentation.TOOL && prompt.present != Presentation.ACTION) return false
+    val thread = page.page.thread
+    if (director.focus != OpContext.InThread(thread)) return false
+    val pack = view.pack ?: return false
+    if (!sameGroupInfo(page, view.raw.infoAt(pack, thread, view.revealed))) return false
+    val tried =
+        view.raw.pending
+            .attempt(prompt.index)
+            .tried
+    return pack.interactions[prompt.index].options.withIndex().any { (index, option) ->
+        index !in tried && option.targets.any { it is InfoTarget }
     }
 }

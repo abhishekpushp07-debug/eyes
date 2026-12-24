@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 90. `EngineApiTest` excludes nested and generated classes and the seven known Kotlin file facades from the ceiling. It compares all 267 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 90. `EngineApiTest` excludes nested and generated classes and the seven known Kotlin file facades from the ceiling. It compares all 270 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -60,16 +60,18 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.Tension$Companion`
 - `studio.engine.director.Typing`
 
-### query (32)
+### query (34)
 
 - `studio.engine.query.AnchorView`
 - `studio.engine.query.ConversationRow`
 - `studio.engine.query.InteractionView`
 - `studio.engine.query.InteractionView$ArgumentView`
+- `studio.engine.query.InteractionView$ClockInputs`
 - `studio.engine.query.InteractionView$ComparisonFeedback`
 - `studio.engine.query.InteractionView$ComparisonFeedback$Companion`
 - `studio.engine.query.InteractionView$ComparisonFeedback$DefaultImpls`
 - `studio.engine.query.InteractionView$DecisionInfo`
+- `studio.engine.query.InteractionView$FileAnswers`
 - `studio.engine.query.InteractionViewKt`
 - `studio.engine.query.MediaPreviewQueryKt`
 - `studio.engine.query.OptionView`
@@ -108,7 +110,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile$$serializer`
 - `studio.engine.save.SaveFile$Companion`
 
-### session (57)
+### session (58)
 
 - `studio.engine.session.CatalogItem`
 - `studio.engine.session.CatalogLoader`
@@ -151,6 +153,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.ScrollAnchor$Companion`
 - `studio.engine.session.SessionNotice`
 - `studio.engine.session.SessionState`
+- `studio.engine.session.SessionState$PinArrival`
 - `studio.engine.session.SessionStatus`
 - `studio.engine.session.SessionStorage`
 - `studio.engine.session.TitleSession`

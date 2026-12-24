@@ -1,33 +1,25 @@
 package studio.surfaces.card
 
-/** Unrevealed hints never enter the sheet. Wait for the engine to acknowledge each tap. */
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** One gate per published question. Only a new engine view can supply the next hint or count. */
 internal class HintSheet(
-    total: Int,
+    val remaining: Int,
+    val text: String? = null,
 ) {
+    private val pending = AtomicBoolean(false)
+
+    val canRequest: Boolean get() = remaining > NONE && !pending.get()
+
+    fun request(send: () -> Unit) {
+        if (remaining > NONE && pending.compareAndSet(false, true)) send()
+    }
+
+    fun rejected() {
+        pending.set(false)
+    }
+
     private companion object {
         const val NONE = 0
-    }
-
-    var remaining = total.coerceAtLeast(NONE)
-        private set
-    var text: String? = null
-        private set
-    private var requested = false
-    val canRequest: Boolean get() = !requested && remaining > NONE
-
-    fun request(hint: () -> Unit) {
-        if (!canRequest) return
-        requested = true
-        hint()
-    }
-
-    fun revealed(
-        message: String,
-        left: Int,
-    ) {
-        if (!requested || left != remaining.dec()) return
-        text = message
-        remaining = left
-        requested = false
     }
 }

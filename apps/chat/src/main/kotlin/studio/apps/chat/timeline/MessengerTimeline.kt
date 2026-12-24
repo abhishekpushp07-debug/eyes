@@ -38,6 +38,7 @@ import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
 import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.evidenceSource
 import studio.engine.query.Timeline as Frame
 
 private const val PREVIOUS_MINUTE = -1L
@@ -264,12 +265,13 @@ private class Display(
                 false,
             )
         }
+        val source = layer.evidenceSource(thread.id, item.seq)
         if (item.body is Body.Text) {
-            val modifier = layer.selectMessage(key, selection.state, menu)
+            val modifier = source.selectMessage(key, selection.state, menu)
             val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
             graphics.drawMessage(item, input, last, modifier, selection)
         } else {
-            Box(layer) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
+            Box(source) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
         }
     }
 }

@@ -9,10 +9,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
@@ -28,6 +24,7 @@ import studio.apps.files.doc.documentScreen
 import studio.apps.files.list.FileCatalog
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.fileListing
+import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
 import studio.kernel.AssetId
@@ -51,6 +48,10 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.ArgumentOffers
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.testkit.ViewFrames
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -90,9 +91,9 @@ internal class FileArgumentUiTest {
         attach { documentScreen(id, persistentListOf(page), actions, initialSelection = ONE) }
         assertEquals(listOf<Target>(Target.Line(id, ONE)), chosen)
         attach("Opened") {
-            logScreen(id, persistentListOf(LogEntry(hour, "Opened")), persistentListOf("Time", "Event")) {
-                error("Submitted a register entry")
-            }
+            val rows = persistentListOf(LogEntry(hour, "Opened"))
+            val answers = LogAnswers(row = { error("Submitted a register entry") })
+            logScreen(id, rows, persistentListOf("Time", "Event"), answers = answers)
         }
         assertEquals(listOf<Target>(Target.Line(id, ONE), LogRowTarget(id, ONE)), chosen)
     }
@@ -139,7 +140,12 @@ internal class FileArgumentUiTest {
             (getChildAt(ZERO) as RootForTest).measureAndLayoutForTest()
         }
         val nodes = (getChildAt(ZERO) as RootForTest).semanticsOwner.getAllSemanticsNodes(true)
-        val labels = nodes.associateWith { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { span -> span.text } }
+        val labels =
+            nodes.associateWith {
+                it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { span ->
+                    span.text
+                }
+            }
         assertTrue(labels.values.none { direct in it })
         val button = labels.keys.single { label in labels.getValue(it) }
         assertTrue(button.config[SemanticsActions.OnClick].action?.invoke() == true)

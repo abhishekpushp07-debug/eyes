@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.isSpecified
@@ -78,8 +79,10 @@ public class ComparePlugin private constructor(
             fallback.Surface(request, host)
             return
         }
+        val key = state.comparisonKey(request.interaction.index, view)
         if (view.fields.label("form") == "pick") {
-            val picker = remember(state, view) { view.selection(session.argumentFiles(state)) }
+            val fresh = remember(key, state.view) { view.selection(session.argumentFiles(state)) }
+            val picker = rememberSaveable(fresh, saver = fresh.pickSaver(key)) { fresh }
             if (picker.left == null) {
                 fallback.Surface(request, host)
             } else {
@@ -101,7 +104,8 @@ public class ComparePlugin private constructor(
             fallback.Surface(request, host)
             return
         }
-        val frame = remember(view, first, last) { ComparisonFrame(view, first, last) }
+        val fresh = remember(key, first, last) { ComparisonFrame(view, first, last) }
+        val frame = rememberSaveable(fresh, saver = fresh.spotSaver(key)) { fresh }
         comparison(state, feedback, frame) {
             if (session.state.value === state) host.submit(it)
         }

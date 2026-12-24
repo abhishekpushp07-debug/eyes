@@ -12,6 +12,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.query.Selectors
+import studio.engine.query.clueScope
 import studio.engine.query.proofOptionDelayMs
 import studio.engine.query.proofOptions
 import studio.engine.session.SessionState
@@ -194,6 +195,18 @@ internal class PinFactsTest {
         assertEquals(listOf(pin), waiting.proofOptions(INDEX, WAIT_MS))
         assertTrue(directed(active, attempts).proofOptions(INDEX).isEmpty())
         assertEquals(listOf(pin), directed(active, attempts, tried = true).proofOptions(INDEX))
+    }
+
+    @Test
+    fun anOpenClueCannotCrossAReplayOrAChangedOrHiddenQuestion() {
+        val frame = directed(ProofRules(), buildJsonObject {})
+        val key = assertNotNull(frame.clueScope())
+        val inactive = frame.view.raw.copy(pending = Pending())
+        assertTrue(frame.copy(view = RevealedWorld(inactive, SECOND, fixture.second)).clueScope() != key)
+        assertTrue(frame.copy(committedInputs = frame.committedInputs.inc()).clueScope() != key)
+        assertTrue(frame.copy(playback = frame.playback.inc()).clueScope() != key)
+        assertNull(frame.copy(director = frame.director.copy(locked = true)).clueScope())
+        assertNull(frame.copy(view = RevealedWorld(frame.view.raw, FIRST, fixture.second)).clueScope())
     }
 
     private fun directed(

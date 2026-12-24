@@ -59,6 +59,15 @@ internal class EvidenceDock(
         }
     }
 
+    /** The source action already emitted the personal save cue, so this layer handles only travel. */
+    fun personal(
+        pin: PinId,
+        flight: Flight?,
+        motion: MotionTokens,
+    ) {
+        arrival = flight?.takeIf { it.usable() }?.let { DockArrival(pin, it, motion.sendFly, personal = true) }
+    }
+
     fun finish(previous: DockArrival) {
         if (arrival === previous) arrival = null
     }
@@ -72,11 +81,12 @@ internal class DockArrival(
     val pin: PinId,
     private val flight: Flight,
     val token: MotionSpec,
+    private val personal: Boolean = false,
 ) {
     /** The animation spec supplies eased progress. Reduced motion fades at the dock without travel. */
     fun frame(progress: Float): DockFrame {
         val t = progress.coerceIn(ZERO, ONE)
-        if (token.path != MotionPath.Arc) return DockFrame(flight.dock, ONE - t)
+        if (token.path != MotionPath.Arc && (!personal || token.fade)) return DockFrame(flight.dock, ONE - t)
         return DockFrame(flight.position((t * Flight.DURATION).roundToLong()), ONE)
     }
 }

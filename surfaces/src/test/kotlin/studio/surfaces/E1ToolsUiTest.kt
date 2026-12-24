@@ -95,8 +95,14 @@ internal fun ToolSession.toSearch() {
     repeat(LIMIT) {
         if (takeOffer()) return@repeat
         when (val waiting = step.block) {
-            Block.NeedsSend -> play(Input.Send)
-            is Block.NeedsPage -> fill(waiting.page)
+            Block.NeedsSend -> {
+                play(Input.Send)
+            }
+
+            is Block.NeedsPage -> {
+                fill(waiting.page)
+            }
+
             is Block.NeedsChoice -> {
                 if (choice.tool == "search") {
                     check(used == setOf("files", "clock", "compare"))
@@ -105,7 +111,9 @@ internal fun ToolSession.toSearch() {
                 handleQuestion(used)
             }
 
-            else -> error("Search was not reached")
+            else -> {
+                error("Search was not reached")
+            }
         }
     }
     error("Input limit exceeded")
@@ -114,7 +122,7 @@ internal fun ToolSession.toSearch() {
 private fun ToolSession.handleQuestion(used: MutableSet<String>) {
     val files = FilesPage.open(session, title)
     when {
-        files?.question != null -> {
+        files != null && state.interaction?.present == Presentation.CARD -> {
             openFiles(files)
             used.add("files")
         }
@@ -129,8 +137,13 @@ private fun ToolSession.handleQuestion(used: MutableSet<String>) {
             used.add("compare")
         }
 
-        choice.present == Presentation.PROOF -> prove()
-        else -> play(Input.Choose(index, ZERO))
+        choice.present == Presentation.PROOF -> {
+            prove()
+        }
+
+        else -> {
+            play(Input.Choose(index, ZERO))
+        }
     }
 }
 
@@ -152,7 +165,7 @@ private fun ToolSession.takeOffer(): Boolean {
 private fun ToolSession.openFiles(page: FilesPage) {
     val entries = checkNotNull(page.directory).files
     check(entries.size == THREE && entries.all { page.open(it.id) === it })
-    play(Input.Choose(index, ZERO)) { check(page.choose(ZERO) { check(it) }) }
+    answerFromSheet()
     check(page.directory == null)
 }
 
@@ -171,9 +184,14 @@ private fun ToolSession.readClock() {
 
 /** Phase 21 deliberately omits the comparison renderer. Exercise the decision-sheet fallback. */
 private fun ToolSession.compareFallback() {
+    check(showOptions(hasBoundTargets = false, misses = ZERO, elapsedMs = NO_ELAPSED))
+    answerFromSheet()
+}
+
+private fun ToolSession.answerFromSheet() {
     val frame = state
     val prompt = checkNotNull(frame.interaction)
-    check(prompt.index == index && showOptions(hasBoundTargets = false, misses = ZERO, elapsedMs = NO_ELAPSED))
+    check(prompt.index == index)
     val rows = prompt.options.map { DecisionRow(it.index, it.label, enabled = !it.tried) }
     val sheet = DecisionSheet(DecisionPrompt.parse(prompt.prompt, emptySet()), rows)
     val first = sheet.rows.first().id
@@ -220,7 +238,11 @@ private fun ToolSession.bubbles(thread: ThreadId) =
     state.view.items(OpContext.InThread(thread)).filterIsInstance<Item.Bubble>()
 
 internal fun ToolSession.unrelatedMessage(thread: ThreadId): Item.Bubble {
-    val targets = choice.options.flatMap { it.targets }.filterIsInstance<Target.Message>().filter { it.thread == thread }
+    val targets =
+        choice.options
+            .flatMap { it.targets }
+            .filterIsInstance<Target.Message>()
+            .filter { it.thread == thread }
     return bubbles(thread).first { row ->
         val text = Fold.normalize(row.body.displayText())
         row.body is Body.Text && targets.none { Fold.normalize(it.fragment) in text }

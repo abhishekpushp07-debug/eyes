@@ -127,6 +127,8 @@ internal class BoardSourceTest {
             SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
                 verifyBoard(host, row.seq)
                 verifyPicker(host.session)
+                checkRestoredClue(run, title, photos, pin)
+                checkExpiredClue(host, pin, run)
             }
         }
     }
