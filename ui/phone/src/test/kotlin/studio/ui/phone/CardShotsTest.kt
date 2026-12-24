@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -63,6 +64,6 @@ internal class CardShotsTest {
                 "Ask who saw it.",
                 "Trace the route.",
                 "Turn the page.",
-            ).mapIndexed { index, quote -> EarnedCard("Field notes", index.inc(), quote) }
+            ).mapIndexed { index, quote -> EarnedCard("Field notes", index.inc(), quote) }.toPersistentList()
     }
 }
