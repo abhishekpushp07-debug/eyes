@@ -18,6 +18,10 @@ internal data class TimeSearch<D>(
         require(start in FIRST_MINUTE..LAST_MINUTE && end in start..LAST_MINUTE)
     }
 
+    fun minute(handle: Handle): Int = if (handle == Handle.START) start else end
+
+    fun limits(handle: Handle): IntRange = if (handle == Handle.START) FIRST_MINUTE..end else start..LAST_MINUTE
+
     fun selectDay(
         candidate: D,
         revealedDays: Set<D>,

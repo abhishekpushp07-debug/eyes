@@ -95,7 +95,7 @@ internal fun TimeStrip(
             TimePickers(window, controls) { editing = it }
         } else {
             val label = controls.label(active)
-            MinutePicker(label, window.minute(active), window.limits(active), { editing = null }) { time ->
+            MinutePicker(label, window, active, { editing = null }) { time ->
                 if (editing == active) {
                     editing = null
                     controls.update(window.moved(active, time))
@@ -233,11 +233,6 @@ private fun Modifier.adjustableMinute(
                 }
             }
     }
-
-private fun TimeSearch<StoryDate>.limits(handle: Handle): IntRange =
-    if (handle == Handle.START) FIRST_MINUTE..end else start..LAST_MINUTE
-
-private fun TimeSearch<StoryDate>.minute(handle: Handle) = if (handle == Handle.START) start else end
 
 private fun Lexicon.adjustment(step: Int) =
     text(LexKeys.CLOCK_ADJUST, "delta" to if (step > FIRST_MINUTE) "+$step" else step.toString())

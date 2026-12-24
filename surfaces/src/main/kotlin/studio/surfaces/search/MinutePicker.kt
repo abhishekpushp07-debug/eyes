@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryClock
+import studio.kernel.StoryDate
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
@@ -33,11 +34,13 @@ import studio.ui.kit.tokens.minimumTouchTarget
 @Composable
 internal fun MinutePicker(
     label: String,
-    minute: Int,
-    limits: IntRange,
+    window: TimeSearch<StoryDate>,
+    handle: Handle,
     cancel: () -> Unit,
     pick: (Int) -> Unit,
 ) {
+    val minute = window.minute(handle)
+    val limits = remember(window, handle) { window.limits(handle) }
     val focus = remember { FocusRequester() }
     val input =
         remember(label, minute) {
