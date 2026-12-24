@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 263 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 265 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -275,3 +275,5 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.ViewState$Player` | Groups tutorial receipts, the current page draft and saved page references. |
 | `studio.engine.session.ViewState$Player$$serializer` | Encodes and restores ViewState.Player in the saved view. |
 | `studio.engine.session.ViewState$Player$Companion` | Provides the saved-view serializer for ViewState.Player. |
+| `studio.engine.query.Selectors$PinFacts` | Shows the save time and revealed recipients of a held item without exposing outcomes. |
+| `studio.engine.session.TitleSession$SavedLine` | Describes the label and excerpt of a saved line that is still visible in the current files. |
