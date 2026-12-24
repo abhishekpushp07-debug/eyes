@@ -3,7 +3,7 @@ plugins {
 }
 
 val solo = providers.gradleProperty("studio.solo").orNull
-val library = if (solo == null) "hub" else "solo"
+val library = if (solo == null) "main/hub" else "solo"
 val publicId = providers.gradleProperty("studio.applicationId")
 
 android {

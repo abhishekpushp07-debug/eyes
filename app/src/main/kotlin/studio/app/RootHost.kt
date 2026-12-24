@@ -47,7 +47,8 @@ internal class RootHost(
     val startup: StateFlow<StartupData?> = loaded.asStateFlow()
     val title: StateFlow<TitlePack?> = display.asStateFlow()
     val detail = MutableStateFlow<TitleId?>(null)
-    var prepareLibrary: (suspend () -> Unit)? = null
+    var library: LibraryOwner? = null
+        private set
     val settingsVisible = MutableStateFlow(false)
     val preferences = MutableStateFlow(PhonePreferences())
 
@@ -68,6 +69,7 @@ internal class RootHost(
             scope.launch {
                 graph.settings.state.collect { preferences.value = it.phone().restricted() }
             }
+            if (!exiting) library = createLibrary(data)
             if (!exiting && current.value === selection && previous == null) {
                 routeStartup(link, data, restore)
             }
@@ -120,6 +122,7 @@ internal class RootHost(
                     graph.recovery.enter(null)
                     display.value = null
                     detail.value = null
+                    library?.returned()
                     current.value = current.value.next(RootEvent.Failed(id, result.message))
                 }
 
@@ -145,7 +148,7 @@ internal class RootHost(
         scope.launch {
             holder.close()
             withContext(graph.dispatchers.io) { graph.recovery.normalExit() }
-            prepareLibrary?.invoke()
+            library?.returnToLibrary()
             detail.value = null
             current.value = current.value.next(RootEvent.Exit)
             display.value = null
