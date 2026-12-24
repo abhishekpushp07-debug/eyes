@@ -13,9 +13,11 @@ REPO = "abhishekpushp07-debug/eyes"
 URL = f"https://github.com/{REPO}.git"
 MAIN = "refs/heads/main"
 DENIED_FILE = re.compile(
-    rb"(?i)(?:^|/)(?:\.env(?:$|\..*)|\.envrc|\.netrc|\.npmrc|\.pypirc|"
-    rb"id_(?:rsa|ecdsa|ed25519|dsa)|(?:credentials|secrets|google-services|service-account[^/]*)"
-    rb"\.(?:json|toml|ya?ml)|local\.properties|[^/]*\.(?:pem|key|jks|keystore|pkcs12|kdbx|p8|p12|pfx))$"
+    rb"(?i)(?:^|/)(?:\.env[^/]*|[^/]*\.env(?:\.[^/]*)?|\.netrc|\.npmrc|\.pypirc|\.git-credentials|"
+    rb"id_(?:rsa|ecdsa|ed25519|dsa)[^/]*|(?:credentials|secrets|google-services|auth-token|"
+    rb"service-account[^/]*|[^/]*service-account-key[^/]*)\.(?:json|toml|ya?ml)|passwords?\.txt|"
+    rb"(?:local|key|keystore|signing|secrets)\.properties|[^/]*\.(?:pem|key|jks|keystore|kstore|"
+    rb"pkcs12|kdbx|p8|p12|pfx|pk8|ppk|der|crt|cer|asc|gpg|mobileprovision|secrets|password))$"
 )
 DENIED_DATA = re.compile(
     rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|\bgh[pours]_[A-Za-z0-9]{35,}|"
