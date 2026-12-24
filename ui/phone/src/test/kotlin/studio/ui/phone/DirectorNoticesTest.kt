@@ -44,6 +44,9 @@ internal class DirectorNoticesTest {
             val owner = time.director
             val notices = SessionNotices(owner, program.title, time.clock, time.scope)
             time.advance(program.title.manifest.pacing.bubbleGapMs)
+            val arrival = assertNotNull(notices.state.value.opening)
+            assertFalse(arrival.nudged)
+            time.advanceUntilIdle()
             val frame = notices.state.value
             val opening = assertNotNull(frame.opening)
             val before = owner.state.value
