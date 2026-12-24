@@ -52,17 +52,20 @@ internal class EpisodeListRoute {
     val inputs = mutableListOf<Input>()
     val milestones = linkedMapOf<ThreadId, Int>()
     val boundaries = mutableListOf<Int>()
+    val finalOrder: List<ThreadId>
 
     init {
         val groups =
             title.cast.threads
                 .filter { it.host == app && it.kind == ThreadKind.GROUP }
                 .map { it.id }
+        val lastActivity = mutableMapOf<ThreadId, Int>()
         var step = Vm.run(pack, World.start(title, pack))
         while (true) {
             boundaries.add(step.world.seq)
             for (event in step.emits.filterIsInstance<Emit.ItemAdded>()) {
                 val thread = (event.context as? OpContext.InThread)?.id ?: continue
+                lastActivity[thread] = event.item.seq
                 if (thread in groups && milestones.size < 2) milestones.putIfAbsent(thread, event.item.seq)
             }
             if (step.block == Block.Ended) break
@@ -72,6 +75,12 @@ internal class EpisodeListRoute {
             inputs.add(input)
         }
         check(milestones.size == 2 && milestones.values.last() < step.world.seq)
+        // Derive order from emitted items independently of the selector. Empty threads stay in manifest order.
+        finalOrder =
+            title.cast.threads
+                .filter { it.host == app && (it.preexisting || it.id in lastActivity) }
+                .sortedByDescending { lastActivity[it.id] }
+                .map { it.id }
     }
 
     private fun next(step: Step): Input {
