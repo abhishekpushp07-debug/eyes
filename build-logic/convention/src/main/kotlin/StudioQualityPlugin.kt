@@ -35,7 +35,9 @@ class StudioQualityPlugin : Plugin<Project> {
         val root = target.rootProject
         val update = target.providers.gradleProperty("golden.update").orNull == "true"
         if (update) {
-            val requested = target.gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
+            val requested =
+                target.gradle.startParameter.taskNames
+                    .map { it.substringAfterLast(':') }
             if (requested.any { it == "gate" || it == "gateFast" }) {
                 throw GradleException("Run golden updates separately from the verification gate")
             }
@@ -56,7 +58,13 @@ class StudioQualityPlugin : Plugin<Project> {
         target.configurations.consumable("studioAnalysisElements") {
             outgoing.artifacts(target.providers.provider { target.analysisClasspath().files })
         }
-        val dependency = root.dependencies.project(mapOf("path" to target.path, "configuration" to "studioAnalysisElements"))
+        val dependency =
+            root.dependencies.project(
+                mapOf(
+                    "path" to target.path,
+                    "configuration" to "studioAnalysisElements",
+                ),
+            )
         val analysis = root.configurations.detachedConfiguration(dependency)
         root.tasks.withType<StudioLintTask>().configureEach {
             if (detekt.get() || !root.stagedOnly()) {
@@ -158,8 +166,8 @@ abstract class StudioLintTask : DefaultTask() {
                 classpath(toolClasspath)
                 maxHeapSize = "1g"
                 if (detekt.get()) {
-                    mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
-                    args("--input", paths.joinToString(","), "--config", config.get().asFile)
+                    mainClass.set(detektLauncher(paths))
+                    args("--config", config.get().asFile)
                     args("--jvm-target", jvmTarget.get(), "--plugins", ruleClasspath.asPath)
                     // Stable detekt needs its matching stdlib first to resolve Kotlin built-ins.
                     args("--classpath", (toolClasspath + libraries).asPath)
@@ -179,5 +187,14 @@ abstract class StudioLintTask : DefaultTask() {
         }
         logger.lifecycle("$name checked ${paths.size} Kotlin file(s)")
         receipt.get().asFile.writeText("Checked ${paths.size} Kotlin files\n")
+    }
+
+    // The Java launcher expands @files only before the main class. Detekt's own
+    // argument-file reader splits paths at spaces, even when they are quoted.
+    private fun detektLauncher(paths: List<String>): String {
+        val file = temporaryDir.resolve("detekt.args")
+        val input = paths.joinToString(",").replace("\\", "\\\\").replace("\"", "\\\"")
+        file.writeText("io.gitlab.arturbosch.detekt.cli.Main\n--input\n\"$input\"\n")
+        return "@${file.absolutePath}"
     }
 }

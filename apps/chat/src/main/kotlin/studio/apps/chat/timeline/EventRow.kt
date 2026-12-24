@@ -114,7 +114,9 @@ private fun AppPluginHost.mediaEventLabel(
     val playback = chatPlayback()
     val frame = playback?.session?.state?.value
     val preview = frame?.view?.mediaPreview(thread, item, lex)
-    return preview?.text ?: item.event.fields["desc"].orEmpty().ifBlank { lex.text(LexKeys.MEDIA_ATTACHMENT) }
+    return preview?.text ?: item.event.fields["desc"]
+        .orEmpty()
+        .ifBlank { lex.text(LexKeys.MEDIA_ATTACHMENT) }
 }
 
 @Composable

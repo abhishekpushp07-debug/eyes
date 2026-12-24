@@ -1,7 +1,7 @@
 # Studio gate
 
-Run `./gradlew gate` for the whole tree. Gradle prints the stages and modules before verification.
-A failed step stops the gate. Its summary gives the task path and first failing test or diagnostic.
+Run `./gradlew gate` for the whole tree. Gradle prints the stages and modules in the verification plan.
+A failure makes the gate exit with an error. The summary gives the task path and first failing test or diagnostic.
 
 | Step | What it protects |
 | --- | --- |
@@ -10,13 +10,16 @@ A failed step stops the gate. Its summary gives the task path and first failing 
 | `checkModuleGraph` | Module boundaries, approved libraries and the ban on Material. |
 | `checkPurity` | Platform independence and deterministic engine time and randomness. |
 | `checkGenericity` | Titles stay in data and out of the engine and shared UI. |
-| `checkSecrets` | Tracked files contain no recognizable credentials. Runs once this task exists. |
+| `checkSecrets` | Tracked files contain no recognizable credentials. |
+| `compileTitles` | Compile the selected titles before checking their behavior. |
+| `composeReportCheck` | Inspect compiler reports for unstable parameters and unexpected non-skippable composables. |
+| `apiCheck` | Check the public API of the kernel, script model and engine against their baselines. |
+| `checkBuildLogic` | Run `:build-logic:convention:test` in the included build, including tests of the guards themselves. |
 | `test` | JVM and Android local tests run across the selected modules. |
 | `verifyShots` | Compose renders still match their recorded screenshots. |
 | `koverVerify` | Covered lines meet each pure module’s fixed threshold. |
 | `ledgerCheck` | Each completed pocket has its required passing test results and prerequisites. |
-| `compileTitles` | The title compiler accepts all packs once the compiler task exists. |
-| `simTitles` | Story simulations pass once the simulation task exists. |
+| `simTitles` | The simulation task accepts every selected title. |
 
 The plan labels stages without registered tasks as skipped. Use `./gradlew koverHtmlReport` for the
 merged JVM and Android report in `build/reports/kover/html/index.html`.
@@ -26,6 +29,6 @@ merged JVM and Android report in `build/reports/kover/html/index.html`.
 Run `./gradlew gateFast` on its own. It compares the working tree with `origin/main`, includes
 untracked files, and follows project dependencies in reverse, including test dependencies.
 It limits lint, unit tests, screenshots and coverage to these modules. Shared build changes or an
-unavailable comparison ref trigger the full gate. Global guards still verify the entire repository.
+unavailable comparison ref trigger the full gate. Global guards and the included build’s tests still run.
 The ledger needs actual test results, so modules missing their JUnit XML also run.
 Use the full gate for release evidence.

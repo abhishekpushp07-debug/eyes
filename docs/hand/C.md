@@ -35,3 +35,6 @@ P14.23 · 3/3 JVM · 2 checked, 3 watched
 P18.19 · 6 events, 8 channels, 2 overrides, 1 mutation caught. Checker 1. No audio files changed.
 P14.09 · 2 tests, 3 drags and 1 Home event. Checker 2, watcher 3.
 P19.14 · 7 tests including source mutation, 24 line pairs and 4 image matches. Checker 1, watcher 2.
+P14.06 · 2 tests, 8 images, 1 badge changed, 0 icon redraws · 2 checked, 3 watched
+P14.07 · 4 tests, 22 images and 1 reversal · 2 checked, 3 watched
+P14.21 · 4 counters flat across 18 updates, 10 rules · 2 checked, 3 watched
