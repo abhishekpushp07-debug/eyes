@@ -2,10 +2,7 @@ package studio.engine
 
 import kotlinx.coroutines.CoroutineDispatcher
 import studio.engine.director.Pace
-import studio.engine.files.RevealedFiles
 import studio.engine.search.PhoneSearch
-import studio.engine.search.Query
-import studio.engine.search.SaveSearch
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -52,75 +49,68 @@ internal class SaveSearchTest {
     private val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "A", null, listOf(OptionDef("B")))
     private val ops = listOf(Op.Enter(context), Op.Say(sender.id, media), Op.Ask(ZERO), Op.Lock("", true))
     private val episode = EpisodePack(header, ops, listOf(ask))
-    private val search = SaveSearch()
-    private var files = RevealedFiles.start(title)
 
     @Test
-    fun repeatedMountNeverReusesAcknowledgementsEvenWhenTheActorAndRowAreIdentical() {
+    fun closingTheReaderInvalidatesItsResultsWithoutForgettingWhatThisPlayerSaw() {
         playing().use { run ->
-            val state = run.director.state.value
-            val seq = state.view.items(context).single().seq
-            val first = search.mount(run.director, title) { files }
-            check(first.query(Query("visible")).size == ONE)
-            check(first.query(Query("private")).isEmpty())
-            val delayed = checkNotNull(first.transcript(state, seq))
-            val displayed = checkNotNull(first.transcript(state, seq))
-            check(displayed() && !displayed())
-            check(first.query(Query("private")).single().entry.location.seq == seq.toLong())
-            val second = search.mount(run.director, title) { files }
-            check(!delayed() && first.query(Query("visible")).isEmpty())
+            val session = run.director
+            val state = session.state.value
+            val row = state.view.items(context).single() as Item.Bubble
+            val first = PhoneSearch(session, title)
+            check(first.query("visible").single().seq == row.seq)
+            check(first.query("private").isEmpty())
+            check(session.transcriptShown(state, row, "private"))
+            check(first.query("private").single().seq == row.seq)
             first.close()
-            check(second.query(Query("private")).isEmpty())
-            check(second.query(Query("visible")).size == ONE)
-            second.close()
-            check(second.query(Query("visible")).isEmpty())
+            check(first.query("visible").isEmpty() && first.query("private").isEmpty())
+            PhoneSearch(session, title).use { reader ->
+                check(reader.query("private").single().seq == row.seq)
+            }
         }
     }
 
     @Test
     fun pauseAndResumeKeepRevealedRowsButInvalidateAnUnfinishedDwell() {
         playing().use { run ->
-            val mounted = search.mount(run.director, title) { files }
-            val state = run.director.state.value
-            val seq = state.view.items(context).single().seq
-            check(mounted.transcript(state, seq.inc()) == null)
-            val delayed = checkNotNull(mounted.transcript(state, seq))
-            run.director.intent(Intent.Pause)
-            run.advanceUntilIdle()
-            check(mounted.query(Query("visible")).isEmpty())
-            run.director.intent(Intent.Resume)
-            run.advanceUntilIdle()
-            val resumed = run.director.state.value
-            check(resumed.view === state.view && resumed !== state)
-            check(!delayed() && mounted.transcript(state, seq) == null)
-            check(mounted.query(Query("private")).isEmpty())
-            check(checkNotNull(mounted.transcript(resumed, seq))())
-            run.director.intent(Intent.Focus(null))
-            run.advanceUntilIdle()
-            check(mounted.transcript(run.director.state.value, seq) == null)
-            check(mounted.query(Query("private")).size == ONE)
+            val session = run.director
+            val state = session.state.value
+            val row = state.view.items(context).single() as Item.Bubble
+            PhoneSearch(session, title).use { reader ->
+                check(reader.query("visible").single().seq == row.seq)
+                session.intent(Intent.Pause)
+                run.advanceUntilIdle()
+                check(reader.query("visible").isEmpty())
+                session.intent(Intent.Resume)
+                run.advanceUntilIdle()
+                check(!session.transcriptShown(state, row, "private"))
+                check(reader.query("visible").single().seq == row.seq && reader.query("private").isEmpty())
+                check(session.transcriptShown(session.state.value, row, "private"))
+                session.intent(Intent.Focus(null))
+                run.advanceUntilIdle()
+                check(!session.transcriptShown(session.state.value, row, "private"))
+                check(reader.query("private").single().seq == row.seq)
+            }
         }
     }
 
     @Test
-    fun inventoryReplacementAndRewindEachRevokeTheOldDisplay() {
-        playing().use { run ->
-            val mounted = search.mount(run.director, title) { files }
-            val state = run.director.state.value
-            val seq = state.view.items(context).single().seq
-            val delayed = checkNotNull(mounted.transcript(state, seq))
-            check(checkNotNull(mounted.transcript(state, seq))())
-            files = RevealedFiles.start(title)
-            check(!delayed() && mounted.query(Query("private")).isEmpty())
-            val before = checkNotNull(mounted.transcript(state, seq))
-            check(checkNotNull(mounted.transcript(state, seq))())
-            run.director.intent(Intent.StartEpisode(ONE))
-            focus(run)
-            check(run.director.state.value.playback != state.playback)
-            check(!before() && mounted.query(Query("private")).isEmpty())
-            val next = search.mount(run.director, title) { files }
-            check(next.query(Query("visible")).single().entry.location.seq == seq.toLong())
-            check(next.query(Query("private")).isEmpty())
+    fun aSecondSaveWithTheSameThreadAndSequenceCannotInheritADisplayReceipt() {
+        playing().use { first ->
+            val frame = first.director.state.value
+            val row = frame.view.items(context).single() as Item.Bubble
+            check(first.director.transcriptShown(frame, row, "private"))
+            playing().use { next ->
+                val session = next.director
+                val current = session.state.value
+                val other = current.view.items(context).single() as Item.Bubble
+                check(other.seq == row.seq)
+                check(!session.transcriptShown(frame, row, "private"))
+                check(!session.transcriptShown(current, row, "private"))
+                PhoneSearch(session, title).use { reader ->
+                    check(reader.query("visible").single().seq == row.seq)
+                    check(reader.query("private").isEmpty())
+                }
+            }
         }
     }
 
