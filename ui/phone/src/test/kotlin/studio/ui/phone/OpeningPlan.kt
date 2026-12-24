@@ -18,6 +18,8 @@ import studio.kernel.ContentHash
 import studio.kernel.Graphemes
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
@@ -115,6 +117,26 @@ internal class OpeningPlan {
     ) = body?.let { line -> title.cast.contacts.find { it.id == line.from } }
         ?: (fields["who"] ?: fields["who2"])?.let(title.cast::resolve)
 
+    private fun message(body: Body?): String? =
+        when (body) {
+            null -> {
+                null
+            }
+
+            is Body.Text -> {
+                body.text
+            }
+
+            is Body.Media -> {
+                check(body.kind == "photo")
+                title.lexicon[LexKeys.NOTICE_PHOTO] ?: Lexicons.defaults.text(LexKeys.NOTICE_PHOTO)
+            }
+
+            else -> {
+                error("Unexpected opening preview type")
+            }
+        }
+
     fun expected(seq: Int): Arrival<Ctx> {
         val event = events.single { it.item.seq == seq }
         val ctx = event.context as OpContext.InThread
@@ -124,7 +146,7 @@ internal class OpeningPlan {
         val fields = (item as? Item.Pill)?.event?.fields.orEmpty()
         val author = author(body, fields)
         val sender = if (thread.kind == ThreadKind.GROUP) thread.title else author?.name ?: thread.title
-        val text = (body?.body as? Body.Text)?.text ?: fields["label"] ?: fields["text"] ?: thread.title
+        val text = message(body?.body) ?: fields["label"] ?: fields["text"] ?: thread.title
         val prefix =
             if (thread.kind == ThreadKind.GROUP && author != null) {
                 author.name.trim().substringBefore(" ") + ": "
