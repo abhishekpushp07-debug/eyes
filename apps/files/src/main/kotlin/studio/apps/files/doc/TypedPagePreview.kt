@@ -8,7 +8,7 @@ private const val PREVIEW_LINES = 2
 
 /** The attachment sheet receives an authorized excerpt, never a path or the remaining pages. */
 @Composable
-public fun DocumentPreview(
+public fun TypedPagePreview(
     template: String,
     firstLines: String,
 ) {

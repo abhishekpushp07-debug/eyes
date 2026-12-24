@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.DocumentLineIndex
 import studio.apps.files.doc.DocumentLineText
-import studio.apps.files.doc.DocumentPreview
+import studio.apps.files.doc.TypedPagePreview
 import studio.apps.files.doc.TypedPage
 import studio.apps.files.doc.typedPageView
 import studio.ui.kit.StudioTheme
@@ -42,10 +42,10 @@ class TypedPageSemanticsTest {
     @Test
     fun sheetExposesOnlyTheFirstTwoLinesAndNeverTheRestOfTheFile() {
         for (template in listOf("plain", "typewriter")) {
-            val lines = labels { StudioTheme { DocumentPreview(template, "First\r\nSecond\nHidden") } }
+            val lines = labels { StudioTheme { TypedPagePreview(template, "First\r\nSecond\nHidden") } }
             assertEquals(mapOf(ORIGIN to "First", NEXT to "Second"), lines)
         }
-        assertEquals(emptyMap(), labels { StudioTheme { DocumentPreview("plain", "  ") } })
+        assertEquals(emptyMap(), labels { StudioTheme { TypedPagePreview("plain", "  ") } })
     }
 
     private fun labels(content: @Composable () -> Unit): Map<Int, String> =
