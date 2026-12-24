@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import studio.apps.chat.rememberControlAction
 
 private const val TINT = 0.2f
-private const val CLEAR = 0f
 private const val SPACE = 12
 private const val TARGET = 48
 private const val EVEN = 1f
@@ -30,8 +29,9 @@ internal class ConversationSelection(
     tick: () -> Unit,
 ) {
     val state = Selection(tick)
+    val jump = JumpMotion()
 
-    fun tint(key: Long): Float = if (state.key == key) TINT else CLEAR
+    fun tint(key: Long): Float = if (state.key == key) TINT else jump.tint(key)
 
     fun activeKey(): Long? = state.key
 }

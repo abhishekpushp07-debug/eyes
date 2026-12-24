@@ -95,7 +95,7 @@ internal fun messengerTimeline(
             val messages = remember(current.items) { RevealedRows(current) }
             messageActions(host, selection, graphics, messages) { modal ->
                 if (playback != null && !covered && !modal) observeViewport(playback, state, thread)
-                display.body(current, messages, state, gestures)
+                display.body(current, messages, state, gestures, route.at)
             }
         }
     }
@@ -120,6 +120,7 @@ private class Display(
         messages: RevealedRows,
         state: LazyListState,
         gestures: QuoteGestures,
+        at: Long?,
     ) {
         val speaker =
             frame.typing?.contact?.let { id ->
@@ -134,11 +135,13 @@ private class Display(
                 graphics.warm(frame.items)
                 Timeline(Stream(messages, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
             }
+        jumpTarget(at, rows, state, selection.jump, Studio.reduceMotion)
         val follow = rememberFollowLatest(state, rows, graphics.cast.player)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
         val day = clock?.date
         Box(Modifier.fillMaxSize()) {
-            conversationTimeline(rows, state, follow.watch(), follow.followBottom) { item ->
+            val placement = with(selection.jump) { follow.watch().listFade() }
+            conversationTimeline(rows, state, placement, follow.followBottom) { item ->
                 if (item == null) {
                     val label = speaker?.name?.takeIf { thread.kind == ThreadKind.GROUP }
                     val pill = PillStyle(Studio.colors.bubbleIn, Studio.type.label.copy(color = Studio.colors.accent))
