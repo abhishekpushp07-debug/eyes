@@ -141,8 +141,7 @@ private class Display(
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
             conversationTimeline(rows, state, placement, !covered && follow.followBottom, draw)
             if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
-            val date = { seq: Long -> frame.items.forSeq(seq)?.at?.date }
-            floatingDateChip(state, date, Modifier.align(Alignment.TopCenter)) {
+            floatingDateChip(state, frame.items::dateFor, Modifier.align(Alignment.TopCenter)) {
                 Pill(dateLabel(it, day))
             }
         }
@@ -278,7 +277,10 @@ private class Display(
     }
 }
 
-private fun List<Item>.forSeq(seq: Long): Item? = getOrNull(binarySearchBy(seq) { it.seq.toLong() })
+private fun List<Item>.dateFor(seq: Long): StoryDate? {
+    val row = getOrNull(binarySearchBy(seq) { it.seq.toLong() })
+    return row?.at?.date
+}
 
 private fun differentSender(
     from: ContactId?,
