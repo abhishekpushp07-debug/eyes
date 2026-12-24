@@ -156,8 +156,9 @@ private class ExchangeWalk(
                 error("Unexpected input at $count")
             }
         }
-        time.advance(0L)
-        check(frame.committedInputs == count + 1) { "Expected a single commit at $count" }
+        val committed = slot.committed(session)
+        check(committed == plan.inputs.take(count + 1)) { "Unexpected saved journal at $count" }
+        check(frame.committedInputs == count + 1) { "Expected a single published commit at $count" }
         accepted.add(count + 1)
         view.layoutChat()
     }

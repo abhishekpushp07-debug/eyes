@@ -11,6 +11,7 @@ import studio.engine.session.Loader
 import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.Outcome
@@ -50,6 +51,15 @@ internal class ExchangeSlot(
         timer.scope.launch { next = timer.director.open(plan.title.manifest.id).getOrNull() }
         timer.advance(NOW)
         return checkNotNull(next)
+    }
+
+    fun committed(session: TitleSession): List<Input> {
+        var saved = false
+        timer.scope.launch { saved = session.flush() }
+        timer.advance(NOW)
+        check(saved) { "The mounted action was not saved" }
+        val file = checkNotNull(disk.load().getOrNull())
+        return checkNotNull(file.current).journal.inputs
     }
 
     fun release(session: TitleSession) {
