@@ -411,6 +411,9 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field ASSET_UNUSED Lstudio/kernel/ProblemCode;
 	public static final field BIND_ANCHOR_AMBIGUOUS Lstudio/kernel/ProblemCode;
 	public static final field BIND_ANCHOR_NOT_FOUND Lstudio/kernel/ProblemCode;
+	public static final field BIND_CLAIM_NOT_IN_SCRIPT Lstudio/kernel/ProblemCode;
+	public static final field BIND_COMPARE_ASPECT Lstudio/kernel/ProblemCode;
+	public static final field BIND_COMPARE_WRONG_IMAGE Lstudio/kernel/ProblemCode;
 	public static final field BIND_DOCUMENT_MISMATCH Lstudio/kernel/ProblemCode;
 	public static final field BIND_DUPLICATE_KEY Lstudio/kernel/ProblemCode;
 	public static final field BIND_FILE_TARGET_MISSING Lstudio/kernel/ProblemCode;
@@ -423,6 +426,8 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field BIND_REGION_OVERLAP Lstudio/kernel/ProblemCode;
 	public static final field BIND_SEED_INVALID Lstudio/kernel/ProblemCode;
 	public static final field BIND_SEED_THREAD_UNKNOWN Lstudio/kernel/ProblemCode;
+	public static final field BIND_SEQUENCE_SHADOWED Lstudio/kernel/ProblemCode;
+	public static final field BIND_TARGET_NOT_IN_ARTIFACT Lstudio/kernel/ProblemCode;
 	public static final field BIND_TARGET_SHARED Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_BACKWARD_JUMP Lstudio/kernel/ProblemCode;
 	public static final field ENGINE_INPUT_INVALID Lstudio/kernel/ProblemCode;
