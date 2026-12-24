@@ -128,8 +128,14 @@ private fun SheetMotion.enter(
     opened: () -> Unit,
 ) {
     when {
-        !slide -> opened()
-        prepared == null -> settle(OPEN, done = opened)
+        !slide -> {
+            opened()
+        }
+
+        prepared == null -> {
+            settle(OPEN, done = opened)
+        }
+
         else -> {
             follow(PREPARED_TRAVEL)
             settle(OPEN, animation = prepared, done = opened)
@@ -252,12 +258,6 @@ private fun BoxScope.OverlayLayer(
     }
     if (visible) LaunchedEffect(title) { focus.requestFocus() }
 }
-
-private fun Overlay.heading(): String =
-    when (this) {
-        is BottomSheet -> label
-        is SystemDialog -> title
-    }
 
 @Composable
 private fun OverlayContent(

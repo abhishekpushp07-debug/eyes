@@ -36,13 +36,13 @@ import studio.ui.phone.shell.ToolChoices
 import studio.ui.phone.shell.forScene
 import studio.ui.phone.shell.mount
 import studio.ui.phone.shell.sessionSurface
-import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])

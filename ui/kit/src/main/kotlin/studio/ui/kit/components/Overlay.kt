@@ -35,3 +35,9 @@ internal fun Overlay.canDismiss(): Boolean =
         is BottomSheet -> !required
         is SystemDialog -> !required
     }
+
+internal fun Overlay.heading(): String =
+    when (this) {
+        is BottomSheet -> label
+        is SystemDialog -> title
+    }
