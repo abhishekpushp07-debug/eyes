@@ -154,7 +154,7 @@ internal class InfoPages(
                 }
 
                 !seen.add(document.id) -> {
-                    issues.add(invalid(ref, "Duplicate info page for this thread", ProblemCode.BIND_DUPLICATE_KEY))
+                    issues.add(document.duplicateIssue())
                 }
 
                 document.info == null -> {

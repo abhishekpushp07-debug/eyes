@@ -20,10 +20,13 @@ import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.plugin.PhoneHost
 import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneRoute
 import studio.ui.phone.shell.PhoneSession
 import studio.ui.phone.shell.PhoneUiState
@@ -35,6 +38,8 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private typealias PluginHost = PhoneHost<Selectors, TitlePack, Intent, ThreadId, String, Unit>
@@ -49,11 +54,11 @@ internal class SessionPhoneHostTest {
     private val controller = ShellController(PhoneUiState<ThreadId>(), {}, {}, {})
     private val nav = ShellNavigator<ThreadId, String>(controller::dispatch, { controller.back() }, surfaces::add)
 
-    private fun play() =
+    private fun play(program: NoticeProgram = fixture) =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, fixture.title, fixture.episode, clock, dispatcher = dispatcher)
+                TitleSession(scope, program.title, program.episode, clock, dispatcher = dispatcher)
             },
             { it.state },
         )
@@ -124,7 +129,49 @@ internal class SessionPhoneHostTest {
         }
     }
 
+    @Test
+    fun onlyTheWaitingQuestionCanOpenAChatOverAScene() {
+        val program =
+            NoticeProgram(listOf(Op.Narrate(listOf("Later")), Op.Enter(chat), Op.Ask(QUESTION)), follow = true)
+        play(program).use { time ->
+            val session = time.director
+            val notices = SessionNotices(session, program.title, time.clock, time.scope)
+            time.advanceUntilIdle()
+            val routes =
+                SessionNavigation(controller, session) { ctx ->
+                    (ctx as? OpContext.InThread)?.let { PhoneRoute.App(app, it.id) }
+                }
+            withShell(
+                { bindNavigation(PhoneSession(session), controller, routes, { _, row -> row }, { OPEN }) },
+            ) { view ->
+                view.settleShell()
+                time.advance(START)
+                routes.open(group)
+                controller.dispatch(PhoneAction.ShowOverlay(fixtureQuestion))
+                routes.open(chat)
+                controller.dispatch(PhoneAction.HideOverlay(fixtureQuestion.key))
+                time.advance(START)
+                view.settleShell()
+                assertNotNull(controller.state.scene)
+                assertEquals(PhoneRoute.Home, controller.state.current)
+                val frame = notices.state.value
+                val row = assertNotNull(frame.center.banner ?: frame.leading.pill)
+                assertEquals(NoticeTarget.Open(chat), row.context)
+                assertEquals("Jo", row.sender)
+                notices.tap(frame.playback, row.context, routes::open)
+                assertNotNull(controller.state.scene)
+                time.advance(START)
+                view.settleShell()
+                time.advance(START)
+                assertNull(controller.state.scene)
+                assertEquals(PhoneRoute.App(app, chat.id), controller.state.current)
+                assertEquals(chat, session.state.value.director.focus)
+            }
+        }
+    }
+
     private companion object {
+        const val QUESTION = 0
         const val START = 0L
         const val OPEN = 1f
     }

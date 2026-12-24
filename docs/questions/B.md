@@ -19,3 +19,13 @@ The B-only scan still reports three kit files. Their first production consumers 
 ## Edition 9 · Hosted Android setup
 
 The first [gate/b job](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51672047945) on Ubuntu 26.04 stopped after 7 seconds during setup. The shell could not find `sdkmanager` (exit 127). Gradle never started. Use the Ubuntu 24.04 image and the SDK installation's own command-line tools. Keep Android 37.2 and Build Tools 37.0.0, with 36.0.0 for the Android plugin default. No changes to checks or limits.
+
+[The corrected job](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51672422477) passed the gate and release scan in 14 min 41 s. No setup issue remains.
+
+## Edition 10 · Confirmed consumers and integration checks
+
+At `5ba057d4`, all three shared kit files have production callers. ChatTheme and MessageGraphics use the avatar components. ThreadList and ComposeTimeline use the scrolling component. ComposeRowLayouts uses TextCache. The joined scan still names 12 later features, including TypedPageView, and no extra B files.
+
+The initial whole-tree style scan also flagged existing formatting in SessionPhotos, SessionPhotosTest, PictureDetailsUiTest, PackImageStore and PackImages. C owns those Android sources. The pure-module gate includes all seven JVM source sets plus the Android files changed in this join. It leaves the remaining Android sources to their own phase gates.
+
+Please also check pinning a sheet, saving a message, then reopening that sheet. The original view identity in InteractionSurface may be older than the bookmark. Rebind the surface on reopen only if the original question and playback are still current. This is a review finding, not a reproduced failure.

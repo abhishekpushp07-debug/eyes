@@ -32,8 +32,10 @@ public object ProofAnchor {
         episode: EpisodeAst,
         contexts: Map<SourceRef, Context>,
         beats: Beats,
-    ): Outcome<Map<SourceRef, Anchor>> = resolve(episode, contexts, beats, ChoiceContext.resolve(episode, contexts), null, null)
+    ): Outcome<Map<SourceRef, Anchor>> =
+        resolve(episode, contexts, beats, ChoiceContext.resolve(episode, contexts), null, null)
 
+    @Suppress("LongParameterList")
     internal fun resolve(
         episode: EpisodeAst,
         contexts: Map<SourceRef, Context>,

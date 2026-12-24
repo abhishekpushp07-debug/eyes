@@ -36,11 +36,7 @@ internal class MountedActionTest {
             val session = time.director
             time.perform(Intent.SetPace(Pace.INSTANT))
             time.followNotices()
-            for (input in route) {
-                if (index in session.world.pending.optional) break
-                time.perform(Intent.Play(input))
-                time.followNotices()
-            }
+            time.followUntilOffered(route, index)
             val waiting = assertNotNull(session.state.value.director.ready).context
             assertTrue(waiting != other)
             time.perform(Intent.Focus(null))
@@ -59,6 +55,17 @@ internal class MountedActionTest {
             assertTrue(pin in session.world.inventory)
             time.perform(Intent.Focus(waiting))
             assertNotNull(session.state.value.director.ready)
+        }
+    }
+
+    private fun SessionClock.followUntilOffered(
+        route: List<Input>,
+        index: Int,
+    ) {
+        for (input in route) {
+            if (index in director.world.pending.optional) break
+            perform(Intent.Play(input))
+            followNotices()
         }
     }
 

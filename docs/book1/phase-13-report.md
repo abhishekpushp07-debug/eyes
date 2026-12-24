@@ -14,6 +14,8 @@ The corrected local gate passed in 3m 18s. The XML results contain 833 distinct 
 
 [The first hosted attempt](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51672047945) stopped in 7 seconds. Ubuntu 26.04 could not locate `sdkmanager`. The gate now requests Ubuntu 24.04 and calls the SDK manager by its full path. Both supported SDK locations passed a shell check. Restoring the old command reproduced exit 127.
 
+The corrected hosted check on [`gate/b` on `1a2d73ae`](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51672422477) passed in 14 min 41 s including the release library scan. This closes P01.16. The nine phone checks in Phases 8–13 still require a device.
+
 ## Original Phase 13 measurements
 
 The reviewed app opens the library with both installed titles. The mini flow enters the locked phone, returns to Continue, and reconstructs a separate reader after restoring the saved title ID.

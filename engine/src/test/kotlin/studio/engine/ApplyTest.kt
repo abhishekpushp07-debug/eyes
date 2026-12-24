@@ -26,7 +26,9 @@ import kotlin.test.assertTrue
 internal class ApplyTest {
     private val fixture = sample()
     private val base = fixture.second
-    private val start = World.start(fixture.first, base)
+
+    // Synthetic programs below supply their entire history, including the single terminal message.
+    private val start = World.start(fixture.first.copy(seeds = null), base)
     private val end = Op.Lock("End", true)
     private val right = OptionDef("Accept", targets = listOf(Target.Pick(FIRST)))
     private val wrong =

@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-private const val MEDIA_KEYS = 29
+private const val MEDIA_KEYS = 30
 
 internal class MediaLexiconTest {
     @Test
@@ -15,6 +15,7 @@ internal class MediaLexiconTest {
                 .filter { it.name.startsWith("MEDIA_") }
                 .map { it.get(null) as String }
         assertEquals(MEDIA_KEYS, keys.distinct().size)
+        assertEquals("Show in chat", Lexicons.defaults.text(LexKeys.MEDIA_SHOW_IN_CHAT))
         for (key in keys) {
             val value = Lexicons.defaults.text(key)
             assertTrue(value.isNotBlank())
