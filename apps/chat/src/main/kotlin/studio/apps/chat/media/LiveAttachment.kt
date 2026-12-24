@@ -215,20 +215,15 @@ internal fun openedPicture(
                 }
             } else {
                 val zoom = remember(asset, window) { ZoomState(asset.displaySize(), window) }
-                val sender =
-                    host.title.cast
-                        .mediaSender(target.thread, item.from)
-                        .orEmpty()
-                val time =
-                    item.at
-                        ?.clock
-                        ?.format()
-                        .orEmpty()
-                val details = ViewerDetails(sender, time, asset.aspect, page.origin, asset.picture)
+                val details = host.pictureDetails(page, item, asset)
                 val actions =
-                    ViewerActions(close, {
-                        scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, target, cues) }
-                    })
+                    ViewerActions(
+                        close,
+                        save = {
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, target, cues) }
+                        },
+                        readInfo = { host.readPicture(target.thread, item) },
+                    )
                 photoViewer(zoom, details, actions) {
                     photos.fullImage(target, window, Modifier.fillMaxSize())
                 }

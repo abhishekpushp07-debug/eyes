@@ -44,6 +44,7 @@ internal data class ViewerActions(
     val save: () -> Unit,
     val tap: (Offset) -> Unit = {},
     val onRegionTap: ((String) -> Unit)? = null,
+    val readInfo: () -> Unit = {},
 )
 
 private const val CHOICES_HEIGHT = 180
@@ -87,7 +88,10 @@ internal fun photoViewer(
                 .graphicsLayer { viewerTransform(state, origin, opening.value) },
             contentAlignment = Alignment.Center,
         ) { image() }
-        viewerToolbar(details, dismiss, actions.save) { info.value = !info.value }
+        viewerToolbar(details, dismiss, actions.save) {
+            info.value = !info.value
+            if (info.value) actions.readInfo()
+        }
         val bottom = Modifier.align(Alignment.BottomStart).fillMaxWidth()
         if (info.value) {
             mediaText(details.info, bottom.background(Color.Black).padding(MediaTokens.inset), color = Color.White)
