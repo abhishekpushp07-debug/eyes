@@ -32,6 +32,9 @@ public data class StagingBinding(
             if (block["lockKeeps"] != null && resolved !is Item.Message) {
                 return Outcome.Err(listOf(invalid(block.ref, "Bind lockKeeps to a message")))
             }
+            if (block["forwardedCount"] != null && resolved !is Item.Event) {
+                return Outcome.Err(listOf(invalid(block.ref, "Bind forwardedCount to a narration event")))
+            }
             val value = StagingBinding(resolved, block)
             if ((value.hold ?: MIN) > MAX_HOLD) {
                 val error = invalid(block.ref, "Reduce hold to 12 seconds or less", ProblemCode.BIND_HOLD_TOO_LONG)

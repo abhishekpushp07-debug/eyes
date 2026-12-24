@@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.ResolveMode
+import studio.script.model.ir.ActionGlyph
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 
@@ -13,6 +14,7 @@ public data class OptionBinding(
     val overridesSay: Boolean,
     val say: String?,
     val targets: List<String>,
+    val glyph: ActionGlyph? = null,
 )
 
 @Suppress("LongParameterList")
@@ -112,7 +114,12 @@ public data class InteractionBinding(
                         raw.content == "false" -> null
                         else -> return Outcome.Err(listOf(invalid(child.ref, "Expected say boolean or text")))
                     }
-                result[index] = OptionBinding(raw != null, say, child.strings("targets"))
+                val mark = child["glyph"]
+                val glyph = ActionGlyph.entries.find { it.name.equals(mark, ignoreCase = true) }
+                if (mark != null && glyph == null) {
+                    return Outcome.Err(listOf(invalid(child.ref, "Unknown action glyph")))
+                }
+                result[index] = OptionBinding(raw != null, say, child.strings("targets"), glyph)
             }
             return Outcome.Ok(result)
         }
