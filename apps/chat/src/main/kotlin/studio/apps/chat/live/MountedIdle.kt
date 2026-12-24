@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ private const val STILL = 1f
 private const val PULSE = 0.07f
 
 /** One clock per installed playback. Only an accepted input renews both hint allowances. */
+@Stable
 internal class MountedIdle(
     private val now: () -> Long = SystemClock::uptimeMillis,
 ) {
