@@ -107,8 +107,9 @@ internal class EvidencePlugin(
             val stream =
                 remember(host, episode, grant, actions) {
                     val mine = words.text(LexKeys.EVIDENCE_MINE)
-                    val held = host.session.visibleBoards(episode, mine, grant, actions?.media?.recent)
-                    actions?.bookmarks?.boards(held, words) ?: held
+                    val recent = actions?.media?.recent
+                    val held = host.session.visibleBoards(episode, mine, grant, recent)
+                    actions?.bookmarks?.boards(held, words, recent) ?: held
                 }
             val board by stream.collectAsState(initial = null)
             val photos = (host.services as? PhotoServices)?.images

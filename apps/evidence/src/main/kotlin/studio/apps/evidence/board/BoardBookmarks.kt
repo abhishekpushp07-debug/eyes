@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import studio.apps.evidence.detail.DetailActions
 import studio.apps.evidence.detail.PinDetail
 import studio.apps.evidence.detail.PinDetailView
+import studio.apps.evidence.picker.EvidenceRecents
 import studio.engine.query.NotebookPage
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
@@ -43,6 +44,7 @@ public class EvidenceBookmarks(
     internal fun boards(
         visible: Flow<BoardState>,
         words: Lexicon,
+        recent: EvidenceRecents?,
     ): Flow<BoardState> {
         val additions =
             owner.state
@@ -50,7 +52,7 @@ public class EvidenceBookmarks(
                 .onStart { emit(emptyList()) }
                 .distinctUntilChanged()
         return visible.combine(additions) { board, saved ->
-            if (saved.isEmpty()) board else BoardState(board.newest.asReversed() + saved)
+            if (saved.isEmpty()) board else orderedBoard(board.newest.asReversed() + saved, recent)
         }
     }
 

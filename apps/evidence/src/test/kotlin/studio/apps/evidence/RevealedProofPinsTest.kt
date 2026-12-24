@@ -1,6 +1,9 @@
 package studio.apps.evidence
 
 import kotlinx.collections.immutable.persistentSetOf
+import studio.apps.evidence.board.HeldPin
+import studio.apps.evidence.board.PinSource
+import studio.apps.evidence.board.orderedBoard
 import studio.apps.evidence.picker.EvidenceRecents
 import studio.apps.evidence.picker.handle
 import studio.apps.evidence.picker.revealedProofPins
@@ -88,5 +91,24 @@ internal class RevealedProofPinsTest {
         recent.observe(fresh)
         assertEquals(visible, recent.newest(visible) { it })
         assertTrue(recent.namesFor(fresh).isEmpty())
+    }
+
+    @Test
+    fun aSignedPageKeepsItsPlaceOnTheBoardAndNeverEntersProofRows() {
+        val grant = PinId("held")
+        val page = "notebook:one:1:1"
+        val empty = Pins(persistentSetOf(), persistentSetOf(), persistentSetOf())
+        val current = empty.copy(held = persistentSetOf(grant))
+        val recent = EvidenceRecents()
+        recent.observe(empty, listOf(page))
+        recent.observe(current, listOf(page))
+        val story = HeldPin(grant.value, "News", "", PinSource(grant.value, "Guest", null, "1"), false)
+        val signed = HeldPin(page, "Date", "", PinSource(page, "Book", null, "1"), true)
+        val rows = listOf(story, signed)
+        assertEquals(rows, orderedBoard(rows, recent).newest)
+        assertEquals(listOf(grant.value), recent.newest(listOf(grant.value)) { it })
+        recent.observe(current)
+        recent.observe(current, listOf(page))
+        assertEquals(listOf(signed, story), orderedBoard(rows, recent).newest)
     }
 }

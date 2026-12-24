@@ -39,11 +39,17 @@ internal fun Selectors.visibleBoards(
             }
             rows.keys.retainAll(next.keys)
             rows.putAll(next)
-            val seen = rows.values.toList()
-            val ordered = recent?.newest(seen.asReversed(), HeldPin::key)?.asReversed() ?: seen
-            emit(BoardState(ordered))
+            emit(orderedBoard(rows.values.toList(), recent))
         }
     }
+
+internal fun orderedBoard(
+    seen: List<HeldPin>,
+    recent: EvidenceRecents?,
+): BoardState {
+    val ordered = recent?.newest(seen.asReversed(), HeldPin::key)?.asReversed() ?: seen
+    return BoardState(ordered)
+}
 
 private fun sameInventory(
     before: Pins,

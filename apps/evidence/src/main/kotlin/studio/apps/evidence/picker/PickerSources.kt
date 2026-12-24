@@ -20,9 +20,12 @@ public class EvidenceRecents {
     internal val names = mutableStateOf(emptyMap<String, String>())
 
     /** One UI collector owns the order. An older board coroutine cannot overwrite a newer observation. */
-    internal fun observe(pins: Pins) {
+    internal fun observe(
+        pins: Pins,
+        other: List<String> = emptyList(),
+    ) {
         followingDock = true
-        inventory(pins.saved.associateBy { it.handle() }, pins.held)
+        inventory(pins.saved.associateBy { it.handle() }, pins.held, other)
     }
 
     internal fun board(
@@ -36,9 +39,11 @@ public class EvidenceRecents {
     internal fun inventory(
         current: Map<String, PlayerPin>,
         grants: Set<PinId> = emptySet(),
+        other: List<String> = emptyList(),
     ) {
         val held = grants.mapTo(linkedSetOf()) { it.value }
         held.addAll(current.keys)
+        held.addAll(other)
         acquired.retainAll(held)
         for ((key, owner) in owners) if (current[key] !== owner) acquired.remove(key)
         acquired.addAll(held)
