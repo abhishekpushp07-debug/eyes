@@ -12,7 +12,7 @@ Only worker 1 integrates, marks and pushes. Each builder edits the files of the 
 
 Use the latest orders and E page after each phase and at hourly checks. Pull only from D. The writer's branches stay closed.
 The [Phase 23 report](../book1/phase-23-report.md#results-by-pocket) retains all 25 review rows. E-waiting.csv lists checked work whose prerequisites have not yet been marked.
-Edition 8 unmounted checks at a617be9c. E 3 → 0, joined 47 → 44 of 1,009 main files. Two player connections, one benchmark-only reader. Recheck at each gate.
+Edition 9, joined at 816cd58c. Unreferenced production files now 40/1,032, E 0. Recheck at each gate.
 - P24.01 · waiting · ADR0010=1, guide=1, alternatives=3 · check 4 · watch —
 - P24.02 · waiting · fake_tests=4, api_class_files=16, native_types=0, purpose_mutations_caught=1, restored_cases=1 · check 4 · watch —
 - P24.03 · waiting · holder_tests=9, probe_descriptions=5, joined_holder_tests=12, queued_trim_regressions=3, independent_queue_tests=2, purpose_mutations_caught=1, restored_cases=1 · check 4 · watch —
