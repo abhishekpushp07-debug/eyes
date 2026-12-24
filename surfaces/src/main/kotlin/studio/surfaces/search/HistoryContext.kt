@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
@@ -22,7 +23,7 @@ import studio.ui.phone.shell.PageBackHandler
 /** The original episode stays read-only. Its local sequence can never navigate into the current episode. */
 @Composable
 internal fun HistoryContext(page: SearchResults) {
-    val frame = page.frame()
+    val frame by page.frames.collectAsState()
     if (!page.visible(frame)) return
     val row = page.reading ?: return
     PageBackHandler(page::leaveHistory)

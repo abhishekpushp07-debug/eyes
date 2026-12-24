@@ -1,9 +1,7 @@
 package studio.surfaces.search
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -103,8 +101,7 @@ internal class SearchResults(
     var emptyResponse by mutableStateOf(false)
         private set
 
-    @Composable
-    fun frame(): SessionState = session.state.collectAsState().value
+    val frames get() = session.state
 
     fun visible(frame: SessionState): Boolean =
         !closed && frame.playback == playback && frame.status == SessionStatus.PLAYING &&

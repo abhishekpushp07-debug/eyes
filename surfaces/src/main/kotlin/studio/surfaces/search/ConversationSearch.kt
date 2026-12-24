@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,7 +100,7 @@ internal fun ConversationSearch(
     actions: SearchActions,
     input: TextFieldState,
 ) {
-    val frame = page.frame()
+    val frame by page.frames.collectAsState()
     val words = Studio.lexicon
     if (!page.visible(frame)) return
     if (page.reading != null) {
