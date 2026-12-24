@@ -3,6 +3,7 @@ package studio.surfaces
 import org.junit.Test
 import studio.engine.director.DirectorMode
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
@@ -45,7 +46,11 @@ internal class OutcomeRoutingTest {
                 val retry = frame.interaction
                 if (retry != null && retry.options.first().tried && frame.outcomeOrigin(retry) != null) {
                     assertEquals(before + ROWS, frame.view.revealed)
-                    assertEquals(ROWS, frame.view.items(origin).size)
+                    val rows = frame.view.items(origin).toList()
+                    assertEquals(ROWS, rows.size)
+                    assertEquals("First", (rows.first() as Item.PlayerAction).label)
+                    val lines = rows.drop(1).map { (it as Item.Narration).beats.single() }
+                    assertEquals(listOf("Step back", "Try again"), lines)
                     ready = true
                 }
             }
@@ -88,6 +93,6 @@ internal class OutcomeRoutingTest {
 
     private companion object {
         const val FIRST = 0
-        const val ROWS = 2
+        const val ROWS = 3
     }
 }
