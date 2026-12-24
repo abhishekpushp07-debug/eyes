@@ -26,6 +26,8 @@ import studio.apps.chat.Skin
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
 import studio.apps.chat.list.singleLine
+import studio.apps.chat.proof.PatienceIndicator
+import studio.apps.chat.proof.PatiencePips
 import studio.script.model.ThreadKind
 
 private const val TARGET = 48
@@ -76,6 +78,7 @@ internal fun threadHeader(
     style: RowStyle,
     words: HeaderWords,
     actions: HeaderActions,
+    pips: PatiencePips? = null,
 ) {
     val data = selector.value
     val subtitle = data.subtitle(LocalChatSkin.current, words, style.typing)
@@ -97,10 +100,11 @@ internal fun threadHeader(
                 }
         Row(area, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(HEADER_AVATAR_DP.dp).clip(style.shape)) { style.avatar(data.label) }
-            Column(Modifier.padding(horizontal = GAP.dp)) {
+            Column(Modifier.weight(WEIGHT, fill = false).padding(horizontal = GAP.dp)) {
                 singleLine(data.label.title, style.palette.title)
                 if (subtitle.isNotEmpty()) singleLine(subtitle, style.palette.detail)
             }
+            PatienceIndicator(pips)
         }
         control("☎︎", actions.callDisabled, style, null)
         control("▸", actions.videoDisabled, style, null)
