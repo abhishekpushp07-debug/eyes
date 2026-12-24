@@ -17,6 +17,7 @@ internal fun PickerLayer(
     open: Boolean,
     dismiss: () -> Unit,
     quote: @Composable () -> Unit = {},
+    onOpened: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     BoxWithConstraints {
@@ -32,6 +33,6 @@ internal fun PickerLayer(
                     }
                 }
             }
-        PreparedSheetHost(sheet, open, dismiss, content)
+        PreparedSheetHost(sheet, open, dismiss, onOpened = onOpened, content = content)
     }
 }

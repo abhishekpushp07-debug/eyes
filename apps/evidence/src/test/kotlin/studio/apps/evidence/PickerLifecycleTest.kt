@@ -19,6 +19,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.evidence.picker.PickerLayer
+import studio.apps.evidence.picker.ProofPicker
+import studio.apps.evidence.picker.ProofPin
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,6 +30,51 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class PickerLifecycleTest {
+    @Test
+    fun selectingForAnUnrelatedQuoteCannotLockOutTheNextSwipe() {
+        val keys = mutableListOf<String>()
+        var open by mutableStateOf(true)
+        val picker = ProofPicker(listOf(ProofPin(CHAT, CHAT, SHEET)), emptySet(), emptyList(), { open }) {
+            keys += it
+            open = false
+        }
+        withShell({
+            StudioTheme(reduceMotion = true) { picker.Layer(open, {}, {}) {} }
+        }) { view ->
+            assertTrue(picker.choose(CHAT))
+            view.settleShell()
+            open = true
+            view.settleShell()
+            assertTrue(picker.choose(CHAT))
+            assertEquals(listOf(CHAT, CHAT), keys)
+        }
+    }
+
+    @Test
+    fun onlyVisibleOpeningsReportCompletion() {
+        var opened = 0
+        var owner by mutableStateOf<studio.apps.evidence.picker.EvidencePicker?>(pickerFixture())
+        var open by mutableStateOf(false)
+        withShell({
+            StudioTheme(reduceMotion = true) {
+                PickerLayer(owner, open, dismiss = {}, onOpened = { opened++ }) {}
+            }
+        }) { view ->
+            assertEquals(0, opened)
+            open = true
+            view.settleShell()
+            assertEquals(1, opened)
+            open = false
+            view.settleShell()
+            open = true
+            view.settleShell()
+            assertEquals(2, opened)
+            owner = null
+            view.settleShell()
+            assertEquals(2, opened)
+        }
+    }
+
     @Test
     fun hiddenSheetLeavesPointerDeliveryWithTheConversation() {
         val model = pickerFixture()

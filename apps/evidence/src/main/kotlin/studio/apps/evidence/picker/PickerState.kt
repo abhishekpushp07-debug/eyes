@@ -20,7 +20,8 @@ internal class PickerState(
                 .take(RECENT)
                 .toList(),
         )
-    private var committed = false
+    var committed = false
+        private set
     private var query = ""
     var results: List<HeldPin> = board.newest
         private set
