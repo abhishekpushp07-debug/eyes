@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -96,7 +97,7 @@ class ChatLiveShotsTest {
             val title = "Choose a reply, $size options"
             val disabled = "Already said"
             controlShot("choices-$size", small) {
-                replyChips(options, studioComposerStyle(), title, disabled) {}
+                replyChips(options.toPersistentList(), studioComposerStyle(), title, disabled) {}
             }
         }
     }

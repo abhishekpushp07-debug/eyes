@@ -15,8 +15,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -60,6 +62,7 @@ private const val RADIUS = 24
 private const val ICON = 22
 private const val CARET = "▏"
 
+@Immutable
 internal data class ComposerStyle(
     val surface: Color,
     val input: Color,
@@ -78,6 +81,7 @@ internal fun studioComposerStyle(): ComposerStyle {
     return remember(colors, type) { colors.composerStyle(type) }
 }
 
+@Stable
 internal class ComposerActions(
     val tap: () -> Unit,
     val reduceMotion: Boolean,

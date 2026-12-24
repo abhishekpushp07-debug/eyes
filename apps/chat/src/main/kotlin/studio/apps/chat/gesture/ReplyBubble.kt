@@ -1,6 +1,7 @@
 package studio.apps.chat.gesture
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.TextLayoutResult
@@ -10,6 +11,7 @@ import studio.apps.chat.timeline.BubbleStyle
 import studio.apps.chat.timeline.PreparedBubble
 import studio.apps.chat.timeline.conversationBubble
 
+@Stable
 internal class ReplyBubble(
     private val prepared: PreparedBubble<TextLayoutResult>,
     private val style: BubbleStyle,

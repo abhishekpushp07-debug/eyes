@@ -30,11 +30,13 @@ import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.resetIdleOnTouch
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.rememberChatMedia
+import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.PacingProfile
 import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -110,7 +112,10 @@ private fun mountedArea(
     val current = if (sender.busy) request else projected.request
     holdChosenLine(sender, flightDuration(host, state), scroll)
     bottomArea(current, Studio.reduceMotion, timeline = { quoteTimeline(host, sender, frame, timeline) }) { kind ->
-        idleHints(sender, state, kind)
+        if (state.director.mode == DirectorMode.IDLE) {
+            val ready = state.director.ready?.context == OpContext.InThread(sender.thread)
+            idleHints(sender, state.committedInputs.toLong(), ready, kind)
+        }
         val style = studioComposerStyle()
         val token = sender.drawn()
         when (kind) {

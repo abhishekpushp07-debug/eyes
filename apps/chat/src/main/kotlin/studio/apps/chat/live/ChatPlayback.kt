@@ -2,6 +2,7 @@ package studio.apps.chat.live
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
@@ -17,6 +18,7 @@ import studio.engine.session.TitleSession
 private val hidden = DirectorState()
 
 /** Each playback gets fresh observers even if the next episode reuses every thread and sequence. */
+@Stable
 internal class ChatPlayback(
     val session: TitleSession,
     private val playback: Long,

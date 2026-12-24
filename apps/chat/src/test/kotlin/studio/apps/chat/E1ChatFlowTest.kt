@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -50,7 +51,7 @@ class E1ChatFlowTest {
         withConversation(content = {
             Column {
                 composer(state, sampleWords, style, actions)
-                replyChips(options, style, "Options", "Disabled") { pressed.add("choice $it") }
+                replyChips(options.toPersistentList(), style, "Options", "Disabled") { pressed.add("choice $it") }
             }
         }) { view ->
             val driver = SemanticDriver(view)

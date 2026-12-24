@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import studio.apps.chat.composer.BottomKind
 import studio.apps.chat.composer.BottomRequest
 import studio.apps.chat.composer.ComposerActions
@@ -172,7 +173,7 @@ internal class LiveScenes(
                             scene != LiveScene.RETRY || index != 0,
                         )
                     }
-                replyChips(options, bar, choose, said) {}
+                replyChips(options.toPersistentList(), bar, choose, said) {}
             }
 
             BottomKind.COMPOSER -> {
