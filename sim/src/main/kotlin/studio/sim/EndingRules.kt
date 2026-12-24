@@ -23,6 +23,9 @@ internal sealed interface EndingRule {
             require(at > ZERO && required.isNotEmpty())
         }
 
+        /** Kotlin preserves declaration order when copying the parsed flag list to a set. */
+        fun counts(frequencies: Map<FlagId, Int>): List<Int> = required.map { frequencies[it] ?: ZERO }
+
         override fun violated(
             episode: Int,
             seen: Set<FlagId>,

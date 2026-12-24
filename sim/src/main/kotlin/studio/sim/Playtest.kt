@@ -2,9 +2,11 @@ package studio.sim
 
 import studio.engine.vm.Input
 import studio.engine.vm.Invariants
+import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.FlagId
+import studio.kernel.Hash
 import studio.kernel.Rng
 import studio.script.compiler.check.SeasonRule
 import studio.script.compiler.lower.LoweredEpisode
@@ -23,6 +25,7 @@ internal class Playtest(
     private val carries = CarryMatrix().also { matrix -> episodes.forEach { matrix.usage(it.pack) } }
     private val failures = mutableListOf<RuleFailure>()
     private val endings = mutableListOf<Set<FlagId>>()
+    private val finalHashes = mutableListOf<String>()
     private var invariantFailures = ZERO
     private var seed = ZERO.toLong()
 
@@ -39,11 +42,20 @@ internal class Playtest(
                 val number = index.inc()
                 val checks = ruleResults(number, rules, failures, result.report.stops[index])
                 val season = expectations[index].results(result.report.stops[index])
-                item.finish(carries.summary(number), checks, season)
+                val choices = rules.filterIsInstance<EndingRule.ExactlyOneOf>().filter { it.at == number }
+                item.finish(carries.summary(number), checks, season, choices)
             }
         val content = DeadContent.scan(episodes, result.report.ops, result.report.stops.map { it.values.sum() })
         val failed = failures.size + expectations.sumOf { it.failures }
-        return PlaytestResult(result.report, rows, SimulationFailures(invariantFailures, failed), content)
+        // The campaign delivers traces in seed order. Never certify a partial run set.
+        val summary =
+            finalHashes.takeIf { it.size == runs }?.let {
+                Hash
+                    .sha256(
+                        it.joinToString("\n").encodeToByteArray(),
+                    ).hex
+            }
+        return PlaytestResult(result.report, rows, SimulationFailures(invariantFailures, failed), content, summary)
     }
 
     private fun play(
@@ -68,6 +80,7 @@ internal class Playtest(
     ) {
         val world = trace.world
         if (episode == FIRST) endings.clear()
+        if (episode == episodes.size && trace.stop == Stop.ENDED) finalHashes.add(WorldHash.of(world))
         val index = episode.dec()
         if (Invariants.check(episodes[index].pack, world).isNotEmpty()) invariantFailures++
         metrics[index].record(trace)
@@ -84,6 +97,7 @@ internal data class PlaytestResult(
     val episodes: List<EpisodeMetrics.Result>,
     val failures: SimulationFailures,
     val content: List<ContentFindings>,
+    val summaryHash: String?,
 ) {
     fun summary(request: SimRequest): SimSummary {
         val selected =
@@ -119,6 +133,7 @@ internal class EpisodeMetrics(
         val words: ReadingRange?,
         val carries: CarrySummary,
         val notes: WriterNotes,
+        val endingCounts: List<List<Int>>,
     )
 
     fun record(trace: RunTrace<World, Input>) {
@@ -135,6 +150,7 @@ internal class EpisodeMetrics(
         carries: CarrySummary,
         checks: List<String> = emptyList(),
         season: List<String> = emptyList(),
+        choices: List<EndingRule.ExactlyOneOf> = emptyList(),
     ): Result {
         val seen = coverage.report()
         return Result(
@@ -142,6 +158,7 @@ internal class EpisodeMetrics(
             lengths.takeIf { it.isNotEmpty() }?.let(PathLength::summarize),
             carries,
             writer.notes(seen, checks, season),
+            choices.map { it.counts(seen.flags) },
         )
     }
 }

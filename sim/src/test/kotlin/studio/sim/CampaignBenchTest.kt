@@ -44,7 +44,9 @@ internal class CampaignBenchTest {
             val rate = RUNS * NANOS_PER_SECOND / times[index].sum()
             System.out.appendLine("Episode ${index.inc()} runs=$RUNS perWorkerSecond=$rate")
         }
-        System.out.appendLine("Season runs=${RUNS * EPISODES} elapsedMs=${result.elapsed.inWholeMilliseconds} sampledPeakBytes=$peak")
+        System.out.appendLine(
+            "Season runs=${RUNS * EPISODES} elapsedMs=${result.elapsed.inWholeMilliseconds} sampledPeakBytes=$peak",
+        )
         assertTrue(result.elapsed < BUDGET.seconds, "Season took ${result.elapsed}, budget is $BUDGET s")
     }
 

@@ -22,6 +22,7 @@ internal fun PlaytestResult.write(
             put("runs", request.runs)
             put("seed", request.seed)
             put("successful", summary(request).successful)
+            summaryHash?.let { put("summaryHash", it) }
             put("ruleFailures", failures.rules)
             put("invariantFailures", failures.invariants)
             put("episodes", JsonArray(stats))
@@ -57,6 +58,9 @@ private fun PlaytestResult.row(index: Int): JsonObject =
         put("missableProofs", JsonArray(item.notes.proofs.map(::JsonPrimitive)))
         put("unsetFlags", JsonArray(item.notes.flags.map(::JsonPrimitive)))
         put("endingRules", JsonArray(item.notes.rules.map(::JsonPrimitive)))
+        if (report.stops[index].keys == setOf(Stop.ENDED)) {
+            put("endingCounts", JsonArray(item.endingCounts.map { counts -> JsonArray(counts.map(::JsonPrimitive)) }))
+        }
         put("seasonRules", JsonArray(item.notes.season.map(::JsonPrimitive)))
         val words = item.words
         if (words != null) {
