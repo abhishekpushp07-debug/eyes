@@ -57,11 +57,19 @@ external = [
 
 [":media"]
 projects = [":kernel", ":platform"]
-external = ["org.jetbrains.kotlin:kotlin-stdlib", "io.coil-kt.coil3:coil-compose", "androidx.media3:media3-exoplayer"]
+external = ["org.jetbrains.kotlin:kotlin-stdlib", "io.coil-kt.coil3:coil-compose", "androidx.media3:media3-exoplayer", "androidx.compose:compose-bom", "androidx.compose.runtime:runtime", "org.jetbrains.kotlinx:kotlinx-coroutines-core"]
 
 [":render:fx"]
-projects = []
-external = ["org.jetbrains.kotlin:kotlin-stdlib"]
+projects = [":kernel", ":ui:kit"]
+external = [
+    "org.jetbrains.kotlin:kotlin-stdlib",
+    "androidx.compose:compose-bom",
+    "androidx.compose.runtime:runtime",
+    "androidx.compose.ui:ui",
+    "androidx.compose.foundation:foundation",
+    "androidx.compose.animation:animation",
+    "androidx.metrics:metrics-performance",
+]
 
 [":render:scene3d"]
 projects = []
