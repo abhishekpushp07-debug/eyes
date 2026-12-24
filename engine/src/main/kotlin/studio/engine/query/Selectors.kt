@@ -80,6 +80,21 @@ public class Selectors(
     /** All personal evidence uses the same budget, including saved pages and document lines. */
     public fun canSavePin(): Boolean = states.value.hasPinRoom()
 
+    /** Recipient names and times of already revealed actions. Never includes a score or a result. */
+    public class PinFacts internal constructor(
+        public val savedAt: String?,
+        public val shownTo: PersistentList<String>,
+        public val alreadyShown: Boolean,
+        public val recipient: String?,
+    )
+
+    public fun pinFacts(key: String): PinFacts? = states.value.let { it.pinFacts(key, it.visiblePins()) }
+
+    public fun matchingOffer(
+        thread: ThreadId,
+        seq: Int,
+    ): PinId? = states.value.matchingOffer(thread, seq)
+
     public fun timeline(ctx: Ctx): Flow<Timeline> =
         states.map { it.timeline(ctx) }.distinctUntilChanged { old, next ->
             // Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
