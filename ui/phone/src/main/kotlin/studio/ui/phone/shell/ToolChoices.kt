@@ -11,7 +11,7 @@ import studio.engine.session.SessionState
 
 /** A tool may authorize additional labels after local misses, without revealing the hidden target. */
 public interface ToolChoices {
-    public fun elapsed(frame: SessionState, elapsedMs: Long) = Unit
+    public fun elapsed(frame: SessionState, elapsedMs: Long): Unit = Unit
 
     public fun options(frame: SessionState): PersistentList<OptionView>
 

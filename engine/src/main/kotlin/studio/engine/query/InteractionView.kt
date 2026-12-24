@@ -69,7 +69,7 @@ public data class InteractionView(
     public interface ComparisonFeedback {
         public fun record(frame: SessionState): Int
 
-        public fun elapsed(frame: SessionState, elapsedMs: Long) = Unit
+        public fun elapsed(frame: SessionState, elapsedMs: Long): Unit = Unit
 
         public fun options(frame: SessionState): PersistentList<OptionView>
 
