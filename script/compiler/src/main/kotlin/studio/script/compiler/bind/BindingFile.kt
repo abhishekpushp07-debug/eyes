@@ -201,7 +201,9 @@ public class BindingFile private constructor(
                     number(raw) || raw == JsonPrimitive("none")
                 }
 
-                "optionPolicy" -> raw in listOf(JsonPrimitive("always"), JsonPrimitive("never"))
+                "optionPolicy" -> {
+                    raw in listOf(JsonPrimitive("always"), JsonPrimitive("never"))
+                }
 
                 "missLimit", "deadline", "optionDelayMs" -> {
                     positiveInteger(raw)

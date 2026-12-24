@@ -11,7 +11,10 @@ import studio.engine.session.SessionState
 
 /** A tool may authorize additional labels after local misses, without revealing the hidden target. */
 public interface ToolChoices {
-    public fun elapsed(frame: SessionState, elapsedMs: Long): Unit = Unit
+    public fun elapsed(
+        frame: SessionState,
+        elapsedMs: Long,
+    ): Unit = Unit
 
     public fun options(frame: SessionState): PersistentList<OptionView>
 
@@ -33,7 +36,11 @@ internal suspend fun ToolChoices.observeDelays(states: StateFlow<SessionState>) 
     }
 }
 
-private data class OptionTimer(val playback: Long, val index: Int, val durationMs: Long)
+private data class OptionTimer(
+    val playback: Long,
+    val index: Int,
+    val durationMs: Long,
+)
 
 private fun SessionState.optionTimer(): OptionTimer? {
     val prompt = visibleTool() ?: return null

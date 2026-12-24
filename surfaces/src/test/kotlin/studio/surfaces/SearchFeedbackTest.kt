@@ -29,7 +29,12 @@ internal class SearchFeedbackTest {
             route.toSearch()
             val frame = route.state
             val feedback = SearchFeedback(route.session)
-            val target = route.choice.options.first().targets.filterIsInstance<Target.Message>().first()
+            val target =
+                route.choice.options
+                    .first()
+                    .targets
+                    .filterIsInstance<Target.Message>()
+                    .first()
             val rows = frame.view.items(OpContext.InThread(target.thread)).filterIsInstance<Item.Bubble>()
             val found = rows.first { Fold.normalize(target.fragment) in Fold.normalize(it.body.displayText()) }
             val unrelated = route.unrelatedMessage(target.thread)
@@ -37,7 +42,15 @@ internal class SearchFeedbackTest {
             PhoneSearch(route.session, route.title).use { search ->
                 repeat(LIMIT) { count ->
                     check(feedback.options(frame).isEmpty())
-                    check(search.confirm(frame, target.thread, unrelated.seq, { feedback.record(frame) }, { error("Input on miss") }))
+                    check(
+                        search.confirm(
+                            frame,
+                            target.thread,
+                            unrelated.seq,
+                            { feedback.record(frame) },
+                            { error("Input on miss") },
+                        ),
+                    )
                     if (count == ZERO) route.time.advance(PAST_HINT)
                     route.verify()
                 }
@@ -62,7 +75,12 @@ internal class SearchFeedbackTest {
             val original = route.state
             feedback.elapsed(original, DELAY_MS.dec())
             check(feedback.options(original).isEmpty())
-            val target = route.choice.options.first().targets.filterIsInstance<Target.Message>().first()
+            val target =
+                route.choice.options
+                    .first()
+                    .targets
+                    .filterIsInstance<Target.Message>()
+                    .first()
             val seq = route.jumpToAnswer(target, feedback)
             val current = route.state
             check(feedback.options(current).isNotEmpty())
@@ -86,7 +104,13 @@ internal class SearchFeedbackTest {
         target: Target.Message,
         feedback: SearchFeedback,
     ): Int {
-        val navigation = SearchSurface<ThreadId> { thread, _ -> session.intent(Intent.Focus(OpContext.InThread(thread))) }
+        val navigation =
+            SearchSurface<ThreadId> {
+                thread,
+                _,
+                ->
+                session.intent(Intent.Focus(OpContext.InThread(thread)))
+            }
         val fragment = Fold.normalize(target.fragment)
         val word = fragment.split(' ').maxBy(String::length)
         SearchResults(session, navigation).use { page ->
@@ -99,7 +123,13 @@ internal class SearchFeedbackTest {
             PhoneSearch(session, title).use { index ->
                 check(runBlocking { page.refresh(SearchState.DEBOUNCE_MS) { index.lookup(it, state) } })
             }
-            val item = page.rows.single { fragment in Fold.normalize(checkNotNull(it.current(state)).body.displayText()) }
+            val item =
+                page.rows.single {
+                    fragment in
+                        Fold.normalize(
+                            checkNotNull(it.current(state)).body.displayText(),
+                        )
+                }
             check(page.open(item) && navigation.minimized)
             settle()
             check(state.director.focus == OpContext.InThread(target.thread))

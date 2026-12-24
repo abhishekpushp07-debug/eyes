@@ -35,7 +35,14 @@ class ManifestReaderTest {
         assertNull(title.toolMiss.search)
         val delayed = assertNotNull(read("optionDelayMs=300").getOrNull())
         assertEquals(WAIT_MS, delayed.toolMiss.compare?.optionDelayMs)
-        assertEquals("never", read("optionPolicy='never'").getOrNull()?.toolMiss?.compare?.optionPolicy)
+        assertEquals(
+            "never",
+            read("optionPolicy='never'")
+                .getOrNull()
+                ?.toolMiss
+                ?.compare
+                ?.optionPolicy,
+        )
         assertNull(read("optionPolicy='sometimes'").getOrNull())
         assertNull(read("optionDelayMs=0").getOrNull())
         assertNull(read("limit=1\noptionPolicy='always'").getOrNull())

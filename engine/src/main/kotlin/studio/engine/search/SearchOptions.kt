@@ -28,10 +28,14 @@ internal fun TitleSession.allowedSearchOptions(
     val pack = frame.view.pack ?: return persistentListOf()
     if (!pack.offerOptions(open.index, misses, elapsedMs)) return persistentListOf()
     val definition = pack.interactions.getOrNull(open.index) ?: return persistentListOf()
-    val tried = frame.view.raw.pending.attempt(open.index).tried
-    return definition.options.mapIndexedNotNull { index, option ->
-        if (frame.answer(open.index, index) == null) null else OptionView(index, option.label, index in tried)
-    }.toPersistentList()
+    val tried =
+        frame.view.raw.pending
+            .attempt(open.index)
+            .tried
+    return definition.options
+        .mapIndexedNotNull { index, option ->
+            if (frame.answer(open.index, index) == null) null else OptionView(index, option.label, index in tried)
+        }.toPersistentList()
 }
 
 /** Re-resolve the revealed row at tap time. Never submit a hidden option number. */
@@ -65,7 +69,11 @@ private fun SessionState.answer(
         for (row in view.items(OpContext.InThread(target.thread))) {
             if (row !is Item.Bubble) continue
             val selection = view.raw.selection(target, row.seq) ?: continue
-            if (definition.matchingOption(selection) == position) return Input.Submit(interaction, target.thread, row.seq)
+            if (definition.matchingOption(selection) ==
+                position
+            ) {
+                return Input.Submit(interaction, target.thread, row.seq)
+            }
         }
     }
     return null

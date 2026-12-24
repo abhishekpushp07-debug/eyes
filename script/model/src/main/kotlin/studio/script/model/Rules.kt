@@ -177,13 +177,25 @@ private fun ValidationScope.checkToolMisses(defaults: ToolMisses) {
         check(modes.size <= SINGLE_MODE, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind")) {
             "Choose just one list rule for $kind"
         }
-        check(rule.optionPolicy in setOf(null, "always", "never"), ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.optionPolicy")) {
+        check(
+            rule.optionPolicy in setOf(null, "always", "never"),
+            ProblemCode.BIND_INVALID,
+            fieldRef("toolMiss.$kind.optionPolicy"),
+        ) {
             "The list rule for $kind must be always or never"
         }
-        check(rule.optionDelayMs == null || rule.optionDelayMs >= MINIMUM_POSITIVE, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.optionDelayMs")) {
+        check(
+            rule.optionDelayMs == null || rule.optionDelayMs >= MINIMUM_POSITIVE,
+            ProblemCode.BIND_INVALID,
+            fieldRef("toolMiss.$kind.optionDelayMs"),
+        ) {
             "The list delay for $kind must be positive"
         }
-        check(rule.limit == null || rule.limit >= MINIMUM_POSITIVE, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.limit")) {
+        check(
+            rule.limit == null || rule.limit >= MINIMUM_POSITIVE,
+            ProblemCode.BIND_INVALID,
+            fieldRef("toolMiss.$kind.limit"),
+        ) {
             "The missed attempt limit for $kind must be positive"
         }
         check(rule.line == null || rule.line.isNotBlank(), ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.line")) {
