@@ -146,10 +146,7 @@ private fun SearchRun(
                 session,
                 SearchSurface { thread, seq ->
                     check(thread == context.id)
-                    val rows =
-                        session.state.value.view
-                            .items(context)
-                    opened = rows[rows.binarySearchBy(seq) { it.seq.toLong() }] as Item.Bubble
+                    opened = session.result(context, seq)
                 },
             )
         }
@@ -178,6 +175,14 @@ private fun SearchRun(
             ConversationSearch(page, SearchScope(), filters, remember(page) { TextFieldState() })
         }
     }
+}
+
+private fun TitleSession.result(
+    context: OpContext.InThread,
+    seq: Long,
+): Item.Bubble {
+    val rows = state.value.view.items(context)
+    return rows[rows.binarySearchBy(seq) { it.seq.toLong() }] as Item.Bubble
 }
 
 @Composable

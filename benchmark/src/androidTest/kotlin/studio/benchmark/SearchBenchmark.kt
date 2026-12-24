@@ -5,7 +5,6 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.MacrobenchmarkScope
-import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -40,9 +39,9 @@ class SearchBenchmark {
             packageName = target,
             metrics = listOf(FrameTimingMetric()),
             iterations = ITERATIONS,
-            startupMode = StartupMode.COLD,
             setupBlock = {
                 pressHome()
+                killProcess()
                 val intent = Intent(action).setPackage(target).putExtra("messages", MESSAGES)
                 startActivityAndWait(intent)
                 checkNotNull(device.wait(Until.findObject(By.res(FIELD)), TIMEOUT)).click()
@@ -88,7 +87,7 @@ class SearchBenchmark {
         if (initiallyVisible && !device.hasObject(fifth)) list.scroll(Direction.UP, DISTANCE)
         // With the keyboard still open a compact screen may fit fewer than four rows.
         var remaining = SCROLL_STEPS
-        while (!device.hasObject(fifth) && remaining > 0) {
+        while (!device.hasObject(fifth) && remaining > NO_STEPS) {
             list.scroll(Direction.DOWN, DISTANCE)
             remaining--
         }
@@ -113,6 +112,7 @@ class SearchBenchmark {
         const val NO_DELAY = 0L
         const val INTERVAL = 120L
         const val TIMEOUT = 10_000L
+        const val NO_STEPS = 0
         const val SCROLL_STEPS = 8
         const val DISTANCE = 0.4f
     }
