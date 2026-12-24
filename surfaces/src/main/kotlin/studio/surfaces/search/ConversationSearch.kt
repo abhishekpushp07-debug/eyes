@@ -86,7 +86,7 @@ internal class SearchActions(
         frame: SessionState,
         row: FoundRow,
     ) {
-        if (answer == null) return
+        if (answer == null || row.address.earlier != null) return
         val item = row.current(frame) ?: return
         index.confirm(frame, row.address.thread, item.seq, { answer.missed(frame) }, answer.completed)
     }
@@ -102,6 +102,10 @@ internal fun ConversationSearch(
     val frame = page.frame()
     val words = Studio.lexicon
     if (!page.visible(frame)) return
+    if (page.reading != null) {
+        HistoryContext(page)
+        return
+    }
     if (page.minimized) {
         QuietButton(words.text(LexKeys.SEARCH_RESTORE), page::restore)
         return
@@ -198,6 +202,20 @@ private fun Results(
             control.confirm(ticket, actions::confirm)
         }
     }
+    ResultRows(page, frame, actions) { row ->
+        if (enabled && row.address.earlier == null && control.offers(row) && control.select(row)) pending = control.pending
+    }
+}
+
+@Composable
+private fun ResultRows(
+    page: SearchResults,
+    frame: SessionState,
+    actions: SearchActions,
+    select: (FoundRow) -> Unit,
+) {
+    val rows = page.rows
+    val enabled = actions.canAnswer(frame)
     StudioLazyColumn(
         rows.size,
         key = { rows[it].address.key },
@@ -211,13 +229,8 @@ private fun Results(
                 Pressable({ page.open(row) }, Modifier.weight(FILL).testTag("search.result.${index.inc()}")) {
                     ResultLine(row, item, actions)
                 }
-                if (control.offers(row)) {
-                    QuietButton(words.text(LexKeys.EVIDENCE_USE), {
-                        if (control.select(row)) {
-                            pending =
-                                control.pending
-                        }
-                    })
+                if (enabled && row.address.earlier == null && row.address.kind != SearchKind.DOCUMENT) {
+                    QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) })
                 }
             }
         }

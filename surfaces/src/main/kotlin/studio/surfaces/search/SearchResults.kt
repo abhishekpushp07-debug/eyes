@@ -14,6 +14,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.query.ThreadRow
 import studio.engine.query.selectors
 import studio.engine.search.PhoneSearch
+import studio.engine.session.HistoryItem
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -59,8 +60,9 @@ internal class SearchAddress(
     val seq: Long,
     positions: Collection<Int>,
     val kind: SearchKind = SearchKind.MESSAGE,
+    val earlier: HistoryItem? = null,
 ) {
-    val key: String get() = thread.value + "/" + seq
+    val key: String get() = thread.value + "/" + (earlier?.episode ?: "live") + "/" + seq
     val positions: Set<Int> = Collections.unmodifiableSet(positions.toSet())
 }
 
@@ -87,6 +89,8 @@ internal class SearchResults(
     private var searches by mutableStateOf<List<String>>(emptyList())
     val rows: List<FoundRow> get() = if (visible(session.state.value)) published else emptyList()
     val recent: List<String> get() = if (visible(session.state.value)) searches else emptyList()
+    var reading by mutableStateOf<FoundRow?>(null)
+        private set
     var minimized by mutableStateOf(false)
         private set
     var emptyResponse by mutableStateOf(false)
@@ -142,9 +146,29 @@ internal class SearchResults(
         val frame = session.state.value
         if (minimized || !visible(frame) || rows.none { it === row }) return false
         if (row.current(frame) == null || session.state.value !== frame) return false
+        if (row.address.earlier != null) {
+            reading = row
+            return true
+        }
         minimized = true
         navigation.open(row.address.thread, row.address.seq)
         return true
+    }
+
+    suspend fun context(row: FoundRow): List<HistoryItem> {
+        val frame = session.state.value
+        if (!visible(frame) || row !== reading) return emptyList()
+        val selected = row.address.earlier ?: return emptyList()
+        val items =
+            session.history(row.address.thread).filter {
+                it.history && it.episode == selected.episode && it.item is Item.Bubble && it.item.seq >= FIRST_MESSAGE
+            }
+        if (session.state.value !== frame || row !== reading || !visible(frame)) return emptyList()
+        return items.takeIf { rows -> rows.any { it.seq == selected.seq && it.item === selected.item } }.orEmpty()
+    }
+
+    fun leaveHistory() {
+        reading = null
     }
 
     fun minimize() {
@@ -159,6 +183,7 @@ internal class SearchResults(
 
     override fun close() {
         closed = true
+        reading = null
         queries.clear()
         searches = emptyList()
         published = emptyList()
@@ -171,15 +196,17 @@ internal class SearchResults(
 }
 
 /** Use the engine index off the UI thread. Only a live, revealed row may supply the display category. */
-internal fun PhoneSearch.lookup(
+internal suspend fun PhoneSearch.lookup(
     request: SearchRequest<SearchScope>,
     state: SessionState,
 ): List<SearchAddress> {
+    prepareHistory()
     val scope = request.filters
     return query(request.text, scope.from, scope.to, scope.thread).mapNotNull { match ->
         val rows = state.view.items(OpContext.InThread(match.thread))
-        val item = rows.getOrNull(rows.binarySearchBy(match.seq) { it.seq }) as? Item.Bubble ?: return@mapNotNull null
-        SearchAddress(match.thread, match.seq.toLong(), match.offsets, item.body.searchKind())
+        val source = match.earlier?.item ?: rows.getOrNull(rows.binarySearchBy(match.seq) { it.seq })
+        val item = source as? Item.Bubble ?: return@mapNotNull null
+        SearchAddress(match.thread, match.seq.toLong(), match.offsets, item.body.searchKind(), match.earlier)
     }
 }
 
@@ -188,17 +215,23 @@ private fun SessionState.attach(
     thread: ThreadRow?,
     scope: SearchScope,
 ): FoundRow? {
-    if (thread == null || thread.kind == ThreadKind.ARCHIVE) return null
+    if (thread?.kind == ThreadKind.ARCHIVE || (thread == null && address.earlier == null)) return null
     val source = bubble(address) ?: return null
     if (address.kind != source.body.searchKind()) return null
     if (!scope.permits(address.thread, source)) return null
     if (scope.from == null && scope.to == null && source.body.displayText().isBlank()) return null
-    return FoundRow(address, thread.title, source)
+    val heading = thread?.title ?: source.at?.date?.format() ?: return null
+    return FoundRow(address, heading, source)
 }
 
 private const val FIRST_MESSAGE = 1L
 
 private fun SessionState.bubble(address: SearchAddress): Item.Bubble? {
+    val past = address.earlier
+    if (past != null) {
+        if (!past.history || past.episode >= episode.episode || past.seq.toLong() != address.seq) return null
+        return past.item as? Item.Bubble
+    }
     if (address.seq !in FIRST_MESSAGE..view.revealed.toLong()) return null
     val items = view.items(OpContext.InThread(address.thread))
     return items.getOrNull(items.binarySearchBy(address.seq) { it.seq.toLong() }) as? Item.Bubble
