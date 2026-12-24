@@ -14,7 +14,7 @@ Use the latest orders and E page after each phase and at hourly checks. Pull onl
 The [Phase 23 report](../book1/phase-23-report.md#results-by-pocket) retains all 25 review rows. E-waiting.csv lists checked work whose prerequisites have not yet been marked.
 - P24.01 · waiting · ADR0010=1, guide=1, alternatives=3 · check 4 · watch —
 - P24.02 · waiting · fake_tests=4, api_class_files=16, native_types=0 · check 4 · watch —
-- P24.03 · waiting · holder_tests=9, probe_descriptions=5 · check 4 · watch —
+- P24.03 · waiting · holder_tests=9, probe_descriptions=5, joined_holder_tests=12, queued_trim_regressions=3, independent_queue_tests=2 · check 4 · watch —
 - P24.04 · waiting · surface_tests=2 · check 4 · watch 1
 - P24.05 · waiting · loop_tests=3, idle_frames=0 · check 4 · watch —
 - P24.06 · waiting · inspector_tests=6 · check 4 · watch —
@@ -28,9 +28,9 @@ The [Phase 23 report](../book1/phase-23-report.md#results-by-pocket) retains all
 - P24.14 · waiting · gesture_tests=5 · check 1 · watch 2
 - P24.15 · waiting · hotspot_tests=4 · check 1 · watch 2
 - P24.16 · waiting · quality_tests=2 · check 1 · watch —
-- P24.17 · waiting · viewer_tests=5, viewer_state_tests=4, binding_tests=2, scope_tests=2, shot_tests=5, captures=3, initial_routes=5, saved_hash_differences=0, stale_input_cases=6, stale_submissions=0, grant_tests=2, installed_plugin_routes=6, logged_clicks=62, restore_differences=0, off_main_photos=2 · check 1 · watch 2
-- P24.18 · waiting · stills_tests=2, swipe_tests=3, session_tests=7, saved_setting_tests=3, setting_captures=4, resize_tests=1, resize_targets=21, resize_hits=21, blank_frames=0, scale_mutation_caught=1 · check 1 · watch 2
-- P24.19 · waiting · accounting_tests=6, cycles=50 · check 1 · watch —
+- P24.17 · waiting · viewer_tests=5, viewer_state_tests=4, binding_tests=2, scope_tests=2, shot_tests=5, captures=3, initial_routes=5, saved_hash_differences=0, stale_input_cases=6, stale_submissions=0, grant_tests=2, installed_plugin_routes=6, logged_clicks=62, restore_differences=0, off_main_photos=2, display_changes=6, lost_live_confirmations=0, recreated_hosts=2, restored_boards=2, restored_dialogs=0, implicit_answers=0 · check 1 · watch 2
+- P24.18 · waiting · stills_tests=2, swipe_tests=3, session_tests=7, saved_setting_tests=3, setting_captures=4, resize_tests=1, resize_targets=21, resize_hits=21, blank_frames=0, scale_mutation_caught=1, viewer_media_tests=3, tier_transitions=3, still_image_reads=2, recovery_cases=1, forced_3d_in_safe_mode=0 · check 1 · watch 2
+- P24.19 · waiting · accounting_tests=6, cycles=50, critical_replacement_cases=2, surviving_old_engines=0, joined_accounting_tests=6 · check 1 · watch —
 - P24.20 · waiting · fault_tests=4, injected_faults=10 · check 1 · watch —
 - P24.21 · waiting · native_checks=6, packaged=8, minimum_alignment=16384, arm64_delta=3181883, arm32_delta=2877676, arm64_room=3318117 · check 1 · watch —
 - P24.22 · waiting · accessibility_tests=2, actions=7, feedback_tests=2, current_ticks_per_press=1, stale_ticks=0 · check 1 · watch 2

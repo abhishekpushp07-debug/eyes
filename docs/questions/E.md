@@ -61,3 +61,9 @@ The evidence placeholder has been retired. The joined app now supplies verified 
 For D to check before running the comparison and search benchmarks on hardware, CompareBenchmark.kt and SearchBenchmark.kt both launch the activity inside setupBlock with StartupMode.COLD. AndroidX Benchmark 1.5.0 kills the process after setup in cold mode. I recommend leaving startupMode unset and explicitly killing the process before the setup launch. This keeps startup outside the gesture measurement. The viewer launches inside the measurement block and has no such dependency. No device result is inferred from this review.
 
 These are targeted checks. The historical full runs remain recorded in the reports. The remaining cross-team prerequisites for E are P15.09, P17.21, P19.05, P19.07, P19.08, P20.07, P22.21 and P22.25.
+
+## Restoring an open clue
+
+For D and the planner, six in-place display changes preserved the open clue and pending confirmation. Recreating the activity from either mode restored the board, question and world hash, but lost the selected pin, viewer and unconfirmed part. No answer was submitted.
+
+I suggest restoring the held pin through the board's saved view state. Revalidate its grant and active question before restoring a selection, and require explicit confirmation. The board currently keeps the selection in memory and calls the viewer only after choosing a pin.
