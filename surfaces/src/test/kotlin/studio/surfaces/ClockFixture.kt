@@ -83,9 +83,9 @@ internal class ClockFixture(
     tool: String = CLOCK,
     retry: Boolean = false,
 ) : AutoCloseable {
-    private val player = Contact(ContactId("self"), "B", kind = ContactKind.ME)
-    private val other = Contact(ContactId("sender"), "A")
-    private val thread = ThreadDef(GROUP, "A", ThreadKind.GROUP, "A", AppId("chat"), preexisting = true)
+    private val player = Contact(ContactId("self"), "You", kind = ContactKind.ME)
+    private val other = Contact(ContactId("sender"), "Nia")
+    private val thread = ThreadDef(GROUP, "Dispatch", ThreadKind.GROUP, "Dispatch", AppId("chat"), preexisting = true)
     private val cast = Cast(listOf(player, other), listOf(thread))
     private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
     private val date = StoryDate(YEAR, ONE, ONE)
@@ -100,10 +100,11 @@ internal class ClockFixture(
     private val options =
         target?.let { listOf(OptionDef("A", targets = listOf(it))) } ?: List(THREE) {
             val outcome = if (retry && it == ZERO) ChoiceResult.WRONG else ChoiceResult.RIGHT
-            OptionDef(it.toString(), result = outcome)
+            OptionDef(listOf("The first shift", "The second shift", "Neither shift")[it], result = outcome)
         }
     private val resolution = if (retry) Resolution.RETRY else Resolution.COMMIT
-    private val ask = InteractionDef(Presentation.TOOL, tool, resolution, "?", null, options)
+    private val ask =
+        InteractionDef(Presentation.TOOL, tool, resolution, "Which shift overlaps the call?", null, options)
     private val entries =
         listOf(
             PastMember("a", other.id, first, StoryInstant(date, TO)),
