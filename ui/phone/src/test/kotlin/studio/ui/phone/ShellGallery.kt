@@ -170,7 +170,7 @@ internal object ShellGallery {
         val groups = if (empty) emptyList() else listOf(listOf(0, 1), listOf(2))
         val body = Studio.type.header.copy(color = Studio.colors.onSurfaceHigh)
         val content = ShadeContent("10 Feb 2024", "No notifications", groups, Studio.colors.surface0, body)
-        shadePanel(content, { fraction }, Int::toLong, {}) { notice(it) }
+        shadePanel({ content }, { fraction }, Int::toLong, {}) { notice(it) }
     }
 
     @Composable

@@ -35,12 +35,13 @@ private const val HIDDEN = 0f
 
 @Composable
 internal fun <N> shadePanel(
-    content: ShadeContent<N>,
+    readContent: () -> ShadeContent<N>,
     fraction: () -> Float,
     key: (N) -> Long,
     open: (N) -> Unit,
     banner: @Composable (N) -> Unit,
 ) {
+    val content = readContent()
     val pull = LocalShadePull.current
     // Follow the finger with the clipping edge, keeping the date and newest rows at the top.
     // The two layers move in opposite directions without measuring the list on every frame.

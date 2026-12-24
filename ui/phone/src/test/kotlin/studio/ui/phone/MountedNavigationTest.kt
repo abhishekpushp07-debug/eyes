@@ -214,7 +214,7 @@ internal class NavigationWalk {
             session.state.value.director.notices
                 .single()
         val data = ShadeContent("Today", "Empty", listOf(listOf(notice)), Color.White, TextStyle.Default)
-        shadePanel(data, { 1f }, { 1L }, {
+        shadePanel({ data }, { 1f }, { 1L }, {
             owner.controller.dispatch(PhoneAction.HideOverlay(SHADE))
             owner.navigation.open(it.context)
         }) { BasicText(it.preview) }

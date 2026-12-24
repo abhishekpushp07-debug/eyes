@@ -120,7 +120,7 @@ internal class ConsistencyNoticeWindowTest {
         val shade = ShadeContent("", "", current.shade, Color.White, TextStyle.Default)
         Column {
             Box(Modifier.weight(1f)) {
-                shadePanel(shade, { 1f }, { it.seq }, {}) { BasicText("shade-${it.seq}") }
+                shadePanel({ shade }, { 1f }, { it.seq }, {}) { BasicText("shade-${it.seq}") }
             }
             Box(Modifier.weight(1f)) {
                 lockSurface(LockScreen(StoryInstant(360L), current.center.lockStack), style) {}

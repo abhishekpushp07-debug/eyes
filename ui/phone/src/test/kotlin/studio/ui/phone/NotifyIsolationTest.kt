@@ -115,7 +115,7 @@ internal class NotifyIsolationTest {
             }
         }) { fraction ->
             val content = ShadeContent("Shade", "Empty", listOf(listOf(1L)), Color.Gray, TextStyle.Default)
-            shadePanel(content, fraction, { it }, {}) { BasicText("Notice") }
+            shadePanel({ content }, fraction, { it }, {}) { BasicText("Notice") }
         }
     }
 

@@ -50,11 +50,13 @@ internal class PracticeControls(
     private val state: SessionState,
     private val driver: SemanticDriver,
     private val view: ComposeView,
+    private val flushUi: () -> SessionState,
 ) {
     fun press(input: Input) {
         val pack = plan.pack
         when (input) {
             is Input.Present -> {
+                focusQuestion()
                 open()
                 driver.tap(pack.pins.single { it.id == input.pin }.title)
             }
@@ -125,6 +127,38 @@ internal class PracticeControls(
         view.layoutChat()
         val words = plan.words
         driver.tap(words.text(LexKeys.LIVE_MENU_SAVE, "evidence" to words.text(LexKeys.EVIDENCE_TITLE)))
+    }
+
+    /** A proof can point back to a previous conversation. Follow the installed launcher. */
+    private fun focusQuestion() {
+        val anchor = state.interaction?.anchor ?: return
+        val target = OpContext.InThread(anchor.thread)
+        if (state.director.focus == target) return
+        val thread =
+            plan.title.cast.threads
+                .single { it.id == anchor.thread }
+        val app =
+            plan.title.manifest.apps
+                .single { it.id == thread.host }
+        driver.tap(plan.title.lexicon["phone.home"] ?: "Home")
+        settle()
+        driver.tap(app.label)
+        settle()
+        val row =
+            view.chatNodes().mapNotNull { it.chatLabel() }.single {
+                it == thread.title || it.startsWith(thread.title + ",")
+            }
+        driver.tap(row)
+        val active = settle()
+        check(active.viewState.openThread == thread.id && active.director.focus == target)
+    }
+
+    private fun settle(): SessionState {
+        flushUi()
+        view.layoutChat()
+        flushUi()
+        view.layoutChat()
+        return flushUi()
     }
 
     private fun open() {
