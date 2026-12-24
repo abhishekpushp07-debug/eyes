@@ -14,6 +14,7 @@ import studio.engine.vm.choiceDirection
 import studio.engine.vm.evidenceId
 import studio.engine.vm.matchesSource
 import studio.engine.vm.offerOptions
+import studio.engine.vm.sourceThread
 import studio.engine.world.Attempt
 import studio.engine.world.Item
 import studio.kernel.ContactId
@@ -23,8 +24,12 @@ import studio.script.model.ContactKind
 import studio.script.model.ProofRules
 import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.GrantMode
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 
 /** Read only the history of a visible card. The recipient is the sender of a revealed proof line. */
 internal fun SessionState.pinFacts(
@@ -197,3 +202,58 @@ internal fun SessionState.clueScope(): String? {
     return "evidence:${here.title.value}:${here.season.value}:${here.episode}:$playback:" +
         "$committedInputs:${ask?.index}:${ask?.tool}"
 }
+
+/** Resolve a manual source only after entering the named, otherwise empty, preexisting direct chat. */
+internal fun SessionState.matchingEarlierGrant(thread: ThreadId): PinId? {
+    if (view.offers.isEmpty() || !emptyConversation(thread)) return null
+    val entry = view.offers.entries.singleOrNull { sourceThread(it.value.source) == thread } ?: return null
+    val pc = view.raw.cursor.pc
+    val until = entry.value.until
+    if (until != null && pc >= until) return null
+    return entry.key.takeIf { openedThroughAction(it, thread) }
+}
+
+private fun SessionState.openedThroughAction(
+    id: PinId,
+    thread: ThreadId,
+): Boolean {
+    val pack = view.pack ?: return false
+    val ask = pack.manualAction(id, view.raw.cursor.pc) ?: return false
+    val picked =
+        view.raw.pending
+            .attempt(ask)
+            .settled ?: return false
+    val question = pack.interactions.getOrNull(ask) ?: return false
+    if (question.present != Presentation.ACTION || question.resolve != Resolution.OPTIONAL) return false
+    return Target.Thread(thread) in
+        question.options
+            .getOrNull(picked)
+            ?.targets
+            .orEmpty()
+}
+
+private fun SessionState.emptyConversation(id: ThreadId): Boolean {
+    val focus = OpContext.InThread(id)
+    if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return false
+    if (director.revealed != view.revealed || director.mode != DirectorMode.IDLE) return false
+    if (director.focus != focus) return false
+    if (view.items(focus).isNotEmpty()) return false
+    val thread =
+        view.raw.cast.threads
+            .singleOrNull { it.id == id } ?: return false
+    return thread.preexisting && thread.kind == ThreadKind.CHAT
+}
+
+/** Inspect only the executed prefix and require a matching adjacent action and grant. */
+private fun EpisodePack.manualAction(
+    id: PinId,
+    before: Int,
+): Int? {
+    for (pc in before.coerceAtMost(ops.size).dec() downTo FIRST_GRANT) {
+        val grant = ops[pc] as? Op.Grant ?: continue
+        if (grant.mode == GrantMode.MANUAL && grant.pin == id) return (ops[pc.dec()] as? Op.Ask)?.interaction
+    }
+    return null
+}
+
+private const val FIRST_GRANT = 1

@@ -232,3 +232,6 @@ public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAn
 
 /** An active manual offer can replace a personal save only on its own visible group page. */
 public fun SessionState.infoGrant(target: InfoTarget): PinId? = matchingInfoGrant(target)
+
+/** A granted action can name an earlier message whose history is absent from this build. */
+public fun SessionState.earlierMessageGrant(thread: ThreadId): PinId? = matchingEarlierGrant(thread)
