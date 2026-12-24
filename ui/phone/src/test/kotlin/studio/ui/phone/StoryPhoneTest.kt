@@ -55,7 +55,7 @@ internal class StoryPhoneTest {
 
     @Test
     fun sceneNoticeOpensTheRequestedThreadBeforeItsDialog() {
-        val source = NoticeProgram(listOf(Op.Narrate(listOf("Later")), Op.Enter(chat), Op.Ask(0)), true)
+        val source = NoticeProgram(listOf(Op.Narrate(listOf("Later")), Op.Enter(chat), Op.Ask(QUESTION)), true)
         simulation(source).use { time ->
             val owner = time.director
             time.advanceUntilIdle()
@@ -144,6 +144,7 @@ internal class StoryPhoneTest {
 
     private companion object {
         const val NOW = 0L
+        const val QUESTION = 0
         const val SETTLE = 48
         const val HANDLE = 1
         const val THREAD = "Restored conversation"
