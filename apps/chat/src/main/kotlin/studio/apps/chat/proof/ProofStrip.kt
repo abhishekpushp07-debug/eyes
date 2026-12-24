@@ -1,6 +1,8 @@
 package studio.apps.chat.proof
 
-internal enum class ProofMode { None, Subtle, Explicit }
+import studio.script.model.ProofRules
+
+internal typealias ProofMode = ProofRules.Hint
 
 internal data class ProofStrip(
     val glyph: Boolean,
@@ -8,7 +10,7 @@ internal data class ProofStrip(
     val options: Boolean,
 ) {
     companion object {
-        private const val IDLE_MS = 25_000L
+        const val IDLE_MS = 25_000L
 
         fun project(
             open: Boolean,

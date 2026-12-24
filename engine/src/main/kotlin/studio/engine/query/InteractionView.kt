@@ -15,6 +15,7 @@ import studio.engine.vm.dismissible
 import studio.engine.vm.offerOptions
 import studio.engine.world.Attempt
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -148,3 +149,6 @@ public fun SessionState.delayedOptions(elapsedMs: Long): PersistentList<OptionVi
 
 private fun EpisodePack.overlayComparison(index: Int): Boolean =
     choiceDirection(index)?.get("form") == kotlinx.serialization.json.JsonPrimitive("overlay")
+
+/** Shows only currently usable pins, in acquisition order, when the title allows this hint. */
+public fun SessionState.proofOptions(index: Int): PersistentList<PinId> = visibleProofOptions(index)

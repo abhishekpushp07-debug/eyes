@@ -9,6 +9,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.query.Selectors
+import studio.engine.query.proofOptions
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.ViewState
@@ -25,12 +26,21 @@ import studio.engine.world.World
 import studio.engine.world.grant
 import studio.engine.world.use
 import studio.kernel.ContactId
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ProofRules
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -40,11 +50,27 @@ import kotlin.test.assertTrue
 
 internal class PinFactsTest {
     private val fixture = sample()
-    private val pin = fixture.second.pins.first().id
+    private val pin =
+        fixture.second.pins
+            .first()
+            .id
     private val thread = ThreadId("nell")
     private val sender = ContactId("nell")
     private val start = StoryInstant(MIDNIGHT)
     private val line = Item.Bubble(FIRST, start, sender, Body.Text("Map of the desk"))
+
+    @Test
+    fun anonymousRecipientsNeverExposeTheirNumberInProofHistory() {
+        val base = frame(SECOND)
+        val released = base.view.raw
+        val peer = Contact(sender, "+1 202 555 0150", kind = ContactKind.UNKNOWN_NUMBER)
+        val cast = Cast(listOf(peer), released.cast.threads)
+        val visible = RevealedWorld(released.copy(cast = cast), SECOND, fixture.second)
+        val state = MutableStateFlow(base.copy(view = visible))
+        val facts = assertNotNull(Selectors(state).pinFacts(pin.value))
+        assertTrue(facts.shownTo.isEmpty())
+        assertTrue(facts.alreadyShown)
+    }
 
     @Test
     fun theVisibleHistoryHasARecipientAndTimeWithNoOutcome() {
@@ -53,7 +79,10 @@ internal class PinFactsTest {
         assertNull(selectors.pinFacts(pin.value))
         state.value = frame(SECOND)
         val facts = assertNotNull(selectors.pinFacts(pin.value))
-        val name = fixture.first.cast.contacts.single { it.id == sender }.name
+        val name =
+            fixture.first.cast.contacts
+                .single { it.id == sender }
+                .name
         assertEquals(listOf(name), facts.shownTo)
         assertEquals("${start.date.format()} · ${start.clock.format()}", facts.savedAt)
         assertTrue(facts.alreadyShown)
@@ -109,6 +138,38 @@ internal class PinFactsTest {
         assertFalse(active.allows(active, chat, Input.Present(THIRD, pin)))
         state.value = active.copy(director = idle.copy(locked = true))
         assertTrue(selectors.proofChoices(pin.value).isEmpty())
+    }
+
+    @Test
+    fun onlyOptedInProofsCanListHeldNamedPinsThatHaveNotBeenUsed() {
+        val base = frame(SECOND)
+        val ask = OptionDef("Show", pins = listOf(PinId("future"), pin))
+        val prompt = InteractionDef(Presentation.PROOF, null, Resolution.COMMIT, "?", null, listOf(ask))
+        val pack = EpisodePack(fixture.second.header, emptyList(), listOf(prompt), pins = fixture.second.pins)
+        val revealed = Inventory().grant(pin, SECOND).grant(PinId("unlisted"), SECOND)
+        val idle = base.director.copy(locked = false, mode = DirectorMode.IDLE)
+        val fresh = Attempt(anchor = ProofAnchor(thread, FIRST, sender), presentation = Presentation.PROOF)
+
+        fun available(
+            rules: ProofRules,
+            attempt: Attempt = fresh,
+        ): SessionState {
+            val asks = Pending(interaction = INDEX, attempts = persistentMapOf(INDEX to attempt))
+            val world = base.view.raw.copy(inventory = revealed, pending = asks, proof = rules)
+            return base.copy(director = idle, view = RevealedWorld(world, SECOND, pack))
+        }
+
+        assertTrue(available(ProofRules()).proofOptions(INDEX).isEmpty())
+        val enabled = ProofRules(showOptions = true)
+        assertEquals(listOf(pin), available(enabled).proofOptions(INDEX))
+        assertTrue(available(enabled).proofOptions(FIRST).isEmpty())
+        assertTrue(available(enabled.copy(hint = ProofRules.Hint.None)).proofOptions(INDEX).isEmpty())
+        val hidden = fresh.copy(anchor = ProofAnchor(thread, THIRD, sender))
+        assertTrue(available(enabled, hidden).proofOptions(INDEX).isEmpty())
+        val shown = fresh.copy(pins = persistentListOf(pin))
+        assertTrue(available(enabled, shown).proofOptions(INDEX).isEmpty())
+        val tried = fresh.copy(tried = persistentSetOf(INDEX))
+        assertTrue(available(enabled, tried).proofOptions(INDEX).isEmpty())
     }
 
     private fun frame(through: Int): SessionState {

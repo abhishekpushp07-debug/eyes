@@ -1,6 +1,8 @@
 package studio.apps.chat.proof
 
 import android.os.SystemClock
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,30 +15,57 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import studio.apps.chat.rememberControlAction
 import studio.engine.query.Pins
 import studio.engine.query.Selectors.ProofChoice
+import studio.engine.query.proofOptions
 import studio.engine.session.HistoryItem
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
+import studio.script.model.ProofRules
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
 
-/** One live proof. Neither the picker nor an accessibility action receives anchor or option metadata. */
+/** One live proof. The picker sees held identifiers. An accessibility action uses only its own row. */
 @Stable
 public class ConversationProof internal constructor(
     private val controller: ProofAttachment,
     shown: Set<String>,
+    internal val mode: ProofMode = ProofMode.Subtle,
+    public val options: PersistentList<String> = persistentListOf(),
     private val now: () -> Long,
 ) {
     public val shown: Set<String> = shown.toPersistentSet()
     private var stage by mutableStateOf(controller.stage)
+    public var listing: Boolean by mutableStateOf(false)
+        private set
+
+    internal fun showOptions() {
+        if (stage == ProofStage.Idle && options.isNotEmpty()) listing = true
+    }
+
+    public fun closeOptions() {
+        listing = false
+    }
+
+    public fun chooseOption(key: String) {
+        if (!listing || key !in options) return
+        closeOptions()
+        useFromDetail(key)
+    }
+
     internal val attached: ProofStage.Attached? get() = stage as? ProofStage.Attached
 
     internal fun advance(at: Long): Boolean = controller.advance(at)
@@ -112,7 +141,16 @@ public class ConversationProof internal constructor(
             val label = Studio.lexicon.text(LexKeys.EVIDENCE_ATTACH)
             val pick = rememberControlAction { controller.swipe(seq).also { if (it) refresh() } }
             val action = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(label, pick)) }
-            action.proofSwipe(outgoing, reserved, tick, { if (controller.swipe(seq)) refresh() }, content)
+            action.proofSwipe(outgoing, reserved, tick, { if (controller.swipe(seq)) refresh() }) {
+                if (mode == ProofMode.Explicit && controller.anchoredAt(seq)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(ROW_SHARE)) { content() }
+                        Icon(Icons.Pin, label, tint = Studio.colors.accent)
+                    }
+                } else {
+                    content()
+                }
+            }
         }
     }
 
@@ -127,6 +165,7 @@ public fun rememberConversationProof(
     active: State<TitleSession>,
     pins: Pins,
     requested: State<ProofChoice?>? = null,
+    mode: ProofRules.Hint = ProofRules.Hint.Subtle,
     sent: (Boolean) -> Unit = {},
 ): ConversationProof? {
     val session = active.value
@@ -138,8 +177,9 @@ public fun rememberConversationProof(
     val choice = requested?.value
     val controller = remember(owner, state, receipts, choice) { owner.open(choice) } ?: return null
     val proof =
-        remember(controller) {
-            ConversationProof(controller, owner.shown(controller.index), SystemClock::uptimeMillis)
+        remember(controller, mode) {
+            val options = state.proofOptions(controller.index).map { it.value }.toPersistentList()
+            ConversationProof(controller, owner.shown(controller.index), mode, options, SystemClock::uptimeMillis)
         }
     LaunchedEffect(proof, state.director.focus) { proof.focusChanged() }
     if (proof.attachment != null) {
@@ -150,3 +190,5 @@ public fun rememberConversationProof(
     }
     return proof
 }
+
+private const val ROW_SHARE = 1f

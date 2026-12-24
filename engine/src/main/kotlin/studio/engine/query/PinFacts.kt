@@ -10,10 +10,14 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.evidenceId
 import studio.engine.vm.matchesSource
+import studio.engine.world.Attempt
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
+import studio.script.model.ProofRules
+import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 
@@ -28,7 +32,8 @@ internal fun SessionState.pinFacts(
     val grant = world.inventory.pins[id]
     val past =
         grant?.usedIn?.map { it.interaction }
-            ?: world.pending.attempts.keys.toList()
+            ?: world.pending.attempts.keys
+                .toList()
     val recipients = past.distinct().mapNotNull { index -> recipient(index, id) }
     val current = interaction?.index
     val sent = current != null && id in world.pending.attempt(current).pins
@@ -56,10 +61,17 @@ private fun SessionState.recipient(
     val anchor = attempt.anchor ?: return null
     val message = row(anchor.thread, anchor.seq ?: return null) as? Item.Bubble ?: return null
     if (anchor.contact != message.from) return null
-    return name(message.from)
+    return name(anchor.thread, message.from)
 }
 
-private fun SessionState.name(sender: ContactId): String? = view.raw.cast.contacts.firstOrNull { it.id == sender }?.name
+private fun SessionState.name(
+    thread: ThreadId,
+    sender: ContactId,
+): String? {
+    val cast = view.raw.cast
+    if (cast.threads.firstOrNull { it.id == thread }?.kind == ThreadKind.UNKNOWN_NUMBER) return null
+    return cast.contacts.firstOrNull { it.id == sender }?.takeUnless { it.kind == ContactKind.UNKNOWN_NUMBER }?.name
+}
 
 private fun SessionState.row(
     thread: ThreadId,
@@ -75,15 +87,17 @@ internal fun SessionState.matchingOffer(
 ): PinId? {
     if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return null
     val bubble = row(thread, seq) as? Item.Bubble ?: return null
-    return view.offers.entries.singleOrNull { bubble.matchesSource(thread, it.value.source) }?.key
+    return view.offers.entries
+        .singleOrNull { bubble.matchesSource(thread, it.value.source) }
+        ?.key
 }
 
 private fun Pins.id(key: String): PinId? =
     held.firstOrNull { it.value == key } ?: saved.firstOrNull { it.evidenceId.value == key }?.evidenceId
 
 private fun SessionState.readyToAnswer(): Boolean =
-    status == SessionStatus.PLAYING && director.mode == DirectorMode.IDLE && !director.locked && director.gate == null &&
-        interaction != null
+    status == SessionStatus.PLAYING && director.mode == DirectorMode.IDLE &&
+        !director.locked && director.gate == null && interaction != null
 
 internal fun SessionState.proofChoices(
     key: String,
@@ -101,11 +115,18 @@ private fun SessionState.proofChoice(
     id: PinId,
 ): ProofChoice? {
     val attempt = view.raw.pending.attempt(index)
-    if (attempt.presentation != Presentation.PROOF || id in attempt.pins) return null
+    if (id in attempt.pins) return null
+    val anchor = revealedAnchor(attempt) ?: return null
+    return ProofChoice(index, anchor, recipient(index, null))
+}
+
+private fun SessionState.revealedAnchor(attempt: Attempt): AnchorView? {
+    if (attempt.presentation != Presentation.PROOF) return null
     val anchor = attempt.anchor ?: return null
     val seq = anchor.seq ?: return null
-    if (row(anchor.thread, seq) !is Item.Bubble) return null
-    return ProofChoice(index, AnchorView(anchor.thread, seq), recipient(index, null))
+    val bubble = row(anchor.thread, seq) as? Item.Bubble ?: return null
+    if (bubble.from != anchor.contact) return null
+    return AnchorView(anchor.thread, seq)
 }
 
 internal fun SessionState.comparisonSource(): AnchorView? {
@@ -115,4 +136,26 @@ internal fun SessionState.comparisonSource(): AnchorView? {
     val context = view.raw.context as? OpContext.InThread ?: return null
     val line = view.items(context).lastOrNull { it is Item.Bubble } ?: return null
     return AnchorView(context.id, line.seq)
+}
+
+/** A title may expose named proof options. Preserve acquisition order, never answer order or result. */
+internal fun SessionState.visibleProofOptions(index: Int): PersistentList<PinId> {
+    val world = view.raw
+    if (!world.proof.showOptions || world.proof.hint == ProofRules.Hint.None ||
+        !readyToAnswer()
+    ) {
+        return persistentListOf()
+    }
+    val pending = world.pending
+    if (pending.interaction != index && index !in pending.optional) return persistentListOf()
+    val prompt = view.pack?.interactions?.getOrNull(index) ?: return persistentListOf()
+    if (prompt.present != Presentation.PROOF) return persistentListOf()
+    val attempt = pending.attempt(index)
+    if (revealedAnchor(attempt) == null) return persistentListOf()
+    val named =
+        prompt.options
+            .filterIndexed { offset, _ -> offset !in attempt.tried }
+            .flatMap { it.pins }
+            .toSet()
+    return visiblePins().held.filter { it in named && it !in attempt.pins }.toPersistentList()
 }

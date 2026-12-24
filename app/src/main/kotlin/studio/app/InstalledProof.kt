@@ -16,6 +16,9 @@ import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.ui.kit.Studio
+import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.QuietButton
 import studio.ui.phone.plugin.PhotoServices
 
 /** A single playback's labels. Every lookup starts from a revealed inventory key. */
@@ -51,8 +54,23 @@ internal class InstalledProof(
                     proof.choose(key, explain.value)
                 }
             }
-        picker.Layer(proof.picking(), proof::dismiss, quote, content = content)
+        val options = if (proof.listing) optionSheet(proof, rows) else null
+        OverlayHost(options, proof::closeOptions) {
+            picker.Layer(proof.picking(), proof::dismiss, quote, content = content)
+        }
     }
+
+    @Composable
+    private fun optionSheet(
+        proof: ConversationProof,
+        rows: PickerSources,
+    ): BottomSheet =
+        BottomSheet(Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)) {
+            for (key in proof.options) {
+                val row = rows[key] ?: continue
+                QuietButton(row.title, { proof.chooseOption(key) })
+            }
+        }
 
     @Composable
     override fun Pin(

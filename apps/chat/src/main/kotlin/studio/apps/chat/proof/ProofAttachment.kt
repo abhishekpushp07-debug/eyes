@@ -192,6 +192,8 @@ internal class ProofAttachment private constructor(
         return rows.getOrNull(rows.binarySearchBy(item.seq) { it.seq }) === item
     }
 
+    fun anchoredAt(seq: Int): Boolean = seq == line && focused()
+
     fun picking(): Boolean = focused() && stage is ProofStage.Picking
 
     fun swipe(seq: Int): Boolean {

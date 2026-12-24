@@ -1,12 +1,22 @@
 package studio.apps.chat
 
+import androidx.compose.ui.graphics.Color
+import kotlinx.collections.immutable.persistentListOf
+import studio.apps.chat.composer.proofQuote
 import studio.apps.chat.proof.ConversationProof
 import studio.apps.chat.proof.ProofAttachment
 import studio.apps.chat.proof.ProofFlow
 import studio.apps.chat.proof.ProofStage
 import studio.engine.session.HistoryItem
 import studio.engine.session.Intent
+import studio.engine.world.Item
+import studio.kernel.AppId
 import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,6 +28,21 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 internal class ProofAttachmentTest : ProofSessionFixture() {
+    @Test
+    fun theSameProtectedSenderAppearsInThePickerAndAttachment() =
+        exercise { time, _ ->
+            val actor = time.director
+            val row = actor.state.value.view.items(context).single { it.seq == actor.anchorLine() } as Item.Bubble
+            val number = "+1 202 555 0150"
+            val peer = Contact(row.from, number, kind = ContactKind.UNKNOWN_NUMBER)
+            val thread = ThreadDef(context.id, "test", ThreadKind.CHAT, "test", AppId("chat"), listOf(peer.id), true)
+            val cast = Cast(listOf(peer), listOf(thread))
+            val quote = assertNotNull(cast.proofQuote(context.id, row, "Visible text", Color.Blue))
+            assertEquals("••••", quote.sender)
+            assertFalse(number in quote.toString())
+            assertEquals("Visible text", quote.preview)
+        }
+
     @Test
     fun onlyCurrentRowsCanExposeTheGestureAndTheAccessibleAction() =
         exercise { time, owner ->
@@ -43,6 +68,27 @@ internal class ProofAttachmentTest : ProofSessionFixture() {
             owner.retire()
             assertFalse(proof.permits(context.id, active))
             assertFalse(proof.advance(time.nowMs + ProofFlow.SEND_MS))
+        }
+
+    @Test
+    fun aNamedOptionUsesTheSameAttachmentAndCannotBeConfirmedTwice() =
+        exercise { time, owner ->
+            val entry = assertNotNull(owner.open())
+            val allowed = persistentListOf(pin.value)
+            val proof = ConversationProof(entry, emptySet(), options = allowed) { time.nowMs }
+            proof.chooseOption(pin.value)
+            assertNull(proof.attachment)
+            proof.showOptions()
+            assertTrue(proof.listing)
+            proof.chooseOption("hidden")
+            assertNull(proof.attachment)
+            proof.chooseOption(pin.value)
+            assertFalse(proof.listing)
+            assertEquals(pin.value, proof.attachment)
+            proof.chooseOption(pin.value)
+            time.advance(ProofFlow.SEND_MS)
+            assertTrue(entry.advance(time.nowMs))
+            assertFalse(entry.advance(time.nowMs))
         }
 
     @Test

@@ -113,6 +113,8 @@ private fun mountedArea(
     }
     val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, timeline) }
     bottomArea(current, Studio.reduceMotion, timeline = rows) { kind ->
+        // During inventory loading or a pending receipt the generic prompt would reveal the proof.
+        if (kind == BottomKind.PROOF && sender.service.proof != null) return@bottomArea
         if (state.director.mode == DirectorMode.IDLE) {
             val ready = state.director.ready?.context == OpContext.InThread(sender.thread)
             idleHints(sender, state.committedInputs.toLong(), ready, kind)
