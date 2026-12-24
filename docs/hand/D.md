@@ -1,29 +1,22 @@
 # Session D
 
-Follow ORDERS.md and orders/D.md, editions 9 and 2. Use only the practice story. Stay off story/ and check/ branches.
-D owns 20, 21 and 22, then 25 after E. C through ce4f6013 includes B. Keep build credentials, builders and LFS outside the branch.
-The remote D checkpoint 816cd58c includes C through ce4f6013 and all three requested marks, P14.13, P14.22 and P14.24. The 39 overlap tests passed.
-Verified all 114 original paths against main and preserved the 475 inherited rows of the 625-row ledger.
-Edition 8 reopened P21.09 and its three dependents. Seven rows remain done. File visibility checks alone cannot prove the search route.
-The planner's scan went from nine unmounted files for 20–22 at a087abb2 to zero at 38259c81. P25.11 stays for Phase 25.
-Files uses FileQueries on the visible directory. PhoneSearch now carries the test for revealed transcripts after removing unused SaveSearch.
-At 816cd58c the compiler found zero unstable parameters in surfaces, files, evidence and ledger across 72 declarations. One chat input needs a fresh check.
-Every phase needs the full gate, the number of unmounted files and the hosted result once the gate workflow arrives.
-Both engine reference replays of Episode 1 end together after 36 inputs. Ignoring the open offer or optional choice fails the replay.
-Ledger and phase reports hold reviewed counts. Waiting rows replace dated pre-integration findings without claiming a pass.
-P20.24 5 language checks. P21.10 20 directory cases. These two results predate the four-worker review ring.
+ORDERS edition 9 and D edition 2. Practice story only. Leave story/ and check/ closed. Keep builders, credentials and LFS out.
+D checkpoint 816cd58c includes C ce4f6013 and P14.13, P14.22 and P14.24. All 39 overlap tests passed. The 114 originals and 475 earlier rows match.
+At acc95429 the planner found zero unmounted files for Phases 20–22 among 997 main files. P25.11 waits until Phase 25.
+Edition 8 reopened P21.09 and three dependents. Seven rows remain done. Earlier evidence remains in the phase reports.
+At d6401106 the compiler flagged four value-returning helpers, a log row and a chat input. Check the new report before the phase gate.
+The two engine reference runs end together after 36 inputs. The three mounted routes stop at input 14 awaiting repair 27 and the live offer.
+P20.24 passed 5 language checks and P21.10 passed 20 directory checks before the review rotation.
 
-## Edition 9 plan
+## Goals and checks
 
-Goals are to let a player choose and send proof in Phase 20, solve questions using revealed information in Phase 21,
-then compare, question and sign the day's notebook in Phase 22. Phase 25 follows E and has its own plan then.
-Use the real player path and real screen images. The checker must show the purpose fails after a deliberate fault.
-Acceptance for each phase uses its Book 1 exit gate, every pocket's Done when checks, and a complete After this phase playthrough before the gate.
-Phase 20 has worker 2 choices building, 3 search checking and 4 argument watching.
-Phase 21 has worker 3 search building, 4 argument checking and 1 lead watching.
-Phase 22 has worker 4 argument building, 1 lead checking and 2 choices watching.
-Each builder edits their phase's named files only. The lead owns merge seams, shared surfaces, FirstRightInput, notes, marks and gates.
-For lead changes 2 checks and 3 watches. No self review. Each complete pocket will have numbers and reviewer names here.
+20 covers decisions and sending proof. 21 covers finding and submitting revealed information. 22 covers comparison, cross-examination and the signed day.
+Use the real player path and reviewed images. The checker must catch a deliberate fault and complete every Done when and After this phase check.
+Run the full phase gate once at exit and record the compiler and mount counts. Include the hosted gate and minutes after B repair 37.
+Phase 25 follows E. The lead owns joining, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
+In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
+
+## Evidence
 P22.13 3 layout tests, 8 equal blanks at 3 widths, 10 joined images. Lead checked, choices watched.
 P20.08 6 joined images, 860160 pixels matched, 11505 changed with the faulty tile. Search checked, argument watched.
 P22.14 4 state tests, 14 chips in 3 rows, selected slot visible at 360dp. Lead checked, choices watched.
