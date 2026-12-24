@@ -27,6 +27,7 @@ import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.ShellCueOverrides
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -34,6 +35,7 @@ private const val INITIAL_ATTEMPT = 0
 
 private data class LoadedEpisode(
     val pack: EpisodePack?,
+    val overrides: ShellCueOverrides,
 )
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
@@ -64,7 +66,8 @@ internal fun PlayPhone(
             PhonePreview(title.manifest.name, true, { wallpaper }, leave)
             return@key
         }
-        val pack = loadedEpisode(graph, frame, title, wallpaper, leave) ?: return@key
+        val loaded = loadedEpisode(graph, frame, title, wallpaper, leave)
+        val pack = loaded?.pack ?: return@key
         val phone =
             remember(pack, lifecycle, images) {
                 val audio = AppAudio(context, lifecycle, graph.packs, images)
@@ -73,7 +76,7 @@ internal fun PlayPhone(
                     ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
                 }
             }
-        StoryPhone(phone, wallpaper, rememberSignals(), leave)
+        StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
     }
 }
 
@@ -84,12 +87,14 @@ private fun loadedEpisode(
     title: TitlePack,
     wallpaper: ImageBitmap?,
     leave: () -> Unit,
-): EpisodePack? {
+): LoadedEpisode? {
     var attempt by remember { mutableIntStateOf(INITIAL_ATTEMPT) }
     return key(attempt) {
         val result by produceState<LoadedEpisode?>(null) {
-            val episode = withContext(graph.dispatchers.io) { graph.cache.find(frame.episode, title) }
-            value = LoadedEpisode(episode)
+            value =
+                withContext(graph.dispatchers.io) {
+                    LoadedEpisode(graph.cache.find(frame.episode, title), graph.packs.shellOverrides(title))
+                }
         }
         val pack = result?.pack
         if (result == null) {
@@ -97,7 +102,7 @@ private fun loadedEpisode(
         } else if (pack == null) {
             StoryProblem("PACK", { attempt++ }, leave)
         }
-        pack
+        result
     }
 }
 
@@ -112,6 +117,8 @@ private fun rememberSignals(): (String) -> Unit {
                 when (token) {
                     "tick" -> haptics.tick
                     "soft" -> haptics.soft
+                    "confirm" -> haptics.confirm
+                    "reject" -> haptics.reject
                     "thud" -> haptics.thud
                     else -> null
                 }

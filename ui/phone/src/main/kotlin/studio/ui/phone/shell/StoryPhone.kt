@@ -53,6 +53,7 @@ private const val FULL = 1f
 private const val STILL = 0f
 private const val BLUR = 20
 private const val EPOCH = 0L
+private val defaultOverrides = ShellCueOverrides()
 
 /** An installation is scoped to a single episode playback. Plugins receive selectors and capabilities only. */
 public class PhoneInstallation(
@@ -86,6 +87,7 @@ public fun StoryPhone(
     image: ImageBitmap?,
     emit: (String) -> Unit,
     leave: () -> Unit,
+    overrides: ShellCueOverrides = defaultOverrides,
 ) {
     key(installation) {
         val session = installation.owner
@@ -93,7 +95,7 @@ public fun StoryPhone(
         val scope = rememberCoroutineScope()
         val exit by rememberUpdatedState(leave)
         val signal by rememberUpdatedState(emit)
-        val surfaces = remember { InstalledSurfaces(session, scope, installation.plugins) }
+        val surfaces = remember { InstalledSurfaces(installation, scope) }
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
         val notices = remember { SessionNotices(session, title, installation.clock, scope) }
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
@@ -116,7 +118,7 @@ public fun StoryPhone(
                 desktop = { desktop.desktop(it, travel, backdrop) },
             )
         PhoneFrame(wallpaper = backdrop) {
-            installedPages(installation, surfaces, slots, notices, theme)
+            installedPages(surfaces, slots, notices, theme, overrides)
         }
     }
 }
@@ -153,12 +155,13 @@ private fun rememberMount(
 
 @Composable
 private fun installedPages(
-    installation: PhoneInstallation,
     surfaces: InstalledSurfaces,
     slots: ShellSlots<AppRoute>,
     notices: SessionNotices,
     theme: NoticeTheme,
+    overrides: ShellCueOverrides,
 ) {
+    val installation = surfaces.installation
     val session = installation.owner
     val title = installation.title
     val mount = surfaces.mount
@@ -166,7 +169,7 @@ private fun installedPages(
     val pull = rememberShadePull(Studio.motion.sheetUp.spec)
     val minute = storyMinutes(session, installation.start)
     val date by remember(minute) { derivedStateOf { minute.value.date.format() } }
-    shellSignals(mount, installation.clock, pull)
+    shellSignals(mount, installation.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
             sessionShade(notices, pull, theme.shade(date), mount.navigation::open) {
@@ -259,16 +262,16 @@ private fun shellSignals(
     mount: InstalledMount,
     clock: WallClock,
     pull: ShadePull,
+    overrides: ShellCueOverrides,
 ) {
-    LaunchedEffect(mount, pull) {
-        val cues = ShellCues(emptyMap(), mount.host::cue)
+    LaunchedEffect(mount, pull, overrides) {
+        val cues = ShellCues(overrides.entries, mount.host::cue)
         var last = mount.controller.state
         var shade = false
         snapshotFlow { mount.controller.state to pull.shown }.collect { (next, visible) ->
             val now = clock.monotonicMs()
             if (visible && !shade) cues.play(ShellEvent.Shade, now)
-            if (last.modal != next.modal && next.modal != null) cues.play(ShellEvent.Dialog, now)
-            if (last.locked != next.locked) cues.play(if (next.locked) ShellEvent.Lock else ShellEvent.Unlock, now)
+            cues.transition(last, next, now)
             last = next
             shade = visible
         }

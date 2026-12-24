@@ -19,7 +19,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
-import studio.engine.session.TitleSession
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
@@ -27,17 +26,17 @@ import studio.ui.kit.components.Icon
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppRoute
-import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SurfaceStyle
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 internal typealias InstalledMount = PhoneMount<AppRoute, PluginRequest, studio.ui.phone.plugin.PlaybackServices>
 
 internal class InstalledSurfaces(
-    private val session: TitleSession,
+    val installation: PhoneInstallation,
     private val scope: CoroutineScope,
-    private val plugins: Plugins,
 ) {
+    private val session = installation.owner
+    private val plugins = installation.plugins
     lateinit var mount: InstalledMount
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null

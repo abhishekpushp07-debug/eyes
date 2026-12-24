@@ -129,16 +129,18 @@ private fun IntSize.pixels(): Pixels = Pixels(width, height)
 
 private fun Pixels.size(): IntSize = IntSize(width, height)
 
-private const val MIN_LOOP_BYTES = 1
+private const val MIN_MEDIA_BYTES = 1
 private const val MAX_LOOP_BYTES = 2_000_000
 private const val END_OF_STREAM = -1
 
 /** Verified pack streams report their exact size. Reject a short or unexpectedly longer replacement. */
-internal fun InputStream.readBoundedLoop(): ByteArray? =
+internal fun InputStream.readBoundedLoop(): ByteArray? = readPackBytes(MAX_LOOP_BYTES)
+
+internal fun InputStream.readPackBytes(limit: Int): ByteArray? =
     try {
         DataInputStream(this).use { input ->
             val size = input.available()
-            if (size !in MIN_LOOP_BYTES..MAX_LOOP_BYTES) return@use null
+            if (size !in MIN_MEDIA_BYTES..limit) return@use null
             val bytes = ByteArray(size)
             input.readFully(bytes)
             bytes.takeIf { input.read() == END_OF_STREAM }

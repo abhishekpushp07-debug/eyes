@@ -14,6 +14,14 @@ import kotlin.test.assertTrue
 
 internal class AppGraphTest {
     @Test
+    fun cueSetsKeepExplicitSilenceAndIgnoreInvalidTables() {
+        val data = "open=ui.card\nunlock=\n".byteInputStream()
+        assertEquals(mapOf("open" to "ui.card", "unlock" to ""), data.cueTable())
+        assertTrue("home=\\uXYZ".byteInputStream().cueTable().isEmpty())
+        assertTrue(ByteArray(OVERSIZE).inputStream().cueTable().isEmpty())
+    }
+
+    @Test
     fun unverifiedSourceCannotOpenAVoiceFromAnotherEdition() {
         val hash = ContentHash("a".repeat(HASH_LENGTH))
         val result = TestPacks().openVerifiedMedia(MINI_ID, AssetId("clip"), hash)
@@ -65,4 +73,5 @@ internal class AppGraphTest {
 private const val ZERO = 0
 private const val ONE = 1
 
+private const val OVERSIZE = 4097
 private const val HASH_LENGTH = 64
