@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tareekh · Chapter 1 · test</title>
+<meta name="claude:search" content="A playable test of the first chapter of Tareekh, a mystery told through three phones on one day, in Hinglish. The player reads chats, opens papers and makes choices; at the end three short questions are asked and the answers can be copied. Dark page with brass and marigold accents, like a phone held at night. Interactive fiction, chat story, detective game.">
+<style>
+/* dark art: ink, brass, marigold, oxblood; paper is the only bright thing */
+:root{--ink:#0a0b0e;--ink2:#13151a;--ink3:#1b1e25;--line:#2a2e38;--text:#ece6d8;--dim:#8d887c;--brass:#c9a45c;--gold:#ecd19a;--mari:#e89b2c;--ox:#9a2f3a;--me:#272012;--paper:#efe5cf;--pink:#2a2a2a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(130% 70% at 50% -10%,#20232c 0%,var(--ink) 62%);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{position:relative;height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;border-left:1px solid #15171c;border-right:1px solid #15171c}
+#bar{flex:none;display:flex;align-items:baseline;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line);background:linear-gradient(#0d0e12,#0d0e12cc)}
+#who{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);white-space:nowrap}
+#chat{flex:1;min-width:0;font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clock{font-variant-numeric:tabular-nums;font-size:15px;color:var(--dim)}
+#clock.live{color:var(--mari)}
+#clock.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mari);margin-right:6px;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+#feed{flex:1;overflow-y:auto;padding:14px 14px 24px}
+#dock{flex:none;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#0d0e12;min-height:58px}
+</style>
+<div id="app" hidden>
+  <div id="bar"><div id="who"></div><div id="chat"></div><div id="clock"></div></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="dock"></div>
+</div>
+
+<style>
+.thr{margin:22px 0 10px;text-align:center;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--brass)}
+.thr::before,.thr::after{content:"";display:inline-block;width:26px;height:1px;background:#4b4233;vertical-align:middle;margin:0 10px}
+.row{display:flex;margin:6px 0;animation:in .28s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.row.me{justify-content:flex-end}
+.b{max-width:84%;padding:9px 12px 7px;border-radius:14px;background:var(--ink3);border:1px solid var(--line);overflow-wrap:anywhere}
+.me .b{background:var(--me);border-color:#4d4023;color:#f3e8cb;border-bottom-right-radius:4px}
+.row:not(.me) .b{border-bottom-left-radius:4px}
+.b .n{display:block;font-size:12px;color:var(--brass);margin-bottom:2px}
+.b .t{display:block;font-size:11px;color:var(--dim);margin-top:3px;text-align:right;font-variant-numeric:tabular-nums}
+.b.court{background:#120e0f;border-color:#3a2226;border-left:2px solid var(--ox);font-family:ui-monospace,"Courier New",monospace;font-size:14.5px}
+.b.court .n{color:#c9737c}
+.b.old{opacity:.86;border-style:dashed}
+.unread .b{box-shadow:inset 2px 0 0 var(--brass)}
+.tag{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin:0 6px 4px 0}
+.media{display:flex;align-items:center;gap:10px;margin:2px 0 4px;padding:10px;border-radius:10px;background:#0f1115;border:1px dashed #3a3f4b;color:var(--dim);font-size:13px}
+.media i{font-style:normal;font-size:20px}
+.vn{display:flex;align-items:center;gap:10px;min-width:190px}
+.vn .pl{width:30px;height:30px;border-radius:50%;border:1px solid var(--brass);color:var(--brass);display:grid;place-items:center;font-size:12px}
+.vn .tr{flex:1;height:3px;background:#333845;border-radius:2px;overflow:hidden}
+.vn .tr span{display:block;height:100%;width:0;background:var(--brass)}
+.vn small{color:var(--dim);font-variant-numeric:tabular-nums}
+.words{display:block;margin-top:6px;font-style:italic}
+.ev{margin:12px auto;max-width:92%;text-align:center;font-size:12.5px;line-height:1.5;color:var(--dim);letter-spacing:.02em;animation:in .28s ease-out}
+.scene{margin:8px 6px;padding:2px 0 2px 12px;border-left:2px solid var(--mari);font-size:16px;animation:in .28s ease-out}
+.scene b{font-weight:600;color:var(--gold)}
+.div{margin:26px 0 12px;padding:8px 0;text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mari);border-top:1px solid #3a2f1c;border-bottom:1px solid #3a2f1c}
+.pin{margin:14px 4px;padding:14px 14px 12px;border-radius:4px;background:var(--paper);color:#22201b;box-shadow:0 10px 30px #000a,0 0 0 1px #0006;transform:rotate(-.4deg);animation:in .3s ease-out}
+.pin h4{margin:0 0 6px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#6a4d1d}
+.pin p{margin:4px 0;font-size:15px;line-height:1.5}
+.pin s{color:#7c2a32}
+.q{margin:16px 2px 6px;padding:12px 14px;border:1px solid #4b4233;border-radius:12px;background:linear-gradient(#15130f,#100f0d);animation:in .3s ease-out}
+.q .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mari)}
+.q .p{margin-top:4px;font-size:17px;line-height:1.4}
+.hint{margin-top:8px;font-size:14px;color:var(--gold);font-style:italic}
+.opt{display:block;width:100%;text-align:left;margin:8px 0 0;padding:12px 14px;border-radius:12px;border:1px solid var(--brass);background:#17140d;color:#f3e8cb;font-size:15.5px;line-height:1.35}
+.opt:active{background:#2a2315}
+.opt[disabled]{opacity:.35;border-color:var(--line);text-decoration:line-through}
+.next{display:block;width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);color:var(--brass);letter-spacing:.14em;text-transform:uppercase;font-size:13px}
+.ghost{margin-top:8px;padding:8px 10px;font-size:13px;color:var(--dim);text-decoration:underline}
+.typing{display:inline-flex;gap:4px;padding:11px 12px}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--dim);animation:pulse 1s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+</style>
+
+<style>
+#ov{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#050506;color:var(--text);text-align:center;padding:28px}
+#ov[hidden]{display:none}
+#ov .in{max-width:420px;width:100%;animation:fade .6s ease}
+@keyframes fade{from{opacity:0}}
+.title{font-size:44px;letter-spacing:.34em;margin:0 0 4px .34em;background:linear-gradient(#f4e2b8,#a8843d);-webkit-background-clip:text;background-clip:text;color:transparent}
+.deva{font-size:30px;color:var(--brass);margin:0 0 18px}
+.sub{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
+.rule{width:44px;height:1px;background:var(--brass);margin:22px auto}
+.big{font-size:30px;line-height:1.25}
+.lock{font-size:64px;font-weight:200;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.card{margin:22px auto 0;padding:14px 16px;border-radius:16px;background:#16181d;border:1px solid var(--line);text-align:left;font-size:16px}
+.card small{display:block;color:var(--dim);font-size:12px;letter-spacing:.08em;margin-bottom:4px}
+.cta{margin-top:26px;padding:14px 22px;border:1px solid var(--brass);border-radius:999px;color:var(--gold);letter-spacing:.16em;text-transform:uppercase;font-size:13px}
+.form{text-align:left}
+.form label{display:block;margin:18px 0 6px;font-size:16px}
+.form textarea,.form input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#111318;color:var(--text);font:inherit}
+.form textarea{min-height:72px;resize:vertical}
+.yn{display:flex;gap:10px}.yn button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line)}
+.yn button.on{border-color:var(--brass);color:var(--gold);background:#1c170d}
+pre{white-space:pre-wrap;text-align:left;background:#111318;border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,monospace}
+</style>
+<div id="ov"><div class="in" id="ovin">
+  <p class="sub">Ek kahani · teen phone</p>
+  <h1 class="title serif">TAREEKH</h1>
+  <p class="deva serif">तारीख़</p>
+  <div class="rule"></div>
+  <p class="sub">Chapter 1 · test</p>
+  <p style="color:var(--dim);font-size:14px;margin-top:18px">Lagbhag 40 minute. Akele kheliye. Beech me kisi se kuch mat poochhiye.</p>
+  <button class="cta" id="go">Shuru karein</button>
+  <button class="ghost" id="fresh" hidden>Naye sire se</button>
+</div></div>
+
+<script id="ch" type="text/plain">
+= EP 1 | Tareekh | 22 Feb 2028 | Subah chhe baje ek list aati hai: chhe naam, chhe tareekh. Pehli tareekh aaj hai. Chhathi line aapki hai.
+# PHONE: Mysa, from 06:00
+* Mangalvaar, 22 February 2028 · subah 06.00 · Dadar · Mysa Sahay ka phone · do notification ek saath
+@ Judge Sahab (forward)
+06:00 Judge: [forwarded] Suprabhat. Har subah ek nayi tareekh le kar aati hai. 🌼
+@ GROUP · Court Room 6
+* 06:00 · +91 ••••• ••001 ~Khata added you
+06:00 ~Khata: Roznama. Court Room 6.
+06:00 ~Khata: 1. Daksh Raizada — 22 February.
+06:00 ~Khata: 2. Kunal Sethi — 25 February.
+06:00 ~Khata: 3. Lata Pawar — 29 February.
+06:00 ~Khata: 4. Narmada Salunke — 4 March.
+06:00 ~Khata: 5. Ratan Bhatia — 9 March.
+06:00 ~Khata: 6. Bachav paksh — 9 March.
+06:01 ~Khata: Bachav paksh ka swagat hai, Ms. Sahay. Aapki kursi aath saal se khaali thi.
+? Group mein chhe log hain. Koi kuch nahi likhta. Mysa kya kare?
+- [ok] Kuch na likhe. Screenshot le. => Screenshot saved.
+- [ok] Likhe: "Galat number." => ~Khata: "Number sahi hai, Ms. Sahay. Kursi bhi." · Mysa ab screenshot leti hai. {GALAT}
++ P01 | Roznama, 06.01 | Screenshot. "Roznama. Court Room 6." Chhe line, chhe tareekh. Pehli: "1. Daksh Raizada — 22 February." Chhathi: "6. Bachav paksh — 9 March." Neeche: "Bachav paksh ka swagat hai, Ms. Sahay. Aapki kursi aath saal se khaali thi."
+* Contacts · "Abhishek (bill mat dena)" · "Daksh R. (client)" · "Ira D. (junior)" · "Judge Sahab (forward)" · "Kadam, Unit 9 (teen line)" · "Kunal (raat ko mat uthana)" · "Maa" · "Papa" · "Philo (diary)"
+@ Maa
+06:41 Maa: [voice note, 0.07]
+06:41 Maa: "Judge Sahab se mera good morning achha hai. Unka phool murjhaya hua tha."
+06:42 Maa: [photo]
+06:42 Maa: [voice note, 0.06]
+06:42 Maa: "Yeh aaj album se nikli. Kal papa ki barsi hai. Aath baje mandir."
+06:44 ME: Nahi bhoolungi, Maa.
+06:44 Maa: [voice note, 0.04]
+06:44 Maa: "Pichhle saal bhi yahi likha tha."
+@ Papa
+19 Feb 2028 ME: Aaj tareekh padi. Agli bhi main hi le aayi.
+20 Feb 2028 ME: Ravivar tha. Maa ne aapki kursi par akhbaar rakha. Maine hataya nahi.
+21 Feb 2028 ME: Aaj bhi jeet gayi. Aap hote toh poochhte, kisse.
+* Papa · terah saal se har raat ek line · har line par do grey tick · pahunchi sab, padhi ek bhi nahi
+@ Philo (diary)
+07:12 Philo: Ma'am, aaj: 12.30 Sessions, bail ka order. 4.00 Zarine ma'am ke saath. Raat 9.30 Juhu, shaadi mein Daksh sir ka show; rider ki copy aapke bag mein hai. Aur kal raat aapne phir tablet nahi li. — P
+07:13 ME: Main 40 ki hoon. 70 ki nahi.
+07:13 Philo: BP ko umar nahi pata hoti, ma'am. — P
+* 07:14 · Office IT · "Khata by Ledgerline is installed on this device under office policy. Allow it to save your drafts, so that your timesheet can be made."
+* Khata wants permission · keyboard · save drafts
+? Ijazat dein?
+- [ok] Allow. => Keyboard badal jaata hai. Space bar par chhota sa likha hai: Khata.
+- [ok] Abhi nahi. => 07.20 par wahi sawaal lautta hai: "Required by office policy." Mysa Allow dabati hai. Space bar par chhota sa likha hai: Khata.
+@ GROUP · Court Room 6
+07:31 Kunal: tareekh?? yeh toh mera gaana hai.
+07:31 Kunal: royalty kaun dega bhai 😂
+07:33 Revaa: Who is Narmada?
+07:34 Revaa: That is my passport name. Who has my passport?
+07:36 Ratan: Yeh kya tamasha hai.
+07:38 Daksh: 22 February. Woh toh aaj hai.
+07:39 Kunal: congrats bro, tu first 😂😂
+* 07:40 · Revaa left
+* 07:40 · ~Khata added Revaa
+07:41 Revaa: Excuse me??
+07:41 ~Khata: Is adalat se koi uth kar nahi jaata. Aur tareekh badalti nahi.
+? Yeh list pehle kise bheje?
+- [ok] Abhishek ko. => Screenshot pehle Abhishek ko jaata hai, do minute baad Inspector ko. {ABHI1}
+- [ok] Inspector Kadam ko. => Screenshot pehle Inspector ko jaata hai, do minute baad Abhishek ko.
+% IF ABHI1
+@ Abhishek (bill mat dena)
+07:43 ME: [screenshot]
+07:43 ME: Subah chhe baje aaya. Number anjaan hai. Chhathi line dekho.
+@ Kadam, Unit 9 (teen line)
+07:45 ME: [forwarded] [screenshot]
+07:45 ME: Inspector. Yeh aaj subah chhe baje aaya. Pehli tareekh aaj ki hai.
+% END
+% IF -ABHI1
+@ Kadam, Unit 9 (teen line)
+07:43 ME: [screenshot]
+07:43 ME: Inspector. Yeh aaj subah chhe baje aaya. Pehli tareekh aaj ki hai.
+@ Abhishek (bill mat dena)
+07:45 ME: [forwarded] [screenshot]
+07:45 ME: Subah chhe baje aaya. Number anjaan hai. Chhathi line dekho.
+% END
+@ Abhishek (bill mat dena)
+07:46 Abhishek: Vakeel sahiba, subah chhe baje chhe naam aur chhe tareekh. Kisi sasti thriller ka pehla scene. Dedh star.
+% IF -ABHI1
+07:46 Abhishek: Aur screenshot par "Forwarded" likha hai. Matlab mujhse pehle kisi aur ko gaya. Continuity kabhi jhooth nahi bolti. Log bolte hain.
+% END
+07:47 Abhishek: Ruko. Chhathi line.
+07:47 Abhishek: Yeh sach hai, ya kisi ka mazaak?
+07:48 ME: Main sach nahi poochhti. Main saboot poochhti hoon. Number nikalo. Bill bhejna.
+07:48 Abhishek: Nikalta hoon. Aur tumne khaya?
+@ Philo (diary)
+? Group ke admin ka naam ~Khata hai. Aaj subah ke naye keyboard ka bhi. Mysa kya kare?
+- [ok] Philomena se poochhe keyboard kiska hai. => Philo: "Ledgerline company ka, ma'am. Zarine ma'am ke CA ne poore daftar mein lagwaya hai; timesheet usi se banti hai." · "Naam mein kya rakha hai, ma'am. Fort ki har doosri dukaan mein ek khata hota hai. — P"
+- [ok] Keyboard hata de. => Chala jaata hai. 07.52 par wapas: "Khata was removed from this device and has been restored under office policy." Mysa Allow dabati hai.
+- [ok] Kuch nahi. Is shehar mein khate bahut hain. => Mysa chat band kar deti hai.
+@ GROUP · CR6 minus psycho
+* 07:50 · Kunal created this group · Kunal, Daksh, Lata, Ratan, Revaa, You
+07:50 Kunal: ok yahan baat karte hain. us creep ke bina.
+* 07:52 · ~Khata joined using this group's invite link
+07:52 ~Khata: Is adalat ki koi appeal nahi hoti.
+07:53 Kunal: WHAT. link sirf hum chhe ke paas tha. kisne diya??
+07:54 Revaa: Don't look at me.
+07:54 Daksh: Maine toh group abhi khola hai, yaar.
+07:55 Ratan: Bachchon ki tarah mat lado. Beta. Sambhalo.
+07:56 ME: Aap kaun hain?
+07:56 ~Khata: Yeh pehla sawaal hai jiska jawab aapko pehle se nahi pata. Darj.
+@ Kadam, Unit 9 (teen line)
+08:04 Vikrant: 08.04. Forward dekha. Yeh "digital arrest" ki thagi hai; is saal Unit 9 mein aise 41 mamle. Kisi ko ek rupaya mat bhejne dijiye.
+% IF ABHI1
+08:04 Vikrant: Yeh "forwarded" hai. Police doosre number par. Theek.
+% END
+08:05 ME: Inhone paise nahi maange.
+08:05 Vikrant: Abhi tak nahi.
+08:06 Vikrant: Ek baat alag se. 2019. Katghara. "Laparwaah afsar." Mujhe yaad hai.
+08:07 Vikrant: [6 photos]
+08:08 Vikrant: Sai thi. Dhyan mat dijiye.
+@ Files
+* 08:10 · Chamber Files · list ke naam · teen file khulti hain
++ P02 | Teen file, aakhri panne | State v. K. Sethi, 2012 · aakhri panna: "Court Room 6. Before V. S. Rege, ASJ. For the State: N. Bhave. For the accused: M. Sahay. Acquitted." · State v. L. Pawar, 2014 · aakhri panna: "Court Room 6. Before V. S. Rege, ASJ. For the State: N. Bhave. For the accused: M. Sahay. Acquitted." · State v. D. Raizada, R. Sanghvi aur Y. Bhatia, 2016 · aakhri panna: "Court Room 6. Before V. S. Rege, ASJ. For the State: N. Bhave. For the accused: M. Sahay. Acquitted."
+# HINT 1: Teen mukadme, teen alag saal. Aakhri panne par kaun kabhi nahi badalta?
+# HINT 2: "Before" ke baad wala naam teeno panno par padho.
+? COMPARE · Teeno file ke aakhri panne saath rakho. Kya har baar wahi hai?
+- [ok] Kamra aur judge. Teeno par Court Room 6, teeno par ek hi naam. => V. S. Rege. Teen saal, teen mukadme, ek hi kamra, ek hi judge. Aur teeno par aakhri shabd: "Acquitted".
+- [x] Saal. Teeno ek hi saal ke hain. => 2012, 2014, 2016. Saal badalta hai. Kuch aur nahi badalta.
+- [x] Aaropi. Teeno mein wahi log hain. => Naam alag hain: teen file, paanch aaropi. Par panne ke upar jo likha hai, woh nahi badalta.
+* 2016 wali file · teen aaropi: D. Raizada, R. Sanghvi, Y. Bhatia · gawah no. 1 ka naam har panne par kaali patti ke neeche
+@ GROUP · Court Room 6
++ P03 | Group info | "Created by ~Khata · 14 March 2020." · Past members, 2: Rohit Sanghvi, added 26 Feb 2024, removed 29 Feb 2024 at 23.52. Yash Bhatia, added 6 Aug 2026, removed 9 Aug 2026 at 13.10. · Daksh Raizada, added today at 05.58.
+@ Abhishek (bill mat dena)
+08:22 ME: [forwarded] Group info
+08:22 ME: Do naam pehle kat chuke hain.
+08:30 Abhishek: Dono record mein "haadsa" hain, Vakeel sahiba. Akhbaar ki cuttings bhej raha hoon.
+08:30 Abhishek: [2 photos]
++ P04 | Do cuttings | 1 March 2024: "Builder ke partner Rohit Sanghvi ki apni office party mein maut. Doctor ne raat 11.52 par mrit ghoshit kiya." · 10 August 2026: "Bhatia ke waris Yash apni hi site ke launch par platform se gire. Dopahar 1.10 par mrit ghoshit."
+# HINT 1: Group info mein har naam ke aage do waqt hain: kab joda gaya, kab hataya gaya.
+# HINT 2: "Removed" ka minute cutting ke minute ke saath rakho.
+? GHADI · Group info aur dono cuttings ko saath rakho. Kya milta hai?
+- [ok] Dono ko apni tareekh se teen din pehle joda gaya, aur dono usi minute hataye gaye jis minute mare. => 23.52 aur 11.52 raat. 13.10 aur 1.10 dopahar. · Aur ek cheez jo nahi milti: Daksh ko teen din nahi mile. Use aaj subah 05.58 par joda gaya, aur uski tareekh aaj hi hai.
+- [x] Dono khud group chhod kar gaye the. => Info mein "removed" likha hai, aur saath mein minute. Marne ke minute par koi group nahi chhodta.
+- [x] Kisi ne aaj subah group bana kar purani tareekhein daal di hain. => Group info kehta hai: "Created by ~Khata · 14 March 2020." Yeh group aath saal se intezaar kar raha hai.
+08:33 Abhishek: Pehli theory, galat wali: ittefaq. Do haadse, do saal.
+08:33 ME: Ittefaq minute nahi dekhta.
+08:34 Abhishek: Kat gayi. Achha hai. Ek kam hui.
+@ Kadam, Unit 9 (teen line)
+# HINT 1: Inspector ko paise ki thagi dikh rahi hai. Use kya dikhana hai jo thagi mein nahi hota?
+# HINT 2: Jis cheez mein do mare hue logon ke minute hain.
+? Inspector ke "Abhi tak nahi." par ek cheez lagao.
+- [pin P03] Group info => Vikrant: "Thamba." · Chaar minute kuch nahi aata. · Vikrant: "08.40. Dono record nikaale: Sanghvi 29.02.2024, Bhatia 09.08.2026; dono haadsa, dono file band. Aaj dobara khulengi, aur do sipahi Juhu ja rahe hain. Yeh hamari kami hai."
+- [pin P04] Do cuttings => Vikrant: "Thamba." · Chaar minute kuch nahi aata. · Vikrant: "08.40. Dono record nikaale: Sanghvi 29.02.2024, Bhatia 09.08.2026; dono haadsa, dono file band. Aaj dobara khulengi, aur do sipahi Juhu ja rahe hain. Yeh hamari kami hai."
+- [pin P02 ~] Teen file, aakhri panne => Vikrant: "Yeh record public hain, Ms. Sahay. Isse mera andaza nahi badalta."
+- [pin P01 ~] Roznama, 06.01 => Vikrant: "Yeh main dekh chuka hoon."
+@ Ira D. (junior)
+09:55 Ira: Ma'am
+09:55 Ira: Pen bhar diya. Cap baayin taraf hai.
+@ GROUP · Court Room 6
+10:08 ~Khata: Bachav paksh ne roznama padh liya hai.
+* 10:08 · ~Khata edited a message · "6. Mysa Sahay — 9 March."
+% IF GALAT
+10:08 ~Khata: Number galat nahi tha, Ms. Sahay.
+% END
+10:09 Kunal: mysa yaar. chhathi tu hai??
+* 10:09 · Mysa group mein kuch nahi likhti
+@ Maa
+* 10:09 · Voice call ended · Maa · 0 min 41 sec
+@ RB (fees)
+10:20 Ratan: Beta. Past members dekho. Mera beta.
+# HINT 1: Yash ne kabhi isi phone par kuch likha tha?
+# HINT 2: Purani chats kabhi mitti nahi. List mein neeche tak jao.
+? TALAASH · Mysa ke phone mein Yash ki koi baat bachi hai?
+- [ok] "Yash Bhatia" ki chat khole. => Aakhri message usi ka hai. Do neele tick. Uske neeche kuch nahi.
+- [x] Mare hue ko rehne de. => Chat wahin padi rahegi. August 2026 se padi hai.
+@ Yash Bhatia
+7 Aug 2026 Yash: Mysa didi, kisi ne mujhe ek ajeeb group mein daal kar tareekh bheji hai. "9 August." Legal notice ban sakta hai kya? Papa ko mat batana, hansenge.
++ P05 | Yash ka aakhri message | 7 August 2026, 10.58, Yash Bhatia: "…kisi ne mujhe ek ajeeb group mein daal kar tareekh bheji hai. '9 August.' Legal notice ban sakta hai kya? Papa ko mat batana, hansenge." Padha gaya: 11.02. Jawab: koi nahi. Do din baad Yash nahi raha.
+@ RB (fees)
+? Uske bete ka aakhri message Mysa ke haath mein hai. Pehle kya kare?
+- [ok] Pehle poochhe: "August 2026 mein Yash ne aapse kisi ajeeb message ka zikr kiya tha?" => Ratan: "Nahi. Yash mujhse kuch nahi chhupata tha." {ASKED}
+- [ok] Seedha dikha de. => Mysa uske bete ka message bhej deti hai. · Ratan: "Usne tumhe likha tha. Aur tumne jawab nahi diya." · "'Papa ko mat batana.' Theek hai. Tumne nahi bataya."
+% IF ASKED
+# HINT 1: Usne kaha ki beta kuch nahi chhupata tha. Mysa ke paas bete ki apni line hai.
+# HINT 2: Us line mein ek baat hai jo bete ne papa se chhupane ko kahi thi.
+? Ratan ke "Yash mujhse kuch nahi chhupata tha" par ek cheez lagao.
+- [pin P05] Yash ka aakhri message => Ek lamba minute kuch nahi aata. · Ratan: "'Papa ko mat batana, hansenge.'" · "Usne bataya tha, beta. 7 ki raat, khaane par. Main hansa tha. Maine kaha launch par dhyan do."
+- [pin P03 ~] Group info => Ratan: "Yeh main dekh chuka hoon. Maine apne bete ki baat ki hai."
+% END
+@ Daksh R. (client)
+11:18 ME: Daksh. Kahan ho, kiske saath ho, kya kha rahe ho.
+11:20 Daksh: [photo]
+11:20 Daksh: Juhu. Vanity van. Akela. Mummy ka dabba.
+11:21 Daksh: [voice note, 0.09]
+11:21 Daksh: "Mysa-ji. Chhiyalis ka hoon aur sangeet mein nachta hoon. EMI badi cheez hai. Aaj ka show cancel nahi hoga."
+11:22 ME: Rohit Sanghvi aur Yash Bhatia isi group mein the. Dono apni tareekh par gaye.
+* 11:22 · Daksh is typing…
+* 11:23 · typing stopped
+* 11:24 · Daksh is typing…
+11:25 Daksh: Rohit ka pata tha. Yash ka socha tha haadsa hai.
+# SAY
+? Mysa use kya kahe?
+- [ok] Show chhodo. Abhi ghar jao. => Daksh: "Ghar par Mummy hain. Unhe yeh pata chala toh unka BP mujhse pehle chala jayega." · "Show karunga. Par show ke baad seedha ghar. Cab abhi book kar deta hoon, 21.45." {HOME}
+- [ok] Wahin raho. Bheed mein raho. Sirf seal-band bottle, aur kisi ke haath ka kuch nahi. => Daksh: "Seal-band hi peeta hoon, Mysa-ji. Meri apni crate hai, 'DR ONLY'. Aapke hi daftar ne rider mein likhwaya tha."
+@ Ira D. (junior)
+11:32 Ira: Ma'am
+11:32 Ira: Aadha sandwich aapki mez par hai. Aunty ka phone aayega to mujhe sach bolna hai.
+? Sandwich?
+- [ok] Kha le. => Mysa aadha sandwich kha leti hai. Kisi ko batati nahi. {ATE}
+- [ok] Baad mein. => Sandwich mez par pada rehta hai.
+@ Daksh R. (client)
+11:41 Daksh: [voice note, 0.38]
+11:41 Daksh: "Mysa-ji, ek baat bolun? Is saal phir 29 February hai. Jis saal yeh tareekh aati hai, main February bhar theek se nahi sota. Aapko pata hai kyun. … Chhodo. 1 March ko mujhe aapse ek kaam hai. Aaj ke baad batata hoon."
+@ Abhishek (bill mat dena)
+12:00 ME: Juhu. Mujhe us jagah ki har woh cheez chahiye jise woh apne haath se chhoota hai. Bill bhejna.
+# PHONE: Abhishek, from 12:00
+* Ab phone Abhishek ke haath mein hai · Andheri · ek edit suite · teen screen par teen shaadiyan
+# AWAY: 06:00 to 12:00
+@ Mummy
+09:10 Mummy: Ravivar ko mera operation hai. Yaad hai na?
+09:11 Mummy: Aankh ka hai, dil ka nahi. Phir bhi aa jaana.
+@ Mini
+10:45 Mini: sir bride ne bola uncle 40% kam karo
+10:46 Mini: uncle matlab dulhe ke mama. main kaat rahi hoon. aap mat rona.
+# AWAY END
+@ Vakeel sahiba
+12:00 Mysa: Juhu. Mujhe us jagah ki har woh cheez chahiye jise woh apne haath se chhoota hai. Bill bhejna.
+12:01 ME: Ja raha hoon, Vakeel sahiba. Us shaadi ki film mere hi purane ladke bana rahe hain; unki mez par baithunga.
+12:01 ME: Bill likh raha hoon.
+@ Notes
++ P06 | Bill · Vakeel sahiba | Abhishek ka note. Har kaam, tareekh ke saath, aur aage rakam: "Gawah ka pata · 6,000" · "Do raat ki nigrani · 14,000" · "Sewri, CCTV · 9,500" … ektaalis line. Aaj ki nayi line: "22 Feb · Juhu, ek shaadi · 12,000". Sabse neeche: "Total bheja: 0."
++ P07 | Niyam | Abhishek ka note. Pandrah number. Pehla bhara hua: "1. Continuity. Jo cheez pichhle shot mein thi aur is shot mein nahi hai, wahi kahani hai." Baaki chaudah khaali.
+* Is phone mein har cheez ko star milte hain · subah ki chai: teen · Western Express Highway: ek · Mini ki editing: saadhe chaar
+@ Ira ji
+12:40 Ira: Sir
+12:40 Ira: Ma'am ne kaha rider aapko bhej doon. Hamare daftar ka kaagaz hai.
+12:40 Ira: [scan]
++ P08 | Rider · D. Raizada | Chamber of M. Sahay ka kaagaz, do panne. Clause 4: "Artist ke liye band paani ki crate, 12 bottle, 'DR ONLY'; vendors' tent ki mez par; koi aur na chhue." Clause 5: "Suite 214, shaam 5 baje se." Clause 6: "Pehli batti artist apne haath se jalayega."
+12:41 ME: Shukriya, Ira ji. Khaya?
+12:41 Ira: Ji. 12.15 par.
+* 12:50 · Juhu · hotel ka lawn · gate 2 · mandap abhi ban raha hai
+@ Vakeel sahiba
+13:05 Mysa: Kuch mila?
+13:06 ME: Abhi gate mila hai, Vakeel sahiba. Guard so raha hai. Gate ko dedh star.
+@ Vakeel sahiba
+14:00 ME: [photo]
+# SAY
+? Thali ke neeche kya likhe?
+- [ok] Bhindi, dal, do roti. Bhindi ko chaar star.
+- [ok] Crew ki thali. Dal mein paani zyada, pyaar kam. Dhai star.
+- [ok] Aaj roti gol nikli. Yeh khabar hai.
+14:00 ME: Tumne khaya, Vakeel sahiba?
+@ Ira ji
+14:00 ME: [forwarded] [photo]
+14:01 Ira: Teen star. Namak kam.
+% IF ATE
+@ Vakeel sahiba
+14:01 Mysa: Sandwich aadha khaya hai. Ira se keh dena, ab sach bol sakti hai.
+14:02 ME: Is sawaal ka jawab pehli baar aaya hai. Jawab ko paanch star.
+14:02 ME: Rating phir bhi nahi di tumne.
+% END
+% IF -ATE
+@ Vakeel sahiba
+* 14:05 · Vakeel sahiba · do neele tick · koi jawab nahi
+% END
+@ Vakeel sahiba
+* Vakeel sahiba ki chat, upar ki taraf · har din 14.00 par ek thali · har ek ke neeche wahi sawaal · uske jawab mahino mein ek baar: "Noted." · "Bill bhejo."
+* Photo save hoti hai · Gallery · "Shaadiyan" · "Sets" · "Thali" · "2016"
+* Gallery · "2016" · band hai
+@ GROUP · Juhu Sangeet · Film crew
+* Abhishek is group mein aaj 12.55 se hai, "Sir" ke naam se
+14:20 Bunty: sir chhe camera lag gaye. mez par aa jao, yahan pankha hai
+14:21 Bunty: [video, 0.30] chhe camera, ek ghadi
++ P09 | Chhe camera | Cam 1: gate 2. Cam 2: driveway. Cam 3: lawn, stage ke saamne. Cam 4: vendors' tent, mez. Cam 5: stage, left wing. Cam 6: hotel lobby, lift. Koi camera suite 214 ke andar nahi dekhta, aur koi tent ke peeche nahi.
+# HINT 1: Crate gate 2 se andar aati hai. Uske baad kaun sa camera use pakadta hai?
+# HINT 2: Driveway ke baad woh lawn par nahi aati. Us camera ko dekho jiske neeche ek mez hai.
+? TALAASH · "DR ONLY" likhi crate 13.52 par gate 2 se andar aati hai. Woh kahan ja kar rukti hai?
+- [ok] Vendors' tent ki mez par, Cam 4 ke neeche. => Ek ladka use mez par rakhta hai. Barah bottle. Ek mahila constable paas khadi hai, aur crate ko dekhti rehti hai.
+- [x] Stage ke peeche, left wing mein. => Cam 5 mein wing khaali hai. Crate wahan kabhi nahi pahunchi.
+- [x] Suite 214 mein. => Suite ke andar koi camera nahi dekhta. Par lift wale camera mein crate kabhi nahi dikhi.
+@ Mini
+15:05 ME: Mini, Daksh Raizada ke teen purane stage show chahiye. Shaadi, award, jo bhi mile.
+15:11 Mini: sir teen mil gaye. 2019 dubai, 2023 jaipur shaadi, 2026 pune. quality kharab hai. dil pe mat lena.
+15:11 Mini: [video, 0.08] dubai 2019
+15:11 Mini: [video, 0.07] jaipur 2023
+15:12 Mini: [video, 0.08] pune 2026
+* Abhishek ka niyam 1 · "Jo cheez pichhle shot mein thi aur is shot mein nahi hai, wahi kahani hai."
+# HINT 1: Teeno show alag hain. Shuruaat ek jaisi hai.
+# HINT 2: Andhera. Phir ek haath. Batti kaun jalata hai?
+? COMPARE · Teeno clip mein ek cheez har baar wahi hai. Kya?
+- [ok] Pehli batti. Har show mein console ka pehla fader Daksh khud uthata hai. => Dubai mein, Jaipur mein, Pune mein: andhera, phir uska haath console par, phir roshni. · Rider ka clause 6 yahi kehta hai. · Pune wali clip mein uski apni awaaz: "Batti main khud jalata hoon."
+- [x] Uska kurta. Har baar safed. => Jaipur mein kaala hai.
+- [x] Pehla gaana. Har baar wahi. => Dubai mein gaana alag hai. Gaane se pehle jo hota hai, woh dekho.
+* Teeno clip ke kinare do cheezein aur har baar hain · wings mein wahi crate · aur show se pehle ek peda, jiska pehla aadha Daksh kamre ke sabse naye aadmi ko deta hai · Abhishek unhe dekhta hai, aur aage badh jaata hai
+@ Vakeel sahiba
+15:32 Mysa: Kuch mila?
+15:33 ME: Main hamesha galat theory pehle bolta hoon. Jo use kaat de, woh sach ke paas hota hai.
+15:33 ME: Pehli: paani. Uski apni crate, barah bottle.
+15:34 ME: Kat gayi. Seal-band hai, sirf uski hai, aur us par ek sipahi ki duty hai. Do star.
+15:35 ME: Doosri: console. Teen show, teen sheher, har baar pehli batti wahi jalata hai. Aaj bhi jalayega.
+15:35 ME: Chaar star. Paanchvan tab, jab woh stage se utar aaye.
+15:36 Mysa: Noted.
+* 16:05 · Abhishek lawn se stage ki ek photo leta hai · console par ek electrician jhuka hai
+@ Vakeel sahiba
+17:41 Mysa: Kuch mila?
+17:42 ME: Wahi. Console. Photo le li hai. Saadhe chhe baje Inspector aa raha hai; use dikhata hoon.
+@ GROUP · Juhu Sangeet · Film crew
+17:55 Bunty: sir caterer ka ladka peda ki tray le kar tent mein gaya. cam 4 pe hai
+17:59 Bunty: [video, 0.08] cam 4
+17:59 Bunty: abe yeh kya. cam 4 pe sirf genda dikh raha hai 🌼🌼
+17:59 Bunty: florist ne tent ke gate par phoolon ka parda taang diya. camera ke theek aage
+@ Mini
+18:01 Mini: sir bolenge continuity. main bol rahi hoon metadata.
+18:01 Mini: cam 4 ki file chal rahi hai. bas usme sirf phool hain.
+* 18:02 · Abhishek tent ki taraf do kadam chalta hai · gate 2 par police ki jeep rukti hai
+@ Vakeel sahiba
+* 18:28 · You are typing…
+* Draft, saved at 18.28 · "Aaj raat tumhe akela nahi chhod sakta."
+* Send par angootha rukta hai · Drafts (1)
+@ Insp. Kadam
+18:30 ME: [photo]
+18:30 ME: Inspector saheb. Stage, 16.05. Har show mein pehli batti woh khud jalata hai: console ka pehla fader. Aaj bhi jalayega.
+# PHONE: Vikrant, from 18:30
+* Ab phone Inspector Vikrant Kadam ke haath mein hai · Juhu · hotel ka lawn · gate 2 ke andar
+# AWAY: 06:00 to 18:30
+@ Sai
+13:20 Sai: BABA DABBA KHAYA?? KHAALI DABBE KI PHOTO BHEJO
+16:10 Sai: BABA SUNITA MAUSHI NE BATAYA AAP JUHU MEIN HO. KISKI SHAADI HAI??
+# AWAY END
+@ Abhishek (detective)
+18:30 Abhishek: [photo]
+18:30 Abhishek: Inspector saheb. Stage, 16.05. Har show mein pehli batti woh khud jalata hai: console ka pehla fader. Aaj bhi jalayega.
++ P10 | Stage, 16.05 | Lawn se li gayi photo. Stage, aur left wing ke paas lighting console. Console par ek electrician jhuka hai.
+* 18:31 · Lawn · Abhishek saamne khada hai, haath mein kaagaz ka cup
+* Abhishek: "Aadat dekh li, Inspector saheb? Pehli batti."
+* Vikrant: "Aadat saboot nahi hai. Kaagaz jo kehta hai, wahi hua hai."
+* Abhishek: "Teen line. Dhai star. Climax phir kamzor."
+* Vikrant: "Review nahi. Report."
+* Abhishek: "Report: 17.59 par kisi ne tent ke camera ke aage phoolon ka parda taang diya hai."
+* Vikrant: "Tent par Gawde hai."
+@ GROUP · Unit 9
+18:33 ME: 18.33. Posting batao.
+18:33 Shinde: Stage par, saheb.
+18:34 Tambe: Gate 2, saheb. Reserve.
+* 18:34 · Incoming voice call · PC Gawde
+@ CALL · PC Gawde
+18:34 Gawde: Tent mein hoon, saheb. Crate ke saath.
+18:34 ME: Group mein likho.
+18:34 Gawde: Phone par jaldi hota hai, saheb.
+* Voice call ended · PC Gawde · 0 min 09 sec
+@ Notes
++ P11 | Report · 22 February | Vikrant ka note. "18.30. Juhu. Soochi ka pehla naam aaj raat yahan stage par hai. Shinde stage par, Gawde khane-paani par. Ek sipahi bacha hai: Tambe." Waqt pehle, phir teen line. Chauthi line ki jagah khaali hai.
++ P12 | Purani reports | Is phone ki har report: waqt pehle, phir teen line. Aur har ek ke neeche ek chauthi line, kati hui. 14 Feb: "~~Ladka sach bol raha tha.~~" 9 Feb: "~~Maa ko pata tha.~~" 2 Feb: "~~Mujhe der ho gayi.~~"
++ P13 | Duty sheet · 22 February | PC Shinde: Juhu, stage. Kaaran: soochi ka pehla naam. · PC Gawde: Juhu, artist ka khana-paani. Kaaran: wahi. · PC Tambe: Juhu, khaali. Kaaran: reserve. · PC More: Dadar, Sahay ke ghar ke neeche, subah se. Kaaran:
+@ Munshi
+18:40 Munshi: Saheb, duty sheet DCP office jaani hai. More ki posting ke aage kaaran?
+# SAY
+? Kaaran ke khaane mein kya likhe?
+- [ok] Khaali rakho. => Munshi: "Ji saheb."
+- [ok] Sach likhe, phir mita de. => Draft, deleted at 18.41: "Soochi ka chhatha naam." · Munshi: "Saheb?" · Jawab jaata hai: "Khaali rakho."
+@ Sai
+18:55 Sai: BABA AAP DAKSH RAIZADA KE SAATH HO?? AUTOGRAPH. PLEASE.
+18:55 Sai: REVAA MA'AM BHI AAYENGI KYA??
+18:56 ME: Sai. Homework.
+18:56 Sai: HO GAYA. AUTOGRAPH.
+@ Notes
++ P14 | Sahay: cross | Vikrant ka note. Nau saal ki tareekhein, har ek ke aage ek sawaal, uske apne haath se utara hua. Pehla, 2019: "Yeh chauthi line aapne dekh kar likhi thi, ya soch kar?" Phir, 2021: "Aap wahan the, ya aapki report wahan thi?" Phir, 2024: "Jo aapne nahi likha, woh hua nahi?" Aakhri, pichhle mahine ka: "Aapne poochha kyun nahi?"
+@ PC Gawde
+19:30 Gawde: [photo]
++ P15 | Crate, 19.30 | Upar se li gayi photo. "DR ONLY" crate, barah khaane.
+* 19:30 · Incoming voice call · PC Gawde
+@ CALL · PC Gawde
+19:30 Gawde: Gyarah seal-band, saheb. Chautha khaali. Likh liya.
+19:30 ME: Chautha kahan gaya?
+19:30 Gawde: Saat paanch par upar gaya, saheb. Artist ne piya. Khaali bottle suite mein hai.
+* Voice call ended · PC Gawde · 0 min 38 sec
+@ Adv. Sahay
+19:33 Mysa: [forwarded] [photo]
+19:33 Mysa: Daftar ke ek ladke ne abhi li, 19.31 par. Wahi stage, wahi jagah.
++ P16 | Stage, 19.31 | Wahi frame, saadhe teen ghante baad.
+19:34 Mysa: Aapke paas ek sipahi bacha hai.
+# HINT 1: Chaar cheezein badli hain. Teen ko koi bhi hila sakta tha.
+# HINT 2: Jo cheez kholi gayi aur phir band ki gayi, wahan kuch naya chamakta hai.
+? COMPARE · Stage, 16.05 aur 19.31. Chaar cheezein badli hain. Tambe ko kahan khada karein?
+- [ok] Console ke side panel par. => Teen purane screw, aur ek naya, chamakta hua. Chaar baje ke baad kisi ne yeh panel khola hai. · Tambe console par jaata hai. {RIG}
+- [x] Jahan seedhi thi. => Seedhi ab nahi hai. Tambe truss ke neeche jaata hai.
+- [x] Neeche latki ladi ke paas. => Gende ki ek ladi baaki se neeche latak rahi hai. Tambe uske neeche jaata hai.
+- [x] Tray wale ladke ke saath. => Ek ladka dhaki hui tray le kar guzar raha hai. Tambe tray ke saath tent tak jaata hai, jahan Gawde pehle se hai.
+% IF RIG
+@ Adv. Sahay
+19:41 ME: 19.41. Tambe console par. Hotel show nahi rokega, aur electrician console nahi kholega. Pehli batti aaj laptop se jalegi.
+@ Datta (lights)
+19:44 ME: 19.44. Console aapka hai. Aaj kisne khola?
+19:46 Datta: console sealed rehta hai saheb 🙏
+# HINT 1: Usne kaha "sealed". Aapke paas isi stage ki do photo hain.
+# HINT 2: Ek photo akeli kuch nahi kehti. Do saath mein kehti hain ki beech mein kuch khula tha.
+? Datta ke "sealed rehta hai" par ek cheez lagao.
+- [pin P10/P16] Stage, 16.05 aur 19.31 => Datta: "ek screw dheela tha saheb. chhe baje maine kas diya. bas 🙏" · Uske message mein koi ghabrahat nahi.
+- [pin P15 ~] Crate, 19.30 => Datta: "paani mera kaam nahi saheb 🙏"
+* Datta raat bhar usi console ke paas khada rehta hai, do sipahiyon ke beech
+% END
+% IF -RIG
+@ Adv. Sahay
+19:41 ME: 19.41. Tambe ki posting ho gayi. Stage par Shinde hai, khane-paani par Gawde. Lawn par rahiye.
+% END
+@ Mrs Raizada
+20:12 Mrs Raizada: Inspector sahab, main Daksh ki maa. Mysa beti ne aapka number diya. Mera beta theek hai na?
+20:13 ME: 20.13. Aapka beta theek hai. Do sipahi uske saath hain. Aap ghar par rahiye.
+@ Sai
+20:40 Sai: BABA AAPNE KHAYA?
+? Phone par Sai. Bheed ke us paar Adv. Sahay. Vikrant kise dekhe?
+- [ok] Phone. => Sai ko jawab jaata hai: "Ho." · Jab Vikrant sir uthata hai, phone Sahay ke kaan se hat raha hai. Chehra woh nahi hai jo paanch minute pehle tha.
+- [ok] Chehra. => Phone uske kaan par hai. Bees second. Woh kuch nahi bolti. Phir chehra badal jaata hai. · Sai ko jawab baad mein jaata hai: "Ho." {FACE}
+@ Notes
+* 20:41 · Report · 22 February · Vikrant chauthi line likhta hai, aur kaat deta hai
++ P17 | Report · 22 February, 20.41 | Wahi report. Teen line ke neeche ab ek chauthi, kati hui: "~~20.40. Sahay. Phone kaan par. Chehra badal gaya.~~"
+* 20:57 · Incoming voice call · PC Gawde
+@ CALL · PC Gawde
+20:57 Gawde: Ritual ho gaya. Crate mein gyarah. Ginti wahi.
+20:57 ME: Ho.
+* Voice call ended · PC Gawde · 0 min 12 sec
+% IF RIG
+@ PC Tambe
+21:11 Tambe: [photo]
++ P18 | Console, 21.11 | Console ke dono taraf ek-ek sipahi. Photo ke upar haath se likha: "SAFE". Neeche ek lakeer.
+@ Mrs Raizada
+21:12 ME: [forwarded] [photo]
+21:12 ME: 21.12. Console par pehra hai.
+% END
+% IF -RIG
+@ PC Tambe
+21:11 Tambe: Saheb, yahan sab shaant hai.
+@ Mrs Raizada
+21:12 Mrs Raizada: Inspector sahab, console par koi pahuncha?
+% END
+# PHONE: Mysa, from 21:15
+* Phone nau ghante baad Mysa ke haath mein · Juhu · lawn ka kinara · stage par roshni ki jaanch chal rahi hai
+# AWAY: 12:00 to 21:15
+@ Ira D. (junior)
+13:00 Ira: Ma'am
+13:00 Ira: 13.00. Juhu pahunch gayi. Daksh sir suite 214 mein hain.
+@ Abhishek (bill mat dena)
+# SEEN: 14:00
+14:00 Abhishek: Tumne khaya, Vakeel sahiba?
+@ Ira D. (junior)
+15:00 Ira: Ma'am
+15:00 Ira: 15.00. Rehearsal chal rahi hai. Unhone paani apni crate se hi piya.
+@ GROUP · Court Room 6
+16:20 Revaa: @~Khata Name your price. One number.
+16:21 ~Khata: Rishwat ki peshkash. Darj.
+@ Ira D. (junior)
+18:04 Ira: [photo]
+18:04 Ira: Ma'am
+18:04 Ira: 18.04. Suite 214. Daksh sir apna contract padh rahe hain.
+19:06 Ira: Ma'am
+19:06 Ira: 19.05. Unki assistant chauthi bottle upar le gayi. Unhone pi li. Theek hain.
+@ GROUP · Court Room 6
+% IF RIG
+19:58 ~Khata: Bachav paksh ne console par pehra bitha diya hai. Darj.
+% END
+* 21:00 · Reminder · "Tablet"
+# AWAY END
+# REAL TIME: from 21:15 to 21:22
+@ Mrs Raizada (dabba)
+% IF RIG
+21:15 Mrs Raizada: [forwarded] [photo]
+21:15 Mrs Raizada: Yeh apne hi hain na, beta?
+21:15 ME: Ji.
+% END
+% IF -RIG
+21:15 Mrs Raizada: Beta, Inspector sahab jawab nahi de rahe. Console par pahuncha koi?
+21:15 ME: Police yahin hai.
+% END
+21:15 Mrs Raizada: Ab main so jaaun? Kal subah uska dabba dena hai.
+# SAY
+? Use kya kahe?
+- [ok] So jaiye. => Mrs Raizada: "Jeeti raho. Usse kehna dabba khaali wapas laye." {SOJA}
+- [ok] Main phone karti hoon. => Mrs Raizada: "Theek hai. Main jaag rahi hoon."
+@ Daksh R. (client)
+* 21:16 · Voice note · 20.39 · suna ja chuka, 20.40 · 2 photos · ankhuli
+# SEEN: 20:40
+20:39 Daksh: [voice note, 0.44]
+20:39 Daksh: "Mysa-ji. Show se pehle bol deta hoon, baad mein himmat nahi hogi. 1 March ko main Nandini Bhave ke daftar ja raha hoon. Wahi sarkari vakeel. Jo hua tha, poora likh kar dunga, apne haath se. Barah saal ho gaye. Aapne mujhe bachaya tha. Main bacha nahi. … Aur aapko yeh pata hai. Bas. Batti jala kar aata hoon."
+20:56 Daksh: [2 photos]
+20:56 Daksh: Ek peda. Paanch daavedaar.
+20:56 Daksh: Mysa-ji, daantna mat.
++ P19 | Ritual, 20.54 | Vendors' tent mein, show se pehle ki rasam. Daksh, Ira, ek peda, peeche mez aur crate.
++ P20 | Ritual, 20.56 | Wahi jagah, do minute baad. Sab hans rahe hain.
+# SAY
+? Mysa use kya jawab de?
+- [ok] Theek kar do, Daksh. Jo hoga, dekha jayega. => 21.17, do neele tick. {BLESSED}
+- [ok] Kal subah baat karenge. => 21.17, do neele tick.
+- [ok] Daksh, yeh mat karna. => 21.17, do neele tick. {FORBADE}
+# PRESS
+* 21:18 · Calling · Zarine (partner) · ringing
+@ CALL · Zarine (partner)
+21:18 ME: Zarine. Daksh 1 March ko Bhave ke paas ja raha hai. Likh kar dene.
+21:18 Zarine: If he signs anything tonight, I read it before the ink is dry.
+21:18 Zarine: And you. Stay where people can see you.
+* Voice call ended · Zarine (partner) · 0 min 31 sec
+@ Daksh R. (client)
+% IF BLESSED
+21:19 Daksh: [voice note, 0.06]
+21:19 Daksh: "Barah saal se main isi message ka intezaar kar raha tha, Mysa-ji."
+% END
+% IF FORBADE
+21:19 Daksh: [voice note, 0.06]
+21:19 Daksh: "Is baar aapki nahi sununga, Mysa-ji. Ek baar apni sun loon."
+% END
+% IF -BLESSED-FORBADE
+21:19 Daksh: [voice note, 0.04]
+21:19 Daksh: "Kal subah. Pakka. Dabba le kar aaunga."
+% END
+@ Abhishek (bill mat dena)
+21:20 Abhishek: Jo bhi ho, aaj raat akeli ghar mat jaana. Gate 2 par hoon. Chai thandi ho rahi hai.
+21:20 ME: Noted.
+21:20 Abhishek: 'Noted' matlab aa rahi ho, ya 'Noted' matlab bura laga?
+21:20 ME: Bill bhejna.
+21:20 Abhishek: Likh lo. Ek chai: das rupaye. Intezaar: muft.
+@ Ira D. (junior)
+21:20 Ira: Ma'am
+21:20 Ira: Aap muskura rahi hain.
+@ Kadam, Unit 9 (teen line)
+21:21 Vikrant: 21.21. Lawn par rahiye.
+* 21:21 · Lawn · Daksh chalis kadam door hai · ek haath mein mic, doosre mein apni crate ki ek bottle
+? Mysa kya kare?
+- [ok] Khud uske paas jaye. => Mysa lawn paar karti hai. {WENT}
+- [ok] Inspector ko phone kare. => Mysa number milati hai.
+% IF WENT
+* 21:22 · Daksh: "Mysa-ji. Aa hi gayin. Yeh kholiye na, haath khaali nahi hai."
+* Mysa dhakkan ghumati hai. Woh bina awaaz ke khul jaata hai.
+* Daksh: "Aajkal dhakkan bade aaram se khul jaate hain."
+* Woh peeta hai. Aadhi bottle. Phir muskurata hai, aur stage ki taraf chal deta hai.
+% END
+% IF -WENT
+* 21:21 · Calling · Kadam, Unit 9 (teen line) · ringing
+@ CALL · Kadam, Unit 9 (teen line)
+21:21 ME: Inspector. Woh lawn par akela ghoom raha hai.
+21:21 Vikrant: Shinde uske peeche hai. Aap wahin rahiye.
+* Voice call ended · Kadam, Unit 9 (teen line) · 0 min 14 sec
+* 21:22 · Lawn · chalis kadam door Daksh bottle kholta hai, aur paas khade ek mehmaan se kehta hai: "Aajkal dhakkan bade aaram se khul jaate hain."
+* Woh peeta hai. Aadhi bottle. Phir stage ki taraf chal deta hai.
+% END
+* 21:38 · Stage · host ki awaaz: "Deviyon aur sajjanon, Daksh Raizada!" · gaana shuru hota hai: "Tareekh Pe Aana"
+% IF RIG
+@ Kadam, Unit 9 (teen line)
+21:40 Vikrant: 21.40. Batti laptop se jali. Console ko kisi ne nahi chhua.
+% END
+% IF -RIG
+* 21:40 · Batti nahi jalti · gaana andhere mein bajta rehta hai
+% END
+* 21:40 · Spotlight khaali darwaze par ruki hai · mehmaan taali bajate hain; unhe lagta hai yeh entry ka hissa hai
+@ Ira D. (junior)
+21:41 Ira: Ma'am
+21:41 Ira: Daksh sir gir gaye
+21:41 Ira: wings mein. dono constable ke saamne
+21:41 Ira: saans nahi le rahe
+% IF RIG
+* Console ke dono sipahi ab bhi apni jagah khade hain
+% END
+% IF HOME
+@ Abhishek (bill mat dena)
+21:45 Abhishek: Daksh ki bulayi cab aa gayi hai. Driver poochh raha hai, sahab kab aayenge.
+% END
+@ Kadam, Unit 9 (teen line)
+21:47 Vikrant: 21.47. Ambulance Cooper ke liye nikli. Aaj usne kya khaya, kya piya? Jo aapke paas hai, bhejiye.
+# HINT 1: Aaj raat usne sabke saamne kya khaya tha?
+# HINT 2: 20.56 par usne khud do photo bheji thin.
+? Inspector ke sawaal par ek cheez lagao.
+- [pin P19/P20] Ritual, 20.54 aur 20.56 => Vikrant: "Peda. Tray seal." · "Lawn wali bottle bhi seal. Crate ki ginti: gyarah. Poori."
+- [pin P01 ~] Roznama, 06.01 => Vikrant: "Yeh subah ka hai. Mujhe aaj shaam ka chahiye."
+* Sab mithai ko dekh rahe hain
+@ Kadam, Unit 9 (teen line)
+22:20 Vikrant: 22.20. Cooper casualty. Doctor ne 22.12 par mrit ghoshit kiya.
+@ GROUP · Court Room 6
+22:21 ~Khata: 1. Daksh Raizada — 22 February. Taameel. Darj.
+* 22:21 · ~Khata removed Daksh
+@ Mrs Raizada (dabba)
+* Daksh ki maa ko yeh kaun batayega?
+# PRESS
+* 22:24 · Calling · Mrs Raizada (dabba) · ringing
+% IF SOJA
+* 22:24 · Ghanti bajti rehti hai. Koi nahi uthata.
+* Mysa phone kaan se nahi hatati. Ghanti bajti rehti hai.
+% END
+% IF -SOJA
+@ CALL · Mrs Raizada (dabba)
+22:24 Mrs Raizada: Haan beta. Main jaag rahi thi.
+* Mysa bolti hai. Doosri taraf se bahut der tak koi awaaz nahi aati.
+* Voice call ended · Mrs Raizada (dabba) · 2 min 10 sec
+% END
+@ Abhishek (bill mat dena)
+22:25 Abhishek: Gate 2. Abhi bhi.
+@ GROUP · Court Room 6
+22:28 ~Khata: Ek sandesh jo bachav paksh ne aaj 20.41 par likha, aur bheja nahi.
+22:28 ~Khata: "Daksh, tum yeh nahi karoge. Tumhe andaza hai mera kya hoga"
+22:28 Kunal: bro??
+22:28 Revaa: Counsel.
+22:28 Ratan: Beta.
+@ Papa
+# SAY
+? Papa ko aaj ki line.
+- [ok] Aaj haar gayi.
+- [ok] Aaj ek aadmi mara. Uski vakeel main thi.
+- [ok] Aaj kisi ne woh padh liya jo maine bheja nahi tha.
+* Do grey tick.
+# PHONE: Vikrant, from 22:29
+* Ab phone Inspector ke haath mein · Cooper Hospital · casualty ke bahar ki bench
+# AWAY: 21:15 to 22:29
+@ Sai
+22:05 Sai: BABA AUTOGRAPH MILA??
+% IF -RIG
+@ PC Shinde
+22:27 Shinde: Saheb, console ke side panel par ek screw naya hai. Baaki teen purane. Subah khol kar dekhna padega.
+% END
+# AWAY END
+% IF FACE
+* Vikrant ko woh bees second yaad aate hain · phone uske kaan par tha · woh kuch nahi boli thi
+% END
+% IF -FACE
+* Vikrant ne us pal bas itna dekha tha: phone kaan se hat raha tha, aur chehra badal chuka tha
+% END
+@ Notes
++ P21 | Report · 22 February, 22.29 | "22.12. Cooper. Daksh Raizada, mrit ghoshit. Stage tak pahuncha nahi; wings mein gira, do sipahiyon ke saamne. Peda ki tray aur lawn wali bottle seal." Neeche wahi chauthi line, kati hui: "~~20.40. Sahay. Phone kaan par. Chehra badal gaya.~~"
+! 22:29 · Unknown number · 1 forwarded message · "Mera kya hoga."
+</script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
+const FAST = () => !!window.__FAST__ || replaying;
+const sleep = (ms) => FAST() ? Promise.resolve() : new Promise((r) => { skip = r; setTimeout(r, ms); });
+let skip = () => {}, replaying = false;
+const KEY = "tareekh.ch1.test.v2";
+const feed = $("#feed"), dock = $("#dock"), ov = $("#ov"), ovin = $("#ovin");
+let state = { picks: [], t0: 0, done: false, ans: {} };
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+feed.addEventListener("click", () => skip());
+
+/* ---------- the script, read exactly as the app's own reader reads it ---------- */
+function parse(text) {
+  const items = []; let thread = null;
+  for (const raw of text.split("\n")) {
+    const s = raw.trim(); if (!s || s.startsWith("= EP")) continue;
+    if (s.startsWith("@ ")) { thread = s.slice(2).trim(); items.push({ t: "thread", name: thread }); }
+    else if (s.startsWith("# ")) items.push({ t: "note", text: s.slice(2) });
+    else if (s.startsWith("* ")) items.push({ t: "event", text: s.slice(2), thread });
+    else if (s.startsWith("+ ")) { const [id, title, ...d] = s.slice(2).split("|"); items.push({ t: "pin", id: id.trim(), title: title.trim(), desc: d.join("|").trim() }); }
+    else if (s.startsWith("? ")) items.push({ t: "choice", prompt: s.slice(2), options: [], thread });
+    else if (s.startsWith("- [")) {
+      const m = s.match(/^- \[(ok|x|pin [^\]]+)\] ?(.*?)(?: => (.*))?$/); if (!m) continue;
+      let out = (m[3] || "").trim(); const flags = [...out.matchAll(/\{([A-Z0-9_+\-]+)\}/g)].map((x) => x[1]);
+      out = out.replace(/\{[A-Z0-9_+\-]+\}/g, "").trim();
+      let result = m[1] === "x" ? "wrong" : "right", pin = false;
+      if (m[1].startsWith("pin ")) { pin = true; const b = m[1].slice(4).split(/\s+/); result = b[1] === "x" ? "wrong" : b[1] === "~" ? "partial" : "right"; }
+      items[items.length - 1].options.push({ label: m[2].trim(), out, flags, result, pin });
+    }
+    else if (s.startsWith("! ")) items.push({ t: "notif", text: s.slice(2) });
+    else if (s.startsWith("% IF ")) items.push({ t: "branch", name: s.slice(5).split("|")[0].trim() });
+    else if (s.startsWith("% END")) items.push({ t: "end" });
+    else { const m = s.match(/^(\d{1,2}:\d{2}|\d{1,2} [A-Z][a-z]{2} \d{4}) (.+?): (.*)$/); if (m) items.push({ t: "msg", time: m[1], who: m[2], text: m[3], thread }); }
+  }
+  return items;
+}
+const truth = (expr, flags) => { // RIG, -RIG, A+B, A-B
+  const need = [], deny = [];
+  for (const m of expr.matchAll(/([+-]?)([A-Z][A-Z0-9_]*)/g)) (m[1] === "-" ? deny : need).push(m[2]);
+  return need.every((f) => flags.has(f)) && !deny.some((f) => flags.has(f));
+};
+const beats = (out) => { const r = []; let cur = "", q = false; for (let i = 0; i < out.length; i++) { const c = out[i]; if (c === '"') q = !q; if (!q && out.startsWith(" · ", i)) { r.push(cur); cur = ""; i += 2; } else cur += c; } if (cur.trim()) r.push(cur); return r.map((x) => x.trim()).filter(Boolean); };
+
+/* ---------- drawing ---------- */
+const NAMES = { Judge: "Judge Sahab", Philo: "Philomena", "Mrs Raizada": "Daksh ki maa", Vikrant: "Inspector Kadam" };
+let holder = "", curThread = "", clock = "", live = false, unread = false, lastWho = "";
+const sc = (how) => { try { feed.scrollTo({ top: feed.scrollHeight, behavior: how }); } catch (e) { feed.scrollTop = feed.scrollHeight; } };
+const down = () => sc(FAST() ? "auto" : "smooth");
+new MutationObserver(() => setTimeout(() => sc("auto"), 30)).observe(dock, { childList: true });
+const setClock = (t, force) => { if (/^\d{1,2}:\d{2}$/.test(t) && (force || (!unread && t.replace(":", ".") >= clock))) { clock = t.replace(":", "."); $("#clock").textContent = clock; if (live && t > "21:22") { live = false; $("#clock").classList.remove("live"); } } };
+const add = (node) => { feed.appendChild(node); down(); return node; };
+function bubble(who, text, time, extra) {
+  const me = who === "ME", row = el("div", "row" + (me ? " me" : "") + (unread ? " unread" : "")), b = el("div", "b" + (who === "~Khata" ? " court" : "") + (extra && extra.old ? " old" : ""));
+  const group = /^(GROUP|CALL)/.test(curThread) || (extra && extra.name);
+  if (!me && group) b.appendChild(el("span", "n", NAMES[who] || who));
+  if (extra && extra.node) b.appendChild(extra.node);
+  if (text) { const sp = el("span"); sp.textContent = text; b.appendChild(sp); }
+  if (extra && extra.seen) b.appendChild(el("span", "words", extra.seen));
+  if (time) b.appendChild(el("span", "t", time.replace(":", ".")));
+  row.appendChild(b); add(row); lastWho = who; return b;
+}
+function mediaNode(kind, cap) {
+  const icons = { photo: "▧", photos: "▧", screenshot: "▣", scan: "▤", video: "▶" }, d = el("div", "media");
+  d.appendChild(el("i", "", icons[kind] || "▧")); d.appendChild(el("span", "", cap)); return d;
+}
+async function typing(who, ms) { if (FAST() || who === "ME") return; const row = el("div", "row"), b = el("div", "b typing"); b.append(el("span"), el("span"), el("span")); row.appendChild(b); add(row); await sleep(ms); row.remove(); }
+
+async function msg(it, next) {
+  if (it.thread !== curThread) thread(it.thread);
+  const old = !/^\d{1,2}:\d{2}$/.test(it.time); if (!old) setClock(it.time);
+  let text = it.text, extra = { old, seen: it.seen }, used = false;
+  const fwd = /^\[forwarded\]\s*/.test(text); if (fwd) text = text.replace(/^\[forwarded\]\s*/, "");
+  const vn = text.match(/^\[voice note, (\d+)\.(\d\d)\]/), m = text.match(/^\[(\d+ photos|photo|screenshot|scan|video, [\d.]+)\]\s*(.*)$/);
+  await typing(it.who, Math.min(1500, 350 + text.length * 14));
+  if (vn && next && next.t === "msg" && /^".*"$/.test(next.text)) {
+    used = true; const node = el("div", "vn"), pl = el("span", "pl", "▶"), tr = el("span", "tr"), bar = el("span"), len = el("small", "", vn[1] + "." + vn[2]);
+    tr.appendChild(bar); node.append(pl, tr, len); extra.node = node;
+    const b = bubble(it.who, "", it.time, extra), secs = Math.min(6, (+vn[1]) * 60 + (+vn[2]));
+    if (!FAST()) { bar.style.transition = "width " + secs + "s linear"; requestAnimationFrame(() => { bar.style.width = "100%"; }); }
+    await sleep(secs * 1000); bar.style.transition = "none"; bar.style.width = "100%";
+    const w = el("span", "words", next.text.slice(1, -1)); b.insertBefore(w, b.lastChild); down(); await sleep(900 + next.text.length * 22);
+  } else if (m) {
+    const kind = m[1].split(/[ ,]/).pop() === "photos" ? "photos" : m[1].split(",")[0];
+    const cap = { photo: "Photo", photos: m[1].replace("photos", "photo"), screenshot: "Screenshot", scan: "Scan", video: "Video · " + m[1].split(", ")[1] }[kind] + (fwd ? " · forwarded" : "");
+    extra.node = mediaNode(kind, cap); bubble(it.who, m[2], it.time, extra); await sleep(900);
+  } else {
+    if (fwd) extra.node = el("span", "tag", "forwarded");
+    bubble(it.who, text, it.time, extra); await sleep(Math.min(2600, 500 + text.length * 26));
+  }
+  return used;
+}
+function thread(name) { curThread = name || ""; $("#chat").textContent = curThread.replace(/^GROUP · /, "").replace(/^CALL · /, "Call · "); if (name) add(el("div", "thr", name)); lastWho = ""; }
+async function event(text) {
+  const m = text.match(/^(\d{1,2}:\d{2}) · (.*)$/); if (m) { setClock(m[1]); text = m[2]; }
+  const sp = text.match(/^([A-Z][\w ]{1,24}): "(.*)"$/);
+  if (sp) { const d = el("div", "scene serif"), b = el("b", "", sp[1] + "  "); d.appendChild(b); d.appendChild(document.createTextNode("“" + sp[2] + "”")); add(d); }
+  else add(el("div", "ev", text));
+  await sleep(Math.min(2800, 700 + text.length * 24));
+}
+function paper(it) {
+  const d = el("div", "pin serif"); d.appendChild(el("h4", "", it.title));
+  for (const part of beats(it.desc)) { const p = el("p"); for (const seg of part.split(/(~~.*?~~)/)) { if (/^~~.*~~$/.test(seg)) p.appendChild(el("s", "", seg.slice(2, -2))); else p.appendChild(document.createTextNode(seg)); } d.appendChild(p); }
+  add(d);
+}
+const gate = (label) => new Promise((res) => { if (FAST()) return res(); dock.textContent = ""; const b = el("button", "next", label || "Aage"); b.onclick = () => { dock.textContent = ""; res(); }; dock.appendChild(b); });
+async function outcome(out) {
+  let prev = "";
+  for (const bt of beats(out)) {
+    const m = bt.match(/^(~?[A-Z][\w .'()-]{0,28}): "(.*)"(.*)$/), c = bt.match(/^"(.*)"$/);
+    if (m && !/ (hai|jaata hai|kehta hai)$/.test(m[1])) { prev = m[1]; await typing(prev, 600); bubble(prev, m[2], "", { name: true }); await sleep(700 + m[2].length * 24); if (m[3].trim()) { add(el("div", "ev", m[3].trim())); await sleep(900); } }
+    else if (c && prev) { bubble(prev, c[1], "", { name: true }); await sleep(700 + c[1].length * 24); }
+    else { add(el("div", "ev", bt.replace(/‧/g, "·"))); await sleep(Math.min(2600, 700 + bt.length * 24)); }
+  }
+}
+function choice(it, hints, say) {
+  return new Promise((resolve) => {
+    const proof = it.options.some((o) => o.pin), commit = !proof && (!it.options.some((o) => o.result === "wrong") || it.options.some((o) => o.result === "right" && o.flags.length));
+    const tool = it.prompt.match(/^(GHADI|COMPARE|TALAASH|JIRAH) · (.*)$/), box = el("div", "q");
+    box.appendChild(el("div", "k", tool ? { GHADI: "Ghadi milao", COMPARE: "Saath rakh kar dekho", TALAASH: "Dhoondho", JIRAH: "Jirah" }[tool[1]] : proof ? "Saboot lagao" : "Faisla"));
+    box.appendChild(el("div", "p serif", tool ? tool[2] : it.prompt)); add(box);
+    dock.textContent = ""; let hi = 0;
+    const auto = () => { if (window.__FAST__ && !replaying) setTimeout(() => { const bs = [...dock.querySelectorAll("button.opt:not([disabled])")]; if (bs.length) bs[window.__PICK__ ? window.__PICK__(bs.length) : 0].click(); }, 0); };
+    const pick = async (i, again) => {
+      const o = it.options[i]; if (!again) { state.picks.push(i); save(); }
+      [...dock.querySelectorAll("button")].forEach((b) => (b.disabled = true));
+      const q = o.label.match(/^.*?: "(.*)"$/);
+      if (q) bubble("ME", q[1], ""); else if (say && !/phir mita de/.test(o.label)) bubble("ME", o.label, ""); else add(el("div", "ev", "› " + o.label));
+      await sleep(500); await outcome(o.out);
+      const good = o.result === "right";
+      if (good || commit) { dock.textContent = ""; resolve(o.flags); }
+      else { [...dock.querySelectorAll("button.opt")].forEach((b, k) => { b.disabled = b.dataset.used === "1" || k === i; if (k === i) b.dataset.used = "1"; }); const h = dock.querySelector(".ghost"); if (h) h.disabled = false; if (replaying) { if (ptr < state.picks.length) pick(state.picks[ptr++], true); else replaying = false; } auto(); }
+    };
+    it.options.forEach((o, i) => { const b = el("button", "opt", o.label); b.onclick = () => pick(i); dock.appendChild(b); });
+    if (hints.length) { const h = el("button", "ghost", "Ishara"); h.onclick = () => { if (hi < hints.length) box.appendChild(el("div", "hint", hints[hi++])); down(); if (hi >= hints.length) h.remove(); }; dock.appendChild(h); }
+    down();
+    if (replaying) { if (ptr < state.picks.length) pick(state.picks[ptr++], true); else replaying = false; }
+    auto();
+  });
+}
+let ptr = 0;
+
+/* ---------- overlays ---------- */
+const show = (html) => { ov.hidden = false; ovin.innerHTML = ""; ovin.style.animation = "none"; void ovin.offsetWidth; ovin.style.animation = ""; return ovin; };
+const tap = (ms) => new Promise((res) => { if (FAST()) return res(); let done = false; const f = () => { if (!done) { done = true; ov.removeEventListener("click", f); res(); } }; ov.addEventListener("click", f); if (ms) setTimeout(f, ms); });
+async function opening() { // five seconds of 9 March; a tap moves on
+  const screens = [["20.57", "Reminder", "Tablet · 21.00"], ["20.57", "Drafts (16)", ""], ["20.57", "Sai", "BABA TV PAR AAP HAIN"]];
+  let skipAll = false; const stop = () => { skipAll = true; }; ov.addEventListener("click", stop, { once: true });
+  for (const [t, a, b] of screens) { if (skipAll) break; const o = show(); o.appendChild(el("p", "sub", "9 March")); o.appendChild(el("div", "lock serif", t)); const c = el("div", "card"); c.appendChild(el("small", "", a)); if (b) c.appendChild(document.createTextNode(b)); o.appendChild(c); await sleep(1000); }
+  if (!skipAll) { const o = show(); o.appendChild(el("p", "big serif", "Solah din pehle.")); await sleep(2000); }
+  ov.removeEventListener("click", stop);
+}
+async function phone(name, time, line) {
+  holder = name; $("#who").textContent = { Mysa: "Mysa", Abhishek: "Abhishek", Vikrant: "Inspector" }[name] + " ka phone"; unread = false;
+  if (FAST()) { add(el("div", "div", $("#who").textContent + " · " + time.replace(":", "."))); return; }
+  const o = show(); o.appendChild(el("p", "sub", "Ab haath me")); o.appendChild(el("p", "big serif", { Mysa: "Mysa Sahay", Abhishek: "Abhishek", Vikrant: "Inspector Vikrant Kadam" }[name] + " ka phone"));
+  o.appendChild(el("div", "rule")); o.appendChild(el("div", "lock serif", time.replace(":", "."))); o.appendChild(el("button", "cta", "Phone uthao"));
+  await tap(); ov.hidden = true; add(el("div", "div", $("#who").textContent + " · " + time.replace(":", ".")));
+}
+async function finale(text) {
+  state.done = true; state.flags = [...flags]; save(); dock.textContent = "";
+  const parts = text.split(" · "), o = show();
+  o.appendChild(el("div", "lock serif", parts[0].replace(":", "."))); const c = el("div", "card"); c.appendChild(el("small", "", parts.slice(1, 3).join(" · "))); c.appendChild(document.createTextNode(parts.slice(3).join(" · "))); o.appendChild(c);
+  await sleep(1200); await tap(6000);
+  const t = show(); t.appendChild(el("h1", "title serif", "TAREEKH")); t.appendChild(el("p", "deva serif", "तारीख़")); t.appendChild(el("div", "rule")); t.appendChild(el("p", "sub", "Chapter 1 yahan khatm hota hai"));
+  await sleep(1500); await tap(7000); survey();
+}
+function survey() {
+  const o = show(); o.classList.add("form"); const a = state.ans;
+  o.appendChild(el("p", "sub", "Bas teen sawaal"));
+  const f = (id, q, area) => { const l = el("label", "serif", q); l.htmlFor = id; const i = el(area ? "textarea" : "input"); i.id = id; i.value = a[id] || ""; i.oninput = () => { a[id] = i.value; save(); }; o.append(l, i); };
+  f("q1", "1. Daksh kaise mara hoga?", true); f("q2", "2. Sabse zyada shak kis par hai?", true);
+  o.appendChild(el("label", "serif", "3. Chapter 2 khologe ya nahi?"));
+  const yn = el("div", "yn"); ["Haan, kholunga", "Nahi"].forEach((t) => { const b = el("button", a.q3 === t ? "on" : "", t); b.onclick = () => { a.q3 = t; save(); [...yn.children].forEach((x) => x.classList.toggle("on", x === b)); }; yn.appendChild(b); }); o.appendChild(yn);
+  f("nm", "Aapka naam (chahein to)", false);
+  const send = el("button", "cta", "Jawab taiyaar karein"); o.appendChild(send);
+  send.onclick = () => {
+    if (!a.q3) { send.textContent = "Teesra sawaal baaki hai"; return; }
+    const mins = Math.max(1, Math.round((Date.now() - state.t0) / 60000)), r = show(); r.classList.remove("form");
+    const txt = "TAREEKH · Chapter 1 test\nNaam: " + (a.nm || "-") + "\n1. Daksh kaise mara hoga? " + (a.q1 || "-") + "\n2. Sabse zyada shak: " + (a.q2 || "-") + "\n3. Chapter 2: " + a.q3 + "\nSamay: " + mins + " minute · Raasta: " + ((state.flags || []).join(", ") || "-");
+    r.appendChild(el("p", "sub", "Shukriya")); r.appendChild(el("p", "", "Yeh jawab copy karke usi ko bhej dijiye jisne aapko yeh link diya.")); const pre = el("pre", "", txt); r.appendChild(pre);
+    const cp = el("button", "cta", "Copy"); cp.onclick = async () => { try { await navigator.clipboard.writeText(txt); cp.textContent = "Copy ho gaya"; } catch (e) { const s = getSelection(), g = document.createRange(); g.selectNodeContents(pre); s.removeAllRanges(); s.addRange(g); cp.textContent = "Upar ka text chun liya hai: copy kijiye"; } }; r.appendChild(cp);
+  };
+}
+
+/* ---------- the walk ---------- */
+const items = parse($("#ch").textContent), flags = new Set();
+async function walk() {
+  let hints = [], say = false, seen = "", press = false;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.t === "branch") { if (!truth(it.name, flags)) while (items[i].t !== "end") i++; continue; }
+    if (it.t === "end") continue;
+    if (it.t === "thread") { thread(it.name); continue; }
+    if (it.t === "note") {
+      let m;
+      if ((m = it.text.match(/^PHONE: (\w+), from (\d\d:\d\d)/))) { await phone(m[1], m[2]); setClock(m[2], true); }
+      else if ((m = it.text.match(/^AWAY: (\S+) to (\S+)/))) { unread = true; add(el("div", "div", "Jab phone door tha · " + m[1].replace(":", ".") + " se " + m[2].replace(":", "."))); }
+      else if (it.text === "AWAY END") { unread = false; add(el("div", "div", "Ab")); }
+      else if ((m = it.text.match(/^HINT \d: (.*)$/))) hints.push(m[1]);
+      else if (it.text === "SAY") say = true;
+      else if (it.text === "PRESS") press = true;
+      else if ((m = it.text.match(/^SEEN: (\S+)/))) seen = "pehle hi khola ja chuka · " + m[1].replace(":", ".");
+      else if (/^REAL TIME/.test(it.text)) { live = true; $("#clock").classList.add("live"); }
+      continue;
+    }
+    if (it.t === "msg") { if (seen) { it.seen = seen; seen = ""; } if (await msg(it, items[i + 1])) i++; continue; }
+    if (it.t === "event") { if (press) { press = false; await gate("Call lagao"); } await event(it.text); continue; }
+    if (it.t === "pin") { paper(it); let j = i + 1; while (items[j] && items[j].t === "note") j++; if (!items[j] || !["choice", "pin"].includes(items[j].t)) await gate(); else await sleep(600); continue; }
+    if (it.t === "choice") { const got = await choice(it, hints, say); got.forEach((f) => flags.add(f)); hints = []; say = false; continue; }
+    if (it.t === "notif") { await finale(it.text); return; }
+  }
+}
+async function start(fresh) {
+  const old = load(); if (!fresh && old && old.picks) state = old; else state = { picks: [], t0: Date.now(), done: false, ans: {} };
+  if (!state.t0) state.t0 = Date.now(); save();
+  $("#app").hidden = false; feed.textContent = ""; dock.textContent = ""; flags.clear(); ptr = 0;
+  if (state.done) { ov.hidden = false; return survey(); }
+  replaying = state.picks.length > 0;
+  if (!replaying) await opening();
+  ov.hidden = true; await walk();
+}
+const prior = load();
+if (prior && prior.picks && prior.picks.length) { $("#go").textContent = prior.done ? "Sawaalon par jaayein" : "Jahan chhoda tha, wahin se"; $("#fresh").hidden = false; }
+$("#go").onclick = () => start(false); $("#fresh").onclick = () => start(true);
+try { const hot = window.claude && window.claude.hot; if (hot) { hot.snapshot(() => state); hot.ready((d) => { if (d && d.picks && d.picks.length && !(load() || {}).picks) { state = d; save(); $("#go").textContent = "Jahan chhoda tha, wahin se"; $("#fresh").hidden = false; } }); } } catch (e) {}
+if (window.__FAST__) start(!window.__RESUME__);
+</script>
+</body>
+</html>

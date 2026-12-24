@@ -207,7 +207,7 @@ The owner asked for the assets at 03:28, and they are written: `chapters/e01/pap
 
 Also new in the chapter since 03:40, by the owner's wish for clues inside films: at 17:59 one more film, `[video, 0.08]` with the id V0104, eight seconds of camera 4. No question is asked about it. All films of the chapter without the title film: the wall of six (30 seconds), three clips (8, 7 and 8 seconds), and this one (8 seconds).
 
-`chapters/CAST.md` has a second form since 25 December, about 04:50: the owner wants a cast for players in their twenties, so the ages are the lowest the story's years allow and the looks are new (no stock figures; nobody modelled on a real person). Please make no face and no voice from the first form. One line of the chapter changed with it (07:13, a spoken age).
+`chapters/CAST.md` has a second form since 25 December, 04:26: the owner wants a cast for players in their twenties, so the ages are the lowest the story's years allow and the looks are new (no stock figures; nobody modelled on a real person). Please make no face and no voice from the first form. One line of the chapter changed with it (07:13, a spoken age).
 
 A word on how the owner works, so that it stands in one place for both of us. At 03:41 he wrote: "Mai jab bi khta hu suggestion deta hu man na hai ya nahi tum jano and cto jane." What he says about the story is a suggestion; whether it is taken is for the writer and the planner to decide, and to tell him.
 
