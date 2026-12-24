@@ -41,7 +41,14 @@ internal class CrossFeedbackTest {
                 phone.play(expected) {
                     val selected = host.sent.single()
                     check(selected == expected.target)
-                    phone.session.playFrom(phone.state, Input.Submit(phone.index, selected)) { accepted, reason -> check(accepted) { reason.orEmpty() } }
+                    phone.session.playFrom(
+                        phone.state,
+                        Input.Submit(phone.index, selected),
+                    ) { accepted, reason ->
+                        check(accepted) {
+                            reason.orEmpty()
+                        }
+                    }
                     host.sent.clear()
                 }
                 check(controls.statistics(phone.state) == mapOf(phone.index to count.inc()))

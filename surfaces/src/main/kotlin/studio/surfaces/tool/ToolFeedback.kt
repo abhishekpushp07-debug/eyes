@@ -49,7 +49,10 @@ public class ToolFeedback internal constructor(
         return count
     }
 
-    override fun elapsed(frame: SessionState, elapsedMs: Long) {
+    override fun elapsed(
+        frame: SessionState,
+        elapsedMs: Long,
+    ) {
         val prompt = frame.interaction ?: return
         val wait = frame.toolOptionDelayMs ?: return
         if (!active(frame) || !showOptions(true, ZERO, elapsedMs, ToolFallback.AfterDelay(wait))) return
@@ -117,7 +120,10 @@ private class VisibleComparison(
 
     private val timed = mutableStateMapOf<Int, Long>()
 
-    override fun elapsed(frame: SessionState, elapsedMs: Long) {
+    override fun elapsed(
+        frame: SessionState,
+        elapsedMs: Long,
+    ) {
         val index = frame.interaction?.index ?: return
         engine.elapsed(frame, elapsedMs)
         timed[index] = elapsedMs
@@ -132,7 +138,11 @@ private class VisibleComparison(
 
     override fun options(frame: SessionState): PersistentList<OptionView> {
         val prompt = frame.interaction ?: return persistentListOf()
-        if (misses[prompt.index] == null && timed[prompt.index] == null && prompt.options.isEmpty()) return persistentListOf()
+        if (misses[prompt.index] == null && timed[prompt.index] == null &&
+            prompt.options.isEmpty()
+        ) {
+            return persistentListOf()
+        }
         return engine.options(frame)
     }
 

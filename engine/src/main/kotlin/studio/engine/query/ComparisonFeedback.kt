@@ -2,8 +2,8 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.session.SessionState
@@ -23,7 +23,10 @@ internal class BoundComparisonFeedback(
 
     private val durations = mutableMapOf<Int, Long>()
 
-    override fun elapsed(frame: SessionState, elapsedMs: Long) {
+    override fun elapsed(
+        frame: SessionState,
+        elapsedMs: Long,
+    ) {
         val index = eligible(frame) ?: return
         durations[index] = maxOf(durations[index] ?: 0L, elapsedMs)
     }

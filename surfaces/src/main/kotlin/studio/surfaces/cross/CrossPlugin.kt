@@ -71,12 +71,14 @@ public class CrossPlugin(
                 view.sources(session, state, separator)
             }
         val index = request.interaction.index
-        val attempt = remember(state.view, index) {
-            CrossAttempt(state.playback, index, state.recordedToolMisses()[index] ?: NO_MISSES)
-        }
-        val board = remember(state.view, attempt, claims, evidence) {
-            CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
-        }
+        val attempt =
+            remember(state.view, index) {
+                CrossAttempt(state.playback, index, state.recordedToolMisses()[index] ?: NO_MISSES)
+            }
+        val board =
+            remember(state.view, attempt, claims, evidence) {
+                CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
+            }
         val current = remember(board) { BoardEditor(board, retry.restore(attempt, board, evidence)) }
         current.roam { state }
         Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
@@ -125,11 +127,12 @@ private fun ArgumentView.sources(
     state: SessionState,
     separator: String,
 ): PersistentList<EvidenceRow> {
-    val files = session.argumentFiles(state).flatMap { source ->
-        val name = source.file.details.name
-        val card = Target.File(source.file.id) to name
-        listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
-    }
+    val files =
+        session.argumentFiles(state).flatMap { source ->
+            val name = source.file.details.name
+            val card = Target.File(source.file.id) to name
+            listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
+        }
     return (evidence + files).identified().toPersistentList()
 }
 
