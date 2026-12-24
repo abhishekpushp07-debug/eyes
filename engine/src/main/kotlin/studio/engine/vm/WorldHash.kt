@@ -227,7 +227,7 @@ private class WorldEncoding {
             }
 
             is Item.Deleted -> {
-                fields("deleted", item.from.value)
+                fields(if (item.lockKeeps) "deleted.keep" else "deleted", item.from.value)
             }
         }
     }

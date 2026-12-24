@@ -68,9 +68,13 @@ public sealed interface Item {
         val text: String,
     ) : Item
 
+    /** Only the previously delivered lock preview may survive deletion when the binding opts in. */
+    @OptIn(ExperimentalVersionOverloading::class)
     public data class Deleted(
         override val seq: Int,
         override val at: StoryInstant?,
         val from: ContactId,
+        @IntroducedAt("1.1")
+        val lockKeeps: Boolean = false,
     ) : Item
 }

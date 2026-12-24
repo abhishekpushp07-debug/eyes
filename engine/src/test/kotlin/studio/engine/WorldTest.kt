@@ -5,9 +5,11 @@ import kotlinx.collections.immutable.persistentSetOf
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.Inventory
+import studio.engine.world.Item
 import studio.engine.world.PinState
 import studio.engine.world.Status
 import studio.engine.world.World
+import studio.engine.world.append
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.Rng
@@ -36,6 +38,18 @@ internal class WorldTest {
         assertEquals("Dispatch", custom.lexicon[key])
         assertEquals("More", start(full + ("extra" to "More")).lexicon["extra"])
         assertNotEquals(WorldHash.of(initial), WorldHash.of(custom))
+    }
+
+    @Test
+    fun deletionKeepsNoTextAndOnlyExplicitRetentionChangesTheReplay() {
+        val (title, pack) = sample()
+        val start = World.start(title, pack)
+        val (id, thread) = start.threads.entries.first()
+        val deleted = Item.Deleted(start.seq.inc(), null, start.player)
+
+        fun hash(item: Item.Deleted) = WorldHash.of(start.copy(threads = start.threads.putting(id, thread.append(item))))
+        assertEquals(hash(deleted.copy(lockKeeps = false)), hash(deleted))
+        assertNotEquals(hash(deleted.copy(lockKeeps = true)), hash(deleted))
     }
 
     @Test fun startsFromDeclaredDefaults() {
