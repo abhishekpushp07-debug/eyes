@@ -1,6 +1,9 @@
 package studio.media.haptics
 
+import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
@@ -10,6 +13,7 @@ import android.os.VibrationEffect.Composition
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
 import studio.media.tension.Band
 
 /** A platform-neutral pattern assembled by the UI from its immutable token. */
@@ -65,7 +69,14 @@ public class DeviceHaptics(
             app.getSystemService(Vibrator::class.java)
         }
     private val capabilities = Capabilities.probe(vibrator, primitiveIds.values.toSet())
-    private val player = HapticPlayer(capabilities, ::vibrate) { vibrator?.cancel() }
+    private val actuator =
+        TouchOutput(
+            app.checkSelfPermission(Manifest.permission.VIBRATE) == PackageManager.PERMISSION_GRANTED,
+            ::vibrate,
+            { vibrator?.cancel() },
+            { (context as? Activity)?.window?.decorView?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) },
+        )
+    private val player = HapticPlayer(capabilities, actuator::play, actuator::stop)
     private var enabled = false
     private var light = false
     private var active = false
@@ -151,6 +162,22 @@ public class DeviceHaptics(
         } else {
             vibrator?.vibrate(effect)
         }
+    }
+}
+
+/** The ordinary system touch path needs no vibration permission and respects the device setting. */
+internal class TouchOutput(
+    private val permitted: Boolean,
+    private val vibrate: (Playback) -> Unit,
+    private val cancel: () -> Unit,
+    private val systemTouch: () -> Unit,
+) {
+    fun play(effect: Playback) {
+        if (permitted) vibrate(effect) else systemTouch()
+    }
+
+    fun stop() {
+        if (permitted) cancel()
     }
 }
 

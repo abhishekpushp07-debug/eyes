@@ -12,6 +12,7 @@ import studio.media.haptics.HapticPriority
 import studio.media.haptics.Playback
 import studio.media.haptics.Primitive
 import studio.media.haptics.Pulse
+import studio.media.haptics.TouchOutput
 
 internal class HapticPlayerTest {
     private val effects = mutableListOf<Playback>()
@@ -22,6 +23,17 @@ internal class HapticPlayerTest {
     private val hardware = Capabilities(true, true, setOf(ID), mapOf(ID to NATIVE))
 
     private fun player(caps: Capabilities) = HapticPlayer(caps, { effects.add(it) }, { cancellations++ })
+
+    @Test
+    fun noPermissionUsesOnlySystemTouchAndNeverCancelsTheVibrator() {
+        val calls = mutableListOf<String>()
+        for (permitted in listOf(false, true)) {
+            val output = TouchOutput(permitted, { calls.add("wave") }, { calls.add("cancel") }, { calls.add("touch") })
+            output.play(Playback.Waveform(pulses))
+            output.stop()
+        }
+        assertEquals(listOf("touch", "wave", "cancel"), calls)
+    }
 
     @Test
     fun choosesTheBestSupportedRepresentation() {
