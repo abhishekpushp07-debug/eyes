@@ -13,6 +13,8 @@ import studio.engine.director.Gate
 import studio.engine.director.RevealLoop
 import studio.engine.director.Sleeper
 import studio.engine.vm.Input
+import studio.engine.vm.endingBookmark
+import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
@@ -27,10 +29,11 @@ internal class ActiveEpisode(
     // Journals replay the most recent step. Never replace a partially revealed step with a bookmark.
     fun defer(
         input: Input,
-        seq: Int,
+        world: World,
     ): Boolean {
         val screen = loop.state.value
-        if (input !is Input.SavePin || input.seq > screen.revealed || screen.revealed >= seq) return false
+        if (input !is Input.SavePin || input.seq > screen.revealed || screen.revealed >= world.seq) return false
+        if (world.endingBookmark(input)) return false
         if (screen.locked || screen.gate != null || screen.mode == DirectorMode.PAUSED) return false
         bookmarks.add(input)
         return true
@@ -57,6 +60,15 @@ internal fun DirectorState.canTapSend(seq: Int): Boolean =
     (composing != null && mode == DirectorMode.REVEALING) || accepts(Input.Send, seq)
 
 internal fun DirectorState.accepts(
+    input: Input,
+    world: World,
+): Boolean {
+    if (input is Input.SavePin && input.seq > revealed) return false
+    if (input is Input.DropPin && input.seq > revealed) return false
+    return accepts(input, if (world.endingBookmark(input)) revealed else world.seq)
+}
+
+private fun DirectorState.accepts(
     input: Input,
     seq: Int,
 ): Boolean =

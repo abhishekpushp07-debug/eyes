@@ -239,12 +239,12 @@ internal class SessionActor(
     private suspend fun play(input: Input) {
         if (output.current.status == SessionStatus.FAULTED) return
         val screen = loop.state.value
-        if (checkNotNull(active).defer(input, world.seq)) return
+        if (checkNotNull(active).defer(input, world)) return
         if (input == Input.Send && screen.canTapSend(world.seq)) {
             loop.tapSend()
             loop.sync()
             if (!commitSend()) publish(accepted = true)
-        } else if (screen.accepts(input, world.seq)) {
+        } else if (screen.accepts(input, world)) {
             apply(input)
         } else if (input != Input.Send || !commitSend()) {
             output.reject("Wait for the current reveal")
@@ -264,10 +264,10 @@ internal class SessionActor(
 
     private suspend fun apply(input: Input) {
         val before = world
-        val step = output.accepted(Vm.apply(episode, before, input), input, loop) ?: return
+        val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         journal = journal.append(input, before, step)
         world = step.world
-        if (world !== before) {
+        if (world !== before && before.result == null) {
             loop.onStep(step)
             loop.sync()
         }

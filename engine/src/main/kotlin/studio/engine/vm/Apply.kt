@@ -23,7 +23,10 @@ internal fun Execution.accept(input: Input): String? {
             is Input.Dismiss -> dismiss(input.interaction)
             is Input.Timeout -> return timeout(input.interaction)
         }
-    if (issue == null) recordInput(input)
+    if (issue == null) {
+        recordInput(input)
+        if (world.endingBookmark(input)) world = world.copy(result = world.finish())
+    }
     return issue
 }
 
