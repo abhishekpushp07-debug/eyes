@@ -4,6 +4,7 @@ import studio.apps.chat.media.ArtworkKey
 import studio.apps.chat.media.RevealedArtwork
 import studio.apps.chat.media.SessionArtwork
 import studio.engine.director.Pace
+import studio.engine.query.mediaOrigin
 import studio.engine.session.Intent
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
@@ -33,6 +34,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // Synthetic instruction positions, options and pages.
@@ -52,6 +54,7 @@ class RetryArtworkTest {
     private fun episode(
         mode: Resolution,
         correctReply: List<Op> = emptyList(),
+        afterPhoto: List<Op> = emptyList(),
     ): EpisodePack {
         val enter = Op.Enter(OpContext.InThread(fixture.thread))
         val options =
@@ -60,7 +63,7 @@ class RetryArtworkTest {
                 OptionDef("Continue", result = ChoiceResult.RIGHT, outcome = correctReply),
             )
         val ask = InteractionDef(Presentation.CARD, null, mode, "Choose", null, options)
-        val ops = listOf(enter, Op.Ask(0), photo, Op.Lock("Finish", true))
+        val ops = listOf(enter, Op.Ask(0), photo) + afterPhoto + Op.Lock("Finish", true)
         val image = AssetRef("main", "image", true, brief = "Synthetic cue", op = 2)
         val packed = EpisodePack(fixture.pack.header, ops, listOf(ask)).withAssets(false, listOf(image))
         val key = start.episode
@@ -117,7 +120,7 @@ class RetryArtworkTest {
 
     @Test
     fun installedArtworkKeepsTheRetryReplyUnillustratedWhenTheMainPhotoArrives() {
-        val pack = episode(Resolution.RETRY)
+        val pack = episode(Resolution.RETRY, afterPhoto = listOf(Op.Say(start.player, Body.Text("Continue"))))
         val context = OpContext.InThread(fixture.thread)
         MediaSessionFixture().playing(pack).use { time ->
             val session = time.director
@@ -136,7 +139,9 @@ class RetryArtworkTest {
             session.intent(Intent.Play(correct))
             time.advanceUntilIdle()
             val (retainedReply, main) = session.state.value.view.items(context).filterIsInstance<Item.Bubble>()
+            assertSame(wrongReply, retainedReply)
             assertNull(artwork.resolve(fixture.thread, retainedReply, 0))
+            assertEquals(2, session.mediaOrigin(fixture.thread, main)?.operation)
             assertEquals("main", artwork.resolve(fixture.thread, main, 0)?.card?.assetId)
         }
     }
