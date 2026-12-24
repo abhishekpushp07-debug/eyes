@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontStyle
 import kotlinx.coroutines.launch
+import studio.apps.ledger.book.notebookHome
 import studio.apps.ledger.page.LedgerPage
 import studio.apps.ledger.page.NoteDraft
 import studio.apps.ledger.page.PageChoice
@@ -73,9 +74,15 @@ public class LedgerPlugin private constructor(
         val prose = Studio.type.narration.copy(color = colors.onPaper, fontStyle = FontStyle.Italic)
         val ink = PageInk(colors.paper, colors.outline, colors.accent, prose, prose)
         if (page == null) {
-            val signed = remember(state) { reader.signed(state).firstOrNull() } ?: return
+            val pages = remember(state) { reader.signed(state) }
+            val signed = pages.firstOrNull()
             val question = remember(state, host) { inline(state, host) }
-            readPage(signed.display(), signed.written.orEmpty(), ink, reader.synced(state), question)
+            val synced = reader.synced(state)
+            if (signed != null && (question != null || synced != null)) {
+                readPage(signed.display(), signed.written.orEmpty(), ink, synced, question)
+            } else {
+                notebookHome(title, state, ink, pages)
+            }
             return
         }
         val token = host.title.manifest.vocab.unknownToken

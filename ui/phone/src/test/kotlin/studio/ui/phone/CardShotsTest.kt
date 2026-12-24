@@ -29,7 +29,11 @@ internal class CardShotsTest {
         capture("card-shelf", true)
     }
 
-    private fun capture(name: String, shelf: Boolean, dark: Boolean = true) {
+    private fun capture(
+        name: String,
+        shelf: Boolean,
+        dark: Boolean = true,
+    ) {
         Shot.capture(name, ShotConfig.PhoneTall.copy(dark = dark)) {
             StudioTheme(dark = dark, reduceMotion = true) {
                 val colors = Studio.colors
