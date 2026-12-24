@@ -58,7 +58,16 @@ public class BindingFile private constructor(
                         "thread",
                         "draft",
                         "compare",
+                        "artifact",
+                        "form",
+                        "earlier",
+                        "later",
+                        "tapOn",
+                        "reference",
+                        "kinds",
+                        "claim",
                     ),
+                "choice.claim" to setOf("id", "from"),
                 "choice.option" to setOf("at", "say", "targets", "onTimeout"),
                 "pin" to setOf("id", "grant", "source", "card", "model", "alt"),
                 "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
@@ -159,7 +168,7 @@ public class BindingFile private constructor(
                     raw is JsonArray && raw.all(::number)
                 }
 
-                "hints", "targets", "assets", "pages", "pinned", "bank", "compare" -> {
+                "hints", "targets", "assets", "pages", "pinned", "bank", "compare", "kinds" -> {
                     raw is JsonArray &&
                         raw.all(::text)
                 }

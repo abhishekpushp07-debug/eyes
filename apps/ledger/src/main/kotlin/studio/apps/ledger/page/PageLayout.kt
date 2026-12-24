@@ -13,6 +13,9 @@ internal sealed interface PageRun {
     data object LineBreak : PageRun
 }
 
+internal fun PageRun?.closesWord(): Boolean =
+    this is PageRun.Text && value.firstOrNull()?.let { it in ".,;:!?…)]}’”。，、！？،؛؟।" } == true
+
 internal data class PageBox(
     val run: PageRun,
     val line: Int,
@@ -41,6 +44,7 @@ internal class PageLayout(
                 }
             run to width.coerceAtLeast(ORIGIN)
         }
+    private val suffix = measured.maxOfOrNull { (run, width) -> if (run.closesWord()) width else ORIGIN } ?: ORIGIN
     private var cachedWidth: Int? = null
     private var cachedBoxes = emptyList<PageBox>()
 
@@ -58,8 +62,14 @@ internal class PageLayout(
         buildList {
             var x = ORIGIN
             var line = ORIGIN
-            for ((run, advance) in measured) {
-                if (run == PageRun.LineBreak || (x > ORIGIN && advance > width - x)) {
+            val slotWidth = if (suffix == ORIGIN) gap else minOf(gap, (width - suffix).coerceAtLeast(ORIGIN))
+            for ((index, item) in measured.withIndex()) {
+                val (run, natural) = item
+                val advance = if (run is PageRun.Blank) slotWidth else natural
+                val next = measured.getOrNull(index.inc())
+                val tail = if (next != null && next.first.closesWord()) next.second else ORIGIN
+                val overflow = advance + tail > width - x
+                if (run == PageRun.LineBreak || (x > ORIGIN && overflow && !run.closesWord())) {
                     line++
                     x = ORIGIN
                 }

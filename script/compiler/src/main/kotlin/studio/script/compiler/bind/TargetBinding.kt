@@ -9,6 +9,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.model.ir.ClaimId
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
 
@@ -18,11 +19,19 @@ public class TargetBinding(
     private val apps: Set<AppId> = anchors.tree.apps,
 ) {
     public fun resolve(choice: InteractionBinding): Outcome<Map<Int, List<Target>>> {
+        val block = choice.block
+        val tool = block["tool"] ?: anchors.tree.vocab.toolFor(choice.item.prompt)
+        if (tool == "compare" && block["form"] == null) return Outcome.Ok(emptyMap())
         val assigned = mutableMapOf<Target, Int>()
         val results = mutableMapOf<Int, List<Target>>()
         for ((index, option) in choice.options) {
             val resolved =
                 option.targets.map { raw ->
+                    if (tool == "compare" && block.wrongImage(raw.trim())) {
+                        return Outcome.Err(
+                            listOf(invalid(block.ref, "Wrong tapped image", ProblemCode.BIND_COMPARE_WRONG_IMAGE)),
+                        )
+                    }
                     val target =
                         parse(raw.trim(), choice.block, ROOT)
                             ?: return Outcome.Err(listOf(invalid(choice.block.ref, "Unknown or malformed target $raw")))
@@ -36,7 +45,13 @@ public class TargetBinding(
                 }
             results[index] = resolved.distinct()
         }
-        return Outcome.Ok(results)
+        val issue =
+            when (tool) {
+                "compare" -> block.checkComparison(results, file, anchors)
+                "cross" -> block.checkArgument(results, anchors)
+                else -> null
+            }
+        return if (issue == null) Outcome.Ok(results) else Outcome.Err(listOf(issue))
     }
 
     private fun parse(
@@ -49,8 +64,18 @@ public class TargetBinding(
         val arg = raw.substringAfter('(').removeSuffix(")").trim()
         return when (kind) {
             "sequence" -> {
-                val items = split(arg).map { parse(it, block, depth.inc()) ?: return null }
-                Target.Sequence(items)
+                val parts = split(arg)
+                val open = parts.last() == "*"
+                val values = if (open) parts.dropLast(ONE) else parts
+                if (open && values.size < MIN_SEQUENCE) return null
+                Target.Sequence(values.map { parse(it, block, depth.inc()) ?: return null }, open)
+            }
+
+            "against" -> {
+                val parts = split(arg)
+                if (parts.size != PAIR || !CLAIM.matches(parts.first())) return null
+                val target = parse(parts.last(), block, depth.inc()) ?: return null
+                Target.Against(ClaimId(parts.first()), target)
             }
 
             "message" -> {
@@ -193,6 +218,10 @@ public class TargetBinding(
     }
 
     private companion object {
+        val CLAIM = Regex("[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*")
+        const val ONE = 1
+        const val PAIR = 2
+        const val MIN_SEQUENCE = 2
         const val FIRST_LINE = 1
         const val ROOT = 0
         const val MAX_DEPTH = 16

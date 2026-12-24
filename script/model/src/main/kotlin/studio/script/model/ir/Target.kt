@@ -8,6 +8,8 @@
 
 package studio.script.model.ir
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
@@ -90,12 +92,24 @@ public sealed interface Target {
     ) : Target
 
     @Serializable
+    @SerialName("against")
+    public data class Against(
+        val claim: ClaimId,
+        val target: Target,
+    ) : Target
+
+    @OptIn(ExperimentalSerializationApi::class)
+    @Serializable
     @SerialName("sequence")
     @ConsistentCopyVisibility
     public data class Sequence private constructor(
         @Serializable(with = FrozenListSerializer::class)
         val items: List<Target>,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val openTail: Boolean = false,
     ) : Target {
-        public constructor(items: Collection<Target>) : this(items.frozenList())
+        public constructor(items: Collection<Target>) : this(items.frozenList(), false)
+
+        public constructor(items: Collection<Target>, openTail: Boolean) : this(items.frozenList(), openTail)
     }
 }
