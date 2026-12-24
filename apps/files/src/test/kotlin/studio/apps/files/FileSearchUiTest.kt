@@ -1,0 +1,172 @@
+package studio.apps.files
+
+import android.os.Looper
+import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import studio.engine.session.Intent
+import studio.kernel.AppId
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.AppDef
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.LexKeys
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.AppRoute
+import java.time.Duration
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class FileSearchUiTest {
+    private val app = AppDef(AppId("archive"), "files", "A")
+    private val route = AppRoute(app.id)
+    private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList(), apps = listOf(app))
+    private val date = StoryDate(YEAR, ONE, ONE)
+    private val header = PackHeader(manifest.id, SeasonId("s"), ONE, "", date, "")
+    private val id = AssetId("notes")
+    private val source = FileContent.Document(id.value, FileOrigin(header.season, ONE), THIRD)
+    private val file = FileDef(id, FileDetails("work", "Notes", date), source, FileVisibility.Always)
+    private val directory = FileDirectory(listOf(FileFolder("work", "Work")), listOf(file))
+    private val player = Contact(ContactId("self"), "B", kind = ContactKind.ME)
+    private val cast = Cast(listOf(player), emptyList())
+    private val title =
+        TitlePack(
+            manifest,
+            cast,
+            emptyMap(),
+            CatalogEntry.from(manifest),
+            emptyMap(),
+            emptyMap(),
+            false,
+            files = directory,
+        )
+    private val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "", null, listOf(OptionDef("B")))
+    private val pages = JsonArray(listOf(JsonPrimitive("First\nSecond"), JsonPrimitive(HIT)))
+    private val direction = mapOf("doc.notes" to JsonObject(mapOf("pages" to pages)))
+    private val pack = EpisodePack(header, listOf(Op.Ask(ZERO), Op.Lock("", true)), listOf(ask), direction = direction)
+
+    @Test
+    fun searchOpensHighlightedSecondPageAndLongPressSavesExactlyOneLine() {
+        title.playing(pack).use { run ->
+            val session = run.director
+            val focus = OpContext.InApp(app.id)
+            session.intent(Intent.Focus(focus))
+            run.advanceUntilIdle()
+            assertEquals(focus, session.state.value.director.focus)
+            val plugin = filesApp(session, title, pack, EmptyCoroutineContext)
+            val host = title.filesHost(session)
+            Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+                val view = ComposeView(owner.get())
+                owner.get().setContentView(view)
+                var label = ""
+                view.setContent {
+                    StudioTheme(dark = false) {
+                        label = Studio.lexicon.text(LexKeys.EVIDENCE_SAVE)
+                        plugin.Screen(route, host)
+                    }
+                }
+                view.findHit()
+                val pins = session.state.value.viewState.linePins
+                assertTrue(pins.isEmpty())
+                val line = view.nodes().named(HIT)
+                assertTrue(line.config[SemanticsActions.OnLongClick].action?.invoke() == true)
+                view.nodes().named(label).click()
+                run.advanceUntilIdle()
+                val saved = session.state.value.viewState.linePins
+                assertEquals(listOf(Target.Line(id, THIRD)), saved.toList())
+                assertTrue(view.nodes().none { it.hasText(label) })
+            }
+            host.close()
+        }
+    }
+
+    private fun ComposeView.findHit() {
+        val field = nodes().single { it.config.getOrNull(SemanticsActions.SetText) != null }
+        assertTrue(field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString("arrival")) == true)
+        nodes().named(file.details.name).click()
+        val line = nodes().named(HIT)
+        assertTrue(line.boundsInRoot.height > ZERO)
+        assertTrue(line.config.getOrNull(SemanticsProperties.Selected) != true)
+        val styled = line.config[SemanticsProperties.Text].single()
+        val span = styled.spanStyles.single()
+        assertEquals("Arrival", styled.text.substring(span.start, span.end))
+    }
+
+    private fun SemanticsNode.click() {
+        assertTrue(config[SemanticsActions.OnClick].action?.invoke() == true)
+    }
+
+    private fun SemanticsNode.hasText(value: String): Boolean =
+        config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.contains(value) }
+
+    private fun List<SemanticsNode>.named(value: String): SemanticsNode = single { it.hasText(value) }
+
+    private fun ComposeView.nodes(): List<SemanticsNode> {
+        repeat(FRAMES) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+            measure(
+                MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
+            )
+            layout(ZERO, ZERO, WIDTH, HEIGHT)
+            (getChildAt(ZERO) as RootForTest).measureAndLayoutForTest()
+        }
+        return (getChildAt(ZERO) as RootForTest).semanticsOwner.getAllSemanticsNodes(true)
+    }
+
+    private companion object {
+        const val YEAR = 2024
+        const val ZERO = 0
+        const val ONE = 1
+        const val THIRD = 3
+        const val WIDTH = 360
+        const val HEIGHT = 640
+        const val FRAMES = 4
+        const val FRAME_MS = 16L
+        const val HIT = "Arrival record"
+    }
+}

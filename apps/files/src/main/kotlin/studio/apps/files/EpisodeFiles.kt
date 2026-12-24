@@ -8,11 +8,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -24,13 +26,16 @@ import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.DocumentActions
 import studio.apps.files.doc.TypedPage
 import studio.apps.files.doc.documentScreen
+import studio.apps.files.list.FileHit
+import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
 import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
+import studio.apps.files.log.withMatch
+import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
-import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
@@ -83,21 +88,20 @@ private class EpisodeFiles(
         if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session) || title !== host.title) return
         if (route.thread != null || title.manifest.apps.none { it.id == route.app && it.kind == kind }) return
         val directory = session.revealedFiles(frame) ?: return
-        var selected by remember(frame.playback, route) { mutableStateOf<AssetId?>(null) }
-        val file = directory.files.singleOrNull { it.id == selected }
+        var selected by remember(frame.playback, route) { mutableStateOf<FileHit?>(null) }
+        val hit = selected?.takeIf { row -> directory.files.any { it === row.file } }
         val plugin =
             remember(frame.playback, route, directory) {
-                filesApp(session, labelKey, background, { entry -> lines(entry, directory.files) }) { _, entry ->
-                    selected = entry.id
-                }
+                val queries = FileQueries(background) { file -> lines(file, directory.files) }
+                FilesPlugin(labelKey, { null }, { _, row -> selected = row }, queries, session)
             }
-        if (file == null) {
+        if (hit == null) {
             plugin.Screen(route, host)
         } else {
             PageBackHandler { selected = null }
             Column(Modifier.fillMaxSize()) {
                 QuietButton(Studio.lexicon.text(LexKeys.FILES_TITLE), { selected = null })
-                reading(file, frame, host)
+                reading(hit, frame, host)
             }
         }
     }
@@ -128,10 +132,11 @@ private class EpisodeFiles(
 
     @Composable
     private fun reading(
-        file: FileDef,
+        hit: FileHit,
         frame: SessionState,
         host: AppPluginHost,
     ) {
+        val file = hit.file
         val ask = frame.interaction?.takeIf { it.present == Presentation.TOOL || it.present == Presentation.ACTION }
         val kinds = ask?.let { pack.interactions[it.index].options.flatMap { row -> row.targets } }.orEmpty()
         val answer: (
@@ -141,11 +146,11 @@ private class EpisodeFiles(
         )? = ask?.let { open -> { target -> send(frame, Input.Submit(open.index, target)) } }
         when (val content = file.source) {
             is FileContent.Document -> {
-                document(file, content, frame, kinds, answer)
+                document(hit, content, frame, kinds, answer)
             }
 
             is FileContent.Log -> {
-                val rows = remember(content) { log(content).toPersistentList() }
+                val rows = remember(content, hit.line) { log(content).withMatch(hit.line) }
                 val send = answer.takeIf { kinds.any { it is LogRowTarget || it is Target.Time } }
                 val headers =
                     persistentListOf(Studio.lexicon.text(LexKeys.SEARCH_TIME), Studio.lexicon.text(LexKeys.FILES_ENTRY))
@@ -153,7 +158,7 @@ private class EpisodeFiles(
             }
 
             is FileContent.OldChat -> {
-                oldChat(file, frame, ask?.index?.takeIf { kinds.any { it is Target.Message } })
+                oldChat(hit, frame, ask?.index?.takeIf { kinds.any { it is Target.Message } })
             }
 
             is FileContent.Image -> {
@@ -164,12 +169,13 @@ private class EpisodeFiles(
 
     @Composable
     private fun document(
-        file: FileDef,
+        hit: FileHit,
         content: FileContent.Document,
         frame: SessionState,
         kinds: List<Target>,
         answer: ((Target) -> Unit)?,
     ) {
+        val file = hit.file
         val pages = remember(content) { pages(content).toPersistentList() }
         val line = kinds.any { it is Target.Line }
         val submit = answer.takeIf { line || kinds.any { it is Target.Text } }
@@ -177,16 +183,30 @@ private class EpisodeFiles(
             frame.view.offers.entries
                 .singleOrNull { it.value.source == "file(${file.id.value})" }
                 ?.key
-        val actions = DocumentActions(pin?.let { offered -> { send(frame, Input.PinIt(offered)) } }, submit, line)
-        if (pages.isEmpty()) Text(Studio.lexicon.text(LexKeys.FILES_EMPTY)) else documentScreen(file.id, pages, actions)
+        val scope = rememberCoroutineScope()
+        val selectors = remember(session) { session.selectors }
+        val save: ((Target.Line) -> Unit)? =
+            when {
+                pin != null -> { _ -> send(frame, Input.PinIt(pin)) }
+                !selectors.canSavePin() -> null
+                else -> { target -> scope.launch { session.setLinePin(frame, target, true) } }
+            }
+        val saved = if (pin == null) frame.viewState.linePins else persistentListOf()
+        val actions = DocumentActions(save, submit, line, saved)
+        if (pages.isEmpty()) {
+            Text(Studio.lexicon.text(LexKeys.FILES_EMPTY))
+        } else {
+            documentScreen(file.id, pages, actions, hit.documentLocation())
+        }
     }
 
     @Composable
     private fun oldChat(
-        file: FileDef,
+        hit: FileHit,
         frame: SessionState,
         question: Int?,
     ) {
+        val file = hit.file
         val current = session.revealedFiles(frame) ?: return
         val book = remember(file, current) { archive(file, current.files) } ?: return
         val user = title.cast.contacts.single { it.kind == ContactKind.ME }
@@ -196,6 +216,7 @@ private class EpisodeFiles(
                 question?.let { index ->
                     { seq -> book.answer(seq, index)?.let { send(frame, it) } }
                 },
+                hit.line,
             )
         archiveScreen(file.details.name, remember(book) { book.days.toPersistentList() }, user.id, actions)
     }
