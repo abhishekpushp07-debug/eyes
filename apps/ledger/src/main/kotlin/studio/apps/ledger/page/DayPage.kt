@@ -75,7 +75,15 @@ internal fun renderDayPage(
         BasicText(page.date, style = ink.prose)
         Layout(
             content = { renderPageRuns(page, words, ink, actions) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().drawBehind {
+                val step = TOUCH_DP.dp.toPx()
+                var y = step
+                val tint = ink.prose.color.copy(alpha = RULE_ALPHA)
+                while (y <= size.height) {
+                    drawLine(tint, Offset(EMPTY.toFloat(), y), Offset(size.width, y))
+                    y += step
+                }
+            },
         ) { children, constraints ->
             val boxes = metrics.boxes(constraints.maxWidth)
             val runs =
@@ -122,7 +130,7 @@ private fun renderGap(
     val style =
         Modifier
             .heightIn(min = TOUCH_DP.dp)
-            .background(if (active) ink.selection else Color.Transparent)
+            .background(if (active) ink.selection.copy(alpha = SELECT_ALPHA) else Color.Transparent)
             .drawBehind {
                 drawLine(ink.rule, Offset(EMPTY.toFloat(), size.height), Offset(size.width, size.height))
             }
@@ -164,3 +172,6 @@ private fun editableGap(
 private const val TOUCH_DP = 48
 private const val HALF = 2
 private const val EMPTY = 0
+
+private const val RULE_ALPHA = 0.13f
+private const val SELECT_ALPHA = 0.36f

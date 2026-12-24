@@ -1,0 +1,164 @@
+package studio.apps.ledger.page
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.dp
+import studio.engine.query.OptionView
+import studio.engine.vm.Input
+import studio.ui.kit.Studio
+
+/** Each plugin owns one playback. Only the currently open page can restore its draft. */
+internal class NoteDraft {
+    private var page: String? = null
+    private var values: List<String?> = emptyList()
+
+    fun restore(id: String): List<String?> = if (page == id) values else emptyList()
+
+    fun save(
+        id: String,
+        words: List<String?>,
+    ) {
+        page = id
+        values = words.toList()
+    }
+}
+
+private typealias Sign = (Input.Fill, (Boolean) -> Unit) -> Unit
+
+@Composable
+internal fun editPage(
+    page: LedgerPage,
+    ink: PageInk,
+    draft: NoteDraft,
+    token: String?,
+    label: String,
+    sign: Sign,
+) {
+    val id = "${page.episode}:${page.number}"
+    val dispatch by rememberUpdatedState(sign)
+    key(id) {
+        var saved by rememberSaveable { mutableStateOf(ArrayList(draft.restore(id))) }
+        var pending by remember { mutableStateOf(false) }
+        var attempt by remember { mutableStateOf(FIRST) }
+        val entry =
+            remember(id, attempt) {
+                page.openEntry(token, saved) { input ->
+                    pending = true
+                    dispatch(input) { accepted ->
+                        if (accepted) {
+                            draft.save(id, emptyList())
+                        } else {
+                            pending = false
+                            attempt++
+                        }
+                    }
+                }
+            }
+        val change: (List<String?>) -> Unit = { values ->
+            saved = ArrayList(values)
+            draft.save(id, values)
+        }
+        if (entry != null) editor(page, ink, entry, if (pending) null else change, label)
+    }
+}
+
+@Composable
+private fun editor(
+    page: LedgerPage,
+    ink: PageInk,
+    entry: PageEntry,
+    changed: ((List<String?>) -> Unit)?,
+    label: String,
+) {
+    val state = entry.draft
+    val bounds = remember(entry) { mutableMapOf<Int, Rect>() }
+    var selected by remember(entry) { mutableStateOf<Int?>(null) }
+    var words by remember(entry) { mutableStateOf(entry.words) }
+
+    fun update() {
+        selected = state.selected
+        words = state.values
+        changed?.invoke(words)
+    }
+
+    val actions =
+        PageActions(
+            selected,
+            { index, total, word -> "$index / $total · ${word.orEmpty()}" },
+            { index ->
+                entry.commit.cancel()
+                if (state.values[index] != null) state.clear(index)
+                state.select(index)
+                update()
+            },
+            bounds,
+        )
+    val bank =
+        BankActions(
+            bounds,
+            { word ->
+                state.write(word)
+                update()
+            },
+            { word, index ->
+                state.write(word, index)
+                update()
+            },
+        )
+    pageColumn(ink) {
+        renderDayPage(page, words, ink, actions.takeIf { changed != null })
+        if (changed != null) {
+            renderWordBank(entry.bank, ink, bank)
+            renderSignControl(entry.commit, label, ink.handwriting)
+        }
+    }
+}
+
+@Composable
+internal fun readPage(
+    page: LedgerPage,
+    words: List<String>,
+    ink: PageInk,
+    synced: String?,
+    question: PageChoice<OptionView>?,
+) {
+    pageColumn(ink) {
+        renderDayPage(page, words, ink, null)
+        synced?.let { BasicText(it, style = Studio.type.meta.copy(color = ink.prose.color)) }
+        if (question != null) {
+            val body = Studio.type.body.copy(color = ink.prose.color)
+            renderPageChoice(question, { it.label }, body, ink.paper)
+        }
+    }
+}
+
+@Composable
+private fun pageColumn(
+    ink: PageInk,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().background(ink.paper).verticalScroll(rememberScrollState()).padding(INSET.dp),
+        verticalArrangement = Arrangement.spacedBy(GAP.dp),
+    ) { content() }
+}
+
+private const val FIRST = 0
+private const val INSET = 16
+private const val GAP = 12

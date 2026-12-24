@@ -5,6 +5,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.EpisodeKey
+import studio.engine.world.Item
 import studio.engine.world.Status
 import studio.kernel.StoryDate
 import studio.script.model.TitleManifest
@@ -18,6 +19,7 @@ public class NotebookPage internal constructor(
     public val date: StoryDate,
     public val lines: List<List<String?>>,
     public val bank: List<String>,
+    public val written: List<String>? = null,
 )
 
 /** One reader per playback. Neither an old publication nor an equal copy can authorize a page. */
@@ -33,9 +35,38 @@ public class NotebookReader(
 
     public fun page(state: SessionState): NotebookPage? {
         val index = pending(state) ?: return null
+        return if (focused(state)) project(state, index) else null
+    }
+
+    public fun signed(state: SessionState): List<NotebookPage> {
+        if (!focused(state)) return emptyList()
+        return state.view.raw.pages.keys.sortedDescending().mapNotNull { project(state, it) }
+    }
+
+    public fun inline(state: SessionState): InteractionView? {
+        if (!focused(state) || state.view.raw.context != notebook) return null
+        return state.interaction?.takeIf { it.options.isNotEmpty() }
+    }
+
+    public fun synced(state: SessionState): String? {
+        val context = notebook ?: return null
+        if (!focused(state)) return null
+        val pill = state.view.items(context).lastOrNull { it is Item.Pill && it.event.kind == "ledger.synced" }
+        val fields = (pill as? Item.Pill)?.event?.fields ?: return null
+        return fields["label"] ?: fields["text"] ?: fields["acct"]
+    }
+
+    private fun focused(state: SessionState): Boolean =
+        current(state) && notebook != null && !state.director.locked && state.director.gate == null &&
+            state.director.mode != DirectorMode.PAUSED && (state.director.focus ?: state.view.raw.context) == notebook
+
+    private fun project(
+        state: SessionState,
+        index: Int,
+    ): NotebookPage? {
         val view = state.view
-        if ((state.director.focus ?: view.raw.context) != notebook) return null
         val pack = view.pack ?: return null
+        if (index !in pack.pages.indices || pack.header.title != title) return null
         val page = pack.pages[index]
         val lines =
             buildList {
@@ -44,7 +75,8 @@ public class NotebookReader(
                 }
             }
         val date = view.storyDate ?: pack.header.date
-        return NotebookPage(view.raw.episode, index, date, lines, page.bank)
+        val words = view.raw.pages[index]?.values?.map { page.bank[it] }
+        return NotebookPage(view.raw.episode, index, date, lines, page.bank, words)
     }
 
     private fun current(state: SessionState): Boolean =

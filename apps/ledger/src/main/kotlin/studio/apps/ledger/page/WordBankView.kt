@@ -85,7 +85,7 @@ private fun renderBankChip(
             .graphicsLayer {
                 translationX = shift.x
                 translationY = shift.y
-            }.background(ink.selection, RoundedCornerShape(CORNER.dp))
+            }.background(ink.selection.copy(alpha = CHIP_ALPHA), RoundedCornerShape(CORNER.dp))
             .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
             .then(drag)
             .clickable(role = Role.Button) { current.tap(word) }
@@ -101,3 +101,5 @@ private const val TOUCH = 48
 private const val PAD = 12
 private const val SPACING = 6
 private const val CORNER = 10
+
+private const val CHIP_ALPHA = 0.24f

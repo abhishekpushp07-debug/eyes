@@ -2,6 +2,7 @@ package studio.apps.ledger.book
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -33,6 +34,7 @@ internal fun <Id> renderNotebook(
                     Modifier
                         .fillMaxWidth()
                         .background(ink.paper)
+                        .border(EDGE_LINE.dp, ink.rule)
                         .heightIn(min = TOUCH.dp)
                         .clickable(role = Role.Button) { open(page) }
                         .padding(INSET.dp),
@@ -44,3 +46,5 @@ internal fun <Id> renderNotebook(
 private const val EDGE = 3
 private const val TOUCH = 48
 private const val INSET = 14
+
+private const val EDGE_LINE = 1

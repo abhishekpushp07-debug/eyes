@@ -29,6 +29,12 @@ internal fun SessionState.allows(
     if (!matches(expected, screen)) return false
     return when (input) {
         Input.Send -> screen.focus != null && expected.director.sendContextMatches() && screen.sendContextMatches()
+        is Input.Fill -> {
+            val world = view.raw
+            screen.mode == DirectorMode.IDLE && (screen.focus ?: world.context) is OpContext.InApp &&
+                world.pending.page == input.page && input.page !in world.pages
+        }
+
         else -> screen.mode == DirectorMode.IDLE && allowsDecision(input)
     }
 }
