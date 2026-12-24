@@ -17,11 +17,17 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.ui.phone.plugin.AppPluginHost
 
+/** The message sheet has no selected page. Only an unambiguous single still can resolve there. */
+internal fun AppPluginHost.readPicture(
+    thread: ThreadId,
+    item: Item.Bubble,
+) = readPicture(thread, item, null)
+
 /** Resolve the visible picture again at the moment its details open, never from a retained row id. */
 internal fun AppPluginHost.readPicture(
     thread: ThreadId,
     item: Item.Bubble,
-    selectedPage: Int? = null,
+    selectedPage: Int?,
 ) {
     val state = chatPlayback()?.session?.state?.value ?: return
     if (!state.allowsMedia() || state.director.mode != DirectorMode.IDLE) return
