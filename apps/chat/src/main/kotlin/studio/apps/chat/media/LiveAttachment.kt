@@ -19,21 +19,22 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import studio.apps.chat.ChatMedia
-import studio.apps.chat.live.ChatCues
-import studio.apps.chat.live.rememberChatCues
-import studio.apps.chat.gesture.MessageTarget
-import studio.apps.chat.timeline.saveMessage
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
+import studio.apps.chat.gesture.MessageTarget
+import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.Receipts
+import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.rememberDirectorReceipts
 import studio.apps.chat.timeline.PixelSize
+import studio.apps.chat.timeline.saveMessage
 import studio.engine.query.mediaPreview
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppPluginHost
 
 private const val START = 0
@@ -45,6 +46,7 @@ private const val DEFAULT_H = 3
 private class MediaOwner(
     val media: ChatMedia,
     val receipts: Receipts,
+    val rides: RevealedRides = RevealedRides(),
 )
 
 private val LocalMedia = staticCompositionLocalOf<MediaOwner?> { null }
@@ -70,10 +72,24 @@ internal fun rememberChatMedia(
         remember(host, active, receipts) {
             (host.services as? ChatServices)?.media(host)?.let { MediaOwner(it, receipts) }
         }
+    LaunchedEffect(owner, thread) {
+        val rides = owner?.rides ?: return@LaunchedEffect
+        val context = OpContext.InThread(thread)
+        active.session.state.collect { state ->
+            if (active.owns(state)) rides.consume(state.view.items(context))
+        }
+    }
     LaunchedEffect(owner, thread, window) {
         if (window != IntSize.Zero) owner?.media?.photos?.observe(thread, window, AssetRef::displaySize)
     }
     return LocalMedia provides owner
+}
+
+@Composable
+internal fun liveRide(item: Item.Pill) {
+    val name = item.event.fields["who"] ?: return
+    val ride = LocalMedia.current?.rides?.card(item) ?: return
+    rideCardView(name, ride)
 }
 
 private class Attachment(
@@ -202,9 +218,10 @@ internal fun openedPicture(
                         ?.format()
                         .orEmpty()
                 val details = ViewerDetails(sender, time, asset.aspect, page.origin, asset.picture)
-                val actions = ViewerActions(close, {
-                    scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, target, cues) }
-                })
+                val actions =
+                    ViewerActions(close, {
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, target, cues) }
+                    })
                 photoViewer(zoom, details, actions) {
                     photos.fullImage(target, window, Modifier.fillMaxSize())
                 }

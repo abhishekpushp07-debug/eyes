@@ -7,14 +7,14 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
-import studio.apps.chat.live.ChatCues
-import studio.apps.chat.media.PhotoPage
-import studio.apps.chat.media.savePhoto
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.composer.LocalQuote
 import studio.apps.chat.composer.liveConversation
+import studio.apps.chat.live.ChatCues
+import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.liveAttachment
+import studio.apps.chat.media.savePhoto
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.AppId
@@ -142,6 +142,7 @@ class InstalledChatTest {
             val frame = time.director.state.value
             val item = frame.view.items(photo.context).single()
             val cues = ChatCues(photo.title.manifest.phone, emptyMap(), { _, id -> graph.host.cue(id) }) { _, _ -> }
+
             fun save(page: Int) {
                 val target = PhotoPage(photo.thread, item, page)
                 val task = time.scope.launch { graph.host.savePhoto(photos, target, cues) }

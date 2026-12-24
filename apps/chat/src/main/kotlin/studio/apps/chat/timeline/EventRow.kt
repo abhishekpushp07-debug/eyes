@@ -3,6 +3,8 @@ package studio.apps.chat.timeline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import studio.apps.chat.ChatStrings
+import studio.apps.chat.media.RIDE_SHARE
+import studio.apps.chat.media.liveRide
 import studio.apps.chat.thread.MembershipKind
 import studio.apps.chat.thread.MembershipLine
 import studio.engine.session.Intent
@@ -50,8 +52,12 @@ internal fun eventRow(
         }
 
         is Item.Pill -> {
-            val line = remember(item, host) { item.event.message(host, events) }
-            eventLabel(line)
+            if (item.event.kind == RIDE_SHARE) {
+                liveRide(item)
+            } else {
+                val line = remember(item, host) { item.event.message(host, events) }
+                eventLabel(line)
+            }
         }
 
         is Item.Bubble -> {
