@@ -43,10 +43,14 @@ internal fun typedPageView(
     ink: Color,
     modifier: Modifier = Modifier,
     zoom: Float = NORMAL,
+    excerpt: Boolean = false,
 ) {
     val visibleZoom = if (zoom.isFinite()) zoom.coerceIn(NORMAL, MAXIMUM) else NORMAL
+    // A filename sheet has unbounded vertical space. Measure the excerpt by its text
+    // without reserving the unseen rest of the A4 page or drawing a false footer.
+    val paperSize = if (excerpt) modifier.fillMaxWidth() else modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT)
     val layer =
-        modifier.fillMaxWidth().aspectRatio(TypedPage.ASPECT).graphicsLayer {
+        paperSize.graphicsLayer {
             transformOrigin = TransformOrigin(TOP_LEFT, TOP_LEFT)
             scaleX = visibleZoom
             scaleY = visibleZoom
@@ -58,15 +62,16 @@ internal fun typedPageView(
         val typeSize = maxWidth * TEXT_SCALE
         val size = with(LocalDensity.current) { typeSize.toSp() }
         val style = TextStyle(color = ink, fontFamily = font, fontSize = size, lineHeight = size * LEADING)
+        val height = if (excerpt) maxWidth else maxHeight
         val inset =
             Modifier.padding(
                 start = maxWidth * margins.left,
                 end = maxWidth * margins.right,
-                top = maxHeight * margins.top,
-                bottom = maxHeight * margins.bottom,
+                top = height * margins.top,
+                bottom = height * margins.bottom,
             )
         Column(inset) { pageBody(page, style, typeSize) }
-        if (page.template.footerLine) {
+        if (!excerpt && page.template.footerLine) {
             Spacer(
                 Modifier
                     .align(Alignment.BottomCenter)
