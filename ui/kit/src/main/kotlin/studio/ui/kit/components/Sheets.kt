@@ -69,10 +69,10 @@ private const val CLOSED = 1f
 private class SheetMotion(
     private val scope: CoroutineScope,
     private val spec: FiniteAnimationSpec<Float>,
-    initial: Float,
+    slide: Boolean,
 ) {
     var height = CLOSED
-    var fraction by mutableFloatStateOf(initial)
+    var fraction by mutableFloatStateOf(if (slide) CLOSED else OPEN)
         private set
     private var settling: Job? = null
 
@@ -170,7 +170,7 @@ internal fun BoxScope.ActiveOverlay(
     val slide = overlay is BottomSheet && !Studio.reduceMotion
     val entry = if (prepared) Studio.motion.preparedEntry else null
     val scope = rememberCoroutineScope()
-    val motion = remember(slide, spec) { SheetMotion(scope, spec, if (slide) CLOSED else OPEN) }
+    val motion = remember(slide, spec) { SheetMotion(scope, spec, slide) }
     val close by rememberUpdatedState(onDismiss)
     val opened by rememberUpdatedState(onOpened)
     val ready = remember(visible) { OpenSignal() }
