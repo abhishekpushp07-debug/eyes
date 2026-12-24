@@ -130,7 +130,7 @@ internal class FilesRegistrationTest {
                     listOf("receipt")
                 }
             val lookup = queries.forDirectory(all)
-            val stale = launch(start = CoroutineStart.UNDISPATCHED) { lookup("receipt") }
+            val stale = launch(start = CoroutineStart.UNDISPATCHED) { check(lookup("receipt").isEmpty()) }
             stale.cancel()
             tasks.removeFirst().run()
             stale.join()
