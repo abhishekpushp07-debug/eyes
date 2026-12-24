@@ -30,6 +30,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.PreparedSheetHost
+import studio.ui.kit.components.Text
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.GlassWallpaper
 import studio.ui.kit.effects.LocalDeviceTier
@@ -42,6 +45,7 @@ import java.time.Duration
 internal class GlassLayerTest {
     private val panels = mutableIntStateOf(NONE)
     private val enabled = mutableStateOf(true)
+    private val prepared = mutableStateOf<BottomSheet?>(null)
     private val paper = mutableStateOf(image(android.graphics.Color.RED))
     private val frame = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
     private lateinit var layers: CountLayers
@@ -76,8 +80,17 @@ internal class GlassLayerTest {
             enabled.value = true
             assertEquals(blue, view.drawPanel(ONE, SOURCE_AND_BLUR))
             view.drawPanel(NONE, SOURCE)
+            view.checkPreparedSheet()
             view.disposeComposition()
             assertEquals(NONE, layers.held.size)
+        }
+    }
+
+    private fun ComposeView.checkPreparedSheet() {
+        prepared.value = BottomSheet("Sheet") { Text("Action") }
+        for (visible in listOf(false, true, false)) {
+            drawPanel(if (visible) ONE else NONE, if (visible) SOURCE_AND_BLUR else SOURCE)
+            assertEquals(if (visible) ONE else NONE, layers.held.count { it.renderEffect != null })
         }
     }
 
@@ -85,7 +98,7 @@ internal class GlassLayerTest {
         setContent {
             val real = LocalGraphicsContext.current
             layers = remember(real) { CountLayers(real) }
-            StudioTheme {
+            StudioTheme(reduceMotion = prepared.value != null) {
                 CompositionLocalProvider(
                     LocalGraphicsContext provides layers,
                     LocalDeviceTier provides DeviceTier.HIGH,
@@ -94,9 +107,13 @@ internal class GlassLayerTest {
                     GlassWallpaper({ paper.value }, { image ->
                         Image(checkNotNull(image), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     }) {
-                        Column(Modifier.fillMaxSize()) {
-                            repeat(panels.intValue) {
-                                Box(Modifier.fillMaxWidth().weight(WEIGHT).glass(ONE, Color.Green))
+                        if (prepared.value != null) {
+                            PreparedSheetHost(prepared.value, panels.intValue == ONE, {}) { Text("Underlay") }
+                        } else {
+                            Column(Modifier.fillMaxSize()) {
+                                repeat(panels.intValue) {
+                                    Box(Modifier.fillMaxWidth().weight(WEIGHT).glass(ONE, Color.Green))
+                                }
                             }
                         }
                     }
