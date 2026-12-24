@@ -7,12 +7,20 @@ import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.WorldHash
+import studio.engine.world.Item
+import studio.engine.world.PlayerPin
+import studio.engine.world.Status
+import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
 import studio.testkit.EngineDriver
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class SaveCodecTest {
@@ -38,28 +46,52 @@ internal class SaveCodecTest {
         val driver = EngineDriver.forTitle(referenceId) { _, input -> if (input != null) inputs.add(input) }
         driver.start(EPISODE)
         driver.runPolicy(FirstRight)
-        val (title, pack) = driver.fixture
+        assertEquals(Status.ENDED, driver.world.status)
+        val actual = driver.checkedSize(inputs)
+        System.out.appendLine("Episode ${inputs.size} inputs ${actual}B.")
+
+        // Stay one step short of the ending so the VM can accept further bookmark changes.
+        val prefix = inputs.dropLast(ENDING_INPUTS).take(STRESS)
+        inputs.clear()
+        driver.start(EPISODE)
+        prefix.forEach { driver.apply(it) }
+        val (thread, chat) =
+            driver.world.threads.entries
+                .first { (_, state) -> state.items.any { it is Item.Bubble } }
+        val seq = chat.items.first { it is Item.Bubble }.seq
+        val pin = PlayerPin(thread, seq)
+        repeat(STRESS - prefix.size) {
+            val saved = pin in driver.world.inventory.playerPins
+            driver.apply(if (saved) Input.DropPin(thread, seq) else Input.SavePin(thread, seq))
+        }
+        assertEquals(Status.RUNNING, driver.world.status)
+        assertEquals(STRESS, inputs.size)
+        assertEquals(STRESS, driver.world.stats.inputs)
+        val large = driver.checkedSize(inputs)
+        System.out.appendLine("Stress $STRESS accepted inputs ${large}B.")
+    }
+
+    private fun StoryDriver.checkedSize(inputs: List<Input>): Int {
+        val (title, pack) = fixture
         val current =
             CurrentEpisode(
-                driver.world.episode,
+                world.episode,
                 pack.header.contentHash,
                 pack.header.structureHash,
                 journal = Journal(inputs.toPersistentList()),
-                director = DirectorSnapshot(revealed = driver.world.seq, ended = true),
-                opIndex = driver.world.cursor.pc,
+                director = DirectorSnapshot(revealed = world.seq, ended = world.status == Status.ENDED),
+                opIndex = world.cursor.pc,
                 totalOps = pack.ops.size,
             )
         val file = SaveFile(title.manifest.id, title.manifest.version, current = current)
-        val actual = size(file)
-        val expanded = List(STRESS) { inputs[it % inputs.size] }.toPersistentList()
-        val large = size(file.copy(current = current.copy(journal = Journal(expanded))))
-        System.out.appendLine("Episode ${inputs.size} inputs ${actual}B. Stress $STRESS inputs ${large}B.")
-    }
-
-    private fun size(file: SaveFile): Int {
         val bytes = SaveCodec.encode(file)
         assertTrue(bytes.size < LIMIT)
-        assertEquals(file, SaveCodec.decode(bytes).getOrNull())
+        val decoded = assertNotNull(SaveCodec.decode(bytes).getOrNull())
+        assertEquals(file, decoded)
+        val saved = assertNotNull(decoded.current)
+        val start = World.start(title, pack, saved.carry, saved.seed)
+        val replay = assertIs<ReplayResult.Finished>(Replayer.replay(pack, start, saved.journal))
+        assertEquals(WorldHash.of(world), WorldHash.of(replay.step.world))
         return bytes.size
     }
 
@@ -67,6 +99,7 @@ internal class SaveCodecTest {
 
     private companion object {
         const val MASK = 1
+        const val ENDING_INPUTS = 1
         const val EPISODE = 1
         const val FUTURE = 99
         const val STRESS = 300
