@@ -43,7 +43,9 @@ class CompareAnswerTest {
             answer.place(center, pose)
             assertFalse(answer.confirm(previous, sent::add) { error("Stale tap recorded a miss") })
             assertEquals(before, sent.size)
-            assertTrue(answer.confirm(checkNotNull(answer.selection.value), sent::add) { error("Inside region missed") })
+            assertTrue(
+                answer.confirm(checkNotNull(answer.selection.value), sent::add) { error("Inside region missed") },
+            )
             assertNull(answer.selection.value)
         }
         assertEquals(targets, sent)
