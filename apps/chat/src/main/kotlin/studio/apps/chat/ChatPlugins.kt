@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.apps.chat.composer.LocalInventory
+import studio.apps.chat.proof.LocalSubmittedProofs
 import studio.engine.query.incomingMessages
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
@@ -77,7 +78,8 @@ private class Messenger(
                 } else {
                     null
                 }
-            CompositionLocalProvider(LocalInventory provides inventory) {
+            val replies = if (inventory == null) null else host.chatPlayback()?.submitted
+            CompositionLocalProvider(LocalInventory provides inventory, LocalSubmittedProofs provides replies) {
                 plugin.withSkin { plugin.messengerScreen(host, plugin.route(target)) }
             }
         }

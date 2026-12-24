@@ -17,6 +17,7 @@ import studio.apps.chat.media.sessionPhotos
 import studio.apps.chat.media.sessionVoice
 import studio.apps.chat.proof.ProofPresentation
 import studio.engine.director.DirectorMode
+import studio.engine.query.selectors
 import studio.engine.session.TitleSession
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -73,6 +74,15 @@ public class ChatServices(
             host.services === this && host is SessionPhoneHost<*, *, *> && host.attachedTo(owner) &&
                 host.title.manifest.id == pack.header.title && active.owns(owner.state.value)
         }
+
+    /** An authored caption can stand alone. Only fold a second copy of a currently held card title. */
+    internal fun repeatsTitle(
+        key: String,
+        label: String,
+    ): Boolean {
+        if (proof == null || owner.selectors.pinFacts(key) == null) return false
+        return pack.pins.any { it.id.value == key && it.title == label }
+    }
 
     internal fun canSearch(
         host: AppPluginHost,

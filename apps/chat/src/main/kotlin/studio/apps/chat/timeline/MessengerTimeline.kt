@@ -96,6 +96,7 @@ private class Display(
     val selection: ConversationSelection,
     val visit: ConversationVisit,
 ) {
+    val quoted = QuoteJump()
     val swap = visit.swap
     val divider = visit.divider
     val thread = graphics.cast.thread
@@ -119,6 +120,7 @@ private class Display(
         val narrating = frame.releasing != null
         val rows = remember(graphics, messages, dots, narrating) { stream(messages, dots, narrating) }
         visit.position(rows, selection.jump, Studio.reduceMotion)
+        quoted.listen(rows, state, selection.jump)
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)
         val initial = remember(host) { host.session.currentClock }
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = initial)
@@ -194,7 +196,7 @@ private class Display(
         val item = items[index]
         val previous = items.getOrNull(index.dec())
         val next = items.getOrNull(index.inc())
-        if (item.endsCall(previous, thread.id)) return
+        if (item.endsCall(previous, thread.id) || item.repeatsProof(host, thread.id, previous)) return
         val outgoing = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == graphics.cast.player
         val from = (item as? Item.Bubble)?.from
         val first = differentSender(from, previous)
@@ -224,6 +226,7 @@ private class Display(
                     eventRow(shown, host, events, thread.id, next)
                 }
             }
+            submittedRow(host, thread.id, item.seq, quoted)
         }
     }
 

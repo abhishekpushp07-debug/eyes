@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import kotlinx.collections.immutable.persistentListOf
 import studio.apps.chat.composer.proofQuote
@@ -214,6 +215,8 @@ internal class ProofAttachmentTest : ProofSessionFixture() {
             assertNull(host.state.value.lastRejection)
             assertEquals(QUESTION, checkNotNull(host.state.value.interaction).index)
             assertNull(owner.open())
+            assertNull(submitted[context.id, line])
+            assertTrue(submitted.shown(QUESTION).isEmpty())
             host.intent(Intent.Resume)
             time.advanceUntilIdle()
             val retry = checkNotNull(owner.open())
@@ -222,12 +225,17 @@ internal class ProofAttachmentTest : ProofSessionFixture() {
             assertTrue(retry.swipe(line))
             assertTrue(retry.select(pin.value, time.nowMs) { error("Unexpected anchor") })
             time.advance(ProofFlow.SEND_MS)
+            val origin = Rect(PROOF_LEFT, PROOF_LEFT, PROOF_EDGE, PROOF_EDGE)
+            val now = time.nowMs
+            retry.composer = origin
             assertTrue(retry.advance(time.nowMs))
+            assertNull(submitted[context.id, line])
             assertNull(owner.open())
             assertFalse(retry.advance(time.nowMs))
             time.advanceUntilIdle()
             assertNull(host.state.value.lastRejection)
             assertNull(host.state.value.interaction)
+            checkSubmission(line, now, origin)
         }
 
     @Test
@@ -282,3 +290,5 @@ internal class ProofAttachmentTest : ProofSessionFixture() {
 }
 
 private const val HISTORY_SEQ = 1
+private const val PROOF_LEFT = 0f
+private const val PROOF_EDGE = 48f
