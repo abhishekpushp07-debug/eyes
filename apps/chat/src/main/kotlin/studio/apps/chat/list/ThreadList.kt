@@ -54,7 +54,11 @@ internal fun threadList(
     val list = modifier.semantics { collectionInfo = CollectionInfo(cells.size, COLUMNS) }
     scroll.StudioLazyColumn(reverseLayout = false, modifier = list) {
         items(cells, key = { it.id.value }, contentType = { ConversationType }) { item ->
-            val placement = remember(movement, order, item) { movement().liftFirst(order, item) }
+            val placement =
+                remember(movement, order, item) {
+                    val motion = movement()
+                    if (motion === Modifier) Modifier else motion.liftFirst(order, item)
+                }
             listedThread(item, placement, row)
         }
     }
