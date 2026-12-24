@@ -39,7 +39,7 @@ public class MotionTokens private constructor(
         select { MotionSpec(spring(0.9f, 300f), fromScale = 0f, path = MotionPath.Icon) }
     public val appClose: MotionSpec = appOpen
     // A prepared sheet has its viewport laid out already. Leave a frame for the final draw.
-    internal val preparedEntry: TweenSpec<Float> = timed(48)
+    internal val preparedEntry: TweenSpec<Float> = timed(if (reduced) 0 else 48)
     public val sheetUp: MotionSpec = select { MotionSpec(spring(0.85f, 420f)) }
     public val bannerIn: MotionSpec = select { MotionSpec(spring(0.76f, 400f)) }
     public val pillIn: MotionSpec = select { fade(150) }
