@@ -1,18 +1,18 @@
 # Session D
 
-ORDERS 12, D 4. Resting after C dc82fafb with 11 of 75 marked, 64 waiting and no assigned file on the unmounted list. Resume after Phase 19 and verify the joined changes before marking.
-D checkpoint 80adb489 includes C ce4f6013 and P14.13, P14.22 and P14.24. All 39 overlap tests passed. The 114 originals and 475 earlier rows match.
-At 8b044ecc the planner found zero unmounted files for Phases 20–22 among 999 main files, 52 elsewhere.
+ORDERS 13, D 5. Phases 20–22 active again. Finish local work, then joined playthroughs, then marks. First requests from E are P20.07, P22.21 and P22.25.
+D 30624c96 includes C dc82fafb with B's input, bookmark and recovery changes. The 114 originals and all 475 prior rows match.
+At b0eb8ba9 the planner found zero unmounted files for Phases 20–22 among 1016 main files, 31 elsewhere.
 P21.09, P21.11, P21.12 and P21.19 cleared review again after the live search repair. Eleven of 75 rows are done.
 At 80adb489 all 79 declarations in surfaces, files, evidence and ledger have zero compiler findings. One chat input remains with C.
-The two engine reference runs end together after 36 inputs. Three mounted routes stop at input 14 pending repair 27 from C.
+The two engine reference runs ended together after 36 inputs before the join. Verify the three mounted routes again with B’s input repair.
 P20.24 passed 5 language checks and P21.10 passed 20 directory checks before the review rotation.
 
 ## Goals and checks
 
 20 covers decisions and sending proof. 21 covers finding and submitting revealed information. 22 covers comparison, cross-examination and the signed day.
 Use the real player path and reviewed images. The checker must catch a deliberate fault and complete every Done when and After this phase check.
-Run the full phase gate once at exit and record the compiler and mount counts. Include the hosted gate and minutes after B repair 37.
+Use GitHub gate/d at each phase exit. Record the hosted minutes, result, compiler findings and mount count. Keep local tests to changed pockets.
 E owns Phases 23–25 and the app. The lead owns joining, shared surfaces, FirstRightInput, marks and gates. Choices checks the lead and search watches.
 In builder, checker and watcher order, 20 uses choices, search, argument. 21 uses search, argument, lead. 22 uses argument, lead, choices.
 
