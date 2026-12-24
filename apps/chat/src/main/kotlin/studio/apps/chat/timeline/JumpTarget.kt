@@ -27,17 +27,19 @@ internal fun <R> jumpTarget(
         if (rows.indexOf(seq) == null) {
             ignoredJump()
         } else {
-            // Placement may resume the collector synchronously. A jump must not remeasure inside that pass.
-            val layout =
-                snapshotFlow { list.layoutInfo }
-                    .filter { it.visibleItemsInfo.isNotEmpty() }
-                    .map { withFrameNanos { list.layoutInfo } }
-                    .first { it.visibleItemsInfo.isNotEmpty() }
+            val layout = list.placedLayout()
             val plan = current.value.jumpTo(seq, layout::geometry, ::ignoredJump)
             if (plan != null) motion.execute(plan, list, reduced)
         }
     }
 }
+
+/** A flow collector can resume during placement. Wait for a frame before a jump can trigger remeasurement. */
+internal suspend fun LazyListState.placedLayout(): LazyListLayoutInfo =
+    snapshotFlow { layoutInfo }
+        .filter { it.visibleItemsInfo.isNotEmpty() }
+        .map { withFrameNanos { layoutInfo } }
+        .first { it.visibleItemsInfo.isNotEmpty() }
 
 private fun ignoredJump() {
     Log.d("Chat") { "Unavailable message target" }

@@ -3,8 +3,7 @@ package studio.apps.chat.timeline
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.rememberUpdatedState
 
 private const val START = 0
 private const val THIRDS = 3
@@ -17,9 +16,11 @@ internal fun <R> openAtUnread(
     state: LazyListState,
 ) {
     if (first == null) return
+    val current = rememberUpdatedState(rows)
     LaunchedEffect(first, state) {
-        val index = rows.indexOf(first) ?: return@LaunchedEffect
-        val initial = snapshotFlow { state.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
+        if (rows.indexOf(first) == null) return@LaunchedEffect
+        val initial = state.placedLayout()
+        val index = current.value.indexOf(first) ?: return@LaunchedEffect
         val visible = initial.visibleItemsInfo.firstOrNull { it.key == first }
         if (visible != null && visible.offset + visible.size <= initial.viewportEndOffset) return@LaunchedEffect
         if (visible == null) state.scrollToItem(index)
