@@ -48,6 +48,11 @@ private fun PlaytestResult.row(index: Int): JsonObject =
             "unreachableLines",
             JsonArray(coverage.unreachable.map { JsonPrimitive("${it.lines.first}-${it.lines.last}") }),
         )
+        val lines = content[index]
+        put("deadLineCount", lines.deadCount)
+        put("rareLineCount", lines.rareCount)
+        put("deadLines", JsonArray(lines.dead.map { JsonPrimitive(it.position()) }))
+        put("rareLines", JsonArray(lines.rare.map { JsonPrimitive(it.position()) }))
         put("dominantChoices", JsonArray(item.notes.choices.map(::JsonPrimitive)))
         put("missableProofs", JsonArray(item.notes.proofs.map(::JsonPrimitive)))
         put("unsetFlags", JsonArray(item.notes.flags.map(::JsonPrimitive)))

@@ -20,6 +20,7 @@ class DoctorTest {
         assertEquals(SUCCESS, good, summary.joinToString("\n"))
         assertTrue(summary.size <= LINE_LIMIT)
         assertTrue(summary.any { it.startsWith("Episodes compiled") })
+        assertTrue(summary.any { it.endsWith("Dead lines 0") })
         val broken = temporary.newFolder().toPath()
         Files.writeString(broken.resolve("title.toml"), "[broken")
         Files.copy(Fixtures.repoRoot().resolve("titles/_fixtures/mini/cast.toml"), broken.resolve("cast.toml"))

@@ -37,7 +37,8 @@ internal class Playtest(
                 val checks = ruleResults(number, rules, failures, result.report.stops[index])
                 item.finish(carries.summary(number), checks)
             }
-        return PlaytestResult(result.report, rows, SimulationFailures(invariantFailures, failures.size))
+        val content = DeadContent.scan(episodes, result.report.ops, result.report.stops.map { it.values.sum() })
+        return PlaytestResult(result.report, rows, SimulationFailures(invariantFailures, failures.size), content)
     }
 
     private fun play(
@@ -76,6 +77,7 @@ internal data class PlaytestResult(
     val report: CampaignReport<Input>,
     val episodes: List<EpisodeMetrics.Result>,
     val failures: SimulationFailures,
+    val content: List<ContentFindings>,
 ) {
     fun summary(request: SimRequest): SimSummary {
         val selected =

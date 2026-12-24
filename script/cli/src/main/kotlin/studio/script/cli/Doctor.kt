@@ -12,6 +12,7 @@ import studio.script.compiler.report.Coverage
 import studio.script.compiler.report.EmojiAudit
 import studio.script.compiler.report.WritingBrief
 import studio.script.model.pack.PackCodec
+import studio.sim.DeadContent
 import java.io.PrintStream
 import java.nio.file.Path
 
@@ -56,7 +57,8 @@ internal class Doctor(
         output.appendLine("Episodes compiled ${compiled.packs.size}/${manifest.seasons.sumOf { it.episodes.size }}")
         output.appendLine(counts(problems))
         output.appendLine("Rules passed ${rules.count { it.passed }}/${rules.size}")
-        output.appendLine(coverageLine(coverage))
+        val dead = DeadContent.count(checked.flatMap { it.episodes })
+        output.appendLine("${coverageLine(coverage)} · Dead lines $dead")
         output.appendLine("Assets ${assets.files.size} present, $missing missing, ${assets.overLimit} over limit")
         output.appendLine("Newer emoji ${emoji.problemsOrEmpty().count { it.code.name == "SEMANTIC_EMOJI_VERSION" }}")
         output.appendLine("Writing brief ${writing.size} items")

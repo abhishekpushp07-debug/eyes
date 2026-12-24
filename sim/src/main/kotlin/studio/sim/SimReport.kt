@@ -178,7 +178,7 @@ internal object SimReport {
                 val notes = episode.notes
                 section("First choices above 80% among random players", notes.choices)
                 section("Proofs most routes could not win", notes.proofs)
-                section("Lines never reached", coverage.unreachable.map { it.position() })
+                section("Lines never reached", result.content[index].summary())
                 section("Flags never set", notes.flags)
                 section("Ending rules", notes.rules)
             }
