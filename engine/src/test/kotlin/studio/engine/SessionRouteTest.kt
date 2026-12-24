@@ -58,7 +58,12 @@ internal fun SessionClock.followNotices() {
 
 internal class SessionRouteTest {
     @Test
-    fun episodeOneAllowsTheOtherChatActionWhileMyLineWaits() {
+    fun episodeOneAllowsTheOtherChatActionWhileMyLineWaits() = otherChatAction(mounted = false)
+
+    @Test
+    fun mountedPageAcceptsTheCurrentActionOnlyOnceWhileMyLineWaits() = otherChatAction(mounted = true)
+
+    private fun otherChatAction(mounted: Boolean) {
         val route = mutableListOf<Input>()
         val driver = EngineDriver.forTitle(referenceId) { _, input -> input?.let(route::add) }
         driver.start(FIRST)
@@ -85,7 +90,7 @@ internal class SessionRouteTest {
                 session.state.value.view
                     .items(other)
                     .size
-            time.perform(Intent.Play(Input.Act(target)))
+            if (mounted) time.submitOnce(index, target) else time.perform(Intent.Play(Input.Act(target)))
             val view = session.state.value.view
             assertEquals(before + REPLY_ITEMS, view.items(other).size)
             val pin = PinId("P03")
@@ -95,6 +100,19 @@ internal class SessionRouteTest {
             time.perform(Intent.Focus(waiting))
             assertNotNull(session.state.value.director.ready)
         }
+    }
+
+    private fun SessionClock.submitOnce(
+        index: Int,
+        target: Target.Thread,
+    ) {
+        val frame = director.state.value
+        val accepted = mutableListOf<Boolean>()
+        val input = Input.Submit(index, target)
+        director.playFrom(frame, input) { ok, _ -> accepted.add(ok) }
+        director.playFrom(frame, input) { ok, _ -> accepted.add(ok) }
+        advanceUntilIdle()
+        assertEquals(listOf(true, false), accepted)
     }
 
     private fun oldChat(

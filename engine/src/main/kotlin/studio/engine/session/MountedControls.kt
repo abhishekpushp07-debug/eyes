@@ -57,7 +57,7 @@ internal fun SessionState.allows(
     if (!matches(expected, screen)) return false
     return when (input) {
         Input.Send -> screen.focus != null && expected.director.sendContextMatches() && screen.sendContextMatches()
-        else -> screen.mode == DirectorMode.IDLE && allowsDecision(input)
+        else -> screen.acceptsDecision(input, view.raw.seq) && allowsDecision(input)
     }
 }
 
@@ -75,12 +75,18 @@ private fun SessionState.matches(
     return true
 }
 
+/** During a focus wait, the visible page can still hold an outstanding question. */
+private fun DirectorState.acceptsDecision(
+    input: Input,
+    seq: Int,
+): Boolean = (mode == DirectorMode.IDLE || mode == DirectorMode.WAITING_FOCUS) && accepts(input, seq)
+
 /** A full-screen sheet temporarily clears thread focus. Replies still belong to their original thread. */
 private fun SessionState.allowsDecision(input: Input): Boolean {
     val prompt = interaction ?: return false
     return when (input) {
         is Input.Choose -> {
-            prompt.offers(input, director.focus == view.raw.context)
+            prompt.offers(input, director.focus == prompt.context)
         }
 
         is Input.Present -> {
