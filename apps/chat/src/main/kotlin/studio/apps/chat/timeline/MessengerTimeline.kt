@@ -61,7 +61,10 @@ internal fun messengerTimeline(
     val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
     val playback = host.chatPlayback()
-    val swap = shared?.let { presence -> playback?.let { rememberTypingSwap(it, thread, presence, Studio.reduceMotion) } }
+    val swap =
+        shared?.let { presence ->
+            playback?.let { rememberTypingSwap(it, thread, presence, Studio.reduceMotion) }
+        }
     val visit = remember(playback, route, swap, state) { ConversationVisit(route, playback, swap, state) }
     val cues = rememberChatCues(host)
     val selected = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
