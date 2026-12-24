@@ -80,8 +80,8 @@ the revised images and 63 extra motion samples across opening, closing,
 voice, pulse and ride changes. The slot boundary carries the frozen
 picture metadata in a `PhoneImage`. Sizing, prefetch and the pack reader
 still use the asset reference. The correction changed five photo cards and twelve
-conversation views. The recording tests passed. The revised pictures
-still require an independent comparison against the stored references.
+conversation views. A fresh comparison on the joined build matched all five
+photo cards and all 22 conversation views, including the 17 revisions.
 
 The image draw call takes the same frozen metadata as the image slot.
 Polygon targets copy their coordinates into a persistent list. The
@@ -104,7 +104,7 @@ That envelope belongs only to the one-second test fixture.
 
 Kotlin names omit the file extension. The changed files cover this
 integration and include shared code when two pockets depend on it.
-Across the focused runs, 188 distinct test methods passed in 82 suites.
+Across the focused runs, 189 distinct test methods passed in 82 suites.
 A method can cover several scenarios or images. Suites shared by two
 pockets count once in the total. The last column gives the passing
 method count and an observation from that pocket. The phase gate
@@ -116,7 +116,7 @@ and final reference comparisons are recorded separately.
 | P19.02 | No source change | `SizingTest`, `WebpBoundsTest` | 6 passed. 2 thumbnail requests used 1 bucket at 320 × 224. The 36 dp avatar requested 72 × 72. |
 | P19.03 | `ArtPlaceholder`, `ArtPlaceholderView`, `PackArtwork`, `RevealedArtwork`, `PlaceholderPhoto`, `ArtPlaceholderGoldenTest` | `ArtPlaceholderShotsTest`, `ArtPlaceholderGoldenTest`, `ArtPlaceholderCompositionTest`, `SessionArtworkTest`, `ArtPlaceholderTest`, `PackArtworkTest`, `RetryArtworkTest`, `RevealedArtworkTest` | 21 passed. 4 images cover 2 aspect ratios and 2 themes. The release path composes 0 brief labels. |
 | P19.04 | `PhotoBubble`, `PhotoBubbleView`, `SessionPhotos`, `PhotoBubbleShotsTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest` | `PhotoBubbleShotsTest`, `PhotoBubbleTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest`, `PhotoReceiptTest`, `PhotoLateReceiptTest` | 17 passed. 5 images cover loaded and pending photos. The corrected time backing measured 7.81 to 1. |
-| P19.05 | `PhotoViewer`, `ViewerGestures`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | `ZoomStateTest`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | 9 passed. 3 viewer images. Opening and closing the overlay caused 0 extra bubble compositions. |
+| P19.05 | `PhotoViewer`, `ViewerGestures`, `ViewerCoverage`, `LiveAttachment`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | `ZoomStateTest`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | 10 passed. 3 viewer images. Opening and closing the overlay caused 0 extra bubble compositions. Replacing a viewer kept the conversation covered until the last viewer closed. |
 | P19.06 | `AlbumView`, `AlbumShotsTest` | `AlbumShotsTest`, `AlbumTest` | 3 passed. 6 images cover 2, 3, 4 and 6 tiles plus a scan and a screenshot. |
 | P19.07 | `Regions`, `RegionOverlay`, `RegionsTest` | `RegionsTest`, `PackedRegionsTest` | 6 passed. 3 shapes at 1× and 2.5× zoom. The inverse transform stayed within 0.5 px. Clearing the source left the displayed polygon unchanged. |
 | P19.08 | `SessionVoice` | `ClipPlayerTest`, `ClipLifecycleTest`, `PackDataSourceTest`, `PackSourceClipTest` | 16 passed. 6 transport, 3 lifecycle, 4 data source and 3 pack source checks. |
