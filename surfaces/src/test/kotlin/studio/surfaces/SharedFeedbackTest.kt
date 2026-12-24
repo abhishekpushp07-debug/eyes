@@ -45,6 +45,7 @@ internal class SharedFeedbackTest {
                 }
                 check(nodes().single { it.label == show }.clickable)
             }
+            check(controls.statistics(frame) == mapOf(prompt.index to DEFAULT_LIMIT))
             val option = controls.options(frame).first()
             val expected =
                 phone.choice.options[option.index]
@@ -55,6 +56,8 @@ internal class SharedFeedbackTest {
                 check(controls.confirm(frame, option) { accepted = it })
             }
             check(accepted && controls.options(frame).isEmpty())
+            check(controls.statistics(frame).isEmpty())
+            check(controls.statistics(phone.state) == mapOf(prompt.index to DEFAULT_LIMIT))
             check(!controls.confirm(frame, option) { error("Retired prompt replayed") })
         }
     }

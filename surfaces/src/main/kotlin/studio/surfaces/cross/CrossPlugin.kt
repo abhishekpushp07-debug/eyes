@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,11 +25,14 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import studio.engine.query.ArgumentView
 import studio.engine.query.argumentFiles
 import studio.engine.query.argumentView
+import studio.engine.query.recordedToolMisses
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
@@ -45,6 +49,7 @@ public class CrossPlugin(
     private val fallback: SurfacePlugin,
 ) : SurfacePlugin {
     override val kind: String = "cross"
+    private val retry = CrossRetry()
 
     @Composable
     override fun Surface(
@@ -58,26 +63,60 @@ public class CrossPlugin(
             return
         }
         val claims = remember(view) { view.claims().toPersistentMap() }
-        val board =
-            remember(state.playback, request.interaction.index, claims) {
-                CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
-            }
         val separator = Studio.lexicon.text(LexKeys.MEDIA_SEPARATOR)
         val evidence =
             remember(view, state, separator) {
-                val files =
-                    session.argumentFiles(state).flatMap { source ->
-                        val name = source.file.details.name
-                        val card = Target.File(source.file.id) to name
-                        listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
-                    }
-                (view.evidence + files).identified().toPersistentList()
+                view.sources(session, state, separator)
             }
-        val current = remember(state.view, board) { BoardEditor(board.apply { retry() }) }
-        argumentBoard(request.interaction.prompt, claims, current, evidence) {
-            if (session.state.value === state) host.submit(it)
+        val index = request.interaction.index
+        val attempt = remember(state.view, index) {
+            CrossAttempt(state.playback, index, state.recordedToolMisses()[index] ?: NO_MISSES)
+        }
+        val board = remember(state.view, attempt, claims, evidence) {
+            CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
+        }
+        val current = remember(board) { BoardEditor(board, retry.restore(attempt, board, evidence)) }
+        Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+            if (current.reportMiss) {
+                crossMiss(state.toolMissLine) {
+                    current.reportMiss = false
+                    retry.reported(attempt)
+                }
+            }
+            argumentBoard(request.interaction.prompt, claims, current, evidence) {
+                if (session.state.value === state) {
+                    retry.sent(attempt, board)
+                    host.submit(it)
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun crossMiss(
+    authored: String?,
+    dismiss: () -> Unit,
+) {
+    val line = authored ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT)
+    BasicText(line, Modifier.padding(INSET.dp), Studio.type.body.copy(color = Studio.colors.onSurfaceHigh))
+    LaunchedEffect(dismiss) {
+        delay(MISS_DURATION)
+        dismiss()
+    }
+}
+
+private fun ArgumentView.sources(
+    session: TitleSession,
+    state: SessionState,
+    separator: String,
+): PersistentList<EvidenceRow> {
+    val files = session.argumentFiles(state).flatMap { source ->
+        val name = source.file.details.name
+        val card = Target.File(source.file.id) to name
+        listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
+    }
+    return (evidence + files).identified().toPersistentList()
 }
 
 private fun ArgumentView.claims(): Map<ClaimId, String> =
@@ -148,7 +187,9 @@ internal class BoardSnapshot(
 @Stable
 internal class BoardEditor(
     private val board: CrossState<ClaimId, Target>,
+    missed: Boolean = false,
 ) {
+    var reportMiss by mutableStateOf(missed)
     private val gather = EvidenceGather(board.order)
     var request by mutableStateOf<EvidenceRequest?>(null)
         private set
@@ -225,5 +266,7 @@ private fun chooseEvidence(
     }
 }
 
+private const val NO_MISSES = 0
+private const val MISS_DURATION = 2_000L
 private const val INSET = 16
 private const val HEIGHT = 48

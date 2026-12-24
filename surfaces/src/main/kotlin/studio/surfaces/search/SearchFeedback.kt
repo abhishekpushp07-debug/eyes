@@ -38,7 +38,8 @@ public class SearchFeedback(
 
     internal fun record(frame: SessionState) {
         if (!attach(frame)) return
-        if (misses < Int.MAX_VALUE) misses++
+        val count = choices.recordSearch(frame)
+        if (count > NONE) misses = count
     }
 
     override fun elapsed(

@@ -152,3 +152,6 @@ private fun EpisodePack.overlayComparison(index: Int): Boolean =
 
 /** Shows only currently usable pins, in acquisition order, when the title allows this hint. */
 public fun SessionState.proofOptions(index: Int): PersistentList<PinId> = visibleProofOptions(index)
+
+/** Published counts only. Local misses are merged by the active playback. */
+public fun SessionState.recordedToolMisses(): PersistentMap<Int, Int> = visibleToolMisses()

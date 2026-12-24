@@ -3,11 +3,14 @@ package studio.surfaces.tool
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import studio.engine.director.DirectorMode
 import studio.engine.query.ComparisonFeedback
 import studio.engine.query.OptionView
 import studio.engine.query.delayedOptions
+import studio.engine.query.recordedToolMisses
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -23,7 +26,28 @@ public class ToolFeedback internal constructor(
 ) : ToolChoices {
     private val playback = owner.state.value.playback
     private val durations = mutableStateMapOf<Int, Long>()
-    internal val comparison: ComparisonFeedback = VisibleComparison(owner)
+    private val local = mutableStateMapOf<Int, Int>()
+    internal val comparison: ComparisonFeedback = VisibleComparison(owner, local)
+
+    /** One playback only. Local misses never enter the story journal or include a search term. */
+    public fun statistics(frame: SessionState): PersistentMap<Int, Int> {
+        if (owner.state.value !== frame || frame.playback != playback) return persistentMapOf()
+        val counts = frame.recordedToolMisses().builder()
+        for ((index, count) in local) {
+            val saved = counts[index] ?: ZERO
+            counts[index] = saved + minOf(Int.MAX_VALUE - saved, count)
+        }
+        return counts.build()
+    }
+
+    internal fun recordSearch(frame: SessionState): Int {
+        val prompt = frame.interaction ?: return ZERO
+        if (!active(frame) || prompt.tool != SEARCH) return ZERO
+        val previous = local[prompt.index] ?: ZERO
+        val count = if (previous == Int.MAX_VALUE) previous else previous.inc()
+        local[prompt.index] = count
+        return count
+    }
 
     override fun elapsed(frame: SessionState, elapsedMs: Long) {
         val prompt = frame.interaction ?: return
@@ -87,9 +111,9 @@ public class ToolFeedback internal constructor(
 /** Only the engine can resolve the limit, visible labels, tried options and the original hotspot. */
 private class VisibleComparison(
     owner: TitleSession,
+    private val misses: MutableMap<Int, Int>,
 ) : ComparisonFeedback {
     private val engine = ComparisonFeedback(owner)
-    private val misses = mutableStateMapOf<Int, Int>()
 
     private val timed = mutableStateMapOf<Int, Long>()
 

@@ -1,6 +1,8 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
@@ -88,4 +90,15 @@ internal fun EpisodePack.comparisonOptions(
         .mapIndexed { i, option ->
             OptionView(i, option.label, i in tried)
         }.toPersistentList()
+}
+
+/** Journaled tool misses from an entirely published frame. No targets or message content are exposed. */
+internal fun SessionState.visibleToolMisses(): PersistentMap<Int, Int> {
+    val source = view.raw
+    if (view.revealed != source.seq || director.revealed != view.revealed) return persistentMapOf()
+    val counts = persistentMapOf<Int, Int>().builder()
+    for ((index, attempt) in source.pending.attempts) {
+        if (attempt.misses > 0) counts[index] = attempt.misses
+    }
+    return counts.build()
 }

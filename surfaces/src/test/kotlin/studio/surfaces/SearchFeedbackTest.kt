@@ -42,6 +42,7 @@ internal class SearchFeedbackTest {
                     route.verify()
                 }
             }
+            check(feedback.choices.statistics(frame) == mapOf(route.index to LIMIT))
             val option = feedback.options(frame).single { it.index == ZERO }
             var accepted = false
             route.play(Input.Submit(route.index, target.thread, found.seq)) {
@@ -65,6 +66,7 @@ internal class SearchFeedbackTest {
             val seq = route.jumpToAnswer(target, feedback)
             val current = route.state
             check(feedback.options(current).isNotEmpty())
+            check(feedback.choices.statistics(current).isEmpty())
             val option = feedback.options(current).single { it.index == ZERO }
             feedback.elapsed(current, NO_ELAPSED)
             check(feedback.options(current).single { it.index == ZERO } === option)
