@@ -6,9 +6,11 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 90. `EngineApiTest` excludes nested and generated classes and the seven known Kotlin file facades from the ceiling. It compares all 237 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling is 90 hand-written top-level public types. This inventory contains 90. `EngineApiTest` excludes nested and generated classes and the seven known Kotlin file facades from the ceiling. It compares all 253 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
+
+Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
 Additive changes are free. A removal or a change of meaning requires the owner's approval and a higher `EngineApi.CURRENT`. Each title declares the API version it requires. Check compatibility on load and exercise affected consumers before accepting a change.
 
@@ -58,11 +60,15 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.Tension$Companion`
 - `studio.engine.director.Typing`
 
-### query (9)
+### query (29)
 
 - `studio.engine.query.AnchorView`
 - `studio.engine.query.ConversationRow`
 - `studio.engine.query.InteractionView`
+- `studio.engine.query.InteractionView$ArgumentView`
+- `studio.engine.query.InteractionView$ComparisonFeedback`
+- `studio.engine.query.InteractionView$ComparisonFeedback$Companion`
+- `studio.engine.query.InteractionView$DecisionInfo`
 - `studio.engine.query.InteractionViewKt`
 - `studio.engine.query.MediaPreviewQueryKt`
 - `studio.engine.query.OptionView`
@@ -70,7 +76,18 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.ReplyLineKt`
 - `studio.engine.query.RevealedMessagesKt`
 - `studio.engine.query.Selectors`
+- `studio.engine.query.Selectors$ArgumentFile`
+- `studio.engine.query.Selectors$FileSearch`
+- `studio.engine.query.Selectors$FileSearch$Companion`
 - `studio.engine.query.Selectors$MediaPreview`
+- `studio.engine.query.Selectors$MessageMatch`
+- `studio.engine.query.Selectors$NotebookPage`
+- `studio.engine.query.Selectors$NotebookReader`
+- `studio.engine.query.Selectors$NotebookReader$Companion`
+- `studio.engine.query.Selectors$PhoneSearch`
+- `studio.engine.query.Selectors$PhoneSearch$Companion`
+- `studio.engine.query.Selectors$PhoneSearch$DefaultImpls`
+- `studio.engine.query.Selectors$PinOrigin`
 - `studio.engine.query.SelectorsKt`
 - `studio.engine.query.ThreadRow`
 - `studio.engine.query.Timeline`
@@ -88,7 +105,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.save.SaveFile$$serializer`
 - `studio.engine.save.SaveFile$Companion`
 
-### session (42)
+### session (46)
 
 - `studio.engine.session.CatalogItem`
 - `studio.engine.session.CatalogLoader`
@@ -98,6 +115,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$AcknowledgeNotice`
 - `studio.engine.session.Intent$ClearGate`
 - `studio.engine.session.Intent$Close`
+- `studio.engine.session.Intent$CoachSeen`
 - `studio.engine.session.Intent$ExportSave`
 - `studio.engine.session.Intent$Focus`
 - `studio.engine.session.Intent$Hurry`
@@ -136,7 +154,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.ViewState$$serializer`
 - `studio.engine.session.ViewState$Companion`
 
-### vm (73)
+### vm (74)
 
 - `studio.engine.vm.Block`
 - `studio.engine.vm.Block$Ended`
@@ -213,7 +231,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.vm.Vm`
 - `studio.engine.vm.WorldHash`
 
-### world (52)
+### world (53)
 
 - `studio.engine.world.Attempt`
 - `studio.engine.world.AttemptState`

@@ -4,25 +4,15 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 237 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 253 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+
+Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
 | Public type | Purpose |
 | --- | --- |
 | `studio.engine.query.AnchorView` | Identifies the thread and delivered sequence of an evidence request. |
-| `studio.engine.query.ArgumentView` | Provides display metadata for the current comparison or interview, without its answer. |
-| `studio.engine.query.ArgumentViewKt` | Rejects requests that no longer describe the active question. |
-| `studio.engine.query.ArgumentFile` | Describes a file available for the current argument. |
-| `studio.engine.query.ArgumentFilesKt` | Restricts file choices to the reveal boundary of the current playback. |
-| `studio.engine.query.NotebookPage` | Carries a pending or signed notebook page for presentation. |
-| `studio.engine.query.NotebookReader` | Queries page progress, signatures and the active inline question. |
-| `studio.engine.search.FileSearch` | Finds matching file identifiers within a revealed directory. |
-| `studio.engine.search.MessageMatch` | Identifies one displayed message that matched the query. |
-| `studio.engine.search.PhoneSearch` | Searches only delivered rows and checks their continued visibility before navigation. |
-| `studio.engine.query.ComparisonFeedback` | Counts local misses for the current comparison without changing the story. |
-| `studio.engine.query.DecisionInfo` | Gives the weight, remaining hint count and most recently revealed hint. |
-| `studio.engine.query.DecisionInfoKt` | Projects only authored information available for the current visible question. |
 | `studio.engine.query.InteractionView` | Describes an open question without revealing grades. |
 | `studio.engine.query.InteractionViewKt` | Builds a presentation model from the current world and pack. |
 | `studio.engine.query.OptionView` | Shows a permitted label and prior selection state. |
@@ -260,3 +250,18 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.SaveHealth$OK` | Indicates that the latest requested progress has been stored. |
 | `studio.engine.session.Intent$Route` | Changes only the active phone route and thread in the matching playback. |
 | `studio.engine.session.Intent$RetryStep` | Retries a failed step from the last valid session state. |
+| `studio.engine.query.InteractionView$ArgumentView` | Provides display metadata for the current comparison or interview, without its answer. |
+| `studio.engine.query.InteractionView$ComparisonFeedback` | Counts local misses for the current comparison without changing the story. |
+| `studio.engine.query.InteractionView$ComparisonFeedback$Companion` | Starts local miss tracking for the active comparison. |
+| `studio.engine.query.InteractionView$DecisionInfo` | Gives the weight, remaining hint count and most recently revealed hint. |
+| `studio.engine.query.Selectors$ArgumentFile` | Describes a file available for the current argument. |
+| `studio.engine.query.Selectors$FileSearch` | Finds matching file identifiers within a revealed directory. |
+| `studio.engine.query.Selectors$FileSearch$Companion` | Builds a file index from an already revealed directory. |
+| `studio.engine.query.Selectors$MessageMatch` | Identifies one displayed message that matched the query. |
+| `studio.engine.query.Selectors$NotebookPage` | Carries a pending or signed notebook page for presentation. |
+| `studio.engine.query.Selectors$NotebookReader` | Queries page progress, signatures and the active inline question. |
+| `studio.engine.query.Selectors$NotebookReader$Companion` | Creates a notebook reader for the current title and session. |
+| `studio.engine.query.Selectors$PhoneSearch` | Searches only delivered rows and checks their continued visibility before navigation. |
+| `studio.engine.query.Selectors$PhoneSearch$Companion` | Creates the search index for one playback. |
+| `studio.engine.query.Selectors$PhoneSearch$DefaultImpls` | Supplies optional time and thread filters for a phone search. |
+| `studio.engine.query.Selectors$PinOrigin` | Identifies the unique revealed message behind a held story pin and its available image. |
