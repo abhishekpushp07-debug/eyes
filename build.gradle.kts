@@ -1,3 +1,4 @@
+import studio.build.installSeamCheck
 import studio.build.installSliceCheck
 
 plugins {
@@ -6,6 +7,7 @@ plugins {
 }
 
 installSliceCheck()
+installSeamCheck()
 
 // Review media may add missing files, never replace tracked sources or turn off release checks.
 providers.gradleProperty("studio.internalReviewMedia").orNull?.let { location ->

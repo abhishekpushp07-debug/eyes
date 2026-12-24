@@ -1,24 +1,45 @@
-# Compatibility review
+# Book 1 compatibility
 
-Only compare reviewed baselines to independent output from the same revision.
-Generate an API dump in a separate build directory. Report the seam and first
-changed line. Do not print private data in diagnostics. Record the reason for
-each intended change before accepting a new baseline.
+Run `./gradlew seamCheck` before extending Book 1. The task compares independent
+`apiBuild` outputs with `kernel/api/kernel.api`, `engine/api/engine.api` and
+`script/model/api/model.api`. This also guards engine selectors, inputs, serialized
+types and title compatibility outside the individual source files below.
 
-| Boundary | Guard input | Extension example |
+The second guard is [seams.sha256](seams.sha256). Each line names the seam, exact
+file and fingerprint. It covers Kotlin nullability, default values and internal
+Android contracts that a JVM signature can miss. The check is deliberately
+conservative for these 38 files. Even a body-only change can require review.
+Newline convention and trailing whitespace at the end of a file are ignored.
+
+| Seam | Source in the guard | Book 2 extension |
 | --- | --- | --- |
-| Engine version and kernel types | Kernel API dump | Add a version with an explicit compatibility range |
-| Session inputs and selectors | Engine API dump | Add an optional selector for a call log |
-| Phone host and app or surface plugins | Host signature dump | Register a recorder plugin by kind |
-| Body renderers and effects | Registry and effect signature dumps | Add a voice body renderer |
-| Pack version | Pack schema and reader compatibility cases | Read a new optional audio table |
-| Saved progress | Save schema and migration fixtures | Load an earlier journal before adding a new input |
-| Title, cast and script | Model API dump, source schemas and compiler fixtures | Add a contact role and test the old default |
-| Binding, sound and file data | Validated schema snapshots | Add a new ringtone key |
-| Answer targets | Target vocabulary snapshot | Register a location selection |
-| Cue and haptic ids | Registry id lists | Introduce a short call pulse |
-| Lexicon keys | Model API dump and key list | Add a missed-call label with a neutral default |
+| `engine-version` | `Versions.kt` | Raise EngineApi and reject a title that requires a newer engine. |
+| `selectors` | `Selectors.kt`, `SessionState.kt` | Expose a read-only call history selector filtered to the current reveal. |
+| `session-input` | `Input.kt` | Add a call answer event with a deterministic replay case. |
+| `phone-host` | `PhoneHost.kt` | Expose vibration as an optional host capability. |
+| `app-plugin` | `AppPlugin.kt` | Register a recorder through the existing app registry. |
+| `surface-plugin` | `SurfacePlugin.kt` | Add a call overlay without changing the chat host. |
+| `body-renderer` | `BodyRenderers.kt` | Bind a voice body to the same renderer and measurement contract. |
+| `effect` | `Fx.kt`, `FxRegistry.kt` | Register a signal pulse with a reduced-motion form. |
+| `pack-format` | `PackCodec.kt`, `PackHeader.kt`, `PackReader.kt`, `EpisodePack.kt`, `TitlePack.kt` | Add a versioned optional audio section and retain a legacy reader. |
+| `save-format` | `SaveCodec.kt`, `SavedJournal.kt`, `SaveSerializers.kt`, `SaveFile.kt`, `Migrator.kt` | Migrate a prior journal before replaying the first new input. |
+| `title-manifest` | `TitleManifest.kt`, `ManifestSchema.kt` | Default a new optional app capability to disabled. |
+| `cast` | `Cast.kt` | Allow an optional contact role absent from older casts. |
+| `script` | `Vocab.kt`, `Lexer.kt`, `DefaultGrammar.kt`, `EventGrammar.kt` | Recognize a new event in a new grammar version. |
+| `bindings` | `BindingFile.kt` | Add a location binding and reject unknown fields. |
+| `sounds` | `SoundsBinding.kt` | Add a ringtone alias that resolves in the studio bank. |
+| `files` | `FilesBinding.kt` | Introduce a read-only attachment kind. |
+| `targets` | `Target.kt`, `ArgumentTargets.kt`, `TargetBinding.kt` | Add a location target and verify it against a revealed map. |
+| `cue-ids` | `Cues.kt`, `Sounds.kt` | Add a missed-call cue with a default gain. |
+| `haptic-ids` | `Haptics.kt` | Add a short confirmation pulse with a primitive fallback. |
+| `lexicon` | `LexKeys.kt`, `LexiconReader.kt` | Supply a default missed-call label for every locale. |
 
-The upstream registry and format dumps have yet to land. The comparison logic
-is separate from the Gradle registration so missing snapshots cannot create a
-passing release check.
+## Changing a contract
+
+Inspect the affected source and compare `build/reports/seams/current.sha256` to
+the reviewed list. For a deliberate change update just those rows, regenerate
+the affected module's API with `apiDump` if needed, add a compatibility test,
+and append one line with the reason below. The check never rewrites the baselines.
+
+- Initial Book 1 review. Preserve the joined player, title formats, save migrations and plugin interfaces while work on the release continues.
+- A successful or rejected proof now selects the existing right or wrong feedback. No new sound bank entry is needed.
