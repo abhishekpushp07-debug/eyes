@@ -11,6 +11,7 @@ import studio.engine.query.argumentView
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.StoryInstant
@@ -38,7 +39,10 @@ import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
+import studio.ui.phone.shell.InstalledRoutes
+import studio.ui.phone.shell.messageRoute
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 
@@ -155,6 +159,59 @@ internal class ArgumentLinksTest {
                 }
                 binding.close()
             }
+        }
+    }
+
+    @Test
+    fun aRevealedArchiveGoesToFilesWithoutOpeningAChatOrGuessingAnAddress() {
+        for (granted in listOf(false, true)) {
+            val title = archive(granted)
+            val files =
+                title.manifest.apps
+                    .single { it.kind == "files" }
+                    .id
+            val hosts = title.cast.threads.associate { it.id to it.host }
+            val installed = InstalledRoutes(hosts.values.toSet() + files, hosts)
+            val noReader = InstalledRoutes(hosts.values.toSet(), hosts)
+            active(title).use { time ->
+                val owner = time.director
+                val frame = owner.state.value
+                val expected = if (granted) AppRoute(files, at = SEED.toLong()) else null
+                check(owner.messageRoute(frame, title, installed, group.id, SEED) == expected)
+                check(owner.messageRoute(frame, title, installed, group.id, SEED.dec()) == null)
+                check(owner.messageRoute(frame, title, noReader, group.id, SEED) == null)
+                val row =
+                    frame.view
+                        .items(chat)
+                        .filterIsInstance<Item.Bubble>()
+                        .single()
+                val direct = AppRoute(hosts.getValue(chat.id), chat.id, row.seq.toLong())
+                check(owner.messageRoute(frame, title, installed, chat.id, row.seq) == direct)
+                check(owner.messageRoute(frame.copy(), title, installed, group.id, SEED) == null)
+            }
+        }
+    }
+
+    @Test
+    fun twoFilesCannotClaimTheSameSearchAddress() {
+        val source = archive(granted = true)
+        val directory = checkNotNull(source.files)
+        val original = directory.files.single()
+        val duplicate = original.copy(id = AssetId("another"))
+        val title = source.copy(files = FileDirectory(directory.folders, listOf(original, duplicate)))
+        val hosts = title.cast.threads.associate { it.id to it.host }
+        val installed =
+            InstalledRoutes(
+                title.manifest.apps
+                    .map { it.id }
+                    .toSet(),
+                hosts,
+            )
+        active(title).use { time ->
+            val owner = time.director
+            val frame = owner.state.value
+            check(owner.revealedFiles(frame)?.files == listOf(original, duplicate))
+            check(owner.messageRoute(frame, title, installed, group.id, SEED) == null)
         }
     }
 
