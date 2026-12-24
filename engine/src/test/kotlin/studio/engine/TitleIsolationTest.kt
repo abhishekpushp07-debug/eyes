@@ -2,6 +2,7 @@ package studio.engine
 
 import kotlinx.coroutines.launch
 import studio.engine.save.AtomicStore
+import studio.engine.save.SaveFile
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.kernel.Outcome
@@ -27,7 +28,7 @@ internal class TitleIsolationTest {
                 val left = a.open()
                 assertTrue(second.paths.isEmpty())
                 val right = b.open()
-                attemptDuplicate(a)
+                assertRefused(a, ProblemCode.SAVE_SESSION_OPEN)
                 a.play(left)
                 b.play(right)
                 a.play(left)
@@ -46,11 +47,23 @@ internal class TitleIsolationTest {
         assertTrue(second.paths.all { it.startsWith(prefix(secondId)) })
     }
 
-    private fun attemptDuplicate(rig: SaveRig) {
-        var duplicate: Outcome<TitleSession>? = null
-        rig.time.scope.launch { duplicate = rig.time.director.open(firstId) }
+    @Test
+    fun aValidSlotCopiedUnderAnotherTitleIsRejectedAndPreserved() {
+        val store = AtomicStore(first)
+        val copied = SaveFile(secondId, sample(referenceId).first.manifest.version)
+        assertIs<Outcome.Ok<Unit>>(store.save(copied))
+        SaveRig(store, firstId).use { assertRefused(it, ProblemCode.SAVE_CORRUPT) }
+        assertEquals(copied, store.load().getOrNull())
+    }
+
+    private fun assertRefused(
+        rig: SaveRig,
+        expected: ProblemCode,
+    ) {
+        var result: Outcome<TitleSession>? = null
+        rig.time.scope.launch { result = rig.time.director.open(firstId) }
         rig.time.advance(NOW)
-        assertEquals(ProblemCode.SAVE_SESSION_OPEN, assertIs<Outcome.Err>(duplicate).problems.single().code)
+        assertEquals(expected, assertIs<Outcome.Err>(result).problems.single().code)
     }
 
     private fun SaveRig.play(session: TitleSession) {

@@ -2,12 +2,17 @@ package studio.engine
 
 import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
+import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
 import studio.engine.session.Intent
 import studio.engine.session.SessionNotice
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
 import studio.engine.world.SeasonState
+import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
@@ -67,6 +72,25 @@ internal class SessionRecoveryTest {
             assertNull(reopened.state.value.notice)
             assertEquals(SessionStatus.EPISODE_ENDED, reopened.state.value.status)
             rig.close(reopened)
+        }
+    }
+
+    @Test
+    fun aReplayThatAcceptsTheLastInputButFaultsRestartsInsteadOfOpeningTheFault() {
+        val script = brokenEpisode()
+        val start = World.start(title, script)
+        val journal = Journal().append(Input.Send)
+        val replay = assertIs<ReplayResult.Finished>(Replayer.replay(script, start, journal))
+        assertEquals(Status.FAULTED, replay.step.world.status)
+        val header = script.header
+        val current = CurrentEpisode(start.episode, header.contentHash, header.structureHash, journal = journal)
+        val file = SaveFile(title.manifest.id, title.manifest.version, current = current)
+        assertIs<Outcome.Ok<Unit>>(store.save(file))
+        SaveRig(store, source = SamplePacks { _, _ -> title to script }).use { rig ->
+            val session = rig.open()
+            assertEquals(SessionStatus.PLAYING, session.state.value.status)
+            assertEquals(SessionNotice.EPISODE_RESTARTED_BY_UPDATE, session.state.value.notice)
+            assertTrue(session.journal.inputs.isEmpty())
         }
     }
 

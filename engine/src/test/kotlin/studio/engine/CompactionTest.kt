@@ -2,6 +2,7 @@ package studio.engine
 
 import studio.engine.director.DirectorSnapshot
 import studio.engine.director.RevealLoop
+import studio.engine.save.AtomicStore
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
@@ -43,6 +44,22 @@ internal class CompactionTest {
     }
 
     @Test
+    fun reopeningCreditsEachForegroundSecondOnceToBothEpisodeAndTitle() {
+        val store = AtomicStore(MemoryFileSpace())
+        SaveRig(store).use { rig ->
+            for (visit in FIRST..VISITS) {
+                val session = rig.open()
+                rig.time.advance(RESUMED * SECOND_MS)
+                rig.close(session)
+                val saved = checkNotNull(store.load().getOrNull())
+                assertEquals(visit * RESUMED, saved.current?.playSeconds)
+                assertEquals(visit * RESUMED, saved.playSeconds)
+                rig.time.advance(AWAY)
+            }
+        }
+    }
+
+    @Test
     fun theLastMiniRevealReplacesTheJournalWithASmallerReadOnlyRecord() {
         val (title, pack) = sample()
         val episode = finishedEpisode(title.manifest.id.value, PLAY_SECONDS)
@@ -73,6 +90,8 @@ internal class CompactionTest {
         const val FIRST_PART = 650L
         const val SECOND_PART = 350L
         const val TICK = 1L
+        const val VISITS = 3
+        const val SECOND_MS = 1_000L
         const val AWAY = 120_000L
     }
 }
