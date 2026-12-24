@@ -38,8 +38,7 @@ internal class GroupInfoSaveTest {
     private val page = InfoPage(group, player.id, start, "Topic", emptyList(), emptyList(), FIRST)
     private val removed = Membership(group, guest.id, StoryInstant(SECOND), SECOND, false)
 
-    private fun visible(through: Long) =
-        assertNotNull(page.reveal(through, mapOf(guest.id to start), listOf(removed)))
+    private fun visible(through: Long) = assertNotNull(page.reveal(through, mapOf(guest.id to start), listOf(removed)))
 
     @Test
     fun membersAndFormerMembersUseOnlyTheMaskedRevealedLabels() =

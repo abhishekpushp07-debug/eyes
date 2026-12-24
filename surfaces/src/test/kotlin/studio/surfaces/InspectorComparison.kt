@@ -46,8 +46,8 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
-import studio.script.model.pack.TitlePack
 import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
 import studio.surfaces.answer.answerBar
 import studio.surfaces.compare.ComparisonFrame
 import studio.surfaces.compare.ImagePoint
@@ -66,14 +66,17 @@ import kotlin.coroutines.ContinuationInterceptor
 internal class InspectorComparison {
     private val player = Contact(ContactId("player"), "You", kind = ContactKind.ME)
     private val peer = Contact(ContactId("inspector"), "Inspector")
-    private val thread = ThreadDef(ThreadId("desk"), peer.name, ThreadKind.CHAT, peer.name, AppId("chat"), listOf(peer.id, player.id))
+    private val thread =
+        ThreadDef(ThreadId("desk"), peer.name, ThreadKind.CHAT, peer.name, AppId("chat"), listOf(peer.id, player.id))
     private val manifest = TitleManifest(TitleId("sample"), "Desk", FIRST, EngineApi.CURRENT, seasons = emptyList())
     private val cast = Cast(listOf(player, peer), listOf(thread))
-    private val title = TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+    private val title =
+        TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
     private val day = StoryDate(YEAR, FIRST, FIRST)
     private val header = PackHeader(manifest.id, SeasonId("s"), FIRST, "", day, "")
     private val answer = OptionDef(ArgumentSample.PLATE, targets = listOf(Target.Hotspot(AssetId(LATER), "plate")))
-    private val prompt = InteractionDef(Presentation.TOOL, TOOL, Resolution.COMMIT, ArgumentSample.NUMBER, null, listOf(answer))
+    private val prompt =
+        InteractionDef(Presentation.TOOL, TOOL, Resolution.COMMIT, ArgumentSample.NUMBER, null, listOf(answer))
     private val arrival = Op.Say(peer.id, Body.Text(ArgumentSample.INSPECT), StoryInstant(day, StoryClock(MINUTE)))
     private val ops = listOf(Op.Enter(OpContext.InThread(thread.id)), arrival, Op.Ask(START), Op.Lock("End", true))
     private val source =
@@ -101,7 +104,9 @@ internal class InspectorComparison {
             val session = time.director
             session.intent(Intent.SetPace(Pace.INSTANT))
             time.advance(INITIAL)
-            val notice = session.state.value.director.notices.single()
+            val notice =
+                session.state.value.director.notices
+                    .single()
             session.intent(Intent.Unlock(notice))
             time.advanceUntilIdle()
             val visible = checkNotNull(session.state.value.interaction)
@@ -162,7 +167,11 @@ private fun comparisonPanel(photos: ComparisonFrame) {
         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
     ) {
         photos.pictures(body)
-        if (photos.ring.value != null) answerBar(lex.text(LexKeys.COMPARE_CONFIRM), lex.text(LexKeys.DECISION_CONFIRM), body) {}
+        if (photos.ring.value !=
+            null
+        ) {
+            answerBar(lex.text(LexKeys.COMPARE_CONFIRM), lex.text(LexKeys.DECISION_CONFIRM), body) {}
+        }
     }
 }
 

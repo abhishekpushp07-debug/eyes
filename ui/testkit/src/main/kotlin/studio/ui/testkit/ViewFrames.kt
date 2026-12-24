@@ -23,7 +23,13 @@ public class ViewFrames {
     public fun mount(play: (ComposeView) -> Unit) {
         Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
             val view = ComposeView(owner.get())
-            val scope = CoroutineScope(owner.get().lifecycleScope.coroutineContext.minusKey(Job) + clock)
+            val scope =
+                CoroutineScope(
+                    owner
+                        .get()
+                        .lifecycleScope.coroutineContext
+                        .minusKey(Job) + clock,
+                )
             val parent = Recomposer(scope.coroutineContext)
             scope.launch { parent.runRecomposeAndApplyChanges() }
             try {

@@ -111,9 +111,20 @@ public fun Cast.groupInfoExcerpt(
     val row = InfoTarget(target.row)
     val text =
         when (row) {
-            page.targets?.creation -> page.creation
-            page.targets?.description -> page.description
-            else -> page.sections.flatMap { it.rows }.singleOrNull { it.bookmark == row }?.excerpt()
+            page.targets?.creation -> {
+                page.creation
+            }
+
+            page.targets?.description -> {
+                page.description
+            }
+
+            else -> {
+                page.sections
+                    .flatMap { it.rows }
+                    .singleOrNull { it.bookmark == row }
+                    ?.excerpt()
+            }
         }
     return text?.takeIf { it.isNotBlank() }?.let { group.title to it }
 }
