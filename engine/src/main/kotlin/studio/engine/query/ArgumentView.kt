@@ -1,5 +1,11 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,9 +23,9 @@ import studio.script.model.ir.Target
 /** A visible prompt, public metadata and revealed sources. Option-to-target assignments stay in the VM. */
 public class ArgumentView internal constructor(
     public val fields: JsonObject,
-    public val images: Map<String, JsonObject>,
-    public val lengths: Set<Int>,
-    public val evidence: List<Pair<Target, String>>,
+    public val images: PersistentMap<String, JsonObject>,
+    public val lengths: PersistentSet<Int>,
+    public val evidence: PersistentList<Pair<Target, String>>,
     public val development: Boolean,
     public val placeholders: Boolean,
 )
@@ -57,7 +63,14 @@ public fun SessionState.argumentView(request: InteractionView): ArgumentView? {
             }.toSet()
     if (lengths.isEmpty()) return null
     val sources = if (images.isEmpty()) evidence(pack) else emptyList()
-    return ArgumentView(fields, images, lengths, sources, !pack.header.release, placeholders)
+    return ArgumentView(
+        fields,
+        images.toPersistentMap(),
+        lengths.toPersistentSet(),
+        sources.toPersistentList(),
+        !pack.header.release,
+        placeholders,
+    )
 }
 
 private fun EpisodePack.comparisonImages(choice: JsonObject): Map<String, JsonObject> {
