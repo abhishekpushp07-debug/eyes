@@ -49,7 +49,7 @@ internal class OutcomeRoutingTest {
                     val rows = frame.view.items(origin).toList()
                     assertEquals(ROWS, rows.size)
                     assertEquals("First", (rows.first() as Item.PlayerAction).label)
-                    val lines = rows.drop(1).map { (it as Item.Narration).beats.single() }
+                    val lines = rows.filterIsInstance<Item.Narration>().map { it.beats.single() }
                     assertEquals(listOf("Step back", "Try again"), lines)
                     ready = true
                 }
