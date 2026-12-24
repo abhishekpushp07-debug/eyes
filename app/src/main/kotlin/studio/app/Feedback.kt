@@ -161,7 +161,7 @@ internal class Feedback(
     }
 
     override fun close() {
-        touch.configure(false, false, false)
+        touch.close()
         wake.close()
         audio.close()
     }

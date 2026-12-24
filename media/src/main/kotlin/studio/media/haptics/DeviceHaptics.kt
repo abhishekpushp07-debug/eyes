@@ -14,6 +14,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
+import androidx.lifecycle.Lifecycle
 import studio.media.tension.Band
 
 /** A platform-neutral pattern assembled by the UI from its immutable token. */
@@ -57,7 +58,7 @@ private val primitiveIds =
 public class DeviceHaptics(
     context: Context,
     beat: Pattern,
-) {
+) : AutoCloseable {
     private val app = context.applicationContext
     private val power = app.getSystemService(PowerManager::class.java)
 
@@ -84,6 +85,31 @@ public class DeviceHaptics(
     private var busyUntil = NO_DURATION
     private val heartbeat = Heartbeat({ send(beat, HapticPriority.HEARTBEAT) }, player::stop)
 
+    private var owner: HapticLifecycle? = null
+
+    /** Bind only after the title is mounted. A paused activity overrides stale foreground settings. */
+    public fun bind(lifecycle: Lifecycle) {
+        owner?.close()
+        val output =
+            HapticRequest { priority, parts, pulses, on, lightTouch ->
+                val gate = HapticGate(power?.isInteractive == true, systemFeedback(), on, lightTouch)
+                player.request(priority, parts, pulses, gate, SystemClock.elapsedRealtime())
+            }
+        owner = HapticLifecycle(lifecycle, output, ::silence) { active = false }
+    }
+
+    private fun silence() {
+        heartbeat.silence()
+        player.stop()
+        busyUntil = NO_DURATION
+        touching = false
+    }
+
+    override fun close() {
+        owner?.close()
+        owner = null
+    }
+
     public fun configure(
         foreground: Boolean,
         on: Boolean,
@@ -92,10 +118,7 @@ public class DeviceHaptics(
         active = foreground
         enabled = on
         light = lightTouch
-        if (!enabled || !active) {
-            heartbeat.silence()
-            player.stop()
-        }
+        if (!enabled || !active) silence()
     }
 
     public fun touch(pressed: Boolean) {
@@ -126,9 +149,8 @@ public class DeviceHaptics(
         priority: HapticPriority,
     ): Boolean {
         if (!active || !enabled || !capabilities.present) return false
-        val system = systemFeedback()
-        val gate = HapticGate(power?.isInteractive == true, system, enabled, light)
-        return player.request(priority, pattern.parts, pattern.pulses, gate, SystemClock.elapsedRealtime())
+        val channel = owner?.active ?: return false
+        return channel.request(priority, pattern.parts, pattern.pulses, enabled, light)
     }
 
     @Suppress("DEPRECATION") // Before Android 13 touch vibration has no public usage-specific gate.

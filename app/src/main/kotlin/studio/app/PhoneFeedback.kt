@@ -222,6 +222,7 @@ private fun FeedbackLifecycle(
                     }
                 }
             }
+        player.touch.bind(activity.lifecycle)
         activity.lifecycle.addObserver(observer)
         activity.registerReceiver(unplug, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         onDispose {
