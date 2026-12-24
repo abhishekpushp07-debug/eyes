@@ -23,11 +23,27 @@ import androidx.compose.ui.unit.sp
 public data class GhostKeys(
     val label: String,
     val cap: Color,
-    val highlight: Color,
+    val pressed: Highlight,
     val ink: Color,
     val reduceMotion: Boolean,
-    val highlightInk: Color = ink,
-)
+) {
+    @Immutable
+    public data class Highlight(
+        val fill: Color,
+        val ink: Color,
+    )
+
+    public constructor(
+        label: String,
+        cap: Color,
+        highlight: Color,
+        ink: Color,
+        reduceMotion: Boolean,
+    ) : this(label, cap, Highlight(highlight, ink), ink, reduceMotion)
+
+    public val highlight: Color get() = pressed.fill
+    public val highlightInk: Color get() = pressed.ink
+}
 
 private const val PANEL_DP = 188
 private const val TEXT_SP = 15

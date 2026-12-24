@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -14,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
@@ -207,7 +207,8 @@ internal class SessionPhotos(
             val sender = (target.item as? Item.Bubble)?.from
             val name = cast.mediaSender(target.thread, sender).orEmpty()
             val time =
-                (target.item as? Item.Bubble)?.messageTime
+                (target.item as? Item.Bubble)
+                    ?.messageTime
                     ?.clock
                     ?.format()
                     .orEmpty()

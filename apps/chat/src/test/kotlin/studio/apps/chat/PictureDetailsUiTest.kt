@@ -86,9 +86,10 @@ class PictureDetailsUiTest {
             val operations = source.ops.toMutableList()
             val photo = operations[3] as Op.Say
             operations[3] = photo.copy(meta = SayMeta(dated = dated))
-            val pack = EpisodePack(source.header, operations, source.interactions)
-                .withAssets(false, source.header.assetRefs)
-                .withHashes()
+            val pack =
+                EpisodePack(source.header, operations, source.interactions)
+                    .withAssets(false, source.header.assetRefs)
+                    .withHashes()
             episode.playing(pack).use { time ->
                 episode.unlock(time)
                 val graph = InstalledChat(time.director, episode.title, pack)

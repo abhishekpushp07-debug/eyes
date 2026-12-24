@@ -261,4 +261,4 @@ internal fun imageMemoryKey(
     widthPx: Int,
     heightPx: Int,
     expected: ContentHash?,
-): String = "${uri}@${widthPx}x$heightPx${expected?.hex.orEmpty()}"
+): String = "$uri@${widthPx}x$heightPx${expected?.hex.orEmpty()}"

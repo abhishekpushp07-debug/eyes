@@ -39,12 +39,10 @@ import studio.script.model.PacingProfile
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
-import studio.ui.phone.shell.GhostKeys
 import kotlin.math.roundToLong
 
 private const val NO_DURATION = 0L
 private const val NORMAL = 1f
-private const val SPACE = "Space"
 private const val ARCHIVE = "You can’t reply to this conversation"
 
 /** The route owns both the controls and the row layer. Disposing either retires all retained presses. */
@@ -222,17 +220,20 @@ private fun liveComposer(
     Column {
         if (!sender.busy && owner.showsDeferredProof(sender.thread)) pendingStrip(host, owner, sender)
         composer(visible, host.lex, style, actions)
-        if (visible.value is ComposerState.Ghost) {
-            val keys = GhostKeys(SPACE, style.input, style.accent, style.text.color, reduced, style.onAccent)
-            draftKeyboard(keys, selector.keyboard)
-        }
-        if ((host.services as? ChatServices)?.autoSend == true && visible.value is ComposerState.Ready &&
-            !sender.busy
-        ) {
-            val profile = host.title.manifest.pacing
-            progress(profile.paced(profile.maxReadMs, owner.director.pace), style)
-        }
+        if (visible.value is ComposerState.Ghost) draftKeyboard(style.draftKeys(reduced), selector.keyboard)
+        if (visible.value is ComposerState.Ready && !sender.busy) autoSendProgress(host, owner, style)
     }
+}
+
+@Composable
+private fun autoSendProgress(
+    host: AppPluginHost,
+    owner: SessionState,
+    style: ComposerStyle,
+) {
+    if ((host.services as? ChatServices)?.autoSend != true) return
+    val profile = host.title.manifest.pacing
+    progress(profile.paced(profile.maxReadMs, owner.director.pace), style)
 }
 
 @Composable

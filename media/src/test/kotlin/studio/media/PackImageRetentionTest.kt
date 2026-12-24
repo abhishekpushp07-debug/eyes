@@ -63,7 +63,7 @@ class PackImageRetentionTest {
         val second = retention.track(shared, viewer = true)
         first.close()
         first.close()
-        assertEquals(0, jobs.size)
+        assertEquals(true, jobs.isEmpty())
         second.close()
         jobs.single().invoke()
         assertEquals(true, retention.visible(shared))
@@ -73,10 +73,11 @@ class PackImageRetentionTest {
         val other = retention.track(shared, viewer = true)
         retention.detach()
         other.close()
-        assertEquals(1, jobs.size)
+        assertEquals(ONE_PENDING_JOB, jobs.size)
     }
 
     private companion object {
+        const val ONE_PENDING_JOB = 1
         const val EMPTY = 0L
         const val SIDE = 16
         const val BUDGET = 8192L
