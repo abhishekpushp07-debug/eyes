@@ -61,6 +61,8 @@ internal class ModelLoader<Id : Any, A : Any>(
     private var pending: Id? = null
     private var closed = false
     private var busy = false
+    var teardownFailed = false
+        private set
 
     @Synchronized
     fun load(id: Id) {
@@ -241,18 +243,17 @@ internal class ModelLoader<Id : Any, A : Any>(
         val asset = request.asset ?: return true
         request.asset = null
         // Never attempt another upload after a failed native teardown.
-        return try {
+        try {
             driver.destroy(asset)
-            true
+            return true
         } catch (_: Exception) {
-            closed = true
-            pending = null
-            false
+            teardownFailed = true
         } catch (_: LinkageError) {
-            closed = true
-            pending = null
-            false
+            teardownFailed = true
         }
+        closed = true
+        pending = null
+        return false
     }
 
     private companion object {
