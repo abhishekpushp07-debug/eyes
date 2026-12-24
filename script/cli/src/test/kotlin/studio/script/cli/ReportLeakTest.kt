@@ -37,7 +37,7 @@ class ReportLeakTest {
         assertEquals(CHAPTERS, chapters.size)
         val fixed =
             words(
-                HEADINGS + "LOOSE_SPEAKER_MISSING Name the speaker before the opening quote in this answer. " +
+                HEADINGS + "LOOSE_SPEAKER_MISSING Name the speaker before the opening quote in this reply. " +
                     Fixtures.read("docs/dsl-diagnostics.md"),
             )
         val privateWords = words(chapters.joinToString("\n")) - fixed
