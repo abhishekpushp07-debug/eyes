@@ -214,13 +214,7 @@ private class ExchangeWalk(
             else -> {
                 val clock = (input as? Input.Submit)?.target as? Target.Time
                 if (clock != null) {
-                    driver.tap(checkNotNull(current.interaction).prompt)
-                    view.layoutChat()
-                    clock.from
-                        .format()
-                        .filter(Char::isDigit)
-                        .forEach { driver.tap(it.toString()) }
-                    driver.tap(ExchangeSheet.CONFIRM)
+                    enterTime(view, driver, current, clock)
                 } else {
                     PracticeControls(plan, current, driver, view) {
                         time.advance(0L)
@@ -234,6 +228,19 @@ private class ExchangeWalk(
         check(frame.committedInputs == count + 1) { "Expected a single published commit at $count" }
         accepted.add(count + 1)
         view.layoutChat()
+    }
+
+    private fun enterTime(
+        view: ComposeView,
+        driver: SemanticDriver,
+        current: SessionState,
+        clock: Target.Time,
+    ) {
+        driver.tap(checkNotNull(current.interaction).prompt)
+        view.layoutChat()
+        val digits = clock.from.format().filter(Char::isDigit)
+        digits.forEach { driver.tap(it.toString()) }
+        driver.tap(ExchangeSheet.CONFIRM)
     }
 
     private fun verify(
