@@ -1,0 +1,59 @@
+[[choice]]
+at = "CLOCK"
+present = "tool"
+tool = "clock"
+[[choice.option]]
+at = "23.58"
+targets = ["time(23:58,23:58)"]
+[[choice.option]]
+at = "23.48"
+targets = ["time(23:48,23:48)"]
+
+[[art]]
+at = "pin(P01)"
+assets = ["return-slip"]
+aspect = "4:3"
+alt = "Receipt with a stamped card number."
+
+[[art]]
+at = "pin(P02)"
+assets = ["return-gate"]
+aspect = "4:3"
+alt = "Return cart beside a numbered service hatch."
+[[art.regions]]
+id = "hatch"
+shape = "rect"
+coords = [0.10, 0.18, 0.28, 0.39]
+altLabel = "Hatch 104"
+[[art.regions]]
+id = "cart"
+shape = "rect"
+coords = [0.58, 0.38, 0.28, 0.40]
+altLabel = "Cart B"
+
+[[choice]]
+at = "DIFF"
+present = "tool"
+tool = "compare"
+form = "overlay"
+earlier = "return-slip"
+later = "return-gate"
+tapOn = "return-gate"
+missLimit = 3
+[[choice.option]]
+at = "Hatch"
+targets = ["hotspot(return-gate, hatch)"]
+[[choice.option]]
+at = "Cart"
+targets = ["hotspot(return-gate, cart)"]
+
+[[choice]]
+at = "FIND"
+present = "tool"
+tool = "search"
+[[choice.option]]
+at = "missing"
+targets = ['text("missing")']
+[[choice.option]]
+at = "hatch"
+targets = ['text("hatch")']
