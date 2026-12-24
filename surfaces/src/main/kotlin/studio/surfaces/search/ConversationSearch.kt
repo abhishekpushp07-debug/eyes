@@ -204,7 +204,11 @@ private fun Results(
         }
     }
     ResultRows(page, frame, actions) { row ->
-        if (enabled && row.address.earlier == null && control.offers(row) && control.select(row)) pending = control.pending
+        if (enabled && row.address.earlier == null && control.offers(row) &&
+            control.select(row)
+        ) {
+            pending = control.pending
+        }
     }
 }
 

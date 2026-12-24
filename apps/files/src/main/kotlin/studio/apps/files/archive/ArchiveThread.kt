@@ -25,7 +25,7 @@ private fun <D, M> archiveDays(
     dayOf: (M) -> D,
 ): List<ArchiveDay<D, M>> =
     buildList {
-        var start = 0
+        var start = messages.indices.first
         while (start < messages.size) {
             val date = dayOf(messages[start])
             var end = start.inc()
