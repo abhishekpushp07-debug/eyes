@@ -41,6 +41,10 @@ The watcher approved all 66 replacement frames. A final check found that assigni
 
 No missing info required invented data. There are no open questions for the owner or outstanding device measurements for this phase.
 
+## P16.06 · Archive history and replay
+
+The first mini episode still has all 60 original entries. Two archive messages with 15 words are already present on arrival. The simulator now measures coverage over the 58 executable instructions, with all 58 reached. It reads the two earlier messages once on first entry, without issuing new deliveries or changing the sequence number. The first-right route has 267 words. The committed transcripts, route expectations and result for 400 seasons stayed unchanged.
+
 ## Checks by pocket
 
 97 of 97 tests passed across 41 suites. These totals count each method once across the focused runs. Some suites support more than one pocket. The final row lists supporting tests for the phase report.
