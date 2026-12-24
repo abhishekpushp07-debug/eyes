@@ -34,7 +34,7 @@ internal class RouteHost(
     override val services get() = source.services
     override val nav get() = this
 
-    private var pending = false
+    private var pending: CoroutineScope? = null
 
     /** Only a deliberate direct-chat row tap can fulfill a visible thread action. */
     fun openThread(
@@ -42,7 +42,7 @@ internal class RouteHost(
         prompt: InteractionView?,
         ui: CoroutineScope,
     ) {
-        if (!ui.isActive || pending) return
+        if (!ui.isActive || pending === ui) return
         val target = Target.Thread(id)
         if (prompt?.present == Presentation.ACTION && target in prompt.actTargets && direct(id)) {
             actOnThread(target, prompt, ui)
@@ -61,11 +61,12 @@ internal class RouteHost(
     ) {
         val owner = source.chatPlayback()?.session ?: return
         val frame = owner.state.value
-        if (frame.interaction != prompt) return
-        pending = true
+        if (frame.decisionContext == null || frame.interaction != prompt) return
+        pending = ui
         owner.playFrom(frame, Input.Act(target)) { accepted, _ ->
             ui.launch {
-                pending = false
+                if (pending !== ui) return@launch
+                pending = null
                 if (accepted && owner.state.value.playback == frame.playback) push(ChatRoute.Thread(target.id))
             }
         }
