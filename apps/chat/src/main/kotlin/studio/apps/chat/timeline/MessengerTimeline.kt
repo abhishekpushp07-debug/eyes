@@ -224,7 +224,7 @@ private class Display(
                 if (shown is Item.Bubble) {
                     gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
                 } else {
-                    eventRow(shown.replacedByCall(next, thread.id), host, events, thread.id)
+                    eventRow(shown, host, events, thread.id, next)
                 }
             }
         }

@@ -35,11 +35,13 @@ import studio.ui.phone.plugin.AppPluginHost
 
 @Composable
 internal fun eventRow(
-    item: Item,
+    source: Item,
     host: AppPluginHost,
     events: PillRegistry,
     thread: ThreadId,
+    next: Item? = null,
 ) {
+    val item = source.replacedByCall(next, thread)
     val ink = Studio.colors
     val type = Studio.type
     val label = type.bodySmall.copy(color = ink.onSurfaceMedium)
@@ -75,7 +77,7 @@ internal fun eventRow(
         }
 
         is Item.Pill -> {
-            eventPill(item, host, thread, events)
+            eventPill(item, host, thread, events, next)
         }
 
         is Item.Bubble -> {
@@ -90,7 +92,9 @@ private fun eventPill(
     host: AppPluginHost,
     thread: ThreadId,
     events: PillRegistry,
+    next: Item?,
 ) {
+    if (item.precedesEarnedCard(next)) return
     val event = item.event
     if (event.kind == RIDE_SHARE) {
         liveRide(item)
@@ -196,4 +200,12 @@ private fun earnedCard(
                 .firstOrNull { it.id == item.series }
         }
     if (series == null) Pill(item.text) else EarnedCardRow(thread, item.series, item.n, item.text, series.label)
+}
+
+/** The revealed marker and its typed award occupy adjacent addresses. Only the latter prints the quotation. */
+internal fun Item.precedesEarnedCard(next: Item?): Boolean {
+    if (this !is Item.Pill || next !is Item.CardEarned) return false
+    if (next.seq != seq.inc() || next.at != at || event.kind != "card") return false
+    val fields = event.fields
+    return fields["series"] == next.series.value && fields["n"]?.toIntOrNull() == next.n
 }
