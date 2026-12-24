@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -17,6 +16,7 @@ import org.robolectric.annotation.Config
 import studio.apps.ledger.page.LedgerPage
 import studio.apps.ledger.page.PageInk
 import studio.apps.ledger.page.PageRun
+import studio.apps.ledger.page.notebookInk
 import studio.apps.ledger.page.pageText
 import studio.apps.ledger.page.readPage
 import studio.apps.ledger.page.renderDayPage
@@ -89,9 +89,7 @@ internal fun ledgerShot(
 ) {
     Shot.capture(name, config) {
         StudioTheme(dark = config.dark, reduceMotion = true) {
-            val palette = Studio.colors
-            val prose = Studio.type.narration.copy(color = palette.onPaper, fontStyle = FontStyle.Italic)
-            val ink = PageInk(palette.paper, palette.outline, palette.accent, prose, prose)
+            val ink = notebookInk(Studio.colors, Studio.type)
             Box(Modifier.fillMaxSize().background(ink.paper).padding(INSET.dp)) { content(ledgerSample, ink) }
         }
     }
