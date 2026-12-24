@@ -16,13 +16,14 @@ public val LocalFxAllowance: ProvidableCompositionLocal<Int> = compositionLocalO
 public fun Modifier.fx(
     id: String,
     params: FxParams,
-): Modifier = composed {
-    val tier = LocalDeviceTier.current
-    val allowance = LocalFxAllowance.current
-    val reduced = Studio.reduceMotion
-    val assets = LocalContext.current.applicationContext.assets
-    remember(id, params, tier, allowance, reduced, assets) {
-        val conditions = Conditions(Build.VERSION.SDK_INT, tier, allowance, reduced)
-        registry(assets).modifier(id, params, conditions)
+): Modifier =
+    composed {
+        val tier = LocalDeviceTier.current
+        val allowance = LocalFxAllowance.current
+        val reduced = Studio.reduceMotion
+        val assets = LocalContext.current.applicationContext.assets
+        remember(id, params, tier, allowance, reduced, assets) {
+            val conditions = Conditions(Build.VERSION.SDK_INT, tier, allowance, reduced)
+            registry(assets).modifier(id, params, conditions)
+        }
     }
-}
