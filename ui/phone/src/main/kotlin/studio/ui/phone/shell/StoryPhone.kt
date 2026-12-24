@@ -102,10 +102,10 @@ public fun StoryPhone(
         bindNavigation(session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
         noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null)
-        noticeCues(notices, emit)
+        noticeCues(notices, emit, overrides.notifications)
         val colors = Studio.colors
         val palette = WallpaperPalette(colors.surface3, colors.surface0, colors.scrim, BLUR.dp)
-        val theme = rememberNoticeTheme(title) { wallpaper(image, palette, WallpaperLayer.Locked) }
+        val theme = rememberNoticeTheme(remember(title) { PhoneTitle(title) }) { wallpaper(image, palette, WallpaperLayer.Locked) }
         val desktop = rememberDesktop(session, mount.host, installation.apps)
         val backdrop: @Composable () -> Unit = { wallpaper(image, palette, WallpaperLayer.Home) }
         val slots =
@@ -214,7 +214,7 @@ private fun installedEnding(
             val next = title.continueLabel(session.state.value.episode)
             EndingPresentation(theme.ending, title.manifest.name, next, SleepWake(reduced))
         }
-    sessionEnding(session, ending, { stage ->
+    sessionEnding(remember(session) { PhoneSession(session) }, ending, { stage ->
         if (stage == EndingStage.SLEEP) mount.host.cue("ui.lock")
         if (stage == EndingStage.HELD) mount.host.cue("soft")
     }, mount.controller::leave, content)

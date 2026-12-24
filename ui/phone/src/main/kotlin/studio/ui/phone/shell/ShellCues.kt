@@ -1,5 +1,7 @@
 package studio.ui.phone.shell
 
+import studio.ui.phone.notify.notificationOverrides
+
 internal enum class ShellEvent { Open, Close, Unlock, Lock, Home, Shade, Dialog }
 
 internal data class ShellCue(
@@ -52,6 +54,7 @@ public class ShellCueOverrides(
     sounds: Map<String, String> = emptyMap(),
     touches: Map<String, String> = emptyMap(),
 ) {
+    internal val notifications = notificationOverrides(sounds, touches)
     internal val entries: Map<ShellEvent, ShellCue> =
         defaults.mapValues { (event, cue) ->
             val name = event.name.lowercase()
