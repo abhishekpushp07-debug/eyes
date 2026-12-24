@@ -49,7 +49,10 @@ class FollowLatestTest {
         return Timeline(messages, { checkNotNull(it).seq.toLong() }, { RowKind.BUBBLE })
     }
 
-    private fun key() = state.layoutInfo.visibleItemsInfo.first().key
+    private fun key() =
+        state.layoutInfo.visibleItemsInfo
+            .first()
+            .key
 
     @Test
     fun aReaderInHistorySeesTheChipAndCanReturnToTheFirstNewMessage() {

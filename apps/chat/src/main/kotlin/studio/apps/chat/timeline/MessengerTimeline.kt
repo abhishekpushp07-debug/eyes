@@ -27,7 +27,9 @@ import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.composer.liveConversation
+import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.live.ChatPlayback
+import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.thread.UnreadDivider
 import studio.apps.chat.thread.unreadDivider
@@ -84,11 +86,13 @@ internal fun messengerTimeline(
     val state = rememberLazyListState()
     val playback = host.chatPlayback()
     val divider = remember(playback, thread) { playback?.divider(thread) }
-    val selection = rememberSelection(host)
+    val cues = rememberChatCues(host)
+    val selection = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
     liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = Studio.dimens.space12)) {
             val width = constraints.maxWidth
             val graphics = rememberMessageGraphics(host, definition, width, player.id, selection)
+            val gestures = rememberQuoteGestures(cues)
             val display =
                 remember(
                     host,
@@ -99,19 +103,9 @@ internal fun messengerTimeline(
                 ) { Display(host, graphics, width, selection, divider) }
             messageActions(host, selection, graphics, current.items) { modal ->
                 if (playback != null && !covered && !modal) observeViewport(playback, state, thread)
-                display.body(current, state)
+                display.body(current, state, gestures)
             }
         }
-    }
-}
-
-@Composable
-private fun rememberSelection(host: AppPluginHost): ConversationSelection {
-    val player = LocalHapticPlayer.current
-    val tick = Studio.haptics.tick
-    val fallback = LocalHapticFeedback.current
-    return remember(host, player, tick, fallback) {
-        ConversationSelection { player?.invoke(tick) ?: fallback.performHapticFeedback(HapticFeedbackType.SegmentTick) }
     }
 }
 
@@ -131,6 +125,7 @@ private class Display(
     fun body(
         frame: Frame,
         state: LazyListState,
+        gestures: QuoteGestures,
     ) {
         val speaker =
             frame.typing?.contact?.let { id ->
@@ -156,7 +151,7 @@ private class Display(
                     typingRow(label, TypingStyle(pill, Studio.colors.accent, words.typing), still = Studio.reduceMotion)
                 } else {
                     val index = frame.items.binarySearchBy(item.seq) { it.seq }
-                    if (index >= BOTTOM) row(frame.items, index, day)
+                    if (index >= BOTTOM) row(frame.items, index, day, gestures)
                 }
             }
             follow.chip(words, Modifier.align(Alignment.BottomCenter))
@@ -194,6 +189,7 @@ private class Display(
         items: List<Item>,
         index: Int,
         day: StoryDate?,
+        gestures: QuoteGestures,
     ) {
         val item = items[index]
         val previous = items.getOrNull(index.dec())
@@ -217,7 +213,11 @@ private class Display(
             if (divider != null && item.seq.toLong() == divider.first) {
                 unreadDivider(divider, words::divider, Studio.type.label.copy(color = Studio.colors.accent))
             }
-            if (item is Item.Bubble) bubble(item, first, last) else eventRow(item, host, events)
+            if (item is Item.Bubble) {
+                gestures.bubble(item, outgoing) { bubble(item, first, last) }
+            } else {
+                eventRow(item, host, events)
+            }
         }
     }
 
