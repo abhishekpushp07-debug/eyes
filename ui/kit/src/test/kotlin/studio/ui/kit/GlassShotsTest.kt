@@ -24,6 +24,7 @@ import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.effects.glass
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.captureHardware
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -42,7 +43,7 @@ internal class GlassShotsTest {
         tier: DeviceTier,
         sheet: Boolean,
     ) {
-        Shot.capture(name, ShotConfig(WIDTH, HEIGHT, dark = true)) {
+        Shot.captureHardware(name, ShotConfig(WIDTH, HEIGHT, dark = true)) {
             StudioTheme {
                 CompositionLocalProvider(LocalDeviceTier provides tier) {
                     GlassBackdrop(background = { Wallpaper() }) {
