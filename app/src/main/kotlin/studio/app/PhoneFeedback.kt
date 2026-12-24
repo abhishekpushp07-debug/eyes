@@ -171,9 +171,8 @@ private fun BindFeedback(
                 session.cues.collect { cue ->
                     val state = session.state.value
                     if (visibleForCue(state.status, state.director.mode)) {
-                        player.router.cue(
+                        player.router.live(
                             player.tone(cue.id, (cue.context as? OpContext.InThread)?.id?.value),
-                            state.playback to state.director.revealed,
                             state.director.focus == cue.context,
                             deliveryFor(cue.id) { audio?.ringerMode },
                         )

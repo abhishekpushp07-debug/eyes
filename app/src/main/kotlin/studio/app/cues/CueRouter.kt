@@ -67,6 +67,16 @@ internal class CueRouter<Item : Any>(
         }
     }
 
+    /**
+     * SessionPublication drains distinct signals after publishing one frame. Only this non-replaying
+     * stream owns live reveals. Its latest frame counter cannot identify individual queued items.
+     */
+    fun live(
+        id: String,
+        focused: Boolean,
+        delivery: Delivery,
+    ) = cue(id, null, focused, delivery)
+
     fun cue(
         id: String,
         item: Item?,

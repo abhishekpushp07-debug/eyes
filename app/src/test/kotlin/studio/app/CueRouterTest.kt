@@ -7,6 +7,7 @@ import org.junit.Test
 import studio.app.cues.CuePair
 import studio.app.cues.CueRouter
 import studio.app.cues.CueTarget
+import studio.app.cues.Delivery
 import studio.app.cues.deliveryFor
 import studio.app.cues.resolveCue
 import studio.ui.kit.tokens.Sounds
@@ -99,6 +100,17 @@ internal class CueRouterTest {
         live.cue(incoming, SECOND, false)
         live.cue("pin.saved", null, true, deliveryFor("pin.saved") { error("not an arrival") })
         assertEquals(listOf("soft", Sounds.pin, "confirm"), calls)
+    }
+
+    @Test
+    fun aSinglePublishedFrameCanContainSeveralIndependentReveals() {
+        val live = CueRouter<Int>(::resolveCue, target)
+        live.live("message.incoming", true, Delivery.BOTH)
+        live.live("member.removed", false, Delivery.BOTH)
+        live.live("pin.saved", false, Delivery.BOTH)
+        live.paused = true
+        live.live("call", false, Delivery.BOTH)
+        assertEquals(listOf(Sounds.receive, Sounds.removed, "thud", Sounds.pin, "confirm"), calls)
     }
 
     @Test
