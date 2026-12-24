@@ -19,6 +19,6 @@ joined build. Do not treat this checkpoint as a release.
 
 1. Pin the verified compatibility dumps and exercise the first new selector against an old save.
 2. Extend the app and surface contracts with the smallest new interaction needed by the next title. Check focus loss, re-entry and the final episode first.
-3. Repeat the two-title isolation and phone measurements with the new assets before tuning pacing from the owner's observations.
+3. Run the two-title isolation checks and phone measurements with the new assets before tuning pacing from the owner's observations.
 
 No Book 2 implementation has started.

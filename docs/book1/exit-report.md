@@ -17,7 +17,7 @@ The audit still rejects this ledger. The counts describe recorded states only.
 | ContactSheetTest | 7 passed | 60 reference screens, 6 theme pairs, complete journey outstanding |
 | D 30624c96 integration | 52/52 Android checks, 35/35 compiler checks after the guide correction | 16 Android suites, no skips |
 | Debug hub | 37,765,024 bytes, three catalog entries, zero requested permissions | Private APK, archive and signature checked |
-| PlaytestLogTest and HurryObserverTest | 2/2 passed | Local recording and export, no owner data |
+| PlaytestLogTest and HurryObserverTest | Earlier 2/2 joined, later 2/2 export checks | Local recording only, no owner data |
 | A11yAuditTest | 2 rule tests passed, 5 truncations in a bounded double-size probe | 291 nodes, 34 checkpoints |
 | DeferredFeaturesTest | 7 event kinds with no additional visible label | Four message kinds checked |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
@@ -25,14 +25,17 @@ The audit still rejects this ledger. The counts describe recorded states only.
 | [Ledger audit](ledger-audit.md) | 996 diagnostics on the measured revision | Open obligations included |
 | [Simplicity review](simplicity-report.md) | 24 module paths, 667 unchanged reference images at the earlier review | Refresh after D changed references |
 
-## Measured limits and remaining checks
+## Measured budgets and outstanding evidence
 
-The [paired size report](../size.md) records a 5,161,409-byte base against
-15,000,000 and a 3,181,883-byte increase against 6,500,000. These historical
-figures exclude the episode packs. The strict review staging run produced a
-largest episode of 20,206 bytes against 60,000. The [phone report](device-report.md)
-lists each hardware limit and the [device plan](pending-device.md) lists
-the missing observations. No handset timings were substituted.
+| [Budget](../budgets.md) | Earlier evidence | Joined release status |
+| --- | --- | --- |
+| Base and 3D | [5,161,409 / 15,000,000 bytes and 3,181,883 / 6,500,000](../size.md), packs excluded | Final paired size pending |
+| Episode pack and media | Staged maximum 20,206 / 60,000 bytes | Mean media against 8 MB and final asset limits pending |
+| Decode and replay | [P06.22](../questions/E.md) took 28.133 ms joined and 23.867 ms alone, both above 15 ms. P07.17 replayed 35,123.03 inputs/s in isolation | Both new measurements await `gate/e` |
+| Apply input and season search | P95 limit 2 ms per input, 10 ms per search | Both pending. Replay throughput cannot establish latency |
+| Mid-episode save | [LoaderTest](phase-10-report.md) measured 11.301 ms median over 11 opens against 40 ms | Joined run and 80 ms phone check pending |
+| Phone budgets | [Floor and reference limits](device-report.md) include cold start, lock, response, scroll, memory, decode and save | All [hardware observations](pending-device.md) pending |
+| Robot campaign | 24,000 runs, zero faults or dead ends, under 90 s | Final packs pending |
 
 The earlier continuous test of the Episode 1 player matched 14 inputs and
 then stopped while opening the earlier conversation. The previous result does
@@ -40,13 +43,15 @@ not prove the ending. Separate checkpoint probes are diagnostic only.
 See [integration questions](../questions/E.md) for the focus transition and
 the display review at double text size.
 
-The release trial reached an unsigned 15,995,739-byte bundle with 16 stand-ins.
-The release check rejected two occurrences of required catalog metadata.
-The scanner still runs without exclusions. No final budget result follows
-from the raw archive size. The 24,000-run campaign against the
-90-second limit awaits final packs.
+P13.21 rejected two required metadata fields in an unsigned 15,995,739-byte
+trial bundle with 16 stand-ins. The later P25.11 scanner passed 11 fixture
+checks. Its scan of the real release is pending. Download size remains open.
 
 ## Inferred risks and deviations
+
+P24.10 remains open for hardware verification. The standalone selector supports
+ASTC. [Filament 1.82.0](../questions/E.md) chooses ETC2, BC3 or RGBA8 in its
+native loader and exposes no ASTC override through the Android API.
 
 The missing focus transition may prevent other conversations from reopening.
 Verify it on each uninterrupted route after the upstream change arrives.
