@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import studio.apps.chat.ChatPlugins
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
+import studio.apps.evidence.detail.EvidenceModels
 import studio.apps.evidence.evidenceApp
 import studio.apps.evidence.picker.EvidenceRecents
 import studio.apps.files.filesApp
@@ -48,8 +49,13 @@ internal class PlaybackTools(
     val background: CoroutineContext,
     val feedback: SearchFeedback,
     val images: AppImages? = null,
-    val recent: EvidenceRecents = EvidenceRecents(),
-)
+    val models: EvidenceModels? = null,
+) {
+    val recent: EvidenceRecents = EvidenceRecents()
+
+    fun evidenceActions(): EvidenceActions =
+        EvidenceActions(media = EvidenceMedia(models = models, openMessage = links::openFromChat, recent = recent))
+}
 
 internal object PluginWiring {
     val pendingApps: Set<String> = setOf("external")
@@ -65,8 +71,7 @@ internal object PluginWiring {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
         val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback)
-        val evidence =
-            EvidenceActions(media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent))
+        val evidence = tools.evidenceActions()
         val inventory =
             evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
         return Plugins(

@@ -1,0 +1,119 @@
+package studio.app
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Test
+import studio.kernel.AssetId
+import studio.kernel.EngineApi
+import studio.kernel.Hash
+import studio.kernel.PinId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.TitleManifest
+import studio.script.model.ir.AssetRef
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PinDef
+import studio.script.model.pack.TitlePack
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+internal class ViewerMediaTest {
+    private val titleId = TitleId("sample")
+    private val pin = PinId("item")
+    private val other = PinId("other")
+    private val bytes = "fixture".encodeToByteArray()
+    private val hash = Hash.sha256(bytes)
+    private val api = EngineApi.CURRENT
+    private val title =
+        TitlePack(
+            TitleManifest(titleId, "Test", EPISODE, api, seasons = emptyList()),
+            Cast(emptyList()),
+            emptyMap(),
+            CatalogEntry(titleId, "Test", EPISODE, "", null, emptyList(), api),
+            emptyMap(),
+            listOf("box", "front", "back").associateWith { hash.hex },
+            true,
+        )
+    private val media =
+        listOf(
+            AssetRef("box", "model", false, hash = hash.hex, op = SITE),
+            AssetRef("front", "image", false, hash = hash.hex, op = SITE),
+            AssetRef("back", "image", false, hash = hash.hex, op = SITE),
+        )
+
+    private fun episode(
+        refs: List<AssetRef> = media,
+        earlier: PinId = other,
+        id: TitleId = titleId,
+    ): EpisodePack =
+        EpisodePack(
+            PackHeader(
+                id,
+                SeasonId("s1"),
+                EPISODE,
+                "Test",
+                StoryDate(YEAR, MONTH, DAY),
+                "",
+                release = true,
+                assetRefs = refs,
+            ),
+            listOf(Op.Grant(earlier), Op.Grant(pin)),
+            pins = listOf(PinDef(pin, "Box", "Cube"), PinDef(other, "Other", "Item")),
+            direction = mapOf("model.$SITE" to JsonObject(mapOf("asset" to JsonPrimitive("box")))),
+        )
+
+    @Test
+    fun readsOnlyTheModelAtTheSelectedSiteWithItsExpectedDigest() {
+        val selected = assertNotNull(episode().viewerGrant(title, pin))
+        assertEquals(SITE, selected.pc)
+        assertEquals(listOf(AssetId("front"), AssetId("back")), selected.photos)
+        val data =
+            selected.read(AssetId("box")) { id, expected ->
+                assertEquals(AssetId("box"), id)
+                assertEquals(hash, expected)
+                bytes.inputStream()
+            }
+        assertContentEquals(bytes, data)
+        assertFailsWith<IllegalArgumentException> {
+            selected.read(AssetId("other")) { _, _ -> error("Wrong model was opened") }
+        }
+        assertFailsWith<IllegalArgumentException> { selected.read(selected.model) { _, _ -> null } }
+        assertFailsWith<IllegalArgumentException> {
+            selected.read(selected.model) { _, _ -> ByteArray(OVER_LIMIT).inputStream() }
+        }
+    }
+
+    @Test
+    fun unrelatedAmbiguousOrUnverifiedGrantsStayOrdinary() {
+        assertNull(episode().viewerGrant(title, other))
+        assertNull(episode(earlier = pin).viewerGrant(title, pin))
+        assertNull(episode(id = TitleId("another")).viewerGrant(title, pin))
+        assertNull(episode(media.filterNot { it.id == "back" }).viewerGrant(title, pin))
+        for (ref in media) {
+            val modified = media.map { if (it == ref) it.copy(hash = null) else it }
+            assertNull(episode(modified).viewerGrant(title, pin))
+            assertNull(episode().viewerGrant(title.copy(assets = title.assets - ref.id), pin))
+            val mismatch = title.assets + (ref.id to Hash.sha256(byteArrayOf()).hex)
+            assertNull(episode().viewerGrant(title.copy(assets = mismatch), pin))
+            val placeholder = media.map { if (it == ref) it.copy(placeholder = true) else it }
+            assertNull(episode(placeholder).viewerGrant(title, pin))
+        }
+    }
+
+    private companion object {
+        const val OVER_LIMIT = 700_001
+        const val EPISODE = 1
+        const val SITE = 1
+        const val YEAR = 2028
+        const val MONTH = 1
+        const val DAY = 1
+    }
+}

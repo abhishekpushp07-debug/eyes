@@ -148,7 +148,8 @@ private fun RootHost.installPhone(
 ): PhoneInstallation {
     val links = MessageLinks()
     val feedback = SearchFeedback(owner)
-    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images)
+    val models = viewerMedia(title, pack, owner, images, graph.packs)
+    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, models)
     val plugins = PluginWiring.install(title, pack, owner, tools)
     val phoneTools = PhoneTools(graph.clock, links, feedback) { playbackDock(it) }
     val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
