@@ -85,6 +85,12 @@ internal class BoardRestorationTest {
         val old = assertNotNull(again.takeViewer(MODEL, true, PAGES))
         again.preview(MODEL, PART, true, SECOND)
         assertNull(old.takeRegion { true })
+        val detached = restored()
+        val delayed = assertNotNull(detached.takeViewer(MODEL, true, PAGES))
+        detached.retire()
+        detached.preview(MODEL, PART, true, SECOND)
+        assertNull(delayed.takeRegion { true })
+        assertNull(detached.save())
     }
 
     @Test
@@ -161,6 +167,7 @@ internal fun checkRestoredClue(
                 }
             }
         }
+        assertNull(assertNotNull(detail).save())
     }
     assertTrue(restored)
     assertEquals(before, session.journal)

@@ -104,6 +104,11 @@ internal class BoardClue(
         viewer = null
     }
 
+    fun retire() {
+        expired = true
+        closeViewer()
+    }
+
     fun save(): List<String>? {
         if (!held || !active()) return null
         val open = viewer ?: return arrayListOf(key)
@@ -175,7 +180,10 @@ internal fun rememberBoardClue(
                     if (choice.value === selected) selected.save() else null
                 }
             }
-        onDispose { entry?.unregister() }
+        onDispose {
+            entry?.unregister()
+            selected?.retire()
+        }
     }
     return choice
 }
