@@ -133,11 +133,20 @@ private fun ConversationSelection.options(
         }
     }
     selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { key, action ->
-        if (action == SelectionAction.USE_AS_ANSWER && attach != null) {
-            if (state.key == key && attach()) state.clear()
-        } else {
-            menu.choose(key, action)
-        }
+        dispatch(key, action, attach, menu)
+    }
+}
+
+private fun ConversationSelection.dispatch(
+    key: Long,
+    action: SelectionAction,
+    attach: (() -> Boolean)?,
+    menu: MessageMenu,
+) {
+    if (action == SelectionAction.USE_AS_ANSWER && attach != null) {
+        if (state.key == key && attach()) state.clear()
+    } else {
+        menu.choose(key, action)
     }
 }
 
