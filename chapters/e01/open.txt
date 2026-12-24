@@ -1,0 +1,13 @@
+# OPEN: before chapter 1 · 5 seconds · a tap moves on
+# DATE: 9 Mar 2028
+# The owner's rule of 25 December: five seconds, and touch is never switched off. A tap at any moment goes on to 06:00.
+# The three lock screens of the last night, one second each. Nothing is explained. All three things come back today: a reminder at 21:00, a draft at 18:28, a daughter at 18:55.
+# PHONE: Mysa, lock screen, 1 second
+# The phone lies on brass.
+* 20:57 · Reminder · "Tablet · 21.00"
+# PHONE: Abhishek, lock screen, 1 second
+* 20:57 · Drafts (16)
+# PHONE: Vikrant, lock screen, 1 second
+* 20:57 · Sai: BABA TV PAR AAP HAIN
+# THEN: words alone, 2 seconds
+* Solah din pehle.
