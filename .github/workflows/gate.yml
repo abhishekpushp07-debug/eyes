@@ -2,11 +2,15 @@ name: Studio gate
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'gate/**']
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: studio-gate-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   gate:
