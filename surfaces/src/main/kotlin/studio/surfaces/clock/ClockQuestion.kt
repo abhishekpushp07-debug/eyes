@@ -74,6 +74,10 @@ internal class ClockQuestion private constructor(
         return true
     }
 
+    fun selectStart(dot: ClockDot): Boolean = intervals && selection.begin(dot)
+
+    fun selectEnd(dot: ClockDot): Boolean = intervals && start != dot && selection.finish(dot, ::submit)
+
     fun tap(dot: ClockDot): Boolean {
         if (!intervals) return false
         if (dot != selection.start) return selection.tap(dot, ::submit)

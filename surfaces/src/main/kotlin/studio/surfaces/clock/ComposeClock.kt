@@ -14,7 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +65,10 @@ internal class ClockAction(
     val clock: ClockQuestion,
     private val changed: () -> Unit,
 ) {
+    fun begin(dot: ClockDot): Boolean = clock.selectStart(dot).also { if (it) changed() }
+
+    fun end(dot: ClockDot): Boolean = clock.selectEnd(dot).also { if (it) changed() }
+
     fun tap(dot: ClockDot) {
         if (clock.tap(dot)) changed()
     }
@@ -94,7 +100,16 @@ private fun statementRow(
         val point = ClockDot(index, time)
         if (clock.intervals) {
             val text = time.stamp()
-            style.action.clockButton(text, Modifier.semantics { selected = first == point }, style.selectTime) {
+            val controls =
+                Modifier.semantics {
+                    selected = first == point
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction("Select as start") { action.begin(point) },
+                            CustomAccessibilityAction("Select as end") { action.end(point) },
+                        )
+                }
+            style.action.clockButton(text, controls, style.selectTime) {
                 action.tap(point)
             }
         } else {

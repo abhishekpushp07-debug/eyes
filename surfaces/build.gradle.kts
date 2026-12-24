@@ -11,6 +11,7 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.activity.compose)
     testImplementation(project(":apps:files"))
     testImplementation(project(":apps:evidence"))
     add("benchmarkImplementation", libs.activity.compose)
