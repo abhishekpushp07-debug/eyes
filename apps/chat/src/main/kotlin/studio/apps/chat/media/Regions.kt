@@ -8,6 +8,7 @@ import kotlin.math.sqrt
 private const val ZERO = 0f
 private const val UNIT = 1f
 private const val HALF = 0.5f
+private const val NO_WINDING = 0
 private const val MIN_VERTICES = 3
 private const val SLOP_DP = 12f
 
@@ -119,18 +120,21 @@ internal class Regions(
         vertices: List<ImagePoint>,
     ): Float? {
         if (vertices.size < MIN_VERTICES || vertices.any { !it.validFraction }) return null
-        var inside = false
+        // Match the compiler's nonzero fill rule even where the outline winds around a point twice.
+        var winding = NO_WINDING
         var nearEdge = false
         var twiceArea = ZERO
         var start = screen(vertices.last())
         for (vertex in vertices) {
             val end = screen(vertex)
             twiceArea += start.x * end.y - start.y * end.x
-            if (crossesRay(point, start, end)) inside = !inside
+            if (crossesRay(point, start, end)) {
+                if (end.y > start.y) winding++ else winding--
+            }
             if (distanceToSegment(point, start, end) <= slop) nearEdge = true
             start = end
         }
-        return if (inside || nearEdge) abs(twiceArea) * HALF else null
+        return if (winding != NO_WINDING || nearEdge) abs(twiceArea) * HALF else null
     }
 
     private fun crossesRay(
