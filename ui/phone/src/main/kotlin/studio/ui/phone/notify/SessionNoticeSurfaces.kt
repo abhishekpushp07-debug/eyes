@@ -134,20 +134,27 @@ internal fun sessionAlerts(
         val current = visible.value
         if (current != null) {
             val playback = current.playback
-            key(playback) alerts@{
+            key(playback) {
                 burstSurface(current.burst?.lines.orEmpty(), style.palette, motion)
-                if (current.burst != null) return@alerts
-                if (current.leading.pill != null && current.banner == null) {
-                    val pill = NoticeStyle(style.palette, style.icon, pillLabel.description)
-                    leadingPill(current.leading, pill, pillLabel.text, motion.reduceMotion) {
-                        notices.tap(playback, it, open)
+                when {
+                    current.burst != null -> {
+                        Unit
                     }
-                } else {
-                    val focus = bannerFocus(notices, playback, current.banner?.seq)
-                    bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
-                        when (action) {
-                            is BannerAction.Open -> notices.tap(playback, action.context, open)
-                            is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
+
+                    current.leading.pill != null && current.banner == null -> {
+                        val pill = NoticeStyle(style.palette, style.icon, pillLabel.description)
+                        leadingPill(current.leading, pill, pillLabel.text, motion.reduceMotion) {
+                            notices.tap(playback, it, open)
+                        }
+                    }
+
+                    else -> {
+                        val focus = bannerFocus(notices, playback, current.banner?.seq)
+                        bannerOverlay(rememberUpdatedState(current.banner), style, motion, focus) { action ->
+                            when (action) {
+                                is BannerAction.Open -> notices.tap(playback, action.context, open)
+                                is BannerAction.DismissOverlay -> notices.dismissBanner(playback, action.seq)
+                            }
                         }
                     }
                 }
