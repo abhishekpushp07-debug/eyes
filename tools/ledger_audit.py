@@ -66,6 +66,9 @@ def matches_commit(key, value, commits):
 
 
 def measured(value, root):
+    # The import placeholder counts files and dependencies even when no check ran.
+    if re.search(r"(?i)\bunverified\b", value):
+        return False
     # IDs, commit references and version strings alone cannot stand in for measurements.
     without_ids = POCKET.sub("", value)
     without_ids = re.sub(r"(?i)(?:^|[;|])\s*(?:device|date|commit|sha)\s*=[^;|]*", "", without_ids)

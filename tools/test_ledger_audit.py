@@ -18,6 +18,12 @@ class LedgerAuditTest(unittest.TestCase):
     def errors(self):
         return audit(self.root, self.rows, self.index, self.commits)[0]
 
+    def test_wait_counts_are_not_measurements(self):
+        self.rows[-1]["checks"] = "open dependencies=2 | named files present=3/3 | unverified"
+        self.assertIn("P25.25 lacks measured JVM evidence", self.errors())
+        self.rows[-1]["checks"] = "JVM#1=unverified, 3 sources"
+        self.assertIn("P25.25 unverified JVM#1", self.errors())
+
     def test_complete_then_missing_measurement(self):
         self.assertEqual([], self.errors())
         self.rows[-1]["checks"] = "ok"
