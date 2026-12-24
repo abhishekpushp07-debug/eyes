@@ -29,12 +29,7 @@ internal class SearchFeedbackTest {
             route.toSearch()
             val frame = route.state
             val feedback = SearchFeedback(route.session)
-            val target =
-                route.choice.options
-                    .first()
-                    .targets
-                    .filterIsInstance<Target.Message>()
-                    .first()
+            val target = route.firstMessageTarget()
             val rows = frame.view.items(OpContext.InThread(target.thread)).filterIsInstance<Item.Bubble>()
             val found = rows.first { Fold.normalize(target.fragment) in Fold.normalize(it.body.displayText()) }
             val unrelated = route.unrelatedMessage(target.thread)
@@ -75,12 +70,7 @@ internal class SearchFeedbackTest {
             val original = route.state
             feedback.elapsed(original, DELAY_MS.dec())
             check(feedback.options(original).isEmpty())
-            val target =
-                route.choice.options
-                    .first()
-                    .targets
-                    .filterIsInstance<Target.Message>()
-                    .first()
+            val target = route.firstMessageTarget()
             val seq = route.jumpToAnswer(target, feedback)
             val current = route.state
             check(feedback.options(current).isNotEmpty())
@@ -99,6 +89,13 @@ internal class SearchFeedbackTest {
             route.verify()
         }
     }
+
+    private fun ToolSession.firstMessageTarget(): Target.Message =
+        choice.options
+            .first()
+            .targets
+            .filterIsInstance<Target.Message>()
+            .first()
 
     private fun ToolSession.jumpToAnswer(
         target: Target.Message,

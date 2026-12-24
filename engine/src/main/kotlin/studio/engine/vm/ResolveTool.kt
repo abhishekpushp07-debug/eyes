@@ -68,7 +68,7 @@ internal fun EpisodePack.offerOptions(
     val delay = (fields?.get("optionDelayMs") as? JsonPrimitive)?.intOrNull
     if (delay != null) return elapsedMs >= delay
     val configured = (fields?.get("missLimit") as? JsonPrimitive)?.intOrNull
-    val cap = configured ?: if (kind == "compare" || kind == "cross" || kind == "search") TOOL_MISSES else return false
+    val cap = configured ?: defaultMissLimit(kind) ?: return false
     return misses >= cap
 }
 
@@ -82,6 +82,12 @@ private fun EpisodePack.comparisonUnavailable(fields: JsonObject): Boolean {
 }
 
 private const val TOOL_MISSES = 3
+
+private fun defaultMissLimit(tool: String?): Int? =
+    when (tool) {
+        "compare", "cross", "search" -> TOOL_MISSES
+        else -> null
+    }
 
 internal fun InteractionDef.matchingOption(target: Target): Int? =
     options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
