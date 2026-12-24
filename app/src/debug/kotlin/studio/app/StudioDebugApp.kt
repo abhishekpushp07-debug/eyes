@@ -1,0 +1,33 @@
+package studio.app
+
+import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import androidx.activity.compose.setContent
+import studio.app.gallery.Gallery
+import studio.app.gallery.readProfiles
+
+/** Keep developer controls off the production classpath and use the single exported launcher. */
+public class StudioDebugApp : StudioApp() {
+    override fun openTools(activity: StudioActivity): Boolean {
+        if (activity.intent.action == OPEN_GALLERY) {
+            activity.setContent { Gallery { readProfiles(graph.packs) } }
+            return true
+        }
+        activity.window.decorView.post {
+            val shortcuts = getSystemService(ShortcutManager::class.java)
+            if (shortcuts != null && !shortcuts.isRateLimitingActive) {
+                val gallery =
+                    ShortcutInfo
+                        .Builder(this, "gallery")
+                        .setShortLabel("Studio gallery")
+                        .setIntent(Intent(this, StudioActivity::class.java).setAction(OPEN_GALLERY))
+                        .build()
+                shortcuts.addDynamicShortcuts(listOf(gallery))
+            }
+        }
+        return false
+    }
+}
+
+private const val OPEN_GALLERY = "studio.app.action.GALLERY"

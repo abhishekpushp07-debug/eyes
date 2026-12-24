@@ -6,6 +6,7 @@ val publicId = providers.gradleProperty("studio.applicationId")
 
 android {
     namespace = "studio.app"
+    buildFeatures.buildConfig = true
     defaultConfig {
         applicationId = publicId.get()
         versionCode = providers.gradleProperty("studio.versionCode").get().toInt()
