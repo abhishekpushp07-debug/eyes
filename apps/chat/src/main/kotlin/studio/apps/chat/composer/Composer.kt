@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -81,6 +82,7 @@ internal class ComposerActions(
     val tap: () -> Unit,
     val reduceMotion: Boolean,
     val pressed: () -> Float = { NORMAL },
+    val travelling: () -> Boolean = { false },
     val onComposed: (() -> Unit)? = null,
 )
 
@@ -96,6 +98,7 @@ internal fun composer(
     val state = selector.value
     val field = remember(state, words) { state.field(words) }
     val growth = composerResize(actions.reduceMotion)
+    val source = LocalFlight.current
     Row(
         modifier
             .fillMaxWidth()
@@ -107,13 +110,16 @@ internal fun composer(
         Row(
             Modifier
                 .weight(NORMAL)
+                .onPlaced { source?.field = it }
                 .background(style.input, RoundedCornerShape(RADIUS.dp))
                 .heightIn(min = CHAT_TARGET_DP.dp)
                 .padding(horizontal = HORIZONTAL.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            fieldText(field, style, Modifier.weight(NORMAL))
-            if (state == ComposerState.Idle) inertIcons(style)
+            if (state != ComposerState.Idle || !actions.travelling()) {
+                fieldText(field, style, Modifier.weight(NORMAL))
+                if (state == ComposerState.Idle) inertIcons(style)
+            }
         }
         key(field.spoken, field.button, field.enabled) {
             sendButton(field, state is ComposerState.Ready, style, actions)

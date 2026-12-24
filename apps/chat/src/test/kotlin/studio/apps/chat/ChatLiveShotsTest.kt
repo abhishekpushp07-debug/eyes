@@ -123,17 +123,23 @@ class ChatLiveShotsTest {
     fun flightAnchors() {
         val small = ShotConfig.PhoneSmall
         val screens = LiveScenes(false, small.widthDp)
-        val source = Rect(40f, 586f, 300f, 632f)
+        val source = Rect(6f, 586f, 300f, 634f)
         val target = Rect(204f, 528f, 348f, 574f)
         val flight = SendFlight(1, "See you at noon.", 0, 220)
         for (time in listOf(0L, 70L, 140L, 220L)) {
             Shot.capture("live-flight-$time", small) {
                 StudioTheme(dark = false, reduceMotion = true) {
                     Box {
-                        screens.show(LiveScene.COMPOSING, control = {
-                            val field = rememberUpdatedState<ComposerState>(ComposerState.Idle)
-                            composer(field, sampleWords, studioComposerStyle(), ComposerActions({}, true))
-                        })
+                        val progress = flight.fraction(time)
+                        screens.show(
+                            LiveScene.COMPOSING,
+                            control = {
+                                val field = rememberUpdatedState<ComposerState>(ComposerState.Idle)
+                                val actions = ComposerActions({}, true, travelling = { progress < 1f })
+                                composer(field, sampleWords, studioComposerStyle(), actions)
+                            },
+                            passage = { screens.history(LiveScene.COMPOSING, 56.dp * progress) },
+                        )
                         Box(
                             Modifier
                                 .offset(204.dp, 528.dp)

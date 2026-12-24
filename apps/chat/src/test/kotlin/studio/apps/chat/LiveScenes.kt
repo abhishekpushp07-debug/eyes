@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.composer.BottomKind
 import studio.apps.chat.composer.BottomRequest
@@ -188,10 +189,13 @@ internal class LiveScenes(
     }
 
     @Composable
-    private fun history(scene: LiveScene) {
+    internal fun history(
+        scene: LiveScene,
+        arriving: Dp = 0.dp,
+    ) {
         val rows = Timeline(replies.indices.toList(), { it.toLong() }, { RowKind.BUBBLE })
         val state = rememberTimelineState(rows, null)
-        val reserve = if (scene == LiveScene.NEW_MESSAGES) 48.dp else 0.dp
+        val reserve = if (scene == LiveScene.NEW_MESSAGES) 48.dp else arriving
         Box(Modifier.fillMaxSize().background(background).padding(12.dp)) {
             conversationTimeline(rows, state, Modifier.padding(bottom = reserve)) { index ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {

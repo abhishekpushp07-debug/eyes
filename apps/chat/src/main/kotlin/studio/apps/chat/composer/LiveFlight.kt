@@ -12,7 +12,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
@@ -90,11 +89,5 @@ private fun Modifier.travel(
             bounds.destination
                 ?.takeIf { it.isAttached && bounds.sequence == bounds.sender.sequence }
                 ?.boundsInRoot() ?: layer
-        val t = path.fraction(time)
-        val remaining = END - t
-        transformOrigin = TransformOrigin(ORIGIN, ORIGIN)
-        translationX = source.left * remaining + target.left * t - layer.left
-        translationY = source.top * remaining + target.top * t - layer.top
-        scaleX = (source.width * remaining + target.width * t) / layer.width
-        scaleY = (source.height * remaining + target.height * t) / layer.height
+        moveBubble(source, target, layer, path.fraction(time))
     }

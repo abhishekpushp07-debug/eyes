@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -17,6 +18,7 @@ import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.media.savePhoto
 import studio.apps.chat.timeline.PillRegistry
 import studio.apps.chat.timeline.eventRow
+import studio.engine.director.Pace
 import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
@@ -107,6 +109,36 @@ class InstalledChatTest {
                 assertFalse(current())
                 checkNext(time, graph)
                 assertFalse("Spoken words" in view.mediaLabels())
+            }
+        }
+    }
+
+    @Test
+    fun unmountDuringTheOptimisticFlightRetiresTheOldButtonBeforeAcknowledgement() {
+        episode.playing().use { time ->
+            episode.unlock(time)
+            time.director.intent(Intent.SetPace(Pace.NORMAL))
+            time.advance(0L)
+            val graph = InstalledChat(time.director, episode.title, episode.pack)
+            val attached = mutableStateOf(true)
+            withConversation(content = {
+                StudioTheme {
+                    if (attached.value) liveConversation(graph.host, episode.thread) {}
+                }
+            }) { view ->
+                val old = view.sendAction()
+                assertTrue(old())
+                view.settleChat(1)
+                assertEquals(listOf("ui.send"), graph.cues)
+                attached.value = false
+                view.layoutChat()
+                assertFalse(old())
+                checkNext(time, graph)
+                attached.value = true
+                view.layoutChat()
+                assertFalse(old())
+                assertTrue(view.mediaLabels().any { it.contains("Next") })
+                checkNext(time, graph)
             }
         }
     }

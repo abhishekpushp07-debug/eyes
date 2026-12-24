@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
@@ -211,11 +210,11 @@ private fun liveComposer(
                 { sender.send(token, owner, duration, cue, scroll) },
                 reduced,
                 pressed = { if (sender.pressed()) press else sender.service.idle.scale },
+                travelling = { sender.path != null },
             )
         }
-    val source = LocalFlight.current
     Column {
-        composer(visible, host.lex, style, actions, Modifier.onPlaced { source?.field = it })
+        composer(visible, host.lex, style, actions)
         if (visible.value is ComposerState.Ghost) {
             val keys = GhostKeys(SPACE, style.input, style.accent, style.text.color, reduced)
             draftKeyboard(keys, selector.keyboard)
