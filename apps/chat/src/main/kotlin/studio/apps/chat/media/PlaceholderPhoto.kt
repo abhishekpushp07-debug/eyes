@@ -1,12 +1,14 @@
 package studio.apps.chat.media
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import studio.apps.chat.timeline.PixelSize
 import studio.engine.vm.Emit
 import studio.engine.world.Item
 import studio.script.model.ir.Body
 
 /** A single revealed photo. Albums retain their own tile layout and explicit page indices. */
+@Immutable
 internal class PlaceholderPhoto private constructor(
     val reservation: MediaReservation,
     private val art: PackArtwork,

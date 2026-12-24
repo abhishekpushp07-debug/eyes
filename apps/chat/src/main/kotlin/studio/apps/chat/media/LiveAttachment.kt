@@ -2,8 +2,10 @@ package studio.apps.chat.media
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidedValue
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,6 +95,7 @@ internal fun liveRide(item: Item.Pill) {
     rideCardView(name, ride)
 }
 
+@Stable
 private class Attachment(
     val host: AppPluginHost,
     val page: PhotoPage,
@@ -182,6 +185,7 @@ private fun mountedPicture(row: Attachment) {
     opened?.let { openedPicture(row.host, photos, it) { opened = null } }
 }
 
+@Immutable
 internal class OpenedPage(
     val target: PhotoPage,
     val origin: PhotoBounds? = null,

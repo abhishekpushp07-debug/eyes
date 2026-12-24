@@ -1,6 +1,7 @@
 package studio.apps.chat
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -23,6 +24,7 @@ public interface ChatImageErrors {
 }
 
 /** Keep the image reservation stable across thumbnail and viewer errors. Only the live binding can report. */
+@Stable
 internal class SessionImages(
     private val slot: PhotoSlot,
     private val failures: AssetFailures,

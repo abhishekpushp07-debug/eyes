@@ -1,10 +1,15 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
+
 internal data class ForwardTarget(
     val thread: String,
     val firstSeq: Long?,
 )
 
+@Immutable
 internal sealed interface ForwardCard {
     data class Bundle(
         val sourceName: String,
@@ -27,8 +32,10 @@ internal sealed interface ForwardCard {
     }
 
     data class Items(
-        val titles: List<String>,
-    ) : ForwardCard
+        val titles: PersistentList<String>,
+    ) : ForwardCard {
+        constructor(titles: List<String>) : this(titles.toPersistentList())
+    }
 }
 
 internal data class ForwardPreview(

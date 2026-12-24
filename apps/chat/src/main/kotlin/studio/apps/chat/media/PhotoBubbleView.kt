@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import studio.apps.chat.timeline.TickLayer
 import studio.apps.chat.timeline.TickStyle
 import studio.apps.chat.timeline.receiptTicks
 
+@Stable
 internal data class PhotoActions(
     val open: (PhotoBounds) -> Unit,
     val select: () -> Unit,
@@ -42,8 +44,9 @@ internal data class PhotoActions(
     val current: () -> Boolean = { true },
 )
 
+@Stable
 private class BubbleOrigin {
-    var coordinates: LayoutCoordinates? = null
+    var coordinates by mutableStateOf<LayoutCoordinates?>(null)
 }
 
 internal const val STAMP_ALPHA = 0.68f

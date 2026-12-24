@@ -3,7 +3,9 @@ package studio.apps.chat.media
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -43,6 +45,7 @@ import studio.ui.phone.plugin.SessionPhoneHost
 internal fun SessionState.allowsMedia(): Boolean =
     status == SessionStatus.PLAYING && !director.locked && director.gate == null && director.mode != DirectorMode.PAUSED
 
+@Immutable
 internal class PhotoPage(
     val thread: ThreadId,
     val item: Item,
@@ -59,6 +62,7 @@ internal fun SessionPhoneHost<*, *, PhotoServices>.sessionPhotos(
 }
 
 /** Single UI owner for the active pack. The VM addresses each page. Only the slot touches loaded images. */
+@Stable
 internal class SessionPhotos(
     private val session: TitleSession,
     private val pack: EpisodePack,

@@ -1,5 +1,7 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Stable
+
 private const val FIRST_PAGE = 0
 
 internal enum class MediaTab { IMAGES, VOICE, DOCUMENTS }
@@ -26,6 +28,7 @@ internal data class GridItem(
     val id = "$sequence:$page:$assetId"
 }
 
+@Stable
 internal class MediaGrid(
     thread: String,
     items: Sequence<GridItem>,
