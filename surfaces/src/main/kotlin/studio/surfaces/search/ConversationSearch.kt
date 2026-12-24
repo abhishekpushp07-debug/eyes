@@ -172,7 +172,7 @@ private fun Recent(
     recent: List<String>,
     input: TextFieldState,
 ) {
-    StudioLazyColumn(recent.size, key = { it.toString() }, contentType = { RECENT }) { index ->
+    StudioLazyColumn(recent.size, key = { recent[it] }, contentType = { RECENT }) { index ->
         val text = recent[index]
         QuietButton(text, { input.setTextAndPlaceCursorAtEnd(text) })
     }

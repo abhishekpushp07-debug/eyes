@@ -1,6 +1,7 @@
 package studio.apps.files.archive
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,7 +56,7 @@ internal fun archiveScreen(
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
         ) {
             for (day in days) {
-                item {
+                item(key = day.date.format(), contentType = "day") {
                     Text(
                         day.date.format(),
                         Modifier.padding(Studio.dimens.space8),
@@ -63,7 +64,7 @@ internal fun archiveScreen(
                         Studio.colors.onPaper,
                     )
                 }
-                items(day.messages, key = { it.seq }) { entry ->
+                items(day.messages, key = { it.seq }, contentType = { "message" }) { entry ->
                     archiveRow(entry, entry.sender == player, entry.seq == selection) { selection = entry.seq }
                 }
             }
@@ -92,11 +93,13 @@ private fun archiveRow(
             outgoing -> Studio.colors.bubbleOut
             else -> Studio.colors.bubbleIn
         }
+    val outline = if (chosen) Modifier.border(Studio.dimens.space2, Studio.colors.accent) else Modifier
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier
                 .widthIn(max = MAXIMUM.dp)
                 .background(fill)
+                .then(outline)
                 .clickable(onClick = select)
                 .semantics { selected = chosen }
                 .padding(Studio.dimens.space12),
