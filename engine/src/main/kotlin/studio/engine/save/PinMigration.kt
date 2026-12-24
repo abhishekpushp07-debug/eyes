@@ -15,7 +15,14 @@ internal fun scopePins(tree: JsonObject): JsonObject {
     val season = tree["season"]?.jsonObject ?: JsonObject(emptyMap())
     val results = mutableListOf<JsonObject>()
     for (result in season.items("results")) {
-        results.add(result.jsonObject.scopeCarry(results.lastOrNull(), results.size.inc()))
+        val episode = results.size.inc()
+        val scoped = result.jsonObject.scopeCarry(results.lastOrNull(), episode)
+        val attempts =
+            scoped.items("attempts").map { attempt ->
+                val pins = attempt.jsonObject.items("pins").map { it.scopeProof(episode) }
+                attempt.jsonObject.with("pins", JsonArray(pins))
+            }
+        results.add(scoped.with("attempts", JsonArray(attempts)))
     }
     val upgraded = tree.with("season", season.with("results", JsonArray(results)))
     val current = tree["current"]?.takeUnless { it == JsonNull }?.jsonObject ?: return upgraded
@@ -30,14 +37,15 @@ internal fun scopePins(tree: JsonObject): JsonObject {
     val journal = current["journal"]?.jsonObject ?: return upgraded.with("current", scoped)
     val inputs =
         journal.items("inputs").map { input ->
-            val pin = input.jsonObject["pin"]?.jsonPrimitive?.content
-            if (pin != null && pin.startsWith("saved:")) {
-                input.jsonObject.with("pin", JsonPrimitive("$pin:$episode"))
-            } else {
-                input
-            }
+            val pin = input.jsonObject["pin"] ?: return@map input
+            input.jsonObject.with("pin", pin.scopeProof(episode))
         }
     return upgraded.with("current", scoped.with("journal", journal.with("inputs", JsonArray(inputs))))
+}
+
+private fun JsonElement.scopeProof(episode: Int): JsonElement {
+    val pin = jsonPrimitive.content
+    return if (pin.startsWith("saved:")) JsonPrimitive("$pin:$episode") else this
 }
 
 private fun JsonObject.scopeCarry(

@@ -79,6 +79,29 @@ internal class MigratorTest {
     }
 
     @Test
+    fun versionOneScopesSavedProofsInEveryFinishedEpisode() {
+        val result =
+            """
+            {"carry":{},"stats":{},"attempts":[
+                {"index":0,"presentation":"PROOF","state":"RESOLVED","tries":3,"settled":1,
+                 "pins":["saved:nell:1","P01","saved:nell:2"],"hints":0}]}
+            """.trimIndent()
+        val old =
+            """{"formatVersion":1,"titleId":"mini","titleVersion":1,"season":{"results":[$result,$result]}}"""
+        val bytes = SaveCodec.envelope(FIRST, old.encodeToByteArray())
+        val file = assertIs<Outcome.Ok<SaveFile>>(SaveCodec.decode(bytes)).value
+        assertEquals(SECOND, file.season.results.size)
+        file.season.results.forEachIndexed { index, finished ->
+            val episode = index.inc()
+            val pins = finished.attempts.single().pins
+            assertEquals(
+                listOf("saved:nell:1:$episode", "P01", "saved:nell:2:$episode"),
+                pins.map { it.value },
+            )
+        }
+    }
+
+    @Test
     fun newerSavesCannotBeReplacedEvenWithAGoodBackup() {
         val file = miniSave()
         val files = MemoryFileSpace()
