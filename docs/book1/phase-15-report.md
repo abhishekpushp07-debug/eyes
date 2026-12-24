@@ -64,6 +64,13 @@ The vertical padding on interactive alerts now grows with text size. Labels occu
 123. The one-line banner ends just before pixel 106 and the two-line banner just before pixel 133.
 Two reviewers inspected both placements. The ending, lock and shade retain their usual padding.
 
+## P15.22 · Permission check
+
+The opt-in debug build with `-Pstudio.hapticAudition=true` merged its manifest under the separate
+`.audition` package. `ManifestTest` found only the launcher and exactly one requested permission,
+`android.permission.VIBRATE`. The test also checks the ordinary hub build separately. The ten
+patterns still require a device for their ratings.
+
 ## Device review
 
 - Open the unstarted title in the private debug build and stop at **Play**. On the connected computer
