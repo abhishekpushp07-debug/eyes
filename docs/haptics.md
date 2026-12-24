@@ -1,20 +1,27 @@
-# Notification vibration review
+# Vibration guide
 
-These are the proposed device patterns for the five tokens selected by the [notification table](notification-cues.md).
-The media adapter and a phone audition are pending. A dash in the cue table means there is no vibration request.
+The seven shared patterns come from [Haptics](../ui/kit/src/main/kotlin/studio/ui/kit/tokens/Haptics.kt).
+[NotificationHaptics](../ui/phone/src/main/kotlin/studio/ui/phone/notify/NotificationHaptics.kt)
+adds three patterns. The [arrival table](notification-cues.md) selects five of the ten.
 
-Use a composition only when all of its primitives are supported. Each delay is measured from the end of the preceding
-primitive. On a device without amplitude control, keep the delays and use the device default for every nonzero pulse.
-The waveform columns give matching duration and amplitude arrays, including the initial zero-delay entry.
+A scale of 1 uses the primitive's full strength. Each delay starts after the previous primitive ends.
+Fallback waveforms pair each duration with one amplitude, from 0 for silence to 255 for full strength.
+The first duration starts immediately.
 
-| Token | Intended feel | Primitive, scale and delay | Waveform duration in ms | Amplitude, 0–255 |
+| Sample | Intended feel | Primitives, scales and delays | Durations in ms | Amplitudes |
 | --- | --- | --- | --- | --- |
-| Soft | A light fingertip tap | TICK 0.35 | 0, 16 | 0, 54 |
-| Long soft | A slightly longer tap | LOW_TICK 0.45, wait 14 ms, TICK 0.20 | 0, 32 | 0, 66 |
-| Pair | Two small taps | TICK 0.40, wait 68 ms, TICK 0.40 | 0, 18, 68, 18 | 0, 64, 0, 64 |
-| Knock | A firm knock | CLICK 0.55 | 0, 34 | 0, 110 |
-| Thud | A low, dull impact | THUD 0.65 | 0, 52 | 0, 145 |
+| Tick | A fingertip tap | Tick 0.55 | 12 | 74 |
+| Soft | A light tap | Click 0.30 | 18 | 48 |
+| Long soft | A light tap with a tail | Click 0.30, wait 14 ms, Tick 0.20 | 32 | 66 |
+| Pair | Two light taps | Click 0.30, wait 68 ms, Click 0.30 | 18, 68, 18 | 48, 0, 48 |
+| Knock | A firm knock | Click 0.55 | 34 | 110 |
+| Confirm | A decisive click | Click 0.72 | 28 | 145 |
+| Reject | A sharp double tap | Tick 0.95, wait 14 ms, Tick 0.78 | 16, 14, 16 | 170, 0, 150 |
+| Thud | A dull impact | Thud 0.88 | 80 | 205 |
+| Heartbeat | Two unequal beats | Click 0.65, wait 105 ms, Click 0.42 | 35, 105, 28 | 150, 0, 105 |
+| Ring | Two short swells | QuickRise 0.90, QuickFall 0.75, wait 130 ms, QuickRise 0.90, QuickFall 0.75 | 70, 80, 130, 70, 80 | 150, 205, 0, 150, 205 |
 
-Play once. Respect the phone's vibration preference and the ringer policy. Do not simulate a stronger pulse by
-repeating the whole pattern. Use the [device review sheet](../tools/device/haptics-demo.md) to decide which
-patterns need a change. The numbers above remain candidates until the real media implementation is compared.
+The debug audition checks every primitive on Android 12 and later. Earlier releases and devices missing a
+primitive use the waveform. Without amplitude control, every nonzero segment uses the device default.
+Samples play once. The audition respects the game preference and silent mode and suppresses the button's
+own tap feedback. See the [phone review sheet](../tools/device/haptics-demo.md) for the owner check.
