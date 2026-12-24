@@ -24,7 +24,10 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `hints` | string array | empty | `Check the timestamp` |
 | `choice` | `until` | anchor | next context change | `Choose a route` |
 | `choice` | `tool` | string | inferred | `clock` |
-| `choice` | `missLimit` | positive integer | no limit | `3` offers the option list on the third miss |
+| `choice` | `missLimit` | positive integer | tool setting | `3` offers the option list on the third miss |
+| `choice` | `missLine` | nonblank string | tool setting | `"Look at the time again"` |
+| `choice` | `optionPolicy` | `always` or `never` | tool setting | `"always"` |
+| `choice` | `optionDelayMs` | positive integer in milliseconds | tool setting | `12000` |
 | `choice` | `deadline` | positive integer in seconds | no deadline | `10` |
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
@@ -105,6 +108,32 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `page` | `bank` | string array | generated | `[early, late]` |
 
 Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
+
+## Help while answering
+
+For search, cross-examination and comparison, the list of options normally becomes available on the third miss. Other tools have no default miss limit. Set defaults for bound questions in `title.toml` under `[toolMiss.search]`, `[toolMiss.cross]` or `[toolMiss.compare]`. Use `line` for the feedback text and at most one of `limit`, `optionDelayMs` or `optionPolicy` for access to the list.
+
+```toml
+[toolMiss.search]
+line = "Check the sender again"
+limit = 2
+
+[proof]
+hint = "subtle"
+showOptions = false
+```
+
+In the episode binding, a choice can replace the feedback or the access rule independently. This example keeps the title’s search feedback and offers the list after 12 seconds. Pick just one of `missLimit`, `optionDelayMs` and `optionPolicy` in each choice.
+
+```toml
+[[choice]]
+at = "Who sent this?"
+present = "tool"
+tool = "search"
+optionDelayMs = 12000
+```
+
+For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof options are off by default. Enable them with `showOptions = true` and a hint level other than `none`. Only named candidates already held by the player may appear.
 
 ## Targets
 
