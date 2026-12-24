@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 
 public class StudioActivity : ComponentActivity() {
+    private var wake: ScreenWake? = null
     internal var host: RootHost? = null
         private set
 
@@ -22,6 +23,7 @@ public class StudioActivity : ComponentActivity() {
         val scope = CoroutineScope(SupervisorJob() + graph.dispatchers.main)
         val root = RootHost(graph, scope, savedInstanceState?.getString(SAVED_ID))
         host = root
+        wake = ScreenWake(root, window)
         val link = if (savedInstanceState == null) launchLink else null
         traced("content") {
             setContent {
@@ -35,9 +37,11 @@ public class StudioActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         host?.onStart()
+        wake?.start()
     }
 
     override fun onStop() {
+        wake?.stop()
         host?.onStop()
         super.onStop()
     }
@@ -53,6 +57,8 @@ public class StudioActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        wake?.stop()
+        wake = null
         host?.destroy(isFinishing)
         super.onDestroy()
     }

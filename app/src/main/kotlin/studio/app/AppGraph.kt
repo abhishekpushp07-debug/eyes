@@ -18,6 +18,7 @@ import studio.kernel.WallClock
 import studio.logging.Log
 import studio.platform.AssetPackSource
 import studio.platform.CrashGuard
+import studio.platform.DeviceInfo
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.Plugins
@@ -30,7 +31,11 @@ internal interface GraphPorts {
 
     fun source(): PackSource
 
-    fun log(level: Level, tag: String, name: String)
+    fun log(
+        level: Level,
+        tag: String,
+        name: String,
+    )
 }
 
 internal class AppGraph(
@@ -42,6 +47,7 @@ internal class AppGraph(
     val dispatchers: AppDispatchers get() = ports.dispatchers
     val clock: WallClock get() = ports.clock
     val plugins: Plugins by lazy { PluginWiring.build() }
+    val device: DeviceInfo? by lazy { context?.let { DeviceInfo.read(it) } }
     val recovery: Recovery by lazy {
         val guard = context?.let { app -> CrashGuard({ app.filesDir }, clock, BuildConfig.VERSION_NAME) }
         Recovery(guard, ports.debug)
@@ -78,14 +84,21 @@ internal class AppGraph(
 }
 
 internal fun interface SessionFactory {
-    suspend fun open(scope: CoroutineScope, installed: TitlePack): Outcome<TitleSession>
+    suspend fun open(
+        scope: CoroutineScope,
+        installed: TitlePack,
+    ): Outcome<TitleSession>
 }
 
 /** Share the verified title between boot and replay. Invalidate decoded episodes when the installed pack changes. */
 internal class EpisodeCache(
     private val selected: (EpisodeKey) -> Unit = {},
 ) {
-    private data class Entry(val key: EpisodeKey, val hash: String, val pack: EpisodePack)
+    private data class Entry(
+        val key: EpisodeKey,
+        val hash: String,
+        val pack: EpisodePack,
+    )
 
     @Volatile private var current: Entry? = null
 
@@ -124,16 +137,21 @@ private class AndroidPorts(
 ) : GraphPorts {
     override val dispatchers by lazy { AppDispatchers(Dispatchers.Main, Dispatchers.Default, Dispatchers.IO) }
     override val debug: Boolean get() = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != NO_FLAGS
-    override val clock = object : WallClock {
-        override fun monotonicMs(): Long = SystemClock.elapsedRealtime()
+    override val clock =
+        object : WallClock {
+            override fun monotonicMs(): Long = SystemClock.elapsedRealtime()
 
-        override fun epochMs(): Long = System.currentTimeMillis()
-    }
+            override fun epochMs(): Long = System.currentTimeMillis()
+        }
 
     override fun source(): PackSource =
         AssetPackSource(context, dispatchers, release = BuildConfig.BUILD_TYPE == "release")
 
-    override fun log(level: Level, tag: String, name: String) {
+    override fun log(
+        level: Level,
+        tag: String,
+        name: String,
+    ) {
         when (level) {
             Level.DEBUG -> android.util.Log.d(tag, name)
             Level.INFO -> android.util.Log.i(tag, name)
