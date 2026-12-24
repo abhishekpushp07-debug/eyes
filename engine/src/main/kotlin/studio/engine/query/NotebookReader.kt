@@ -4,9 +4,11 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.session.ViewState
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.Status
@@ -105,6 +107,24 @@ internal class BoundNotebookReader(
         val index = world.pending.page ?: return null
         return index.takeIf { it in pack.pages.indices && it !in world.pages }
     }
+}
+
+/** Merge one editing gesture with the current route, read marks and coach receipts. */
+@JvmSynthetic
+internal fun SessionState.withDraft(
+    intent: Intent.EditPage,
+    manifest: TitleManifest,
+): ViewState {
+    if (intent.playback != playback || status != SessionStatus.PLAYING || !settled()) return viewState
+    val notebook = manifest.apps.singleOrNull { it.kind == "ledger" } ?: return viewState
+    val world = view.raw
+    if (manifest.id != episode.title || (director.focus ?: world.context) != OpContext.InApp(notebook.id)) return viewState
+    val draft = intent.draft
+    if (world.pending.page != draft.page || draft.page in world.pages) return viewState
+    val page = view.pack?.pages?.getOrNull(draft.page) ?: return viewState
+    val count = page.lines.sumOf { line -> line.count { it is PagePart.Blank } }
+    if (draft.words.size != count || draft.words.any { it != null && it !in page.bank }) return viewState
+    return viewState.copy(draft = draft.takeIf { it.words.any { word -> word != null } })
 }
 
 private fun PageDef.visibleLines(): PersistentList<PersistentList<String?>> =

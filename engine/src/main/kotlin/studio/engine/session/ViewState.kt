@@ -25,6 +25,7 @@ public data class ScrollAnchor(
 )
 
 @Serializable
+@OptIn(ExperimentalVersionOverloading::class)
 public data class ViewState(
     @Serializable(with = SavedMap::class)
     val readThrough: PersistentMap<ThreadId, Int> = persistentMapOf(),
@@ -38,7 +39,18 @@ public data class ViewState(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = SavedList::class)
     val coached: PersistentList<String> = persistentListOf(),
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @IntroducedAt("1.2")
+    val draft: Draft? = null,
 ) {
+    @Serializable
+    public data class Draft(
+        val page: Int,
+        @Serializable(with = SavedList::class)
+        val words: PersistentList<String?>,
+    )
+
     public fun markRead(
         thread: ThreadId,
         seq: Int,

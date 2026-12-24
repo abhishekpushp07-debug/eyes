@@ -14,6 +14,7 @@ import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.files.SessionFileIndex
+import studio.engine.query.withDraft
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
@@ -157,7 +158,12 @@ internal class SessionActor(
             is Intent.Play -> play(intent.input)
             is Intent.StartEpisode -> restart(intent.n)
             is Intent.Slot -> slot(intent)
-            is Intent.View -> update(intent.state.copy(coached = output.current.viewState.coached))
+            is Intent.View -> {
+                val latest = output.current.viewState
+                update(intent.state.copy(coached = latest.coached, draft = latest.draft))
+            }
+
+            is Intent.EditPage -> update(output.current.withDraft(intent, title.manifest))
             is Intent.CoachSeen -> update(output.current.withCoachSeen(intent))
             is Intent.Read -> update(output.current.withReadMark(intent, loop.state.value).viewState)
             is Intent.Route -> update(output.current.withRoute(intent))

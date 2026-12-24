@@ -31,6 +31,12 @@ public sealed interface Intent {
         val kind: String,
     ) : Intent
 
+    /** A draft contains player-entered words only. It is never a story action. */
+    public data class EditPage(
+        val playback: Long,
+        val draft: ViewState.Draft,
+    ) : Intent
+
     /** Update only navigation. A dwell mark or scroll change may already be ahead in the mailbox. */
     public data class Route(
         val route: String,
