@@ -10,7 +10,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.launch
+import studio.apps.ledger.book.NotebookArchive
 import studio.apps.ledger.book.notebookHome
+import studio.apps.ledger.book.pageMenu
 import studio.apps.ledger.page.LedgerPage
 import studio.apps.ledger.page.PageChoice
 import studio.apps.ledger.page.PageInk
@@ -83,15 +85,17 @@ public class LedgerPlugin private constructor(
         val token = host.title.manifest.vocab.unknownToken
         val label = host.lex.text(LexKeys.LEDGER_COMMIT)
         val draft = remember(owner, state.playback, page.number) { page.noteDraft(owner, state) }
-        draft.editPage(page, ink, token, label) { input, result ->
-            if (!owns(host) || reader.page(state)?.number != input.page) {
-                result(false)
-            } else {
-                signing = page.number
-                owner.playFrom(state, input) { accepted, _ ->
-                    scope.launch {
-                        if (!accepted) signing = null
-                        result(accepted)
+        pageMenu({ archive(state, host, ink, null) {} }) {
+            draft.editPage(page, ink, token, label) { input, result ->
+                if (!owns(host) || reader.page(state)?.number != input.page) {
+                    result(false)
+                } else {
+                    signing = page.number
+                    owner.playFrom(state, input) { accepted, _ ->
+                        scope.launch {
+                            if (!accepted) signing = null
+                            result(accepted)
+                        }
                     }
                 }
             }
@@ -117,10 +121,13 @@ public class LedgerPlugin private constructor(
         if (signed != null && question != null) {
             readPage(signed.display(), signed.written.orEmpty(), ink, synced, question)
         } else {
-            var past by remember(reader, state.playback) { mutableStateOf<List<NotebookPage>>(emptyList()) }
+            var past by remember(reader, state) { mutableStateOf<List<NotebookPage>>(emptyList()) }
             LaunchedEffect(reader, state) { past = reader.previous(state) }
-            val archive = remember(pages, past) { pages + past }
-            notebookHome(title, state, ink, archive, synced?.takeIf { signed != null })
+            val archive =
+                remember(state, pages, past, synced) {
+                    NotebookArchive(reader, state, pages + past, synced?.takeIf { signed != null })
+                }
+            notebookHome(title, state, ink, archive)
         }
     }
 

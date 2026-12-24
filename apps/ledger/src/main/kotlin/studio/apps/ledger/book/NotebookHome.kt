@@ -2,6 +2,7 @@ package studio.apps.ledger.book
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,32 +12,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.coroutines.launch
 import studio.apps.ledger.page.PageInk
-import studio.apps.ledger.page.display
 import studio.apps.ledger.page.readPage
 import studio.engine.session.SessionState
 import studio.script.model.LexKeys
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.phone.cards.CardShelf
-import studio.engine.query.NotebookPage as SignedPage
 
 @Composable
 internal fun notebookHome(
     title: TitlePack,
     state: SessionState,
     ink: PageInk,
-    pages: List<SignedPage>,
-    synced: String?,
+    archive: NotebookArchive,
 ) {
     val lex = Studio.lexicon
     val colors = Studio.colors
@@ -64,62 +69,148 @@ internal fun notebookHome(
         if (showCards) {
             CardShelf(title, state, Modifier.fillMaxSize().padding(PAD.dp))
         } else {
-            earlierPages(pages, ink, synced)
+            earlierPages(archive, ink)
         }
     }
 }
 
 @Composable
 private fun earlierPages(
-    pages: List<SignedPage>,
+    archive: NotebookArchive,
     ink: PageInk,
-    synced: String?,
 ) {
-    val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-    val latest = pages.firstOrNull()
-    var reading by remember(synced, latest?.episode, latest?.number) {
-        mutableStateOf(latest?.takeIf { synced != null })
+    val latest = archive.entries.firstOrNull()?.id
+    var reading by remember(archive.synced, latest.takeIf { archive.synced != null }) {
+        mutableStateOf(latest.takeIf { archive.synced != null })
     }
-    val open = reading
+    var query by remember { mutableStateOf("") }
+    val open = archive.entries.firstOrNull { it.id == reading }
     when {
         open != null -> {
-            BasicText(
-                Studio.lexicon.text(LexKeys.CHAT_BACK),
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(
-                        min = TOUCH.dp,
-                    ).clickable(role = Role.Button) { reading = null }
-                    .padding(PAD.dp),
-                body,
-            )
-            val note =
-                synced?.takeIf {
-                    latest != null && open.episode == latest.episode && open.number == latest.number
-                }
-            readPage(open.display(), open.written.orEmpty(), ink, note, null)
+            val note = archive.synced.takeIf { open.id == latest }
+            pageControls(open) { reading = null }
+            readPage(open.layout, open.words, ink, note, null)
         }
 
-        pages.isEmpty() -> {
+        archive.entries.isEmpty() -> {
+            val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
             BasicText(Studio.lexicon.text(LexKeys.NOTEBOOK_EMPTY), Modifier.padding(PAD.dp), body)
         }
 
         else -> {
-            val history =
-                remember(pages) {
-                    Notebook(
-                        pages.asReversed().map { page ->
-                            val layout = page.display()
-                            NotebookPage(page, layout.date, layout.runs, page.written.orEmpty())
-                        },
-                    )
-                }
-            renderNotebook(history, ink, { reading = it.id }, Modifier.fillMaxSize().padding(PAD.dp))
+            val items = remember(archive, query) { mutableStateOf(archive.entries.takeIf { query.isBlank() }) }
+            LaunchedEffect(archive, query) {
+                if (query.isNotBlank()) items.value = archive.find(query)
+            }
+            pageFilter(query) { query = it }
+            items.value?.let { entries -> paperStack(entries, ink) { reading = it } }
         }
     }
+}
+
+@Composable
+private fun pageFilter(
+    query: String,
+    change: (String) -> Unit,
+) {
+    val label = Studio.lexicon.text(LexKeys.SEARCH_LABEL)
+    val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    BasicTextField(
+        value = query,
+        onValueChange = change,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = TOUCH.dp)
+                .background(Studio.colors.surface2)
+                .semantics { contentDescription = label }
+                .padding(PAD.dp),
+        textStyle = body,
+        singleLine = true,
+        decorationBox = { field ->
+            Box {
+                if (query.isEmpty()) BasicText(label, style = body.copy(color = Studio.colors.onSurfaceMedium))
+                field()
+            }
+        },
+    )
+}
+
+@Composable
+private fun pageControls(
+    entry: ArchiveEntry,
+    back: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val lex = Studio.lexicon
+    val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    var full by remember(entry) { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth()) {
+        val action = Modifier.weight(UNIT).heightIn(min = TOUCH.dp)
+        BasicText(
+            lex.text(LexKeys.CHAT_BACK),
+            action.clickable(role = Role.Button, onClick = back).padding(PAD.dp),
+            body,
+        )
+        val label = if (entry.saved) LexKeys.EVIDENCE_REMOVE else LexKeys.EVIDENCE_SAVE
+        BasicText(
+            lex.text(label),
+            action
+                .clickable(role = Role.Button) {
+                    scope.launch { full = !entry.toggle() && !entry.saved }
+                }.padding(PAD.dp),
+            body,
+        )
+    }
+    if (full) BasicText(lex.text(LexKeys.EVIDENCE_LIMIT), Modifier.padding(PAD.dp), body)
+}
+
+@Composable
+private fun paperStack(
+    entries: PersistentList<ArchiveEntry>,
+    ink: PageInk,
+    open: (String) -> Unit,
+) {
+    if (entries.isEmpty()) {
+        val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+        BasicText(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), Modifier.padding(PAD.dp), body)
+        return
+    }
+    val history =
+        remember(entries) {
+            Notebook(
+                entries.asReversed().map { item ->
+                    NotebookPage(item.id, item.layout.date, item.layout.runs, item.words)
+                },
+            )
+        }
+    renderNotebook(history, ink, { open(it.id) }, Modifier.fillMaxSize().padding(PAD.dp))
 }
 
 private const val CARDS = 1
 private const val UNIT = 1f
 private const val TOUCH = 48
 private const val PAD = 12
+
+/** A history visit leaves the editor's state with its owning playback and never signs the page. */
+@Composable
+internal fun pageMenu(
+    showArchive: @Composable () -> Unit,
+    edit: @Composable () -> Unit,
+) {
+    var browsing by remember { mutableStateOf(false) }
+    val label = if (browsing) LexKeys.CHAT_BACK else LexKeys.NOTEBOOK_PAGES
+    val colors = Studio.colors
+    Column(Modifier.fillMaxSize().background(colors.surface0)) {
+        BasicText(
+            Studio.lexicon.text(label),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = TOUCH.dp)
+                .clickable(role = Role.Button) { browsing = !browsing }
+                .padding(PAD.dp),
+            Studio.type.label.copy(color = colors.onSurfaceHigh),
+        )
+        if (browsing) showArchive() else edit()
+    }
+}

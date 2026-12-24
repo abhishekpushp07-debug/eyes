@@ -17,16 +17,16 @@ import androidx.compose.ui.unit.dp
 import studio.apps.ledger.page.PageInk
 
 @Composable
-internal fun <Id> renderNotebook(
-    notebook: Notebook<Id>,
+internal fun renderNotebook(
+    notebook: Notebook<String>,
     ink: PageInk,
-    open: (NotebookPage<Id>) -> Unit,
+    open: (NotebookPage<String>) -> Unit,
     modifier: Modifier = Modifier,
     today: (@Composable () -> Unit)? = null,
 ) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(EDGE.dp)) {
-        if (today != null) item { today() }
-        items(notebook.pages) { page ->
+        if (today != null) item(key = "today", contentType = "editor") { today() }
+        items(notebook.pages, key = { "page:${it.id}" }, contentType = { "signed" }) { page ->
             BasicText(
                 text = page.date,
                 style = ink.prose,

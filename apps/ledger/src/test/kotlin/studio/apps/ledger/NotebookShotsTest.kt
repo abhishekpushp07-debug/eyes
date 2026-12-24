@@ -20,7 +20,7 @@ internal class NotebookShotsTest {
     fun newestPagesAndOneSignedPage() {
         for (config in ledgerProfiles) {
             ledgerShot("notebook-archive", config) { page, ink ->
-                val entries = dates.mapIndexed { id, date -> NotebookPage(id, date, page.runs, answers) }
+                val entries = dates.mapIndexed { id, date -> NotebookPage(id.toString(), date, page.runs, answers) }
                 renderNotebook(Notebook(entries), ink, {}) {
                     renderDayPage(page, List(page.blanks) { null }, ink, null, Modifier.padding(bottom = SPACE.dp))
                 }
