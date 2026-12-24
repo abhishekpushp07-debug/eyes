@@ -70,7 +70,13 @@ internal class SessionShadeTest {
                 }) { view ->
                     val before = view.shellNodes().mapNotNull { it.noticeDescription() }
                     assertEquals(listOf("Arrival"), before)
-                    view.expand()
+                    val lockRow = view.shellNodes().single { it.noticeDescription() == "Arrival" }
+                    val retained = checkNotNull(lockRow.config[SemanticsActions.OnClick].action)
+                    view.expand {
+                        assertFalse(retained())
+                        assertTrue(routes.isEmpty())
+                        assertTrue(session.state.value.director.locked)
+                    }
                     assertEquals(before, view.shellNodes().mapNotNull { it.noticeDescription() })
                     val row = view.shellNodes().single { it.noticeDescription() == "Arrival" }
                     val tap = checkNotNull(row.config[SemanticsActions.OnClick].action)
@@ -89,7 +95,7 @@ internal class SessionShadeTest {
         }
     }
 
-    private fun ComposeView.expand() {
+    private fun ComposeView.expand(whileCovered: () -> Unit = {}) {
         val start = SystemClock.uptimeMillis()
         for ((action, y) in listOf(
             MotionEvent.ACTION_DOWN to 8f,
@@ -103,6 +109,7 @@ internal class SessionShadeTest {
                 event.recycle()
             }
             settleShell()
+            if (action != MotionEvent.ACTION_DOWN) whileCovered()
         }
         settleShell()
         assertTrue("Date" in shellText())

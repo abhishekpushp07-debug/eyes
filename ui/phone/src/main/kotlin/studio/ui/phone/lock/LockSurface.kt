@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.noticeCard
+import studio.ui.phone.shell.LocalShadePull
 
 private const val DIM = 0.44f
 private const val SIDE = 18
@@ -58,6 +59,7 @@ internal fun <C : Any> lockSurface(
     decorate: (Long) -> Modifier = { Modifier },
     onUnlock: (Unlock<C>) -> Unit,
 ) {
+    val shade = LocalShadePull.current
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         style.wallpaper()
         val content =
@@ -70,7 +72,7 @@ internal fun <C : Any> lockSurface(
             BasicText(screen.date, style = style.date)
             screen.lockText?.let { BasicText(it, style = style.date) }
             Box(Modifier.weight(EMPTY_WEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                unlockArea(Modifier.matchParentSize()) { onUnlock(Unlock.Home) }
+                unlockArea(Modifier.matchParentSize()) { if (shade?.shown != true) onUnlock(Unlock.Home) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     widgets()
                     lockRows(screen, style, decorate) { onUnlock(Unlock.Open(it)) }
