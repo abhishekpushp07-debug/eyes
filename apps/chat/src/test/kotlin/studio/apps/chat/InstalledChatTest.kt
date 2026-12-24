@@ -1,10 +1,14 @@
 package studio.apps.chat
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.chat.composer.LocalQuote
 import studio.apps.chat.composer.liveConversation
 import studio.apps.chat.media.liveAttachment
 import studio.engine.session.TitleSession
@@ -94,6 +98,33 @@ class InstalledChatTest {
                 checkNext(time, graph)
                 assertFalse("Spoken words" in view.mediaLabels())
             }
+        }
+    }
+
+    @Test
+    fun previewUsesTheCurrentMediaAndNeverSends() {
+        val photo = MediaSessionFixture()
+        photo.playing().use { time ->
+            photo.unlock(time)
+            val graph = InstalledChat(time.director, photo.title, photo.pack)
+            val frame = time.director.state.value
+            val item = frame.view.items(photo.context).single() as Item.Bubble
+            withConversation(content = {
+                StudioTheme(reduceMotion = true) {
+                    liveConversation(graph.host, photo.thread) {
+                        val select = LocalQuote.current
+                        BasicText("Quote", Modifier.clickable { select(item) })
+                    }
+                }
+            }) { view ->
+                SemanticDriver(view).tap("Quote")
+                view.layoutChat()
+                assertTrue(view.chatTexts().any { "Blue sky" in it })
+                time.advanceUntilIdle()
+                assertEquals(frame.committedInputs, time.director.state.value.committedInputs)
+                assertTrue(graph.cues.isEmpty())
+            }
+            graph.host.close()
         }
     }
 

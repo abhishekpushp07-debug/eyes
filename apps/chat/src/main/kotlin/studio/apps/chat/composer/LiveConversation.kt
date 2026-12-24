@@ -18,15 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
-import studio.apps.chat.live.ChatCues
+import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.rememberChatMedia
@@ -36,7 +34,6 @@ import studio.kernel.ThreadId
 import studio.script.model.PacingProfile
 import studio.script.model.ThreadKind
 import studio.ui.kit.Studio
-import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.GhostKeys
@@ -108,9 +105,10 @@ private fun mountedArea(
         remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
             sender.project(state, request)
         }
+    val cues = rememberChatCues(host)
     val current = if (sender.busy) request else projected.request
     holdChosenLine(sender, flightDuration(host, state), scroll)
-    bottomArea(current, Studio.reduceMotion, timeline = timeline) { kind ->
+    bottomArea(current, Studio.reduceMotion, timeline = { quoteTimeline(host, sender, frame, timeline) }) { kind ->
         val style = studioComposerStyle()
         val token = sender.drawn()
         when (kind) {
@@ -120,7 +118,9 @@ private fun mountedArea(
 
             BottomKind.OPTIONS -> {
                 projected.tray?.let { tray ->
-                    replyChips(tray.options, style, host.lex) { sender.pick(token, tray, it) }
+                    replyChips(tray.options, style, host.lex) {
+                        if (sender.pick(token, tray, it)) cues.request(ChatEvent.CHOOSE)
+                    }
                 }
             }
 
@@ -216,17 +216,8 @@ private fun liveComposer(
 
 @Composable
 private fun rememberSendCue(host: AppPluginHost): () -> Unit {
-    val player = LocalHapticPlayer.current
-    val fallback = LocalHapticFeedback.current
-    val confirm = Studio.haptics.confirm
-    return remember(host, player, fallback, confirm) {
-        val cues =
-            ChatCues(host.title.manifest.phone, emptyMap(), { _, id -> host.cue(id) }) { _, _ ->
-                player?.invoke(confirm) ?: fallback.performHapticFeedback(HapticFeedbackType.Confirm)
-            }
-        val issue: () -> Unit = { cues.request(ChatEvent.SEND) }
-        issue
-    }
+    val cues = rememberChatCues(host)
+    return remember(cues) { { cues.request(ChatEvent.SEND) } }
 }
 
 @Composable
