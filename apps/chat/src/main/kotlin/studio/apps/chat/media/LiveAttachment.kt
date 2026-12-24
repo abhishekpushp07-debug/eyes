@@ -205,6 +205,7 @@ internal fun openedPicture(
     val scope = rememberCoroutineScope()
     val cues = rememberChatCues(host)
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    LocalViewerCoverage.current?.cover()
     Dialog(close, properties) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val window = IntSize(constraints.maxWidth, constraints.maxHeight)

@@ -28,6 +28,8 @@ import studio.apps.chat.live.idleHints
 import studio.apps.chat.live.nudgeGlow
 import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.resetIdleOnTouch
+import studio.apps.chat.media.LocalViewerCoverage
+import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.rememberChatMedia
 import studio.engine.director.DirectorMode
@@ -77,7 +79,8 @@ internal fun liveConversation(
             size = it
         }
     val media = rememberChatMedia(host, thread, size)
-    CompositionLocalProvider(LocalFlight provides bounds, media) {
+    val viewer = remember(actions) { ViewerCoverage() }
+    CompositionLocalProvider(LocalFlight provides bounds, LocalViewerCoverage provides viewer, media) {
         mediaTheme(words = host.lex) {
             Box(watch.resetIdleOnTouch(actions.service.idle)) {
                 val body = Modifier.fillMaxSize().conversationBodyTap(frame, controls, thread)
