@@ -8,18 +8,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
@@ -33,10 +30,10 @@ private const val LIMIT = 280
 internal class FlightBounds(
     val sender: LiveSending,
 ) {
-    var field by mutableStateOf(Rect.Zero)
-    var destination by mutableStateOf(Rect.Zero)
-    var sequence by mutableStateOf<Long?>(null)
-    var layer by mutableStateOf(Rect.Zero)
+    var field: LayoutCoordinates? = null
+    var destination: LayoutCoordinates? = null
+    var sequence: Long? = null
+    var layer: LayoutCoordinates? = null
 }
 
 internal val LocalFlight = staticCompositionLocalOf<FlightBounds?> { null }
@@ -45,9 +42,9 @@ internal val LocalFlight = staticCompositionLocalOf<FlightBounds?> { null }
 @Composable
 internal fun Modifier.sendLanding(sequence: Long): Modifier {
     val bounds = LocalFlight.current ?: return this
-    return onGloballyPositioned {
+    return onPlaced {
         if (bounds.sender.sequence == sequence) {
-            bounds.destination = it.boundsInRoot()
+            bounds.destination = it
             bounds.sequence = sequence
         }
     }.graphicsLayer {
@@ -70,7 +67,7 @@ internal fun liveFlight(bounds: FlightBounds) {
             Modifier
                 .clearAndSetSemantics {}
                 .widthIn(max = LIMIT.dp)
-                .onGloballyPositioned { bounds.layer = it.boundsInRoot() }
+                .onPlaced { bounds.layer = it }
                 .travel(bounds, path)
                 .background(Studio.colors.bubbleOut, Studio.shapes.bubble)
                 .padding(Studio.dimens.space12),
@@ -85,11 +82,15 @@ private fun Modifier.travel(
     path: FlightPath,
 ): Modifier =
     graphicsLayer {
-        val layer = bounds.layer
-        val source = bounds.field
+        val time = bounds.sender.clock
+        val layer = bounds.layer?.takeIf { it.isAttached }?.boundsInRoot() ?: return@graphicsLayer
+        val source = bounds.field?.takeIf { it.isAttached }?.boundsInRoot() ?: return@graphicsLayer
         if (source.isEmpty || layer.isEmpty) return@graphicsLayer
-        val target = if (bounds.sequence == bounds.sender.sequence) bounds.destination else layer
-        val t = path.fraction(bounds.sender.clock)
+        val target =
+            bounds.destination
+                ?.takeIf { it.isAttached && bounds.sequence == bounds.sender.sequence }
+                ?.boundsInRoot() ?: layer
+        val t = path.fraction(time)
         val remaining = END - t
         transformOrigin = TransformOrigin(ORIGIN, ORIGIN)
         translationX = source.left * remaining + target.left * t - layer.left
