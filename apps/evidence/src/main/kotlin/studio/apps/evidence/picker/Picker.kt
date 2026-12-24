@@ -54,6 +54,8 @@ internal class EvidencePicker(
     private val searchBox = TextFieldState()
     private val latest = state.recentlyViewed
     val query: String get() = searchBox.text.toString()
+    val used: Boolean get() = state.committed || query.isNotEmpty()
+    val keys: List<String> get() = state.results.map { it.key }
 
     fun search(text: String) {
         if (current()) searchBox.setTextAndPlaceCursorAtEnd(text)
