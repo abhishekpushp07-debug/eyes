@@ -59,13 +59,15 @@ public class CrossPlugin(
                 CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
             }
         val separator = Studio.lexicon.text(LexKeys.MEDIA_SEPARATOR)
-        val evidence = remember(view, state, separator) {
-            view.evidence + session.argumentFiles(state).flatMap { source ->
-                val name = source.file.details.name
-                val card = Target.File(source.file.id) to name
-                listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
+        val evidence =
+            remember(view, state, separator) {
+                view.evidence +
+                    session.argumentFiles(state).flatMap { source ->
+                        val name = source.file.details.name
+                        val card = Target.File(source.file.id) to name
+                        listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
+                    }
             }
-        }
         val current = remember(state.view, board) { board.apply { retry() } }
         argumentBoard(request.interaction.prompt, claims, current, evidence) {
             if (session.state.value === state) host.submit(it)

@@ -1,6 +1,7 @@
 package studio.surfaces.cross
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.padding
@@ -25,14 +26,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
+import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.abs
 
 private const val MIN_SLOT_DP = 48
+private const val BORDER_DP = 1
+private const val VISIBLE_SLOTS = 3
+private const val FULL = 1f
 private const val SPACE_DP = 8
-private const val GUTTER_DP = 4
+private const val GUTTER_DP = 2
+private const val INSET_DP = 4
 private const val HALF = 2f
 private const val FIRST = 0
 
@@ -63,6 +70,8 @@ internal fun orderSlots(
 ) {
     val colors = Studio.colors
     val scroll = rememberLazyListState()
+    val fraction = FULL / slots.size.coerceIn(FIRST.inc(), VISIBLE_SLOTS)
+    val placement = if (Studio.reduceMotion) null else MotionTokens.returning<IntOffset>()
     LazyRow(state = scroll) {
         itemsIndexed(slots, key = { _, slot -> slot.stableId }) { index, slot ->
             val gesture =
@@ -78,13 +87,15 @@ internal fun orderSlots(
                 style = style,
                 modifier =
                     Modifier
-                        .animateItem()
+                        .animateItem(placementSpec = placement)
+                        .fillParentMaxWidth(fraction)
                         .padding(vertical = SPACE_DP.dp, horizontal = GUTTER_DP.dp)
                         .sizeIn(minWidth = MIN_SLOT_DP.dp, minHeight = MIN_SLOT_DP.dp)
                         .background(if (slot.filled) colors.surface2 else colors.surface1)
+                        .border(BORDER_DP.dp, colors.outline)
                         .then(gesture)
                         .clickable(role = Role.Button) { actions.find(index) }
-                        .padding(SPACE_DP.dp),
+                        .padding(vertical = SPACE_DP.dp, horizontal = INSET_DP.dp),
             )
         }
     }
