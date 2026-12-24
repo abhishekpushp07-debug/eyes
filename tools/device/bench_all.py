@@ -53,7 +53,7 @@ def output(*args):
 
 
 def limits(tier):
-    return {**tomllib.loads(PLAN.read_text())['budgets'][tier]['maximum'], 'returnMb': 10}
+    return tomllib.loads(PLAN.read_text())['budgets'][tier]['maximum']
 
 
 def numeric(value, nonzero=False):
@@ -113,7 +113,8 @@ def collect(tier):
                 date=datetime.now(timezone.utc).date().isoformat(), drivers={})
     REPORTS.mkdir(parents=True, exist_ok=True)
     target = REPORTS / (tier+'.json')
-    target.unlink(missing_ok=True)
+    # A failed or interrupted run must never look like an untested phone.
+    target.write_text('{}\n')
     app = os.environ.get('APP_ID', 'studio.app.measurements')
     if not re.fullmatch(r'[a-zA-Z][\w]*(?:\.[a-zA-Z][\w]*)+', app, flags=re.ASCII):
         sys.exit('Invalid benchmark package')
@@ -165,13 +166,19 @@ def collect(tier):
                 data[name] = numeric(facts[name], True)
     write_table(REPORT, data, tier)
     (work/'run.json').write_text(json.dumps(data, indent=2)+'\n')
-    missing = limits(tier).keys()-data.keys()
+    return finish(target, data, tier)
+
+
+def finish(target, data, tier):
+    readings = {key: data.get(key) for key in limits(tier)}
+    missing = readings.keys() - data.keys()
+    passed = not missing and valid(data, tier)
+    failures = sum(data['drivers'].get(name) != 0 for name in DRIVERS)
+    target.write_text(json.dumps(dict(readings, driverFailures=failures), allow_nan=False)+'\n')
     if missing:
         sys.exit('Incomplete device record. Missing '+', '.join(sorted(missing)))
-    passed = valid(data, tier)
-    if any(data['drivers'].values()):
+    if failures:
         sys.exit('A benchmark failed. Inspect the private run directory.')
-    target.write_text(json.dumps({k:data[k] for k in limits(tier)})+'\n')
     return int(not passed)
 
 

@@ -48,12 +48,14 @@ below = { elapsedMs = 90000 }
 [budgets.floor]
 device = true
 report = "build/reports/device/floor.json"
-maximum = { coldMs = 700, lockMs = 900, scrollP95Ms = 16.6, jankPercent = 1, touchFrames = 1, chatPssMb = 180, viewerPssMb = 260, decodeMs = 30, loadMs = 80 }
+maximum = { coldMs = 700, lockMs = 900, scrollP95Ms = 16.6, jankPercent = 1, touchFrames = 1, chatPssMb = 180, viewerPssMb = 260, decodeMs = 30, loadMs = 80, returnMb = 10 }
+exact = { driverFailures = 0 }
 
 [budgets.reference]
 device = true
 report = "build/reports/device/reference.json"
-maximum = { coldMs = 400, lockMs = 500, scrollP95Ms = 8.3, jankPercent = 0.5, touchFrames = 1, chatPssMb = 220, viewerPssMb = 320 }
+maximum = { coldMs = 400, lockMs = 500, scrollP95Ms = 8.3, jankPercent = 0.5, touchFrames = 1, chatPssMb = 220, viewerPssMb = 320, returnMb = 10 }
+exact = { driverFailures = 0 }
 
 [budgets.releaseAudit]
 report = "build/reports/release-audit.json"

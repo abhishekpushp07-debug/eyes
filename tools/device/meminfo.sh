@@ -53,5 +53,5 @@ for name,key in [('chat-2000','chatPssMb'),('viewer-3d','viewerPssMb')]:
 delta=abs(measurements['returned']-measurements['hub'])
 print('Absolute return delta',delta/1_000_000,'MB')
 (Path(out)/(tier+'-pss.json')).write_text(json.dumps(measurements)+'\n')
-sys.exit(int(fail or delta>10_000_000))
+sys.exit(int(fail or delta > limits['returnMb'] * 1_000_000))
 PY
