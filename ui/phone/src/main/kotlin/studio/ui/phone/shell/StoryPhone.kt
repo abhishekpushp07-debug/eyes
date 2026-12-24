@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -17,8 +19,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import studio.engine.session.TitleSession
 import studio.kernel.StoryInstant
 import studio.kernel.WallClock
@@ -62,6 +62,9 @@ public class PhoneInstallation(
     internal val clock: WallClock,
     internal val services: () -> PlaybackServices,
 ) {
+    internal val start =
+        owner.state.value.view
+            .let { it.firstStoryTime ?: it.nextTimed ?: StoryInstant(EPOCH) }
     internal val apps =
         title.manifest.apps
             .mapNotNull { app -> plugins.app(app.kind)?.let { app to it } }
@@ -161,23 +164,22 @@ private fun installedPages(
     val mount = surfaces.mount
     val colors = Studio.colors
     val pull = rememberShadePull(Studio.motion.sheetUp.spec)
-    val date = storyDate(session)
+    val minute = storyMinutes(session, installation.start)
+    val date by remember(minute) { derivedStateOf { minute.value.date.format() } }
     shellSignals(mount, installation.clock, pull)
-    val reduced = Studio.motion.reduced
-    val ending =
-        remember(theme, title, reduced) {
-            val next = title.continueLabel(session.state.value.episode)
-            EndingPresentation(theme.ending, title.manifest.name, next, SleepWake(reduced))
-        }
-    sessionEnding(session, ending, { stage ->
-        if (stage == EndingStage.SLEEP) mount.host.cue("ui.lock")
-        if (stage == EndingStage.HELD) mount.host.cue("soft")
-    }, mount.controller::leave) {
+    installedEnding(installation, mount, theme) {
         sessionRecap(notices, theme) {
             sessionShade(notices, pull, theme.shade(date), mount.navigation::open) {
                 Column(Modifier.fillMaxSize().background(colors.surface0)) {
                     val state = mount.controller.state
-                    if (!state.locked) installedStatus(installation, pull, mount.host.services as? ImageServices)
+                    if (!state.locked) {
+                        installedStatus(
+                            installation,
+                            minute,
+                            pull,
+                            mount.host.services as? ImageServices,
+                        )
+                    }
                     Box(Modifier.weight(FULL)) {
                         shellLayers(mount.controller::state, slots, surfaces::back)
                         if (!state.locked && state.modal == null) {
@@ -194,30 +196,35 @@ private fun installedPages(
 }
 
 @Composable
-private fun storyDate(session: TitleSession): String {
-    val dates = remember(session) { session.state.map { it.storyClock?.date }.distinctUntilChanged() }
-    val initial =
-        session.state.value.storyClock
-            ?.date
-    val date by dates.collectAsState(initial)
-    return date?.format().orEmpty()
+private fun installedEnding(
+    installation: PhoneInstallation,
+    mount: InstalledMount,
+    theme: NoticeTheme,
+    content: @Composable () -> Unit,
+) {
+    val session = installation.owner
+    val title = installation.title
+    val reduced = Studio.motion.reduced
+    val ending =
+        remember(theme, title, reduced) {
+            val next = title.continueLabel(session.state.value.episode)
+            EndingPresentation(theme.ending, title.manifest.name, next, SleepWake(reduced))
+        }
+    sessionEnding(session, ending, { stage ->
+        if (stage == EndingStage.SLEEP) mount.host.cue("ui.lock")
+        if (stage == EndingStage.HELD) mount.host.cue("soft")
+    }, mount.controller::leave, content)
 }
 
 @Composable
 private fun installedStatus(
     installation: PhoneInstallation,
+    now: State<StoryInstant>,
     pull: ShadePull,
     images: ImageServices?,
 ) {
-    val session = installation.owner
-    val initial =
-        remember(session) {
-            val frame = session.state.value
-            frame.storyClock ?: frame.view.nextTimed ?: StoryInstant(EPOCH)
-        }
-    val now = storyMinutes(session, initial)
     val phone = installation.title.manifest.phone
-    val profile = remember { StatusProfile(phone.carrier, phone.battery, initial) }
+    val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
     statusBar(now, profile, style, pull.handle) {
         titleIndicators(installation, images)
