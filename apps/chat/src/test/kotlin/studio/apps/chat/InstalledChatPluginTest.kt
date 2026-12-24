@@ -140,13 +140,15 @@ internal class InstalledChatPluginTest {
         }
 
     @Test
-    fun theArgumentMenuOffersOneRevealedMessageOrItsConversationWithoutAStoryCommit() {
+    fun theArgumentMenuOffersOneRevealedMessageOrItsConversationWithoutAStoryCommit() =
         playing().use { time ->
             val session = time.director
             session.intent(Intent.SetPace(Pace.INSTANT))
             time.advance(0L)
             SessionPhoneHost(session, title, routes, Unit) {}.use { host ->
-                val notice = session.state.value.director.notices.single()
+                val notice =
+                    session.state.value.director.notices
+                        .single()
                 host.intent(Intent.Unlock(notice))
                 time.advanceUntilIdle()
                 val frame = session.state.value
@@ -159,9 +161,7 @@ internal class InstalledChatPluginTest {
                     }
                 }) { view ->
                     val driver = SemanticDriver(view)
-                    driver.hold("Earlier")
-                    view.layoutChat()
-                    pressPopup(label)
+                    openArgumentMenu(view, driver, label)
                     assertEquals(listOf<Target>(Target.Thread(chat.id)), links.conversations.toList())
                     assertTrue(links.messages.isEmpty())
                     routes.push(AppRoute(chat.host, chat.id))
@@ -178,6 +178,15 @@ internal class InstalledChatPluginTest {
                 assertTrue(session.state.value.lastRejection == null)
             }
         }
+
+    private fun openArgumentMenu(
+        view: ComposeView,
+        driver: SemanticDriver,
+        label: String,
+    ) {
+        driver.hold("Earlier")
+        view.layoutChat()
+        pressPopup(label)
     }
 
     private class ArgumentSelection : ArgumentOffers {
