@@ -63,11 +63,7 @@ internal fun photoViewer(
     val closing = remember { mutableStateOf(false) }
     val info = remember { mutableStateOf(showInfo) }
     val dismiss = remember { { closing.value = true } }
-    val density = LocalDensity.current.density
-    val comparison =
-        remember(actions, details.picture, density) {
-            ViewerComparison(state, details.picture, actions, density)
-        }
+    val comparison = rememberComparison(state, details, actions)
     LaunchedEffect(closing.value, transition) {
         val destination = if (closing.value) CLOSED else OPEN
         opening.animateTo(destination, transition.spec)
@@ -95,6 +91,18 @@ internal fun photoViewer(
         } else {
             regionChoices(comparison.regions, actions.onRegionTap, bottom.heightIn(max = CHOICES_HEIGHT.dp))
         }
+    }
+}
+
+@Composable
+private fun rememberComparison(
+    state: ZoomState,
+    details: ViewerDetails,
+    actions: ViewerActions,
+): ViewerComparison {
+    val density = LocalDensity.current.density
+    return remember(state, actions, details.picture, density) {
+        ViewerComparison(state, details.picture, actions, density)
     }
 }
 

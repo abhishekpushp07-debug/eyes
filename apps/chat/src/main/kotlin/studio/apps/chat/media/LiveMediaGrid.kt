@@ -19,6 +19,7 @@ import studio.engine.query.mediaPreview
 import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.ThreadId
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppPluginHost
@@ -91,14 +92,18 @@ private fun gallery(
             val label = state.view.mediaPreview(thread, item, host.lex)?.text ?: continue
             if (kind.tab == MediaTab.IMAGES) {
                 for ((index, asset) in media.photos.pages(thread, item).withIndex()) {
-                    put(GridItem(key, asset.id, kind, asset.picture?.alt ?: label), PhotoPage(thread, item, index))
+                    put(GridItem(key, asset.id, kind, asset.caption(label)), PhotoPage(thread, item, index))
                 }
             } else {
-                val name = (item.body as? Body.Doc)?.name ?: label
+                val name = item.body.documentName(label)
                 put(GridItem(key, item.seq.toString(), kind, name), PhotoPage(thread, item, COVER))
             }
         }
     }
+
+private fun AssetRef.caption(fallback: String): String = picture?.alt ?: fallback
+
+private fun Body.documentName(fallback: String): String = (this as? Body.Doc)?.name ?: fallback
 
 private fun Body.gridKind(): GridKind? =
     when (this) {
