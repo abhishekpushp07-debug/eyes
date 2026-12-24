@@ -44,7 +44,8 @@ internal class FillStateTest {
     fun halfFilledPageRoundTripsThroughViewStateWithItsNullGap() {
         val original = FillState(bank, COUNT)
         original.write("z", FIRST)
-        val view = ViewState(draft = ViewState.Draft(FIRST, original.values.toPersistentList()))
+        val draft = ViewState.Draft(FIRST, original.values.toPersistentList())
+        val view = ViewState(player = ViewState.Player(draft = draft))
         val encoded = Json.encodeToString(ViewState.serializer(), view)
         val restored = checkNotNull(Json.decodeFromString(ViewState.serializer(), encoded).draft)
         assertEquals(FIRST, restored.page)
