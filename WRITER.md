@@ -1,6 +1,6 @@
 # For the chat that writes the story: what the app needs with every chapter
 
-Edition 1, 24 December 2026, 23:20 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+Edition 1, 24 December 2026, 23:10 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
 
 ## How the story gets into the app
 

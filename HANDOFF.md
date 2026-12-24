@@ -65,7 +65,7 @@ ChatGPT's sessions work in Book 2 on the same board as Claude's machines, as ast
 
 ## How the story comes in
 
-It needs no phases of its own. Chapters 1 to 3 and 4 to 6 enter after Phase 50 as story packs 1 and 2, 7 to 9 in Phase 58, 10 to 12 in 67, 13 to the last in 74. The writer works chapter by chapter on the branch `story/tareekh` in the form of `WRITER.md`. When the owner says "chapter N final", read it there with the app's own reader (`tools/reference/ref_parse.py` on `main`), read `chapters/QUESTIONS.md`, and keep a table of what the chapter asks of the app and which phase brings it. The story needs three phones in turn from early on: that is Phase 52, so write the pockets of Phases 51 to 54 before story pack 1 is begun, or let pack 1 wait for them.
+It needs no phases of its own. Chapters 1 to 3 and 4 to 6 enter after Phase 50 as story packs 1 and 2, 7 to 9 in Phase 58, 10 to 12 in 67, 13 to the last in 74. The writer works chapter by chapter on the branch `story/tareekh` in the form of `WRITER.md`. At the owner's wish (23:10) the planner guides that chat through this page; the hand-over note and the README on the writer's branch name it first. That chat does not look by itself: the owner has to tell it once to read its `HANDOFF.md` again. When the owner says "chapter N final", read it there with the app's own reader (`tools/reference/ref_parse.py` on `main`), read `chapters/QUESTIONS.md`, and keep a table of what the chapter asks of the app and which phase brings it. The story needs three phones in turn from early on: that is Phase 52, so write the pockets of Phases 51 to 54 before story pack 1 is begun, or let pack 1 wait for them.
 
 ## What was decided
 
