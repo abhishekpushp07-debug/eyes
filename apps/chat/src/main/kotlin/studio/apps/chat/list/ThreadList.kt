@@ -10,6 +10,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.CollectionInfo
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.semantics
@@ -18,6 +19,8 @@ import studio.ui.kit.components.StudioLazyColumn
 
 private const val TOP = 0
 private const val COLUMNS = 1
+private const val BACK = 0f
+private const val FRONT = 1f
 
 /** Keep the same cell while its position changes. Typing is observed inside the preview, never by the list. */
 @Stable
@@ -51,7 +54,7 @@ internal fun threadList(
     val list = modifier.semantics { collectionInfo = CollectionInfo(cells.size, COLUMNS) }
     scroll.StudioLazyColumn(reverseLayout = false, modifier = list) {
         items(cells, key = { it.id.value }, contentType = { ConversationType }) { item ->
-            val placement = remember(movement) { movement() }
+            val placement = remember(movement, order, item) { movement().liftFirst(order, item) }
             listedThread(item, placement, row)
         }
     }
@@ -65,3 +68,16 @@ private fun listedThread(
 ) {
     content(item.row.value, item.typing, placement)
 }
+
+/** Keep the rising cell opaque and on top. Read the order during placement so neighbours do not recompose. */
+private fun Modifier.liftFirst(
+    order: State<List<ThreadCell>>,
+    cell: ThreadCell,
+): Modifier =
+    layout { measurable, constraints ->
+        val child = measurable.measure(constraints)
+        layout(child.width, child.height) {
+            val depth = if (cell === order.value.firstOrNull()) FRONT else BACK
+            child.place(TOP, TOP, zIndex = depth)
+        }
+    }

@@ -1,6 +1,5 @@
 package studio.apps.chat
 
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.ir.AssetRef
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
+import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.ImageSlot
 import studio.ui.phone.plugin.PhoneImage
@@ -99,7 +99,7 @@ internal class AvatarSessionThreadListTest {
         time.use {
             fixture.unlock(time)
             SessionPhoneHost(time.director, title, Routes, slot) {}.use { host ->
-                val style = SessionListStyle(sampleStyle(), Color.Blue, ListMotion(true, snap(), snap()))
+                val style = SessionListStyle(sampleStyle(), Color.Blue, ListMotion(MotionTokens.Reduced, Color.White))
                 val scroll = LazyListState()
                 withConversation(content = {
                     Column {
