@@ -125,24 +125,24 @@ private class Display(
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
         val day = clock?.date
+        val draw: @Composable (Item?) -> Unit =
+            remember(this, messages, day, gestures, batch, speaker) {
+                { item ->
+                    if (item == null) {
+                        typing(speaker?.name)
+                    } else {
+                        val index = messages.items.binarySearchBy(item.seq) { it.seq }
+                        if (index >= BOTTOM) row(messages, index, day, gestures, batch)
+                    }
+                }
+            }
         Box(Modifier.fillMaxSize()) {
             val watch = follow.watch()
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
-            conversationTimeline(rows, state, placement, !covered && follow.followBottom) { item ->
-                if (item == null) {
-                    typing(speaker?.name)
-                } else {
-                    val index = frame.items.binarySearchBy(item.seq) { it.seq }
-                    if (index >= BOTTOM) row(messages, index, day, gestures, batch)
-                }
-            }
+            conversationTimeline(rows, state, placement, !covered && follow.followBottom, draw)
             if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
-            floatingDateChip(state, { seq ->
-                frame.items
-                    .forSeq(seq)
-                    ?.at
-                    ?.date
-            }, Modifier.align(Alignment.TopCenter)) {
+            val date = { seq: Long -> frame.items.forSeq(seq)?.at?.date }
+            floatingDateChip(state, date, Modifier.align(Alignment.TopCenter)) {
                 Pill(dateLabel(it, day))
             }
         }

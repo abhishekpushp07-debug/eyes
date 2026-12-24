@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -64,11 +66,15 @@ class FollowLatestTest {
                 val rows = feed.value
                 val blocked = covered.value
                 val follow = rememberFollowLatest(state, rows, player, blocked)
-                Box(Modifier.fillMaxSize()) {
-                    conversationTimeline(rows, state, follow.watch(), !blocked && follow.followBottom) {
-                        SideEffect { compositions++ }
-                        Box(Modifier.fillMaxWidth().height(80.dp))
+                val draw: @Composable (Item?) -> Unit =
+                    remember(rows) {
+                        {
+                            SideEffect { compositions++ }
+                            Box(Modifier.fillMaxWidth().height(80.dp))
+                        }
                     }
+                Box(Modifier.fillMaxSize()) {
+                    conversationTimeline(rows, state, follow.watch(), !blocked && follow.followBottom, draw)
                     if (!blocked) follow.chip(words, Modifier.align(Alignment.BottomCenter))
                 }
             }
@@ -79,6 +85,12 @@ class FollowLatestTest {
     fun openingAnOverlayKeepsTheCurrentPageAndCountsArrivalsUntilReturn() {
         conversation { view ->
             val before = compositions
+            covered.value = true
+            view.layoutChat()
+            assertEquals(before, compositions)
+            covered.value = false
+            view.layoutChat()
+            assertEquals(before, compositions)
             covered.value = true
             view.layoutChat()
             assertEquals(before, compositions)

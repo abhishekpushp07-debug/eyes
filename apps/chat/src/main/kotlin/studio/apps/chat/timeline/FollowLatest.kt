@@ -114,7 +114,9 @@ internal class FollowLatest(
     }
 
     /** Watch without consuming any input. The lazy list owns scrolling and the row owns the click. */
-    fun watch(): Modifier =
+    fun watch(): Modifier = pointer
+
+    private val pointer =
         Modifier.pointerInput(this) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
