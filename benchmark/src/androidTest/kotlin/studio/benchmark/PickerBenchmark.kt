@@ -3,7 +3,6 @@ package studio.benchmark
 import android.content.Intent
 import android.util.Log
 import androidx.benchmark.macro.FrameTimingMetric
-import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -27,14 +26,14 @@ class PickerBenchmark {
         benchmark.measureRepeated(
             packageName = target,
             metrics = listOf(FrameTimingMetric()),
-            startupMode = StartupMode.COLD,
             iterations = ITERATIONS,
             setupBlock = {
                 pressHome()
+                killProcess()
+                startActivityAndWait(Intent().setClassName(target, ACTIVITY))
+                check(device.wait(Until.hasObject(line), TIMEOUT))
             },
         ) {
-            startActivityAndWait(Intent().setClassName(target, ACTIVITY))
-            check(device.wait(Until.hasObject(line), TIMEOUT))
             checkNotNull(device.findObject(line)).swipe(Direction.RIGHT, SWIPE)
             val marker = checkNotNull(device.wait(Until.findObject(By.descStartsWith("picker/")), TIMEOUT))
             val values = drawMetrics(marker.contentDescription.toString())
