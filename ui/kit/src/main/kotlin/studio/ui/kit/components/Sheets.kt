@@ -24,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,32 +49,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import studio.ui.kit.Studio
-
-@Immutable
-public sealed interface Overlay
-
-@Immutable
-public class BottomSheet(
-    public val label: String,
-    public val content: @Composable () -> Unit,
-) : Overlay
-
-@Immutable
-public class DialogAction(
-    public val label: String,
-    public val onClick: () -> Unit,
-)
-
-@Immutable
-public class SystemDialog(
-    public val title: String,
-    public val body: String,
-    public val confirm: DialogAction,
-    public val secondary: DialogAction? = null,
-    public val required: Boolean = false,
-) : Overlay
-
-internal fun Overlay.canDismiss(): Boolean = this !is SystemDialog || !required
 
 internal fun shouldDismiss(
     fraction: Float,

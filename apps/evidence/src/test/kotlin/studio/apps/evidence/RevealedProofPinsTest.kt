@@ -13,11 +13,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 internal class RevealedProofPinsTest {
+    private companion object {
+        const val SEQUENCE = 1
+        const val CHOICE = 0
+    }
+
     @Test
     fun lookupOnlyHeldStoryPinsAndRetainTheEngineBookmarkHandle() {
         val held = PinId("visible")
         val hidden = PinId("future")
-        val save = PlayerPin(ThreadId("thread"), 1)
+        val save = PlayerPin(ThreadId("thread"), SEQUENCE)
         val pins = Pins(persistentSetOf(held), persistentSetOf(hidden), persistentSetOf(save))
         val visited = mutableListOf<PinId>()
         val rows =
@@ -26,7 +31,7 @@ internal class RevealedProofPinsTest {
                 PinDef(id, "Map", "Station")
             }
         assertEquals(listOf(held), visited)
-        assertEquals(listOf(Input.Present(0, save).pin.value, held.value), rows.map { it.key })
+        assertEquals(listOf(Input.Present(CHOICE, save).pin.value, held.value), rows.map { it.key })
         assertTrue(rows.first().player)
         assertEquals("Station", rows.last().description)
     }

@@ -19,7 +19,7 @@ internal fun revealSelectedMessage(
 ) {
     if (at == null) return
     val index = frame.items.binarySearchBy(at) { it.seq.toLong() }
-    if (index < 0) return
+    if (index < FIRST_ROW) return
     // A typing row may appear or disappear in the same frame as a selection.
     val expected = rememberUpdatedState(displayedRows)
     LaunchedEffect(state, at) {
@@ -27,10 +27,11 @@ internal fun revealSelectedMessage(
             snapshotFlow { state.layoutInfo.takeIf { it.totalItemsCount == expected.value } }
                 .filterNotNull()
                 .first()
-        val slot = info.totalItemsCount - index - 1
+        val slot = info.totalItemsCount - index.inc()
         val height = info.viewportEndOffset - info.viewportStartOffset
         state.scrollToItem(slot, -height / HALF)
     }
 }
 
+private const val FIRST_ROW = 0
 private const val HALF = 2

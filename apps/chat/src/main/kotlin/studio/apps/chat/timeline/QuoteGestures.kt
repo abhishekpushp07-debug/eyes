@@ -30,7 +30,7 @@ internal class QuoteGestures(
         outgoing: Boolean,
         content: @Composable () -> Unit,
     ) {
-        if (item.seq < 0 || LocalArchivedConversation.current) {
+        if (item.seq < FIRST_LIVE_SEQUENCE || LocalArchivedConversation.current) {
             content()
             return
         }
@@ -62,3 +62,5 @@ internal fun rememberQuoteGestures(cues: ChatCues): QuoteGestures {
         }
     }
 }
+
+private const val FIRST_LIVE_SEQUENCE = 0
