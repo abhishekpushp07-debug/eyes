@@ -46,8 +46,8 @@ internal fun SlicePlayer.proof(
     open(line)
     settle(PICKER_OPEN)
     val card = pack.pins.single { it.id == key }.title
-    val button = findRow { it.labels().any { label -> card in label } && it.action() != null }
     mark("picker")
+    val button = findRow { it.labels().any { label -> card in label } && it.action() != null }
     press("proof", button)
 }
 

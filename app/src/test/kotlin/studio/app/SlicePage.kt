@@ -11,13 +11,13 @@ internal fun SlicePlayer.commitDay(
 ) {
     val page = pack.pages[action.page]
     action.values.forEachIndexed { index, value ->
+        if (index == action.values.size / HALF) mark("half")
         val gaps =
             nodes().filter { node ->
                 node.action() != null && node.config.contains(SemanticsProperties.Selected) &&
                     node.config.contains(SemanticsProperties.ContentDescription)
             }
         check(gaps.size == action.values.size) { "Missing blanks at $index" }
-        if (index == gaps.size / HALF) mark("half")
         press("blank", gaps[index])
         select("word", page.bank[value])
         settle()

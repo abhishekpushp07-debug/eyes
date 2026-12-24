@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowSystemClock
 import studio.engine.director.DirectorMode
@@ -24,9 +25,10 @@ internal class SlicePlayer(
     private val frames: ActivityFrames,
     private val inspect: (String, View) -> Unit = { _, _ -> },
 ) : AutoCloseable {
-    private val owner = Robolectric.buildActivity(StudioActivity::class.java).setup()
-    val activity = owner.get()
-    val host = checkNotNull(activity.host)
+    internal var owner = Robolectric.buildActivity(StudioActivity::class.java).setup()
+    val activity: StudioActivity get() = owner.get()
+    val host: RootHost get() = checkNotNull(activity.host)
+    internal var progress: (() -> Unit)? = null
     val session: TitleSession get() = (host.state.value as RootState.InTitle).session
     val state get() = session.state.value
     val title: TitlePack get() = checkNotNull(host.title.value)
@@ -74,9 +76,12 @@ internal class SlicePlayer(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun reachDecision() {
-        val scheduler = (activity.application as FrameApp).tasks.scheduler
-        val deadline = scheduler.currentTime + MAX_REVEAL
+        val scheduler = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler
+        var deadline = scheduler.currentTime + MAX_REVEAL
         while (scheduler.currentTime < deadline) {
+            val start = scheduler.currentTime
+            progress?.invoke()
+            deadline += scheduler.currentTime - start
             val before = state
             check(before.lastRejection == null && before.status != SessionStatus.FAULTED)
             val director = before.director
