@@ -985,6 +985,21 @@ public final class studio/engine/session/Intent$Resume : studio/engine/session/I
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/session/Intent$Route : studio/engine/session/Intent {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-E32vjms ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun copy-1zsMnAI (Ljava/lang/String;Ljava/lang/String;J)Lstudio/engine/session/Intent$Route;
+	public static synthetic fun copy-1zsMnAI$default (Lstudio/engine/session/Intent$Route;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Lstudio/engine/session/Intent$Route;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPlayback ()J
+	public final fun getRoute ()Ljava/lang/String;
+	public final fun getThread-E32vjms ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/session/Intent$SetPace : studio/engine/session/Intent {
 	public fun <init> (Lstudio/engine/director/Pace;)V
 	public final fun component1 ()Lstudio/engine/director/Pace;
@@ -1165,6 +1180,7 @@ public final class studio/engine/session/SessionState {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCommittedInputs ()I
 	public final fun getDirector ()Lstudio/engine/director/DirectorState;
+	public final fun getEpisode ()Lstudio/engine/world/EpisodeKey;
 	public final fun getInteraction ()Lstudio/engine/query/InteractionView;
 	public final fun getLastRejection ()Lstudio/kernel/Problem;
 	public final fun getNotice ()Lstudio/engine/session/SessionNotice;
@@ -1202,6 +1218,7 @@ public final class studio/engine/session/TitleSession {
 	public final fun getCues ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getState ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun history-ZRgZLJU (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun indicator (I)Lkotlinx/coroutines/flow/Flow;
 	public final fun intent (Lstudio/engine/session/Intent;)V
 	public final fun playFrom (Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input;Lkotlin/jvm/functions/Function2;)V
 	public final fun setAutoSend (Z)V
