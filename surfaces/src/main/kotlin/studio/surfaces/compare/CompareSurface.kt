@@ -31,6 +31,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +56,7 @@ private const val LINE_DP = 2
 private const val DISTANCE_DP = 24
 private const val DIAMETER_DP = 48
 private const val HANDLE_DP = 10
+private const val HANDLE_Y = 0.14f
 private const val SINGLE_TOUCH = 1
 
 internal data class CompareImages(
@@ -105,6 +107,7 @@ internal fun compareSurface(
     Column {
         Canvas(
             frame
+                .testTag("compare_frame")
                 .fillMaxWidth()
                 .aspectRatio(images.earlier.width.toFloat() / images.earlier.height)
                 .pointerInput(onTap) {
@@ -167,7 +170,7 @@ private fun DrawScope.drawComparison(
         if (!wipe.held) {
             clipRect(left = divider) { drawImage(images.later, dstOffset = offset, dstSize = bounds) }
             drawLine(accent, Offset(divider, MINIMUM), Offset(divider, size.height), thickness)
-            drawCircle(accent, HANDLE_DP.dp.toPx(), Offset(divider, center.y))
+            drawCircle(accent, HANDLE_DP.dp.toPx(), Offset(divider, size.height * HANDLE_Y))
         }
         images.ring.value?.let {
             val at = pose.screen(it)
@@ -188,6 +191,7 @@ private fun holdEarlier(
         style = style,
         modifier =
             Modifier
+                .testTag("compare_earlier")
                 .sizeIn(minWidth = DIAMETER_DP.dp, minHeight = DIAMETER_DP.dp)
                 .semantics {
                     role = Role.Button

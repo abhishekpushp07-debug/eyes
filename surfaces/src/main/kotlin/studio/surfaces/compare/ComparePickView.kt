@@ -1,5 +1,6 @@
 package studio.surfaces.compare
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,14 +51,18 @@ internal fun <T : Any> comparePick(
                 }
             }
         } else {
-            BasicText(current?.item?.let(name) ?: empty, action.clickable(role = Role.Button) { choosing = true }, style)
+            BasicText(
+                current?.item?.let(name) ?: empty,
+                action.background(Studio.colors.surface2).clickable(role = Role.Button) { choosing = true }.padding(PAD.dp),
+                style,
+            )
             if (current != null) {
                 BasicText(
                     Studio.lexicon.text(LexKeys.DECISION_CONFIRM),
-                    action.clickable(role = Role.Button) {
+                    action.background(Studio.colors.accent).clickable(role = Role.Button) {
                         if (picker.confirm(current, submit)) selection = null
-                    },
-                    style,
+                    }.padding(PAD.dp),
+                    style.copy(color = Studio.colors.onAccent),
                 )
             }
             pages(current?.item)

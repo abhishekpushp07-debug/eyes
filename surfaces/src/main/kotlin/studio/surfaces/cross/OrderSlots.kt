@@ -1,5 +1,6 @@
 package studio.surfaces.cross
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.padding
@@ -26,10 +27,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import studio.ui.kit.Studio
 import kotlin.math.abs
 
 private const val MIN_SLOT_DP = 48
 private const val SPACE_DP = 8
+private const val GUTTER_DP = 4
 private const val HALF = 2f
 private const val FIRST = 0
 
@@ -58,6 +61,7 @@ internal fun orderSlots(
     labels: SlotLabels,
     style: TextStyle,
 ) {
+    val colors = Studio.colors
     val scroll = rememberLazyListState()
     LazyRow(state = scroll) {
         itemsIndexed(slots, key = { _, slot -> slot.stableId }) { index, slot ->
@@ -75,7 +79,9 @@ internal fun orderSlots(
                 modifier =
                     Modifier
                         .animateItem()
+                        .padding(vertical = SPACE_DP.dp, horizontal = GUTTER_DP.dp)
                         .sizeIn(minWidth = MIN_SLOT_DP.dp, minHeight = MIN_SLOT_DP.dp)
+                        .background(if (slot.filled) colors.surface2 else colors.surface1)
                         .then(gesture)
                         .clickable(role = Role.Button) { actions.find(index) }
                         .padding(SPACE_DP.dp),

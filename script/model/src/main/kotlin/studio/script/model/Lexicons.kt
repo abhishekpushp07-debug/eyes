@@ -163,6 +163,7 @@ public object LexKeys {
     public const val PROOF_EXHAUSTED_DEFAULT: String = "proof.exhausted.default"
     public const val TOOL_MISS_DEFAULT: String = "tool.miss.default"
     public const val HINT_DEFAULT: String = "hint.default"
+    public const val COMPARE_CONFIRM: String = "compare.confirm"
     public const val COMPARE_HOLD: String = "compare.hold"
     public const val COMPARE_DIVIDER: String = "compare.divider"
     public const val COMPARE_EARLIER: String = "compare.earlier"
@@ -348,6 +349,7 @@ public object Lexicons {
             LexKeys.PROOF_EXHAUSTED_DEFAULT to "No more replies.",
             LexKeys.TOOL_MISS_DEFAULT to "No matches found.",
             LexKeys.HINT_DEFAULT to "Read the last messages again.",
+            LexKeys.COMPARE_CONFIRM to "Answer with this spot?",
             LexKeys.COMPARE_HOLD to "Hold for earlier",
             LexKeys.COMPARE_DIVIDER to "Picture divider",
             LexKeys.COMPARE_EARLIER to "Earlier",

@@ -1,5 +1,6 @@
 package studio.surfaces.compare
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,8 +71,9 @@ internal fun docPair(
     }
 }
 
+@Composable
 private fun control(tap: () -> Unit): Modifier =
-    Modifier.heightIn(min = TOUCH.dp).clickable(role = Role.Button, onClick = tap).padding(GAP.dp)
+    Modifier.heightIn(min = TOUCH.dp).background(Studio.colors.surface2).clickable(role = Role.Button, onClick = tap).padding(GAP.dp)
 
 private const val NARROW = 480
 private const val GAP = 8

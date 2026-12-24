@@ -2,13 +2,11 @@ package studio.surfaces.compare
 
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -24,8 +22,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -38,6 +37,8 @@ import studio.engine.session.TitleSession
 import studio.kernel.AssetId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
+import studio.surfaces.CompareDescriptions
+import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
@@ -100,13 +101,27 @@ private fun comparison(
     val ring = remember(view) { mutableStateOf<ImagePoint?>(null) }
     val pose = remember(view) { mutableStateOf(SharedTransform(ONE, ImagePoint(ZERO_F, ZERO_F))) }
     var miss by remember(view) { mutableStateOf(false) }
+    var narration by remember(view) { mutableStateOf<String?>(null) }
+    var choseElsewhere by remember(view) { mutableStateOf(false) }
     val colors = Studio.colors
     val lex = Studio.lexicon
     val earlier = view.images[view.fields.label("earlier")]
     val later = view.images[view.fields.label("later")]
-    val left = earlier?.label("taken").orEmpty()
-    val right = later?.label("taken").orEmpty()
-    val labels = CompareLabels("$left · $right", lex.text(LexKeys.CHAT_EARLIER), left, "$left · $right")
+    val left = earlier?.label("taken").orEmpty().ifBlank { lex.text(LexKeys.COMPARE_EARLIER) }
+    val right = later?.label("taken").orEmpty().ifBlank { lex.text(LexKeys.COMPARE_LATER) }
+    val labels = CompareLabels(lex.text(LexKeys.COMPARE_DIVIDER), lex.text(LexKeys.COMPARE_HOLD), left, "$left · $right")
+    val elsewhere = lex.text(LexKeys.COMPARE_ELSEWHERE)
+    val descriptions = CompareDescriptions(
+        earlier?.label("alt").orEmpty().ifBlank { left },
+        later?.label("alt").orEmpty().ifBlank { right },
+        spots.map { it to it.label },
+        elsewhere,
+    ) { place ->
+        choseElsewhere = place == null
+        ring.value = place?.center ?: ImagePoint(ZERO_F, ZERO_F)
+    }
+    val describeEarlier = lex.text(LexKeys.COMPARE_DESCRIBE_EARLIER)
+    val describeLater = lex.text(LexKeys.COMPARE_DESCRIBE_LATER)
     val body = Studio.type.body.copy(color = colors.onSurfaceHigh)
     Column(
         Modifier.fillMaxSize().background(colors.surface0).padding(INSET.dp),
@@ -114,26 +129,24 @@ private fun comparison(
     ) {
         BasicText(prompt, style = Studio.type.header.copy(color = colors.onSurfaceHigh))
         val frame = Modifier.zoom { factor, dx, dy, center -> pose.value = pose.value.change(factor, dx, dy, center) }.semantics {
-            customActions = spots.map { place ->
-                CustomAccessibilityAction(place.label) {
-                    ring.value = place.center
-                    true
-                }
-            }
+            customActions = listOf(
+                CustomAccessibilityAction(describeEarlier) { narration = descriptions.earlier; true },
+                CustomAccessibilityAction(describeLater) { narration = descriptions.later; true },
+            ) + descriptions.choices.map { action -> CustomAccessibilityAction(action.label) { action.activate(); true } }
         }
-        compareSurface(CompareImages(first, last, pose, ring), labels, body, { ring.value = pose.value.image(it) }, frame)
-        BasicText(labels.divider, style = body)
+        compareSurface(CompareImages(first, last, pose, ring), labels, body, {
+            choseElsewhere = false
+            ring.value = pose.value.image(it)
+        }, frame)
+        BasicText(labels.showingBoth, style = body)
+        narration?.let { BasicText(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body) }
         ring.value?.let { point ->
-            BasicText(
-                lex.text(LexKeys.DECISION_CONFIRM),
-                Modifier.heightIn(min = TOUCH.dp).clickable(role = Role.Button) {
-                    if (ring.value !== point) return@clickable
-                    ring.value = null
-                    val spot = spots.firstOrNull { it.contains(point) }
-                    if (spot == null) miss = true else submit(Target.Hotspot(AssetId(tapped), spot.id))
-                },
-                body,
-            )
+            answerBar(lex.text(LexKeys.COMPARE_CONFIRM), lex.text(LexKeys.DECISION_CONFIRM), body) {
+                if (ring.value !== point) return@answerBar
+                val spot = if (choseElsewhere) null else spots.firstOrNull { it.contains(point) }
+                ring.value = null
+                if (spot == null) miss = true else submit(Target.Hotspot(AssetId(tapped), spot.id))
+            }
         }
         if (miss) {
             BasicText(lex.text(LexKeys.TOOL_MISS_DEFAULT), style = body)
@@ -143,6 +156,28 @@ private fun comparison(
             }
         }
     }
+}
+
+/** Read-only view for an already revealed pair, sharing the divider and gestures of a live prompt. */
+@Composable
+public fun comparePictures(
+    earlier: ImageBitmap,
+    later: ImageBitmap,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
+    val lex = Studio.lexicon
+    val labels = CompareLabels(
+        lex.text(LexKeys.COMPARE_DIVIDER),
+        lex.text(LexKeys.COMPARE_HOLD),
+        lex.text(LexKeys.COMPARE_EARLIER),
+        description,
+    )
+    val pose = remember(earlier, later) { mutableStateOf(SharedTransform(ONE, ImagePoint(ZERO_F, ZERO_F))) }
+    val images = remember(pose) { CompareImages(earlier, later, pose, mutableStateOf(null)) }
+    val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    val frame = modifier.zoom { factor, dx, dy, center -> pose.value = pose.value.change(factor, dx, dy, center) }
+    compareSurface(images, labels, style, {}, frame)
 }
 
 @Composable
@@ -172,7 +207,6 @@ private fun SharedTransform.change(zoom: Float, dx: Float, dy: Float, center: Im
 
 private const val INSET = 16
 private const val SPACE = 12
-private const val TOUCH = 48
 private const val ZERO = 0
 private const val ZERO_F = 0f
 private const val ONE = 1f

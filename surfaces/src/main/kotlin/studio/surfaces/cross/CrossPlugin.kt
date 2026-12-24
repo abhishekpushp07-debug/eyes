@@ -78,7 +78,7 @@ internal fun argumentBoard(
 ) {
     val lex = Studio.lexicon
     val pick = lex.text(LexKeys.EVIDENCE_ATTACH)
-    val labels = SlotLabels(lex.text(LexKeys.CHAT_EARLIER), lex.text(LexKeys.CHAT_SEARCH_LATER), lex.text(LexKeys.EVIDENCE_REMOVE))
+    val labels = SlotLabels(lex.text(LexKeys.ORDER_EARLIER), lex.text(LexKeys.ORDER_LATER), lex.text(LexKeys.EVIDENCE_REMOVE))
     val palette = Studio.colors
     val body = Studio.type.body.copy(color = palette.onSurfaceHigh)
     val gather = remember(board) { EvidenceGather(board.order) }
@@ -105,7 +105,8 @@ internal fun argumentBoard(
         { id -> if (board.choose(id)) revision++ },
     )
     val confirm = lex.text(LexKeys.DECISION_CONFIRM)
-    val button = BoardCommit(confirm, board.canCommit) {
+    val summary = listOfNotNull(board.selected?.let(claims::get)) + board.order.filled.mapNotNull(names::get)
+    val button = BoardCommit(confirm, board.canCommit, summary.joinToString(" · ")) {
         board.commit({ Target.Sequence(it) }, Target::Against, submit)
         revision++
     }
