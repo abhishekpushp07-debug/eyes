@@ -74,7 +74,8 @@ internal data class TimeAxis(
     ): AxisCluster<R>? = clusters.minByOrNull { abs(x - it.x) }?.takeIf { abs(x - it.x) <= TARGET_RADIUS_DP }
 
     fun duration(
-        interval: LongRange,
+        start: Long,
+        end: Long,
         minuteLabel: String,
-    ): String = "${interval.last - interval.first} $minuteLabel"
+    ): String = "${abs(end - start)} $minuteLabel"
 }

@@ -24,7 +24,8 @@ class TimeAxisTest {
         listOf(MINUTE, TEN, HOUR, DAY).forEach { tick ->
             val axis = TimeAxis(ORIGIN, tick * LABELS, WIDTH)
             assertEquals(tick, axis.tickMinutes)
-            assertEquals("$tick min", axis.duration(AT..(AT + tick), "min"))
+            assertEquals("$tick min", axis.duration(AT, AT + tick, "min"))
+            assertEquals("$tick min", axis.duration(AT + tick, AT, "min"))
         }
     }
 
