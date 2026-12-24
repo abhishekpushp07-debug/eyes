@@ -22,7 +22,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-internal fun delayedQuestion(episode: EpisodePack, thread: ThreadId): EpisodePack {
+internal fun delayedQuestion(
+    episode: EpisodePack,
+    thread: ThreadId,
+): EpisodePack {
     val target = Target.Message(thread, "Incoming")
     val answer = OptionDef("Shown", targets = listOf(target))
     val question = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, listOf(answer))
@@ -40,7 +43,10 @@ internal fun checkDelayBoundary(
     val calls = mutableListOf<SessionState>()
     val observer =
         object : ToolChoices by actions {
-            override fun elapsed(frame: SessionState, elapsedMs: Long) {
+            override fun elapsed(
+                frame: SessionState,
+                elapsedMs: Long,
+            ) {
                 assertEquals(WAIT_MS, elapsedMs)
                 calls.add(frame)
             }
@@ -49,7 +55,8 @@ internal fun checkDelayBoundary(
     try {
         time.advance(WAIT_MS.dec())
         assertTrue(calls.isEmpty())
-        states.value = original.copy(director = original.director.copy(focus = OpContext.InThread(NoticePlayback.chat.id)))
+        states.value =
+            original.copy(director = original.director.copy(focus = OpContext.InThread(NoticePlayback.chat.id)))
         time.advance(TICK_MS)
         assertSame(states.value, calls.single())
         states.value = original.copy(playback = original.playback.inc())
