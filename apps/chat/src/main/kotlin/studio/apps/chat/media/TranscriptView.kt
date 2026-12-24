@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,26 +52,25 @@ internal fun transcriptView(
             if (text == null) color.muted else color.accent,
         )
         if (expanded && text != null) {
-            val report = reportVisibleTranscript(text, displayed)
+            val reported = remember(text) { mutableStateOf(false) }
+            val report = reportVisibleTranscript(text, displayed, reported)
             mediaText(text, report.padding(MediaTokens.gap), MediaTokens.detail)
         }
     }
 }
 
 /** A composed, pre-fetched or clipped row has not yet shown its full contents. */
-@Composable
 private fun reportVisibleTranscript(
     text: String,
     displayed: ((String) -> Boolean)?,
+    reported: MutableState<Boolean>,
 ): Modifier {
-    if (displayed == null) return Modifier
-    var reported by remember(text) { mutableStateOf(false) }
-    if (reported) return Modifier
+    if (displayed == null || reported.value) return Modifier
     return Modifier.onGloballyPositioned { layout ->
         val bounds = layout.boundsInWindow()
         val size = layout.size
         if (!bounds.isEmpty && bounds.width >= size.width && bounds.height >= size.height) {
-            reported = displayed(text)
+            reported.value = displayed(text)
         }
     }
 }
