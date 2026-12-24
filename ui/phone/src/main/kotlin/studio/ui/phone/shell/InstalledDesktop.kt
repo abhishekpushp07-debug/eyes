@@ -29,6 +29,7 @@ import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.script.model.AppDef
 import studio.script.model.ir.AssetRef
+import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Badge
 import studio.ui.kit.components.Icon
@@ -78,15 +79,22 @@ internal fun rememberDesktop(
         }
     }
     return remember(apps, host, icons) {
-        val profile = host.title.manifest.phone
-        val dock = profile.dock.toSet()
-        val order = (profile.grid + profile.dock).withIndex().associate { it.value to it.index }
-        val entries =
-            apps.keys.sortedBy { order[it.id] ?: Int.MAX_VALUE }.map {
-                HomeApp(it.id, it.label, it.icon, if (dock.isEmpty()) it.dock else it.id in dock)
-            }
-        InstalledDesktop(apps, host, HomeLayout(entries, icons), icons)
+        InstalledDesktop(apps, host, host.title.launcher(apps.keys, icons), icons)
     }
+}
+
+internal fun TitlePack.launcher(
+    apps: Collection<AppDef>,
+    icons: Map<AppId, IconContent>,
+): HomeLayout {
+    val profile = manifest.phone
+    val dock = profile.dock.toSet()
+    val order = (profile.grid + profile.dock).withIndex().associate { it.value to it.index }
+    val entries =
+        apps.sortedBy { order[it.id] ?: Int.MAX_VALUE }.map {
+            HomeApp(it.id, it.label, it.icon, if (dock.isEmpty()) it.dock else it.id in dock)
+        }
+    return HomeLayout(entries, icons)
 }
 
 /** Keep the launcher under the window. A closing page is retired only after the reverse spring. */
