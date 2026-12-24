@@ -193,3 +193,12 @@ cover the four repeated checks and the keyboard change.
 A separate 412 dp handoff capture shows two pixels of scene lettering underneath
 a short waiting banner. The order of the tap and the dialog passed. P15.04 will
 reserve space above the scene while this alert is shown and check the large-font case.
+
+## Hosted verification
+
+[Run 51677245551](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51677245551)
+on `dc82fafb` failed at detekt. The runner spent 8 min 49 s (22:19:54–22:28:43 UTC).
+The workflow redacts diagnostics. Locally the formatter passed all 1,493 Kotlin
+files. Type analysis then spent 117 of 125 seconds in full collections in one sample.
+C ended this attempt after 125 full collections with the old generation at 99.98%.
+The separate analysis process now has a 2 GiB ceiling, tested at process launch.
