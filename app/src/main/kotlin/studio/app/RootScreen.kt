@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.CancellationException
+import studio.apps.chat.media.LocalVoiceMuted
 import studio.apps.evidence.objectviewer.LocalObjectAllowance
 import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
 import studio.render.fx.LocalFxAllowance
@@ -97,6 +98,7 @@ private fun TitleLayer(
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(
             LocalStudioLexicon provides lexicon,
+            LocalVoiceMuted provides (!settings.soundEnabled || settings.voiceVolume == MUTED_VOLUME),
             LocalObjects3dEnabled provides settings.objects3d,
             LocalObjectAllowance provides LocalFxAllowance.current,
         ) {
@@ -111,4 +113,5 @@ private fun TitleLayer(
     }
 }
 
+private const val MUTED_VOLUME = 0f
 private const val REST = 0f

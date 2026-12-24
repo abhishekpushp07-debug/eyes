@@ -2,6 +2,8 @@ package studio.apps.chat
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -10,7 +12,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.composer.LocalQuote
 import studio.apps.chat.composer.liveConversation
+import studio.apps.chat.media.LocalVoiceMuted
 import studio.apps.chat.media.liveAttachment
+import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.AppId
@@ -61,6 +65,48 @@ internal class InstalledChat(
 @Config(sdk = [Config.NEWEST_SDK])
 class InstalledChatTest {
     private val episode = MediaSessionFixture(voice = true)
+
+    @Test
+    fun mutingAnAvailableVoiceRevealsTextWithoutPlayingAndKeepsPausePrivate() {
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val chat = InstalledChat(time.director, episode.title, episode.pack)
+            chat.services.transcripts = false
+            val note =
+                time.director.state.value.view
+                    .items(episode.context)
+                    .single() as Item.Bubble
+            val muted = mutableStateOf(false)
+            withConversation(content = {
+                CompositionLocalProvider(LocalVoiceMuted provides muted.value) {
+                    StudioTheme {
+                        liveConversation(chat.host, episode.thread) {
+                            liveAttachment(chat.host, episode.thread, note, 288)
+                        }
+                    }
+                }
+            }) { view ->
+                assertFalse("Spoken words" in view.mediaLabels())
+                muted.value = true
+                view.layoutChat()
+                assertTrue("Spoken words" in view.mediaLabels())
+                time.director.intent(Intent.Pause)
+                time.advanceUntilIdle()
+                view.layoutChat()
+                assertFalse("Spoken words" in view.mediaLabels())
+                time.director.intent(Intent.Resume)
+                time.advanceUntilIdle()
+                view.layoutChat()
+                assertTrue("Spoken words" in view.mediaLabels())
+                muted.value = false
+                view.layoutChat()
+                assertFalse("Spoken words" in view.mediaLabels())
+                assertTrue(chat.voices.toggles.isEmpty())
+                assertTrue(chat.voices.seeks.isEmpty())
+            }
+            chat.host.close()
+        }
+    }
 
     @Test
     fun sameFrameBurstIssuesOneCueAndOneSendAgainstTheMountedVersion() {
