@@ -4,21 +4,16 @@ import java.util.BitSet
 
 internal enum class Rank { PHRASE, WHOLE, PREFIX }
 
-internal data class RankedHit<C : Any>(
-    val rank: Rank,
-    val hit: Hit<C>,
-)
-
-internal fun <C : Any> IndexedField<C>.rank(terms: SearchTerms): RankedHit<C>? {
+internal fun <C : Any> IndexedField<C>.rank(terms: SearchTerms): Hit<C>? {
     val words = terms.words
     if (words.size == SINGLE_WORD) return rankWord(words.first(), terms.prefix)
-    if (words.isEmpty()) return RankedHit(Rank.WHOLE, Hit(entry, emptyList()))
+    if (words.isEmpty()) return Hit(entry, emptyList(), Rank.WHOLE)
     val offsets = BitSet()
     for (phrase in terms.phrases) {
         if (!matchPhrase(words, phrase, offsets)) return null
     }
     val rank = matchUnquoted(terms, offsets) ?: return null
-    return RankedHit(rank, Hit(entry, indices.filter { offsets[it] }))
+    return Hit(entry, indices.filter { offsets[it] }, rank)
 }
 
 private fun <C : Any> IndexedField<C>.matchUnquoted(
@@ -78,7 +73,7 @@ private fun <C : Any> IndexedField<C>.matchPhrase(
 private fun <C : Any> IndexedField<C>.rankWord(
     word: String,
     prefix: Boolean,
-): RankedHit<C>? {
+): Hit<C>? {
     if (prefix && word.length == SINGLE_WORD && indices.last < Long.SIZE_BITS) {
         return rankInitial(word.first())
     }
@@ -93,11 +88,11 @@ private fun <C : Any> IndexedField<C>.rankWord(
             offsets.add(at)
         }
     }
-    return if (offsets.isEmpty()) null else RankedHit(rank, Hit(entry, offsets))
+    return if (offsets.isEmpty()) null else Hit(entry, offsets, rank)
 }
 
 /** Most rows fit in one machine word. Capture every offset in one pass without boxing each index. */
-private fun <C : Any> IndexedField<C>.rankInitial(initial: Char): RankedHit<C>? {
+private fun <C : Any> IndexedField<C>.rankInitial(initial: Char): Hit<C>? {
     var bits = EMPTY_BITS
     var rank = Rank.PREFIX
     for (at in indices) {
@@ -107,7 +102,7 @@ private fun <C : Any> IndexedField<C>.rankInitial(initial: Char): RankedHit<C>? 
             if (token.length == SINGLE_WORD) rank = Rank.PHRASE
         }
     }
-    return if (bits == EMPTY_BITS) null else RankedHit(rank, Hit(entry, OffsetBits(bits)))
+    return if (bits == EMPTY_BITS) null else Hit(entry, OffsetBits(bits), rank)
 }
 
 private class OffsetBits(

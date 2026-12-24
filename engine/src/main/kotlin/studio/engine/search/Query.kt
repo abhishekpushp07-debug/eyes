@@ -32,6 +32,7 @@ internal data class Hit<C : Any>(
     val entry: SearchEntry<C>,
     /** Zero-based positions in the folded token stream, never character positions in the original string. */
     val offsets: List<Int>,
+    val rank: Rank,
 )
 
 internal class SearchTerms(
@@ -63,11 +64,12 @@ internal fun <C : Any> SearchIndex<C>.query(query: Query<C>): List<Hit<C>> {
     val terms = SearchTerms(query.terms)
     val byTime = terms.words.isEmpty()
     if (byTime && !query.timeOnly()) return emptyList()
-    val results = mutableListOf<RankedHit<C>>()
     // Very broad prefixes can visit every posting of every term in a field. Visit each field once instead.
     val prefix = terms.words.size == SINGLE && terms.prefix
     val first = terms.words.firstOrNull().orEmpty()
     val key = if (prefix && first.length == SINGLE) "" else first
+    // Broad queries already visit the full snapshot. Keep a single sortable result array.
+    val results: MutableList<Hit<C>> = if (key.isEmpty()) ArrayList(localCount) else mutableListOf()
     candidates(key, prefix) { row ->
         if (query.accepts(row.entry)) row.rank(terms)?.let(results::add)
     }
@@ -75,11 +77,11 @@ internal fun <C : Any> SearchIndex<C>.query(query: Query<C>): List<Hit<C>> {
         val priority = a.rank.compareTo(b.rank)
         when {
             priority != EQUAL -> priority
-            byTime -> chronological(a.hit.entry, b.hit.entry)
-            else -> chronological(b.hit.entry, a.hit.entry)
+            byTime -> chronological(a.entry, b.entry)
+            else -> chronological(b.entry, a.entry)
         }
     }
-    return results.map { it.hit }
+    return results
 }
 
 private fun <C : Any> chronological(

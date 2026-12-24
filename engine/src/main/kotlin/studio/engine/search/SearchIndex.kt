@@ -40,6 +40,8 @@ internal class SearchIndex<C : Any> private constructor(
     private val newest: IndexedField<C>?,
     private val history: Lazy<SearchIndex<C>>? = null,
 ) {
+    val localCount: Int get() = newest?.number?.inc() ?: EMPTY_SIZE
+
     fun plus(
         entry: SearchEntry<C>,
         text: String,
