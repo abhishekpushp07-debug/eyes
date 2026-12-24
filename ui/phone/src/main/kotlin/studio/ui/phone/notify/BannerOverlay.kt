@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -89,7 +90,7 @@ internal fun Modifier.bannerPlacement(
     motion: BannerMotion,
     progress: () -> Float,
 ): Modifier =
-    graphicsLayer {
+    clipToBounds().graphicsLayer {
         if (motion.reduceMotion) {
             alpha = progress().coerceIn(HIDDEN, ENTERED)
         } else {
