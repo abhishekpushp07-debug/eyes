@@ -66,14 +66,17 @@ internal class PinOriginTest {
         val original = visible.cast.threads.single { it.id == thread }
         val direct = ThreadDef(thread, "test", ThreadKind.CHAT, number, original.host, listOf(peer.id))
         val cast = Cast(listOf(peer), listOf(direct))
-        val world = visible.copy(cast = cast, inventory = visible.inventory.save(thread, FIRST))
+        val bookmark = PlayerPin(thread, FIRST, visible.episode.episode)
+        val other = bookmark.copy(episode = bookmark.episode.inc())
+        val world = visible.copy(cast = cast, inventory = visible.inventory.save(bookmark).save(other))
         val states = MutableStateFlow(initial)
         val selectors = Selectors(states)
-        val saved = PlayerPin(thread, FIRST).evidenceId
+        val saved = bookmark.evidenceId
         assertNull(selectors.pinOrigin(saved))
         states.value = initial.copy(view = RevealedWorld(world, GRANTED, fixture.second))
         assertEquals("••••", selectors.pinOrigin(pin)?.label)
         assertEquals("••••", selectors.pinOrigin(saved)?.label)
+        assertNull(selectors.pinOrigin(other.evidenceId))
         states.value = initial.copy(view = RevealedWorld(world, HIDDEN, fixture.second))
         assertNull(selectors.pinOrigin(saved))
         assertNull(selectors.pinOrigin(pin))

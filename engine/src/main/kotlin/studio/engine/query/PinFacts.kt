@@ -41,7 +41,7 @@ internal fun SessionState.pinFacts(
     val world = view.raw
     val grant = world.inventory.pins[id]
     val past =
-        grant?.usedIn?.map { it.interaction }
+        grant?.usedIn?.filter { it.episode == episode.episode }?.map { it.interaction }
             ?: world.pending.attempts.keys
                 .toList()
     val recipients = past.distinct().mapNotNull { index -> recipient(index, id) }

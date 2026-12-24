@@ -36,6 +36,7 @@ private fun SessionState.grantedOrigin(id: PinId): PinOrigin? {
 }
 
 private fun SessionState.savedOrigin(saved: PlayerPin): PinOrigin? {
+    if (saved.episode != episode.episode) return null
     if (saved !in view.raw.inventory.playerPins || saved.seq > view.revealed) return null
     val rows = view.items(OpContext.InThread(saved.thread))
     val row = rows.getOrNull(rows.binarySearchBy(saved.seq) { it.seq }) ?: return null

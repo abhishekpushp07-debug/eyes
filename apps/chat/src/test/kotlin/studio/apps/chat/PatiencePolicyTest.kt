@@ -28,7 +28,7 @@ internal class PatiencePolicyTest : ProofSessionFixture() {
             val session = time.director
             val before = assertNotNull(session.state.value.interaction).patienceLeft
             compareHeaders(session, equal = true)
-            val saved = PlayerPin(context.id, session.anchorLine())
+            val saved = PlayerPin(context.id, session.anchorLine(), EPISODE)
             session.intent(Intent.Play(Input.SavePin(saved.thread, saved.seq)))
             time.advanceUntilIdle()
             session.intent(Intent.Play(Input.Present(QUESTION, saved)))

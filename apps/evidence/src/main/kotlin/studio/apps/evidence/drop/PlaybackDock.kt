@@ -30,7 +30,6 @@ import studio.engine.query.Pins
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
-import studio.engine.world.PlayerPin
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -75,7 +74,7 @@ public class PlaybackDock(
             for (id in pins.held) {
                 if (personal.isEmpty()) break
                 val source = selectors.pinOrigin(id) ?: continue
-                personal.remove(PlayerPin(source.thread, source.seq))
+                personal.removeAll { it.thread == source.thread && it.seq == source.seq }
             }
             DockItems(pins, count + pins.held.size + personal.size)
         }

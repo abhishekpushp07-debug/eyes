@@ -238,7 +238,7 @@ internal class PinFactsTest {
         val (title, pack) = fixture
         val base = World.start(title, pack)
         val attempt = Attempt(pins = persistentListOf(pin), anchor = ProofAnchor(thread, FIRST, sender))
-        val history = base.inventory.grant(pin, SECOND).use(pin, INDEX, ChoiceResult.PARTIAL)
+        val history = base.inventory.grant(pin, SECOND).use(pin, INDEX, ChoiceResult.PARTIAL, base.episode.episode)
         val rows = persistentListOf(line, Item.PinDrop(SECOND, start, pin))
         val world =
             base.copy(
