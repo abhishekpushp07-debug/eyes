@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
+import studio.engine.query.NotebookReader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
@@ -37,6 +38,7 @@ internal class InstalledSurfaces(
 ) {
     private val session = installation.owner
     private val plugins = installation.plugins
+    private val notebook = NotebookReader(session, installation.title.manifest)
     lateinit var mount: InstalledMount
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null
@@ -69,7 +71,12 @@ internal class InstalledSurfaces(
         LaunchedEffect(this) {
             session.state
                 .map { frame ->
-                    frame.interaction.takeIf { !frame.director.locked && frame.director.gate == null }
+                    val prompt = frame.interaction
+                    if (prompt == null || frame.director.locked || frame.director.gate != null) {
+                        null
+                    } else {
+                        prompt.overlayUnlessInline(notebook.inline(frame))
+                    }
                 }.distinctUntilChanged()
                 .collect { prompt ->
                     if (shown?.interaction != prompt) {
@@ -169,3 +176,7 @@ internal class InstalledSurfaces(
 private fun PluginRequest.canPin(): Boolean =
     style == SurfaceStyle.Sheet &&
         (interaction.present == Presentation.TOOL || interaction.present == Presentation.PROOF)
+
+/** Only the page owns an inline notebook choice. Ordinary cards still go through the phone. */
+internal fun InteractionView.overlayUnlessInline(inline: InteractionView?): InteractionView? =
+    takeUnless { present == Presentation.CARD && this == inline }

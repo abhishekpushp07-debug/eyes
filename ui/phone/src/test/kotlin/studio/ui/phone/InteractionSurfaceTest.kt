@@ -13,6 +13,7 @@ import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.SurfaceRequest
 import studio.ui.phone.shell.interactionSurface
+import studio.ui.phone.shell.overlayUnlessInline
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -49,6 +50,20 @@ internal class InteractionSurfaceTest {
                 inputs.add(input)
                 consumed
             }.also { it.present() }
+    }
+
+    @Test
+    fun notebookOwnsOnlyItsOwnInlineCard() {
+        val card =
+            InteractionView(
+                ASK, Presentation.CARD, null, "Pick", persistentListOf(OptionView(AVAILABLE, "New", false)),
+                null, null, false, ZERO, persistentSetOf(),
+            )
+        assertNull(card.overlayUnlessInline(card.copy()))
+        assertSame(card, card.overlayUnlessInline(null))
+        assertSame(card, card.overlayUnlessInline(card.copy(index = ASK.inc())))
+        val dialog = card.copy(present = Presentation.DIALOG)
+        assertSame(dialog, dialog.overlayUnlessInline(dialog))
     }
 
     @Test
