@@ -11,7 +11,7 @@ Use the acceptance checks in B edition 5, the six-episode notice walk, the 40 op
 | W4 | Loose checker, 37–39 workflow, timing tests and test-only files, then 32–36 simulation | W1 | W2 |
 
 P13.09 and P13.14 now pass through the host and activity. Nine phone checks remain pending. P11.21 passed both hosted jobs in run 51653952875. Keep the working gate and practice branches separate.
-First cache trial · W4/W1, compiler `1c3035a346e25311354806dda493bcfc92281729`. [Cold 3 min 26 s](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51667327154), [cached 14 s](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51667877887). Both returned the same ten warnings for six chapters. No matches for 1,406 nonempty lines in either log. Empty plan skipped. Updated call and search checks follow in the next run.
+CHAPTER CHECKER READY 2 · W4/W1/W3. Pin compiler `cdbffe59793bc47627b1a4637e12afc0a1996680`. [Cold 4 min 1 s](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51669595926), [Warm 11 s](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51670201463). Identical ten warnings across six chapters, zero of 1,406 nonempty lines in either log. Both examples clean. Empty plan ignored. Call endings and same-phone search verified for 0, 1, 2 and 12 matches.
 
 ## Checked repairs
 
@@ -23,7 +23,7 @@ First cache trial · W4/W1, compiler `1c3035a346e25311354806dda493bcfc92281729`.
 - 31 P09.02–24, W1/W2. 20 checks, including 500 focus paths. All 14 targeted changes failed before restoration. The first route took 667,161 ms at normal pace and 389,528 ms at fast pace.
 - 13 P05.15, W3/W4. Seven quoted outcomes corrected on the six local packs. No script lines changed.
 - 14 P05.13, W3/W4. Named media follow the thread and the face-to-face binding and proof open in the intended contexts.
-- 37 P01.15, W4/W1. Both trigger and per-branch ordering checked by removal. Hosted result pending the integrated head.
+- 37 P01.15, W4/W1. Both trigger and per-branch ordering checked by removal.
 - 11–12 P07.20, W2/W3. 26 scope and restore checks, including format 0 and 1. Search and proof rejected unscoped bookmarks. A current drop stays hidden only until its own reveal.
 - 15, 17, 25–26 P08.05, P07.10, P07.15, P08.21, W2/W3. The proof reply precedes closure, dated lines preserve both clocks, terminal worlds reject bookmarks, and proof anchors skip the player. Six mutations broke seven checks among 40.
 - 38 P06.22 and P07.17, W4/W1. The first read took 36.968 ms. After 125 warm-ups the first median was 5.880 ms. Replay reached 86,534 inputs/s. All four timing tasks use one fork without coverage. Allowing another batch after a flat median failed.
@@ -37,3 +37,4 @@ First cache trial · W4/W1, compiler `1c3035a346e25311354806dda493bcfc92281729`.
 - 35 P11.14, W4/W1. Of 300 sessions, 30 ran at normal speed. The opening had 31 actions and 18 pin claims while a line waited. No stalls. Forced send priority failed.
 - 36 P11.25, W4/W1. Every tenth season includes opening and per-input checks. Turning off sampling failed. The other seasons still check terminal states.
 - Recordings, W1/W3. All 2,768 deliveries compared across 24 paths. The six mini files are identical. Seven quotes, one face-to-face action and the corrected routes account for the changes. The first-minute trace lost only the old sent-message cue at 42,336 ms.
+- 37 and 39 · Local gate 3m 18s, 833 tests, 325 rows, 0 unstable app inputs. B alone has 3 kit files awaiting joined-tree checks. First hosted setup stopped in 7 s before Gradle. Hosted check pending.

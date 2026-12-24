@@ -164,18 +164,19 @@ private fun LaunchMessage(
         }
         return
     }
-    BootFailure(route) { controller.open(failed) }
+    BootFailure(failed.value, route.message) { controller.open(failed) }
 }
 
 @Composable
 internal fun BootFailure(
-    route: RootState.Hub,
+    titleId: String,
+    message: String?,
     retry: () -> Unit,
 ) {
     val context = LocalContext.current
-    var hint by remember(route) { mutableStateOf<String?>(null) }
-    BootProblemCard(bootProblem(route.message)) {
-        hint = context.handleBootFailure(route.message, retry)
+    var hint by remember(titleId, message) { mutableStateOf<String?>(null) }
+    BootProblemCard(bootProblem(message)) {
+        hint = context.handleBootFailure(message, retry)
     }
     hint?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
 }

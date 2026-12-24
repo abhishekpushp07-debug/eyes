@@ -7700,16 +7700,25 @@
   "phase": 13,
   "title": "When something goes wrong",
   "tier": "S",
-  "module": ":ui:hub",
+  "module": ":app",
   "deps": [
    "P13.10"
   ],
   "files": [
    "ui/hub/src/main/kotlin/studio/ui/hub/Problems.kt",
-   "ui/hub/src/test/kotlin/studio/ui/hub/ProblemsShotsTest.kt"
+   "app/src/main/hub/kotlin/studio/app/Library.kt",
+   "app/src/main/hub/kotlin/studio/app/SessionProblems.kt",
+   "app/src/main/kotlin/studio/app/RootScreen.kt",
+   "app/src/main/kotlin/studio/app/RootHost.kt",
+   "app/src/main/kotlin/studio/app/TitleUpdate.kt",
+   "app/src/hubTest/kotlin/studio/app/ProblemsShotsTest.kt",
+   "app/src/hubTest/kotlin/studio/app/BootFlowTest.kt",
+   "app/src/hubTest/kotlin/studio/app/RootRecoveryTest.kt"
   ],
   "tests": [
-   "ProblemsShotsTest"
+   "ProblemsShotsTest",
+   "BootFlowTest",
+   "RootRecoveryTest"
   ],
   "checks": [
    {

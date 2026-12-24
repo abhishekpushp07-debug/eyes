@@ -8,6 +8,12 @@ All five activity walks passed. A malformed episode returned to the same library
 
 The six failure images moved from the hub module into app tests. They exercise the production components, including their mappings from boot failures and session notices. All six matched the existing references byte for byte. The watcher found no clipped or obscured text. These are component captures. The activity walks cover the surrounding screen and actions.
 
+The first gate found an unstable input on the boot card and a ledger entry still looking for the pictures under the hub. The card now keeps its hint by title ID and message. The P13.14 index requires all three app suites, `ProblemsShotsTest`, `BootFlowTest` and `RootRecoveryTest`. The same six images and all nine checks passed. All 18 app composables are skippable with zero unstable parameters.
+
+The corrected local gate passed in 3m 18s. The XML results contain 833 distinct tests including eight timed checks. The ledger verified 325 rows. Simulation completed 400 runs per title without a fault, soft lock, invariant violation or failed rule. All files assigned in repair 39 are accounted for. The B-only scan lists three shared kit files whose callers must be confirmed in the joined app. See [B's open questions](../questions/B.md).
+
+[The first hosted attempt](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51672047945) stopped in 7 seconds. Ubuntu 26.04 could not locate `sdkmanager`. The gate now requests Ubuntu 24.04 and calls the SDK manager by its full path. Both supported SDK locations passed a shell check. Restoring the old command reproduced exit 127.
+
 ## Original Phase 13 measurements
 
 The reviewed app opens the library with both installed titles. The mini flow enters the locked phone, returns to Continue, and reconstructs a separate reader after restoring the saved title ID.
