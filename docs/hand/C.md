@@ -1,6 +1,6 @@
 # Session C · Book 1
-Orders edition 7. Merge only B into studio/c-14-19. Joined B through aeb214f8. All P08–13 marks received.
-Next check the integrated launcher references and the forty-input walk. Full gate at phase exit only.
+Orders edition 7. Merge only B into studio/c-14-19. Joined B through 8b1f5c5e. All P08–13 marks received.
+Next run the Phase 14 gate and check the installed notification flow. Full gate at phase exit only.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
 Lead owns shared bindings, ledger and push. Worker 3 owns four scroll fixes. Only the owner receives the post-P19 APK.
 ## Plan
@@ -15,9 +15,6 @@ Each row lists builder, independent checker and watcher. The last column defines
 | 18 | Play the first exchange in chat. Check journal parity, first-frame response, repeated taps and images. | 4 / 1 / 2 | apps/chat composer and live events |
 | 19 | Open photos, documents and voice notes. Check viewer reuse, faults, controls, media layout and audio. | 4 / 1 / 2 | apps/chat media, apps/files typed pages |
 ## Reviewed
-P14.01 · 2/2 JVM · 2 checked
-P14.02 · 5/5 JVM · 2 checked, 3 watched
-P14.03 · 5/5 JVM · 2 checked, 3 watched
 P14.04 · 8/8 JVM · 2 checked, 3 watched
 P14.05 · 3/3 JVM, 8 images · 2 checked, 3 watched
 P14.08 · 6/6 decisions · 2 checked
@@ -38,3 +35,6 @@ P19.14 · 7 tests including source mutation, 24 line pairs and 4 image matches. 
 P14.06 · 2 tests, 8 images, 1 badge changed, 0 icon redraws · 2 checked, 3 watched
 P14.07 · 4 tests, 22 images and 1 reversal · 2 checked, 3 watched
 P14.21 · 4 counters flat across 18 updates, 10 rules · 2 checked, 3 watched
+P14.13 · 3 tests, 8 images, 2 faults detected · 2 checked, 3 watched
+P14.22 · 18 page combinations, 75 images total · 2 checked, 3 watched
+P14.24 · 6 images, 2 tests, 2 taps, 1 action · 2 checked, 3 watched

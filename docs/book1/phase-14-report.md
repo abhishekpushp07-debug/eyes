@@ -17,7 +17,9 @@ A search for `studio.apps.` and the primary title’s name in `ui/phone/src/main
 
 ## Navigation and redraws
 
-An independent run passed 58 phone tests before the gallery and pinned-tool additions.
+The independent phone review covered 77 test methods across the phase. All 15 focused
+checks in the final pass succeeded. All 29 rebuilt images matched pixel for pixel.
+The other 46 retained the exact bytes already verified.
 Twenty reducer walks and 10,000 seeded actions checked stack behavior. A mounted walk
 checked 15 destinations and focus states across two apps, the shade, a notice, a required
 dialog, a cancelled back gesture, a resize and reconstructed routes. The visible world stayed
@@ -103,11 +105,29 @@ live in the phone unit-test tree, with the integrated captures in `InstalledShel
 
 ## Screens and exit checks
 
-The integrated gallery recorded 61 references. The independent review included the two
-home screens, notification shade, large windows, permission prompt, keyboard states,
-wallpaper, fixed-time transitions and the opening scene of Episode 4. That scene has
-two compiled beats. The requested three-beat capture therefore matches the complete
-capture. No extra beat was added.
+The integrated gallery has 75 references. The two installations now use the
+real launcher with title icons, contrasting labels, live badge slots and a dock.
+The independent review covered all 11 opening frames and 11 closing frames.
+The large-text alert clears or covers the entire launcher label. No partial line
+remains visible at the lower edge.
+
+| What the player sees | References |
+| --- | ---: |
+| Installed pages in three configurations | 18 |
+| Launcher and status clock | 8 + 2 |
+| Opening and closing a window | 22 |
+| Shade, prompts and keyboard | 3 + 2 + 1 |
+| Narration and scene progression | 1 + 4 |
+| Wallpaper across two windows | 8 |
+| Unfolded and tablet layouts | 6 |
+
+Both large-window tests passed. During a live opening the resize preserved one mounted
+app and the overlay. A tap in the margin did nothing. The tap in the phone column
+reached its target once. The lock and launcher now use the same loaded image as the
+outer frame, including when the display unfolds.
+
+The opening scene of Episode 4 has two compiled beats. The requested three-beat
+capture therefore matches the complete scene. No extra beat was added.
 
 The title’s sound and haptic set assets can override individual shell events. Each set
 accepts a small UTF-8 properties table keyed by the lower-case event name. Missing keys
@@ -120,3 +140,9 @@ in the unfolded and tablet windows. The theme pairs use placeholder art. A JVM w
 measure physical gesture conflicts on a device.
 
 Check the [ledger](../ledger.csv) for prerequisite and phase-gate status.
+
+## Independent review record
+
+- P14.01 · 2/2 JVM · 2 checked
+- P14.02 · 5/5 JVM · 2 checked, 3 watched
+- P14.03 · 5/5 JVM · 2 checked, 3 watched
