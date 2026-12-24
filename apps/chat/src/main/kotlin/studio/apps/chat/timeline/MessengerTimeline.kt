@@ -201,7 +201,9 @@ private class Display(
             }
             visibleReplacement(item, outgoing) { shown ->
                 if (shown is Item.Bubble) {
-                    gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                    graphics.groupRow(shown, first, last) {
+                        gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
+                    }
                 } else {
                     eventRow(shown.replacedByCall(next, thread.id), host, events, thread.id)
                 }

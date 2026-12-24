@@ -9,10 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.timeline.MessageSpan
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.Hash
+import studio.ui.kit.tokens.ColorTokens
 
 private const val AVATAR = 24
 
@@ -65,4 +68,22 @@ internal fun groupBubble(
         }
         bubble(appearance.name, appearance.member.color)
     }
+}
+
+private const val BLACK_POINT = 0.05f
+private const val DEFAULT_SEED = 0L
+private const val MIN_CONTRAST = 4.5f
+
+/** Old messages keep their sender colour after the roster changes. Respect custom palettes. */
+internal fun ColorTokens.senderColor(
+    id: ContactId,
+    seed: Int?,
+): Color {
+    val palette = listOf(accent, link, pin, proofRight, proofPartial)
+    val index = (Hash.fnv1a64(id.value) xor (seed?.toLong() ?: DEFAULT_SEED)).mod(palette.size)
+    val ink = palette[index]
+    val label = ink.luminance() + BLACK_POINT
+    val surface = bubbleIn.luminance() + BLACK_POINT
+    val contrast = maxOf(label, surface) / minOf(label, surface)
+    return if (contrast >= MIN_CONTRAST) ink else onBubbleIn
 }
