@@ -12,7 +12,7 @@ public interface ProofPresentation {
     /** Only the conversation named by a pending evidence transfer receives it. */
     public fun requestedProof(thread: ThreadId): ProofChoice? = null
 
-    public fun onConversationReady(thread: ThreadId) = Unit
+    public fun onConversationReady(thread: ThreadId): Unit = Unit
 
     @Composable
     public fun Picker(
