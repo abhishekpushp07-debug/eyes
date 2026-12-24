@@ -72,6 +72,44 @@ internal class EngineHolderTest {
     }
 
     @Test
+    fun onlyAnEligibleReplacementRetiresThePreviousViewer() {
+        val engine = holder()
+        val first = requireNotNull(engine.open(supported))
+        assertNull(engine.open(supported.copy(allowed = false)) { error("refused swap") })
+        assertEquals(Refusal.GOVERNOR, engine.refusal)
+        val next =
+            engine.open(supported) {
+                first.close()
+                assertNotNull(alarm)
+                assertNull(engine.open(supported))
+            }
+        assertSame(first.instance, requireNotNull(next).instance)
+        assertNull(alarm)
+        first.close()
+        advance(IDLE_MS)
+        assertTrue(freed.isEmpty())
+        next.close()
+        engine.trim()
+        assertEquals(Resource.entries, freed)
+    }
+
+    @Test
+    fun teardownFailureCannotIssueALeaseForTheRetiredEngine() {
+        val engine = holder()
+        val first = requireNotNull(engine.open(supported))
+        val replacement =
+            engine.open(supported) {
+                first.close()
+                engine.fail()
+            }
+        assertNull(replacement)
+        assertEquals(Refusal.ENGINE, engine.refusal)
+        assertNull(engine.open(supported))
+        assertEquals(SINGLE_LOAD, attempts)
+        assertEquals(Resource.entries, freed)
+    }
+
+    @Test
     fun loadFailureIsPermanent() {
         val engine = holder { throw UnsatisfiedLinkError() }
         assertNull(engine.open(supported))

@@ -55,7 +55,10 @@ internal class EngineHolder<E : Any>(
         }
     }
 
-    fun open(probe: Probe): Lease? {
+    fun open(
+        probe: Probe,
+        retirePrevious: () -> Unit = {},
+    ): Lease? {
         checkMain()
         if (opening || releasing) return null
         refusal = if (unavailable) Refusal.ENGINE else probe.refusal()
@@ -63,6 +66,8 @@ internal class EngineHolder<E : Any>(
         val expected = generation
         opening = true
         try {
+            // A failed teardown invalidates the generation before any replacement can borrow it.
+            guarded { retirePrevious() }
             disarm()
             if (generation != expected || unavailable) return null
             val instance = engine ?: guarded { driver.create() } ?: return null
