@@ -157,6 +157,7 @@ public class Selectors(
         public val seq: Int,
         public val offsets: PersistentList<Int>,
         public val earlier: HistoryItem? = null,
+        public val transcript: String? = null,
     )
 
     public interface PhoneSearch : AutoCloseable {

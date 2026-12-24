@@ -14,10 +14,12 @@ import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.files.RevealedFiles
 import studio.engine.query.NotebookPage
+import studio.engine.search.ShownTranscripts
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
+import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.ThreadId
@@ -51,6 +53,15 @@ public class TitleSession(
         }
     private val actor =
         SessionActor(scope, title, pack, clock, sleeper, carry, seed, dispatcher, autoSend, gate, episodes, storage)
+
+    @get:JvmSynthetic internal val shownTranscripts: ShownTranscripts = ShownTranscripts()
+
+    /** Report fully displayed text from this exact row. A stale page cannot publish another playback's words. */
+    public fun transcriptShown(
+        frame: SessionState,
+        item: Item.Bubble,
+        text: String,
+    ): Boolean = shownTranscripts.confirm(this, frame, item, text)
 
     @get:JvmSynthetic internal val world: World get() = actor.world
 

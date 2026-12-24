@@ -81,7 +81,11 @@ internal class SessionVoice(
         val duration = (body.seconds ?: ZERO).coerceAtLeast(ZERO) * MILLIS
         controls(target, duration, status, modifier) {
             val expanded = transcript.initiallyExpanded(expandedByDefault, false, status.unavailable)
-            key(status.unavailable) { transcriptView(transcript, expanded) }
+            key(status.unavailable) {
+                transcriptView(transcript, expanded) { line ->
+                    active(target) && owner.transcriptShown(owner.state.value, target.item, line)
+                }
+            }
         }
     }
 

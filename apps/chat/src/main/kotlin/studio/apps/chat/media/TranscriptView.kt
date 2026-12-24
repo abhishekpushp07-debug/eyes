@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -21,6 +23,7 @@ internal fun transcriptView(
     transcript: Transcript,
     initiallyExpanded: Boolean,
     modifier: Modifier = Modifier,
+    displayed: ((String) -> Boolean)? = null,
 ) {
     var expanded by remember(transcript.text, initiallyExpanded) {
         mutableStateOf(initiallyExpanded && transcript.available)
@@ -48,7 +51,26 @@ internal fun transcriptView(
             if (text == null) color.muted else color.accent,
         )
         if (expanded && text != null) {
-            mediaText(text, Modifier.padding(MediaTokens.gap), MediaTokens.detail)
+            val report = reportVisibleTranscript(text, displayed)
+            mediaText(text, report.padding(MediaTokens.gap), MediaTokens.detail)
+        }
+    }
+}
+
+/** A composed, pre-fetched or clipped row has not yet shown its full contents. */
+@Composable
+private fun reportVisibleTranscript(
+    text: String,
+    displayed: ((String) -> Boolean)?,
+): Modifier {
+    if (displayed == null) return Modifier
+    var reported by remember(text) { mutableStateOf(false) }
+    if (reported) return Modifier
+    return Modifier.onGloballyPositioned { layout ->
+        val bounds = layout.boundsInWindow()
+        val size = layout.size
+        if (!bounds.isEmpty && bounds.width >= size.width && bounds.height >= size.height) {
+            reported = displayed(text)
         }
     }
 }
