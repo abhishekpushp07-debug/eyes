@@ -71,7 +71,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.vm.Input$SavePin$$serializer` | Encodes and decodes the SavePin journal entry. |
 | `studio.engine.vm.Input$SavePin$Companion` | Provides the serialization entry point for Input.SavePin. |
 | `studio.engine.vm.Input$Send` | Sends the pending player line. |
-| `studio.engine.vm.Input$Submit` | Submits a phone selection to a tool or action. |
+| `studio.engine.vm.Input$Submit` | Submits a phone selection with its source episode when a bookmark is used. |
 | `studio.engine.vm.Input$Submit$$serializer` | Encodes and decodes the Submit journal entry. |
 | `studio.engine.vm.Input$Submit$Companion` | Provides the serialization entry point for Input.Submit. |
 | `studio.engine.vm.Input$Timeout` | Reports a deadline reached by the director. |
@@ -109,7 +109,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.world.Pending` | Tracks blocking and optional interactions, offers and their histories. |
 | `studio.engine.world.PinOffer` | Describes how long a manual pickup remains available. |
 | `studio.engine.world.PinState` | Lists the grant sequence and source of an evidence pin. |
-| `studio.engine.world.PlayerPin` | Links a player bookmark to a thread and sequence number. |
+| `studio.engine.world.PlayerPin` | Links a player bookmark to an episode, thread and sequence number. |
 | `studio.engine.world.ProofAnchorKt` | Finds a contact or quoted message in a displayed thread prefix, including seeded history. |
 | `studio.engine.world.SeasonState` | Accumulates completed episode results. |
 | `studio.engine.world.Stats` | Counts accepted actions and attempts locally. |

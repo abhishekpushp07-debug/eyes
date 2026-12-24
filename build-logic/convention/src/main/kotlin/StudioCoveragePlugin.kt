@@ -31,6 +31,7 @@ class StudioCoveragePlugin : Plugin<Project> {
         pluginManager.apply("org.jetbrains.kotlinx.kover")
         val threshold = minimumLineCoverage[path]
         extensions.configure<KoverProjectExtension> {
+            currentProject.instrumentation.disabledForTestTasks.add(CLOCK_TEST)
             reports {
                 filters {
                     excludes {

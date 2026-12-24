@@ -22,6 +22,7 @@ internal class Execution(
     var block: Block? = null
     var origin: Int? = null
     var resumeContext: Ctx? = null
+    var exhaustedProof: Int? = null
 
     fun item(
         value: Item,

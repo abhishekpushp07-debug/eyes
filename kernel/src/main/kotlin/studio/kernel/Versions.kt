@@ -11,7 +11,7 @@ public object PackFormat {
 }
 
 public object SaveFormat {
-    public const val CURRENT: Int = 1
+    public const val CURRENT: Int = 2
 }
 
 public object Compat {

@@ -169,6 +169,9 @@ public data class SayMeta(
     val delayedStoryMinutes: Int? = null,
     @IntroducedAt("1.1")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val dated: Boolean = false,
+    @IntroducedAt("1.2")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val lockKeeps: Boolean = false,
 )
 

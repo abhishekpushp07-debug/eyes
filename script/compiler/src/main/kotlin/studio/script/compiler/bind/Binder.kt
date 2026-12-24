@@ -3,7 +3,9 @@ package studio.script.compiler.bind
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.script.compiler.ast.Item
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.Target
@@ -27,20 +29,42 @@ public data class Overrides(
 }
 
 public object Binder {
+    private const val FIRST_LINE = 1
+
     public fun read(
         source: TitleSource,
         tree: SeasonTree,
     ): Outcome<Map<Int, BindingFile>> {
         val files = mutableMapOf<Int, BindingFile>()
-        val errors = mutableListOf<Problem>()
-        for (episode in tree.episodes) {
-            val name = "seasons/" + tree.season.id + "/e" + episode.number + ".bind.toml"
-            val path = source.bindings.find { it == source.titleDir.resolve(name) } ?: continue
-            val result = BindingFile.read(path)
-            result.getOrNull()?.let { files[episode.number] = it }
-            errors.addAll(result.problemsOrEmpty())
+        val problems = mutableListOf<Problem>()
+        val expected =
+            source.manifest.seasons
+                .flatMap { season ->
+                    season.episodes.map { episode ->
+                        val file = source.titleDir.resolve("seasons/${season.id}/e${episode.number}.bind.toml")
+                        file to (season.id to episode.number)
+                    }
+                }.toMap()
+        for (path in source.bindings) {
+            val owner = expected[path]
+            if (owner == null) {
+                val ref = SourceRef(source.titleDir.relativize(path).toString(), FIRST_LINE)
+                problems.add(
+                    Problem(ProblemCode.BIND_INVALID, Severity.WARNING, "No episode uses this binding file", ref),
+                )
+            } else if (owner.first == tree.season.id) {
+                val result = BindingFile.read(path)
+                result.getOrNull()?.let { files[owner.second] = it }
+                problems.addAll(result.problemsOrEmpty())
+            }
         }
-        return if (errors.isEmpty()) Outcome.Ok(files) else Outcome.Err(errors)
+        return if (problems.any { it.severity == Severity.ERROR }) {
+            Outcome.Err(
+                problems,
+            )
+        } else {
+            Outcome.Ok(files, problems)
+        }
     }
 
     public fun bind(
@@ -48,8 +72,8 @@ public object Binder {
         tree: SeasonTree,
     ): SeasonTree {
         val result = read(source, tree)
-        val files = result.getOrNull() ?: return tree.copy(problems = tree.problems + result.problemsOrEmpty())
-        return apply(tree, files)
+        val checked = tree.copy(problems = tree.problems + result.problemsOrEmpty())
+        return apply(checked, result.getOrNull().orEmpty())
     }
 
     public fun apply(
@@ -82,14 +106,14 @@ private class EpisodeBinder(
         return getOrNull()
     }
 
-    private fun <T> entries(
+    private fun <K, T> entries(
         kind: String,
-        read: (BindingBlock) -> Pair<SourceRef, T>?,
-    ): Map<SourceRef, T> {
-        val values = mutableMapOf<SourceRef, T>()
+        read: (BindingBlock) -> Pair<K, T>?,
+    ): Map<K, T> {
+        val values = mutableMapOf<K, T>()
         file.blocks(kind).forEach { block ->
-            val (ref, value) = read(block) ?: return@forEach
-            if (values.put(ref, value) != null) {
+            val (key, value) = read(block) ?: return@forEach
+            if (values.put(key, value) != null) {
                 problems.add(invalid(block.ref, "Duplicate $kind binding", ProblemCode.BIND_DUPLICATE_KEY))
             }
         }
@@ -110,21 +134,47 @@ private class EpisodeBinder(
             }
         val documents =
             listOf("doc", "log", "info").flatMap { kind ->
-                file.blocks(kind).mapNotNull { DocBinding.read(anchors, kind, it).checked() }
+                entries(kind) { DocBinding.read(anchors, kind, it).checked()?.let { doc -> doc.id to doc } }.values
             }
-        val banks = mutableMapOf<Int, List<String>>()
-        file.blocks("page").forEach {
-            val index = it["index"]?.toIntOrNull()
-            if (index == null || index < FIRST_PAGE || it.strings("bank").isEmpty()) {
-                problems.add(invalid(it.ref, "Expected a one-based page index and word bank"))
-            } else {
-                banks[index.dec()] = it.strings("bank")
-            }
-        }
+        val banks = pageBanks()
         val resolved = targets(choices.values)
         val data = Overrides(choices, resolved, pins, art, stages, documents, banks)
         problems.addAll(data.comparisons())
         return data
+    }
+
+    private fun pageAnswers(): List<Set<String>> {
+        val pages = mutableListOf<MutableSet<String>>()
+        for ((index, item) in anchors.items.withIndex()) {
+            if (item !is Item.LedgerLine) continue
+            if (anchors.items.getOrNull(index.dec()) !is Item.LedgerLine) pages.add(mutableSetOf())
+            pages.last().addAll(item.answers)
+        }
+        return pages
+    }
+
+    private fun pageBanks(): Map<Int, List<String>> {
+        if (file.blocks("page").isEmpty()) return emptyMap()
+        val pages = pageAnswers()
+        return entries("page") { block ->
+            val number = block["index"]?.toIntOrNull()
+            val bank = block.strings("bank")
+            when {
+                number == null || number !in FIRST_PAGE..pages.size -> {
+                    problems.add(invalid(block.ref, "No page numbered $number in this episode"))
+                    null
+                }
+
+                bank.isEmpty() || !bank.containsAll(pages[number.dec()]) -> {
+                    problems.add(invalid(block.ref, "Include every answer in the word bank for page $number"))
+                    null
+                }
+
+                else -> {
+                    number.dec() to bank
+                }
+            }
+        }
     }
 
     private fun targets(choices: Collection<InteractionBinding>): Map<SourceRef, List<Target>> {

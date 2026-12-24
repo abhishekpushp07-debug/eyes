@@ -107,7 +107,7 @@ internal fun Step.messageAt(clock: String): studio.engine.world.PlayerPin =
             state.items
                 .filterIsInstance<Item.Bubble>()
                 .filter { it.at?.clock?.format() == clock }
-                .map { studio.engine.world.PlayerPin(thread, it.seq) }
+                .map { studio.engine.world.PlayerPin(thread, it.seq, world.episode.episode) }
         }.single()
 
 private const val EPISODE_ONE = 1

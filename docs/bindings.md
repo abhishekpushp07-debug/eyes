@@ -17,6 +17,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | Block | Key | Type | Default | Example value |
 | --- | --- | --- | --- | --- |
 | `choice` | `at` | string | required | `Choose a route` |
+| `choice` | `nth` | positive integer | absent | `2` selects the second of identical prompts in script order after filtering by thread |
 | `choice` | `present` | enum | inferred | `action` |
 | `choice` | `resolve` | enum | inferred | `optional` |
 | `choice` | `route` | target reference | current context | `thread(contact)` |
@@ -69,7 +70,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `log.rows` | `time` | string | required | `06:05` |
 | `log.rows` | `text` | string | required | `Opened` |
 | `info` | `thread` | thread ID | required | `contact` |
-| `info` | `created` | string | absent | `Created in May` |
+| `info` | `created` | string | absent | `14 March 2020` |
 | `info` | `pinned` | string array | empty | `[Read the notice]` |
 | `info` | `members` | table array | empty | `[{name="Guest", removed="06:05"}]` |
 | `info` | `pin` | pin ID | absent | `P01` |

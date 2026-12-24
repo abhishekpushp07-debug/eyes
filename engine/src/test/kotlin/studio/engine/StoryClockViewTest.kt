@@ -15,6 +15,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SayMeta
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -75,6 +76,52 @@ internal class StoryClockViewTest {
         val done = RevealedWorld(world, world.seq)
         assertEquals(next, done.storyClock)
         assertNull(done.nextTimed)
+    }
+
+    @Test
+    fun datedMessageInARegularChatLeavesUndatedRepliesOnTheLiveClock() = checkDateOnly(ThreadKind.CHAT)
+
+    @Test
+    fun datedMessageInAnArchiveLeavesUndatedRepliesOnTheLiveClock() = checkDateOnly(ThreadKind.ARCHIVE)
+
+    private fun checkDateOnly(kind: ThreadKind) {
+        val live = title.cast.threads.first { it.kind == ThreadKind.CHAT }
+        val id = ThreadId("old-messages")
+        val old = ThreadDef(id, "Old", kind, "Old", live.host, live.members)
+        val cast = Cast(title.cast.contacts, title.cast.threads + old)
+        val author = live.members.first { it != World.start(title, pack).player }
+        val now = StoryInstant(pack.header.date, StoryClock(NOON))
+        val dated = StoryInstant(StoryDate(ARCHIVE_YEAR, JANUARY, FIRST), StoryClock(NONE))
+        val midnight = now + NOON.toLong()
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(live.id)),
+                Op.Say(author, Body.Text("Now"), now),
+                Op.Enter(OpContext.InThread(id)),
+                Op.Say(author, Body.Text("Old"), dated, SayMeta(dated = true)),
+                Op.Enter(OpContext.InThread(live.id)),
+                Op.Say(author, Body.Text("Reply")),
+                Op.Say(author, Body.Text("Midnight"), midnight),
+                Op.Lock("End", true),
+            )
+        val episode = EpisodePack(pack.header, ops)
+        val world = CheckedVm.run(episode, World.start(title.copy(cast = cast), episode)).world
+        val oldMessage =
+            world.threads
+                .getValue(id)
+                .items
+                .single()
+        assertEquals(dated, oldMessage.at)
+        assertEquals(now, RevealedWorld(world, FIRST).nextTimed)
+        assertEquals(now, RevealedWorld(world, oldMessage.seq).storyClock)
+        assertEquals(
+            now,
+            world.threads
+                .getValue(live.id)
+                .items[FIRST]
+                .at,
+        )
+        assertEquals(midnight, world.clock)
     }
 
     private companion object {

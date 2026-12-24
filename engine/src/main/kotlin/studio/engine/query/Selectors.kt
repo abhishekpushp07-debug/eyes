@@ -13,6 +13,8 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
+import studio.engine.world.Item
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
@@ -89,18 +91,30 @@ private fun SessionState.timeline(ctx: Ctx): Timeline =
     )
 
 private fun SessionState.visiblePins(): Pins {
-    val inventory = view.raw.inventory
+    val world = view.raw
+    val inventory = world.inventory
+    // A carried pin's sequence belongs to an earlier episode and can collide with any item here.
     val visible =
-        inventory.pins.filter { (id, pin) ->
-            pin.grantedSeq <= view.revealed || view.pack?.pins?.none { it.id == id } == true
+        inventory.pins.filterNot { (id, pin) ->
+            val seq = pin.grantedSeq
+            seq > view.revealed && seq <= world.seq &&
+                (
+                    world.threads.values.any { it.items.drops(id, seq) } ||
+                        world.timelines.values.any { it.drops(id, seq) }
+                )
         }
     // A bookmark can survive an episode change. Its old sequence alone cannot identify a visible item.
     val saved =
         inventory.playerPins.removingAll { pin ->
-            pin.seq > view.revealed ||
+            pin.episode != world.episode.episode || pin.seq > view.revealed ||
                 view.items(OpContext.InThread(pin.thread)).binarySearchBy(pin.seq) { it.seq } < START
         }
     return Pins(visible.keys.toPersistentSet(), view.offers.keys.toPersistentSet(), saved)
 }
+
+private fun List<Item>.drops(
+    id: PinId,
+    seq: Int,
+): Boolean = (getOrNull(binarySearchBy(seq) { it.seq }) as? Item.PinDrop)?.pin == id
 
 private const val START = 0

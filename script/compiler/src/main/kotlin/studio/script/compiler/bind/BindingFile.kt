@@ -45,6 +45,7 @@ public class BindingFile private constructor(
                 "choice" to
                     setOf(
                         "at",
+                        "nth",
                         "present",
                         "resolve",
                         "route",
@@ -186,7 +187,7 @@ public class BindingFile private constructor(
                     number(raw) || raw == JsonPrimitive("none")
                 }
 
-                "missLimit", "deadline" -> {
+                "missLimit", "deadline", "nth" -> {
                     positiveInteger(raw)
                 }
 

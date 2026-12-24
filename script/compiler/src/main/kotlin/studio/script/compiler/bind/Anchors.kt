@@ -60,7 +60,7 @@ public class Anchors(
     internal fun choice(block: BindingBlock): Outcome<Item> {
         val scope = block["thread"]
         val start = block["at"] ?: return Outcome.Err(listOf(invalid(block.ref, "Missing choice anchor")))
-        return find<Item.Choice>(start, block.ref) { choice ->
+        return find<Item.Choice>(start, block.ref, nth = block["nth"]?.toIntOrNull()) { choice ->
             val thread = tree.resolved.contexts[choice.ref] as? Context.InThread
             choice.prompt.takeIf { scope == null || thread?.id?.value == scope }
         }
@@ -99,10 +99,12 @@ public class Anchors(
         start: String,
         ref: SourceRef?,
         exact: Boolean = false,
+        nth: Int? = null,
         text: (T) -> String?,
     ): Outcome<Item> {
         val candidates = items.filterIsInstance<T>().mapNotNull { item -> text(item)?.let { item to it } }
         val matched = candidates.filter { if (exact) it.second == start else it.second.startsWith(start) }
+        if (nth != null && ref != null) occurrence(matched, nth, ref)?.let { return it }
         matched.singleOrNull()?.let { return Outcome.Ok(it.first) }
         val miss = matched.isEmpty()
         val possible =
@@ -118,6 +120,20 @@ public class Anchors(
         val code = if (miss) ProblemCode.BIND_ANCHOR_NOT_FOUND else ProblemCode.BIND_ANCHOR_AMBIGUOUS
         val advice = if (miss) "Anchor not found. Nearest candidates" else "Lengthen the anchor to distinguish"
         return Outcome.Err(listOf(studio.kernel.Problem(code, studio.kernel.Severity.ERROR, "$advice $lines", ref)))
+    }
+
+    private fun occurrence(
+        matched: List<Pair<Item, String>>,
+        nth: Int,
+        ref: SourceRef,
+    ): Outcome<Item>? {
+        val first = matched.firstOrNull() ?: return null
+        if (matched.any { it.second != first.second }) return null
+        val candidate = matched.getOrNull(nth.dec())
+        if (candidate == null || matched.size == SINGLE) {
+            return Outcome.Err(listOf(invalid(ref, "Use nth to select one of several identical prompts")))
+        }
+        return Outcome.Ok(candidate.first)
     }
 
     private fun distance(
@@ -137,6 +153,7 @@ public class Anchors(
     }
 
     private companion object {
+        const val SINGLE = 1
         const val NEAREST = 3
         const val PREVIEW = 64
         val message = Regex("""message\(\s*([^,]+),\s*(?:(\d{1,2}[.:]\d\d),\s*)?"(.*)"\s*\)""")
