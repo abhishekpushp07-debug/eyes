@@ -24,14 +24,17 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import studio.apps.evidence.board.BoardClue
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.board.BoardTab
 import studio.apps.evidence.board.BookmarkDetail
 import studio.apps.evidence.board.HeldPin
+import studio.apps.evidence.board.LocalBoardClue
 import studio.apps.evidence.board.PinFilter
 import studio.apps.evidence.board.PinSource
 import studio.apps.evidence.board.isReadOnlyBookmark
 import studio.apps.evidence.board.pinGrid
+import studio.apps.evidence.board.rememberBoardClue
 import studio.apps.evidence.board.visibleBoards
 import studio.apps.evidence.card.CardSize
 import studio.apps.evidence.card.PinCard
@@ -127,16 +130,18 @@ private fun EvidenceScreen(
     tile: @Composable (HeldPin) -> Unit,
     links: EvidenceActions?,
 ) {
-    var selected by remember { mutableStateOf<String?>(null) }
+    var selected by rememberBoardClue(host, board)
     val labels = links?.media?.recent?.names ?: remember { mutableStateOf(emptyMap<String, String>()) }
     var names by labels
     val saved = remember(names) { PlayerPins(BOOKMARK_LIMIT, names) }
-    val current = selected?.let { board[it] }?.let(saved::display)
+    val current = selected?.let { board[it.key] }?.let(saved::display)
     if (current == null) {
         val render: @Composable (HeldPin) -> Unit =
             remember(saved, tile) {
                 { pin ->
-                    Column(Modifier.clickable(role = Role.Button) { selected = pin.key }) { tile(saved.display(pin)) }
+                    Column(Modifier.clickable(role = Role.Button) { selected = BoardClue(pin) }) {
+                        tile(saved.display(pin))
+                    }
                 }
             }
         BoardContent(board, tile = render)
@@ -159,7 +164,9 @@ private fun EvidenceScreen(
                     }
                 },
             )
-        MountedPinDetail(current, actions, links, LocalEvidencePhotos.current)
+        CompositionLocalProvider(LocalBoardClue provides selected) {
+            MountedPinDetail(current, actions, links, LocalEvidencePhotos.current)
+        }
     }
 }
 

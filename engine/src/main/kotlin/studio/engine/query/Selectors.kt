@@ -77,6 +77,8 @@ public class Selectors(
     /** Read once when a newly held pin appears on the board. */
     public fun pinOrigin(id: PinId): PinOrigin? = states.value.pinOrigin(id)
 
+    public fun clueScope(): String? = states.value.clueScope()
+
     /** All personal evidence uses the same budget, including saved pages and document lines. */
     public fun canSavePin(): Boolean = states.value.hasPinRoom()
 
