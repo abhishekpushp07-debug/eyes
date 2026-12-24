@@ -33,7 +33,6 @@ internal class Execution(
     }
 
     fun bubble(op: Op.Say) {
-        if (op.at != null) world = world.copy(clock = op.at)
         val message = Item.Bubble(world.nextSeq, op.at ?: world.clock, op.from, op.body, op.meta)
         item(message, mediaOrigin(op))
     }
