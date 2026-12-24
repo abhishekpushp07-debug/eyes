@@ -43,8 +43,7 @@ internal class ExchangeSlot(
 
     override suspend fun title(id: TitleId) = Outcome.Ok(book.also { check(it.manifest.id == id) })
 
-    override suspend fun episode(key: EpisodeKey) =
-        Outcome.Ok(episode.also { check(it.header.episode == key.episode) })
+    override suspend fun episode(key: EpisodeKey) = Outcome.Ok(episode.also { check(it.header.episode == key.episode) })
 
     override fun openAsset(
         title: TitleId,

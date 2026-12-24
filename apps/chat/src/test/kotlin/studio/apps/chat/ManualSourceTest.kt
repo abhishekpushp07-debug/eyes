@@ -67,7 +67,11 @@ internal class ManualSourceTest {
             val save = time.scope.launch { graph.host.saveMessage(target, cues) }
             time.advanceUntilIdle()
             assertTrue(save.isCompleted && !save.isCancelled)
-            val pins = runBlocking { graph.host.session.pins.first() }
+            val pins =
+                runBlocking {
+                    graph.host.session.pins
+                        .first()
+                }
             val frame = session.state.value
             assertEquals(count.inc(), frame.committedInputs)
             assertEquals(listOf(Input.PinIt(pin.id)), slot.committed(session).drop(count))
@@ -91,7 +95,12 @@ internal class ManualSourceTest {
     ) {
         session.intent(Intent.SetPace(Pace.INSTANT))
         slot.timer.advanceUntilIdle()
-        session.intent(Intent.Unlock(session.state.value.director.notices.single()))
+        session.intent(
+            Intent.Unlock(
+                session.state.value.director.notices
+                    .single(),
+            ),
+        )
         slot.timer.advanceUntilIdle()
         session.intent(Intent.SetPace(Pace.NORMAL))
         session.intent(Intent.Focus(source.context))
