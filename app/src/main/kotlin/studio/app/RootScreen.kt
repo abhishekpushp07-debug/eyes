@@ -24,6 +24,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.CancellationException
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.script.model.Lexicons
@@ -122,20 +123,8 @@ private fun SessionContent(
         return
     }
     val state = session.state.collectAsState()
-    val fault by remember(session) {
-        derivedStateOf {
-            val frame = state.value
-            if (frame.status == SessionStatus.FAULTED) {
-                frame.lastRejection
-                    ?.code
-                    ?.name
-                    ?.removePrefix("ENGINE_") ?: "STORY"
-            } else {
-                null
-            }
-        }
-    }
-    val notice by remember(session) { derivedStateOf { state.value.notice } }
+    val fault by remember(state) { derivedStateOf { state.value.faultCode() } }
+    val notice by remember(state) { derivedStateOf { state.value.notice } }
     val code = fault
     if (code != null) {
         Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
@@ -149,6 +138,11 @@ private fun SessionContent(
             }
         }
     }
+}
+
+internal fun SessionState.faultCode(): String? {
+    if (status != SessionStatus.FAULTED) return null
+    return lastRejection?.code?.name?.removePrefix("ENGINE_") ?: "STORY"
 }
 
 private const val REST = 0f
