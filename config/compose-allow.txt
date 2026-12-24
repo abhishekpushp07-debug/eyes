@@ -18,6 +18,7 @@ phone.studio.ui.phone.plugin.AppPlugin.Screen | Abstract interface method with n
 phone.studio.ui.phone.plugin.SurfacePlugin.Surface | Abstract surface contract. Its parameters must remain stable and each concrete implementation must be skippable.
 phone.studio.ui.phone.plugin.ImageSlot.Image | Abstract image slot. The concrete composable renders the immutable request and remains subject to skipping checks.
 phone.studio.ui.phone.plugin.PhotoSlot.Image | Inherits the abstract image slot without providing a drawing body.
+phone.studio.ui.phone.plugin.rememberAnswerPrompt | Returns the current confirmation controller and retires its selected callback on disposal. Its visible row is checked separately.
 phone.studio.ui.phone.scene.SceneBackdrop.draw | Abstract drawing contract. The supplied composable owns the actual scene rendering.
 phone.studio.ui.phone.notify.rememberNoticeTheme | Returns the title-specific notice styles backed by the current composition locals.
 phone.studio.ui.phone.shell.rememberDesktop | Returns the mounted launcher with its per-app badge collectors.
