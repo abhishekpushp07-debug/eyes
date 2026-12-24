@@ -168,8 +168,9 @@ private val androidNames =
         "apps/files/src/test" to setOf("vm.Input"),
         // A visible notebook page signs once and belongs to a single episode.
         "apps/ledger/src/main" to setOf("vm.Input", "world.EpisodeKey"),
-        // Notebook fixtures check the episode and submitted fill.
-        "apps/ledger/src/test" to setOf("vm.Input", "world.EpisodeKey"),
+        // Only the notebook test replays two prior episodes to verify the signed page and its inline choice.
+        "apps/ledger/src/test" to
+            setOf("vm.Block", "vm.Emit", "vm.Input", "vm.Step", "vm.Vm", "world.Carry", "world.EpisodeKey", "world.World"),
         // The benchmark scrolls synthetic revealed rows only.
         "surfaces/src/benchmark" to setOf("world.Item"),
         // Tools submit an input against a visible context and its revealed items.
