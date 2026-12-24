@@ -14,6 +14,7 @@ import studio.apps.chat.live.ConversationFocus
 import studio.apps.chat.live.VisitViewport
 import studio.apps.chat.live.observeVisitViewport
 import studio.apps.chat.thread.UnreadDivider
+import studio.apps.chat.thread.unreadAfter
 import studio.engine.director.DirectorMode
 import studio.engine.query.incomingMessages
 import studio.kernel.ContactId
@@ -24,7 +25,6 @@ import studio.ui.kit.Studio
 import studio.ui.phone.notify.trackReadExposure
 
 private const val ZERO = 0L
-private const val BOTTOM = 0
 
 /** Each visit captures its original unread boundary and commits only successfully displayed arrivals. */
 @Stable
@@ -73,12 +73,8 @@ internal fun ChatPlayback.visibleHere(thread: ThreadId): Boolean {
 private fun ChatPlayback.divider(thread: ThreadId): UnreadDivider? {
     val state = session.state.value
     if (!owns(state)) return null
-    val through = state.readThrough[thread] ?: BOTTOM
-    val ids = state.view.incomingMessages()[thread].orEmpty()
-    val index = ids.binarySearch(through)
-    val start = if (index < BOTTOM) index.inv() else index.inc()
-    val first = ids.getOrNull(start) ?: return null
-    return UnreadDivider(first.toLong(), ids.size - start)
+    val incoming = state.view.incomingMessages()[thread].orEmpty()
+    return unreadAfter(incoming, state.readThrough[thread])
 }
 
 internal object DisplayClock : WallClock {
