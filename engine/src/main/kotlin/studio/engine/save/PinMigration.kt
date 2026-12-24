@@ -22,7 +22,7 @@ internal fun scopePins(tree: JsonObject): JsonObject {
                 val pins = attempt.jsonObject.items("pins").map { it.scopeProof(episode) }
                 attempt.jsonObject.with("pins", JsonArray(pins))
             }
-        results.add(scoped.with("attempts", JsonArray(attempts)))
+        results.add(scoped.with("attempts", JsonArray(attempts)).trimReplay())
     }
     val upgraded = tree.with("season", season.with("results", JsonArray(results)))
     val current = tree["current"]?.takeUnless { it == JsonNull }?.jsonObject ?: return upgraded
@@ -33,14 +33,63 @@ internal fun scopePins(tree: JsonObject): JsonObject {
             .getValue("episode")
             .jsonPrimitive.int
     val previous = results.getOrNull(episode.dec().dec())
-    val scoped = current.scopeCarry(previous, null)
-    val journal = current["journal"]?.jsonObject ?: return upgraded.with("current", scoped)
+    return upgraded.with("current", current.scopeJournal(previous, episode))
+}
+
+private fun JsonObject.scopeJournal(
+    previous: JsonObject?,
+    episode: Int,
+): JsonObject {
+    val journal = this["journal"]?.jsonObject ?: return scopeCarry(previous, null)
+    val local = mutableSetOf<Map<String, JsonElement>>()
+    val removed = mutableSetOf<Map<String, JsonElement>>()
     val inputs =
-        journal.items("inputs").map { input ->
-            val pin = input.jsonObject["pin"] ?: return@map input
-            input.jsonObject.with("pin", pin.scopeProof(episode))
+        journal.items("inputs").mapNotNull { item ->
+            val input = item.jsonObject
+            when (input["type"]?.jsonPrimitive?.content) {
+                "save" -> {
+                    local.add(input - "type")
+                }
+
+                "drop" -> {
+                    val location = input - "type"
+                    if (!local.remove(location)) {
+                        removed.add(location)
+                        return@mapNotNull null
+                    }
+                }
+            }
+            val pin = input["pin"] ?: return@mapNotNull input
+            input.with("pin", pin.scopeProof(episode))
         }
-    return upgraded.with("current", scoped.with("journal", journal.with("inputs", JsonArray(inputs))))
+    val scoped = scopeCarry(previous, null, removed)
+    return scoped.with("journal", journal.with("inputs", JsonArray(inputs)))
+}
+
+private const val SAVE = -5
+private const val DROP = -6
+
+// V1 operands are nonnegative. A negative tag always starts a new instruction.
+private fun JsonObject.trimReplay(): JsonObject {
+    val replay = this["replay"]?.jsonObject ?: return this
+    val codes = replay.items("codes").iterator()
+    val local = mutableSetOf<Pair<JsonElement, JsonElement>>()
+    val kept = mutableListOf<JsonElement>()
+    while (codes.hasNext()) {
+        val raw = codes.next()
+        val tag = raw.jsonPrimitive.int
+        if (tag != SAVE && tag != DROP) {
+            kept.add(raw)
+            continue
+        }
+        val slot = codes.next() to codes.next()
+        if (tag == DROP && !local.remove(slot)) continue
+        if (tag == SAVE) local.add(slot)
+        kept.add(raw)
+        kept.add(slot.first)
+        kept.add(slot.second)
+    }
+    return with("replay", replay.with("codes", JsonArray(kept)))
 }
 
 private fun JsonElement.scopeProof(episode: Int): JsonElement {
@@ -51,6 +100,7 @@ private fun JsonElement.scopeProof(episode: Int): JsonElement {
 private fun JsonObject.scopeCarry(
     previous: JsonObject?,
     episode: Int?,
+    removed: Set<Map<String, JsonElement>> = emptySet(),
 ): JsonObject {
     val carry = this["carry"]?.jsonObject ?: return this
     val inventory = carry["inventory"]?.jsonObject ?: return this
@@ -60,6 +110,7 @@ private fun JsonObject.scopeCarry(
     val bookmarks = prior.items("playerPins").associateBy { it.jsonObject - "episode" }
     val saved =
         inventory.items("playerPins").mapNotNull { pin ->
+            if (pin.jsonObject in removed) return@mapNotNull null
             bookmarks[pin.jsonObject] ?: episode?.let { pin.jsonObject.with("episode", JsonPrimitive(it)) }
         }
     val pins =
