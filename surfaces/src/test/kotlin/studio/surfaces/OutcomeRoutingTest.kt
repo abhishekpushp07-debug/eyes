@@ -2,6 +2,7 @@ package studio.surfaces
 
 import org.junit.Test
 import studio.engine.director.DirectorMode
+import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
@@ -16,6 +17,7 @@ import studio.script.model.ir.Resolution
 import studio.surfaces.card.outcomeOrigin
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 internal class OutcomeRoutingTest {
@@ -33,6 +35,37 @@ internal class OutcomeRoutingTest {
                 assertNull(frame.copy(director = busy).outcomeOrigin(prompt))
             }
         }
+    }
+
+    @Test
+    fun theOptionalQuestionKeepsItsOwnThreadWhileAnotherSendIsWaiting() {
+        ToolSession().use { phone ->
+            phone.reachOptional()
+            val frame = phone.state
+            val prompt = assertNotNull(frame.interaction)
+            val waiting = assertNotNull(frame.director.ready).context
+            assertNotEquals(waiting, prompt.context)
+            assertEquals(prompt.context, frame.outcomeOrigin(prompt))
+            phone.session.intent(Intent.Focus(null))
+            phone.time.advanceUntilIdle()
+            assertEquals(DirectorMode.WAITING_FOCUS, phone.state.director.mode)
+            assertEquals(prompt.context, phone.state.outcomeOrigin(prompt))
+            assertNull(phone.state.outcomeOrigin(prompt.copy(context = waiting)))
+            phone.verify()
+        }
+    }
+
+    private fun ToolSession.reachOptional() {
+        repeat(PREFIX_LIMIT) {
+            if (state.interaction?.present == Presentation.ACTION) return
+            if (state.director.ready != null) {
+                play(Input.Send)
+            } else {
+                val next = choice.options.indexOfFirst { it.result == ChoiceResult.RIGHT }
+                play(Input.Choose(index, next))
+            }
+        }
+        error("No optional action in the opening")
     }
 
     @Test
@@ -94,5 +127,6 @@ internal class OutcomeRoutingTest {
     private companion object {
         const val FIRST = 0
         const val ROWS = 3
+        const val PREFIX_LIMIT = 100
     }
 }
