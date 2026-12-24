@@ -35,7 +35,7 @@ internal class ArgumentFallbackTest {
 
     @Test
     fun defaultCapAndAuthoredOverridesDoNotExposeLabelsBeforeTheThreshold() {
-        for (tool in listOf("compare", "cross")) {
+        for (tool in listOf("compare", "cross", "search")) {
             val standard = episode(tool, images)
             assertFalse(standard.offerOptions(INDEX, DEFAULT.dec()))
             assertTrue(standard.offerOptions(INDEX, DEFAULT))

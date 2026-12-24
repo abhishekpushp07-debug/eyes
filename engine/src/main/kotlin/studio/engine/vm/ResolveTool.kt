@@ -63,7 +63,7 @@ internal fun EpisodePack.offerOptions(
     val fields = choiceDirection(index)
     if (kind == "compare" && header.release && fields != null && comparisonUnavailable(fields)) return true
     val configured = (fields?.get("missLimit") as? JsonPrimitive)?.intOrNull
-    val cap = configured ?: if (kind == "compare" || kind == "cross") ARGUMENT_MISSES else return false
+    val cap = configured ?: if (kind == "compare" || kind == "cross" || kind == "search") TOOL_MISSES else return false
     return misses >= cap
 }
 
@@ -76,7 +76,7 @@ private fun EpisodePack.comparisonUnavailable(fields: JsonObject): Boolean {
     }
 }
 
-private const val ARGUMENT_MISSES = 3
+private const val TOOL_MISSES = 3
 
 internal fun InteractionDef.matchingOption(target: Target): Int? =
     options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
