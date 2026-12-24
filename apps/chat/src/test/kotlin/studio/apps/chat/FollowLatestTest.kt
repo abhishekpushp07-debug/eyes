@@ -1,0 +1,87 @@
+package studio.apps.chat
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.dp
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.chat.timeline.RowKind
+import studio.apps.chat.timeline.Timeline
+import studio.apps.chat.timeline.conversationTimeline
+import studio.apps.chat.timeline.rememberFollowLatest
+import studio.engine.world.Item
+import studio.kernel.ContactId
+import studio.script.model.Lexicons
+import studio.script.model.ir.Body
+import studio.ui.kit.StudioTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@Suppress("MagicNumber")
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+class FollowLatestTest {
+    private val player = ContactId("me")
+    private val other = ContactId("another")
+    private val words = ChatStrings(Lexicons.defaults)
+    private val state = LazyListState()
+    private val feed = mutableStateOf(rows(24))
+
+    private fun rows(
+        size: Int,
+        mine: Boolean = false,
+    ): Timeline<Item?> {
+        val messages =
+            (1..size).map { seq ->
+                val speaker = if (mine && seq == size) player else other
+                Item.Bubble(seq, null, speaker, Body.Text(seq.toString()))
+            }
+        return Timeline(messages, { checkNotNull(it).seq.toLong() }, { RowKind.BUBBLE })
+    }
+
+    private fun key() = state.layoutInfo.visibleItemsInfo.first().key
+
+    @Test
+    fun aReaderInHistorySeesTheChipAndCanReturnToTheFirstNewMessage() {
+        withConversation(content = {
+            StudioTheme(reduceMotion = true) {
+                val rows = feed.value
+                val follow = rememberFollowLatest(state, rows, player)
+                Box(Modifier.fillMaxSize()) {
+                    conversationTimeline(rows, state, follow.watch(), follow.followBottom) {
+                        Box(Modifier.fillMaxWidth().height(80.dp))
+                    }
+                    follow.chip(words, Modifier.align(Alignment.BottomCenter))
+                }
+            }
+        }) { view ->
+            state.requestScrollToItem(9)
+            view.layoutChat()
+            val anchor = key()
+            feed.value = rows(26)
+            view.layoutChat()
+            assertEquals(anchor, key())
+            assertTrue(view.chatTexts().single().contains(words.divider(2)))
+            val click = view.chatNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+            assertTrue(click())
+            view.layoutChat()
+            assertEquals(25L, key())
+            assertTrue(view.chatTexts().isEmpty())
+            state.requestScrollToItem(10)
+            view.layoutChat()
+            feed.value = rows(27, mine = true)
+            view.layoutChat()
+            assertEquals(0, state.firstVisibleItemIndex)
+        }
+    }
+}

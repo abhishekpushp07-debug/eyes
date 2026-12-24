@@ -141,14 +141,15 @@ private class Display(
             LocalChatSkin.current.typing && speaker?.kind == ContactKind.PERSON &&
                 speaker.typing.indicator && thread.kind in listOf(ThreadKind.CHAT, ThreadKind.GROUP)
         val rows =
-            remember(frame.items, dots) {
+            remember(graphics, frame.items, dots) {
                 graphics.warm(frame.items)
                 Timeline(Stream(frame.items, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
             }
+        val follow = rememberFollowLatest(state, rows, graphics.cast.player)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
         val day = clock?.date
         Box(Modifier.fillMaxSize()) {
-            conversationTimeline(rows, state) { item ->
+            conversationTimeline(rows, state, follow.watch(), follow.followBottom) { item ->
                 if (item == null) {
                     val label = speaker?.name?.takeIf { thread.kind == ThreadKind.GROUP }
                     val pill = PillStyle(Studio.colors.bubbleIn, Studio.type.label.copy(color = Studio.colors.accent))
@@ -158,6 +159,7 @@ private class Display(
                     if (index >= BOTTOM) row(frame.items, index, day)
                 }
             }
+            follow.chip(words, Modifier.align(Alignment.BottomCenter))
             floatingDateChip(state, { seq ->
                 frame.items
                     .forSeq(seq)

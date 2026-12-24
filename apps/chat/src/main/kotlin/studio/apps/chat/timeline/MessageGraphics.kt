@@ -42,14 +42,20 @@ internal class MessageGraphics(
     val receipts: BubbleReceipts?,
     val cast: MessageCast,
 ) {
+    private var warmed = FIRST
+    private var tail: Item? = null
+
     fun warm(items: List<Item>) {
-        for (index in maxOf(FIRST, items.size - FIRST_WINDOW) until items.size) {
+        val start = if (items.getOrNull(warmed.dec()) === tail) warmed else FIRST
+        for (index in maxOf(start, items.size - FIRST_WINDOW) until items.size) {
             val row = items[index] as? Item.Bubble ?: continue
             if (row.body !is Body.Text) continue
             val previous = items.getOrNull(index.dec()) as? Item.Bubble
             val input = cast.input(row, previous?.from != row.from)
             layouts.prepare(input, row.from == cast.player && receipts != null)
         }
+        warmed = items.size
+        tail = items.lastOrNull()
     }
 }
 
