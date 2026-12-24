@@ -11,9 +11,13 @@ package studio.script.model.ir
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.SeasonId
+import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.AssetIdSerializer
@@ -56,7 +60,55 @@ public sealed interface FileContent {
     public data class Log(
         val id: String,
         val origin: FileOrigin,
-    ) : FileContent
+    ) : FileContent {
+        /** An invalid register cannot drop a row and silently renumber subsequent evidence. */
+        public class Table private constructor(
+            public val columns: List<String>,
+            public val rows: List<Row>,
+        ) {
+            public companion object {
+                public fun read(record: JsonObject?): Table? {
+                    if (record == null) return null
+                    val entries = record["rows"] as? JsonArray ?: return null
+                    val columns = record.labels("columns") ?: return null
+                    val rows =
+                        buildList(entries.size) {
+                            for (entry in entries) add((entry as? JsonObject)?.row(columns.size) ?: return null)
+                        }
+                    return Table(columns, rows)
+                }
+
+                private fun JsonObject.row(width: Int): Row? {
+                    val time = value("time")?.let { StoryClock.parse(it).getOrNull() } ?: return null
+                    val text = value("text") ?: return null
+                    val cells = labels("cells")?.takeIf { it.size == width } ?: return null
+                    return Row(time, text, cells)
+                }
+
+                private fun JsonObject.value(key: String): String? =
+                    (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+                private fun JsonObject.labels(key: String): List<String>? {
+                    val values = get(key) ?: return emptyList()
+                    if (values !is JsonArray) return null
+                    return buildList(values.size) {
+                        for (value in values) {
+                            if (value !is JsonPrimitive || !value.isString || value.content.isBlank()) return null
+                            add(value.content)
+                        }
+                    }
+                }
+            }
+        }
+
+        public class Row internal constructor(
+            public val time: StoryClock,
+            public val text: String,
+            public val cells: List<String>,
+        ) {
+            public val label: String get() = if (cells.isEmpty()) text else cells.joinToString(" · ", "$text · ")
+        }
+    }
 }
 
 @Serializable

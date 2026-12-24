@@ -14,7 +14,6 @@ import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PinId
-import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -133,12 +132,9 @@ private fun EpisodePack.log(
     content: FileContent.Log,
 ): List<ClockStatement>? {
     val record = record(content.origin, "log", content.id) ?: return null
-    val rows = record["rows"] as? JsonArray ?: return null
-    return rows.mapIndexed { index, row ->
-        val entry = row as? JsonObject ?: return null
-        val time = StoryClock.parse(entry["time"].text() ?: return null).getOrNull() ?: return null
-        val text = entry["text"].text() ?: return null
-        ClockStatement(text, LogRowTarget(file.id, index.inc()), StoryInstant(file.details.date, time))
+    val table = FileContent.Log.Table.read(record) ?: return null
+    return table.rows.mapIndexed { index, row ->
+        ClockStatement(row.label, LogRowTarget(file.id, index.inc()), StoryInstant(file.details.date, row.time))
     }
 }
 

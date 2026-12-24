@@ -72,6 +72,7 @@ internal class ClockSessionTest {
             run.uncover()
             val clock = checkNotNull(run.open(source, intervals))
             check(run.loads == ONE && clock.dots.size == TWO)
+            check(clock.statements.map { it.text } == listOf("Entry · West", "Entry · East"))
             val first = clock.dots.first()
             val last = clock.dots.last()
             check(!clock.tap(first.copy(statement = FOUR)))

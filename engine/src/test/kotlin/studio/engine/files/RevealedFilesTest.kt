@@ -1,5 +1,8 @@
 package studio.engine.files
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import studio.engine.query.filePage
 import studio.engine.sample
 import studio.engine.search.FileSearch
 import studio.engine.vm.Emit
@@ -26,11 +29,13 @@ import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -95,6 +100,25 @@ internal class RevealedFilesTest {
     ): Step {
         val ask = Vm.run(pack, World.start(title, pack))
         return assertNotNull(Vm.apply(pack, ask.world, Input.Choose(ZERO, index)).getOrNull())
+    }
+
+    @Test
+    fun argumentRowsMatchVisibleRegisterCellsAndNeverShiftPastMalformedData() {
+        val file = entry(fromStart, FileVisibility.Always, "a").copy(source = FileContent.Log("desk", origin))
+
+        fun passages(record: String): List<Pair<Target, String>> {
+            val log = Json.parseToJsonElement(record).jsonObject
+            val pack = EpisodePack(header, emptyList(), direction = mapOf("log.desk" to log))
+            return pack.filePage(file).passages
+        }
+
+        val data =
+            """{"columns":["Gate"],"rows":[
+                |{"time":"12:00","text":"Entry","cells":["West"]},
+                |{"time":"12:01","text":"Entry","cells":["East"]}]}
+            """.trimMargin()
+        assertEquals(LogRowTarget(fromStart, ONE) to "12:00 · Entry · West", passages(data).first())
+        assertTrue(passages(data.replace("West", "")).isEmpty())
     }
 
     @Test
