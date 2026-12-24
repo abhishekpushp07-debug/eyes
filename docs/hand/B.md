@@ -1,8 +1,8 @@
 # B · Edition 13
 
-JOIN FOR C READY · [`91176b5f683213486b0c9687d5cd621c8b028cbc`](https://github.com/abhishekpushp07-debug/eyes/commit/91176b5f683213486b0c9687d5cd621c8b028cbc) on `merge/b-into-c`, through C `dc82fafb`. All 33 changed B engine test methods are unchanged. 351 engine tests passed before the refresh, then all 20 affected checks passed on the refreshed join. C already includes this join at `6b82d6b8`.
+JOIN FOR C READY · [`12b0c945be12b7953ff1617789a0512ed713657f`](https://github.com/abhishekpushp07-debug/eyes/commit/12b0c945be12b7953ff1617789a0512ed713657f) on `merge/b-into-c`. C `6b82d6b8` plus B `411e618b`. W1/W2/W3. 23 engine and 15 app checks passed, four real phone frames reviewed. Closing bookmark mutation failed. All B engine tests from this batch unchanged. First join `91176b5f` already included.
 
-B8 · Protect old saves, current play and recovery on both editions. Repairs 40–49 use the Phase 10 findings, the named pocket checks and a mutation per repair. Then refresh the C join and add mountCheck.
+B8 · Protect old saves, current play and recovery on both editions. Repairs 40–49 use the Phase 10 findings, the named pocket checks and a mutation per repair. The second join is ready. Next, enforce mounting in the gate.
 Build/check/watch · 40–41,43–44,49 W3/W4/W1 migration and session. 42 W4/W3/W1 real save files. 45,48 W1/W2/W3 app and final save. 46–47 W2/W1/W4 kill runner and disk tests.
 
 40 · W3/W4/W1 · 2 episodes, six proof names, 4/4 migration tests. Skipping old proof names fails.
@@ -15,6 +15,8 @@ Build/check/watch · 40–41,43–44,49 W3/W4/W1 migration and session. 42 W4/W3
 47 · W2/W1/W4 · 25/25 tests, 420 crash cases and eight deliberate breaks caught. All eight restored checks passed.
 48 · W1/W2/W3 · Both editions offer retry and confirmed reset. Cancel preserves two files, confirmation clears both. Breaking classification fails.
 49 · W3/W4/W1 · 25/25 checks. Saved with two messages of three revealed, reopened, removed and saved again, all three rows in history. Missing carry update fails.
+
+Mounting · Tier S. Build logic W2, kit consumers W4, checker W3, lead verifies the joined result. Compare the planner scan, exercise a new unmounted file and check the affected UI.
 
 [Integration evidence](https://github.com/abhishekpushp07-debug/eyes/blob/91176b5f683213486b0c9687d5cd621c8b028cbc/docs/hand/B.md) · 860 JVM and build checks, 28 phone tests, three kit consumers confirmed. The joined C scan still lists 12 later files. C owns the next phase.
 
