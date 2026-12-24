@@ -14,6 +14,7 @@ import studio.engine.world.Item
 import studio.kernel.Fold
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PagePart
 import studio.script.model.ir.Presentation
@@ -89,6 +90,17 @@ internal fun ToolSession.toSearch() {
     var clock = false
     var compared = false
     repeat(LIMIT) {
+        val open = state.interaction
+        val offer = state.view.offers.keys.firstOrNull()
+        if (offer != null) {
+            play(Input.PinIt(offer))
+            return@repeat
+        }
+        if (open?.present == Presentation.ACTION) {
+            play(Input.Act(open.actTargets.filterIsInstance<Target.Thread>().single()))
+            check(state.view.offers.isNotEmpty())
+            return@repeat
+        }
         when (val waiting = step.block) {
             Block.NeedsSend -> play(Input.Send)
             is Block.NeedsPage -> fill(waiting.page)
@@ -116,11 +128,6 @@ internal fun ToolSession.toSearch() {
                     }
 
                     choice.present == Presentation.PROOF -> prove()
-                    choice.present == Presentation.ACTION -> {
-                        play(Input.Act(choice.options.first().targets.single()))
-                        play(Input.PinIt(state.view.offers.keys.single()))
-                    }
-
                     else -> play(Input.Choose(index, ZERO))
                 }
             }
@@ -163,10 +170,12 @@ private fun ToolSession.fill(page: Int) {
 }
 
 private fun ToolSession.prove() {
+    while (step.block == Block.NeedsSend) play(Input.Send)
     check(choice.present == Presentation.PROOF)
-    val target = choice.options.first().targets.single() as Target.Pin
     val frame = state
     val held = runBlocking { session.selectors.pins.first() }.held
+    val right = choice.options.first { it.result == ChoiceResult.RIGHT }
+    val target = right.targets.filterIsInstance<Target.Pin>().first { it.id in held }
     val pins = pack.pins.filter { it.id in held }.map { ProofPin(it.id.value, it.title, "", it.description) }
     val input = Input.Present(index, target.id)
     val picker =
