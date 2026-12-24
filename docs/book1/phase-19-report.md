@@ -31,7 +31,7 @@ canonical title fixtures stay unchanged.
 
 ### Independent checks
 
-The media module passed 40 tests in 12 suites. The file app passed five
+The media module passed 40 tests in 12 suites. The file app passed six
 typed-page checks across three suites. Both engine preview tests passed.
 These counts exclude chat tests, reference comparisons and device checks.
 
@@ -70,12 +70,63 @@ cards and gallery. The four file views exercise two page styles at two zoom
 levels. Missing artwork stays visible as a placeholder. The supplied test
 images serve only to check framing and decoding.
 
+### Corrections during the joined review
+
+The watcher found low contrast behind white times on pale photographs.
+The previous gradient gave ratios from 1.64 to 2.61 on the reviewed
+sample. The revised timestamps and check marks have a dedicated dark
+backing. The slot boundary also carries the frozen picture metadata in
+a `PhoneImage`. Sizing, prefetch and the pack reader still use the
+asset reference. The correction changed five photo cards and twelve
+conversation views. The recording tests passed. The revised pictures
+still require an independent comparison against the stored references.
+
+The two document templates passed all four fresh comparisons covering
+normal and double zoom. The other six file checks cover text order,
+template resolution, alias mutation and replacement.
+
 ### Changes to earlier measurements
 
 The cache counters use different scopes and cannot be added. Native memory
 figures above come from the current merged code. The three episode voice
 entries are placeholders even though the test envelope has measured peaks.
 That envelope belongs only to the one-second test fixture.
+
+### Files and results by pocket
+
+Kotlin names omit the file extension. The changed files cover this
+integration and include shared code when two pockets depend on it.
+Each result counts test methods. A method can cover several scenarios
+or compare multiple images, and some suites check more than one pocket.
+The counts below overlap.
+
+| Pocket | Changed files | Checks | Results |
+| --- | --- | --- | --- |
+| P19.01 | `ImageSlot`, `AppImages`, `SessionAvatars`, `AvatarSessionThreadListTest`, `ChatImageErrors`, `ImageFailureCallbackTest`, `SessionPhotoBubbleTest` | `PackFetcherTest`, `PackImageDecodeTest`, `PackImageRetentionTest`, `PackSourceImageTest`, `ImageFailureCallbackTest`, `SessionPhotoBubbleTest` | 17 passed |
+| P19.02 | No source change | `SizingTest`, `WebpBoundsTest` | 6 passed |
+| P19.03 | `ArtPlaceholder`, `ArtPlaceholderView`, `PackArtwork`, `RevealedArtwork`, `PlaceholderPhoto`, `ArtPlaceholderGoldenTest` | `ArtPlaceholderShotsTest`, `ArtPlaceholderGoldenTest`, `ArtPlaceholderCompositionTest`, `SessionArtworkTest` | 7 passed |
+| P19.04 | `PhotoBubble`, `PhotoBubbleView`, `SessionPhotos`, `PhotoBubbleShotsTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest` | `PhotoBubbleShotsTest`, `PhotoBubbleTest`, `SessionPhotosTest`, `SessionPhotoBubbleTest`, `PhotoReceiptTest`, `PhotoLateReceiptTest` | 17 passed |
+| P19.05 | `PhotoViewer`, `ViewerGestures`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | `ZoomStateTest`, `PhotoViewerShotsTest`, `PhotoCompositionTest` | 9 passed |
+| P19.06 | `AlbumView`, `AlbumShotsTest` | `AlbumShotsTest` | 1 passed |
+| P19.07 | `RegionOverlay` | `RegionsTest`, `PackedRegionsTest` | 5 passed |
+| P19.08 | `SessionVoice` | `ClipPlayerTest`, `ClipLifecycleTest`, `PackDataSourceTest`, `PackSourceClipTest` | 16 passed |
+| P19.09 | `VoiceBubble`, `VoiceBubbleView`, `VoiceBubbleShotsTest`, `SessionVoiceTest` | `VoiceBubbleTest`, `VoiceBubbleShotsTest`, `VoiceCompositionTest`, `ReservedVoiceTest`, `SessionVoiceTest` | 11 passed |
+| P19.10 | No source change | `VoiceWaveformTest` | 2 passed |
+| P19.11 | `Transcript`, `TranscriptView`, `TranscriptShotsTest` | `TranscriptShotsTest` | 1 passed |
+| P19.12 | `ForwardCard`, `ForwardCardShotsTest`, `ForwardCardTest` | `ForwardCardShotsTest`, `ForwardCardTest` | 4 passed |
+| P19.13 | `DocCard`, `DocCardView`, `EventRow`, `DocCardShotsTest` | `DocCardShotsTest` | 1 passed |
+| P19.14 | `TypedPage`, `TypedPageShotsTest`, `TypedPageTest` | `TypedPageShotsTest`, `TypedPageSemanticsTest`, `TypedPageTest`, `TypedPageReplacementTest` | 7 passed |
+| P19.15 | `LocationCard`, `LocationCardShotsTest` | `LocationCardShotsTest` | 1 passed |
+| P19.16 | `RevealedRides`, `RideCard`, `RideCardView`, `RideCardShotsTest`, `RideCardTest` | `RideCardShotsTest`, `RideCardTest`, `RideCompositionTest`, `MediaReplacementTest` | 8 passed |
+| P19.17 | `ChatLoopAssets`, `SessionLoops`, `LoopClip`, `LoopMetadata`, `LoopClipView`, `LoopSessionTest`, `LoopMetadataTest`, `LoopRuntimeReplacementTest` | `LoopClipTest`, `LoopSessionTest`, `LoopMetadataTest`, `LoopRuntimeReplacementTest` | 11 passed |
+| P19.18 | No source change | `MediaPreviewsTest` | 2 passed |
+| P19.19 | `MediaGrid`, `MediaGridView`, `LiveMediaGrid`, `MediaGridShotsTest`, `MediaGridCompositionTest` | `MediaGridShotsTest`, `MediaGridTest`, `MediaGridCompositionTest` | 6 passed |
+| P19.20 | `BodyRenderers`, `RegisteredBody`, `MediaBodyServices`, `LiveAttachment`, `MediaReservation` | `BodyRenderersTest`, `RegistryCompositionTest`, `MediaSlotCaptionTest` | 4 passed |
+| P19.21 | No source change | `ImageMemoryTest`, `NativeImageBudgetTest` | 5 passed |
+| P19.22 | `AssetUnavailableView`, `ChatImageErrors`, `AssetFailureCompositionTest`, `ImageFailureCallbackTest` | `AssetFailuresTest`, `AssetFailureCompositionTest`, `ImageFailureCallbackTest` | 4 passed |
+| P19.23 | `MediaAccessibilityView`, `MediaA11yCompositionTest` | `MediaA11yTest`, `MediaA11yCompositionTest`, `PackedPhotoAccessibilityTest` | 6 passed |
+| P19.24 | `MediaSessionFixture`, `MediaShotFixture`, `MediaTokens`, `MediaShotsTest` | `MediaShotsTest` | 1 passed |
+| P19.25 | `docs/book1/phase-19-report.md` | Phase gate | Awaiting gate |
 
 ## Earlier checks
 
