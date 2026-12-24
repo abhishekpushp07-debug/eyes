@@ -13,3 +13,7 @@ dependencies {
     androidTestImplementation(libs.uiautomator)
     androidTestImplementation(libs.android.test.runner)
 }
+
+tasks.withType<Test>().configureEach {
+    inputs.file(layout.projectDirectory.file("src/androidTest/kotlin/studio/benchmark/ChatScrollBenchmark.kt"))
+}
