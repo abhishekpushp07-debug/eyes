@@ -234,7 +234,7 @@ internal fun rememberMessageGraphics(
     return remember(cast, layouts, paths, emoji, receipts) { MessageGraphics(layouts, paths, emoji, receipts, cast) }
 }
 
-private fun ColorTokens.messageInk(outgoing: Boolean): BubbleInk =
+internal fun ColorTokens.messageInk(outgoing: Boolean): BubbleInk =
     BubbleInk(
         (if (outgoing) bubbleOut else bubbleIn).value.toLong(),
         accent.value.toLong(),
