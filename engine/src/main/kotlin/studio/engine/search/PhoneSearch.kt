@@ -52,7 +52,7 @@ internal class BoundPhoneSearch(
         return if (session.state.value === frame) matches else persistentListOf()
     }
 
-    private fun SessionSearch.displayedMatches(request: Query): PersistentList<MessageMatch> {
+    private fun SessionSearch.displayedMatches(request: Query<Ctx>): PersistentList<MessageMatch> {
         val matches = persistentListOf<MessageMatch>().builder()
         for (hit in query(request)) {
             val location = hit.entry.location
