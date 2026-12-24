@@ -361,3 +361,7 @@ kind = "CHAT"
 title = "Zarine Engineer"
 host = "chat"
 members = ["samar", "zarine-engineer"]
+
+[[contacts]]
+id = "rohit-sanghvi"
+name = "Rohit Sanghvi"

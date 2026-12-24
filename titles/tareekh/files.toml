@@ -1,0 +1,30 @@
+[[folder]]
+id = "cases"
+name = "Files"
+
+[[file]]
+id = "case-1"
+folder = "cases"
+name = "State v. K. Sethi, 2012"
+kind = "document"
+doc = "case-1"
+date = "22 Feb 2028"
+visibleFrom = { episode = 1, anchor = "event(\"You type five \")" }
+
+[[file]]
+id = "case-2"
+folder = "cases"
+name = "State v. L. Pawar, 2014"
+kind = "document"
+doc = "case-2"
+date = "22 Feb 2028"
+visibleFrom = { episode = 1, anchor = "event(\"You type five \")" }
+
+[[file]]
+id = "case-3"
+folder = "cases"
+name = "State v. Y. Bhatia and R. Sanghvi, 2016"
+kind = "document"
+doc = "case-3"
+date = "22 Feb 2028"
+visibleFrom = { episode = 1, anchor = "event(\"You type five \")" }
