@@ -175,13 +175,13 @@ internal class ProofAttachment private constructor(
     fun permits(
         conversation: ThreadId,
         row: HistoryItem,
-    ): Boolean = !row.history && row.seq >= 0 && permits(conversation, row.item)
+    ): Boolean = !row.history && row.seq >= FIRST_LIVE && permits(conversation, row.item)
 
     fun permits(
         conversation: ThreadId,
         item: Item,
     ): Boolean {
-        if (item !is Item.Bubble || item.seq < 0 || conversation != thread || !focused()) return false
+        if (item !is Item.Bubble || item.seq < FIRST_LIVE || conversation != thread || !focused()) return false
         val rows = source.items(context)
         return rows.getOrNull(rows.binarySearchBy(item.seq) { it.seq }) === item
     }
@@ -190,7 +190,7 @@ internal class ProofAttachment private constructor(
 
     fun swipe(seq: Int): Boolean {
         if (routed || pending != null || stage != ProofStage.Idle || !focused()) return false
-        if (seq < 0 || source.items(context).none { it.seq == seq && it is Item.Bubble }) return false
+        if (seq < FIRST_LIVE || source.items(context).none { it.seq == seq && it is Item.Bubble }) return false
         flow.swipe(seq.toString(), anchor)
         return true
     }
@@ -259,3 +259,5 @@ internal class ProofAttachment private constructor(
 private fun SessionState.readyForProof(): Boolean =
     status == SessionStatus.PLAYING && !director.locked && director.mode == DirectorMode.IDLE &&
         director.gate == null && interaction != null
+
+private const val FIRST_LIVE = 0

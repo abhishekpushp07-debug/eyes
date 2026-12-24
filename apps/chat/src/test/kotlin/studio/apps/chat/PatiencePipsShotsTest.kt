@@ -15,7 +15,7 @@ import studio.ui.testkit.ShotConfig
 internal class PatiencePipsShotsTest {
     @Test
     fun dimOneAtATimeAndHideBeforeAnyLoss() {
-        for (lit in listOf(FULL, TWO, 0, null)) {
+        for (lit in listOf(FULL, TWO, EMPTY, null)) {
             Shot.capture("patience-${lit ?: "hidden"}", ShotConfig(WIDTH, HEIGHT, dark = true)) {
                 StudioTheme { PatienceHeader("Station desk", lit?.let { PatiencePips(it, FULL) }) }
             }
@@ -29,3 +29,5 @@ internal class PatiencePipsShotsTest {
         const val HEIGHT = 64
     }
 }
+
+private const val EMPTY = 0

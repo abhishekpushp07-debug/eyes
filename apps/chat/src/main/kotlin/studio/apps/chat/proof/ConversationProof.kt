@@ -4,9 +4,9 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -27,11 +27,12 @@ public class ConversationProof internal constructor(
     private var stage by mutableStateOf(controller.stage)
 
     public val thread: ThreadId get() = controller.thread
-    public val quote: Int? get() = when (val current = stage) {
-        is ProofStage.Picking -> current.quote.toInt()
-        is ProofStage.Attached -> current.proof.line.toInt()
-        else -> null
-    }
+    public val quote: Int? get() =
+        when (val current = stage) {
+            is ProofStage.Picking -> current.quote.toInt()
+            is ProofStage.Attached -> current.proof.line.toInt()
+            else -> null
+        }
     public val attachment: String? get() = (stage as? ProofStage.Attached)?.pin
 
     public fun picking(): Boolean = stage is ProofStage.Picking && controller.picking()
@@ -65,15 +66,14 @@ public class ConversationProof internal constructor(
 
     /** Use the same action on every revealed bubble in the active thread. Archive copies stay inert. */
     @Composable
-    public fun Bubble(
-        thread: ThreadId,
+    public fun ThreadId.Bubble(
         row: HistoryItem,
         outgoing: Boolean,
         reserved: (Float) -> Boolean,
         tick: () -> Unit,
         content: @Composable () -> Unit,
     ) {
-        if (!controller.permits(thread, row)) {
+        if (!controller.permits(this, row)) {
             content()
             return
         }
@@ -95,7 +95,7 @@ public class ConversationProof internal constructor(
         val seq = item.seq
         key(controller, thread, seq) {
             val action = Modifier.attachEvidence(controller, seq, ::refresh)
-            ProofSwipe(outgoing, reserved, tick, { if (controller.swipe(seq)) refresh() }, action, content)
+            action.proofSwipe(outgoing, reserved, tick, { if (controller.swipe(seq)) refresh() }, content)
         }
     }
 
