@@ -160,9 +160,7 @@ internal class SearchResults(
         if (!visible(frame) || row !== reading) return emptyList()
         val selected = row.address.earlier ?: return emptyList()
         val items =
-            session.history(row.address.thread).filter {
-                it.history && it.episode == selected.episode && it.item is Item.Bubble && it.item.seq >= FIRST_MESSAGE
-            }
+            session.history(row.address.thread).filter { it.visibleIn(selected.episode) }
         if (session.state.value !== frame || row !== reading || !visible(frame)) return emptyList()
         return items.takeIf { rows -> rows.any { it.seq == selected.seq && it.item === selected.item } }.orEmpty()
     }
@@ -217,12 +215,21 @@ private fun SessionState.attach(
 ): FoundRow? {
     if (thread?.kind == ThreadKind.ARCHIVE || (thread == null && address.earlier == null)) return null
     val source = bubble(address) ?: return null
-    if (address.kind != source.body.searchKind()) return null
-    if (!scope.permits(address.thread, source)) return null
-    if (scope.from == null && scope.to == null && source.body.displayText().isBlank()) return null
+    if (!address.matches(scope, source)) return null
     val heading = thread?.title ?: source.at?.date?.format() ?: return null
     return FoundRow(address, heading, source)
 }
+
+private fun SearchAddress.matches(
+    scope: SearchScope,
+    source: Item.Bubble,
+): Boolean {
+    if (kind != source.body.searchKind() || !scope.permits(thread, source)) return false
+    return scope.from != null || scope.to != null || source.body.displayText().isNotBlank()
+}
+
+private fun HistoryItem.visibleIn(number: Int): Boolean =
+    history && episode == number && item is Item.Bubble && item.seq >= FIRST_MESSAGE
 
 private const val FIRST_MESSAGE = 1L
 

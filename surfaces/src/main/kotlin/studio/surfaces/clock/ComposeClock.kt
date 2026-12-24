@@ -129,7 +129,6 @@ private fun statementRow(
     action: ClockAction,
     style: ClockStyle,
 ) {
-    val points = action.times(index)
     val marked = action.first?.statement == index || action.last?.statement == index
     val fill = if (marked) Studio.colors.surface2 else Studio.colors.surface1
     Column(Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space4).background(fill)) {
@@ -140,23 +139,34 @@ private fun statementRow(
         }
         val inset = Modifier.padding(horizontal = INSET.dp).padding(bottom = Studio.dimens.space8)
         row.date?.let { BasicText(it.format(), inset, style.body) }
-        if (points.isEmpty()) return@Column
-        val day = points.first().at.date
-        val sameDay = points.last().at.date == day
-        if (action.intervals) {
-            if (sameDay) BasicText(day.format(), Modifier.padding(horizontal = INSET.dp), style.body)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                points.forEachIndexed { position, point ->
-                    if (position != FIRST) BasicText("–", style = style.body)
-                    endpoint(point, action, style, sameDay, Modifier.weight(FILL))
-                }
+        action.statementTimes(index, style, inset)
+    }
+}
+
+@Composable
+private fun ClockAction.statementTimes(
+    index: Int,
+    style: ClockStyle,
+    inset: Modifier,
+) {
+    val points = times(index)
+    if (points.isEmpty()) return
+    val day = points.first().at.date
+    val sameDay = points.last().at.date == day
+    if (intervals) {
+        if (sameDay) BasicText(day.format(), Modifier.padding(horizontal = INSET.dp), style.body)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            points.forEachIndexed { position, point ->
+                if (position != FIRST) BasicText("–", style = style.body)
+                endpoint(point, this@statementTimes, style, sameDay, Modifier.weight(FILL))
             }
-        } else {
-            val end = points.last().at
-            val stamp = if (sameDay) end.clock.format() else end.stamp()
-            val range = if (points.size == SINGLE) "" else " – $stamp"
-            BasicText(points.first().at.stamp() + range, inset, style.body)
         }
+    } else {
+        val start = points.first().at.stamp()
+        val end = points.last().at
+        val stamp = if (sameDay) end.clock.format() else end.stamp()
+        val range = Studio.lexicon.text(LexKeys.CLOCK_RANGE, "start" to start, "end" to stamp)
+        BasicText(if (points.size == SINGLE) start else range, inset, style.body)
     }
 }
 
