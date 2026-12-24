@@ -8,6 +8,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TomlSource
+import studio.script.model.ProofRules
 import studio.script.model.nearestKey
 import studio.testkit.Fixtures
 import java.nio.file.Files
@@ -144,6 +145,21 @@ class ManifestReaderTest {
         assertNull(nearestKey("anything", emptyList()))
         assertEquals("abc", nearestKey("ab", setOf("abd", "abc")))
         assertEquals("engineApi", nearestKey("ENGINEAPI", listOf("version", "engineApi")))
+    }
+
+    @Test
+    fun proofHintsAndOptionAccessAreIndependentTitleSettings() {
+        val plain = assertNotNull(ManifestReader.readManifest(source()).getOrNull()).proof
+        assertEquals(ProofRules.Hint.Subtle, plain.hint)
+        assertFalse(plain.showOptions)
+        val explicit = source("$TITLE\n[proof]\nhint='explicit'\nshowOptions=true")
+        val active = assertNotNull(ManifestReader.readManifest(explicit).getOrNull()).proof
+        assertEquals(ProofRules.Hint.Explicit, active.hint)
+        assertTrue(active.showOptions)
+        val silent = source("$TITLE\n[proof]\nhint='none'")
+        assertEquals(ProofRules.Hint.None, assertNotNull(ManifestReader.readManifest(silent).getOrNull()).proof.hint)
+        val malformed = source("$TITLE\n[proof]\nhint='secret'")
+        assertNull(ManifestReader.readManifest(malformed).getOrNull())
     }
 
     private fun source(

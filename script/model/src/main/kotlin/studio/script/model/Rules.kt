@@ -2,6 +2,9 @@
 
 package studio.script.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.CardId
@@ -39,12 +42,31 @@ public data class MeterDef(
     }
 }
 
+@OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @Serializable
 public data class ProofRules(
     val patience: Int = DEFAULT_PATIENCE,
     val unlistedCostsPatience: Boolean = true,
     val resetEachEpisode: Boolean = true,
-)
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val hint: Hint = Hint.Subtle,
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val showOptions: Boolean = false,
+) {
+    @Serializable
+    public enum class Hint {
+        @SerialName("none")
+        None,
+
+        @SerialName("subtle")
+        Subtle,
+
+        @SerialName("explicit")
+        Explicit,
+    }
+}
 
 @Serializable
 public data class CardSeriesDef(
