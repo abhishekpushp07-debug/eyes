@@ -49,7 +49,7 @@ internal class BootFlowTest {
     val frames = ActivityFrames()
 
     @Test
-    fun libraryToLockedPhoneAndBack() {
+    fun libraryToInstalledPhoneAndBack() {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
             open(owner.get())
             leave(owner.get())
@@ -75,7 +75,7 @@ internal class BootFlowTest {
             activity.tap("Continue")
             app.allowEpisode.complete(Unit)
             val text = "Your progress was restored from a backup."
-            awaitFrame { activity.shows("Locked") && activity.shows(text) }
+            awaitFrame { activity.hasPhone() && activity.shows(text) }
             val session = assertIs<RootState.InTitle>(activity.host?.state?.value).session
             awaitFrame { !activity.shows(text) && session.state.value.notice == null }
             leave(activity)
@@ -97,10 +97,12 @@ internal class BootFlowTest {
             session.intent(Intent.Unlock(notice))
             awaitFrame { activity.shows("Support code OP_INVALID") }
             assertTrue(activity.shows("Leave this episode"))
-            assertFalse(activity.shows("Locked"))
+            assertFalse(activity.hasPhone())
             activity.tap("Go back one step")
-            awaitFrame { activity.shows("Locked") && session.state.value.director.ready != null }
+            awaitFrame { activity.hasPhone() && session.state.value.director.ready != null }
             assertEquals(SessionStatus.PLAYING, session.state.value.status)
+            activity.onBackPressedDispatcher.onBackPressed()
+            awaitFrame { session.state.value.director.ready == null && activity.hasPhone() }
             leave(activity)
         }
     }
@@ -118,7 +120,7 @@ internal class BootFlowTest {
         awaitFrame { original.state.value.status == SessionStatus.CLOSED }
         Robolectric.buildActivity(StudioActivity::class.java).setup(saved).use { next ->
             val activity = next.get()
-            awaitFrame { activity.shows("Locked") }
+            awaitFrame { activity.hasPhone() }
             val restored = assertIs<RootState.InTitle>(activity.host?.state?.value)
             assertEquals(MINI_ID, restored.titleId)
             assertNotSame(original, restored.session)
@@ -148,27 +150,46 @@ internal class BootFlowTest {
         awaitFrame { activity.host?.state?.value is RootState.Booting && activity.shows(name) }
         assertEquals(MINI_ID, activity.host?.detail?.value)
         app.allowEpisode.complete(Unit)
-        awaitFrame { activity.shows("Locked") && activity.shows(name) }
+        awaitFrame { activity.hasPhone() }
         assertFalse(activity.shows(other))
         activity.tapAt(librarySettings)
         assertEquals(false, activity.host?.settingsVisible?.value)
-        assertTrue(activity.shows("Locked"))
+        assertTrue(activity.hasPhone())
         val route = assertIs<RootState.InTitle>(activity.host?.state?.value)
         assertEquals(MINI_ID, route.titleId)
         return route.session
     }
 
     private fun awaitFrame(complete: () -> Boolean) {
-        val started = System.nanoTime()
-        do {
+        repeat(MAX_FRAMES) {
             frames.step()
             if (complete()) return
             Thread.yield()
-        } while (System.nanoTime() - started < WAIT_NANOS)
+        }
         error("The Studio activity did not reach the expected frame")
     }
 
+    /** The real opening scene owns Back until its mandatory choice has been made. */
+    private fun finishOpeningScene(
+        activity: StudioActivity,
+        session: TitleSession,
+    ) {
+        session.intent(Intent.SetPace(Pace.INSTANT))
+        awaitFrame {
+            val label = session.state.value.interaction?.options?.firstOrNull()?.label
+            label != null && activity.shows(label)
+        }
+        val option = requireNotNull(session.state.value.interaction).options.first().label
+        activity.onBackPressedDispatcher.onBackPressed()
+        frames.step()
+        assertTrue(activity.shows(option))
+        activity.tap(option)
+        awaitFrame { session.state.value.director.scene == null && !activity.shows(option) }
+    }
+
     private fun leave(activity: StudioActivity) {
+        val session = assertIs<RootState.InTitle>(activity.host?.state?.value).session
+        if (session.state.value.director.scene != null) finishOpeningScene(activity, session)
         val name =
             (activity.application as FlowApp)
                 .packs
@@ -202,8 +223,9 @@ internal class FlowApp : FrameApp() {
         val cast = packs.installed(MINI_ID).cast
         val context = OpContext.InThread(cast.threads.first().id)
         val player = cast.contacts.first { it.kind == ContactKind.ME }
+        val arrival = pack.ops.filterIsInstance<Op.Say>().first { it.from != player.id && it.at != null }
         val line = Op.Say(player.id, Body.Text("Send"))
-        return EpisodePack(pack.header, listOf(Op.Enter(context), line, Op.Ask(FIRST)))
+        return EpisodePack(pack.header, listOf(Op.Enter(context), arrival, line, Op.Ask(FIRST)))
     }
 }
 
@@ -213,6 +235,17 @@ private fun StudioActivity.nodes(): Sequence<SemanticsNode> =
         ?.semanticsOwner
         ?.rootSemanticsNode
         ?.walk() ?: emptySequence()
+
+private fun StudioActivity.hasPhone(): Boolean {
+    val session = (host?.state?.value as? RootState.InTitle)?.session ?: return false
+    val state = session.state.value
+    val minute = state.view.storyClock ?: state.view.nextTimed ?: return false
+    if (!shows(minute.clock.format())) return false
+    if (state.director.locked) return shows(minute.date.format())
+    val place = state.director.scene?.place ?: return true
+    val title = host?.title?.value ?: return false
+    return shows(title.places[place.value] ?: place.value)
+}
 
 private fun StudioActivity.shows(text: String): Boolean = nodes().any { it.hasText(text) }
 
@@ -254,6 +287,7 @@ private fun View.composeRoot(): ViewRootForTest? =
         else -> null
     }
 
-private const val WAIT_NANOS = 12_000_000_000L
+// Bound each wait to twelve seconds on the test clock, independent of host load.
+private const val MAX_FRAMES = 750
 private const val FRAME_MS = 16L
 private const val FIRST = 0

@@ -105,7 +105,8 @@ public fun StoryPhone(
         noticeCues(notices, emit, overrides.notifications)
         val colors = Studio.colors
         val palette = WallpaperPalette(colors.surface3, colors.surface0, colors.scrim, BLUR.dp)
-        val theme = rememberNoticeTheme(remember(title) { PhoneTitle(title) }) { wallpaper(image, palette, WallpaperLayer.Locked) }
+        val book = remember(title) { PhoneTitle(title) }
+        val theme = rememberNoticeTheme(book) { wallpaper(image, palette, WallpaperLayer.Locked) }
         val desktop = rememberDesktop(session, mount.host, installation.apps)
         val backdrop: @Composable () -> Unit = { wallpaper(image, palette, WallpaperLayer.Home) }
         val slots =
@@ -135,7 +136,7 @@ private fun rememberMount(
     return remember(installation, surfaces) {
         val frame = session.state.value
         val routes = installation.routes
-        val initial = routes.restore(frame.viewState, frame.director.locked)
+        val initial = routes.restore(frame.viewState, frame.director.locked, frame.director.ready?.context)
         val controller =
             ShellController(initial, { exit() }, { signal("tick") }) {
                 session.intent(it.route(frame.playback))
