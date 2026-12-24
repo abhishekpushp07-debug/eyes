@@ -15,6 +15,7 @@ import org.robolectric.annotation.Config
 import studio.apps.ledger.page.LedgerPage
 import studio.apps.ledger.page.PageInk
 import studio.apps.ledger.page.PageRun
+import studio.apps.ledger.page.pageText
 import studio.apps.ledger.page.renderDayPage
 import studio.engine.world.EpisodeKey
 import studio.kernel.SeasonId
@@ -50,7 +51,7 @@ internal val ledgerSample =
         NONE,
         "28 February 2028",
         listOf("The ", " had a ", ". It ran ", ". The ", " had a ", ". The ", " was by the ", ". I called ")
-            .flatMapIndexed { index, text -> listOf(PageRun.Text(text), PageRun.Blank(index)) } + PageRun.Text("."),
+            .flatMapIndexed { index, text -> text.pageText() + PageRun.Blank(index) } + PageRun.Text("."),
         chips,
     )
 
@@ -63,7 +64,7 @@ internal fun ledgerShot(
         StudioTheme(dark = small.dark, reduceMotion = true) {
             val palette = Studio.colors
             val prose = Studio.type.narration.copy(color = palette.onPaper, fontStyle = FontStyle.Italic)
-            val ink = PageInk(palette.paper, palette.outline, palette.surface2, prose, prose)
+            val ink = PageInk(palette.paper, palette.outline, palette.accent, prose, prose)
             Box(Modifier.fillMaxSize().background(ink.paper).padding(INSET.dp)) { content(ledgerSample, ink) }
         }
     }

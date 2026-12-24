@@ -109,11 +109,11 @@ private fun renderPageRuns(
     ink: PageInk,
     actions: PageActions?,
 ) {
-    for (run in page.runs) {
+    for ((index, run) in page.runs.withIndex()) {
         when (run) {
             PageRun.LineBreak -> Unit
             is PageRun.Text -> BasicText(run.value, style = ink.prose, softWrap = false)
-            is PageRun.Blank -> renderGap(run.position, words, actions, ink)
+            is PageRun.Blank -> renderGap(run.position, words, actions, ink, page.runs.getOrNull(index.inc()).closesWord())
         }
     }
 }
@@ -124,6 +124,7 @@ private fun renderGap(
     words: List<String?>,
     actions: PageActions?,
     ink: PageInk,
+    beforePunctuation: Boolean,
 ) {
     val word = words.getOrNull(index)
     val active = actions?.selection == index
@@ -140,8 +141,9 @@ private fun renderGap(
         } else {
             editableGap(index, actions, actions.announce(index.inc(), words.size, word), active)
         }
-    Box(style.then(input), contentAlignment = Alignment.Center) {
-        BasicText(word.orEmpty(), style = ink.handwriting, softWrap = false)
+    val alignment = if (beforePunctuation) Alignment.CenterEnd else Alignment.Center
+    Box(style.then(input), contentAlignment = alignment) {
+        BasicText(word.orEmpty(), style = ink.handwriting)
     }
 }
 

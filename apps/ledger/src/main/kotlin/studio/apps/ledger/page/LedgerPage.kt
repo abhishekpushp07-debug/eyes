@@ -24,7 +24,7 @@ internal fun NotebookPage.display(): LedgerPage {
                     if (part == null) {
                         add(PageRun.Blank(next++))
                     } else {
-                        RUN.findAll(part).forEach { add(PageRun.Text(it.value)) }
+                        addAll(part.pageText())
                     }
                 }
             }
@@ -34,3 +34,5 @@ internal fun NotebookPage.display(): LedgerPage {
 
 private const val FIRST = 0
 private val RUN = Regex("""\S+\s*|\s+""")
+
+internal fun String.pageText(): List<PageRun.Text> = RUN.findAll(this).map { PageRun.Text(it.value) }.toList()
