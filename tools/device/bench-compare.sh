@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ $# -lt 1 || ! "$1" =~ ^(floor|reference)$ ]]; then
+if [[ $# -lt 1 || $# -gt 2 || ! "$1" =~ ^(floor|reference)$ ]]; then
     echo "usage: bench-compare.sh floor|reference [benchmarkData.json]" >&2
     exit 2
 fi
@@ -9,9 +9,10 @@ report=${2:-}
 if [[ -z "$report" ]]; then
     : "${ANDROID_SERIAL:?Select one physical device}"
     : "${COMPARE_PACKAGE:?Set the app package for the benchmark build}"
-    : "${COMPARE_ACTION:?Set the benchmark-only action for the mini comparison}"
+    COMPARE_ACTION=${COMPARE_ACTION:-studio.app.COMPARE_BENCHMARK}
     [[ "$(adb get-state)" == device ]] || exit 2
     [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]] || exit 2
+    began=$(adb shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r')
     start=$(mktemp)
     trap 'unlink "$start"' EXIT
     ./gradlew :benchmark:connectedDebugAndroidTest \
@@ -21,6 +22,13 @@ if [[ -z "$report" ]]; then
     mapfile -t fresh < <(find benchmark/build/outputs -name '*benchmarkData.json' -newer "$start")
     [[ ${#fresh[@]} == 1 ]] || exit 2
     report=${fresh[0]}
+    # Collect only allocation totals emitted by the comparison fixture during this run.
+    measurements=$(adb logcat -d -v raw -T "$began" CompareFrames:I '*:S' | tr -d '\r' |
+        sed -nE 's/^bytes=([0-9]+) window=([0-9]+)$/\1 \2/p')
+    [[ -n "$measurements" ]] || { echo "No decoded frame measurement" >&2; exit 2; }
+    read -r PEAK_DECODED_BYTES WINDOW_FRAME_BYTES < <(
+        awk '($1 > peak) {peak = $1; window = $2} END {print peak, window}' <<<"$measurements"
+    )
 fi
 : "${PEAK_DECODED_BYTES:?Record the peak decoded bytes for the two comparison layers}"
 : "${WINDOW_FRAME_BYTES:?Record one decoded frame at the display window size}"

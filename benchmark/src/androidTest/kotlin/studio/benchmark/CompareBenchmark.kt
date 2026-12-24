@@ -19,8 +19,8 @@ class CompareBenchmark {
         val args = InstrumentationRegistry.getArguments()
         val target = requireNotNull(args.getString("comparePackage"))
         val action = requireNotNull(args.getString("compareAction"))
-        val frame = By.res(target, "compare_frame")
-        val earlier = By.res(target, "compare_earlier")
+        val frame = By.res("compare_frame")
+        val earlier = By.res("compare_earlier")
         benchmark.measureRepeated(
             packageName = target,
             metrics = listOf(FrameTimingMetric()),
