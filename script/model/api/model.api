@@ -348,6 +348,7 @@ public final class studio/script/model/EventPatternDef$Companion {
 
 public final class studio/script/model/LexKeys {
 	public static final field ARGUMENT_NUMBERED Ljava/lang/String;
+	public static final field ARGUMENT_USE Ljava/lang/String;
 	public static final field CHAT_ABOUT Ljava/lang/String;
 	public static final field CHAT_ADDED_AT Ljava/lang/String;
 	public static final field CHAT_ADMIN Ljava/lang/String;
@@ -731,14 +732,22 @@ public final class studio/script/model/ProofRules {
 	public fun <init> ()V
 	public fun <init> (IZZ)V
 	public synthetic fun <init> (IZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IZZLstudio/script/model/ProofRules$Hint;Z)V
+	public synthetic fun <init> (IZZLstudio/script/model/ProofRules$Hint;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Z
 	public final fun component3 ()Z
+	public final fun component4 ()Lstudio/script/model/ProofRules$Hint;
+	public final fun component5 ()Z
 	public final fun copy (IZZ)Lstudio/script/model/ProofRules;
+	public final fun copy (IZZLstudio/script/model/ProofRules$Hint;Z)Lstudio/script/model/ProofRules;
 	public static synthetic fun copy$default (Lstudio/script/model/ProofRules;IZZILjava/lang/Object;)Lstudio/script/model/ProofRules;
+	public static synthetic fun copy$default (Lstudio/script/model/ProofRules;IZZLstudio/script/model/ProofRules$Hint;ZILjava/lang/Object;)Lstudio/script/model/ProofRules;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHint ()Lstudio/script/model/ProofRules$Hint;
 	public final fun getPatience ()I
 	public final fun getResetEachEpisode ()Z
+	public final fun getShowOptions ()Z
 	public final fun getUnlistedCostsPatience ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -756,6 +765,20 @@ public final synthetic class studio/script/model/ProofRules$$serializer : kotlin
 }
 
 public final class studio/script/model/ProofRules$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ProofRules$Hint : java/lang/Enum {
+	public static final field Companion Lstudio/script/model/ProofRules$Hint$Companion;
+	public static final field Explicit Lstudio/script/model/ProofRules$Hint;
+	public static final field None Lstudio/script/model/ProofRules$Hint;
+	public static final field Subtle Lstudio/script/model/ProofRules$Hint;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/ProofRules$Hint;
+	public static fun values ()[Lstudio/script/model/ProofRules$Hint;
+}
+
+public final class studio/script/model/ProofRules$Hint$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -944,6 +967,8 @@ public final class studio/script/model/TitleManifest {
 	public static final field Companion Lstudio/script/model/TitleManifest$Companion;
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/util/Collection;Lstudio/script/model/Vocab;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ProofRules;Lstudio/script/model/PhoneProfile;Lstudio/script/model/PacingProfile;Lstudio/script/model/AttentionMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/util/Collection;Lstudio/script/model/Vocab;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ProofRules;Lstudio/script/model/PhoneProfile;Lstudio/script/model/PacingProfile;Lstudio/script/model/AttentionMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/util/Collection;Lstudio/script/model/Vocab;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ProofRules;Lstudio/script/model/PhoneProfile;Lstudio/script/model/PacingProfile;Lstudio/script/model/AttentionMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLstudio/script/model/ToolMisses;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/util/Collection;Lstudio/script/model/Vocab;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ProofRules;Lstudio/script/model/PhoneProfile;Lstudio/script/model/PacingProfile;Lstudio/script/model/AttentionMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLstudio/script/model/ToolMisses;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-XXinGRI ()Ljava/lang/String;
 	public final fun component10 ()Ljava/util/List;
 	public final fun component11 ()Ljava/util/List;
@@ -957,6 +982,7 @@ public final class studio/script/model/TitleManifest {
 	public final fun component19 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component20 ()Z
+	public final fun component21 ()Lstudio/script/model/ToolMisses;
 	public final fun component3 ()I
 	public final fun component4 ()I
 	public final fun component5 ()Ljava/lang/String;
@@ -983,6 +1009,7 @@ public final class studio/script/model/TitleManifest {
 	public final fun getProof ()Lstudio/script/model/ProofRules;
 	public final fun getSeasons ()Ljava/util/List;
 	public final fun getShowActions ()Z
+	public final fun getToolMiss ()Lstudio/script/model/ToolMisses;
 	public final fun getVersion ()I
 	public final fun getVocab ()Lstudio/script/model/Vocab;
 	public fun hashCode ()I
@@ -1003,6 +1030,75 @@ public final synthetic class studio/script/model/TitleManifest$$serializer : kot
 }
 
 public final class studio/script/model/TitleManifest$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ToolMisses {
+	public static final field Companion Lstudio/script/model/ToolMisses$Companion;
+	public fun <init> ()V
+	public fun <init> (Lstudio/script/model/ToolMisses$Rule;Lstudio/script/model/ToolMisses$Rule;Lstudio/script/model/ToolMisses$Rule;)V
+	public synthetic fun <init> (Lstudio/script/model/ToolMisses$Rule;Lstudio/script/model/ToolMisses$Rule;Lstudio/script/model/ToolMisses$Rule;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lstudio/script/model/ToolMisses$Rule;
+	public final fun component2 ()Lstudio/script/model/ToolMisses$Rule;
+	public final fun component3 ()Lstudio/script/model/ToolMisses$Rule;
+	public final fun copy (Lstudio/script/model/ToolMisses$Rule;Lstudio/script/model/ToolMisses$Rule;Lstudio/script/model/ToolMisses$Rule;)Lstudio/script/model/ToolMisses;
+	public static synthetic fun copy$default (Lstudio/script/model/ToolMisses;Lstudio/script/model/ToolMisses$Rule;Lstudio/script/model/ToolMisses$Rule;Lstudio/script/model/ToolMisses$Rule;ILjava/lang/Object;)Lstudio/script/model/ToolMisses;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun get (Ljava/lang/String;)Lstudio/script/model/ToolMisses$Rule;
+	public final fun getCompare ()Lstudio/script/model/ToolMisses$Rule;
+	public final fun getCross ()Lstudio/script/model/ToolMisses$Rule;
+	public final fun getSearch ()Lstudio/script/model/ToolMisses$Rule;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ToolMisses$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ToolMisses$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ToolMisses;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ToolMisses;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ToolMisses$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ToolMisses$Rule {
+	public static final field Companion Lstudio/script/model/ToolMisses$Rule$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;)Lstudio/script/model/ToolMisses$Rule;
+	public static synthetic fun copy$default (Lstudio/script/model/ToolMisses$Rule;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Lstudio/script/model/ToolMisses$Rule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLimit ()Ljava/lang/Integer;
+	public final fun getLine ()Ljava/lang/String;
+	public final fun getOptionDelayMs ()Ljava/lang/Integer;
+	public final fun getOptionPolicy ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/ToolMisses$Rule$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/ToolMisses$Rule$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/ToolMisses$Rule;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/ToolMisses$Rule;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ToolMisses$Rule$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

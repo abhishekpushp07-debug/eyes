@@ -602,12 +602,17 @@ public final class studio/engine/query/InteractionView$ArgumentView {
 public abstract interface class studio/engine/query/InteractionView$ComparisonFeedback {
 	public static final field Companion Lstudio/engine/query/InteractionView$ComparisonFeedback$Companion;
 	public abstract fun confirm (Lstudio/engine/session/SessionState;Lstudio/engine/query/OptionView;Lkotlin/jvm/functions/Function1;)Z
+	public fun elapsed (Lstudio/engine/session/SessionState;J)V
 	public abstract fun options (Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentList;
 	public abstract fun record (Lstudio/engine/session/SessionState;)I
 }
 
 public final class studio/engine/query/InteractionView$ComparisonFeedback$Companion {
 	public final fun invoke (Lstudio/engine/session/TitleSession;)Lstudio/engine/query/InteractionView$ComparisonFeedback;
+}
+
+public final class studio/engine/query/InteractionView$ComparisonFeedback$DefaultImpls {
+	public static fun elapsed (Lstudio/engine/query/InteractionView$ComparisonFeedback;Lstudio/engine/session/SessionState;J)V
 }
 
 public final class studio/engine/query/InteractionView$DecisionInfo {
@@ -617,9 +622,15 @@ public final class studio/engine/query/InteractionView$DecisionInfo {
 }
 
 public final class studio/engine/query/InteractionViewKt {
+	public static final fun argumentMessage-6bO5i4U (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Ljava/lang/String;I)Lstudio/script/model/ir/Target$Message;
 	public static final fun argumentView (Lstudio/engine/session/SessionState;Lstudio/engine/query/InteractionView;)Lstudio/engine/query/InteractionView$ArgumentView;
 	public static final fun decisionInfo (Lstudio/engine/session/SessionState;Lstudio/engine/query/InteractionView;)Lstudio/engine/query/InteractionView$DecisionInfo;
+	public static final fun delayedOptions (Lstudio/engine/session/SessionState;J)Lkotlinx/collections/immutable/PersistentList;
 	public static final fun interactionView (Lstudio/engine/world/World;Lstudio/script/model/ir/EpisodePack;I)Lstudio/engine/query/InteractionView;
+	public static final fun proofOptionDelayMs (Lstudio/engine/session/SessionState;I)Ljava/lang/Long;
+	public static final fun proofOptions (Lstudio/engine/session/SessionState;IJ)Lkotlinx/collections/immutable/PersistentList;
+	public static synthetic fun proofOptions$default (Lstudio/engine/session/SessionState;IJILjava/lang/Object;)Lkotlinx/collections/immutable/PersistentList;
+	public static final fun recordedToolMisses (Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentMap;
 }
 
 public final class studio/engine/query/MediaPreviewQueryKt {
@@ -662,12 +673,16 @@ public final class studio/engine/query/ReplyLineKt {
 }
 
 public final class studio/engine/query/RevealedMessagesKt {
+	public static final fun confirmSearchOption (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/query/OptionView;IJLkotlin/jvm/functions/Function1;)Z
+	public static final fun displayedGroupRows-ZRgZLJU (Ljava/lang/String;Lkotlinx/collections/immutable/PersistentList;)Lkotlin/jvm/functions/Function1;
 	public static final fun incomingMessages (Lstudio/engine/director/RevealedWorld;)Lkotlinx/collections/immutable/PersistentMap;
+	public static final fun searchOptions (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;IJ)Lkotlinx/collections/immutable/PersistentList;
 }
 
 public final class studio/engine/query/Selectors {
 	public fun <init> (Lkotlinx/coroutines/flow/StateFlow;)V
 	public final fun canSavePin ()Z
+	public final fun comparisonSource ()Lstudio/engine/query/AnchorView;
 	public final fun getConversationRows ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getInteraction ()Lkotlinx/coroutines/flow/Flow;
 	public final fun getLock ()Lkotlinx/coroutines/flow/Flow;
@@ -679,6 +694,7 @@ public final class studio/engine/query/Selectors {
 	public final fun matchingOffer--ns2QU0 (Ljava/lang/String;I)Ljava/lang/String;
 	public final fun pinFacts (Ljava/lang/String;)Lstudio/engine/query/Selectors$PinFacts;
 	public final fun pinOrigin-U2vqCFI (Ljava/lang/String;)Lstudio/engine/query/Selectors$PinOrigin;
+	public final fun proofChoices (Ljava/lang/String;)Lkotlinx/collections/immutable/PersistentList;
 	public final fun timeline (Lstudio/script/model/ir/OpContext;)Lkotlinx/coroutines/flow/Flow;
 }
 
@@ -775,6 +791,12 @@ public final class studio/engine/query/Selectors$PinOrigin {
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getSeq ()I
 	public final fun getThread-e8XI6iE ()Ljava/lang/String;
+}
+
+public final class studio/engine/query/Selectors$ProofChoice {
+	public final fun getIndex ()I
+	public final fun getLine ()Lstudio/engine/query/AnchorView;
+	public final fun getRecipient ()Ljava/lang/String;
 }
 
 public final class studio/engine/query/SelectorsKt {
@@ -1338,6 +1360,7 @@ public final class studio/engine/session/SessionState {
 	public static synthetic fun copy$default (Lstudio/engine/session/SessionState;Lstudio/engine/director/RevealedWorld;Lstudio/engine/director/DirectorState;Lstudio/engine/session/SessionStatus;Lkotlinx/collections/immutable/PersistentMap;Lstudio/kernel/Problem;ILstudio/engine/session/SessionNotice;Lstudio/engine/session/SaveHealth;Lstudio/engine/session/ViewState;JILjava/lang/Object;)Lstudio/engine/session/SessionState;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCommittedInputs ()I
+	public final fun getDecisionContext ()Lstudio/script/model/ir/OpContext;
 	public final fun getDirector ()Lstudio/engine/director/DirectorState;
 	public final fun getEpisode ()Lstudio/engine/world/EpisodeKey;
 	public final fun getInteraction ()Lstudio/engine/query/InteractionView;
@@ -1348,6 +1371,8 @@ public final class studio/engine/session/SessionState {
 	public final fun getSaveHealth ()Lstudio/engine/session/SaveHealth;
 	public final fun getStatus ()Lstudio/engine/session/SessionStatus;
 	public final fun getStoryClock-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getToolMissLine ()Ljava/lang/String;
+	public final fun getToolOptionDelayMs ()Ljava/lang/Long;
 	public final fun getView ()Lstudio/engine/director/RevealedWorld;
 	public final fun getViewState ()Lstudio/engine/session/ViewState;
 	public fun hashCode ()I
@@ -1380,6 +1405,7 @@ public final class studio/engine/session/TitleSession {
 	public final fun indicator (I)Lkotlinx/coroutines/flow/Flow;
 	public final fun intent (Lstudio/engine/session/Intent;)V
 	public final fun playFrom (Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input;Lkotlin/jvm/functions/Function2;)V
+	public final fun playMounted (Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
 	public final fun revealedFiles (Lstudio/engine/session/SessionState;)Lstudio/script/model/ir/FileDirectory;
 	public final fun savedLines (Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentList;
 	public final fun setAutoSend (Z)V
