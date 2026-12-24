@@ -1,9 +1,13 @@
 package studio.ui.phone
 
+import studio.engine.world.Item
 import studio.kernel.StoryClock
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.ir.SysEvent
 import studio.ui.phone.notify.CallRow
 import studio.ui.phone.notify.CallStatus
+import studio.ui.phone.notify.callLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,5 +35,20 @@ class CallRowsTest {
         assertFalse(dialing.missed)
         assertEquals("2:03", dialing.copy(status = CallStatus.Ended(123)).detail)
         assertEquals("0:00", dialing.copy(status = CallStatus.Ended(-1)).detail)
+    }
+
+    @Test
+    fun conversationLabelsUseTheLockWordingAndTheEventClock() {
+        val missed = Item.Pill(1, StoryInstant(300L), SysEvent("call.missed"))
+        val grouped = missed.copy(event = SysEvent("call.missed", mapOf("n" to "3")))
+        val dialing = missed.copy(event = SysEvent("call.dialing"))
+        val ended = missed.copy(event = SysEvent("call.ended", mapOf("dur" to "2 min 3 sec")))
+        assertEquals("Missed voice call · 05:00", missed.callLabel(thread))
+        assertEquals("3 missed voice calls · 05:00", grouped.callLabel(thread))
+        assertEquals("Calling… · 05:00", dialing.callLabel(thread))
+        assertEquals("2:03 · 05:00", ended.callLabel(thread))
+        assertNull(missed.copy(at = null).callLabel(thread))
+        assertNull(missed.copy(event = SysEvent("app.notice")).callLabel(thread))
+        assertNull(ended.copy(event = SysEvent("call.ended")).callLabel(thread))
     }
 }
