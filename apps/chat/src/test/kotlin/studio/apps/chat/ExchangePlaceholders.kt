@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import studio.engine.session.SessionState
 import studio.kernel.StoryClock
@@ -113,17 +112,4 @@ internal fun ExchangePlan.openTool(
             .firstOrNull { it.value == kind }
             ?.key ?: kind
     driver.tap(label)
-}
-
-internal fun ExchangePlan.enterTime(
-    view: ComposeView,
-    driver: SemanticDriver,
-    current: SessionState,
-    clock: Target.Time,
-) {
-    openTool(driver, current)
-    view.layoutChat()
-    val digits = clock.from.format().filter(Char::isDigit)
-    digits.forEach { driver.tap(it.toString()) }
-    driver.tap(ExchangeSheet.CONFIRM)
 }
