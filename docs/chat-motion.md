@@ -38,7 +38,7 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `AutoSend.delayMs` | director | Fill the thin progress line until send or cancellation | Preserve deadline with a static affordance |
 | `AutoSend.pacedDuration` | director factor | Shorten composition and flight at fast pace | Preserve reading time, skip travel |
 | `InputGuard.LOCK_MS` | 400 ms | Suppress repeated actions during a pending transition | Keep lock |
-| `ComposerA11y.WINDOW_MS` | 1000 ms | Batch polite updates in the focused thread | Keep batching |
+| `ComposerA11y.ANNOUNCEMENT_WINDOW_MS` | 1000 ms | Batch polite updates in the focused thread | Keep batching |
 | `IdleNudge.FIRST_NUDGE_MS` | 20000 ms | Offer one quiet indication after inactivity | Suppress hint |
 | `IdleNudge.LAST_NUDGE_MS` | 60000 ms | Offer the final indication for this input | Suppress hint |
 | `IdleNudge.NUDGE_MS` | 800 ms | Pulse send twice, sweep the options once or brighten the proof strip | Suppress hint |
