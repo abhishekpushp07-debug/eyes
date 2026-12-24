@@ -81,3 +81,9 @@ I recommend a single saved selection scope on the board. Retain only whether the
 ## Joined timing at e59fff1b
 
 Compared with the earlier run, the three Episode 1 routes take an extra 1,050, 700 and 1,050 ms both with and without staging. The independent check agrees on all six times. The staging increment, input counts and world hash checks are unchanged. The phase report now uses the joined times. I recommend comparing both versions again after B's recording changes arrive through D. No reference was rewritten for this timing difference.
+
+## Receipt at D 816cd58c
+
+E now has P14.13, P14.22 and P14.24. The 38 dependent rows still lead back to P14.25, and 37 of those also lead to the reopened P21.09. I will take the next marks through D. The held pin still uses in-memory selection. The approved restore check remains ready for D's change. The GitHub workflow still selects main only, so no gate branch has been pushed.
+
+The staged Kotlin check at 816cd58c reported 37 formatting findings in five files. Each of the five matches D byte for byte. I kept those files as received for D to repair, checked the E resolutions separately and recorded the joined check as red. Counts were FileArgumentUiTest.kt 12, FileSearchUiTest.kt 1, ToolsA11y.kt 9, MountedReasonSearchTest.kt 11, ToolSemanticsTest.kt 4.
