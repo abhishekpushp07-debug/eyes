@@ -29,6 +29,7 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.PhotoServices
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoSlot
 import java.io.DataInputStream
 import java.io.IOException
@@ -113,18 +114,18 @@ private class BoundImages(
 
     @Composable
     override fun Image(
-        asset: AssetRef,
+        asset: PhoneImage,
         sizePx: IntSize,
         modifier: Modifier,
         contentDescription: String?,
     ) {
-        val image = title.resolve(asset)
+        val image = title.resolve(asset.ref)
         key(this, asset, sizePx) {
             val loaded by produceState<Bitmap?>(null) {
-                if (asset.placeholder) return@produceState
+                if (asset.ref.placeholder) return@produceState
                 val frame = image?.let { store.load(it, sizePx.width, sizePx.height) }
                 ensureActive()
-                if (frame == null) onImageUnavailable?.invoke(asset)
+                if (frame == null) onImageUnavailable?.invoke(asset.ref)
                 value = frame
             }
             val bitmap = loaded

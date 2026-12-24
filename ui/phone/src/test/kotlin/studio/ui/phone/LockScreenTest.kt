@@ -1,5 +1,6 @@
 package studio.ui.phone
 
+import kotlinx.collections.immutable.persistentListOf
 import studio.kernel.StoryInstant
 import studio.ui.phone.lock.LockScreen
 import studio.ui.phone.lock.Unlock
@@ -23,12 +24,16 @@ class LockScreenTest {
 
     @Test
     fun newArrivalDoesNotMoveFingerTarget() {
-        val held = screen.press().copy(rows = listOf(second, first))
+        val arrivals = mutableListOf(first)
+        val pressed = LockScreen(StoryInstant(MORNING), arrivals).press()
+        arrivals.clear()
+        assertEquals(Unlock.Open("left"), pressed.tap(FIRST))
+        val held = pressed.copy(rows = persistentListOf(second, first))
         assertEquals(listOf(first), held.visibleRows)
         assertEquals(Unlock.Open("left"), held.tap(FIRST))
         assertNull(held.tap(SECOND))
         assertEquals(listOf(second, first), held.release().visibleRows)
-        assertNull(held.copy(rows = listOf(second)).tap(FIRST))
+        assertNull(held.copy(rows = persistentListOf(second)).tap(FIRST))
     }
 
     @Test

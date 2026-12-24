@@ -26,21 +26,21 @@ class ChatScrollBenchmark {
             metrics = listOf(FrameTimingMetric()),
             iterations = ITERATIONS,
             startupMode = StartupMode.COLD,
-            setupBlock = {
-                pressHome()
+            setupBlock = { pressHome() },
+            // AndroidX performs its cold reset after setup. Launch the fixture again for each measured iteration.
+            measureBlock = {
                 startActivityAndWait(Intent(action).setPackage(target))
                 check(device.wait(Until.hasObject(By.res(target, listId)), TIMEOUT_MS))
-            },
-        ) {
-            val list = checkNotNull(device.findObject(By.res(target, listId)))
-            check(list.isScrollable) { "The synthetic conversation must be scrollable" }
-            for (direction in listOf(Direction.UP, Direction.DOWN)) {
-                repeat(FLINGS) {
-                    list.fling(direction)
-                    device.waitForIdle()
+                val list = checkNotNull(device.findObject(By.res(target, listId)))
+                check(list.isScrollable) { "The synthetic conversation must be scrollable" }
+                for (direction in listOf(Direction.UP, Direction.DOWN)) {
+                    repeat(FLINGS) {
+                        list.fling(direction)
+                        device.waitForIdle()
+                    }
                 }
-            }
-        }
+            },
+        )
     }
 
     private companion object {

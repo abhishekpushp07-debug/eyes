@@ -24,12 +24,34 @@ The first six Episode 1 captures ran before the revealed rows arrived. The host 
 
 The performance thresholds are unchanged. The heap measurements cover retained JVM objects and exclude native graphics. Physical frame time and jank on both device tiers remain pending-device.
 
-The [benchmark activity](../../app/src/benchmark/kotlin/studio/app/ChatScrollActivity.kt) mounts a synthetic 2,000-row conversation at the midpoint, leaving room for five flings each way. The activity and sample conversation use only the benchmark variant. The ordinary debug and release sources contain neither the action nor the list tag. The five frame-report parser cases passed. The [device guide](../benchmarks.md) gives the installation and measurement steps.
+The [benchmark activity](../../app/src/benchmark/kotlin/studio/app/ChatScrollActivity.kt) mounts a synthetic 2,000-row conversation at the midpoint, leaving room for five flings each way. The activity and sample conversation use only the benchmark variant. The ordinary debug and release sources contain neither the action nor the list tag. The five frame-report parser cases passed. The benchmark now starts the app after each cold reset. `ColdStartOrderTest` failed against the earlier launch in setup and passed after the move into the measured block. The [device guide](../benchmarks.md) gives the installation and measurement steps.
 
 | Device | P95 budget | Jank budget | Measured result |
 |---|---:|---:|---|
 | Floor at 60 Hz | 16.6 ms | 1% | pending-device |
 | Reference at 120 Hz | 8.3 ms | 0.5% | pending-device |
+
+## Files changed during integration
+
+The table groups the changes by pocket. Chat source names are relative to `studio/apps/chat`. Tests live in the test source set and reference images in `apps/chat/src/test/snapshots`. Other modules are named explicitly.
+
+| Pockets | Files |
+|---|---|
+| P17.04, P17.05 | `timeline/ComposeRowLayouts.kt`, `timeline/MessageGraphics.kt` |
+| P17.08 | `timeline/ComposeTimeline.kt`, `timeline/MessengerTimeline.kt` |
+| P17.09 | `timeline/FollowLatest.kt`, `timeline/NewMessageChip.kt`, `FollowLatestTest.kt` |
+| P17.10 | `timeline/DateChip.kt` |
+| P17.11, P17.12 | `timeline/EventRow.kt` |
+| P17.13 | `timeline/BubbleExtras.kt` |
+| P17.16 | `timeline/TypingRow.kt`, `timeline/TypingSwap.kt` |
+| P17.17 | `timeline/Ticks.kt`, `timeline/ReceiptBubble.kt` |
+| P17.18 | `timeline/MessageActions.kt`, `timeline/QuoteGestures.kt`, `gesture/SwipeLayer.kt`, `SwipeLayerTest.kt`, `InstalledChatPluginTest.kt`, `MountedPinTest.kt` |
+| P17.19 | `timeline/JumpMotion.kt` |
+| P17.21 | `apps/chat/build.gradle.kts`, `apps/chat/src/benchmark/kotlin/studio/apps/chat/BenchmarkConversation.kt`, `apps/chat/src/testBenchmark/kotlin/studio/apps/chat/BenchmarkConversationTest.kt`, `app/src/benchmark/kotlin/studio/app/ChatScrollActivity.kt`, `app/src/benchmark/AndroidManifest.xml`, `benchmark/build.gradle.kts`, `benchmark/src/androidTest/AndroidManifest.xml`, `benchmark/src/androidTest/kotlin/studio/benchmark/ChatScrollBenchmark.kt`, `benchmark/src/test/kotlin/studio/benchmark/ColdStartOrderTest.kt`, `docs/benchmarks.md` |
+| P17.23 | `TimelineRobustShotsTest.kt`, `timeline-robust-*.png` |
+| P17.24 | `TimelineShotsTest.kt`, `EpisodeShotHost.kt`, `timeline-*.png` |
+| P17.25 | `docs/book1/phase-17-report.md` |
+| P19.05, P19.06, P19.17 | `media/PhotoBubbleView.kt`, `media/AlbumView.kt`, `media/LoopClipView.kt`, `PhotoCompositionTest.kt`, `LoopRuntimeReplacementTest.kt` |
 
 <details>
 <summary>Earlier verification and the dependencies at the time</summary>

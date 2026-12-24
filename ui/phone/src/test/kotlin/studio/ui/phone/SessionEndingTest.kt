@@ -34,6 +34,7 @@ import studio.ui.phone.lock.LockStyle
 import studio.ui.phone.lock.SleepWake
 import studio.ui.phone.lock.sessionEnding
 import studio.ui.phone.notify.NoticeStyle
+import studio.ui.phone.shell.PhoneSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -73,7 +74,7 @@ internal class SessionEndingTest {
                 val show = mutableStateOf(false)
                 val display = presentation(false)
                 withShell({
-                    if (show.value) sessionEnding(owner, display, cues::add, {}) { BasicText("Reading") }
+                    if (show.value) sessionEnding(PhoneSession(owner), display, cues::add, {}) { BasicText("Reading") }
                 }) { view ->
                     val lifecycle = (view.context as ComponentActivity).lifecycle as LifecycleRegistry
                     lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
@@ -110,7 +111,7 @@ internal class SessionEndingTest {
                 val calls = mutableListOf<String>()
                 val display = presentation(false)
                 withShell({
-                    sessionEnding(session, display, {}, { calls.add("continue") }) {
+                    sessionEnding(PhoneSession(session), display, {}, { calls.add("continue") }) {
                         BasicText("Reading", Modifier.fillMaxSize().clickable { calls.add("tap") })
                         BackHandler { calls.add("back") }
                     }
@@ -169,7 +170,7 @@ internal class SessionEndingTest {
                 val display = presentation(reduced)
                 var returns = 0
                 withShell({
-                    sessionEnding(session, display, cues::add, { returns++ }) { BasicText("Reading") }
+                    sessionEnding(PhoneSession(session), display, cues::add, { returns++ }) { BasicText("Reading") }
                 }) { view ->
                     assertTrue("Reading" in view.shellText())
                     session.intent(

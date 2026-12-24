@@ -33,7 +33,9 @@ restored the same world digest and read positions.
 Thirty same-minute updates held the clock at one composition. The next minute raised it
 to two. Forty key changes left the parent at one composition. A badge change touched one
 badge. Three simulated keyboard insets kept the field visible. The in-app gesture
-check triggered Home once over three drags.
+check triggered Home once over three drags. The pill uses the bottom navigation inset.
+Swipe-to-reply leaves both system edges free. The exclusion allocator limits eligible
+proof gestures to 200 dp per edge. No proof gesture is mounted in this build.
 
 The Compose performance review followed the state reads for app travel, back previews
 and the shade. The desktop uses measured launch positions. Layer motion avoids rebuilding

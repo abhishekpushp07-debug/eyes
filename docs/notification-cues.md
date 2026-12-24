@@ -18,6 +18,13 @@ The second message tone distinguishes group activity when the player is away fro
 A title may replace one cell. Device settings apply last. Vibrate mode removes all sounds and keeps the selected
 vibration. Silent mode suppresses both. Test the balance at ordinary listening volume on a phone before approval.
 
+Use the same key in the phone profile’s sound and haptic sets. For example, `notice.direct.locked=ui.reminder`
+in the sound set and `notice.direct.locked=pair` in the haptic set give a locked direct message the reminder
+pattern. A blank value silences that channel. An omitted or unknown value preserves its default.
+Keys combine `notice`, the event name and `focused`, `elsewhere` or `locked` with dots. The event names are
+`direct`, `group`, `reminder`, `missed_call`, `dialing`, `call_ended`, `app`, `removal` and `burst`.
+The haptic names are `soft`, `long_soft`, `pair`, `knock` and `thud`.
+
 The [phone adapter](../ui/phone/src/main/kotlin/studio/ui/phone/notify/NotificationHaptics.kt) resolves
 Tick to `ui.receive`, Group to `ui.receive.other`, Notify and App to `ui.notify`, Chime to `ui.reminder`,
 Missed, Dial and End to `ui.call`, and Thud to `ui.removed`. The title can replace a cell before lookup.

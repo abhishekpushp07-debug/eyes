@@ -172,6 +172,24 @@ internal class SessionNoticeSurfacesTest {
         }
 
     @Test
+    fun anUntimedOpeningHasAnUnlockButtonWithoutInventingAClockOrDate() =
+        Phone(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("First")))).use { phone ->
+            phone.time.advance(phone.gap - 1L)
+            val screen = assertNotNull(phone.notices.state.value.opening).screen
+            assertNull(screen.clock)
+            assertNull(screen.date)
+            withShell({ phone.content() }) { view ->
+                view.settleShell(42)
+                assertTrue("Unlock" in view.shellText())
+                view.tapShell("Unlock")
+                phone.time.advance(0L)
+                view.settleShell()
+                assertFalse(phone.session.state.value.director.locked)
+                assertEquals(listOf<Ctx?>(null), phone.routes)
+            }
+        }
+
+    @Test
     fun aSwipeOnTheEmptyLockUnlocksToHomeAndDoesNotFocusAnyThread() =
         Phone(ops).use { phone ->
             phone.time.advance(phone.gap)

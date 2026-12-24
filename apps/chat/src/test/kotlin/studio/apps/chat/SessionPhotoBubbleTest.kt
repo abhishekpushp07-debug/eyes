@@ -28,6 +28,7 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.script.model.ir.AssetRef
+import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -198,10 +199,10 @@ class SessionPhotoBubbleTest :
 
     @Composable
     @Suppress("ktlint:standard:function-naming") // Matches the ImageSlot contract.
-    override fun Image(asset: AssetRef, sizePx: IntSize, modifier: Modifier, contentDescription: String?) {
+    override fun Image(asset: PhoneImage, sizePx: IntSize, modifier: Modifier, contentDescription: String?) {
         SideEffect { draws++ }
         assertEquals(frame, sizePx)
-        Box(modifier.semantics { this.contentDescription = asset.id })
+        Box(modifier.semantics { this.contentDescription = asset.ref.id })
     }
 
     override fun open(

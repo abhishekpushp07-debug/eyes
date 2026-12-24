@@ -25,6 +25,23 @@ In a 40-row list, revealing one message changed one row. Revealing another messa
 
 No question about invented information remains for the owner.
 
+## Files changed during integration
+
+The table groups the changes by pocket. Chat source names are relative to `studio/apps/chat`. Tests live in the test source set and reference images in `apps/chat/src/test/snapshots`. Other modules are named explicitly.
+
+| Pockets | Files |
+|---|---|
+| P16.01, P16.05, P16.21 | `ChatPlugins.kt`, `RouteHost.kt`, `MessengerScreen.kt`, `InstalledChatPluginTest.kt` |
+| P16.03, P16.04, P16.08, P16.22 | `ChatTheme.kt`, `SessionAvatars.kt`, `thread/SessionHeader.kt`, `thread/ThreadHeader.kt` |
+| P16.09 | `engine/src/test/kotlin/studio/engine/EngineDriverTest.kt`, `engine/src/test/kotlin/studio/engine/FirstRightInput.kt` |
+| P16.11, P16.12 | `info/MessengerInfo.kt`, `info/GroupInfoScreen.kt`, `MessengerScreen.kt`, `InstalledChatPluginTest.kt` |
+| P16.15 | `list/ThreadList.kt`, `list/SessionThreadList.kt`, `ui/kit/src/main/kotlin/studio/ui/kit/components/Lists.kt`, `ui/kit/src/test/kotlin/studio/ui/kit/ListsTest.kt` |
+| P16.16 | `timeline/MessengerTimeline.kt` |
+| P16.17 | `list/ListMotion.kt`, `ListMotionShotsTest.kt` |
+| P16.19, P16.24 | `ChatListShotsTest.kt`, `EpisodeShotHost.kt`, `chat-list-*.png` |
+| P16.23 | `script/model/src/main/kotlin/studio/script/model/Lexicons.kt`, `ChatStringsTest.kt` |
+| P16.25 | `apps/chat/build.gradle.kts`, `EpisodeListSession.kt`, `E1ListCheckpointsTest.kt`, `apps/chat/src/test/resources/list-checkpoints.tsv`, `docs/book1/phase-16-report.md` |
+
 <details>
 <summary>Earlier verification and the dependencies at the time</summary>
 

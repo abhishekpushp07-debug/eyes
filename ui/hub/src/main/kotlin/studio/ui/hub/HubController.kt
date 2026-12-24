@@ -40,10 +40,16 @@ public class HubController(
         if (installed(title) && opening.compareAndSet(false, true)) onOpen(title)
     }
 
-    /** A completed boot failure or a flushed exit releases the transition latch. */
+    /** A failed boot can immediately show its error on the existing shelf. */
     public fun returned() {
         opening.set(false)
         refresh()
+    }
+
+    /** Keep the phone visible until the first library frame can show the flushed save. */
+    public suspend fun returnToLibrary() {
+        update { true }
+        opening.set(false)
     }
 
     public fun refresh() {
@@ -62,15 +68,17 @@ public class HubController(
         (current.value as? HubState.Ready)?.titles?.any { it.id == id } == true
 
     private fun load(change: suspend () -> Boolean) {
-        scope.launch {
-            writer.withLock {
-                current.value =
-                    try {
-                        if (change()) source.load() else HubState.Error
-                    } catch (_: IOException) {
-                        HubState.Error
-                    }
-            }
+        scope.launch { update(change) }
+    }
+
+    private suspend fun update(change: suspend () -> Boolean) {
+        writer.withLock {
+            current.value =
+                try {
+                    if (change()) source.load() else HubState.Error
+                } catch (_: IOException) {
+                    HubState.Error
+                }
         }
     }
 }

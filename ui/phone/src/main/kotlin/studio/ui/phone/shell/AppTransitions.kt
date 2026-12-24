@@ -20,11 +20,17 @@ private const val OPEN = 1f
 private const val CENTER = 0.5f
 
 internal data class WindowMotion(
-    val icon: Rect,
+    val anchor: () -> Rect,
     val spring: FiniteAnimationSpec<Float>,
     val reduced: Boolean,
     val travel: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>? = null,
-)
+) {
+    constructor(
+        icon: Rect,
+        spring: FiniteAnimationSpec<Float>,
+        reduced: Boolean,
+    ) : this({ icon }, spring, reduced)
+}
 
 /** Preserve the outgoing composition only until its last visible frame. */
 @Composable
@@ -58,9 +64,9 @@ internal fun windowLayer(
         Modifier.fillMaxSize().graphicsLayer {
             val openness = progress()
             alpha = openness.coerceIn(CLOSED, OPEN)
-            if (!motion.reduced && !motion.icon.isEmpty && size.width > CLOSED && size.height > CLOSED) {
+            val icon = if (motion.reduced || openness == OPEN) Rect.Zero else motion.anchor()
+            if (!icon.isEmpty && size.width > CLOSED && size.height > CLOSED) {
                 val remaining = OPEN - openness
-                val icon = motion.icon
                 scaleX = openness + remaining * icon.width / size.width
                 scaleY = openness + remaining * icon.height / size.height
                 translationX = (icon.center.x - size.width * CENTER) * remaining

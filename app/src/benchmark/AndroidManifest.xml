@@ -1,6 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
+            android:name=".ChatScrollActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="${applicationId}.action.CHAT_SCROLL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name="studio.app.PickerBenchmarkActivity"
             android:exported="true" />
         <activity

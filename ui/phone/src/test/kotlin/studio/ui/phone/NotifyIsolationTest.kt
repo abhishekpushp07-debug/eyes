@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.TextStyle
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -63,7 +64,7 @@ internal class NotifyIsolationTest {
                     return StoryInstant(minute.value.toLong())
                 }
         }
-    private val burst = mutableStateOf(emptyList<BurstLine>())
+    private val burst = mutableStateOf(persistentListOf<BurstLine>())
     private val style = noticeStyle(false)
     private val motion = BannerMotion(0, true)
 

@@ -1,9 +1,11 @@
 package studio.ui.phone.notify
 
+import androidx.compose.runtime.Immutable
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 
 /** Keep the original thread reference even after the notification leaves the shade. */
+@Immutable
 internal data class ReminderRow(
     val seq: Long,
     val label: String,

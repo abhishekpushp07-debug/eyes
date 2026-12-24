@@ -78,10 +78,11 @@ public fun StoryPhone(
         bindNavigation(session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
         noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null)
-        noticeCues(notices, emit)
+        noticeCues(notices, emit, overrides.notifications)
         val colors = Studio.colors
         val palette = WallpaperPalette(colors.surface3, colors.surface0, colors.scrim, BLUR.dp)
-        val theme = rememberNoticeTheme(title) { wallpaper(image, palette, WallpaperLayer.Locked) }
+        val book = remember(title) { PhoneTitle(title) }
+        val theme = rememberNoticeTheme(book) { wallpaper(image, palette, WallpaperLayer.Locked) }
         val desktop = rememberDesktop(session, mount.host, installation.apps)
         val backdrop: @Composable () -> Unit = { wallpaper(image, palette, WallpaperLayer.Home) }
         val slots =
@@ -111,7 +112,7 @@ private fun rememberMount(
     return remember(installation, surfaces) {
         val frame = session.state.value
         val routes = installation.routes
-        val initial = routes.restore(frame.viewState, frame.director.locked)
+        val initial = routes.restore(frame.viewState, frame.director.locked, frame.director.ready?.context)
         val controller =
             ShellController(initial, { exit() }, { signal("tick") }) {
                 session.intent(it.route(frame.playback))
@@ -205,7 +206,7 @@ private fun installedEnding(
             val next = title.continueLabel(session.state.value.episode)
             EndingPresentation(theme.ending, title.manifest.name, next, SleepWake(reduced))
         }
-    sessionEnding(session, ending, { stage ->
+    sessionEnding(remember(session) { PhoneSession(session) }, ending, { stage ->
         if (stage == EndingStage.SLEEP) mount.host.cue("ui.lock")
         if (stage == EndingStage.HELD) mount.host.cue("soft")
     }, mount.controller::leave, content)

@@ -18,6 +18,7 @@ import studio.ui.phone.notify.SessionNotices
 import studio.ui.phone.notify.rememberNoticeTheme
 import studio.ui.phone.notify.sessionAlerts
 import studio.ui.phone.notify.sessionLock
+import studio.ui.phone.shell.PhoneTitle
 
 /** Test-only host with opaque notice identifiers. Routing is still dispatched by the live surface. */
 internal class OpeningNotices(
@@ -31,7 +32,7 @@ internal class OpeningNotices(
 
     @Composable
     fun content(open: (Ctx) -> Unit) {
-        val theme = rememberNoticeTheme(title) {}
+        val theme = rememberNoticeTheme(PhoneTitle(title)) {}
         val card = NoticeStyle(theme.alert.palette, theme.alert.icon, ::key)
         val style = LockStyle(card, theme.lock.clock, theme.lock.date, theme.lock.insertionMs, theme.lock.wallpaper)
         Box {

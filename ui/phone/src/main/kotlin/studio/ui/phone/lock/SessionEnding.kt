@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
@@ -29,9 +30,11 @@ import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.ui.phone.shell.PhoneSession
 
 private const val START = 0L
 
+@Stable
 internal class EndingPresentation(
     val style: LockStyle<Unit>,
     val sender: String,
@@ -124,12 +127,13 @@ private class VisibleEnding(
 /** The caller supplies the localized episode label and owns navigation back to its title page. */
 @Composable
 internal fun sessionEnding(
-    session: TitleSession,
+    source: PhoneSession,
     presentation: EndingPresentation,
     transition: (EndingStage) -> Unit,
     returnToTitle: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val session = source.owner
     val signal = remember(session) { session.state.map { it.endingWindow() }.distinctUntilChanged() }
     val window by signal.collectAsState(session.state.value.endingWindow())
     val playback = window.playback

@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 
 private const val SHOWN = 1f
 private const val HIDDEN = 0f
@@ -32,7 +34,7 @@ private const val LINES = 2
 
 @Composable
 internal fun burstSurface(
-    rows: List<BurstLine>,
+    rows: PersistentList<BurstLine>,
     palette: NoticePalette,
     motion: BannerMotion,
 ) {
@@ -44,7 +46,7 @@ internal fun burstSurface(
             progress.animateTo(SHOWN, motion.spec)
         } else if (previous.isNotEmpty()) {
             progress.animateTo(HIDDEN, motion.spec)
-            previous = emptyList()
+            previous = persistentListOf()
         }
     }
     if (rows.isNotEmpty() || previous.isNotEmpty()) {
