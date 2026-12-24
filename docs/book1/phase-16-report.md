@@ -47,7 +47,9 @@ The first mini episode still has all 60 original entries. Two archive messages w
 
 ## Checks by pocket
 
-97 of 97 tests passed across 41 suites. These totals count each method once across the focused runs. Some suites support more than one pocket. The final row lists supporting tests for the phase report.
+98 of 98 tests passed across 41 suites. These totals count each method once across the focused runs. Some suites support more than one pocket. The final row lists supporting tests for the phase report.
+
+P16.11 also checked that clearing the source collections left the published administrator list and membership details intact.
 
 | Pocket | Test suites | Passed |
 |---|---|---:|
@@ -61,7 +63,7 @@ The first mini episode still has all 60 original entries. Two archive messages w
 | P16.08 | `ThreadHeaderShotsTest`, `SessionHeaderTest` | 5/5 |
 | P16.09 | `PresenceTest` | 6/6 |
 | P16.10 | `InfoPagesTest`, `InfoEvidenceTest`, `RevealedInfoTest` | 15/15 |
-| P16.11 | `GroupInfoShotsTest`, `GroupBehaviourShotsTest`, `GroupLexiconTest`, `GroupProjectionTest` | 8/8 |
+| P16.11 | `GroupInfoShotsTest`, `GroupBehaviourShotsTest`, `GroupLexiconTest`, `GroupProjectionTest` | 9/9 |
 | P16.12 | `ContactInfoShotsTest`, `HiddenContactSessionTest`, `UnknownNumberShotsTest` | 4/4 |
 | P16.13 | `MembershipPillsShotsTest` | 1/1 |
 | P16.14 | `SearchEntryTest` | 1/1 |

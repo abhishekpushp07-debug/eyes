@@ -62,7 +62,9 @@ The [benchmark activity](../../app/src/benchmark/kotlin/studio/app/ChatScrollAct
 
 ## Checks by pocket
 
-103 of 103 tests passed across 49 suites. These totals count each method once across the focused runs. Some suites support more than one pocket. The final row lists supporting tests for the phase report.
+104 of 104 tests passed across 49 suites. These totals count each method once across the focused runs. Some suites support more than one pocket. The final row lists supporting tests for the phase report.
+
+P17.08 also checked that appending to the source lists left the visible row count, first key and revealed narration unchanged.
 
 | Pocket | Test suites | Passed |
 |---|---|---:|
@@ -73,7 +75,7 @@ The [benchmark activity](../../app/src/benchmark/kotlin/studio/app/ChatScrollAct
 | P17.05 | `BubbleTest`, `BubbleShotsTest`, `BubbleRenderTest` | 3/3 |
 | P17.06 | `EmojiShotsTest`, `EmojiTypographyTest` | 3/3 |
 | P17.07 | `SpansTest` | 3/3 |
-| P17.08 | `TimelineTest`, `TimelineRenderTest`, `InstalledChatPluginTest` | 6/6 |
+| P17.08 | `TimelineTest`, `TimelineRenderTest`, `InstalledChatPluginTest` | 7/7 |
 | P17.09 | `AutoScrollTest`, `FollowLatestTest` | 6/6 |
 | P17.10 | `DateChipShotsTest` | 1/1 |
 | P17.11 | `PillsShotsTest` | 2/2 |
