@@ -117,22 +117,50 @@ private class SheetMotion(
         close: () -> Unit,
     ) {
         val velocity = pixels / height
-        if (shouldDismiss(fraction, velocity)) settle(CLOSED, velocity, close) else settle(OPEN, velocity)
+        if (shouldDismiss(fraction, velocity)) settle(CLOSED, velocity, done = close) else settle(OPEN, velocity)
     }
 
     fun settle(
         target: Float,
         velocity: Float = OPEN,
+        animation: FiniteAnimationSpec<Float> = spec,
         done: () -> Unit = {},
     ) {
         settling?.cancel()
         settling =
             scope.launch {
-                animate(fraction, target, velocity, spec) { value, _ ->
+                animate(fraction, target, velocity, animation) { value, _ ->
                     fraction = value.coerceIn(OPEN, CLOSED)
                 }
                 done()
             }
+    }
+}
+
+private const val PREPARED_TRAVEL = 0.06f
+
+private class OpenSignal {
+    private var sent = false
+
+    fun deliver(callback: (() -> Unit)?) {
+        if (sent) return
+        sent = true
+        callback?.invoke()
+    }
+}
+
+private fun SheetMotion.enter(
+    slide: Boolean,
+    prepared: FiniteAnimationSpec<Float>?,
+    opened: () -> Unit,
+) {
+    when {
+        !slide -> opened()
+        prepared == null -> settle(OPEN, done = opened)
+        else -> {
+            follow(PREPARED_TRAVEL)
+            settle(OPEN, animation = prepared, done = opened)
+        }
     }
 }
 
@@ -152,17 +180,24 @@ public fun OverlayHost(
 }
 
 @Composable
-private fun BoxScope.ActiveOverlay(
+internal fun BoxScope.ActiveOverlay(
     overlay: Overlay,
     onDismiss: () -> Unit,
+    visible: Boolean = true,
+    entry: FiniteAnimationSpec<Float>? = null,
+    onOpened: (() -> Unit)? = null,
 ) {
     val spec = Studio.motion.sheetUp.spec
     val slide = overlay is BottomSheet && !Studio.reduceMotion
     val scope = rememberCoroutineScope()
     val motion = remember(slide, spec) { SheetMotion(scope, spec, if (slide) CLOSED else OPEN) }
     val close by rememberUpdatedState(onDismiss)
-    DisposableEffect(motion) {
-        if (slide) motion.settle(OPEN)
+    val opened by rememberUpdatedState(onOpened)
+    val ready = remember(visible) { OpenSignal() }
+    DisposableEffect(motion, visible) {
+        if (visible) {
+            motion.enter(slide, entry) { ready.deliver(opened) }
+        }
         onDispose { motion.stop() }
     }
     val dismiss = {
@@ -170,7 +205,7 @@ private fun BoxScope.ActiveOverlay(
             if (slide) motion.settle(CLOSED, done = close) else close()
         }
     }
-    PredictiveBackHandler { events ->
+    PredictiveBackHandler(enabled = visible) { events ->
         try {
             events.collect { if (slide) motion.follow(it.progress) }
             dismiss()
@@ -187,7 +222,7 @@ private fun BoxScope.ActiveOverlay(
                 orientation = Orientation.Vertical,
                 onDragStopped = { pixels -> motion.release(pixels, close) },
             )
-    OverlayLayer(overlay, { motion.fraction }, drag, dismiss)
+    OverlayLayer(overlay, { motion.fraction }, drag, visible, dismiss)
 }
 
 @Composable
@@ -195,6 +230,17 @@ internal fun BoxScope.OverlayLayer(
     overlay: Overlay,
     progress: () -> Float,
     drag: Modifier,
+    onDismiss: () -> Unit,
+) {
+    OverlayLayer(overlay, progress, drag, true, onDismiss)
+}
+
+@Composable
+private fun BoxScope.OverlayLayer(
+    overlay: Overlay,
+    progress: () -> Float,
+    drag: Modifier,
+    visible: Boolean,
     onDismiss: () -> Unit,
 ) {
     val focus = remember { FocusRequester() }
@@ -231,7 +277,7 @@ internal fun BoxScope.OverlayLayer(
     Surface(tier = PANEL_TIER, modifier = surface, shape = if (sheet) Studio.shapes.sheet else Studio.shapes.card) {
         OverlayContent(overlay, focus)
     }
-    LaunchedEffect(title) { focus.requestFocus() }
+    if (visible) LaunchedEffect(title) { focus.requestFocus() }
 }
 
 private fun Overlay.heading(): String =
