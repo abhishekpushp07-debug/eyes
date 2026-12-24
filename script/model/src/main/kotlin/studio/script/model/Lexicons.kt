@@ -234,6 +234,7 @@ public object Lexicons {
             LexKeys.NOTEBOOK_EMPTY to "No signed pages yet.",
             LexKeys.LEDGER_BLANK to "Blank {index} of {count} · {word}",
             LexKeys.ARGUMENT_NUMBERED to "{index}. {text}",
+            LexKeys.ARGUMENT_USE to "Use in argument",
             LexKeys.LEDGER_COMMIT to "Commit",
         )
 

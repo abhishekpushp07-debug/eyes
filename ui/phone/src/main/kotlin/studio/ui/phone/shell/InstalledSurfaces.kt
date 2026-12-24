@@ -32,6 +32,7 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceStyle
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
@@ -56,13 +57,18 @@ internal class InstalledSurfaces(
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null
 
+    val arguments =
+        ArgumentLinks(session, { host?.pin(it) }) {
+            shown?.kind == "cross" && host != null && mount.controller.state.overlay?.pinned == true
+        }
+
     fun present(input: PluginRequest) {
         val request = input.forScene(session.state.value.director.scene != null)
         val prompt = request.interaction
         val key = prompt.index.toString()
         val old = mount.controller.state.overlay
         if (old?.pinned == true && shown == request) {
-            host?.pin(false)
+            if (!arguments.resume()) host?.pin(false)
             return
         }
         if (old?.required == true && old.key != key) return
@@ -77,6 +83,9 @@ internal class InstalledSurfaces(
     }
 
     fun back(target: BackTarget) {
+        val state = mount.controller.state
+        if (target != PhoneReducer.backTarget(state)) return
+        if (!state.locked && state.scene == null && arguments.resume()) return
         if (target == BackTarget.DismissOverlay && host != null) host?.dismiss() else mount.controller.back(target)
     }
 
@@ -117,7 +126,7 @@ internal class InstalledSurfaces(
         val request = shown ?: return
         val receiver = host ?: return
         val prompt = request.interaction.prompt.ifBlank { mount.host.title.manifest.name }
-        pinnedPrompt(prompt) { receiver.pin(false) }
+        pinnedPrompt(prompt) { if (!arguments.resume()) receiver.pin(false) }
     }
 
     @Composable

@@ -211,5 +211,6 @@ public object LexKeys {
     public const val NOTEBOOK_EMPTY: String = "notebook.empty"
     public const val LEDGER_BLANK: String = "ledger.blank"
     public const val ARGUMENT_NUMBERED: String = "argument.numbered"
+    public const val ARGUMENT_USE: String = "argument.use"
     public const val LEDGER_COMMIT: String = "ledger.commit"
 }

@@ -12,6 +12,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
+import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
@@ -113,3 +114,15 @@ private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String
 private val TOOLS = setOf("compare", "cross")
 private const val SINGLE = 1
 private val PUBLIC_FIELDS = setOf("form", "earlier", "later", "tapOn", "claim", "reference", "kinds", "missLimit")
+
+/** Resolve only a revealed bubble on the active board. No other conversation rows are eligible. */
+internal fun SessionState.visibleArgumentMessage(
+    thread: ThreadId,
+    seq: Int,
+): Target.Message? {
+    val prompt = interaction ?: return null
+    if (prompt.tool != "cross" || !acceptsArgument(prompt)) return null
+    val rows = view.items(OpContext.InThread(thread))
+    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
+    return Target.Message(thread, row.searchableText())
+}

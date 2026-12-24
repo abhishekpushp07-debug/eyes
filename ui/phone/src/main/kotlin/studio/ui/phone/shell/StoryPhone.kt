@@ -44,6 +44,7 @@ import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.scene.SceneBackdrop
 import studio.ui.phone.scene.SceneText
@@ -94,7 +95,7 @@ public fun StoryPhone(
             )
         val rewards = remember(installation) { installation.cardReveals { signal(it) } }
         LaunchedEffect(rewards) { rewards?.observe() }
-        CompositionLocalProvider(LocalCardReveals provides rewards) {
+        CompositionLocalProvider(LocalCardReveals provides rewards, LocalArgumentLinks provides surfaces.arguments) {
             PhoneFrame(wallpaper = backdrop) {
                 installedPages(surfaces, slots, notices, theme, overrides)
             }

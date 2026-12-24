@@ -155,3 +155,6 @@ public fun SessionState.proofOptions(index: Int): PersistentList<PinId> = visibl
 
 /** Published counts only. Local misses are merged by the active playback. */
 public fun SessionState.recordedToolMisses(): PersistentMap<Int, Int> = visibleToolMisses()
+
+/** Resolve only a currently visible message during a live request for evidence. */
+public fun SessionState.argumentMessage(thread: ThreadId, seq: Int): Target.Message? = visibleArgumentMessage(thread, seq)
