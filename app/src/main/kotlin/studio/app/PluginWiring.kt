@@ -14,12 +14,15 @@ import studio.apps.chat.info.groupInfoArtifact
 import studio.apps.chat.info.groupInfoExcerpt
 import studio.apps.chat.info.groupInfoSource
 import studio.apps.evidence.board.EvidenceBookmarks
+import studio.apps.evidence.board.EvidenceReading
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
 import studio.apps.evidence.evidenceApp
 import studio.apps.evidence.picker.EvidenceRecents
+import studio.apps.files.documentSource
 import studio.apps.files.filesApp
 import studio.apps.ledger.LedgerPlugin
+import studio.apps.ledger.page.signedPageSource
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -117,7 +120,13 @@ internal object PluginWiring {
                 history = owner.selectors::pinFacts,
                 media = EvidenceMedia(openMessage = tools.links::openFromChat, recent = tools.recent),
                 bookmarks =
-                    EvidenceBookmarks(owner, title.manifest, title.cast::groupInfoExcerpt, groupInfoSource(title.cast)),
+                    EvidenceBookmarks(
+                        owner,
+                        title.manifest,
+                        title.cast::groupInfoExcerpt,
+                        EvidenceReading(documentSource(owner, pack), signedPageSource()),
+                        groupInfoSource(title.cast),
+                    ),
             )
         return evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
     }

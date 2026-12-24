@@ -119,7 +119,7 @@ internal class BoardBookmarksTest {
     ) {
         val session = time.director
         val initial = session.state.value.committedInputs
-        val installed = EvidenceBookmarks(session, title.manifest)
+        val installed = readingBookmarks(session, title)
         val actions = EvidenceActions(source = { error("A page is not a message") }, bookmarks = installed)
         val plugin = evidenceApp(actions)
         SessionPhoneHost(session, title, EvidenceNavigation, Unit) {}.use { host ->
@@ -134,6 +134,7 @@ internal class BoardBookmarksTest {
                 view.settle(time)
                 assertTrue("Found red" in view.labels())
                 assertTrue(view.labels().none { "blue" in it })
+                view.checkReading(host.lex, "Found red")
                 view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
                 view.settle(time)
                 val remaining = session.state.value.viewState.pagePins
@@ -173,7 +174,7 @@ internal class BoardBookmarksTest {
         time: VirtualDirector<TitleSession, SessionState>,
     ) {
         val session = time.director
-        val actions = EvidenceActions(bookmarks = EvidenceBookmarks(session, title.manifest))
+        val actions = EvidenceActions(bookmarks = readingBookmarks(session, title))
         val plugin = evidenceApp(actions)
         SessionPhoneHost(session, title, EvidenceNavigation, Unit) {}.use { host ->
             withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
@@ -186,6 +187,7 @@ internal class BoardBookmarksTest {
                 assertTrue("Desk notes · 1" in view.labels())
                 assertTrue("First text" in view.labels())
                 assertTrue("Second text" !in view.labels())
+                view.checkReading(host.lex, "First text")
                 view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
                 view.settle(time)
                 val remaining = session.state.value.viewState.linePins

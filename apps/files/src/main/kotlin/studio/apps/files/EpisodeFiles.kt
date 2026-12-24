@@ -16,15 +16,11 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import studio.apps.files.archive.ArchiveActions
 import studio.apps.files.archive.RevealedArchive
 import studio.apps.files.archive.archiveScreen
 import studio.apps.files.archive.openSession
-import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.DocumentActions
-import studio.apps.files.doc.TypedPage
 import studio.apps.files.doc.documentScreen
 import studio.apps.files.doc.savedLines
 import studio.apps.files.list.FileHit
@@ -116,7 +112,7 @@ private class EpisodeFiles(
     ): List<String> =
         when (val content = file.source) {
             is FileContent.Document -> {
-                pages(content).flatMap { it.lines.map { row -> row.text } }
+                pack.documentPages(content).flatMap { it.lines.map { row -> row.text } }
             }
 
             is FileContent.Log -> {
@@ -186,7 +182,7 @@ private class EpisodeFiles(
     ) {
         evidenceViewer()
         val file = hit.file
-        val pages = remember(content) { pages(content).toPersistentList() }
+        val pages = remember(content) { pack.documentPages(content).toPersistentList() }
         val pin =
             frame.view.offers.entries
                 .singleOrNull { it.value.source == "file(${file.id.value})" }
@@ -273,14 +269,6 @@ private class EpisodeFiles(
         input: Input,
     ) {
         if (session.revealedFiles(frame) != null) session.playFrom(frame, input) { _, _ -> }
-    }
-
-    private fun pages(source: FileContent.Document): List<TypedPage> {
-        if (!current(source.origin)) return emptyList()
-        val record = pack.direction["doc.${source.id}"] ?: return emptyList()
-        val template = DocTemplates.resolve((record["template"] as? JsonPrimitive)?.content ?: "typewriter")
-        val raw = record["pages"] as? JsonArray ?: return emptyList()
-        return raw.map { TypedPage(template, listOf((it as? JsonPrimitive)?.content ?: return emptyList())) }
     }
 
     private fun log(source: FileContent.Log): LogTable {

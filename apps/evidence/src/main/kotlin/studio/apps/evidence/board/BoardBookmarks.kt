@@ -33,10 +33,12 @@ public class EvidenceBookmarks(
     private val owner: TitleSession,
     manifest: TitleManifest,
     private val describe: ((Lexicon, VisibleInfo, InfoTarget) -> Pair<String, String>?)? = null,
+    reading: EvidenceReading? = null,
     group: (@Composable (VisibleInfo, String?) -> Unit)? = null,
 ) {
     internal val groups = group?.let { GroupSources(owner, it) }
     private val reader = NotebookReader(owner, manifest)
+    internal val papers = reading?.let { ReadingSources(owner, reader, it) }
 
     internal fun boards(
         visible: Flow<BoardState>,
@@ -96,14 +98,16 @@ private const val INFO_KEY = "group:"
 
 internal val InfoTarget.key: String get() = "$INFO_KEY${thread.value}:$row"
 
-private val NotebookPage.key: String get() = "$PAGE_KEY${episode.season.value}:${episode.episode}:$number"
+internal val NotebookPage.key: String get() = "$PAGE_KEY${episode.season.value}:${episode.episode}:$number"
 
-private val SavedLine.key: String get() = "$LINE_KEY${line.file.value}:${line.number}"
+internal val SavedLine.key: String get() = "$LINE_KEY${line.file.value}:${line.number}"
+
+internal val HeldPin.isDocument: Boolean get() = key.startsWith(LINE_KEY)
 
 internal val HeldPin.isReadOnlyBookmark: Boolean
     get() =
         player && source.thread == null &&
-            (key.startsWith(PAGE_KEY) || key.startsWith(LINE_KEY) || key.startsWith(INFO_KEY))
+            (key.startsWith(PAGE_KEY) || isDocument || key.startsWith(INFO_KEY))
 
 private fun NotebookPage.bookmark(words: Lexicon): HeldPin? {
     if (written == null) return null
@@ -140,7 +144,13 @@ internal fun BookmarkDetail(
                 }
             },
         )
-    GroupOrigin(pin, bookmarks) { source ->
+    val detail: @Composable (((PinSource) -> Unit)?) -> Unit = { source ->
         PinDetailView(PinDetail(pin, "", emptyList(), null), actions.copy(showSource = source))
+    }
+    val papers = bookmarks.papers
+    if (papers != null && (pin.isDocument || pin.key.startsWith(PAGE_KEY))) {
+        papers.Detail(pin, detail)
+    } else {
+        GroupOrigin(pin, bookmarks, detail)
     }
 }
