@@ -82,7 +82,7 @@ internal class PinCardShotsTest {
     }
 }
 
-private class CardPhotos : PhotoSlot {
+internal class CardPhotos : PhotoSlot {
     var requested = false
 
     override fun thumbnailSize(bounds: IntSize): IntSize {
