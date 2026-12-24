@@ -39,6 +39,8 @@ internal class CueRouterTest {
                 assertTrue(pair.sound in Sounds.all)
                 assertEquals(pair.sound == Sounds.receive, pair.haptic == null)
             }
+            assertEquals(CuePair(Sounds.right, "confirm"), resolveCue("proof.confirm", focused))
+            assertEquals(CuePair(Sounds.wrong, "reject"), resolveCue("proof.reject", focused))
             assertEquals(CuePair(null, null), resolveCue("none", focused))
             assertEquals(null, resolveCue("ui.unknown", focused))
         }

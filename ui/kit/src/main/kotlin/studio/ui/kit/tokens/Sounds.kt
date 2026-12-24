@@ -26,6 +26,8 @@ public object Sounds {
     public fun forCue(id: String): String? =
         when (id) {
             "pin.saved" -> pin
+            "proof.confirm" -> right
+            "proof.reject" -> wrong
             "card.earned" -> card
             "member.removed" -> removed
             "reminder" -> reminder

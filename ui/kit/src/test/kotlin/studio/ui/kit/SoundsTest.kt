@@ -27,6 +27,8 @@ internal class SoundsTest {
                 "message.incoming" to "ui.receive",
                 "message.elsewhere" to "ui.receive.other",
                 "pin.saved" to "ui.pin",
+                "proof.confirm" to "ui.right",
+                "proof.reject" to "ui.wrong",
                 "card.earned" to "ui.card",
                 "member.removed" to "ui.removed",
                 "reminder" to "ui.reminder",
