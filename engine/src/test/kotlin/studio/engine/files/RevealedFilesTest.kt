@@ -132,7 +132,13 @@ internal class RevealedFilesTest {
         assertEquals(baseline.visible, restored.at(ZERO).visible)
         val before = restored.at(grant.world.seq.dec())
         assertEquals(listOf(fromStart, hidden), before.visible.files.map { it.id })
-        assertEquals(listOf(fromStart, hidden, gated), restored.at(grant.world.seq).visible.files.map { it.id })
+        assertEquals(
+            listOf(fromStart, hidden, gated),
+            restored
+                .at(grant.world.seq)
+                .visible.files
+                .map { it.id },
+        )
         assertSame(before, restored.at(grant.world.seq.dec()))
         val skipped = FileTimeline(title).record(first).record(branch(pack, ONE))
         assertEquals(baseline.visible, skipped.at(grant.world.seq).visible)
@@ -143,6 +149,7 @@ internal class RevealedFilesTest {
         val step = branch(program(), ZERO)
         val revealed = baseline.reveal(step, setOf(NARRATION), step.world.seq)
         val reads = mutableListOf<AssetId>()
+
         fun index(directory: FileDirectory) =
             FileSearch(directory) { file ->
                 reads.add(file.id)
