@@ -2,7 +2,7 @@
 
 ## Measured on the joined branch
 
-At `0fa090ef74dafb7d1b55ca8175b91672a93c6053` the ledger contained 625 unique rows.
+At `03f5b19b38e06811ec3302472c6e64ea756e6728` the ledger contained 625 unique rows.
 There were 365 done, 16 pending-device, 244 waiting and 0 marked blocked.
 Of the 75 rows assigned to E, 9 were done, 5 pending-device and 61 waiting.
 The audit still rejects this ledger. The counts describe recorded states only.
@@ -22,7 +22,7 @@ The audit still rejects this ledger. The counts describe recorded states only.
 | DeferredFeaturesTest | 7 event kinds with no additional visible label | Four message kinds checked |
 | SizeBudgetTest | 6 passed | Archive limits and comparison identity |
 | Seam check | 20 contracts, 38 files, 3 JVM signatures | Both selector mutations detected |
-| [Ledger audit](ledger-audit.md) | 996 diagnostics on the measured revision | Open obligations included |
+| [Ledger audit](ledger-audit.md) | 985 diagnostics on the measured revision | Open obligations included |
 | [Simplicity review](simplicity-report.md) | 24 module paths, 667 unchanged reference images at the earlier review | Refresh after D changed references |
 
 ## Measured budgets and outstanding evidence
