@@ -46,9 +46,3 @@ tasks.withType<Test>().configureEach {
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)
 }
-
-tasks.withType<Test>().configureEach {
-    dependsOn(":compileTitles")
-    inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
-    inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
-}
