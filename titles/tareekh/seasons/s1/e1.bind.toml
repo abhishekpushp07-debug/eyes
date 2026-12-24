@@ -402,9 +402,83 @@ sent = "20:56"
 taken = "20:55"
 
 [[stage]]
+at = "message(maa, 06:41, \"[photo]\")"
+ambient = "room-tone"
+tension = 0.12
+
+[[stage]]
+at = "event(\"07:14 · Office\")"
+ambient = "room-tone"
+
+[[stage]]
+at = "event(\"07:31 ·\")"
+ambient = "room-tone"
+tension = 0.34
+
+[[stage]]
+at = "event(\"07:52 ·\")"
+ambient = "room-tone"
+tension = 0.56
+hold = 1.2
+
+[[stage]]
+at = "event(\"You type five names\")"
+ambient = "room-tone"
+
+[[stage]]
+at = "event(\"Jay ka niyam 1\")"
+ambient = "room-tone"
+tension = 0.28
+
+[[stage]]
+at = "event(\"Khata · your day page\")"
+ambient = "room-tone"
+
+[[stage]]
+at = "event(\"19:05 ·\")"
+ambient = "crowd"
+tension = 0.52
+
+[[stage]]
+at = "message(advait-kulkarni, 19:31, \"[photo]\")"
+ambient = "crowd"
+
+[[stage]]
+at = "event(\"Jay ka niyam 2\")"
+ambient = "crowd"
+
+[[stage]]
+at = "event(\"Draft, deleted\")"
+ambient = "crowd"
+
+[[stage]]
+at = "message(ira-deshmukh, 20:56, \"[photo]\")"
+ambient = "crowd"
+
+[[stage]]
+at = "event(\"21:38 ·\")"
+ambient = "crowd"
+tension = 0.82
+
+[[stage]]
+at = "event(\"Missed voice call · Ira\")"
+ambient = "crowd"
+
+[[stage]]
+at = "event(\"21:45 ·\")"
+ambient = "crowd"
+
+[[stage]]
 at = "event(\"22:21 · ~Khata\")"
 hold = 2.5
-cue = "sting.removed"
+cue = "fx.shake"
+ambient = "none"
+tension = 1.0
+
+[[stage]]
+at = "event(\"22:24 · 1 message\")"
+hold = 1.6
+tension = 0.28
 
 [[info]]
 thread = "group-court-room-6"
