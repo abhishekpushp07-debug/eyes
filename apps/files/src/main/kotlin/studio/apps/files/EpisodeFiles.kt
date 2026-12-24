@@ -1,0 +1,204 @@
+package studio.apps.files
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntSize
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import studio.apps.files.archive.ArchiveActions
+import studio.apps.files.archive.RevealedArchive
+import studio.apps.files.archive.archiveScreen
+import studio.apps.files.archive.openSession
+import studio.apps.files.doc.DocTemplates
+import studio.apps.files.doc.DocumentActions
+import studio.apps.files.doc.TypedPage
+import studio.apps.files.doc.documentScreen
+import studio.apps.files.list.FilesList
+import studio.apps.files.log.LogEntry
+import studio.apps.files.log.logScreen
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.kernel.AssetId
+import studio.kernel.StoryClock
+import studio.script.model.ContactKind
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.ui.kit.components.QuietButton
+import studio.ui.kit.components.Text
+import studio.ui.kit.icons.Icons
+import studio.ui.phone.plugin.AppPlugin
+import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.ImageServices
+import studio.ui.phone.plugin.SessionPhoneHost
+
+public fun filesApp(
+    session: TitleSession,
+    title: TitlePack,
+    pack: EpisodePack,
+): AppPlugin = EpisodeFiles(session, title, pack)
+
+private class EpisodeFiles(
+    val session: TitleSession,
+    val title: TitlePack,
+    val pack: EpisodePack,
+) : AppPlugin {
+    override val kind = "files"
+    override val labelKey = "app.files"
+    override val defaultIcon get() = Icons.Folder
+
+    override fun badge(state: SessionState) = 0
+
+    @Composable
+    override fun Screen(
+        route: AppRoute,
+        host: AppPluginHost,
+    ) {
+        val frame by session.state.collectAsState()
+        if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session) || title !== host.title) return
+        if (route.thread != null || title.manifest.apps.none { it.id == route.app && it.kind == kind }) return
+        val directory = session.revealedFiles(frame) ?: return
+        var selected by remember(frame.playback, route) { mutableStateOf<AssetId?>(null) }
+        val file = directory.files.singleOrNull { it.id == selected }
+        val plugin =
+            remember(frame.playback, route, directory) {
+                filesApp(session, labelKey, { entry -> lines(entry, directory.files) }) { _, entry -> selected = entry.id }
+            }
+        if (file == null) {
+            plugin.Screen(route, host)
+        } else {
+            BackHandler { selected = null }
+            Column(Modifier.fillMaxSize()) {
+                QuietButton("Files", { selected = null })
+                reading(file, frame, host)
+            }
+        }
+    }
+
+    private fun lines(
+        file: FileDef,
+        directory: List<FileDef>,
+    ): List<String> =
+        when (val content = file.source) {
+            is FileContent.Document -> pages(content).flatMap { it.lines.map { row -> row.text } }
+            is FileContent.Log -> log(content).map { it.time.format() + " " + it.text }
+            is FileContent.OldChat -> archive(file, directory)?.days.orEmpty().flatMap { day -> day.messages.map { it.text } }
+            is FileContent.Image -> emptyList()
+        }
+
+    @Composable
+    private fun reading(
+        file: FileDef,
+        frame: SessionState,
+        host: AppPluginHost,
+    ) {
+        val ask = frame.interaction?.takeIf { it.present == Presentation.TOOL || it.present == Presentation.ACTION }
+        val kinds = ask?.let { pack.interactions[it.index].options.flatMap { row -> row.targets } }.orEmpty()
+        val answer: ((Target) -> Unit)? = ask?.let { open -> { target -> send(frame, Input.Submit(open.index, target)) } }
+        when (val content = file.source) {
+            is FileContent.Document -> {
+                val pages = remember(content) { pages(content) }
+                val line = kinds.any { it is Target.Line }
+                val submit = answer.takeIf { line || kinds.any { it is Target.Text } }
+                val pin = frame.view.offers.entries.singleOrNull { it.value.source == "file(${file.id.value})" }?.key
+                val actions = DocumentActions(pin?.let { offered -> { send(frame, Input.PinIt(offered)) } }, submit, line)
+                if (pages.isEmpty()) Text("Empty") else documentScreen(file.id, pages, actions)
+            }
+
+            is FileContent.Log -> {
+                val rows = remember(content) { log(content) }
+                val send = answer.takeIf { kinds.any { it is LogRowTarget || it is Target.Time } }
+                logScreen(file.id, rows, listOf("Time", "Entry"), submit = send)
+            }
+
+            is FileContent.OldChat -> {
+                val current = session.revealedFiles(frame) ?: return
+                val book = remember(file, current) { archive(file, current.files) } ?: return
+                val user = title.cast.contacts.single { it.kind == ContactKind.ME }
+                val actions =
+                    ArchiveActions(
+                        { seq -> book.save(seq)?.let { send(frame, it) } },
+                        ask?.takeIf { kinds.any { it is Target.Message } }?.let { question ->
+                            { seq -> book.answer(seq, question.index)?.let { send(frame, it) } }
+                        },
+                    )
+                archiveScreen(file.details.name, book.days, user.id, actions)
+            }
+
+            is FileContent.Image -> image(host, file, content)
+        }
+    }
+
+    @Composable
+    private fun image(
+        host: AppPluginHost,
+        file: FileDef,
+        content: FileContent.Image,
+    ) {
+        val service = (host.services as? ImageServices)?.images
+        val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }
+        if (asset != null && service != null) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                service.Image(asset, IntSize(constraints.maxWidth, constraints.maxHeight), Modifier.fillMaxSize(), file.details.name)
+            }
+        } else {
+            Text(file.details.name)
+        }
+    }
+
+    private fun archive(
+        file: FileDef,
+        directory: List<FileDef>,
+    ): RevealedArchive? {
+        val visible = FilesList.project(directory, FileDef::id) { true }
+        val hidden = FilesList.project(directory, FileDef::id) { false }
+        return RevealedArchive.openSession(file.id, session) {
+            if (session.revealedFiles(session.state.value)?.files === directory) visible else hidden
+        }
+    }
+
+    private fun send(
+        frame: SessionState,
+        input: Input,
+    ) {
+        if (session.revealedFiles(frame) != null) session.playFrom(frame, input) { _, _ -> }
+    }
+
+    private fun pages(source: FileContent.Document): List<TypedPage> {
+        if (!current(source.origin)) return emptyList()
+        val record = pack.direction["doc.${source.id}"] ?: return emptyList()
+        val template = DocTemplates.resolve((record["template"] as? JsonPrimitive)?.content ?: "typewriter")
+        val raw = record["pages"] as? JsonArray ?: return emptyList()
+        return raw.map { TypedPage(template, listOf((it as? JsonPrimitive)?.content ?: return emptyList())) }
+    }
+
+    private fun log(source: FileContent.Log): List<LogEntry> {
+        if (!current(source.origin)) return emptyList()
+        val raw = pack.direction["log.${source.id}"]?.get("rows") as? JsonArray ?: return emptyList()
+        return raw.map { row ->
+            val entry = row as? JsonObject ?: return emptyList()
+            val time = (entry["time"] as? JsonPrimitive)?.content ?: return emptyList()
+            val text = (entry["text"] as? JsonPrimitive)?.content ?: return emptyList()
+            LogEntry(StoryClock.parse(time).getOrNull() ?: return emptyList(), text)
+        }
+    }
+
+    private fun current(origin: FileOrigin) = origin.season == pack.header.season && origin.episode == pack.header.episode
+}
