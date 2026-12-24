@@ -163,11 +163,12 @@ internal fun BoxScope.ActiveOverlay(
     overlay: Overlay,
     onDismiss: () -> Unit,
     visible: Boolean = true,
-    entry: FiniteAnimationSpec<Float>? = null,
+    prepared: Boolean = false,
     onOpened: (() -> Unit)? = null,
 ) {
     val spec = Studio.motion.sheetUp.spec
     val slide = overlay is BottomSheet && !Studio.reduceMotion
+    val entry = if (prepared) Studio.motion.preparedEntry else null
     val scope = rememberCoroutineScope()
     val motion = remember(slide, spec) { SheetMotion(scope, spec, if (slide) CLOSED else OPEN) }
     val close by rememberUpdatedState(onDismiss)
