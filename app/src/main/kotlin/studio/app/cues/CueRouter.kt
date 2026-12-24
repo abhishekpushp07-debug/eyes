@@ -1,5 +1,23 @@
 package studio.app.cues
 
+import android.media.AudioManager
+
+internal enum class Delivery { BOTH, VIBRATE, SILENT }
+
+internal fun deliveryFor(
+    id: String,
+    ringer: () -> Int?,
+): Delivery {
+    if (id !in arrivals) return Delivery.BOTH
+    return when (ringer()) {
+        AudioManager.RINGER_MODE_NORMAL -> Delivery.BOTH
+        AudioManager.RINGER_MODE_VIBRATE -> Delivery.VIBRATE
+        else -> Delivery.SILENT
+    }
+}
+
+private val arrivals = setOf("message.incoming", "message.elsewhere", "reminder", "call", "member.removed")
+
 internal data class CuePair(
     val sound: String?,
     val haptic: String?,
@@ -30,10 +48,30 @@ internal class CueRouter<Item : Any>(
     var restoring = false
     private val muted get() = paused || restoring
 
+    /** Shell and plug-ins already send their two channels separately. */
+    fun signal(token: String) {
+        if (muted) return
+        when (token) {
+            "tick", "soft", "thud" -> {
+                output.haptic(token)
+            }
+
+            else -> {
+                val pair = resolve(token, false)
+                if (pair == null) {
+                    reportUnknown(token)
+                } else if (!muted) {
+                    pair.sound?.let(output::sound)
+                }
+            }
+        }
+    }
+
     fun cue(
         id: String,
         item: Item?,
         focused: Boolean,
+        delivery: Delivery = Delivery.BOTH,
     ) {
         // Consume replayed identities even when muted. Late duplicate paths must remain silent.
         if (item != null && !seen.add(item)) return
@@ -45,8 +83,8 @@ internal class CueRouter<Item : Any>(
             reportUnknown(id)
             return
         }
-        pair.sound?.let(output::sound)
-        if (!muted) pair.haptic?.let(output::haptic)
+        if (delivery == Delivery.BOTH) pair.sound?.let(output::sound)
+        if (delivery != Delivery.SILENT && !muted) pair.haptic?.let(output::haptic)
     }
 
     private fun reportUnknown(id: String) {

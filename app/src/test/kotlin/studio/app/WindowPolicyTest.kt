@@ -21,6 +21,12 @@ internal class WindowPolicyTest {
     val frames = ActivityFrames()
 
     @Test
+    fun mountedPhoneCanLoadOutsideTheDeferredComposition() {
+        // A non-local return in the keyed phone frame previously escaped as invalid bytecode.
+        Class.forName("studio.app.PlayPhoneKt")
+    }
+
+    @Test
     fun unfoldAndFoldKeepTheScreenAndTheLiveSession() {
         Robolectric.buildActivity(StudioActivity::class.java).setup().use { controller ->
             val activity = controller.get()

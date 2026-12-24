@@ -9,9 +9,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -22,8 +20,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.script.model.pack.TitlePack
-import studio.ui.kit.Studio
-import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
@@ -43,64 +40,47 @@ internal fun PlayPhone(
     val graph = host.graph
     val updates = remember(owner) { owner.state.map { it.visiblePlayback() }.distinctUntilChanged() }
     val playback by updates.collectAsState(owner.state.value.visiblePlayback())
-    val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val images = rememberImages(host)
+    key(owner, playback, title) {
+        val frame = remember { owner.state.value }
+        val ready = frame.playback == playback && frame.status != SessionStatus.BOOTING
+        val cached = remember(ready) { if (ready) graph.cache.find(frame.episode, title) else null }
+        val episode by produceState(cached) {
+            if (ready && cached == null) {
+                value = withContext(graph.dispatchers.io) { graph.packs.episode(frame.episode).getOrNull() }
+            }
+        }
+        val pack = episode
+        val feedback = LocalTitleFeedback.current
+        if (pack == null || feedback == null) {
+            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
+        } else {
+            val phone =
+                remember(pack, lifecycle, images, feedback) {
+                    val audio = AppAudio(lifecycle, graph.packs, images, feedback.audio)
+                    PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
+                        val media = audio.forSession(owner, title, pack)
+                        ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
+                    }
+                }
+            val motion = remember(wallpaper) { wallpaper?.motion() ?: Modifier }
+            CompositionLocalProvider(LocalLockWallpaperMotion provides motion, LocalDirectedCues provides true) {
+                StoryPhone(phone, wallpaper?.image, remember(feedback) { feedback.router::signal }, leave)
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberImages(host: RootHost): AppImages {
+    val graph = host.graph
+    val context = LocalContext.current.applicationContext
     val images =
         remember(graph, context) {
             val io = requireNotNull(graph.dispatchers.io[ContinuationInterceptor] as? CoroutineDispatcher)
             AppImages(context, graph.packs, io, graph.recovery.rendering.lowQuality)
         }
     DisposableEffect(images) { onDispose(images::close) }
-    key(owner, playback, title) {
-        val frame = remember { owner.state.value }
-        if (frame.playback != playback || frame.status == SessionStatus.BOOTING) {
-            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
-            return@key
-        }
-        val cached = remember { graph.cache.find(frame.episode, title) }
-        val episode by produceState(cached) {
-            if (cached == null) {
-                value = withContext(graph.dispatchers.io) { graph.packs.episode(frame.episode).getOrNull() }
-            }
-        }
-        val pack = episode
-        val mixer = LocalTitleMixer.current
-        if (pack == null || mixer == null) {
-            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
-            return@key
-        }
-        val phone =
-            remember(pack, lifecycle, images, mixer) {
-                val audio = AppAudio(lifecycle, graph.packs, images, mixer)
-                PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
-                    val media = audio.forSession(owner, title, pack)
-                    ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
-                }
-            }
-        val motion = remember(wallpaper) { wallpaper?.motion() ?: Modifier }
-        CompositionLocalProvider(LocalLockWallpaperMotion provides motion) {
-            StoryPhone(phone, wallpaper?.image, rememberSignals(), leave)
-        }
-    }
-}
-
-@Composable
-private fun rememberSignals(): (String) -> Unit {
-    val system = LocalHapticFeedback.current
-    val play = LocalHapticPlayer.current
-    val haptics = Studio.haptics
-    return remember(system, play, haptics) {
-        { token ->
-            val spec =
-                when (token) {
-                    "tick" -> haptics.tick
-                    "soft" -> haptics.soft
-                    "thud" -> haptics.thud
-                    else -> null
-                }
-            if (spec != null) {
-                if (play != null) play(spec) else system.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            }
-        }
-    }
+    return images
 }

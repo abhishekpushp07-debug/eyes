@@ -1,11 +1,13 @@
 package studio.app
 
+import android.media.AudioManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.app.cues.CuePair
 import studio.app.cues.CueRouter
 import studio.app.cues.CueTarget
+import studio.app.cues.deliveryFor
 import studio.app.cues.resolveCue
 import studio.ui.kit.tokens.Sounds
 
@@ -73,6 +75,31 @@ internal class CueRouterTest {
             output = target,
             debugUnknown = { calls.add(it) },
         )
+
+    @Test
+    fun shellTokensDoNotInventSecondTouchesOrBypassPause() {
+        val live = CueRouter<Int>(::resolveCue, target)
+        live.signal(Sounds.unlock)
+        live.signal("soft")
+        live.signal("tick")
+        live.paused = true
+        live.signal(Sounds.lock)
+        live.paused = false
+        live.restoring = true
+        live.signal("thud")
+        assertEquals(listOf(Sounds.unlock, "soft", "tick"), calls)
+    }
+
+    @Test
+    fun systemRingerAppliesToArrivalsBeforeTheContactOverrideAndNeverReplays() {
+        val live = CueRouter<Int>(::resolveCue, target)
+        val incoming = "message.elsewhere"
+        live.cue(Sounds.notify, FIRST, false, deliveryFor(incoming) { AudioManager.RINGER_MODE_VIBRATE })
+        live.cue(incoming, SECOND, false, deliveryFor(incoming) { AudioManager.RINGER_MODE_SILENT })
+        live.cue(incoming, SECOND, false)
+        live.cue("pin.saved", null, true, deliveryFor("pin.saved") { error("not an arrival") })
+        assertEquals(listOf("soft", Sounds.pin, "confirm"), calls)
+    }
 
     @Test
     fun attentionIsResolvedOnceForBothPaths() {

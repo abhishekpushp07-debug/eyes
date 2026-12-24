@@ -99,6 +99,7 @@ internal class Feedback(
     override fun haptic(id: String) {
         val spec =
             when (id) {
+                "tick" -> Haptics.tick
                 "confirm" -> Haptics.confirm
                 "reject" -> Haptics.reject
                 "thud" -> Haptics.thud

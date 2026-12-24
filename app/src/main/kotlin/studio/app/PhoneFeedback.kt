@@ -27,9 +27,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import studio.app.cues.deliveryFor
 import studio.engine.session.TitleSession
 import studio.media.audio.SoundSet
-import studio.media.audio.TitleSound
 import studio.platform.device.deviceTierName
 import studio.script.model.ir.OpContext
 import studio.ui.kit.components.LocalHapticPlayer
@@ -37,7 +37,7 @@ import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.tokens.HapticSpec
 
-internal val LocalTitleMixer = staticCompositionLocalOf<TitleSound?> { null }
+internal val LocalTitleFeedback = staticCompositionLocalOf<Feedback?> { null }
 
 @Composable
 internal fun PhoneFeedback(
@@ -135,7 +135,7 @@ private fun ProvideFeedback(
     CompositionLocalProvider(
         LocalDeviceTier provides level,
         LocalHapticPlayer provides play,
-        LocalTitleMixer provides player?.audio,
+        LocalTitleFeedback provides player,
     ) {
         Box(target) { content() }
     }
@@ -167,6 +167,7 @@ private fun BindFeedback(
         } else {
             launch { player.follow(host, session) }
             launch {
+                val audio = activity.getSystemService(AudioManager::class.java)
                 session.cues.collect { cue ->
                     val state = session.state.value
                     if (visibleForCue(state.status, state.director.mode)) {
@@ -174,6 +175,7 @@ private fun BindFeedback(
                             player.tone(cue.id, (cue.context as? OpContext.InThread)?.id?.value),
                             state.playback to state.director.revealed,
                             state.director.focus == cue.context,
+                            deliveryFor(cue.id) { audio?.ringerMode },
                         )
                     }
                 }
