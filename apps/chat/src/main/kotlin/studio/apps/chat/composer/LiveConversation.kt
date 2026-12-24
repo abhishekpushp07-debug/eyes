@@ -111,9 +111,7 @@ private fun mountedArea(
     if (proof != null) {
         return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, timeline)
     }
-    val rows: @Composable () -> Unit = {
-        mountedTimeline(current.readOnly, host, sender, frame, timeline)
-    }
+    val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, timeline) }
     bottomArea(current, Studio.reduceMotion, timeline = rows) { kind ->
         if (state.director.mode == DirectorMode.IDLE) {
             val ready = state.director.ready?.context == OpContext.InThread(sender.thread)
