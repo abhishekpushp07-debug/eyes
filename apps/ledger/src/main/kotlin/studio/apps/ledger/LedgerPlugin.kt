@@ -78,10 +78,10 @@ public class LedgerPlugin private constructor(
             val signed = pages.firstOrNull()
             val question = remember(state, host) { inline(state, host) }
             val synced = reader.synced(state)
-            if (signed != null && (question != null || synced != null)) {
+            if (signed != null && question != null) {
                 readPage(signed.display(), signed.written.orEmpty(), ink, synced, question)
             } else {
-                notebookHome(title, state, ink, pages)
+                notebookHome(title, state, ink, pages, synced)
             }
             return
         }

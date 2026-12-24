@@ -2,6 +2,7 @@ package studio.engine.vm
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.query.comparisonOptions
 import studio.kernel.AssetId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
@@ -45,6 +46,15 @@ internal class ArgumentFallbackTest {
             assertFalse(extended.offerOptions(INDEX, DEFAULT))
             assertTrue(extended.offerOptions(INDEX, DEFAULT.inc()))
         }
+    }
+
+    @Test
+    fun aLocalMissOnlyRevealsLabelsAtTheAllowedCount() {
+        val pack = episode("compare", images)
+        assertTrue(pack.comparisonOptions(INDEX, DEFAULT.dec(), emptySet()).isEmpty())
+        val row = pack.comparisonOptions(INDEX, DEFAULT, setOf(INDEX)).single()
+        assertTrue(row.tried && row.label == "Item")
+        assertTrue(pack.comparisonOptions(INDEX, NONE, emptySet()).isEmpty())
     }
 
     private fun episode(

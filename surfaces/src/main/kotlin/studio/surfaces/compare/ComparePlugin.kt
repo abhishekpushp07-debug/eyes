@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,13 +33,16 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.query.ArgumentView
+import studio.engine.query.ComparisonFeedback
 import studio.engine.query.argumentFiles
 import studio.engine.query.argumentView
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.surfaces.CompareDescriptions
+import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.SurfaceHost
@@ -51,6 +55,7 @@ public class ComparePlugin(
     private val image: @Composable (String) -> ImageBitmap? = { null },
 ) : SurfacePlugin {
     override val kind: String = "compare"
+    private val feedback = ComparisonFeedback(session)
 
     @Composable
     override fun Surface(
@@ -86,7 +91,7 @@ public class ComparePlugin(
             fallback.Surface(request, host)
             return
         }
-        comparison(request.interaction.prompt, view, first, last) {
+        comparison(state, feedback, view, first, last) {
             if (session.state.value === state) host.submit(it)
         }
     }
@@ -121,7 +126,8 @@ internal fun JsonObject.label(key: String): String = (this[key] as? JsonPrimitiv
 
 @Composable
 private fun comparison(
-    prompt: String,
+    publication: SessionState,
+    feedback: ComparisonFeedback,
     view: ArgumentView,
     first: ImageBitmap,
     last: ImageBitmap,
@@ -131,7 +137,9 @@ private fun comparison(
     val spots = remember(view) { view.images[tapped]?.places().orEmpty() }
     val ring = remember(view) { mutableStateOf<ImagePoint?>(null) }
     val pose = remember(view) { mutableStateOf(SharedTransform(ONE, ImagePoint(ZERO_F, ZERO_F))) }
-    var miss by remember(view) { mutableStateOf(false) }
+    var miss by remember(view) { mutableIntStateOf(ZERO) }
+    var showList by remember(view) { mutableStateOf(false) }
+    val entries = remember(publication, miss) { feedback.options(publication) }
     var narration by remember(view) { mutableStateOf<String?>(null) }
     var choseElsewhere by remember(view) { mutableStateOf(false) }
     val colors = Studio.colors
@@ -160,7 +168,17 @@ private fun comparison(
         Modifier.fillMaxSize().background(colors.surface0).padding(INSET.dp),
         verticalArrangement = Arrangement.spacedBy(SPACE.dp),
     ) {
-        BasicText(prompt, style = Studio.type.header.copy(color = colors.onSurfaceHigh))
+        BasicText(publication.interaction?.prompt.orEmpty(), style = Studio.type.header.copy(color = colors.onSurfaceHigh))
+        if (entries.isNotEmpty()) {
+            val key = if (showList) LexKeys.CHAT_BACK else LexKeys.DECISION_SHOW_OPTIONS
+            answerAction(lex.text(key), body) { showList = !showList }
+        }
+        if (showList) {
+            for (row in entries) {
+                if (!row.tried) answerAction(row.label, body) { feedback.confirm(publication, row, submit) }
+            }
+            return@Column
+        }
         val frame =
             Modifier
                 .zoom {
@@ -199,14 +217,14 @@ private fun comparison(
                 if (ring.value !== point) return@answerBar
                 val spot = if (choseElsewhere) null else spots.firstOrNull { it.contains(point) }
                 ring.value = null
-                if (spot == null) miss = true else submit(Target.Hotspot(AssetId(tapped), spot.id))
+                if (spot == null) miss = feedback.record(publication) else submit(Target.Hotspot(AssetId(tapped), spot.id))
             }
         }
-        if (miss) {
+        if (miss > ZERO) {
             BasicText(lex.text(LexKeys.TOOL_MISS_DEFAULT), style = body)
-            LaunchedEffect(Unit) {
+            LaunchedEffect(miss) {
                 delay(MISS_MS)
-                miss = false
+                miss = ZERO
             }
         }
     }
