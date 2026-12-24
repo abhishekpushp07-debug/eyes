@@ -23,14 +23,19 @@ class SearchBenchmark {
     private val target = requireNotNull(args.getString("searchTargetPackage"))
     private val action = requireNotNull(args.getString("searchAction"))
 
-    @Test
-    fun typing() = measure(navigate = false)
+    private enum class Stage { TYPING, UPDATE, OPEN }
 
     @Test
-    fun results() = measure(navigate = true)
+    fun typing() = measure(Stage.TYPING)
+
+    @Test
+    fun results() = measure(Stage.UPDATE)
+
+    @Test
+    fun navigation() = measure(Stage.OPEN)
 
     /** Isolate typing from scrolling and navigation, which would otherwise inflate its frame budget. */
-    private fun measure(navigate: Boolean) {
+    private fun measure(stage: Stage) {
         benchmark.measureRepeated(
             packageName = target,
             metrics = listOf(FrameTimingMetric()),
@@ -43,21 +48,34 @@ class SearchBenchmark {
                 checkNotNull(device.wait(Until.findObject(By.res(FIELD)), TIMEOUT)).click()
                 check(device.wait(Until.hasObject(By.res(FIELD).focused(true)), TIMEOUT))
                 device.waitForIdle()
-                if (navigate) enterWord()
+                when (stage) {
+                    Stage.TYPING -> Unit
+                    Stage.UPDATE -> enterWord(PREFIX, MESSAGES)
+                    Stage.OPEN -> enterWord(WORD, MATCHES)
+                }
             },
         ) {
-            if (navigate) openFifth() else enterWord()
+            when (stage) {
+                Stage.TYPING -> enterWord(WORD, MATCHES)
+                Stage.UPDATE -> enterWord(WORD, MATCHES, PREFIX.length)
+                Stage.OPEN -> openFifth()
+            }
         }
     }
 
-    private fun MacrobenchmarkScope.enterWord() {
-        for (letter in WORD) {
+    private fun MacrobenchmarkScope.enterWord(
+        word: String,
+        count: Int,
+        start: Int = NO_STEPS,
+    ) {
+        for (letter in word.drop(start)) {
             val next = SystemClock.uptimeMillis() + INTERVAL
             check(device.pressKeyCode(KeyEvent.KEYCODE_A + (letter - 'a')))
             SystemClock.sleep((next - SystemClock.uptimeMillis()).coerceAtLeast(NO_DELAY))
         }
-        check(device.wait(Until.hasObject(By.res(FIELD).text(WORD)), TIMEOUT))
+        check(device.wait(Until.hasObject(By.res(FIELD).text(word)), TIMEOUT))
         check(device.wait(Until.hasObject(By.res(RESULTS)), TIMEOUT))
+        check(device.wait(Until.hasObject(By.res("search.size.$count")), TIMEOUT))
         device.waitForIdle()
     }
 
@@ -76,16 +94,22 @@ class SearchBenchmark {
         }
         val row = checkNotNull(device.wait(Until.findObject(fifth), TIMEOUT))
         row.click()
-        check(device.wait(Until.hasObject(By.res("search.opened")), TIMEOUT))
+        val opened = By.res("search.opened").textContains("Dispatch $FIFTH_INDEX ")
+        check(device.wait(Until.hasObject(opened), TIMEOUT))
     }
 
     private companion object {
         const val ITERATIONS = 5
         const val MESSAGES = 2_000
+        const val STRIDE = 2
+        const val MATCHES = MESSAGES / STRIDE
+        const val FIFTH_POSITION = 5
+        const val FIFTH_INDEX = MESSAGES - FIFTH_POSITION * STRIDE
+        const val PREFIX = "discovere"
         const val WORD = "discovered"
         const val FIELD = "search.field"
         const val RESULTS = "search.results"
-        const val FIFTH = "search.result.5"
+        const val FIFTH = "search.result.$FIFTH_POSITION"
         const val NO_DELAY = 0L
         const val INTERVAL = 120L
         const val TIMEOUT = 10_000L
