@@ -18,6 +18,9 @@ The corrected opening run passed all six checkpoints, with six notice taps, two 
 32 read marks. The bot waits for storage to acknowledge each accepted input before selecting another
 control. The expected media preview comes from the title lexicon.
 
+A separate untimed opening showed an Unlock action without a clock or date. Tapping it opened
+Home. The timed opening still displays the authored minute.
+
 ## Isolation and timing
 
 - `NotifyIsolationTest` mounts 200 placeholder rows, the phone status bar, banners and shade.
@@ -56,6 +59,11 @@ The verified phone profile can replace either channel of a single arrival before
 The [haptic sheet](../haptics.md) lists the seven shared patterns and three arrival patterns.
 Three platform checks cover the inert system notifier and the absence of notification permission.
 
+On a 360 × 640 dp launcher at 1.3× text scale, a two-line banner left a sliver of label text visible.
+The vertical padding on interactive alerts now grows with text size. Labels occupy pixels 108 through
+123. The one-line banner ends just before pixel 106 and the two-line banner just before pixel 133.
+Two reviewers inspected both placements. The ending, lock and shade retain their usual padding.
+
 ## Device review
 
 - With a private debug build at Play, run `tools/device/record-opening.sh` and tap Play at the prompt.
@@ -72,7 +80,7 @@ The owner’s device verdicts remain pending. Phase gate and pocket status are r
 
 ## Pocket checks
 
-The table groups the 114 phone checks by their main assertion. A shared test appears once.
+The table groups the 116 phone checks by their main assertion. A shared test appears once.
 Three platform checks and four engine interleaving checks run separately. The file names omit
 `.kt` and the common package prefix. Phone code lives under `studio.ui.phone.lock` and
 `studio.ui.phone.notify`, phone tests under `studio.ui.phone`. For example, the test name
@@ -84,7 +92,7 @@ are counted separately from the methods that verify them.
 | P15.01 | NotificationCenter, DirectorNotices, PlaybackNotices | NotificationCenter, DirectorNotices, RevealedNotice | 14 passed. Six notices group into three contexts. |
 | P15.02 | LockScreen, LockSurface, DirectorLock, NoticeCard, NoticeTheme, NoticeViews | LockScreen, LockShots, DirectorLock | 8 passed. 32 layouts cover two times, themes and phone sizes. |
 | P15.03 | ColdOpen, ColdOpenSurface, OpeningNotices | ColdOpen | 3 passed. The mounted opening in P15.18 waits one minute without advancing. |
-| P15.04 | BannerHost, BannerOverlay, NoticeWindow, SessionNoticeSurfaces | BannerHost, BannerShots, NoticeWindow, SessionNoticeSurfaces | 10 passed. Swiping removes only the banner. |
+| P15.04 | BannerHost, BannerOverlay, NoticeCard, NoticeWindow, SessionNoticeSurfaces | BannerHost, BannerShots, NoticeWindow, SessionNoticeSurfaces | 12 passed. Swiping removes only the banner. Large-font banners clear or cover the launcher labels. |
 | P15.05 | Leading, DirectorLeading, LeadingPill | Leading | 2 passed. One prompt persists until focus changes. |
 | P15.06 | Badges, ReadExposure | Badges, BadgeRestore, ReadExposure | 8 passed. Three of five rows read leave two unread. |
 | P15.07 | EpisodeEnding, EndingSurface, SessionEnding, shell/StoryPhone | EpisodeEnding, EpisodeEndingShots, SessionEnding | 8 passed. Hold of 2,500 ms, then Continue. |
