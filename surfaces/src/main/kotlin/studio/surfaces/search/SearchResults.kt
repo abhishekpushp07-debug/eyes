@@ -223,9 +223,10 @@ private fun SessionState.attach(
     val source = bubble(address) ?: return null
     if (!address.matches(scope, source)) return null
     val file = address.archiveName(thread, source)
-    if (thread?.kind == ThreadKind.ARCHIVE && file == null) return null
-    val heading = file ?: thread?.title ?: source.at?.date?.format() ?: return null
-    return FoundRow(address, heading, source, if (file != null) this else null)
+    if (file != null) return FoundRow(address, file, source, this)
+    if (thread?.kind == ThreadKind.ARCHIVE) return null
+    val heading = thread?.title ?: source.at?.date?.format() ?: return null
+    return FoundRow(address, heading, source)
 }
 
 private fun SearchAddress.archiveName(
