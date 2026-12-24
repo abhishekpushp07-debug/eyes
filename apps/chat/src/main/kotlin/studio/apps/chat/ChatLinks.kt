@@ -1,13 +1,19 @@
 package studio.apps.chat
 
+import studio.engine.director.RevealedWorld
 import studio.kernel.AppId
 import studio.kernel.ThreadId
+import studio.script.model.ThreadDef
+import studio.script.model.ir.OpContext
+import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.shell.PhoneNavigator
 
 internal data class ChatDestination(
     val app: AppId,
     val route: ChatRoute.Thread,
 ) {
+    fun asRoute(): AppRoute = AppRoute(app, route.threadId, route.at)
+
     val stack: List<ChatRoute> get() = listOf(ChatRoute.List, route)
 }
 
@@ -41,3 +47,17 @@ internal class ChatLinks(
         return ChatDestination(app, ChatRoute.Thread(threadId, at))
     }
 }
+
+/** Sequence reads stay lazy for ordinary list taps. No allocation proportional to the thread length. */
+internal fun ThreadDef.chatLinks(view: RevealedWorld?): ChatLinks =
+    ChatLinks(mapOf(id to host)) { thread ->
+        val rows = view?.items(OpContext.InThread(thread)).orEmpty()
+        object : AbstractList<Long>() {
+            override val size: Int get() = rows.size
+
+            override fun get(index: Int): Long = rows[index].seq.toLong()
+
+            override fun contains(element: Long): Boolean =
+                rows.binarySearchBy(element) { it.seq.toLong() } >= 0
+        }
+    }

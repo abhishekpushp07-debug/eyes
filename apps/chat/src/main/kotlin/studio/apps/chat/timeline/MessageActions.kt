@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import studio.apps.chat.chatLinks
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.chatSheetBody
 import studio.apps.chat.gesture.MessageActions
@@ -32,6 +33,7 @@ import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.media.pictureInfo
 import studio.apps.chat.media.readPicture
+import studio.apps.chat.savedLine
 import studio.engine.query.InteractionView
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
@@ -155,11 +157,11 @@ internal suspend fun AppPluginHost.saveMessage(
     }
 }
 
-private suspend fun AppPluginHost.saved(target: MessageTarget): Boolean =
-    session.pins
-        .first()
-        .saved
-        .any { it.thread == target.thread && it.seq.toLong() == target.seq }
+private suspend fun AppPluginHost.saved(target: MessageTarget): Boolean {
+    val thread = title.cast.threads.singleOrNull { it.id == target.thread } ?: return false
+    val view = chatPlayback()?.session?.state?.value?.view ?: return false
+    return thread.chatLinks(view).savedLine(target, session) != null
+}
 
 /** Measure the padded rows while letting a modal occupy the entire conversation. */
 @Composable
