@@ -13,6 +13,7 @@ half4 main(float2 p) {
     float2 inset = 0.5 * (1.0 - span);
     float depth = depthMap.eval((inset + uv * span) * mapSize).r;
     float2 margin = abs(shift) / size;
-    float2 samplePoint = uv * (1.0 - 2.0 * margin) + margin + shift * depth / size;
+    // Invert the fallback's translation and centred overscan to sample the source image.
+    float2 samplePoint = (uv + margin - shift * depth / size) / (1.0 + 2.0 * margin);
     return image.eval(clamp(inset + samplePoint * span, 0.0, 1.0) * imageSize);
 }
