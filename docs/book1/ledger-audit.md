@@ -1,6 +1,6 @@
 # Book 1 ledger audit · in progress
 
-On D `30624c96` with E through `f8f86fc5`, the ledger has 625 unique IDs.
+On D `30624c96` with E through `03f5b19b`, the ledger has 625 unique IDs.
 The rows say 365 done, 16 pending-device, 244 waiting and zero blocked.
 The audit does not yet accept all those claims.
 
@@ -13,7 +13,7 @@ The audit does not yet accept all those claims.
 | SHOT | 112 |
 | SIM | 11 |
 
-The audit exited 1 with 996 findings. Multiple findings can refer to one
+The audit exited 1 with 985 findings. Multiple findings can refer to one
 pocket. Evidence counts include individual checks without a result and
 placeholders that count only files or dependencies. Notes are historical
 blocker files without a resolution or owner acknowledgement.
@@ -25,8 +25,14 @@ blocker files without a resolution or owner acknowledgement.
 | 14–19 | 119 | 102 | 79 | 124 | 0 | 424 |
 | 20–22 | 64 | 0 | 82 | 64 | 2 | 212 |
 | 23–24 | 38 | 0 | 0 | 0 | 0 | 38 |
-| 25 | 23 | 0 | 10 | 25 | 0 | 58 |
-| All | 244 | 200 | 336 | 214 | 2 | 996 |
+| 25 | 23 | 0 | 2 | 22 | 0 | 47 |
+| All | 244 | 200 | 328 | 211 | 2 | 985 |
+
+Since `f8f86fc5`, eight E evidence gaps and three original integration
+issues have closed. No pocket status changed. The remaining two unverified
+E results are the final release scan (P25.11) and the fresh-clone exit
+checks (P25.25). The 22 historical E notes still need resolution evidence.
+Acceptance also requires the earlier owners to reconcile their rows.
 
 All 20 audit tests passed. Replacing a measured value with `ok` adds a
 finding. A new test first reproduced acceptance of a placeholder with three
