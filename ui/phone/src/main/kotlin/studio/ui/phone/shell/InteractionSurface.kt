@@ -1,7 +1,6 @@
 package studio.ui.phone.shell
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.engine.query.InteractionView
@@ -60,7 +59,7 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
             complete(true)
         } else if (result is SurfaceResult.Choose && extra != null) {
             val choice = extra.getOrNull(result.index)
-            choices.submitExtra(current, choice) { finish(it) }
+            choices.submitExtra(current, choice, finish::post)
         } else {
             owner.submitInput(current, prompt.input(result), finish)
         }
@@ -73,13 +72,24 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeRecei
     result: SurfaceResult<Target>,
     ui: CoroutineScope,
     complete: (Boolean) -> Unit,
-): (Boolean) -> Job {
+): MountedOutcome {
     val target = if (result is SurfaceResult.Choose || result is SurfaceResult.Submit) frame.decisionContext else null
-    return { accepted ->
-        ui.launch {
-            complete(accepted)
-            if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)
-        }
+    return MountedOutcome(ui) { accepted ->
+        complete(accepted)
+        if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)
+    }
+}
+
+private class MountedOutcome(
+    private val ui: CoroutineScope,
+    private val deliver: (Boolean) -> Unit,
+) {
+    fun post(accepted: Boolean) {
+        ui.launch { deliver(accepted) }
+    }
+
+    suspend fun reveal() {
+        ui.launch { deliver(true) }.join()
     }
 }
 
@@ -91,12 +101,12 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.attached(
 private fun TitleSession.submitInput(
     current: SessionState,
     input: Input?,
-    complete: (Boolean) -> Job,
+    outcome: MountedOutcome,
 ) {
     when (input) {
-        null -> complete(false)
-        is Input.Choose, is Input.Submit -> playMounted(current, input, { complete(true).join() }, { complete(false) })
-        else -> playFrom(current, input) { accepted, _ -> complete(accepted) }
+        null -> outcome.post(false)
+        is Input.Choose, is Input.Submit -> playMounted(current, input, outcome::reveal) { outcome.post(false) }
+        else -> playFrom(current, input) { accepted, _ -> outcome.post(accepted) }
     }
 }
 
