@@ -11,6 +11,7 @@ Everything on this branch gives away the solution of the season.
 | Where | What |
 |---|---|
 | `HANDOFF.md` | Start here. What was asked, what was decided, how to run the checks, what is still open |
+| `chapters/` | The game, chapter by chapter, one folder each. Today: `e01/plan.md`, the plan of Chapter 1 for three phones, which waits for the owner's yes; no chapter is written yet. And `QUESTIONS.md`: the writer's questions to the planner of the app |
 | `book/` | The sixth pass, ready to read: the Story Book (PDF, 111 pages), the Route Lab for the last hour (one web page), and the reading copy "Sawaal 132" in Hindi, English and Hinglish |
 | `plan_v6/` and `gen/v6/` | The text of the sixth pass, and the programs that build and check it |
 | `received_v5/` | The three files of the fifth pass, as they were received |
