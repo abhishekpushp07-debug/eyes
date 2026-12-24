@@ -3,7 +3,6 @@ package studio.ui.phone.notify
 import android.media.AudioManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -18,14 +17,14 @@ import studio.ui.kit.components.LocalHapticPlayer
 internal fun noticeCues(
     notices: SessionNotices,
     emit: (String) -> Unit,
+    table: NotifyCues,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val fallback = rememberUpdatedState(LocalHapticFeedback.current)
     val haptic = rememberUpdatedState(LocalHapticPlayer.current)
     val sound = rememberUpdatedState(emit)
-    val table = remember { NotifyCues() }
-    LaunchedEffect(notices, lifecycle, context) {
+    LaunchedEffect(notices, lifecycle, context, table) {
         val audio = context.getSystemService(AudioManager::class.java)
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             notices.cues.collect { key ->

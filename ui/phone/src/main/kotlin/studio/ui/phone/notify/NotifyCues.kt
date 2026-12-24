@@ -1,5 +1,7 @@
 package studio.ui.phone.notify
 
+import androidx.compose.runtime.Stable
+
 internal enum class NoticeKind {
     DIRECT,
     GROUP,
@@ -30,6 +32,8 @@ internal data class CueKey(
     val situation: Situation,
 )
 
+/** A fixed snapshot for one installation. The device's ringer policy always applies last. */
+@Stable
 internal class NotifyCues(
     overrides: Map<CueKey, NotifyCue> = emptyMap(),
 ) {
@@ -74,3 +78,31 @@ internal class NotifyCues(
             Situation.LOCKED -> NotifyCue(tone, NoticeHaptic.LONG_SOFT)
         }
 }
+
+/** Read only named arrival cells from the same verified profile sets used by the phone shell. */
+internal fun notificationOverrides(
+    sounds: Map<String, String>,
+    touches: Map<String, String>,
+): NotifyCues {
+    val defaults = NotifyCues()
+    if (sounds.isEmpty() && touches.isEmpty()) return defaults
+    val changes = mutableMapOf<CueKey, NotifyCue>()
+    for (kind in NoticeKind.entries) {
+        for (place in Situation.entries) {
+            val name = "notice.${kind.name.lowercase()}.${place.name.lowercase()}"
+            if (name !in sounds && name !in touches) continue
+            val base = defaults.resolve(kind, place, Ringer.NORMAL)
+            changes[CueKey(kind, place)] = base.withOverrides(sounds[name], touches[name])
+        }
+    }
+    return NotifyCues(changes)
+}
+
+private fun NotifyCue.withOverrides(
+    tone: String?,
+    touch: String?,
+): NotifyCue =
+    NotifyCue(
+        if (tone == "") null else NoticeSound.entries.find { it.token == tone } ?: sound,
+        if (touch == "") null else NoticeHaptic.entries.find { it.name.lowercase() == touch } ?: haptic,
+    )
