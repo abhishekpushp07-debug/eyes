@@ -1,6 +1,6 @@
 # Session C: Phases 14 to 19, branch `studio/c-14-19`
 
-Edition 2, 24 December 2026, 22:40 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
+Edition 2, 24 December 2026, 22:30 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
 
 Your repairs from `main` and all of Session B are in since 22:17: good. Your version of `engine/src/main/kotlin/studio/engine/session/` and of `director/Attention.kt` is now the one that counts for everybody; D and E take it over. From here on merge only `studio/b-08-13`, whenever it has new marks, and use its real parts instead of your stand-ins.
 

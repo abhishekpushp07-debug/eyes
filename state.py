@@ -36,5 +36,8 @@ for b in git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origi
         best[n] = max(best[n], k)
 print(f"\nBest of all branches: {sum(best.values())} of 625 marked. Phases complete: {' '.join(str(n) for n in range(1, 26) if best[n] == 25) or 'none'}")
 for b in git("for-each-ref", "--format=%(refname:lstrip=3)", "refs/remotes/origin").split():
-    for f in git("ls-tree", "-r", "--name-only", f"origin/{b}", "--", "docs/questions", "docs/checks").split():
-        print("read:", b, f)
+    for f in git("ls-tree", "-r", "--name-only", f"origin/{b}", "--", "docs/questions", "docs/checks", "docs/hand").split():
+        if b != "orders":
+            print("read:", b, f, git("log", "-1", "--date=format-local:%d %H:%M", "--format=%cd", f"origin/{b}", "--", f).strip())
+    if b.startswith("studio/") and not git("ls-tree", f"origin/{b}", ".agents/skills/studio-lean").strip():
+        print("no skills yet:", b)

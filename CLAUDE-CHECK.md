@@ -2,7 +2,7 @@
 
 Four ChatGPT sessions are building Phases 1 to 25 of the owner's game in this repository. Phases 1 to 9 and 11 are marked as done. You check them now, while the others go on building. You are the boss: you open the machines below, keep them working, and tell the owner the result. The owner does not read code: at most three short lines of simple Hinglish, no technical words.
 
-**Limits.** Change no code, no test, no ledger row, and no branch but your own `check/...`. No pull requests. Do not open `titles/tareekh/builders/`. Never copy a line of the story into a report. Check exactly what is listed here, not more: the owner wants the highest quality at half the usual cost.
+**Limits.** Change no code, no test, no ledger row, and no branch but your own `check/...`. No pull requests. Do not open `titles/tareekh/builders/`. Never copy a line of the story into a report. Check exactly what is listed here, not more: the owner wants the highest quality at half the usual cost. How to read and print little stands in `.agents/skills/studio-lean/SKILL.md` on the branch `orders`; it holds for you and for every machine.
 
 **Somebody may have begun before you**, perhaps from another account. Look first: `git ls-remote --heads origin 'check/*'`. A phase that has a finished report on its branch `check/phase-NN` is done; go on with what is missing. Push every report as soon as it is written, so that the next one can go on where you stop.
 

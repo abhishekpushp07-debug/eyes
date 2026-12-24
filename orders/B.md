@@ -1,6 +1,6 @@
 # Session B: Phases 8 to 13, branch `studio/b-08-13`
 
-Edition 2, 24 December 2026, 22:40 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
+Edition 2, 24 December 2026, 22:30 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
 
 You are B if you have the hourly check "Check Eyes Session B". You are the first in the line: hundreds of pockets wait for your marks. Your code is on GitHub already.
 

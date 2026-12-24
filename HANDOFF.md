@@ -1,6 +1,6 @@
 # Hand-over: you are the planner (CTO) now
 
-Written on 24 December 2026, 22:15 (India), by the planner before you. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
+Written on 24 December 2026, 22:35 (India), by the planner before you. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
 
 **One planner at a time.** When you take over, change the first lines of `ORDERS.md` to say since when you are the planner, and push. If somebody else took over after you, stop giving orders.
 
@@ -10,16 +10,39 @@ He makes the story and decides money, story, launch and how the game feels. He d
 
 ## The game, in short
 
-One engine for story games that look like a phone. One game is one app; the next story becomes a new app on the same engine. 150 phases of 25 pieces ("pockets"), six books. Book 1 = Phases 1 to 25, being built here by four ChatGPT sessions with four agents each. Book 2 = Phases 26 to 50, fully written, built afterwards by Claude Code. Phases 51 to 150 are only a map. The six scripts in `titles/tareekh/seasons` are a practice story and stay as they are; the final story comes later as a title of its own. Nothing goes public before the owner has given his chapters and has decided it. This repository stays PRIVATE.
+One engine for story games that look like a phone. One game is one app; the next story becomes a new app on the same engine. 150 phases of 25 pieces ("pockets"), six books. Book 1 = Phases 1 to 25, being built here by four ChatGPT sessions with four agents each. Book 2 = Phases 26 to 50, fully written, built afterwards by Claude Code. Phases 51 to 150 are only a map. The six scripts in `titles/tareekh/seasons` are a practice story and stay as they are; the final story comes later as a title of its own. Nothing goes public before the owner has given his chapters and has decided it. This repository stays PRIVATE. The owner wants every game playable in Hindi, English and Hinglish: that is Phase 42, in Book 2.
 
 ## What lies on this branch
 
 | File | For |
 |---|---|
-| `ORDERS.md` | the four ChatGPT sessions; they read it after every phase and every hour |
+| `ORDERS.md`, `orders/B.md` to `orders/E.md` | the four ChatGPT sessions, a page for each; they read them after every phase and at the hourly check |
+| `docs/book1/` | the work orders of Phases 1 to 25, one file per phase |
+| `.agents/skills/` | three skills for ChatGPT: `studio-lean` (ours), `nano-coding` (NVIDIA), `jetpack-compose-performance` (Google) |
 | `CLAUDE-CHECK.md`, `machine.sh` | Claude Code machines that check the finished phases |
 | `state.py` | you: marks and code, phase by phase, on every branch |
-| `Studio-Book-2-Kit.zip`, `Studio-Book-2-Prompt.md` | the start of Book 2, after Phase 25 |
+| `Studio-Book-2-Kit.zip`, `Studio-Book-2-Prompt.md` | the start of Book 2, after Phase 25. Newer than the copies the owner has on his phone and than those in his source kit: these count |
+
+## What the owner pastes, word for word
+
+Into each of the four ChatGPT tabs, once, and again whenever one has stopped:
+
+```
+continue. Work in persistent mode: take this as your goal and do not stop until it is finished. Use GPT-6.3 Astra Ultra for yourself and three more workers, four in all. Set an hourly check. Give your very best and use your full brilliance.
+Your orders are in the file ORDERS.md on the branch "orders" of github.com/abhishekpushp07-debug/eyes. Read it now, find your session in it and follow it. Read it again after every finished phase and at every hourly check. It replaces all my earlier messages.
+```
+
+Into a Claude Code project with this repository (https://claude.ai/code/projects/browse, New project, Context + `eyes`), or an ordinary Claude Code session if projects are missing in his account:
+
+```
+You are the boss of a check. Read the file CLAUDE-CHECK.md on the branch "orders" of my repository eyes and follow it. My permission, for you and every machine: save reports on branches that begin with check/, without pull requests and without asking me. Do not ask me to approve machines. Write to me at most three short lines of simple Hinglish, no technical words.
+```
+
+Into a new chat on another account, when this one's limit is used up (GitHub has to be connected there first):
+
+```
+You are my CTO now. Read the file HANDOFF.md on the branch "orders" of my GitHub repository abhishekpushp07-debug/eyes and take over from there. Write to me in short, simple Hinglish, without technical words.
+```
 
 ## Your round, every few hours
 
@@ -33,7 +56,10 @@ One engine for story games that look like a phone. One game is one app; the next
 - P09.25: 10 to 22 virtual minutes at NORMAL, longest wait 15 seconds. P01.24: exactly two libraries. P01.16 and P11.21: `pending-device` until the first green run on GitHub. P11.16: 2.835 reloads. P11.24: at most 90 top-level types written by hand.
 - A number in a work order that is plainly wrong does not stop the line; a real fault does.
 - Tests on purpose: a piece's own checks while it is built, the whole gate once a phase. The owner wants the highest quality at about half the usual cost.
-- ChatGPT finishes Book 1. Claude checks it now, and builds Book 2. The two never build the same phases at the same time.
+- ChatGPT finishes Book 1. Claude checks it now, and builds Book 2. The two never build the same phases at the same time. On 24 December only 18 of the 625 pieces of Book 2 could have been built, so it waits.
+- One chain of joins: B, C, D, E; everybody merges only the branch right before their own. Session C's version of `engine/session` counts.
+- Skills: a work order wins over every skill. Whether a skill that the owner adds inside ChatGPT works there cannot be seen from outside; that is why the skills lie here as files and the orders say to read them.
+- After Phase 19 Session C gives the owner a first app file for his phone.
 
 ## What comes next
 
