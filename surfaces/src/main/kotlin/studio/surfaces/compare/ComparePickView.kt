@@ -17,34 +17,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
+
+internal data class PickLabel(
+    val id: String,
+    val title: String,
+)
 
 @Composable
 internal fun <T : Any> comparePick(
     picker: ComparePick<*, T>,
     empty: String,
-    name: (T) -> String,
+    name: (T) -> PickLabel,
     submit: (T) -> Unit,
     pages: @Composable (T?) -> Unit,
 ) {
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     val action = Modifier.fillMaxWidth().heightIn(min = TOUCH.dp)
-    var selection by remember(picker) { mutableStateOf(picker.selected) }
     var choosing by remember(picker) { mutableStateOf(false) }
-    val current = selection
+    val current = picker.selected
     Column {
         if (choosing) {
             BasicText(Studio.lexicon.text(LexKeys.CHAT_BACK), action.clickable { choosing = false }, style)
-            chooseItem(picker.candidates, name, action) { item ->
-                if (picker.pick(item)) {
-                    selection = picker.selected
-                    choosing = false
-                }
+            val candidates = remember(picker) { picker.candidates.toPersistentList() }
+            chooseItem(candidates, name, action) { item ->
+                if (picker.pick(item)) choosing = false
             }
         } else {
             BasicText(
-                current?.item?.let(name) ?: empty,
+                current?.item?.let(name)?.title ?: empty,
                 action
                     .background(
                         Studio.colors.surface2,
@@ -58,7 +62,7 @@ internal fun <T : Any> comparePick(
                     action
                         .background(Studio.colors.accent)
                         .clickable(role = Role.Button) {
-                            if (picker.confirm(current, submit)) selection = null
+                            picker.confirm(current, submit)
                         }.padding(PAD.dp),
                     style.copy(color = Studio.colors.onAccent),
                 )
@@ -70,16 +74,17 @@ internal fun <T : Any> comparePick(
 
 @Composable
 private fun <T : Any> chooseItem(
-    candidates: List<T>,
-    name: (T) -> String,
+    candidates: PersistentList<T>,
+    name: (T) -> PickLabel,
     action: Modifier,
     select: (T) -> Unit,
 ) {
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    val rows = remember(candidates, name) { candidates.distinctBy { name(it).id } }
     LazyColumn {
-        items(candidates) { item ->
+        items(rows, key = { name(it).id }) { item ->
             BasicText(
-                name(item),
+                name(item).title,
                 action.clickable(role = Role.Button) { select(item) }.padding(PAD.dp),
                 style,
             )

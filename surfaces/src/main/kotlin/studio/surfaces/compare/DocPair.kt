@@ -1,5 +1,8 @@
 package studio.surfaces.compare
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
+
 internal data class DetailRow(
     val field: String,
     val left: String?,
@@ -10,7 +13,8 @@ internal data class DetailRow(
 internal fun pairedDetails(
     left: Map<String, String>,
     right: Map<String, String>,
-): List<DetailRow> = (left.keys + right.keys).map { DetailRow(it, left[it], right[it]) }
+): PersistentList<DetailRow> =
+    (left.keys + right.keys).map { DetailRow(it, left[it], right[it]) }.toPersistentList()
 
 internal data class LinkedScroll(
     val firstLine: Int,
