@@ -10,6 +10,9 @@ import studio.kernel.PinId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
 import studio.kernel.TitleId
+import studio.render.scene3d.api.ModelRef
+import studio.render.scene3d.api.Scene3d
+import studio.render.scene3d.fake.FakeScene3d
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.TitleManifest
@@ -19,11 +22,13 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.PinDef
 import studio.script.model.pack.TitlePack
+import studio.ui.kit.effects.DeviceTier
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 internal class ViewerMediaTest {
     private val titleId = TitleId("sample")
@@ -106,6 +111,38 @@ internal class ViewerMediaTest {
             val placeholder = media.map { if (it == ref) it.copy(placeholder = true) else it }
             assertNull(episode(placeholder).viewerGrant(title, pin))
         }
+    }
+
+    @Test
+    fun switchesTierOnlyAtTheNextOpeningOfTheSameDetail() {
+        val created = mutableListOf<DeviceTier>()
+        val released = mutableListOf<DeviceTier>()
+        var tier = DeviceTier.LOW
+        val scene =
+            TierScene({ tier }) { selected ->
+                created += selected
+                object : Scene3d by FakeScene3d(), AutoCloseable {
+                    override fun close() {
+                        released += selected
+                    }
+                }
+            }
+        val model = ModelRef(AssetId("box"))
+        tier = DeviceTier.HIGH
+        val viewer = scene.open(model)
+        assertEquals(DeviceTier.HIGH, created.last())
+        val active = scene.availability
+        tier = DeviceTier.STANDARD
+        assertSame(active, scene.availability)
+        assertEquals(listOf(DeviceTier.LOW), released)
+        viewer.close()
+        scene.open(model).close()
+        assertEquals(DeviceTier.STANDARD, created.last())
+        scene.open(model).close()
+        scene.close()
+        scene.close()
+        assertEquals(listOf(DeviceTier.LOW, DeviceTier.HIGH, DeviceTier.STANDARD), created)
+        assertEquals(created, released)
     }
 
     private companion object {

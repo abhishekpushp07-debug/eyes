@@ -23,7 +23,9 @@ import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
 import studio.kernel.PinId
+import studio.render.scene3d.api.ModelRef
 import studio.render.scene3d.api.Scene3d
+import studio.render.scene3d.api.Viewer3d
 import studio.render.scene3d.filament.FilamentScene3d
 import studio.render.scene3d.filament.ScenePolicy
 import studio.script.model.ir.AssetRef
@@ -156,19 +158,49 @@ private fun rememberRenderer(
     read: (AssetId) -> ByteArray,
 ): Scene3d {
     val context = LocalContext.current.applicationContext
-    val tier = LocalDeviceTier.current
+    val tier = rememberUpdatedState(LocalDeviceTier.current)
     val level = rememberUpdatedState(LocalObjectAllowance.current)
     val background = rememberUpdatedState(Studio.colors.surface0.toArgb())
     val scene =
         remember(context, grant) {
-            FilamentScene3d(
-                context,
-                read,
-                reference = tier == DeviceTier.HIGH,
-                floor = tier == DeviceTier.LOW,
-                policy = ScenePolicy(allowance = { level.value }, background = { background.value }),
-            )
+            TierScene({ tier.value }) { selected ->
+                FilamentScene3d(
+                    context,
+                    read,
+                    reference = selected == DeviceTier.HIGH,
+                    floor = selected == DeviceTier.LOW,
+                    policy = ScenePolicy(allowance = { level.value }, background = { background.value }),
+                )
+            }
         }
     DisposableEffect(scene) { onDispose(scene::close) }
     return scene
+}
+
+/** The pin retains this handle. A tier override takes effect only when the next viewer opens. */
+internal class TierScene<T>(
+    private val tier: () -> DeviceTier,
+    private val create: (DeviceTier) -> T,
+) : Scene3d,
+    AutoCloseable where T : Scene3d, T : AutoCloseable {
+    private var selected = tier()
+    private var renderer by mutableStateOf(create(selected))
+    private var closed = false
+    override val availability get() = renderer.availability
+
+    override fun open(model: ModelRef): Viewer3d {
+        val next = tier()
+        if (!closed && selected != next) {
+            renderer.close()
+            renderer = create(next)
+            selected = next
+        }
+        return renderer.open(model)
+    }
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        renderer.close()
+    }
 }
