@@ -36,7 +36,7 @@ internal fun narrationRow(
     continueLabel: String,
     hurry: () -> Unit,
     modifier: Modifier = Modifier,
-    card: @Composable (List<String>, Boolean) -> Unit,
+    card: @Composable (PersistentList<String>, Boolean) -> Unit,
 ) {
     val tap =
         if (row.canHurry) {
