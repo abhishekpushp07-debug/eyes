@@ -82,7 +82,7 @@ private fun eventPill(
     }
     val document = remember(item) { event.attachmentBody() as? Body.Doc }
     if (document != null) {
-        messageDocument(document, host.lex)
+        messageDocument(document.name, host.lex)
         return
     }
     val line =

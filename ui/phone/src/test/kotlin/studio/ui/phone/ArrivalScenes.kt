@@ -46,7 +46,7 @@ internal fun arrivalTheme() =
     rememberNoticeTheme(PhoneTitle(arrivalTitle)) {
         val colors = Studio.colors
         val palette = WallpaperPalette(colors.accent, colors.surface3, Color.Transparent, 0.dp)
-        wallpaper(null, palette, WallpaperLayer.Locked)
+        wallpaper({ null }, palette, WallpaperLayer.Locked)
     }
 
 @Composable

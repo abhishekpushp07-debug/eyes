@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Immutable
 import studio.engine.director.RevealedWorld
 import studio.engine.query.mediaOrigin
 import studio.engine.session.TitleSession
@@ -16,6 +17,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 
 /** A reveal belongs to the emitted instance. Replays can reuse all of its fields, including seq. */
+@Immutable
 internal class ArtworkKey(
     val episode: EpisodeKey,
     val thread: ThreadId,

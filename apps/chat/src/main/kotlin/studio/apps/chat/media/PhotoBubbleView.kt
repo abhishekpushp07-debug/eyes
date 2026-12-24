@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -36,6 +35,7 @@ import studio.apps.chat.timeline.TickLayer
 import studio.apps.chat.timeline.TickStyle
 import studio.apps.chat.timeline.receiptTicks
 
+@Stable
 internal data class PhotoActions(
     val open: (PhotoBounds) -> Unit,
     val select: () -> Unit,
@@ -44,11 +44,12 @@ internal data class PhotoActions(
     val current: () -> Boolean = { true },
 )
 
+@Stable
 private class BubbleOrigin {
-    var coordinates: LayoutCoordinates? = null
+    var coordinates by mutableStateOf<LayoutCoordinates?>(null)
 }
 
-private const val STAMP_ALPHA = 0.58f
+internal const val STAMP_ALPHA = 0.68f
 
 @Composable
 internal fun photoBubbleView(
@@ -69,16 +70,13 @@ internal fun photoBubbleView(
             Modifier.size(reserved).clip(MediaTokens.rounded).onPlaced { origin.coordinates = it },
         ) {
             Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { image() }
-            val shade = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = STAMP_ALPHA)))
-            Box(
+            val stamp =
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .fillMaxWidth()
-                    .background(shade)
-                    .padding(MediaTokens.gap),
-            ) {
-                photoStamp(bubble, actions.ticks, Modifier.align(Alignment.BottomEnd))
-            }
+                    .padding(MediaTokens.small)
+                    .background(Color.Black.copy(alpha = STAMP_ALPHA), MediaTokens.badge)
+                    .padding(MediaTokens.small)
+            photoStamp(bubble, actions.ticks, stamp)
         }
         bubble.caption?.takeUnless { it.isBlank() }?.let {
             mediaText(it, Modifier.padding(MediaTokens.gap))

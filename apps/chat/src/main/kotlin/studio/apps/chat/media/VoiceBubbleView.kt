@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
@@ -33,16 +34,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import kotlinx.collections.immutable.toPersistentList
 import studio.apps.chat.timeline.PixelSize
 import studio.apps.chat.timeline.attachmentSlot
 
-internal data class VoiceNote(
+@Immutable
+internal class VoiceNote(
     val playing: Boolean,
     val playable: Boolean,
     val rate: VoiceRate,
-    val bars: List<Float>,
+    bars: List<Float>,
     val current: () -> Boolean = { true },
-)
+) {
+    val bars = bars.toPersistentList()
+}
 
 internal data class VoiceControls(
     val toggle: () -> Unit,

@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
-import studio.engine.session.TitleSession
 import studio.kernel.StoryInstant
 
 private const val NO_WAIT = 0L
@@ -51,17 +50,20 @@ private fun SessionState.window(initial: StoryInstant): MinuteWindow {
 
 @Composable
 internal fun storyMinutes(
-    owner: TitleSession,
+    binding: PhoneSession,
     initial: StoryInstant,
 ): State<StoryInstant> =
     produceState(
-        owner.state.value
+        binding.owner.state.value
             .window(initial)
             .start,
-        owner,
+        binding,
         initial,
     ) {
-        val windows = owner.state.map { it.window(initial) }.distinctUntilChanged()
+        val windows =
+            binding.owner.state
+                .map { it.window(initial) }
+                .distinctUntilChanged()
         windows.collectLatest { window ->
             val end = window.end
             if (end == null || value !in window.start..end) value = window.start

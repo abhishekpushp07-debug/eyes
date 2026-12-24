@@ -1,5 +1,6 @@
 package studio.apps.chat.live
 
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CoroutineStart
@@ -26,6 +27,7 @@ internal data class ReceiptTimes(
 }
 
 /** No sound or haptic port. Only the keyed meta layer and current list preview observe receipt changes. */
+@Stable
 internal class Receipts(
     private val ticks: ThreadTicks,
     initial: DirectorState? = null,

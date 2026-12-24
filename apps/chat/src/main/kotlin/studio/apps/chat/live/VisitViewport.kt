@@ -2,6 +2,7 @@ package studio.apps.chat.live
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -18,6 +19,7 @@ internal data class VisitRows(
 )
 
 /** Hoist once per visit alongside ReadTracking. The phone owns dwell deadlines and the session writer. */
+@Stable
 internal class VisitViewport(
     val thread: ThreadId,
     private val tracking: ReadTracking,

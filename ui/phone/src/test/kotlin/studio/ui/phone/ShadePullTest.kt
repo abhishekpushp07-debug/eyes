@@ -44,7 +44,7 @@ internal class ShadePullTest {
 
     private fun mounted(test: (ComposeView) -> Unit) {
         withShell({
-            pull = rememberShadePull(MotionTokens.returning())
+            pull = rememberShadePull { MotionTokens.returning() }
             shadeLayer(pull, {
                 Column {
                     statusBar(time, profile, TextStyle.Default, pull.handle) {}

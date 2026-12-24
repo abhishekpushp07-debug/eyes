@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
 import studio.apps.chat.rememberControlAction
 import studio.ui.kit.components.OptionChip
 
@@ -34,7 +35,7 @@ private const val SPACE = 6
 
 @Composable
 internal fun replyChips(
-    options: List<ReplyOption>,
+    options: PersistentList<ReplyOption>,
     style: ComposerStyle,
     description: String,
     disabledLabel: String,

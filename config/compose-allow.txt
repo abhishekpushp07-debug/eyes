@@ -16,3 +16,49 @@ kit.studio.ui.kit.Studio.<get-profile> | Read-only getter for the current profil
 kit.studio.ui.kit.Studio.<get-lexicon> | Read-only getter for the current lexicon composition local.
 phone.studio.ui.phone.plugin.AppPlugin.Screen | Abstract interface method with no body to skip. Concrete screen implementations are checked separately.
 phone.studio.ui.phone.plugin.SurfacePlugin.Surface | Abstract surface contract. Its parameters must remain stable and each concrete implementation must be skippable.
+phone.studio.ui.phone.plugin.ImageSlot.Image | Abstract image slot. The concrete composable renders the immutable request and remains subject to skipping checks.
+phone.studio.ui.phone.plugin.PhotoSlot.Image | Inherits the abstract image slot without providing a drawing body.
+phone.studio.ui.phone.scene.SceneBackdrop.draw | Abstract drawing contract. The supplied composable owns the actual scene rendering.
+phone.studio.ui.phone.notify.rememberNoticeTheme | Returns the title-specific notice styles backed by the current composition locals.
+phone.studio.ui.phone.shell.rememberDesktop | Returns the mounted launcher with its per-app badge collectors.
+phone.studio.ui.phone.shell.rememberShadePull | Returns the gesture controller bound to this composition and motion policy.
+phone.studio.ui.phone.shell.storyMinutes | Returns a State of the displayed minute backed by the playback clock.
+chat.studio.apps.chat.list.ListMotion.appear | Returns the new-thread Modifier with the remembered entry animation and reduced-motion policy.
+chat.studio.apps.chat.list.ListMotion.badge | Returns the badge Modifier with an animation driven by increases to the previous unread count.
+chat.studio.apps.chat.list.pullToSearch | Returns the list Modifier with a remembered nested scroll connection and the current density threshold.
+chat.studio.apps.chat.rememberChatStyle | Returns the list style resolved from the current theme, motion settings, cast and lexicon.
+chat.studio.apps.chat.rememberControlAction | Returns a guarded action and retires the old action when its control leaves composition.
+chat.studio.apps.chat.timeline.rememberBubblePaths | Returns the conversation's remembered bounded cache of bubble outlines.
+chat.studio.apps.chat.timeline.rememberEmojiTypography | Returns the typography resolver scoped to the application and its font-loading callback.
+chat.studio.apps.chat.timeline.rememberFollowLatest | Returns the scroll controller and publishes the current timeline to it after composition.
+chat.studio.apps.chat.timeline.rememberMessageGraphics | Returns the current conversation's text layouts, outlines, typography and receipt layer.
+chat.studio.apps.chat.timeline.rememberQuoteGestures | Returns the swipe action with the current quote callback, haptics and system gesture insets.
+chat.studio.apps.chat.timeline.rememberRowLayouts | Returns the bounded text layout cache scoped to the active measurement window and typography.
+chat.studio.apps.chat.timeline.rememberTimelineState | Returns the lazy list state restored from the first visible message and pixel offset.
+chat.studio.apps.chat.timeline.rememberTopDay | Returns derived date state using the visible rows and the latest message date lookup.
+chat.studio.apps.chat.timeline.rememberTypingSwap | Returns the lifecycle-aware transition between typing dots and the incoming row.
+chat.studio.apps.chat.timeline.selectMessage | Returns the row Modifier with guarded long-press and dismissal semantics for the current selection.
+chat.studio.apps.chat.composer.composerResize | Returns a modifier using the active pill transition or instant resizing under reduced motion.
+chat.studio.apps.chat.composer.conversationBodyTap | Returns the modifier that binds the focused thread to a current touch action.
+chat.studio.apps.chat.composer.rememberDirectorComposer | Returns the remembered field and keyboard selectors for the active playback.
+chat.studio.apps.chat.composer.rememberIncomingAnnouncements | Returns the current announcement observer for the resumed conversation.
+chat.studio.apps.chat.composer.rememberSessionControls | Returns the control binding tied to the current lifecycle and coroutine scope.
+chat.studio.apps.chat.composer.replyAction | Returns a modifier with the current reply accessibility action.
+chat.studio.apps.chat.composer.sendLanding | Returns a placement modifier bound to the current outgoing flight.
+chat.studio.apps.chat.composer.studioComposerStyle | Returns the current theme's field, ink and button style.
+chat.studio.apps.chat.live.rememberChatCues | Returns the current host's cue router.
+chat.studio.apps.chat.live.rememberDirectorReceipts | Returns the receipt projection for the mounted playback and thread.
+chat.studio.apps.chat.live.rememberDirectorTyping | Returns the per-thread typing projection for the active speaker and lexicon.
+chat.studio.apps.chat.media.MediaTokens.<get-body> | Reads the current theme's body style.
+chat.studio.apps.chat.media.MediaTokens.<get-detail> | Reads the current theme's small body style.
+chat.studio.apps.chat.media.MediaTokens.<get-label> | Returns a semibold variant of the current theme's metadata style.
+chat.studio.apps.chat.media.MediaTokens.<get-title> | Reads the active header style.
+chat.studio.apps.chat.media.SessionPhotos.visible | Returns the active playback number only for a still visible image.
+chat.studio.apps.chat.media.SessionPhotos.visibleLoop | Returns the loop reference only while its page remains revealed.
+chat.studio.apps.chat.media.forPicture | Returns photo actions with the active picture accessibility description.
+chat.studio.apps.chat.media.mediaAction | Returns a modifier with a current accessible click target.
+chat.studio.apps.chat.media.photoDescription | Returns a localized photo semantics modifier.
+chat.studio.apps.chat.media.photoGestures | Returns the current tap and hold modifier tied to image placement.
+chat.studio.apps.chat.media.rememberChatMedia | Returns the composition-local binding for the current playback and thread.
+chat.studio.apps.chat.media.rememberPhotoTicks | Returns the mounted receipt layer for an outgoing photo.
+chat.studio.apps.chat.media.seek | Returns the seek modifier bound to the current voice playhead.

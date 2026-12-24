@@ -1,8 +1,13 @@
 package studio.ui.phone
 
+import kotlinx.collections.immutable.persistentMapOf
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.session.ViewState
 import studio.kernel.AppId
 import studio.kernel.ThreadId
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.shell.InstalledRoutes
@@ -47,6 +52,37 @@ internal class InstalledRoutesTest {
         assertEquals(direct, routes.restore(ViewState(), false, pending))
         assertEquals(home.copy(locked = true), routes.restore(ViewState(), true, pending))
         assertEquals(home, routes.restore(ViewState(), false, OpContext.InThread(ThreadId("absent"))))
+    }
+
+    @Test
+    fun noticeTargetsOnlyRevealedUnreadMessagesAndTheJumpDoesNotSurviveRestore() {
+        val context = NoticePlayback.chat
+        val installed = InstalledRoutes(setOf(app), mapOf(context.id to app))
+        val line = Op.Say(NoticePlayback.sender, Body.Text("Notice"))
+        NoticePlayback(listOf(Op.Enter(context), line, line)).use { playback ->
+            val state = SessionState(playback.view, playback.state, SessionStatus.PLAYING)
+            val first =
+                playback.view
+                    .items(context)
+                    .first()
+                    .seq
+            val last =
+                playback.view
+                    .items(context)
+                    .last()
+                    .seq
+            val second = state.copy(readThrough = persistentMapOf(context.id to first))
+            val read = state.copy(readThrough = persistentMapOf(context.id to last))
+            assertEquals(first.toLong(), installed.destination(context, state)?.route?.at)
+            val jump = AppRoute(app, context.id, last.toLong())
+            assertEquals(jump, installed.destination(context, second)?.route)
+            assertEquals(AppRoute(app, context.id), installed.destination(context, read)?.route)
+            assertNull(installed.destination(NoticePlayback.group, state))
+            val opened = PhoneReducer.reduce(home, PhoneAction.OpenApp(app, jump))
+            val saved = opened.snapshot().route(PLAYBACK)
+            val restored = installed.restore(ViewState(route = saved.route, openThread = saved.thread), false)
+            assertEquals(PhoneRoute.App(app, jump.copy(at = null)), restored.stack.last())
+        }
     }
 
     @Test

@@ -1,5 +1,6 @@
 package studio.apps.chat.live
 
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ internal data class TypingFrame(
 }
 
 /** Replace one frame per director emission. Header, previews and bubbles read the same snapshot. */
+@Stable
 internal class TypingPresence(
     private val thread: ThreadId,
     val group: Boolean,

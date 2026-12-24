@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 internal typealias InstalledMount = PhoneMount<AppRoute, PluginRequest, studio.ui.phone.plugin.PlaybackServices>
 
+@Stable
 internal class InstalledSurfaces(
     val installation: PhoneInstallation,
     private val scope: CoroutineScope,
@@ -38,6 +40,13 @@ internal class InstalledSurfaces(
     private val session = installation.owner
     private val plugins = installation.plugins
     lateinit var mount: InstalledMount
+        private set
+
+    fun attach(value: InstalledMount) {
+        check(!::mount.isInitialized)
+        mount = value
+    }
+
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null
 

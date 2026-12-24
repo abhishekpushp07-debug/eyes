@@ -1,5 +1,7 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.runtime.Stable
+
 internal data class BubbleShape(
     val size: PixelSize,
     val corners: BubbleCorners,
@@ -28,6 +30,7 @@ internal interface BubbleCanvas<P, T> {
 }
 
 /** Reuse identical outlines across rows. Include height and density-resolved corners to avoid distorted paths. */
+@Stable
 internal class BubblePaths<P : Any>(
     capacity: Int,
     private val make: (BubbleShape) -> P,

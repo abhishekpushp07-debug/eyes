@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -25,6 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import studio.apps.chat.list.RowStyle
@@ -40,31 +44,52 @@ internal value class InfoTarget(
     val key: String,
 )
 
+@Immutable
 internal data class InfoLine(
     val text: String,
-    val details: List<String> = emptyList(),
-    val target: InfoTarget? = null,
-)
+    val details: PersistentList<String>,
+    val target: InfoTarget?,
+) {
+    constructor(
+        text: String,
+        details: List<String> = emptyList(),
+        target: InfoTarget? = null,
+    ) : this(text, details.toPersistentList(), target)
+}
 
+@Immutable
 internal data class InfoSection(
     val heading: String,
-    val rows: List<InfoLine>,
-)
+    val rows: PersistentList<InfoLine>,
+) {
+    constructor(heading: String, rows: List<InfoLine>) : this(heading, rows.toPersistentList())
+}
 
 /** Input contains only rows revealed at this point, with names and timestamps already localized. */
+@Immutable
 internal data class GroupInfo(
     val group: ThreadLabel,
     val creation: String,
     val description: String?,
-    val sections: List<InfoSection>,
-    val targets: HeaderTargets? = null,
-)
+    val sections: PersistentList<InfoSection>,
+    val targets: HeaderTargets?,
+) {
+    constructor(
+        group: ThreadLabel,
+        creation: String,
+        description: String?,
+        sections: List<InfoSection>,
+        targets: HeaderTargets? = null,
+    ) : this(group, creation, description, sections.toPersistentList(), targets)
+}
 
+@Immutable
 internal data class HeaderTargets(
     val creation: InfoTarget,
     val description: InfoTarget?,
 )
 
+@Stable
 internal class InfoActions(
     val read: () -> Unit,
     val answer: ((InfoTarget) -> Unit)? = null,

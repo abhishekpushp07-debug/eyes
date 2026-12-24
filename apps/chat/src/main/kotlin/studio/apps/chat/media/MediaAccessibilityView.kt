@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import kotlinx.collections.immutable.PersistentList
 import studio.script.model.LexKeys
 
 @Composable
@@ -26,7 +27,7 @@ internal fun Modifier.photoDescription(
 
 @Composable
 internal fun regionChoices(
-    regions: List<PictureRegion>,
+    regions: PersistentList<PictureRegion>,
     onRegionTap: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {

@@ -26,6 +26,12 @@ internal class ArrivalQueue {
     private var burst: Long? = null
     private var count = NONE
 
+    fun fork(): ArrivalQueue =
+        ArrivalQueue().also {
+            it.burst = burst
+            it.count = count
+        }
+
     fun reveal(
         nowMs: Long,
         visible: Boolean,

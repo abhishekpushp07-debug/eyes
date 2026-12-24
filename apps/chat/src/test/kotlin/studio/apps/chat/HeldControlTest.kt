@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -79,7 +80,7 @@ class HeldControlTest {
         val choices = mutableStateOf(listOf(option, rest))
         val picked = mutableListOf<Int>()
         withConversation(viewport, content = {
-            replyChips(choices.value, style, Lexicons.defaults, picked::add)
+            replyChips(choices.value.toPersistentList(), style, Lexicons.defaults, picked::add)
         }) { view ->
             val earlier = view.tapFor(option.label)
             choices.value = listOf(option.copy(enabled = false), rest)

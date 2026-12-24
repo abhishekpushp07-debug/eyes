@@ -3,11 +3,13 @@ package studio.apps.chat.timeline
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import studio.ui.phone.scene.narrationCard
 import studio.ui.phone.scene.playerActionLine
 
+@Immutable
 internal data class NarrationInk(
     val body: TextStyle,
     val label: TextStyle,

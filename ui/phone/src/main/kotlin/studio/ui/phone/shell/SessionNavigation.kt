@@ -2,6 +2,7 @@ package studio.ui.phone.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
@@ -20,6 +21,7 @@ import studio.kernel.PlaceId
 import studio.kernel.ThreadId
 
 /** A lock tap queues its destination until the actor actually unlocks this playback. */
+@Stable
 internal class SessionNavigation<R>(
     private val controller: ShellController<R>,
     private val owner: TitleSession,
@@ -67,12 +69,13 @@ internal class SessionNavigation<R>(
 /** Mount one owner above both predictive-back pages. Do not collect typing or receipt ticks in the shell. */
 @Composable
 internal fun <R> bindNavigation(
-    session: TitleSession,
+    binding: PhoneSession,
     controller: ShellController<R>,
     navigation: SessionNavigation<R>,
     thread: (AppId, R) -> ThreadId?,
     opening: () -> Float,
 ) {
+    val session = binding.owner
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val resolver = rememberUpdatedState(thread)
     val reporter =

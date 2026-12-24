@@ -2,10 +2,13 @@ package studio.apps.chat.info
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.toPersistentSet
 import studio.apps.chat.ChatPlugin
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
@@ -14,10 +17,13 @@ import studio.engine.query.Selectors
 import studio.kernel.ContactId
 import studio.script.model.ThreadKind
 
+@Immutable
 internal data class GroupProfile(
     val label: ThreadLabel,
-    val admins: Set<ContactId>,
-)
+    val admins: PersistentSet<ContactId>,
+) {
+    constructor(label: ThreadLabel, admins: Set<ContactId>) : this(label, admins.toPersistentSet())
+}
 
 /** Bind only the info route owned by this plugin. Hidden pages do not mount actions or retain scroll. */
 @Composable

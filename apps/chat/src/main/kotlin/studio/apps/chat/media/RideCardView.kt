@@ -6,22 +6,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.flow.StateFlow
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 
 @Composable
 internal fun rideCardView(
     sender: String,
-    ride: StateFlow<RideCard>,
+    ride: State<RideCard>,
     modifier: Modifier = Modifier,
 ) {
     key(sender, ride) {
-        val row by ride.collectAsState()
+        val row by ride
         val words = LocalMediaWords.current
         val palette = LocalMediaPalette.current
         Column(modifier.fillMaxWidth().background(palette.surface, MediaTokens.rounded).padding(MediaTokens.inset)) {

@@ -1,7 +1,9 @@
 package studio.ui.phone.shell
 
 import kotlinx.collections.immutable.persistentListOf
+import studio.engine.query.incomingMessages
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.ViewState
 import studio.engine.world.Ctx
 import studio.kernel.AppId
@@ -13,6 +15,7 @@ private const val APP = "app/"
 private const val DIRECT = "direct/"
 private const val DIRECT_DEPTH = 2
 private const val HOME = "home"
+private const val BEFORE_FIRST = 0
 
 /** Only routes registered for this title can be restored or opened by a notice. */
 internal class InstalledRoutes(
@@ -29,6 +32,21 @@ internal class InstalledRoutes(
         return PhoneRoute.App(target.app, target).takeIf { target.app in installed }
     }
 
+    /** A notice opens the first unread message from this playback. Saving the route omits the one-shot jump. */
+    fun destination(
+        context: Ctx,
+        frame: SessionState,
+    ): PhoneRoute.App<AppRoute>? {
+        val target = destination(context) ?: return null
+        val id = target.route.thread ?: return target
+        val incoming = frame.view.incomingMessages()[id] ?: return target
+        val through = frame.readThrough[id] ?: BEFORE_FIRST
+        val found = incoming.binarySearch(through)
+        val first = if (found < BEFORE_FIRST) found.inv() else found.inc()
+        val seq = incoming.getOrNull(first) ?: return target
+        return PhoneRoute.App(target.app, target.route.copy(at = seq.toLong()))
+    }
+
     fun restore(
         view: ViewState,
         locked: Boolean,
@@ -40,6 +58,13 @@ internal class InstalledRoutes(
             val open = destination(pendingSend) ?: return home
             return home.copy(stack = persistentListOf(PhoneRoute.Home, open))
         }
+        return restoreSaved(view, home)
+    }
+
+    private fun restoreSaved(
+        view: ViewState,
+        home: PhoneUiState<AppRoute>,
+    ): PhoneUiState<AppRoute> {
         val direct = view.route.startsWith(DIRECT)
         if (!direct && !view.route.startsWith(APP)) return home
         val id = AppId(view.route.substringAfter('/'))

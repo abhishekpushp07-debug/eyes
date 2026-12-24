@@ -1,7 +1,11 @@
 package studio.apps.chat
 
+import studio.apps.chat.info.GroupInfo
+import studio.apps.chat.info.GroupProfile
 import studio.apps.chat.info.GroupProjection
 import studio.apps.chat.info.GroupWords
+import studio.apps.chat.info.InfoLine
+import studio.apps.chat.info.InfoSection
 import studio.apps.chat.info.InfoTarget
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
@@ -49,6 +53,32 @@ internal class GroupProjectionTest {
 
             override fun removed(at: StoryInstant): String = "-${at.epochMinute}"
         }
+
+    @Test
+    fun publishedPageAndAdminListRetainTheirOriginalSnapshot() {
+        val admins = mutableSetOf(guest)
+        val profile = GroupProfile(label, admins)
+        val dates = mutableListOf("entered")
+        val members = mutableListOf(InfoLine("guest", dates))
+        val sections = mutableListOf(InfoSection("Roster", members))
+        val published = GroupInfo(label, "created", null, sections)
+
+        admins.clear()
+        dates.clear()
+        members.clear()
+        sections.clear()
+
+        assertEquals(setOf(guest), profile.admins)
+        assertEquals(
+            listOf("entered"),
+            published.sections
+                .single()
+                .rows
+                .single()
+                .details,
+        )
+    }
+
     private val projection = GroupProjection(words, listOf(Contact(guest, guest.value)), player)
 
     private fun visible(through: Long) =

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -23,11 +24,13 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import studio.script.model.LexKeys
 import studio.script.model.ir.PictureMetadata
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.minimumTouchTarget
 
+@Immutable
 internal data class ViewerDetails(
     val sender: String,
     val time: String,
@@ -112,7 +115,7 @@ internal class ViewerComparison(
     actions: ViewerActions,
     density: Float,
 ) {
-    val regions = picture?.activeRegions(actions.onRegionTap != null).orEmpty()
+    val regions = picture?.activeRegions(actions.onRegionTap != null).orEmpty().toPersistentList()
     private val mapping = Regions(state.geometry, density)
     val tap: (Offset) -> Unit = { point ->
         if (actions.onRegionTap == null) {

@@ -1,5 +1,7 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Immutable
+
 /** A screen-space rectangle shared by the opening and closing transitions. */
 internal data class PhotoBounds(
     val left: Float,
@@ -34,6 +36,7 @@ internal data class PhotoBounds(
     }
 }
 
+@Immutable
 internal data class PhotoBubble(
     val time: String,
     val outgoing: Boolean,

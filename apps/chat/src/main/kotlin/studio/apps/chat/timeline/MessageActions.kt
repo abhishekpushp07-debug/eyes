@@ -40,7 +40,7 @@ internal fun messageActions(
     host: AppPluginHost,
     selection: ConversationSelection,
     graphics: MessageGraphics,
-    items: List<Item>,
+    messages: RevealedRows,
     timeline: @Composable (Boolean) -> Unit,
 ) {
     var details by remember(selection) { mutableStateOf<MessageTarget?>(null) }
@@ -48,6 +48,7 @@ internal fun messageActions(
     val scope = rememberCoroutineScope()
     val info = details
     val seq = info?.seq ?: selection.activeKey()
+    val items = messages.items
     val row = seq?.let { key -> items.getOrNull(items.binarySearchBy(key) { it.seq.toLong() }) as? Item.Bubble }
     val overlay =
         row?.let { item ->

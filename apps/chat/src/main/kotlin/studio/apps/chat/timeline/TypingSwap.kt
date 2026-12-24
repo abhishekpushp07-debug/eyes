@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import studio.ui.kit.tokens.MotionTokens
 
 private const val START = 0f
 
+@Stable
 internal class DotExit(
     val name: String?,
     val size: PixelSize,
@@ -48,6 +50,7 @@ private class MeasuredDots(
 )
 
 /** Keep one measured dot bubble and its reveal boundary, never the message body or a history snapshot. */
+@Stable
 internal class TypingSwap(
     val presence: TypingPresence,
     thread: ThreadId,
@@ -57,6 +60,9 @@ internal class TypingSwap(
     private var measured: MeasuredDots? = null
     var exit: DotExit? by mutableStateOf(null)
         private set
+
+    /** A hesitation owns the slot until it fades. A replacement instead belongs to the new message key. */
+    val showsSlot: Boolean get() = presence.preview.value || exit?.let { it.row == null } == true
 
     fun measured(
         speaker: TypingSpeaker,

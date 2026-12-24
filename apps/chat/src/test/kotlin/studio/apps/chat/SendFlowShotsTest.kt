@@ -54,7 +54,10 @@ class SendFlowShotsTest {
                 view.settleChat(1)
                 val x = (100 + 160 * time / 220).toInt()
                 val y = (520 - 210 * time / 220).toInt()
-                assertEquals(Color.Blue.toArgb(), view.captureChat().getPixel(x, y), "frame $time")
+                val bitmap = view.captureChat()
+                assertEquals(Color.Blue.toArgb(), bitmap.getPixel(x, y), "frame $time")
+                val width = (0 until bitmap.width).count { bitmap.getPixel(it, y) == Color.Blue.toArgb() }
+                assertTrue(width in 119..121, "Glyph layer changed width at $time ms")
             }
         }
     }

@@ -3,6 +3,7 @@ package studio.apps.chat.timeline
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -17,6 +18,7 @@ import studio.engine.world.Item
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 
+@Stable
 internal class QuoteGestures(
     private val tick: () -> Unit,
     private val quote: (Item.Bubble) -> Unit,

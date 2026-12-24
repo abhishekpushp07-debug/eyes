@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.DpSize
 
 @Composable
 internal fun assetUnavailableView(
-    failure: AssetResult.Unavailable<DpSize>,
+    reserved: DpSize,
     kindLabel: String,
     modifier: Modifier = Modifier,
     transcript: Transcript? = null,
@@ -23,7 +23,7 @@ internal fun assetUnavailableView(
     Column(modifier) {
         Box(
             Modifier
-                .size(failure.reserved)
+                .size(reserved)
                 .semantics {
                     stateDescription = "Unavailable"
                 }.background(palette.surface, MediaTokens.rounded),
@@ -37,6 +37,6 @@ internal fun assetUnavailableView(
                 palette.muted,
             )
         }
-        if (failure.expandTranscript && transcript != null) transcriptView(transcript, initiallyExpanded = true)
+        if (transcript != null) transcriptView(transcript, initiallyExpanded = true)
     }
 }

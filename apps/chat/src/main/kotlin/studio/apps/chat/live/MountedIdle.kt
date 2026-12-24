@@ -20,9 +20,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import studio.apps.chat.composer.BottomKind
 import studio.apps.chat.composer.LiveSending
-import studio.engine.director.DirectorMode
-import studio.engine.session.SessionState
-import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 
 private const val NONE = 0f
@@ -71,18 +68,15 @@ internal fun Modifier.nudgeGlow(
 @Composable
 internal fun idleHints(
     sender: LiveSending,
-    frame: SessionState,
+    turn: Long,
+    ready: Boolean,
     kind: BottomKind,
 ) {
     val service = sender.service
-    val screen = frame.director
     if (!service.nudgesEnabled || sender.busy || !sender.visible() || Studio.reduceMotion) return
-    if (screen.mode != DirectorMode.IDLE) return
-    val ready = screen.ready?.context == OpContext.InThread(sender.thread)
     val target = kind.hint(ready) ?: return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val idle = service.idle
-    val turn = frame.committedInputs.toLong()
     LaunchedEffect(lifecycle, idle, turn, target, idle.timer.revision) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             idle.timer.await(turn, target, SystemClock::uptimeMillis, idle::show)

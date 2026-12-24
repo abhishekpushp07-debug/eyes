@@ -176,7 +176,11 @@ internal class BootFlowTest {
     ) {
         session.intent(Intent.SetPace(Pace.INSTANT))
         awaitFrame {
-            val label = session.state.value.interaction?.options?.firstOrNull()?.label
+            val label =
+                session.state.value.interaction
+                    ?.options
+                    ?.firstOrNull()
+                    ?.label
             label != null && activity.shows(label)
         }
         val option = requireNotNull(session.state.value.interaction).options.first().label

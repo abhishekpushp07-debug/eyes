@@ -1,15 +1,22 @@
 package studio.apps.chat.composer
 
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 private const val START = 0L
 private const val BASE = 0f
 private const val FULL = 1f
 
 /** Time comes entirely from the director's active clock. No second wall-clock timer runs in the UI. */
+@Stable
 internal class AutoSend(
     private val send: () -> Unit,
 ) {
-    private var readyAt: Long? = null
-    private var delayMs = START
+    private var readyAt by mutableStateOf<Long?>(null)
+    private var delayMs by mutableLongStateOf(START)
 
     fun ready(
         nowMs: Long,

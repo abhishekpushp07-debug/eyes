@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -56,6 +57,7 @@ private const val EPOCH = 0L
 private val defaultOverrides = ShellCueOverrides()
 
 /** An installation is scoped to a single episode playback. Plugins receive selectors and capabilities only. */
+@Stable
 public class PhoneInstallation(
     internal val owner: TitleSession,
     internal val title: TitlePack,
@@ -63,6 +65,8 @@ public class PhoneInstallation(
     internal val clock: WallClock,
     internal val services: () -> PlaybackServices,
 ) {
+    internal val session = PhoneSession(owner)
+    internal val book = PhoneTitle(title)
     internal val start =
         owner.state.value.view
             .let { it.firstStoryTime ?: it.nextTimed ?: StoryInstant(EPOCH) }
@@ -84,7 +88,7 @@ public class PhoneInstallation(
 @Composable
 public fun StoryPhone(
     installation: PhoneInstallation,
-    image: ImageBitmap?,
+    image: () -> ImageBitmap?,
     emit: (String) -> Unit,
     leave: () -> Unit,
     overrides: ShellCueOverrides = defaultOverrides,
@@ -99,15 +103,14 @@ public fun StoryPhone(
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
         val notices = remember { SessionNotices(session, title, installation.clock, scope) }
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
-        bindNavigation(session, mount.controller, mount.navigation, mount.thread) { travel.value }
+        bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
         noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null)
         noticeCues(notices, emit, overrides.notifications)
         val colors = Studio.colors
         val palette = WallpaperPalette(colors.surface3, colors.surface0, colors.scrim, BLUR.dp)
-        val book = remember(title) { PhoneTitle(title) }
-        val theme = rememberNoticeTheme(book) { wallpaper(image, palette, WallpaperLayer.Locked) }
-        val desktop = rememberDesktop(session, mount.host, installation.apps)
+        val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
+        val desktop = rememberDesktop(installation, mount.host)
         val backdrop: @Composable () -> Unit = { wallpaper(image, palette, WallpaperLayer.Home) }
         val slots =
             ShellSlots<AppRoute>(
@@ -116,7 +119,7 @@ public fun StoryPhone(
                 },
                 scene = { installedScene(installation) },
                 overlay = { surfaces.draw(it) },
-                desktop = { desktop.desktop(it, travel, backdrop) },
+                desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
             )
         PhoneFrame(wallpaper = backdrop) {
             installedPages(surfaces, slots, notices, theme, overrides)
@@ -143,13 +146,12 @@ private fun rememberMount(
             }
         val links =
             PluginRoutes<AppRoute, studio.ui.phone.plugin.SurfaceRequest>(
-                routes::destination,
+                { context -> routes.destination(context, session.state.value) },
                 { _, route -> route.thread },
                 surfaces::present,
             )
         controller.mount(session, title, links, installation.services()) { signal(it) }.also {
-            surfaces.mount =
-                it
+            surfaces.attach(it)
         }
     }
 }
@@ -163,12 +165,12 @@ private fun installedPages(
     overrides: ShellCueOverrides,
 ) {
     val installation = surfaces.installation
-    val session = installation.owner
     val title = installation.title
     val mount = surfaces.mount
     val colors = Studio.colors
-    val pull = rememberShadePull(Studio.motion.sheetUp.spec)
-    val minute = storyMinutes(session, installation.start)
+    val sheet = Studio.motion.sheetUp.spec
+    val pull = rememberShadePull { sheet }
+    val minute = storyMinutes(installation.session, installation.start)
     val date by remember(minute) { derivedStateOf { minute.value.date.format() } }
     shellSignals(mount, installation.clock, pull, overrides)
     installedEnding(installation, mount, theme) {
@@ -215,7 +217,7 @@ private fun installedEnding(
             val next = title.continueLabel(session.state.value.episode)
             EndingPresentation(theme.ending, title.manifest.name, next, SleepWake(reduced))
         }
-    sessionEnding(remember(session) { PhoneSession(session) }, ending, { stage ->
+    sessionEnding(installation.session, ending, { stage ->
         if (stage == EndingStage.SLEEP) mount.host.cue("ui.lock")
         if (stage == EndingStage.HELD) mount.host.cue("soft")
     }, mount.controller::leave, content)
@@ -232,15 +234,13 @@ private fun installedStatus(
     val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
     statusBar(now, profile, style, pull.handle) {
-        titleIndicators(installation, images)
+        titleIndicators(installation) { images }
     }
 }
 
 @Composable
 private fun installedScene(installation: PhoneInstallation) {
-    val session = installation.owner
     val title = installation.title
-    val frame by session.state.collectAsState()
     val ink = Studio.colors.onSurfaceHigh
     val style =
         SceneText(
@@ -248,8 +248,7 @@ private fun installedScene(installation: PhoneInstallation) {
             Studio.type.body.copy(color = ink),
             title.lexicon["scene.advance"] ?: "Continue",
         )
-    session.sceneLayer(
-        frame,
+    installation.session.sceneLayer(
         { title.places[it.value] ?: it.value },
         style,
         SceneBackdrop {

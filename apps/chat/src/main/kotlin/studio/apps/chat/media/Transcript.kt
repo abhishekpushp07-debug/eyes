@@ -1,13 +1,17 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.Fold
 
+@Immutable
 internal class Transcript(
     raw: String?,
 ) {
     val text: String? = raw?.trim()?.removePair()?.takeUnless(String::isBlank)
     val available: Boolean get() = text != null
-    val searchTokens: List<String> by lazy { text?.let(Fold::tokens).orEmpty() }
+    val searchTokens: PersistentList<String> by lazy { text?.let(Fold::tokens).orEmpty().toPersistentList() }
 
     fun initiallyExpanded(
         titleDefault: Boolean,

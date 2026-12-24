@@ -140,8 +140,8 @@ internal class LiveSkinTest {
         val first = SkinHost(group)
         val second = SkinHost(group)
         val current = mutableStateOf(first)
-        val mounted = mutableListOf<SkinHost>()
-        val disposed = mutableListOf<SkinHost>()
+        val mounted = mutableListOf<PhoneHost<*, *, *, *, *, *>>()
+        val disposed = mutableListOf<PhoneHost<*, *, *, *, *, *>>()
         withConversation(content = {
             plugin.chatContent(current.value, ChatRoute.Thread(thread), { host, _ -> host }) { _, _, owner ->
                 DisposableEffect(Unit) {

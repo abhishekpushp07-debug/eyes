@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import studio.apps.chat.live.CallPill
 import studio.apps.chat.live.callPill
 import studio.apps.chat.timeline.NarrationInk
 import studio.apps.chat.timeline.PillStyle
+import studio.ui.kit.tokens.Dimens
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -36,7 +38,7 @@ class CallPillsShotsTest {
         val ink = NarrationInk(style.text, style.text, Color.White, Color.LightGray)
         var glyphs = 0
         val passageFrame: @Composable () -> Unit = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
                 for (row in cases) {
                     callPill(row, style, ink) {
                         assertEquals("phone", it)

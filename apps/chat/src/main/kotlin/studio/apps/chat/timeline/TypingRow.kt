@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -41,6 +42,7 @@ private const val CORNER = 18
 private const val HALF = 0.5f
 private const val TURN = 2.0 * PI
 
+@Stable
 internal data class TypingStyle(
     val pill: PillStyle,
     val dot: Color,

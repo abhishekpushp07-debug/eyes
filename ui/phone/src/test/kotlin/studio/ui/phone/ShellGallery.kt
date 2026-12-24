@@ -78,7 +78,7 @@ internal object ShellGallery {
         layer: WallpaperLayer = WallpaperLayer.Home,
     ) {
         val ink = Studio.colors
-        wallpaper(image, WallpaperPalette(ink.surface3, ink.surface0, ink.scrim, 12.dp), layer)
+        wallpaper({ image }, WallpaperPalette(ink.surface3, ink.surface0, ink.scrim, 12.dp), layer)
     }
 
     @Composable

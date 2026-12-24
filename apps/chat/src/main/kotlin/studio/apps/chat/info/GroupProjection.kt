@@ -1,5 +1,6 @@
 package studio.apps.chat.info
 
+import androidx.compose.runtime.Stable
 import studio.apps.chat.list.ThreadLabel
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
@@ -30,6 +31,7 @@ internal interface GroupWords {
     fun removed(at: StoryInstant): String
 }
 
+@Stable
 internal class GroupProjection(
     private val words: GroupWords,
     contacts: List<Contact>,

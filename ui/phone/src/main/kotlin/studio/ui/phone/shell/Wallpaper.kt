@@ -26,11 +26,12 @@ internal enum class WallpaperLayer { Home, Locked, Surround }
 /** The image slot owns one window-sized decode, shared by all three presentations. */
 @Composable
 internal fun wallpaper(
-    bitmap: ImageBitmap?,
+    image: () -> ImageBitmap?,
     palette: WallpaperPalette,
     layer: WallpaperLayer,
     depth: @Composable () -> Unit = {},
 ) {
+    val bitmap = image()
     val full = Modifier.fillMaxSize()
     val background = if (layer == WallpaperLayer.Surround) full.blur(palette.blur) else full
     Box(full) {

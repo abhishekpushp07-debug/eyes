@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 
 private const val MARGIN_DP = 16
 private const val INSET_DP = 12
@@ -24,7 +25,7 @@ private const val RULE_DP = 1
 /** The caller supplies only revealed text, shared by the timeline and other plugins. */
 @Composable
 public fun narrationCard(
-    beats: List<String>,
+    beats: ImmutableList<String>,
     body: TextStyle,
     surface: Color,
     rule: Color,
