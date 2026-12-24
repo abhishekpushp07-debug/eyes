@@ -71,3 +71,6 @@ private fun World.status(screen: DirectorState): SessionStatus =
         screen.mode == DirectorMode.ENDED -> SessionStatus.EPISODE_ENDED
         else -> SessionStatus.PLAYING
     }
+
+internal fun SessionState.justEnded(previous: SessionState): Boolean =
+    status == SessionStatus.EPISODE_ENDED && previous.status != status

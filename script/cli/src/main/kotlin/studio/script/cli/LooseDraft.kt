@@ -7,6 +7,7 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.lex.RawLine
 import studio.script.compiler.parse.MessageParser
+import studio.script.compiler.parse.OptionParser
 import studio.script.compiler.parse.RawMessage
 import studio.script.compiler.report.EmojiAudit
 import studio.script.compiler.resolve.Media
@@ -14,7 +15,21 @@ import studio.script.compiler.resolve.MediaTags
 import studio.script.model.Vocab
 
 private val film = Regex("""\[video, [0-9]+\.[0-5][0-9]]""")
-private val annotations = listOf("MEDIA:", "HOW:", "HINT 1:", "HINT 2:", "REAL TIME:", "TICKS:")
+private val annotations =
+    listOf(
+        "MEDIA:",
+        "HOW:",
+        "HINT 1:",
+        "HINT 2:",
+        "REAL TIME:",
+        "TICKS:",
+        "SEEN:",
+        "DRAFT:",
+        "LOCKED:",
+        "FUSE:",
+        "IF NO ANSWER:",
+    )
+private val boundary = Regex("""^(?:\d{2}:\d{2} · )?(?:(?:Call|Scene|Page) · .+|.+ · your day page)$""")
 
 internal class LooseDraft(
     val number: Int,
@@ -25,6 +40,10 @@ internal class LooseDraft(
     private val vocab = Vocab()
     private var phone = false
     private var away: Int? = null
+    private var fuse: Int? = null
+    private var needsThread = false
+    private var lockNext = false
+    private var lockedEnding = false
     private var same: RawLine.Note? = null
     private var lines = ZERO
     private var messages = ZERO
@@ -39,14 +58,47 @@ internal class LooseDraft(
 
     fun read(bytes: ByteArray) {
         val noteLines = mutableSetOf<Int>()
+        var inChoice = false
+        val pendingNotes = mutableListOf<RawLine.Note>()
         val findings =
             EmojiAudit.inspectScript("chapter.txt", bytes) { ref, text ->
                 lines = ref.line
                 val line = Lexer.lex(text, ref.line) ?: return@inspectScript
-                if (line is RawLine.Note && annotation(line)) noteLines.add(ref.line) else accept(line)
+                if (line is RawLine.Note) {
+                    val known = annotation(line)
+                    if (known) noteLines.add(ref.line)
+                    if (inChoice) {
+                        pendingNotes.add(line)
+                    } else if (!known) {
+                        accept(line)
+                    }
+                } else {
+                    flush(pendingNotes, noteLines, line is RawLine.Option)
+                    pendingNotes.clear()
+                    inChoice = line is RawLine.Prompt || line is RawLine.Option
+                    accept(line)
+                }
             }
+        flush(pendingNotes, noteLines, false)
         findings.filterNot { it.ref?.line in noteLines }.forEach(::record)
         finishPiece()
+    }
+
+    // A loose draft may close on a locked item instead of a notification.
+    fun needsEnding(piece: List<RawLine>): Boolean = piece === pieces.last() && !lockedEnding
+
+    private fun flush(
+        pending: List<RawLine.Note>,
+        annotations: Set<Int>,
+        beforeAnswer: Boolean,
+    ) {
+        for (note in pending) {
+            if (beforeAnswer) {
+                issue("LOOSE_NOTE_BETWEEN", note.line)
+            } else if (note.line !in annotations) {
+                accept(note)
+            }
+        }
     }
 
     fun record(problem: Problem) = issue(problem.code.name, problem.ref?.line ?: FIRST)
@@ -72,16 +124,45 @@ internal class LooseDraft(
     }
 
     private fun accept(line: RawLine) {
-        if (line is RawLine.Prompt) questions++
-        if (line is RawLine.Option) answers++
+        track(line)
         val message = (line as? RawLine.Candidate)?.let { MessageParser.parse(it, "chapter.txt", vocab).getOrNull() }
         if (line !is RawLine.Note) same?.let { match(it, message) }
         if (message == null) {
-            pieces.last().add(line)
+            pieces.last().add(if (line is RawLine.Thread) line.copy(text = line.text.removePrefix("CALL · ")) else line)
         } else {
+            if (needsThread) issue("LOOSE_THREAD_NEEDED", line.line)
             countMessage(message)
             // Only the agreed film tag is new. Other tags on this line still go to the compiler.
             pieces.last().add(RawLine.Candidate(line.line, line.text.replace(film, "")))
+        }
+    }
+
+    private fun track(line: RawLine) {
+        lockedEnding = lockNext && line is RawLine.Event
+        lockNext = false
+        when (line) {
+            is RawLine.Prompt -> {
+                questions++
+                finishFuse()
+            }
+
+            is RawLine.Option -> {
+                answers++
+                val option = OptionParser.parse(line, "chapter.txt", followsPrompt = true).getOrNull()
+                if (option?.outcome?.startsWith('"') == true) issue("LOOSE_SPEAKER_MISSING", line.line)
+            }
+
+            is RawLine.Event -> {
+                if (boundary.matches(line.text.trim())) needsThread = true
+            }
+
+            is RawLine.Thread -> {
+                needsThread = false
+            }
+
+            else -> {
+                return
+            }
         }
     }
 
@@ -128,8 +209,29 @@ internal class LooseDraft(
                 return false
             }
         }
+        timerOrLock(text, line.line)
         notes++
         return true
+    }
+
+    private fun timerOrLock(
+        text: String,
+        line: Int,
+    ) {
+        when {
+            text.startsWith("FUSE:") -> {
+                finishFuse()
+                fuse = line
+            }
+
+            text.startsWith("IF NO ANSWER:") -> {
+                fuse = null
+            }
+
+            text.startsWith("LOCKED:") -> {
+                lockNext = true
+            }
+        }
     }
 
     private fun match(
@@ -149,6 +251,8 @@ internal class LooseDraft(
 
     private fun nextPhone() {
         finishPiece()
+        lockedEnding = false
+        lockNext = false
         val first = pieces.first()
         if (phone || first.any { it !is RawLine.Header && it !is RawLine.Note }) {
             val header = first.firstOrNull() as? RawLine.Header
@@ -157,7 +261,14 @@ internal class LooseDraft(
         phone = true
     }
 
+    private fun finishFuse() {
+        fuse?.let { issue("LOOSE_FUSE_UNPAIRED", it) }
+        fuse = null
+    }
+
     private fun finishPiece() {
+        finishFuse()
+        needsThread = false
         away?.let { issue("LOOSE_AWAY_UNCLOSED", it) }
         same?.let { issue("LOOSE_SAME_MISSING", it.line) }
         away = null

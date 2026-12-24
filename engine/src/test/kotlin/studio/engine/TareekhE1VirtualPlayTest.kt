@@ -138,6 +138,9 @@ private class Playthrough(
         if (state.revealed != revealed) {
             check(state.revealed == revealed.inc()) { "Reveal jumped from $revealed to ${state.revealed}" }
             revealed = state.revealed
+            val event = route.items.getValue(revealed)
+            assertEquals(event.context, state.focus, "Wrong focus at item $revealed")
+            check(!state.locked) { "Locked at item $revealed" }
         }
         if (random == null) observations.record(virtual.nowMs, state)
     }

@@ -27,7 +27,9 @@ internal class ContextResolverTest {
             }
         val intro = resolved.getValue(FOUR).filterKeys { it.line < FIRST_THREAD }
         assertEquals(SCENE_SIZE, intro.size)
-        assertTrue(intro.values.all { it == Context.InScene })
+        val named = intro.entries.single { it.key.line == FOUR }
+        assertEquals(Context.InThread(ThreadId("group-court-room-6")), named.value)
+        assertTrue((intro - named.key).values.all { it == Context.InScene })
         assertEquals(
             Context.InApp(ledger.id),
             resolved
@@ -37,10 +39,33 @@ internal class ContextResolverTest {
                 .value,
         )
         val scene = resolved.getValue(FIVE).entries.single { it.key.line == TRANSITION_MESSAGE }
-        assertEquals(Context.InScene, scene.value)
+        assertEquals(Context.InThread(ThreadId("kunal-sethi")), scene.value)
+        val proof = resolved.getValue(FIVE).entries.single { it.key.line == TRANSITION_MESSAGE.inc() }
+        assertEquals(scene.value, proof.value)
         val raw = Fixtures.read("titles/tareekh/${scene.key.file}")
         val parsed = assertNotNull(EpisodeParser.parse(Lexer.lines(raw), scene.key.file).getOrNull())
         assertNotNull(parsed.items.single { it.line == TRANSITION_MESSAGE }.thread)
+    }
+
+    @Test
+    fun messagesLeaveTheDayPageOnlyWithAnUnambiguousDirectChat() {
+        val source = AstFixture.load("titles/_fixtures/mini").source
+        val text =
+            """
+            = EP 1 | One | 1 Jan 2028 | Test
+            * Loans · your day page
+            10:00 Kit: No chat
+            10:01 Nell: Hello
+            ? Answer
+            - [ok] Yes
+            """.trimIndent()
+        val ast = assertNotNull(AstFixture.parse(text).getOrNull())
+        val checked = ContextResolver.resolve(ast, source.manifest, source.cast)
+        val messages = ast.items.filterIsInstance<Item.Message>()
+        assertEquals(messages.first().ref, checked.warnings.single().ref)
+        assertEquals(ProblemCode.SEMANTIC_CONTEXT_LEAK, checked.warnings.single().code)
+        assertEquals(Context.InThread(ThreadId("nell")), checked.value[messages.last().ref])
+        assertEquals(checked.value[messages.last().ref], checked.value[ast.items.last().ref])
     }
 
     @Test

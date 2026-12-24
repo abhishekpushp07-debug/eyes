@@ -35,11 +35,26 @@ class ReportLeakTest {
                 items.map { Files.readString(it.resolve("${it.fileName}.txt")) }
             }
         assertEquals(CHAPTERS, chapters.size)
-        val fixed = words(HEADINGS + Fixtures.read("docs/dsl-diagnostics.md"))
+        val fixed =
+            words(
+                HEADINGS + "LOOSE_SPEAKER_MISSING Name the speaker before the opening quote in this reply. " +
+                    Fixtures.read("docs/dsl-diagnostics.md"),
+            )
         val privateWords = words(chapters.joinToString("\n")) - fixed
         assertTrue(privateWords.isNotEmpty())
         // A failed secrecy assertion must not expose the matching words either.
         assertEquals(ZERO, words(report + summary).intersect(privateWords).size)
+    }
+
+    @Test
+    fun emptyFoldersAndPlansProduceAnEmptyReport() {
+        val folder = temporary.newFolder(FOLDER).toPath()
+        repeat(TWO_CHECKS) {
+            val (status, report) = run("check", "--loose", FOLDER)
+            assertEquals(SUCCESS, status)
+            assertEquals("# Chapter check\n\n0 chapters, 0 problems\n", report)
+            if (it == ZERO) Files.createDirectory(folder.resolve("e01"))
+        }
     }
 
     @Test
@@ -180,6 +195,7 @@ class ReportLeakTest {
         const val FOLDER = "chapters"
         const val ZERO = 0
         const val CHAPTERS = 6
+        const val TWO_CHECKS = 2
         const val BAD_LINE = 5
         const val HEADINGS =
             "Chapter check chapters problems lines messages questions answers flags set read " +

@@ -1,7 +1,6 @@
 package studio.engine.session
 
 import kotlinx.coroutines.channels.Channel
-import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.query.replyLine
 import studio.engine.vm.Input
@@ -77,8 +76,8 @@ private suspend fun SessionActor.tapMounted(expected: DirectorState): Boolean {
 internal suspend fun SessionActor.play(input: Input) {
     if (output.current.status == SessionStatus.FAULTED) return
     val screen = loop.state.value
-    val typing = screen.composing != null && screen.mode == DirectorMode.REVEALING
-    if (input == Input.Send && (typing || screen.accepts(input, world.seq))) {
+    if (checkNotNull(active).defer(input, world.seq)) return
+    if (input == Input.Send && screen.canTapSend(world.seq)) {
         loop.tapSend()
         loop.sync()
         if (!commitSend()) publish(accepted = true)

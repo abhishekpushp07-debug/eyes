@@ -61,6 +61,8 @@ public object ChoiceContext {
             var current: Context = Context.InScene
             for (item in episode.items) {
                 val location = contexts[item.ref]
+                // A named event belongs to one chat without switching the rest of the scene.
+                if (item is Item.Event && location is Context.InThread) continue
                 if (location != null && location != Context.InScene) current = location
                 if (item is Item.Choice) put(item.ref, current)
             }

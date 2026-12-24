@@ -6,7 +6,7 @@ import studio.script.model.ir.OpContext
 
 /** A restored lock has already played its cue. Only its remaining display time is due. */
 internal fun Playback.enqueueLock(lock: Emit.Locked) {
-    if (current.lockText == null) {
+    if (current.lockText == null || lock.endsEpisode != (current.ending != null)) {
         queue.add {
             current = current.copy(mode = DirectorMode.HOLDING)
             fixedWait(profile.endHoldMs)

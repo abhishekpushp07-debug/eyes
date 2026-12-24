@@ -1,6 +1,7 @@
 # Studio gate
 
 Run `./gradlew gate` for the whole tree. Gradle prints the stages and modules in the verification plan.
+For a gate on GitHub's machine, push your head to `gate/<your letter>`.
 A failure makes the gate exit with an error. The summary gives the task path and first failing test or diagnostic.
 
 | Step | What it protects |

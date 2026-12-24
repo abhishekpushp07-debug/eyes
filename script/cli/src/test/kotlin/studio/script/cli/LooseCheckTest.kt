@@ -25,6 +25,12 @@ private const val THREE = 3
 private const val NOTES = 11
 private const val MESSAGES = 14
 private const val LINES = 42
+private const val QUOTED_FIRST = 8
+private const val CALL_LINES = 36
+private const val CALL_NOTES = 10
+private const val CALL_MESSAGES = 8
+private const val CALL_ANSWERS = 4
+private const val ZERO = 0
 
 internal fun writePracticeChapters(folder: Path) {
     for (n in FIRST..EPISODES) {
@@ -58,7 +64,8 @@ class LooseCheckTest {
         val expected = (scripts + audit.problemsOrEmpty()).filterNot { it.code in castOnly }.map { it.code.name }
         val chapters = checkLoose(folder)
         assertEquals((FIRST..EPISODES).toList(), chapters.map { it.number })
-        assertEquals(expected.sorted(), chapters.flatMap { it.problems }.map { it.code }.sorted())
+        val loose = List(QUOTED_FIRST) { "LOOSE_SPEAKER_MISSING" }
+        assertEquals((expected + loose).sorted(), chapters.flatMap { it.problems }.map { it.code }.sorted())
     }
 
     @Test
@@ -67,6 +74,64 @@ class LooseCheckTest {
         assertEquals(emptyList(), chapter.problems)
         val counts = LooseCounts(LINES, MESSAGES, FIRST, TWO, FIRST, FIRST, THREE, FIRST, FIRST, FIRST, NOTES)
         assertEquals(counts, chapter.counts)
+    }
+
+    @Test
+    fun callsKeepSpokenLinesAndCountDraftNotes() {
+        val call = checkNotNull(javaClass.getResource("/loose-call.txt")).readText()
+        val folder = temporary.newFolder().toPath()
+        Files.createDirectory(folder.resolve("e01"))
+        Files.writeString(Files.createDirectory(folder.resolve("e02")).resolve("e02.txt"), call)
+        val chapter = checkLoose(folder).single()
+        assertEquals(emptyList(), chapter.problems)
+        val counts =
+            LooseCounts(
+                CALL_LINES,
+                CALL_MESSAGES,
+                TWO,
+                CALL_ANSWERS,
+                FIRST,
+                ZERO,
+                FIRST,
+                FIRST,
+                FIRST,
+                ZERO,
+                CALL_NOTES,
+            )
+        assertEquals(counts, chapter.counts)
+    }
+
+    @Test
+    fun looseGuidanceNamesTheLineAndDoesNotRevealItsContents() {
+        val input =
+            """
+            = EP 1 | Demo | 1 Jan 2030 | Demo
+            @ CALL · B
+            09:00 B: Hi
+            * Call · B
+            09:01 ME: Secret
+            # FUSE: Secret
+            ? Test
+            # HOW: Secret
+            - [ok] Go => "Secret"
+            # Secret
+            - [ok] Stay => B: "Secret"
+            ! Done
+            """.trimIndent()
+        val issues =
+            listOf(
+                "09:01" to "LOOSE_THREAD_NEEDED",
+                "# FUSE" to "LOOSE_FUSE_UNPAIRED",
+                "# HOW" to "LOOSE_NOTE_BETWEEN",
+                "- [ok] Go" to "LOOSE_SPEAKER_MISSING",
+                "# Secret" to "LOOSE_NOTE_BETWEEN",
+            ).map { (prefix, code) -> LooseProblem(code, input.lines().indexOfFirst { it.startsWith(prefix) }.inc()) }
+        for (boundary in listOf("Call · B", "Scene · B", "Page · B", "Diary · your day page")) {
+            val chapter = check(input.replace("* Call · B", "* $boundary"))
+            assertEquals(issues, chapter.problems)
+            val report = chapterReport(listOf(chapter))
+            assertTrue("Secret" !in report && "CHECK_UNKNOWN" !in report)
+        }
     }
 
     @Test

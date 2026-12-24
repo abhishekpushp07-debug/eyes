@@ -1,6 +1,5 @@
 package studio.engine.vm
 
-import studio.engine.world.outcome
 import studio.engine.world.use
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.OptionDef
@@ -50,9 +49,7 @@ private fun Execution.listed(
         val anchor = world.pending.attempt(index).anchor
         if (anchor != null && spendPatience(anchor)) exhaust(index, anchor)
     }
-    playerLine(option)
-    val cursor = world.cursor.outcome(pack, index, position)
-    world = world.copy(cursor = if (open(index) == null) cursor else cursor.copy(pc = world.cursor.pc))
+    playOutcome(index, position, retry = open(index) != null)
 }
 
 private fun Execution.unlisted(

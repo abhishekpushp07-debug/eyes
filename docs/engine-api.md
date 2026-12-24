@@ -11,7 +11,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | Public type | Purpose |
 | --- | --- |
 | `studio.engine.query.AnchorView` | Identifies the thread and delivered sequence of an evidence request. |
-| `studio.engine.query.InteractionView` | Describes an open question without revealing grades. |
+| `studio.engine.query.InteractionView` | Names the destination context of an open question without revealing grades. |
 | `studio.engine.query.InteractionViewKt` | Builds a presentation model from the current world and pack. |
 | `studio.engine.query.OptionView` | Shows a permitted label and prior selection state. |
 | `studio.engine.query.ReplyLineKt` | Reads the selected spoken words of an open, untried reply without exposing its outcome. |

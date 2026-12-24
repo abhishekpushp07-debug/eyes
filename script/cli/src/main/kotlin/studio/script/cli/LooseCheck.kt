@@ -47,40 +47,44 @@ private val chapterName = Regex("e[0-9]{2}")
 
 /** Only numbers and diagnostic keys can leave the in-memory checker. */
 internal fun checkLoose(folder: Path): List<LooseChapter> {
-    require(Files.isDirectory(folder, NOFOLLOW_LINKS))
-    val paths =
-        Files.newDirectoryStream(folder).use { entries ->
-            entries.filter { chapterName.matches(it.fileName.toString()) }.sorted()
-        }
-    require(paths.isNotEmpty())
-    val marks = mutableMapOf<String, Pair<String, String>>()
-    val drafts =
-        paths.map { path ->
-            require(Files.isDirectory(path, NOFOLLOW_LINKS))
-            val script = path.resolve("${path.fileName}.txt")
-            require(Files.isRegularFile(script, NOFOLLOW_LINKS))
-            val bytes = Files.newInputStream(script, NOFOLLOW_LINKS).use { it.readBytes() }
-            LooseDraft(
-                path.fileName
-                    .toString()
-                    .drop(PREFIX)
-                    .toInt(),
-                marks,
-            ).apply { read(bytes) }
-        }
+    val drafts = readDrafts(folder)
+    if (drafts.isEmpty()) return emptyList()
     val pieces = drafts.flatMap { draft -> draft.pieces.map { Piece(draft, it) } }
     val episodes = pieces.mapIndexed { index, piece -> piece.parse(index.inc()) }
     val owners = episodes.mapIndexed { index, episode -> episode.entry.file to pieces[index] }.toMap()
     for (problem in checkDraft(episodes, contacts(episodes))) {
         val owner = owners[problem.ref?.file?.substringAfterLast('/')] ?: pieces.first()
         if (problem.code == ProblemCode.SEMANTIC_EPISODE_NO_ENDING &&
-            owner.lines !== owner.draft.pieces.last()
+            !owner.draft.needsEnding(owner.lines)
         ) {
             continue
         }
         owner.draft.record(problem)
     }
     return drafts.map { it.report() }
+}
+
+private fun readDrafts(folder: Path): List<LooseDraft> {
+    require(Files.isDirectory(folder, NOFOLLOW_LINKS))
+    val paths =
+        Files.newDirectoryStream(folder).use { entries ->
+            entries.filter { chapterName.matches(it.fileName.toString()) }.sorted()
+        }
+    val marks = mutableMapOf<String, Pair<String, String>>()
+    return paths.mapNotNull { path ->
+        require(Files.isDirectory(path, NOFOLLOW_LINKS))
+        val script = path.resolve("${path.fileName}.txt")
+        if (Files.notExists(script, NOFOLLOW_LINKS)) return@mapNotNull null
+        require(Files.isRegularFile(script, NOFOLLOW_LINKS))
+        val bytes = Files.newInputStream(script, NOFOLLOW_LINKS).use { it.readBytes() }
+        LooseDraft(
+            path.fileName
+                .toString()
+                .drop(PREFIX)
+                .toInt(),
+            marks,
+        ).apply { read(bytes) }
+    }
 }
 
 private data class Piece(

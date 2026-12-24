@@ -5,7 +5,9 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.actTargets
+import studio.engine.world.Item
 import studio.kernel.PinId
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import kotlin.test.Test
@@ -46,6 +48,32 @@ internal class ResolveActTest {
         assertSame(journal, journal.append(input, opened.world, ignored))
         val accepted = validStep(pack, opened.world, Input.PinIt(offer))
         assertTrue(offer in accepted.world.inventory)
+    }
+
+    @Test
+    fun lateAnswerGoesToTheOldChatAndResumesInTheWaitingChat() {
+        val opened = validStep(pack, step.world, Input.Act(target))
+        val added = opened.emits.filterIsInstance<Emit.ItemAdded>()
+        val asked = OpContext.InThread(target.id)
+        assertEquals(listOf(asked, asked), added.map { it.context })
+        assertTrue(added.first().item is Item.PlayerAction)
+        assertTrue(added.last().item is Item.Narration)
+        assertEquals(
+            added.map { it.item },
+            opened.world.threads
+                .getValue(target.id)
+                .items
+                .takeLast(added.size),
+        )
+        assertEquals(step.world.context, opened.world.context)
+        val sent = validStep(pack, opened.world, Input.Send)
+        assertEquals(
+            step.world.context,
+            sent.emits
+                .filterIsInstance<Emit.ItemAdded>()
+                .first()
+                .context,
+        )
     }
 
     @Test
