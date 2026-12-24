@@ -88,9 +88,11 @@ internal fun <R> conversationTimeline(
         if (rows.size > appended.count) state.holdAnchor(rows, followBottom, appended.count)
         appended.count = rows.size
     }
+    val observe = if (TimelineBuild.COUNTERS) LocalTimelineObservation.current else null
     state.StudioLazyColumn(reverseLayout = true, modifier = modifier.fillMaxSize()) {
         items(rows.size, key = rows::key, contentType = rows::kind) { index ->
-            content(rows[index])
+            val item = rows[index]
+            if (observe == null) content(item) else observe(rows.key(index)) { content(item) }
         }
         // A count is not a message. Its string key cannot enter read tracking or jumps.
         rows.earlier?.let { label ->
