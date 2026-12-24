@@ -20,16 +20,16 @@ internal fun noticeCues(
     emit: (String) -> Unit,
     table: NotifyCues,
 ) {
-    if (LocalDirectedCues.current) return
+    val directed = LocalDirectedCues.current
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val fallback = rememberUpdatedState(LocalHapticFeedback.current)
     val haptic = rememberUpdatedState(LocalHapticPlayer.current)
     val sound = rememberUpdatedState(emit)
-    LaunchedEffect(notices, lifecycle, context, table) {
+    LaunchedEffect(notices, lifecycle, context, table, directed) {
         val audio = context.getSystemService(AudioManager::class.java)
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            notices.cues.collect { key ->
+            notices.cues(directed).collect { key ->
                 val cue = table.resolve(key.kind, key.situation, ringer(audio?.ringerMode))
                 cue.sound?.let { sound.value(it.token) }
                 cue.haptic?.let { pulse ->
