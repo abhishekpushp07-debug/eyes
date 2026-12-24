@@ -65,13 +65,7 @@ internal class SessionRouteTest {
         driver.runPolicy(FirstRight)
         val fixture = driver.fixture
         val index = fixture.second.interactions.indexOfFirst { it.present == Presentation.ACTION }
-        val target =
-            fixture.second.interactions[index]
-                .options
-                .first()
-                .targets
-                .filterIsInstance<Target.Thread>()
-                .single()
+        val target = oldChat(fixture, index)
         val other = OpContext.InThread(target.id)
         fixture.sessionClock().use { time ->
             val session = time.director
@@ -103,27 +97,28 @@ internal class SessionRouteTest {
         }
     }
 
+    private fun oldChat(
+        fixture: EngineFixture,
+        index: Int,
+    ): Target.Thread =
+        fixture.second.interactions[index]
+            .options
+            .first()
+            .targets
+            .filterIsInstance<Target.Thread>()
+            .single()
+
     @Test
     fun visibleBookmarksWaitForTheLastRevealAndLeaveTheComposerAlone() {
-        val (title, base) = sample()
-        val me =
-            title.cast.contacts
-                .first { it.kind == ContactKind.ME }
-                .id
-        val sender =
-            title.cast.contacts
-                .first { it.kind == ContactKind.PERSON }
-                .id
         val chat =
             OpContext.InThread(
-                title.cast.threads
+                sample()
+                    .first.cast.threads
                     .first()
                     .id,
             )
-        val line = Op.Say(sender, Body.Text("Hello"))
-        val ops = listOf(Op.Enter(chat), line, line, Op.Say(me, Body.Text("Reply")), Op.Lock("End", true))
         val save = Input.SavePin(chat.id, FIRST)
-        (title to EpisodePack(base.header, ops)).sessionClock().use { time ->
+        bookmarkFixture(chat).sessionClock().use { time ->
             val session = time.director
             var requested = false
             time.observe(session.state) { state ->
@@ -148,6 +143,21 @@ internal class SessionRouteTest {
             assertTrue(time.timeline().drop(start).all { it.state.director.ready == ready })
             assertEquals(SECOND, session.world.inventory.playerPins.size)
         }
+    }
+
+    private fun bookmarkFixture(chat: OpContext.InThread): EngineFixture {
+        val (title, base) = sample()
+        val me =
+            title.cast.contacts
+                .first { it.kind == ContactKind.ME }
+                .id
+        val sender =
+            title.cast.contacts
+                .first { it.kind == ContactKind.PERSON }
+                .id
+        val line = Op.Say(sender, Body.Text("Hello"))
+        val ops = listOf(Op.Enter(chat), line, line, Op.Say(me, Body.Text("Reply")), Op.Lock("End", true))
+        return title to EpisodePack(base.header, ops)
     }
 
     private companion object {

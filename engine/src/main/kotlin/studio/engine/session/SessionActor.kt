@@ -238,7 +238,7 @@ internal class SessionActor(
     private suspend fun play(input: Input) {
         if (output.current.status == SessionStatus.FAULTED) return
         val screen = loop.state.value
-        if (active?.defer(input, world.seq) == true) return
+        if (checkNotNull(active).defer(input, world.seq)) return
         val typing = screen.composing != null && screen.mode == DirectorMode.REVEALING
         if (input == Input.Send && (typing || screen.accepts(input, world.seq))) {
             loop.tapSend()
@@ -286,9 +286,9 @@ internal class SessionActor(
         if (restart) output.beginRun(replacement)
         output.offer(next, journal.inputs.size)
         save(replacement || storage?.boot?.notice == SessionNotice.RESTORED_FROM_BACKUP)
-        val ended = next.status == SessionStatus.EPISODE_ENDED && previous.status != next.status
+        val ended = next.justEnded(previous)
         if (replacement || ended) saving?.flush()
-        active?.takeBookmarks(world.seq)?.forEach { apply(it) }
+        for (bookmark in checkNotNull(active).takeBookmarks(world.seq)) apply(bookmark)
     }
 
     private fun save(replacement: Boolean = false) {

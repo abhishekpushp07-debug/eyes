@@ -63,7 +63,7 @@ internal class ResolveActTest {
             opened.world.threads
                 .getValue(target.id)
                 .items
-                .takeLast(2),
+                .takeLast(added.size),
         )
         assertEquals(step.world.context, opened.world.context)
         val sent = validStep(pack, opened.world, Input.Send)
