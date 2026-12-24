@@ -2,6 +2,7 @@ package studio.engine.search
 
 import studio.engine.world.Ctx
 import studio.engine.world.Item
+import studio.kernel.Fold
 import studio.script.model.ir.Body
 
 /** Only display text explicitly acknowledged by the renderer. Bind it to one immutable item instance. */
@@ -11,6 +12,13 @@ internal class DisplayedText private constructor(
     val field: SearchField,
     val text: String,
 ) {
+    /** The voice view may strip a quotation pair. Masked or substituted words must never expose the raw line. */
+    fun shownAs(visible: String): DisplayedText? {
+        if (field != SearchField.TRANSCRIPT || visible.isBlank() || visible !in text) return null
+        if (visible != text && Fold.tokens(visible) != Fold.tokens(text)) return null
+        return DisplayedText(context, source, field, visible)
+    }
+
     companion object {
         fun narration(
             context: Ctx,

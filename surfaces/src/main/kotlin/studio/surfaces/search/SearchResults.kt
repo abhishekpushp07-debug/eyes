@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import studio.engine.director.DirectorMode
 import studio.engine.query.ThreadRow
 import studio.engine.query.selectors
+import studio.engine.search.MessageMatch
 import studio.engine.search.PhoneSearch
 import studio.engine.session.HistoryItem
 import studio.engine.session.SessionState
@@ -55,14 +56,18 @@ internal data class SearchScope(
     }
 }
 
-/** No story text crosses the lookup boundary. Negative archive keys need a separate file grant. */
+/** Only an acknowledged transcript can replace the visible caption. Archive rows need a separate file grant. */
 internal class SearchAddress(
     val thread: ThreadId,
     val seq: Long,
     positions: Collection<Int>,
     val kind: SearchKind = SearchKind.MESSAGE,
-    val earlier: HistoryItem? = null,
+    private val match: MessageMatch? = null,
 ) {
+    val earlier: HistoryItem? get() = match?.earlier
+
+    fun text(item: Item.Bubble): String = match?.transcript ?: item.body.displayText()
+
     val key: String get() = thread.value + "/" + (earlier?.episode ?: "live") + "/" + seq
     val positions: Set<Int> = Collections.unmodifiableSet(positions.toSet())
 }
@@ -206,7 +211,7 @@ internal suspend fun PhoneSearch.lookup(
         val rows = state.view.items(OpContext.InThread(match.thread))
         val source = match.earlier?.item ?: rows.getOrNull(rows.binarySearchBy(match.seq) { it.seq })
         val item = source as? Item.Bubble ?: return@mapNotNull null
-        SearchAddress(match.thread, match.seq.toLong(), match.offsets, item.body.searchKind(), match.earlier)
+        SearchAddress(match.thread, match.seq.toLong(), match.offsets, item.body.searchKind(), match)
     }
 }
 
@@ -227,7 +232,7 @@ private fun SearchAddress.matches(
     source: Item.Bubble,
 ): Boolean {
     if (kind != source.body.searchKind() || !scope.permits(thread, source)) return false
-    return scope.from != null || scope.to != null || source.body.displayText().isNotBlank()
+    return scope.from != null || scope.to != null || text(source).isNotBlank()
 }
 
 private fun HistoryItem.visibleIn(number: Int): Boolean =

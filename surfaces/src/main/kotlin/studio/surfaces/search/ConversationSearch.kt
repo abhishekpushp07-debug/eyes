@@ -194,7 +194,7 @@ private fun Results(
     pending?.let { ticket ->
         val item = ticket.target.current(frame) ?: return@let
         answerBar(
-            item.body.displayText(),
+            ticket.target.address.text(item),
             words.text(LexKeys.DECISION_CONFIRM),
             Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
         ) {
@@ -259,7 +259,7 @@ private fun ResultLine(
     actions: SearchActions,
 ) {
     val accent = Studio.colors.accent
-    val line = remember(row, accent) { matchedLine(item.body.displayText(), row.address.positions, accent) }
+    val line = remember(row, accent) { matchedLine(row.address.text(item), row.address.positions, accent) }
     Row(
         modifier = Modifier.fillMaxWidth().padding(Studio.dimens.space12),
         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),

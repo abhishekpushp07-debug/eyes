@@ -60,6 +60,7 @@ internal class SessionSearch(
         val search: RevealedSearch,
         val files: RevealedFiles,
         val view: WeakReference<RevealedWorld>,
+        val transcripts: Map<Int, DisplayedText>,
     )
 
     /** Non-thread surfaces and any extra text need explicit renderer acknowledgement. */
@@ -76,9 +77,10 @@ internal class SessionSearch(
             if (thread in eligible) contexts.add(OpContext.InThread(thread))
         }
         val base = snapshot?.search ?: RevealedSearch.empty(earlier)
-        val updated = base.update(state.view, contexts, displayed)
+        val transcripts = session.shownTranscripts.snapshot(state)
+        val updated = base.update(state.view, contexts, displayed + transcripts.values)
         if (files() !== scope || session.state.value !== state) return clear()
-        snapshot = Snapshot(updated, scope, WeakReference(state.view))
+        snapshot = Snapshot(updated, scope, WeakReference(state.view), transcripts)
         return true
     }
 
@@ -89,7 +91,7 @@ internal class SessionSearch(
         to: StoryInstant,
     ): Int {
         val before = current() ?: return NO_HITS
-        val count = before.search.countBetween(from, to)
+        val count = before.search.countMessages(from, to)
         return if (current() === before) count else NO_HITS
     }
 
@@ -109,10 +111,19 @@ internal class SessionSearch(
         return input?.takeIf { current() === before }
     }
 
+    fun transcript(address: Location<Ctx>): String? {
+        if (address.field != SearchField.TRANSCRIPT) return null
+        val receipt = current()?.transcripts?.get(address.seq.toInt()) ?: return null
+        return receipt.text.takeIf { receipt.context == address.context }
+    }
+
     private fun current(): Snapshot? {
         val scope = files()
         val state = session.state.value
-        return snapshot?.takeIf { state.open() && it.files === scope && it.view.get() === state.view }
+        return snapshot?.takeIf {
+            state.open() && it.files === scope && it.view.get() === state.view &&
+                it.transcripts === session.shownTranscripts.snapshot(state)
+        }
     }
 
     private fun SessionState.open(): Boolean =
