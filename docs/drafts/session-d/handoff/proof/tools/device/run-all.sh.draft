@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Keep this review separate from the start script. Each device script has its own inputs.
+if [[ $# != 1 ]]; then
+    echo "Usage: $0 PRIVATE_RUN_PLAN.json" >&2
+    exit 2
+fi
+python3 - "$1" "$(dirname "$0")" <<'PY'
+import json, os, subprocess, sys
+from pathlib import Path
+
+try:
+    plan = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+except (ValueError, OSError):
+    sys.exit("Expected a readable JSON device plan")
+directory = Path(sys.argv[2]).resolve()
+allowed = {p.name for p in directory.glob("*.sh") if p.name != "run-all.sh" and not p.is_symlink()}
+required = {"first-run.sh", "bench-all.sh", "test-3d.sh", "meminfo.sh"}
+if not isinstance(plan, dict) or required - plan.keys() or plan.keys() != allowed:
+    sys.exit("Incomplete driver list or a driver is unavailable")
+for name, args in plan.items():
+    if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
+        sys.exit("Each driver needs a list of arguments")
+if len(plan["first-run.sh"]) != 5 or not plan["first-run.sh"][0]:
+    sys.exit("Use the designated phone serial and first-run script arguments")
+os.environ["ANDROID_SERIAL"] = plan["first-run.sh"][0]
+for name in ["first-run.sh", *sorted(plan.keys() - {"first-run.sh"})]:
+    subprocess.run(["bash", str(directory / name), *plan[name]], check=True)
+print("Review TalkBack, feel and playtest sheets separately with a person.")
+PY

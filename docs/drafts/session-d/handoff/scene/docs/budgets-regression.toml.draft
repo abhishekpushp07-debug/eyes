@@ -1,0 +1,5 @@
+# Lower values are better. Only accepted measurements belong in these two tables.
+# Keys match the tier-specific numeric fields in the generated device report.
+[floor]
+
+[reference]

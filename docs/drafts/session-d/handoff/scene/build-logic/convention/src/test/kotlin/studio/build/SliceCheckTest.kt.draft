@@ -1,0 +1,82 @@
+package studio.build
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class SliceCheckTest {
+    @get:Rule
+    val directory = TemporaryFolder()
+    private val policy: File get() = directory.root.resolve("slice.toml")
+    private val xml: File get() = directory.root.resolve("app/build/test-results/unit/TEST-route.xml")
+
+    private fun evidence(): List<SliceFact> = SliceCheck(directory.root).inspect(policy)
+
+    @Before
+    fun evidenceTree() {
+        directory.newFolder("docs")
+        directory.newFolder("app", "build", "test-results", "unit")
+        directory.newFolder("build", "reports")
+        directory.newFile("docs/report.md").writeText("present")
+        directory.newFile("docs/ledger.csv").writeText("header\nP01.01,done,x,x,x,\"one\ntwo\"\n")
+        directory.newFile("build/reports/run.json").writeText("""{"events":3}""")
+        xml.writeText("""<testsuite><testcase classname="studio.app.RouteTest"/></testsuite>""")
+        policy.writeText(
+            """
+            [ledger]
+            rows = 1
+            [tests]
+            RouteTest = "app"
+            [documents]
+            report = "docs/report.md"
+            [checks]
+            events = "build/reports/run.json == 3"
+            [device]
+            latency = "build/reports/device.json <= 8.3"
+            """.trimIndent(),
+        )
+    }
+
+    @Test
+    fun deletionInScratchTreeFailsTheNamedFact() {
+        assertEquals(4, evidence().count { it.verdict == Verdict.MET })
+        assertEquals(1, evidence().count { it.verdict == Verdict.PENDING })
+        check(xml.renameTo(xml.resolveSibling("old.xml")))
+        assertEquals("tests.RouteTest", evidence().single { it.verdict == Verdict.NOT_MET }.name)
+    }
+
+    @Test
+    fun skippedCaseAndExactDecimalOverrunFail() {
+        xml.writeText("""<testsuite><testcase classname="RouteTest"><skipped/></testcase></testsuite>""")
+        directory.newFile("build/reports/device.json").writeText("""{"latency":8.30001}""")
+        assertEquals(2, evidence().count { it.verdict == Verdict.NOT_MET })
+    }
+
+    @Test
+    fun everyFactUsesAPortableRelativeEvidencePath() {
+        val original = policy.readText()
+        val report = "build/reports/run.json"
+        val invalid = listOf("docs/./report.md", "docs//report.md", "docs/sub/../report.md", "docs/C:/report.md")
+        for (path in invalid) {
+            policy.writeText(original.replace("docs/report.md", path))
+            assertThrows(IllegalArgumentException::class.java) { evidence() }
+        }
+        policy.writeText(original.replace(report, "build/reports/./run.json"))
+        assertThrows(IllegalArgumentException::class.java) { evidence() }
+        policy.writeText(original.replace("app", "app\\unit"))
+        assertThrows(IllegalArgumentException::class.java) { evidence() }
+    }
+
+    @Test
+    fun claimsInProseAndNumericStringsCannotPass() {
+        directory.root.resolve("docs/report.md").writeText("events = 3")
+        directory.root.resolve("build/reports/run.json").writeText("""{"events":"3"}""")
+        assertEquals("checks.events", evidence().single { it.verdict == Verdict.NOT_MET }.name)
+        policy.appendText("\nlatency = \"build/reports/device.json <= 200\"")
+        assertThrows(IllegalArgumentException::class.java) { evidence() }
+    }
+}

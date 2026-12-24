@@ -1,0 +1,37 @@
+package compat;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import studio.script.model.pack.TitlePack;
+import studio.script.model.ir.FileDirectory;
+
+public final class DirectoryConsumer {
+  public static void verify(TitlePack pack) throws Exception {
+    FileDirectory directory = pack.component9();
+    require(directory != null && directory == pack.getFiles(), "D directory component");
+    TitlePack initial = new TitlePack(pack.getManifest(), pack.getCast(), pack.getLexicon(), pack.getCatalog(),
+        pack.getPlaces(), pack.getAssets(), pack.getRelease(), "", directory);
+    require(initial.getFiles() == directory, "D directory constructor");
+    byte[] expected = pack.encode();
+    TitlePack direct = pack.copy(pack.getManifest(), pack.getCast(), pack.getLexicon(), pack.getCatalog(),
+        pack.getPlaces(), pack.getAssets(), pack.getRelease(), pack.getContentHash(), directory);
+    require(Arrays.equals(expected, direct.encode()), "D explicit directory copy retained history");
+    TitlePack legacy = pack.copy(pack.getManifest(), pack.getCast(), pack.getLexicon(), pack.getCatalog(),
+        pack.getPlaces(), pack.getAssets(), pack.getRelease(), pack.getContentHash());
+    require(Arrays.equals(expected, legacy.encode()), "A6 explicit copy retained history and directory");
+    int signatures = 0;
+    for (Method method: TitlePack.class.getDeclaredMethods()) {
+      if (!method.getName().equals("copy$default")) continue;
+      int count = method.getParameterCount();
+      Object[] params = new Object[count];
+      params[0] = pack; params[7] = false; params[count - 2] = (1 << (count - 3)) - 1;
+      TitlePack copy = (TitlePack) method.invoke(null,params);
+      require(Arrays.equals(expected, copy.encode()), "copy defaults for " + method.toGenericString());
+      signatures++;
+    }
+    require(signatures == 4, "all four copy defaults");
+    System.out.println("Matched D component9, D constructor, A6/D explicit copies and four default copy entry points.");
+  }
+  private static void require(boolean ok, String evidence) {
+    if(!ok) throw new AssertionError(evidence);
+  }
+}

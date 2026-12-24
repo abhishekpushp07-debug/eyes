@@ -1,0 +1,108 @@
+package studio.app
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.apps.chat.media.PhotoBounds
+import studio.apps.chat.media.PhotoOverlayState
+import studio.apps.chat.media.ViewerActions
+import studio.apps.chat.media.ViewerComparison
+import studio.apps.chat.media.ZoomState
+import studio.apps.evidence.objectviewer.ObjectViewerState
+import studio.apps.evidence.objectviewer.SessionHotspots
+import studio.apps.evidence.objectviewer.StillsViewer
+import studio.apps.evidence.objectviewer.ViewerPhase
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.kernel.AssetId
+import studio.script.model.ir.ImageRegion
+import studio.script.model.ir.PictureMetadata
+
+/** This checks the session and state holders only. The native player and bitmap owners need Android. */
+internal class ClosedViewerTest {
+    private val required = setOf(WatchedObject.SESSION, WatchedObject.SCREEN_STATE)
+    private val model = AssetId("model")
+    private val image = AssetId("photo")
+    private val regions = setOf(REGION)
+
+    @Test
+    fun closingThePhotoReleasesTheCallbackGraphAndSession() {
+        JourneyLeakCheck().run(Journey.PHOTO, required) { refs ->
+            PhotoSessionFixture(model, REGION, TOOL).open().use { run ->
+                val actor = run.director
+                val bridge = SessionHotspots(actor, TOOL, model, regions)
+                val viewer = ObjectViewerState(model, false, {}, bridge::confirm)
+                val stills = StillsViewer(mapOf(image to regions), viewer)
+                val overlay = PhotoOverlayState()
+                val size = IntSize(SIDE, SIDE)
+                val zoom = ZoomState(size, size)
+                val actions = ViewerActions(overlay::close, {}, onRegionTap = { stills.tapped(image, it) })
+                val target = ImageRegion(REGION, "circle", listOf(MID, MID, RADIUS), "Front")
+                val comparison = ViewerComparison(zoom, PictureMetadata(null, listOf(target)), actions, DENSITY)
+                refs.watch(WatchedObject.SESSION, actor)
+                for (holder in listOf(bridge, viewer, stills, overlay, zoom, actions, comparison)) {
+                    refs.watch(WatchedObject.SCREEN_STATE, holder)
+                }
+                viewer.question(checkNotNull(bridge.bind(actor.state.value)))
+                overlay.open(PhotoBounds(ORIGIN, ORIGIN, THUMB, THUMB))
+                stills.visibleImage(image)
+                comparison.tap(Offset(CENTER, CENTER))
+                assertEquals(REGION, viewer.answer)
+                actions.close()
+                bridge.close()
+                viewer.question(null)
+                viewer.dispose()
+                comparison.tap(Offset(CENTER, CENTER))
+                assertNull(overlay.origin)
+                assertNull(viewer.answer)
+                actor.intent(Intent.Close)
+                run.advanceUntilIdle()
+                assertEquals(SessionStatus.CLOSED, actor.state.value.status)
+            }
+        }
+    }
+
+    @Test
+    fun disposingWithAPendingPickReleasesTheObjectViewerAndSession() {
+        JourneyLeakCheck().run(Journey.OBJECT, required) { refs ->
+            PhotoSessionFixture(model, REGION, TOOL).open().use { run ->
+                val actor = run.director
+                val bridge = SessionHotspots(actor, TOOL, model, regions)
+                var released = false
+                val viewer = ObjectViewerState(model, true, { released = true }, bridge::confirm)
+                refs.watch(WatchedObject.SESSION, actor)
+                refs.watch(WatchedObject.SCREEN_STATE, bridge)
+                refs.watch(WatchedObject.SCREEN_STATE, viewer)
+                viewer.question(checkNotNull(bridge.bind(actor.state.value)))
+                viewer.firstFrame(START)
+                val pending = checkNotNull(viewer.beginPick())
+                bridge.close()
+                viewer.question(null)
+                viewer.dispose()
+                viewer.picked(pending, REGION)
+                assertNull(viewer.answer)
+                assertEquals(ViewerPhase.CLOSED, viewer.phase)
+                assertTrue(released)
+                actor.intent(Intent.Close)
+                run.advanceUntilIdle()
+                assertEquals(SessionStatus.CLOSED, actor.state.value.status)
+            }
+        }
+    }
+
+    private companion object {
+        const val REGION = "front"
+        const val TOOL = "spot"
+        const val START = 0L
+        const val SIDE = 400
+        const val CENTER = 200f
+        const val MID = 0.5
+        const val RADIUS = 0.125
+        const val DENSITY = 1f
+        const val ORIGIN = 0f
+        const val THUMB = 50f
+    }
+}

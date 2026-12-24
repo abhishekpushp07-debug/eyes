@@ -1,0 +1,184 @@
+--- a/tools/local/ProofRoutes.kt
++++ b/tools/local/ProofRoutes.kt
+@@ -2,12 +2,19 @@
+ 
+ import studio.apps.chat.ProofRunComparison
+ import studio.apps.chat.proof.ProofAnchor
++import studio.apps.chat.proof.ProofFeedback
+ import studio.apps.chat.proof.ProofFlow
++import studio.apps.chat.proof.ReplyCue
++import studio.apps.chat.proof.ReplyTiming
+ import studio.apps.evidence.board.BoardState
+ import studio.apps.evidence.board.HeldPin
+ import studio.apps.evidence.board.PinSource
++import studio.apps.evidence.mine.PlayerPins
+ import studio.apps.evidence.picker.PickerState
++import studio.engine.director.RevealedWorld
+ import studio.engine.vm.Block
++import studio.engine.vm.CloseReason
++import studio.engine.vm.Emit
+ import studio.engine.vm.Input
+ import studio.engine.vm.Journal
+ import studio.engine.vm.ReplayResult
+@@ -15,13 +22,17 @@
+ import studio.engine.vm.Step
+ import studio.engine.vm.Vm
+ import studio.engine.vm.WorldHash
++import studio.engine.world.Item
++import studio.engine.world.PlayerPin
+ import studio.engine.world.World
+ import studio.kernel.PinId
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
+ import studio.script.model.ir.Presentation
+ 
+ private const val FIRST = 1
++private const val PIN_LIMIT = 60
+ private const val MAX_STEPS = 1000
+ private const val MAX_SEARCH = 5000
+ 
+@@ -67,19 +78,23 @@
+         check(usable.all { it > 0 }) { "Proof paths require authored pin mappings" }
+         val right = options.filter { it.result == ChoiceResult.RIGHT }.flatMap { it.pins }.first { it in held }
+         val wrong = options.filter { it.result != ChoiceResult.RIGHT }.flatMap { it.pins }.first { it in held }
+-        val other = held.firstOrNull { it !in listed }
++        val saved = saveVisibleMessage(first)
++        val mine = saved.step.world.inventory.playerPins.single()
++        val other = Input.Present(ids.first(), mine).pin
++        check(other !in listed && other !in held)
+         val continued = present("accepted", first, ids.first(), right)
+         val refused = present("declined", first, ids.first(), wrong)
+         println("listedProofRoutes=2 pickerChecks=2 replayMatches=2")
+-        val unlisted = other?.let { present("unlisted", first, ids.first(), it) }
++        val unlisted = present("unlisted", saved, ids.first(), other)
+         check(!continued.pending(ids.first()))
+         val stillOpen = refused.pending(ids.first())
+         val unchanged = refused.step.world.patience == first.step.world.patience
+         println("listedDeclineOpen=$stillOpen patienceUnchanged=$unchanged")
+-        if (unlisted != null) {
+-            check(first.step.world.patience.values.sum() - unlisted.step.world.patience.values.sum() == 1)
+-        }
+-        println("firstProofUnlistedAvailable=${unlisted != null}")
++        check(unlisted.pending(ids.first()))
++        check(first.step.world.patience.values.sum() - unlisted.step.world.patience.values.sum() == 1)
++        check(unlisted.step.world.stats.unlistedPins == first.step.world.stats.unlistedPins.inc())
++        check(Vm.apply(pack, unlisted.step.world, Input.Present(ids.first(), mine)).getOrNull() == null)
++        println("savedUnlistedVerified=true duplicateRejected=true")
+         val branch = nextBranches(continued, ids[1])
+         println("opened=${branch.first != null} bypassed=${branch.second != null}")
+         val second = checkNotNull(branch.first)
+@@ -95,13 +110,41 @@
+         verify("bypass", bypassed)
+         println("laterRoutes=2 replayMatches=2")
+         check(stillOpen && unchanged) { "Declined proof did not remain open at original patience" }
+-        check(unlisted != null) { "The held inventory has no unlisted pin at this proof" }
+         checks.verify(setOf("accepted", "declined", "unlisted", "later", "bypass"))
+         println("allRoutes=5 inventoryChecks=5 replayMatches=5")
+     }
+ 
+     private fun Branch.pending(id: Int) =
+         id in step.world.pending.optional || step.world.pending.interaction == id
++
++    private fun saveVisibleMessage(first: Branch): Branch {
++        val world = first.step.world
++        val message =
++            world.threads.entries
++                .flatMap { (thread, state) ->
++                    state.items.filterIsInstance<Item.Bubble>().map { PlayerPin(thread, it.seq) }
++                }.minBy { it.seq }
++        val key = Input.Present(ids.first(), message).pin.value
++        val source = PinSource(message.seq.toString(), "Saved", message.thread.value, FIRST.toString())
++        val local = PlayerPins(PIN_LIMIT)
++        val pin = HeldPin(key, source.label, "", source, true)
++        val actions = mutableListOf<Input>()
++        local.save(source, world.inventory.playerPins.size, {
++            actions += Input.SavePin(message.thread, it.key.toInt())
++        }) { error("Unexpected limit") }
++        val saved = first.apply(pack, actions.single())
++        check(message in saved.step.world.inventory.playerPins)
++        check(local.rename(pin, "Pinned"))
++        check(PlayerPins(PIN_LIMIT, local.snapshot()).display(pin).title == "Pinned")
++        local.remove(pin) { id ->
++            check(id == key)
++            val dropped = saved.apply(pack, Input.DropPin(message.thread, message.seq))
++            check(message !in dropped.step.world.inventory.playerPins)
++            check(Vm.apply(pack, dropped.step.world, Input.Present(ids.first(), message)).getOrNull() == null)
++        }
++        check(local.display(pin) == pin)
++        return saved
++    }
+ 
+     private fun compareInventory(state: Branch): PickerState {
+         val inventory = state.step.world.inventory
+@@ -111,15 +154,30 @@
+             val source = PinSource(entry.source ?: pin.value, def.title, null, FIRST.toString())
+             HeldPin(pin.value, def.title, def.description, source, false)
+         }
+-        val picker = PickerState(BoardState(rows), emptySet(), emptyList())
+-        checks.inventory(picker.results.map { it.key }, inventory.pins.keys.map { it.value }.toSet())
++        val saved = inventory.playerPins.map { item ->
++            val key = Input.Present(ids.first(), item).pin.value
++            val source = PinSource(item.seq.toString(), "Saved", item.thread.value, FIRST.toString())
++            HeldPin(key, source.label, "", source, true)
++        }
++        val picker = PickerState(BoardState(rows + saved), emptySet(), emptyList())
++        val expected = inventory.pins.keys.map { it.value } + inventory.playerPins.map { Input.Present(ids.first(), it).pin.value }
++        checks.inventory(picker.results.map { it.key }, expected.toSet())
+         return picker
+     }
+ 
+     private fun present(key: String, state: Branch, id: Int, pin: PinId): Branch {
+         check(state.pending(id))
+         val picker = compareInventory(state)
+-        val anchor = ProofAnchor(id.toString(), state.step.world.cursor.pc.toString())
++        val world = state.step.world
++        val visible = checkNotNull(RevealedWorld(world, world.seq, pack).interaction)
++        check(visible.index == id && visible.options.isEmpty())
++        check(RevealedWorld(world, world.seq.dec(), pack).interaction == null)
++        val attached = checkNotNull(world.pending.attempt(id).anchor)
++        check(visible.anchor?.thread == attached.thread && visible.anchor?.seq == attached.seq)
++        val seq = checkNotNull(attached.seq)
++        val item = world.threads.getValue(attached.thread).items.single { it.seq == seq }
++        check(item is Item.Bubble && item.from == attached.contact)
++        val anchor = ProofAnchor(id.toString(), seq.toString())
+         val allowed = picker.results.map { it.key }.toSet()
+         val flow = ProofFlow()
+         flow.swipe(anchor.line, anchor)
+@@ -134,6 +192,27 @@
+         }
+         flow.advance(ProofFlow.SEND_MS.inc(), anchor, allowed) { _, _ -> error("Duplicate") }
+         val branch = state.apply(pack, sent.single())
++        val events = branch.step.emits
++        val closed = Emit.Closed(id, CloseReason.CHOSEN) in events
++        val lost = events.any { it is Emit.PatienceChanged && it.contact == attached.contact }
++        val timing = ReplyTiming(normalMs = 10L, caughtMs = 20L, quickMs = 5L)
++        val feedback = ProofFeedback(timing)
++        val wait = feedback.prepare(closed, lost)
++        val replies = events.filterIsInstance<Emit.ItemAdded>().mapNotNull { it.item as? Item.Bubble }
++        check(replies.any { it.from == attached.contact })
++        val cue = feedback.onFirstReply()
++        check(feedback.onFirstReply() == ReplyCue.Silent)
++        when (key) {
++            "accepted", "later" -> check(cue == ReplyCue.QuietConfirm && wait == timing.caughtMs)
++            "declined" -> check(cue == ReplyCue.Silent && wait == timing.normalMs)
++            "unlisted" -> check(cue == ReplyCue.Reject && wait == timing.quickMs)
++            else -> error("Unknown proof case")
++        }
++        val answer = pack.interactions[id].options.singleOrNull { pin in it.pins }
++        val lines = answer?.outcome.orEmpty().filterIsInstance<Op.Say>()
++        val actual = replies.filter { it.from != state.step.world.player }.take(lines.size)
++        check(actual.map { it.from to it.body } == lines.map { it.from to it.body })
++        println("verifiedCue=$cue orderedReplies=${lines.size} anchorMatched=true")
+         verify(key, branch)
+         return branch
+     }
+@@ -168,7 +247,7 @@
+             val input = FirstRight(fixture, state.step) ?: return opened to state
+             if (input is Input.Choose && input.interaction < target) {
+                 for (option in pack.interactions[input.interaction].options.indices) {
+-                    if (option in state.step.world.pending.used[input.interaction].orEmpty()) continue
++                    if (option in state.step.world.pending.attempt(input.interaction).tried) continue
+                     var other = state.apply(pack, input.copy(option = option))
+                     for (turn in 0 until MAX_STEPS) {
+                         if (other.pending(target)) {

@@ -1,0 +1,216 @@
+package studio.verification
+
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.ledger.LedgerPlugin
+import studio.apps.ledger.page.PageRun
+import studio.engine.director.DirectorMode
+import studio.engine.query.NotebookReader
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.kernel.AppId
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.EpisodeId
+import studio.kernel.SeasonId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.AppDef
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.EpisodeRef
+import studio.script.model.SeasonDef
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PageDef
+import studio.script.model.ir.PagePart
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.AppPlugin
+import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.settleShell
+import studio.ui.phone.shell.ShellNavigator
+import studio.ui.phone.shellText
+import studio.ui.phone.withShell
+import kotlin.coroutines.ContinuationInterceptor
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], manifest = Config.NONE)
+internal class LedgerPluginTest {
+    @Test
+    fun launcherBadgePrecedesFocusAndOnlyCurrentNotebookReceivesTheGaps() =
+        play { host, plugin ->
+            check(plugin.kind == app.kind && plugin.badge(current) == NONE)
+            send(Intent.Unlock())
+            check(plugin.badge(current) == ONE)
+            check(plugin.visible(current, route, host) == null)
+            val previous = current
+            send(Intent.Focus(notebook))
+            check(plugin.visible(previous, route, host) == null)
+            check(plugin.visible(current.copy(), route, host) == null)
+            check(plugin.visible(current, AppRoute(AppId("other")), host) == null)
+            check(plugin.visible(current, AppRoute(app.id, ThreadId("other")), host) == null)
+            val visible = checkNotNull(plugin.visible(current, route, host))
+            check(visible.runs == listOf(PageRun.Text(PROSE), PageRun.Blank(NONE)))
+            check(visible.date == start.format())
+            val page = checkNotNull(NotebookReader(session, title.manifest).page(current))
+            check(page.lines == listOf(listOf(PROSE, null)))
+            check(page.bank == bank)
+            send(Intent.Pause)
+            check(plugin.badge(current) == NONE && plugin.visible(current, route, host) == null)
+            send(Intent.Resume)
+            check(plugin.badge(current) == ONE)
+            send(Intent.Play(Input.Fill(NONE, listOf(NONE))))
+            check(current.lastRejection == null)
+            check(plugin.badge(current) == NONE && plugin.visible(current, route, host) == null)
+        }
+
+    @Test
+    fun stalePlaybackAndDetachedOrForeignHostsCannotReadTheSamePage() =
+        play { host, plugin ->
+            send(Intent.Unlock())
+            send(Intent.Focus(notebook))
+            val original = current
+            val reader = NotebookReader(session, title.manifest)
+            check(reader.page(original) != null)
+            mount().use { other -> check(plugin.visible(current, route, other) == null) }
+            send(Intent.StartEpisode(ONE))
+            send(Intent.Unlock())
+            send(Intent.Focus(notebook))
+            check(current.playback != original.playback)
+            check(reader.page(current) == null && reader.page(original) == null)
+            check(plugin.badge(current) == NONE && LedgerPlugin.attach(session, host) == null)
+            val next = mount()
+            val restored = checkNotNull(LedgerPlugin.attach(session, next))
+            check(restored.badge(current) == ONE && restored.visible(current, route, next) != null)
+            next.close()
+            check(restored.badge(current) == NONE && restored.visible(current, route, next) == null)
+        }
+
+    @Test
+    fun realShellShowsDatedProseOnDirectEntryAndClearsItOnDetach() =
+        play(inNotebook = true) { host, plugin ->
+            send(Intent.Unlock())
+            check(current.director.mode == DirectorMode.WAITING_FOCUS)
+            check(plugin.badge(current) == NONE && plugin.visible(current, route, host) == null)
+            send(Intent.Focus(notebook))
+            check(plugin.badge(current) == ONE)
+            // After the reveal, the active story context itself suffices for direct notebook entry.
+            send(Intent.Focus(null))
+            val mounted: AppPlugin = plugin
+            check(plugin.visible(current, route, host)?.date == nextDate.format())
+            withShell({ StudioTheme { mounted.Screen(route, host) } }) { view ->
+                val text = view.shellText()
+                check(PROSE in text && nextDate.format() in text)
+                check(text.none { it in bank })
+                host.close()
+                view.settleShell()
+                check(view.shellText().isEmpty())
+            }
+        }
+
+    private class Run(
+        private val time: VirtualDirector<TitleSession, SessionState>,
+    ) {
+        val session = time.director
+        val current get() = session.state.value
+
+        fun send(intent: Intent) {
+            session.intent(intent)
+            time.advanceUntilIdle()
+        }
+
+        fun mount(): Mount {
+            val navigator = ShellNavigator<AppRoute, SurfaceRequest>({}, {}, {})
+            return SessionPhoneHost(session, title, navigator, Unit) { error("Unexpected cue") }
+        }
+    }
+
+    private fun play(
+        inNotebook: Boolean = false,
+        block: Run.(Mount, LedgerPlugin) -> Unit,
+    ) {
+        val episode = episode(inNotebook)
+        val time =
+            VirtualDirector(
+                { scope, clock ->
+                    val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                    TitleSession(scope, title, episode, clock, dispatcher = queue)
+                },
+                { it.state },
+            )
+        time.use {
+            time.advance(START)
+            val run = Run(time)
+            try {
+                run.mount().use { host ->
+                    run.block(host, checkNotNull(LedgerPlugin.attach(run.session, host)))
+                }
+            } finally {
+                run.send(Intent.Close)
+            }
+        }
+    }
+
+    private companion object {
+        const val START = 0L
+        const val NONE = 0
+        const val ONE = 1
+        const val TWO = 2
+        const val YEAR = 2020
+        const val PROSE = "Note"
+        val app = AppDef(AppId("book"), "ledger", "Journal", icon = AssetId("paper"))
+        val notebook = OpContext.InApp(app.id)
+        val route = AppRoute(app.id)
+        val bank = listOf("answer", "alternative")
+        val start = StoryDate(YEAR, ONE, ONE)
+        val nextDate = StoryDate(YEAR, ONE, TWO)
+        val header = PackHeader(TitleId("sample"), SeasonId("s1"), ONE, "", start, "")
+        val ref = EpisodeRef(EpisodeId("e1"), ONE, "e1.story")
+        val season = SeasonDef(header.season, "sample", listOf(ref))
+        val manifest =
+            TitleManifest(
+                header.title,
+                "sample",
+                ONE,
+                header.engineApi,
+                seasons = listOf(season),
+                apps = listOf(app),
+            )
+        val cast = Cast(listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME)))
+        val title = TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+
+        fun episode(direct: Boolean): EpisodePack {
+            val parts = listOf(PagePart.Text(PROSE), PagePart.Blank(bank.first()))
+            val page = PageDef(listOf(parts), bank)
+            val ops =
+                buildList {
+                    if (direct) {
+                        add(Op.Enter(notebook))
+                        add(Op.Narrate(listOf("A"), StoryInstant(nextDate, StoryClock(NONE))))
+                    }
+                    add(Op.Page(NONE))
+                    add(Op.Lock("", true))
+                }
+            return EpisodePack(header, ops, pages = listOf(page))
+        }
+    }
+}
+
+private typealias Mount = SessionPhoneHost<AppRoute, SurfaceRequest, Unit>

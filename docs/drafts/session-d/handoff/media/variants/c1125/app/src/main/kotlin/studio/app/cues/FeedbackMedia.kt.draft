@@ -1,0 +1,27 @@
+package studio.app.cues
+
+import studio.ui.phone.plugin.AudioServices
+import studio.ui.phone.plugin.AudioSlot
+import studio.ui.phone.plugin.PhotoServices
+import studio.ui.phone.plugin.PhotoSlot
+
+/** Add feedback to the app's existing SessionMedia without replacing either verified asset slot. */
+internal class FeedbackMedia<Media>(
+    private val media: Media,
+    val feedback: MountedFeedback,
+) : AudioServices,
+    PhotoServices where Media : AudioServices, Media : PhotoServices {
+    override val audio: AudioSlot get() = media.audio
+    override val images: PhotoSlot get() = media.images
+    private var closed = false
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        try {
+            feedback.close()
+        } finally {
+            media.close()
+        }
+    }
+}

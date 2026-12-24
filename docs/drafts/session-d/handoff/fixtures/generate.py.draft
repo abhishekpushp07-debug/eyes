@@ -1,0 +1,22 @@
+"""Build three small independent test inputs for the missing compiler classpath resources."""
+from pathlib import Path
+from subprocess import run
+from struct import pack
+import json
+root=Path(__file__).parent/'script/compiler/src/test/resources/media'
+root.mkdir(parents=True,exist_ok=True)
+def encode(source,*args):
+ run(['ffmpeg','-n','-v','error','-filter_threads','1','-f','lavfi','-i',source,'-threads','1','-map_metadata','-1','-bitexact',*args[:-1],str(root/args[-1])],check=True)
+encode('color=color=blue@0.5:size=4x4,format=rgba','-frames:v','1','-c:v','libwebp','-lossless','1','square.webp')
+encode('sine=frequency=440:sample_rate=48000:duration=1','-c:a','libopus','-ac','1','-b:a','24k','tone.ogg')
+points=pack('<9f',0,0,0,1,0,0,0,1,0)
+index=pack('<3H',0,1,2)
+model={'asset':{'version':'2.0'},'scene':0,'scenes':[{'nodes':[0]}],'nodes':[{'mesh':0}],'meshes':[{'primitives':[{'attributes':{'POSITION':0},'indices':1}]}],
+'buffers':[{'byteLength':len(points+index)}],
+'bufferViews':[{'buffer':0,'byteOffset':0,'byteLength':len(points),'target':34962},{'buffer':0,'byteOffset':len(points),'byteLength':len(index),'target':34963}],
+'accessors':[{'bufferView':0,'componentType':5126,'count':3,'type':'VEC3','min':[0,0,0],'max':[1,1,0]},{'bufferView':1,'componentType':5123,'count':3,'type':'SCALAR'}]}
+def chunk(data,kind):
+ data+=(b' ' if kind==b'JSON' else b'\x00')*(-len(data)%4)
+ return pack('<I4s',len(data),kind)+data
+raw=chunk(json.dumps(model,separators=(',',':')).encode(),b'JSON')+chunk(points+index,b'BIN\x00')
+with (root/'triangle.glb').open('xb') as out:out.write(pack('<4sII',b'glTF',2,12+len(raw))+raw)

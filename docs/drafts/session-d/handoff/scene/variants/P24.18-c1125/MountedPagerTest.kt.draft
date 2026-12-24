@@ -1,0 +1,269 @@
+package studio.app
+
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.IntSize
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.chat.layoutChat
+import studio.apps.chat.media.AlbumKind
+import studio.apps.chat.media.ViewerActions
+import studio.apps.chat.media.ViewerDetails
+import studio.apps.chat.media.ZoomState
+import studio.apps.chat.media.albumViewer
+import studio.apps.chat.media.photoViewer
+import studio.apps.chat.settleChat
+import studio.apps.chat.withConversation
+import studio.apps.evidence.objectviewer.MountedPager
+import studio.apps.evidence.objectviewer.MountedStills
+import studio.apps.evidence.objectviewer.StillAlbum
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class MountedPagerTest {
+    private val fixture = StillEpisode()
+    private val shown = mutableStateOf(true)
+    private val attached = mutableStateOf(true)
+    private lateinit var pager: PagerState
+    private lateinit var zoom: ZoomState
+    private var visible: MountedStills.Page? = null
+
+    @Test
+    fun aHorizontalDragRetiresTheFrontChoiceAndOnlyTheSettledRearCanSelect() {
+        fixture.open().use { time ->
+            withConversation(content = { mount(time.director) }) { view ->
+                val first = checkNotNull(visible)
+                touch(view).tap()
+                assertEquals(StillEpisode.FRONT, first.answer)
+                touch(view).swipe()
+                first.confirm()
+                val rear = checkNotNull(visible)
+                assertEquals(SECOND, pager.settledPage)
+                assertEquals(SECOND, rear.index)
+                assertNull(first.picture)
+                assertNull(rear.answer)
+                touch(view).tap()
+                assertEquals(StillEpisode.BACK, rear.answer)
+                rear.confirm()
+                rear.confirm()
+                time.advanceUntilIdle()
+                assertEquals(listOf(true), fixture.receipts)
+                assertEquals(SessionStatus.PLAYING, time.director.state.value.status)
+            }
+        }
+    }
+
+    @Test
+    fun pinchingThePhotoLeavesThePagerStillAndTheCenteredTapSubmitsOnce() {
+        fixture.open().use { time ->
+            withConversation(content = { mount(time.director) }) { view ->
+                touch(view).pinch()
+                assertTrue(zoom.layer.scale > NORMAL)
+                assertEquals(FIRST, pager.settledPage)
+                touch(view).tap()
+                val first = checkNotNull(visible)
+                assertEquals(StillEpisode.FRONT, first.answer)
+                first.confirm()
+                first.confirm()
+                time.advanceUntilIdle()
+                assertEquals(listOf(true), fixture.receipts)
+                assertEquals(SessionStatus.EPISODE_ENDED, time.director.state.value.status)
+            }
+        }
+    }
+
+    @Test
+    fun detachmentSessionPauseAndDisposalInvalidateEvenRetainedCallbacks() {
+        fixture.open().use { time ->
+            withConversation(content = { mount(time.director) }) { view ->
+                val old = checkNotNull(visible)
+                old.select(StillEpisode.FRONT)
+                attached.value = false
+                old.confirm()
+                view.layoutChat()
+                assertNull(visible)
+                attached.value = true
+                view.layoutChat()
+                val fresh = checkNotNull(visible)
+                assertNotSame(old, fresh)
+                fresh.select(StillEpisode.FRONT)
+                time.director.intent(Intent.Pause)
+                time.advanceUntilIdle()
+                view.layoutChat()
+                assertNull(visible)
+                fresh.confirm()
+                time.director.intent(Intent.Resume)
+                time.advanceUntilIdle()
+                view.layoutChat()
+                val resumed = checkNotNull(visible)
+                resumed.select(StillEpisode.FRONT)
+                shown.value = false
+                view.layoutChat()
+                resumed.confirm()
+                assertNull(resumed.picture)
+                time.advanceUntilIdle()
+                assertTrue(fixture.receipts.isEmpty())
+            }
+        }
+    }
+
+    @Composable
+    private fun mount(actor: TitleSession) {
+        if (!shown.value) return
+        val binding =
+            remember(actor) {
+                val album = StillAlbum(fixture.thread, fixture.item(actor), fixture.pack)
+                MountedPager(actor, fixture.route, album, { attached.value }, fixture.receipts::add)
+            }
+        val state = rememberPagerState { COUNT }
+        val active = binding.page(state)
+        SideEffect {
+            pager = state
+            visible = active
+        }
+        albumViewer(state, AlbumKind.PHOTO) { index ->
+            val page = active?.takeIf { it.index == index }
+            val viewport = remember { ZoomState(IntSize(WIDTH, HEIGHT), IntSize(WIDTH, HEIGHT)) }
+            if (page != null) SideEffect { zoom = viewport }
+            val details = ViewerDetails("A", "", "", picture = page?.picture)
+            val actions =
+                remember(page) {
+                    ViewerActions(close = {}, save = {}, onRegionTap = page?.let { it::select })
+                }
+            photoViewer(viewport, details, actions) {}
+        }
+    }
+
+    private fun touch(view: ComposeView) = PhotoTouch(view)
+
+    private companion object {
+        const val WIDTH = 360
+        const val HEIGHT = 640
+        const val COUNT = 2
+        const val FIRST = 0
+        const val SECOND = 1
+        const val NORMAL = 1f
+    }
+}
+
+private class PhotoTouch(
+    private val view: ComposeView,
+) {
+    private val start = SystemClock.uptimeMillis()
+
+    fun tap() {
+        touch(MotionEvent.ACTION_DOWN, CENTER)
+        touch(MotionEvent.ACTION_UP, CENTER)
+        view.settleChat(TAP_FRAMES)
+    }
+
+    fun swipe() {
+        touch(MotionEvent.ACTION_DOWN, RIGHT)
+        touch(MotionEvent.ACTION_MOVE, RIGHT - SLOP)
+        touch(MotionEvent.ACTION_MOVE, CENTER)
+        touch(MotionEvent.ACTION_MOVE, LEFT)
+        touch(MotionEvent.ACTION_UP, LEFT)
+        view.settleChat(FLING_FRAMES)
+        view.layoutChat()
+    }
+
+    fun pinch() {
+        touch(MotionEvent.ACTION_DOWN, CENTER - NEAR)
+        val pointer = OTHER shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        pair(MotionEvent.ACTION_POINTER_DOWN or pointer, NEAR)
+        pair(MotionEvent.ACTION_MOVE, FAR)
+        pair(MotionEvent.ACTION_POINTER_UP or pointer, FAR)
+        touch(MotionEvent.ACTION_UP, CENTER - FAR)
+        view.settleChat(TAP_FRAMES)
+    }
+
+    private fun touch(
+        action: Int,
+        at: Float,
+    ) {
+        send(MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, at, MIDDLE, NONE))
+    }
+
+    private fun pair(
+        action: Int,
+        radius: Float,
+    ) {
+        val properties =
+            Array(FINGERS) { index ->
+                MotionEvent.PointerProperties().apply {
+                    id = index
+                    toolType = MotionEvent.TOOL_TYPE_FINGER
+                }
+            }
+        val points =
+            Array(FINGERS) { index ->
+                MotionEvent.PointerCoords().apply {
+                    x = if (index == OTHER) CENTER + radius else CENTER - radius
+                    y = MIDDLE
+                    pressure = UNIT
+                    size = UNIT
+                }
+            }
+        val event =
+            MotionEvent.obtain(
+                start,
+                SystemClock.uptimeMillis(),
+                action,
+                FINGERS,
+                properties,
+                points,
+                NONE,
+                NONE,
+                UNIT,
+                UNIT,
+                NONE,
+                NONE,
+                InputDevice.SOURCE_TOUCHSCREEN,
+                NONE,
+            )
+        send(event)
+    }
+
+    private fun send(event: MotionEvent) {
+        try {
+            view.dispatchTouchEvent(event)
+        } finally {
+            event.recycle()
+        }
+        view.settleChat(FRAME)
+    }
+
+    private companion object {
+        const val LEFT = 42f
+        const val RIGHT = 318f
+        const val SLOP = 56f
+        const val NEAR = 42f
+        const val FAR = 94f
+        const val CENTER = 180f
+        const val MIDDLE = 320f
+        const val FLING_FRAMES = 72
+        const val TAP_FRAMES = 28
+        const val FRAME = 1
+        const val NONE = 0
+        const val UNIT = 1f
+        const val OTHER = 1
+        const val FINGERS = 2
+    }
+}

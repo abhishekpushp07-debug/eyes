@@ -1,0 +1,57 @@
+import studio.kernel.Severity
+import studio.script.compiler.lower.Lowering
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.ManifestRules
+import studio.script.compiler.resolve.SeasonAssembler
+import studio.surfaces.card.DecisionPrompt
+import studio.surfaces.card.DecisionRow
+import studio.surfaces.card.DecisionSheet
+import java.nio.file.Files
+import java.nio.file.Path
+
+private const val SEASONS = 1
+private const val EPISODES = 6
+private const val EXPECTED = 90
+private const val START = 0
+
+/** Isolated compiler-side check. Never send a packed option or answer metadata across a UI boundary. */
+fun main(args: Array<String>) {
+    val root = Path.of(args.single())
+    val catalog = root.resolve("script/model/src/test/fixtures/catalog-ids.txt")
+    val input = root.resolve("titles").resolve(Files.readAllLines(catalog).first())
+    val source = checkNotNull(ManifestReader.read(input).flatMap(ManifestRules::validate).getOrNull())
+    check(source.manifest.seasons.size == SEASONS)
+    val season = SeasonAssembler.assemble(source, source.manifest.seasons.single(), strict = true)
+    check(season.problems.none { it.severity == Severity.ERROR } && season.episodes.size == EPISODES)
+    var interactions = START
+    var activations = START
+    for (episode in season.episodes) {
+        val lowered = checkNotNull(Lowering.lower(source, season, episode).getOrNull())
+        for (choice in lowered.pack.interactions) {
+            val labels = choice.options.map { it.label }
+            verify(choice.prompt, labels)
+            interactions++
+            activations += labels.size
+        }
+    }
+    println("Static projection only. Episodes=$EPISODES choices=$interactions individual selections=$activations")
+    check(interactions == EXPECTED)
+}
+
+private fun verify(
+    prompt: String,
+    labels: List<String>,
+) {
+    check(prompt.isNotBlank() && labels.isNotEmpty() && labels.none(String::isBlank))
+    val display = DecisionPrompt.parse(prompt, emptySet())
+    val items = labels.mapIndexed { i, label -> DecisionRow(i, label) }
+    for (index in labels.indices) {
+        val sheet = DecisionSheet(display, items)
+        check(sheet.visible && sheet.prompt.text == prompt)
+        check(sheet.rows.filter { it.enabled }.map { it.text } == labels)
+        val sent = mutableListOf<Int>()
+        check(sheet.choose(index, sent::add))
+        check(!sheet.visible && !sheet.choose(index, sent::add))
+        check(sent.single() == index)
+    }
+}

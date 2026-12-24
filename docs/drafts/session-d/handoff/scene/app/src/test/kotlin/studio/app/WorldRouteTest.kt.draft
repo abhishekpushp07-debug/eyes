@@ -1,0 +1,86 @@
+package studio.app
+
+import kotlinx.collections.immutable.persistentSetOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.CardKey
+import studio.engine.world.Carry
+import studio.engine.world.PageResult
+import studio.engine.world.World
+import studio.kernel.CardId
+import studio.kernel.ContactId
+import studio.kernel.EngineApi
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PageDef
+import studio.script.model.ir.PagePart
+import studio.script.model.pack.TitlePack
+
+internal class WorldRouteTest {
+    private val titleId = TitleId("sample")
+
+    private fun title(): TitlePack {
+        val api = EngineApi.CURRENT
+        val manifest = TitleManifest(titleId, "test", VERSION, api, seasons = emptyList())
+        val cast = Cast(listOf(Contact(ContactId("player"), "test", kind = ContactKind.ME)))
+        val catalog = CatalogEntry(titleId, "test", VERSION, "", null, emptyList(), api)
+        return TitlePack(manifest, cast, emptyMap(), catalog, emptyMap(), emptyMap(), true)
+    }
+
+    private fun episode(): EpisodePack {
+        val day = StoryDate(YEAR, MONTH, DAY)
+        val header = PackHeader(titleId, SeasonId("s1"), OPENING, "test", day, "", release = true)
+        val page = PageDef(listOf(listOf(PagePart.Blank("a"))), listOf("a", "b"))
+        val ops = listOf(Op.Enter(OpContext.InScene), Op.Page(PAGE), Op.Lock("test", true))
+        return EpisodePack(header, ops, pages = listOf(page))
+    }
+
+    @Test
+    fun onlyACompletedWorldCanSupplyTheOutcome() {
+        val pack = episode()
+        val waiting = Vm.run(pack, World.start(title(), pack)).world
+        assertThrows(IllegalStateException::class.java) { waiting.routeOutcome() }
+    }
+
+    @Test
+    fun realPageCommitAndDistinctNumberedCardsSurviveTheSnapshot() {
+        val pack = episode()
+        val series = CardId("series")
+        val cards = persistentSetOf(CardKey(series, FIRST_CARD), CardKey(series, SECOND_CARD))
+        val waiting = Vm.run(pack, World.start(title(), pack, Carry(cards = cards))).world
+        val command = Input.Fill(PAGE, listOf(ANSWER))
+        val world = requireNotNull(Vm.apply(pack, waiting, command).getOrNull()).world
+        val snapshot = world.routeOutcome()
+        assertEquals(cards, snapshot.ending.carry.cards)
+        assertEquals(PageResult(CORRECT, BLANKS), snapshot.committed[PAGE])
+        assertEquals(WorldHash.of(world), snapshot.world)
+    }
+
+    private companion object {
+        const val YEAR = 2028
+        const val MONTH = 1
+        const val DAY = 1
+        const val VERSION = 1
+        const val OPENING = 1
+        const val PAGE = 0
+        const val ANSWER = 0
+        const val CORRECT = 1
+        const val BLANKS = 1
+        const val FIRST_CARD = 1
+        const val SECOND_CARD = 2
+    }
+}

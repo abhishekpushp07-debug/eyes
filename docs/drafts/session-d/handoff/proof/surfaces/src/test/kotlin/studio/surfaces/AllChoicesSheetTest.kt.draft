@@ -1,0 +1,82 @@
+package studio.surfaces
+
+import kotlin.test.Test
+import kotlin.test.assertFailsWith
+
+/** Record at the actual selector and sheet boundaries. Logs contain handles and counts only. */
+internal class ChoiceJourney {
+    private val episodes = mutableSetOf<Int>()
+    private val visits = mutableListOf<Pair<Int, String>>()
+    private var awaitingAnswer = false
+    private var completed = INITIAL
+
+    fun sheet(
+        handle: String,
+        promptMatches: Boolean,
+        enabled: List<String>,
+        offered: List<String>,
+    ) {
+        check(!awaitingAnswer && episodes.size < EPISODES && handle.isNotBlank())
+        check(promptMatches && offered.isNotEmpty() && enabled == offered && offered.toSet().size == offered.size) {
+            "Decision sheet and current interaction diverged"
+        }
+        visits += episodes.size.inc() to handle
+        awaitingAnswer = true
+    }
+
+    fun answered(
+        before: Long,
+        after: Long,
+    ) {
+        check(awaitingAnswer && after > before) { "The selected choice made no progress" }
+        awaitingAnswer = false
+        completed++
+    }
+
+    fun finishedEpisode(index: Int) {
+        check(!awaitingAnswer && index <= EPISODES)
+        check(index == episodes.size.inc() && episodes.add(index)) { "Skipped or repeated episode" }
+    }
+
+    fun verify(firstRoute: Boolean): Int {
+        check(episodes.size == EPISODES)
+        check(!awaitingAnswer && visits.isNotEmpty() && visits.size == completed)
+        if (firstRoute) check(visits.size == CHOICES && visits.toSet().size == CHOICES)
+        return visits.size
+    }
+
+    private companion object {
+        const val EPISODES = 6
+        const val CHOICES = 90
+        const val INITIAL = 0
+    }
+}
+
+internal class ChoiceJourneyGuardTest {
+    @Test
+    fun mismatchesAndUnplayedEpisodesCannotPass() {
+        val run = ChoiceJourney()
+        assertFailsWith<IllegalStateException> { run.verify(false) }
+        assertFailsWith<IllegalStateException> { run.sheet("x", true, listOf("b"), listOf("a")) }
+        assertFailsWith<IllegalStateException> { run.sheet("x", false, listOf("a"), listOf("a")) }
+        assertFailsWith<IllegalStateException> { run.answered(Long.MIN_VALUE, Long.MIN_VALUE) }
+    }
+
+    @Test
+    fun progressMustBelongToOneVisibleChoice() {
+        val run = ChoiceJourney()
+        val offered = listOf("a", "b")
+        run.sheet("interaction", true, offered, offered)
+        assertFailsWith<IllegalStateException> { run.sheet("interaction", true, offered, offered) }
+        assertFailsWith<IllegalStateException> { run.finishedEpisode(FIRST) }
+        assertFailsWith<IllegalStateException> { run.answered(START, START) }
+        run.answered(START, START.inc())
+        assertFailsWith<IllegalStateException> { run.answered(START, START.inc()) }
+        run.finishedEpisode(FIRST)
+    }
+
+    private companion object {
+        const val FIRST = 1
+        const val START = 10L
+    }
+}

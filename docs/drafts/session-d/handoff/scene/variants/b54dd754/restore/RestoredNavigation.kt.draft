@@ -1,0 +1,34 @@
+package studio.app
+
+import kotlinx.collections.immutable.toPersistentMap
+import studio.engine.session.SessionState
+import studio.engine.session.ViewState
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
+
+/**
+ * Only for an already authenticated, title-matched save and the host's verified route.
+ * The UI can supply scroll anchors, never additional read receipts.
+ */
+internal fun SessionState.restoreNavigation(
+    saved: ViewState,
+    granted: Set<ThreadId>,
+): ViewState {
+    fun contains(
+        thread: ThreadId,
+        seq: Int,
+    ): Boolean =
+        thread in granted &&
+            view.items(OpContext.InThread(thread)).binarySearchBy(seq) { it.seq } >= FIRST_INDEX
+
+    val marks = readThrough.filter { (thread, seq) -> contains(thread, seq) }.toPersistentMap()
+    if (saved.openThread != null && saved.openThread !in granted) return ViewState(readThrough = marks)
+    val positions =
+        saved.scroll
+            .filter { (thread, anchor) ->
+                anchor.offset >= FIRST_INDEX && contains(thread, anchor.seq)
+            }.toPersistentMap()
+    return saved.copy(readThrough = marks, scroll = positions)
+}
+
+private const val FIRST_INDEX = 0

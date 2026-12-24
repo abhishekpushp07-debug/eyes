@@ -1,0 +1,42 @@
+package studio.platform.device
+
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+
+internal class AndroidTiltSensor(
+    private val sensors: SensorManager,
+) : SensorEventListener {
+    private val rotation = sensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+    private val matrix = FloatArray(MATRIX_SIZE)
+    private val angles = FloatArray(AXES)
+    val source = TiltSource(::register)
+
+    private fun register(enabled: Boolean): Boolean {
+        if (!enabled) {
+            sensors.unregisterListener(this)
+            return false
+        }
+        return sensors.registerListener(this, rotation ?: return false, PERIOD_US)
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        SensorManager.getRotationMatrixFromVector(matrix, event.values)
+        SensorManager.getOrientation(matrix, angles)
+        source.sample(event.timestamp, angles[ROLL], angles[PITCH])
+    }
+
+    override fun onAccuracyChanged(
+        sensor: Sensor?,
+        accuracy: Int,
+    ) = Unit
+
+    private companion object {
+        const val PERIOD_US = 33_333
+        const val MATRIX_SIZE = 9
+        const val AXES = 3
+        const val ROLL = 2
+        const val PITCH = 1
+    }
+}

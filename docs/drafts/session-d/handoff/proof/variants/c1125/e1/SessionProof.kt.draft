@@ -1,0 +1,192 @@
+package studio.engine
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.apps.chat.proof.ProofAttachment
+import studio.apps.chat.proof.ProofFlow
+import studio.apps.evidence.board.BoardState
+import studio.apps.evidence.board.HeldPin
+import studio.apps.evidence.board.PinSource
+import studio.apps.evidence.picker.PickerState
+import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
+import studio.engine.query.Pins
+import studio.engine.query.selectors
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.WorldHash
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+
+private typealias Screen = VirtualDirector<TitleSession, SessionState>
+
+private const val RESUME_LIMIT = 120
+private const val EXPECTED_REPLY_MINUTE = 628
+
+/** The golden journal chooses the test actions. Only the active session supplies the picker contents. */
+internal class SessionProof(
+    private val fixture: EngineFixture,
+    private val secondProof: Int,
+    private val secondThread: ThreadId?,
+) {
+    private lateinit var pins: Pins
+    private lateinit var owner: ProofAttachment.Owner
+    private var picks = 0
+    private var unrelated = 0
+
+    fun run(
+        route: String,
+        reference: Journal,
+        expected: World,
+    ) {
+        val screen =
+            VirtualDirector(
+                { scope, clock ->
+                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                    TitleSession(scope, fixture.first, fixture.second, clock, dispatcher = dispatcher)
+                },
+                { it.state },
+            )
+        screen.use { v ->
+            val host = v.director
+            owner = ProofAttachment.Owner(host) { pins }
+            v.observe(host.selectors.pins) { pins = it }
+            host.intent(Intent.SetPace(Pace.INSTANT))
+            host.intent(Intent.Unlock(null))
+            v.settle()
+            for ((n, input) in reference.inputs.withIndex()) {
+                if (input is Input.Present) v.pick(input) else host.intent(Intent.Play(input))
+                v.settle()
+                check(host.journal.inputs.size == n.inc() && host.journal.inputs.last() == input)
+            }
+            if (route == "bypass") v.noAttachment()
+            check(WorldHash.of(host.world) == WorldHash.of(expected))
+            check(host.state.value.view.revealed == expected.seq)
+            check(picks == if (route == "later") 2 else 1)
+            println("session=$route journal=${reference.inputs.size} picks=$picks hashMatched=true")
+            check(owner.receipts.value == picks.toLong())
+            println("receipts=${owner.receipts.value} unrelated=$unrelated")
+            owner.retire()
+            check(owner.open() == null)
+            host.intent(Intent.Close)
+            v.advanceUntilIdle()
+            check(host.state.value.status == SessionStatus.CLOSED)
+        }
+    }
+
+    private fun Screen.settle() {
+        repeat(RESUME_LIMIT) {
+            advanceUntilIdle()
+            val state = director.state.value
+            check(state.lastRejection == null && state.status != SessionStatus.FAULTED)
+            val d = state.director
+            when {
+                state.status == SessionStatus.EPISODE_ENDED -> return
+                d.locked -> director.intent(Intent.Unlock(d.notices.lastOrNull()))
+                d.mode == DirectorMode.WAITING_FOCUS -> director.intent(Intent.Focus(d.notices.last().context))
+                d.mode == DirectorMode.IDLE -> return
+                else -> error("Unsettled session")
+            }
+        }
+        error("Director failed to settle")
+    }
+
+    private fun Screen.picker(): PickerState {
+        val defs = fixture.second.pins.associateBy { it.id }
+        val held =
+            pins.held.map { key ->
+                val def = defs.getValue(key)
+                val source = PinSource(key.value, def.title, null, "1")
+                HeldPin(key.value, def.title, def.description, source, false)
+            }
+        val saved =
+            pins.saved.map { message ->
+                val source = PinSource(message.seq.toString(), "Saved", message.thread.value, "1")
+                HeldPin(Input.Present(0, message).pin.value, source.label, "", source, true)
+            }
+        val picker = PickerState(BoardState(held + saved), emptySet(), emptyList())
+        val inventory = director.world.inventory
+        val keys = inventory.pins.keys.map { it.value } + inventory.playerPins.map { Input.Present(0, it).pin.value }
+        check(picker.results.map { it.key }.sorted() == keys.sorted())
+        return picker
+    }
+
+    private fun Screen.pick(input: Input.Present) {
+        val state = director.state.value
+        val view = checkNotNull(state.interaction)
+        check(view.index == input.interaction && view.options.isEmpty())
+        val line = checkNotNull(view.anchor)
+        val thread = OpContext.InThread(line.thread)
+        val bubbles = state.view.items(thread).filterIsInstance<Item.Bubble>()
+        val target = bubbles.single { it.seq == line.seq }
+        if (state.director.focus != thread) {
+            director.intent(Intent.Focus(thread))
+            settle()
+        }
+        val visible = director.state.value
+        val controller = checkNotNull(owner.open())
+        check(owner.open() === controller && controller.thread == line.thread)
+        val picker = picker()
+        val start = nowMs
+        val before = director.journal.inputs.size
+        val receipts = owner.receipts.value
+        val other = bubbles.firstOrNull { it.seq != line.seq }
+        if (other != null) {
+            mountedSwipe(visible, line.thread, other, other.from == director.world.player, controller)
+            var explanations = 0
+            check(!controller.select(input.pin.value, start) { explanations++ })
+            check(explanations == 1)
+            unrelated++
+            check(!controller.advance(start + ProofFlow.SEND_MS))
+        }
+        mountedSwipe(visible, line.thread, target, target.from == director.world.player, controller)
+        check(
+            picker.choose(input.pin.value) { id ->
+                check(controller.select(id, start) { error("Stale proof") })
+            },
+        )
+        advance(ProofFlow.SEND_MS.dec())
+        check(!controller.advance(nowMs))
+        check(director.journal.inputs.size == before && owner.receipts.value == receipts)
+        advance(1)
+        check(director.state.value.interaction == view)
+        check(controller.advance(nowMs))
+        check(!controller.advance(nowMs))
+        check(owner.open() == null)
+        advance(0)
+        check(owner.receipts.value == receipts.inc())
+        check(director.journal.inputs.size == before.inc() && director.journal.inputs.last() == input)
+        check(!controller.advance(nowMs))
+        picks++
+    }
+
+    private fun Screen.noAttachment() {
+        check(timeline().none { it.state.interaction?.index == secondProof })
+        val thread = checkNotNull(secondThread)
+        check(matchingBubbles(thread).isNotEmpty())
+        val original = director.journal
+        val list =
+            director.state.value.view
+                .items(OpContext.InThread(thread))
+                .filterIsInstance<Item.Bubble>()
+        for (bubble in list) {
+            check(owner.open() == null)
+            mountedSwipe(director.state.value, thread, bubble, bubble.from == director.world.player, null)
+        }
+        check(director.journal == original)
+        println("absentSecondProof=true matchingThread=true noSendSwipes=${list.size}")
+    }
+
+    private fun Screen.matchingBubbles(id: ThreadId) =
+        director.state.value.view
+            .items(OpContext.InThread(id))
+            .filterIsInstance<Item.Bubble>()
+            .filter { it.at?.clock?.minuteOfDay == EXPECTED_REPLY_MINUTE && it.from != director.world.player }
+}

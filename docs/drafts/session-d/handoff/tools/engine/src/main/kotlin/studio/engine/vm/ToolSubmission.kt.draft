@@ -1,0 +1,73 @@
+package studio.engine.vm
+
+import studio.engine.world.Status
+import studio.engine.world.World
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+
+/** The session submits only an accepted index. A miss never becomes a journal entry. */
+internal sealed interface ToolSubmission {
+    data object Unavailable : ToolSubmission
+
+    data object Miss : ToolSubmission
+
+    data class Matched(
+        val input: Input.Submit,
+    ) : ToolSubmission
+}
+
+/** Resolve against the current open interaction again when the player confirms. */
+internal fun World.toolSubmission(
+    pack: EpisodePack,
+    interaction: Int,
+    selection: Target,
+): ToolSubmission {
+    val definition = openTool(pack, interaction) ?: return ToolSubmission.Unavailable
+    if (selection is Target.Pick) return ToolSubmission.Unavailable
+    val used = pending.used[interaction].orEmpty()
+    var offset = FIRST_TARGET
+    var matched: Input.Submit? = null
+    for ((option, entry) in definition.options.withIndex()) {
+        val target = entry.targets.indexOf(selection)
+        if (target in entry.targets.indices) {
+            if (matched != null || option in used) return ToolSubmission.Unavailable
+            if (entry.targets.lastIndexOf(selection) != target) return ToolSubmission.Unavailable
+            matched = Input.Submit(interaction, offset + target)
+        }
+        offset += entry.targets.size
+    }
+    return matched?.let(ToolSubmission::Matched) ?: ToolSubmission.Miss
+}
+
+/** Null means this tool is closed. A false result keeps the fallback available regardless of title policy. */
+internal fun World.hasToolTargets(
+    pack: EpisodePack,
+    interaction: Int,
+): Boolean? {
+    val definition = openTool(pack, interaction) ?: return null
+    val used = pending.used[interaction].orEmpty()
+    return definition.options.indices.any { option ->
+        option !in used && definition.options[option].targets.any { it !is Target.Pick }
+    }
+}
+
+private fun World.openTool(
+    pack: EpisodePack,
+    interaction: Int,
+): InteractionDef? {
+    if (status != Status.RUNNING) return null
+    val header = pack.header
+    if (header.title != episode.title || header.season != episode.season ||
+        header.episode != episode.episode
+    ) {
+        return null
+    }
+    if (pending.interaction != interaction && interaction !in pending.optional) return null
+    return pack.interactions.getOrNull(interaction)?.takeIf {
+        it.present == Presentation.TOOL || it.present == Presentation.ACTION
+    }
+}
+
+private const val FIRST_TARGET = 0

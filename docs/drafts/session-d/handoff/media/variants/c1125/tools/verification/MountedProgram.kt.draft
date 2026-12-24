@@ -1,0 +1,108 @@
+package studio.verification
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.Gate
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.kernel.AppId
+import studio.kernel.CardId
+import studio.kernel.ContactId
+import studio.kernel.EngineApi
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.AttentionMode
+import studio.script.model.CardSeriesDef
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SysEvent
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+
+internal typealias PhoneTime = VirtualDirector<TitleSession, SessionState>
+
+/** The only earned card is deliberately neither the first nor the last in this synthetic series. */
+internal object MountedProgram {
+    const val START = 0L
+    const val NUMBER = 2
+    const val EPISODE_NUMBER = 1
+    private const val COUNT = 7
+    private const val YEAR = 2026
+    private const val FIRST = 1
+    private const val QUESTION = 0
+    val room = OpContext.InThread(ThreadId("room"))
+    val series = CardId("set")
+    private val id = TitleId("sample")
+    private val me = ContactId("me")
+    private val peer = ContactId("peer")
+    private val thread = ThreadDef(room.id, "A", ThreadKind.CHAT, "A", AppId("chat"), listOf(me, peer))
+    private val cast = Cast(listOf(Contact(me, "Me", kind = ContactKind.ME), Contact(peer, "A")), listOf(thread))
+    private val manifest =
+        TitleManifest(
+            id,
+            "Sample",
+            FIRST,
+            EngineApi.CURRENT,
+            seasons = emptyList(),
+            cardSeries = listOf(CardSeriesDef(series, "Set", "(?<n>[0-9]+) (?<text>.+)", COUNT)),
+            attention = AttentionMode.FREE,
+        )
+    private val catalog = CatalogEntry(id, "Sample", FIRST, "", null, emptyList(), EngineApi.CURRENT)
+    val title = TitlePack(manifest, cast, emptyMap(), catalog, emptyMap(), emptyMap(), false)
+    private val header = PackHeader(id, SeasonId("s1"), EPISODE_NUMBER, "", StoryDate(YEAR, FIRST, FIRST), "")
+    private val fields = mapOf("series" to series.value, "n" to NUMBER.toString(), "text" to "B")
+    private val stop = InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "A", null, listOf(OptionDef("B")))
+    private val ops =
+        listOf(
+            Op.Enter(room),
+            Op.Say(peer, Body.Text("A")),
+            Op.Sys(SysEvent("card", fields)),
+            Op.Sys(SysEvent("reminder")),
+            Op.Ask(QUESTION),
+            Op.Lock("", true),
+        )
+    private val episode = EpisodePack(header, ops, listOf(stop))
+
+    fun play(
+        gate: Gate? = null,
+        run: (PhoneTime) -> Unit,
+    ) {
+        val time =
+            VirtualDirector(
+                { scope, clock ->
+                    val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                    TitleSession(scope, title, episode, clock, dispatcher = queue, gate = gate)
+                },
+                { it.state },
+            )
+        time.use {
+            try {
+                time.advance(START)
+                check(time.director.state.value.status == SessionStatus.PLAYING)
+                run(time)
+            } finally {
+                time.director.intent(Intent.Close)
+                time.advance(START)
+                check(time.director.state.value.status == SessionStatus.CLOSED)
+            }
+        }
+    }
+}

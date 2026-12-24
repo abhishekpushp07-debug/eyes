@@ -1,0 +1,50 @@
+package studio.render.fx
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import studio.render.fx.grade.TensionGrade
+
+internal class TensionGradeTest {
+    @Test
+    fun gradientAndShaderShareEdgesAndGrainStaysBelowTwentyFourHz() {
+        val registry = FxRegistry(mutableMapOf<Fx, Boolean>(), { true }, { error("Unexpected failure") })
+        val old = FxConditions(API_31, true, Fx.entries.toSet(), false)
+        val fallback =
+            registry.resolve(
+                Fx.VIGNETTE,
+                old,
+                { TensionGrade(it) },
+                { TensionGrade(false) },
+                { error("off") },
+            )
+        val shader = TensionGrade(true)
+        for ((level, expected) in listOf(ZERO to ZERO, START to ZERO, MID to HALF_EDGE, MAX to EDGE)) {
+            shader.update(level, INITIAL, true)
+            fallback.update(level, INITIAL, true)
+            assertEquals(expected, shader.darkness, EPSILON)
+            assertEquals(expected, fallback.darkness, EPSILON)
+            assertEquals(ZERO, fallback.grain)
+        }
+        assertEquals(GRAIN, shader.grain, EPSILON)
+        for (ns in INITIAL until SECOND step MILLISECOND) shader.update(MAX, ns, true)
+        assertEquals(FRAMES, shader.grainFrame)
+        shader.update(MAX, SECOND, false)
+        assertEquals(ZERO, shader.grain)
+    }
+
+    private companion object {
+        const val API_31 = 31
+        const val ZERO = 0f
+        const val START = 0.2f
+        const val MID = 0.6f
+        const val MAX = 1f
+        const val HALF_EDGE = 0.19f
+        const val EDGE = 0.38f
+        const val GRAIN = 0.04f
+        const val EPSILON = 0.00001f
+        const val INITIAL = 0L
+        const val SECOND = 1_000_000_000L
+        const val MILLISECOND = 1_000_000L
+        const val FRAMES = 24
+    }
+}

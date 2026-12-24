@@ -1,0 +1,35 @@
+import unittest
+from golden_matrix import inspect, planned
+
+
+def rows():
+    return [s.row()[:4] + [str(i), "matched"] for i, s in enumerate(planned())]
+
+
+class GoldenMatrixTest(unittest.TestCase):
+    def test_both_themes_tall_and_either_theme_small(self):
+        self.assertEqual((32, 0, [], []), inspect(rows()))
+        minimal = [row for row in rows() if row[1] == "PhoneTall" or row[2] == "dark"]
+        self.assertEqual((27, 0, [], []), inspect(minimal))
+
+    def test_missing_theme_and_unseen_small_clock(self):
+        actual = [r for r in rows() if r[:3] != ["log-gap", "PhoneTall", "light"]
+                  and r[:2] != ["clock-options", "PhoneSmall"]]
+        matched, failed, tall, small = inspect(actual)
+        self.assertEqual((29, 0), (matched, failed))
+        self.assertEqual(["log-gap"], [s.scenario for s in tall])
+        self.assertEqual(["clock-options"], small)
+
+    def test_failed_optional_capture_still_counts(self):
+        reports = rows()
+        reports[-1][-1] = "changed"
+        self.assertEqual((31, 1, [], []), inspect(reports))
+
+    def test_duplicates_reused_evidence_and_nonfinite_scales_fail(self):
+        for index, value in [(3, "NaN"), (3, "1.0"), (4, "0"), (4, ""), (5, "")]:
+            reports = rows()
+            reports[-1][index] = value
+            with self.assertRaises(ValueError):
+                inspect(reports)
+        with self.assertRaises(ValueError):
+            inspect(rows() + rows()[:1])

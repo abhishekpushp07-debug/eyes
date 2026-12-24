@@ -1,0 +1,35 @@
+package studio.apps.ledger.page
+
+import studio.engine.director.DirectorState
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.kernel.AppId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
+
+internal data class InlineOption(
+    val index: Int,
+    val label: String,
+)
+
+/** Route only an already revealed, inline decision in the notebook context. */
+internal fun EpisodePack.inlineChoice(
+    step: Step,
+    director: DirectorState,
+    notebook: AppId,
+    narration: String?,
+    dispatch: (Input.Choose) -> Unit,
+): PageChoice<InlineOption>? {
+    val id = (step.block as? Block.NeedsChoice)?.interaction ?: return null
+    val context = OpContext.InApp(notebook)
+    if (step.world.context != context || (director.focus ?: context) != context) return null
+    val choice = revealedAt(step, director)?.interaction ?: return null
+    if (choice.index != id || choice.present !in INLINE) return null
+    val options = choice.options.map { InlineOption(it.index, it.label) }
+    val tried = options.filterIndexedTo(mutableSetOf()) { index, _ -> choice.options[index].tried }
+    return PageChoice(choice.prompt, options, tried, narration) { dispatch(Input.Choose(id, it.index)) }
+}
+
+private val INLINE = setOf(Presentation.CARD, Presentation.DIALOG, Presentation.REPLY)

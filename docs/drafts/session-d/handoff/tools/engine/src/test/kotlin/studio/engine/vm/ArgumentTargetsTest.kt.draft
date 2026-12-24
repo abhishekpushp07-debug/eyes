@@ -1,0 +1,31 @@
+package studio.engine.vm
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ArgumentTargetsTest {
+    private val same = { first: String, second: String -> first.equals(second, ignoreCase = true) }
+
+    @Test
+    fun claimIdentityAndNestedMatcherAreBothRequired() {
+        val expected = "id" to "evidence"
+        assertTrue(againstMatches(expected, "id" to "EVIDENCE", same))
+        assertFalse(againstMatches(expected, "other" to "evidence", same))
+        assertFalse(againstMatches(expected, "id" to "other", same))
+    }
+
+    @Test
+    fun openTailRequiresAnOrderedPrefixAndClosedSequencesRequireLength() {
+        val prefix = listOf("a", "b")
+        assertTrue(sequenceMatches(prefix, prefix, true, same))
+        assertTrue(sequenceMatches(prefix, prefix, false, same))
+        listOf("c", "d", "e").indices.forEach { count ->
+            val longer = prefix + List(count.inc()) { it.toString() }
+            assertTrue(sequenceMatches(prefix, longer, true, same))
+            assertFalse(sequenceMatches(prefix, longer, false, same))
+        }
+        assertFalse(sequenceMatches(prefix, prefix.reversed(), true, same))
+        assertFalse(sequenceMatches(prefix, prefix.dropLast(prefix.lastIndex), true, same))
+    }
+}

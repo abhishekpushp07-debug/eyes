@@ -1,0 +1,34 @@
+package studio.media.haptics
+
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+
+/** Construct only for a present vibrator. Use the probed capability set for each selection. */
+internal class AndroidHapticOutput(
+    private val vibrator: Vibrator,
+) {
+    fun cancel() = vibrator.cancel()
+
+    fun play(playback: Playback) {
+        when (playback) {
+            is Playback.Composition -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val builder = VibrationEffect.startComposition()
+                    for (part in playback.parts) builder.addPrimitive(part.id, part.scale, part.delayMs)
+                    vibrator.vibrate(builder.compose())
+                }
+            }
+
+            is Playback.Waveform -> {
+                val times = LongArray(playback.pulses.size) { playback.pulses[it].durationMs }
+                val levels = IntArray(playback.pulses.size) { playback.pulses[it].amplitude }
+                vibrator.vibrate(VibrationEffect.createWaveform(times, levels, NO_REPEAT))
+            }
+        }
+    }
+
+    private companion object {
+        const val NO_REPEAT = -1
+    }
+}

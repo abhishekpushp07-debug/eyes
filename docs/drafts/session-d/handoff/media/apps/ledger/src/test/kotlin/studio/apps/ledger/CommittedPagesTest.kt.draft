@@ -1,0 +1,27 @@
+package studio.apps.ledger
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.apps.ledger.book.committedPages
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+
+internal class CommittedPagesTest {
+    @Test
+    fun readsPlayerChoicesWithoutFallingBackToTheCompiledAnswer() {
+        val pack = ledgerPack()
+        val written = Journal().append(Input.Fill(FIRST, listOf(OTHER, UNKNOWN)))
+        assertEquals("a b other\n?", pack.committedPages(written).single().text)
+        val stale = Journal().append(Input.Fill(FIRST, listOf(OTHER, ABSENT)))
+        assertTrue(pack.committedPages(stale).isEmpty())
+        assertTrue(pack.committedPages(Journal()).isEmpty())
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val OTHER = 1
+        const val UNKNOWN = 0
+        const val ABSENT = 99
+    }
+}

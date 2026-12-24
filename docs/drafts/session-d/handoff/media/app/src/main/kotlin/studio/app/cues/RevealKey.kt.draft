@@ -1,0 +1,24 @@
+package studio.app.cues
+
+import studio.engine.vm.Emit
+import studio.engine.world.EpisodeKey
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
+
+/** World item sequences are shared across contexts and restart in the next episode. */
+internal data class RevealKey(
+    val episode: EpisodeKey,
+    val sequence: Int,
+)
+
+/** Both row and notification paths call this after the director releases an item. */
+internal fun CueRouter<RevealKey>.revealed(
+    episode: EpisodeKey,
+    event: Emit.ItemAdded,
+    cueId: String,
+    focusedThread: ThreadId?,
+) {
+    val thread = (event.context as? OpContext.InThread)?.id
+    val focused = thread != null && thread == focusedThread
+    cue(cueId, RevealKey(episode, event.item.seq), focused)
+}

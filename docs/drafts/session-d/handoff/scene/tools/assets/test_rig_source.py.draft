@@ -1,0 +1,51 @@
+import struct
+import unittest
+
+from rig_source import HEIGHT, KTX, LIMIT, RIGS, WIDTH, check_all, ktx_size, panorama, pixel, rgbe
+
+
+def cube(face_size):
+    header = struct.pack("<13I", 0x04030201, 0, 1, 0, 1, 1, 64, 64, 0, 0, 6, 2, 0)
+    mip = struct.pack("<I", face_size) + bytes(6 * face_size)
+    return KTX + header + mip * 2
+
+
+class SourceTests(unittest.TestCase):
+    def test_deterministic_rgbe_scanlines_and_distinct_panels(self):
+        generated = {key: panorama(key) for key in RIGS}
+        self.assertEqual(len(RIGS), len(set(generated.values())))
+        for rig, raw in generated.items():
+            self.assertEqual(raw, panorama(rig))
+            data = raw.split(b"\n", 4)[4]
+            offset = 0
+            for y in range(HEIGHT):
+                self.assertEqual((2, 2, WIDTH), struct.unpack_from(">BBH", data, offset))
+                offset += 4
+                channels = []
+                for _ in range(4):
+                    row = bytearray()
+                    while len(row) < WIDTH:
+                        length = data[offset]
+                        self.assertTrue(1 <= length <= 128)
+                        row.extend(data[offset + 1:offset + 1 + length])
+                        offset += length + 1
+                    channels.append(row)
+                for x in (0, 88, 166, WIDTH - 1):
+                    self.assertEqual(rgbe(pixel(rig, x, y)), tuple(plane[x] for plane in channels))
+            self.assertEqual(len(data), offset)
+
+    def test_cube_framing_and_combined_budget(self):
+        light = cube(8192)
+        self.assertEqual(len(light), ktx_size(light))
+        for value in (light[:-1], light + b"x", bytes(LIMIT + 1)):
+            with self.assertRaises(ValueError):
+                ktx_size(value)
+        self.assertEqual(dict.fromkeys(RIGS, len(light)), check_all(dict.fromkeys(RIGS, light)))
+        with self.assertRaises(ValueError):
+            check_all(dict.fromkeys(RIGS, cube(28_000)))
+        with self.assertRaises(ValueError):
+            check_all({"desk": light})
+
+
+if __name__ == "__main__":
+    unittest.main()

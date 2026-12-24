@@ -1,0 +1,169 @@
+package studio.apps.chat
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import studio.apps.chat.proof.PlaybackProof
+import studio.apps.chat.proof.ProofFlow
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.kernel.AppId
+import studio.kernel.ContactId
+import studio.kernel.EngineApi
+import studio.kernel.PinId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.ThreadId
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.TitleManifest
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PinDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+internal class PlaybackProofTest {
+    private val id = TitleId("sample")
+    private val player = ContactId("player")
+    private val other = ContactId("other")
+    private val context = OpContext.InThread(ThreadId("test"))
+    private val pin = PinId("item")
+    private val header =
+        PackHeader(id, SeasonId("s1"), EPISODE, "test", StoryDate(YEAR, MONTH, DAY), "", release = true)
+    private val title = title()
+
+    private fun title(): TitlePack {
+        val manifest = TitleManifest(id, "test", VERSION, EngineApi.CURRENT, seasons = emptyList())
+        val members = listOf(player, other)
+        val thread = ThreadDef(context.id, "test", ThreadKind.CHAT, "test", AppId("chat"), members, true)
+        val cast = Cast(listOf(Contact(player, "Me", kind = ContactKind.ME), Contact(other, "Other")), listOf(thread))
+        val catalog = CatalogEntry(id, "test", VERSION, "", null, emptyList(), EngineApi.CURRENT)
+        return TitlePack(manifest, cast, emptyMap(), catalog, emptyMap(), emptyMap(), true)
+    }
+
+    private val question =
+        InteractionDef(
+            Presentation.PROOF,
+            null,
+            Resolution.PATIENCE,
+            "Show",
+            null,
+            listOf(OptionDef("Proof", pins = listOf(pin))),
+        )
+    private val program =
+        EpisodePack(
+            header,
+            listOf(
+                Op.Enter(context),
+                Op.Say(other, Body.Text("First")),
+                Op.Grant(pin),
+                Op.Say(other, Body.Text("Second")),
+                Op.Ask(QUESTION),
+                Op.Lock("Done", true),
+            ),
+            listOf(question),
+            pins = listOf(PinDef(pin, "Test", "")),
+        )
+
+    private fun session(): VirtualDirector<TitleSession, SessionState> =
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, program, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        )
+
+    @Test
+    fun replayRejectsPendingTapsAndAcceptsTheSamePinForTheNewPlay() =
+        runBlocking {
+            session().use {
+                val host = it.director
+                val bridge = PlaybackProof(host)
+                host.intent(Intent.SetPace(Pace.INSTANT))
+                it.focusProof()
+                val first = host.state.value
+                val stale = checkNotNull(bridge.open(first))
+                val line = checkNotNull(first.interaction?.anchor).seq
+                assertTrue(stale.swipe(line))
+                assertTrue(stale.select(pin.value, it.nowMs) { error("Unexpected anchor") })
+                bridge.beforeRestart()
+                host.intent(Intent.StartEpisode(EPISODE))
+                assertNull(bridge.open(first))
+                assertFalse(stale.advance(it.nowMs + ProofFlow.SEND_MS))
+                it.focusProof()
+                val next = host.state.value
+                assertTrue(next.playback > first.playback)
+                assertEquals(first.interaction, next.interaction)
+                assertNull(bridge.open(first))
+                val live = checkNotNull(bridge.open(next))
+                assertNotSame(stale, live)
+                assertTrue(live.swipe(line))
+                assertTrue(live.select(pin.value, it.nowMs) { error("Unexpected anchor") })
+                it.advance(ProofFlow.SEND_MS)
+                assertTrue(live.advance(it.nowMs))
+                it.advanceUntilIdle()
+                assertNull(host.state.value.lastRejection)
+                assertNull(host.state.value.interaction)
+                it.checkNextPlay(bridge, line)
+                host.intent(Intent.Close)
+                it.advanceUntilIdle()
+            }
+        }
+
+    private suspend fun VirtualDirector<TitleSession, SessionState>.checkNextPlay(
+        bridge: PlaybackProof,
+        line: Int,
+    ) {
+        val host = director
+        host.intent(Intent.StartEpisode(EPISODE))
+        focusProof()
+        val reopened = checkNotNull(bridge.open(host.state.value))
+        assertTrue(reopened.swipe(line))
+        assertTrue(reopened.select(pin.value, nowMs) { error("Unexpected anchor") })
+        bridge.close()
+        assertFalse(reopened.advance(nowMs + ProofFlow.SEND_MS))
+        assertNull(bridge.open(host.state.value))
+    }
+
+    private fun VirtualDirector<TitleSession, SessionState>.focusProof() {
+        director.intent(Intent.Unlock(null))
+        director.intent(Intent.Focus(context))
+        advanceUntilIdle()
+        assertEquals(
+            QUESTION,
+            director.state.value.interaction
+                ?.index,
+        )
+    }
+
+    private companion object {
+        const val VERSION = 1
+        const val EPISODE = 1
+        const val YEAR = 2028
+        const val MONTH = 1
+        const val DAY = 1
+        const val QUESTION = 0
+    }
+}

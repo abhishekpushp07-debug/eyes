@@ -1,0 +1,26 @@
+package studio.apps.ledger.book
+
+import studio.apps.ledger.page.PageRun
+import studio.apps.ledger.page.displayRuns
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.world.EpisodeKey
+import studio.script.model.ir.EpisodePack
+
+internal data class WrittenPage(
+    val episode: EpisodeKey,
+    val number: Int,
+)
+
+/** Supply only this finished episode's accepted journal. Scores cannot reconstruct the written words. */
+internal fun EpisodePack.committedPages(journal: Journal): List<NotebookPage<WrittenPage>> {
+    val episode = EpisodeKey(header.title, header.season, header.episode)
+    return journal.inputs.filterIsInstance<Input.Fill>().mapNotNull { input ->
+        val page = pages.getOrNull(input.page) ?: return@mapNotNull null
+        val runs = page.displayRuns()
+        if (input.values.size != runs.count { it is PageRun.Blank }) return@mapNotNull null
+        if (input.values.any { it !in page.bank.indices }) return@mapNotNull null
+        val words = input.values.map(page.bank::get)
+        NotebookPage(WrittenPage(episode, input.page), header.date.format(), runs, words)
+    }
+}

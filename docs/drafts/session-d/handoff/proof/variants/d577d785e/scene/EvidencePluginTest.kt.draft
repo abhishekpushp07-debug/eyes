@@ -1,0 +1,265 @@
+package studio.ui.phone
+
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextStyle
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.evidence.EvidencePlugin
+import studio.apps.evidence.EvidenceTile
+import studio.apps.evidence.board.BoardState
+import studio.apps.evidence.board.HeldPin
+import studio.apps.evidence.board.PinFilter
+import studio.apps.evidence.board.PinSource
+import studio.apps.evidence.board.visibleBoards
+import studio.engine.director.Pace
+import studio.engine.query.selectors
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.world.Item
+import studio.kernel.PinId
+import studio.kernel.Registry
+import studio.script.model.LexKeys
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.GrantMode
+import studio.script.model.ir.Op
+import studio.script.model.ir.PinDef
+import studio.surfaces.CardAppearance
+import studio.surfaces.CardInput
+import studio.surfaces.CardRenderer
+import studio.surfaces.RegisteredCardPlugin
+import studio.surfaces.installCard
+import studio.testkit.VirtualDirector
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.Plugins
+import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.plugin.SurfaceStyle
+import studio.ui.phone.shell.PhoneRoute
+import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.PluginRoutes
+import studio.ui.phone.shell.ShellController
+import studio.ui.phone.shell.mount
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+private typealias BoardTime = VirtualDirector<TitleSession, SessionState>
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class EvidencePluginTest {
+    private val first = PinDef(PinId("blue"), "Blue", "")
+    private val second = PinDef(PinId("red"), "Red", "")
+    private val pins = listOf(first, second)
+    private val program =
+        NoticeProgram(
+            listOf(
+                Op.Enter(chat),
+                Op.Say(sender, Body.Text("Message")),
+                Op.Grant(first.id, GrantMode.AUTO),
+                Op.Grant(second.id, GrantMode.MANUAL),
+            ),
+            follow = false,
+        )
+    private val script = program.episode
+    private val episode = EpisodePack(script.header, script.ops, script.interactions, pins = pins)
+    private val words = mapOf(LexKeys.EVIDENCE_TITLE to LABEL, LexKeys.EVIDENCE_NO_MATCHES to NO_MATCHES)
+    private val title = program.title.copy(lexicon = program.title.lexicon + words)
+    private val requested = mutableListOf<PinId>()
+    private val composed = mutableListOf<String>()
+
+    private fun grant(id: PinId): HeldPin {
+        requested.add(id)
+        val definition = pins.single { it.id == id }
+        val source = PinSource(id.value, "Direct", chat.id.value, EPISODE)
+        return HeldPin(id.value, definition.title, "", source, false)
+    }
+
+    private fun session(): BoardTime =
+        VirtualDirector(
+            { scope, clock ->
+                val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, episode, clock, dispatcher = worker)
+            },
+            { it.state },
+        ).also { it.advance(OPENING_MS) }
+
+    private fun BoardTime.reveal() {
+        director.intent(Intent.SetPace(Pace.INSTANT))
+        val notices = director.state.value.director.notices
+        director.intent(Intent.Unlock(notices.single()))
+        advanceUntilIdle()
+        assertTrue(second.id in director.state.value.view.offers)
+        assertNotNull(director.state.value.interaction)
+    }
+
+    private fun BoardTime.play(input: Input) {
+        director.intent(Intent.Play(input))
+        advanceUntilIdle()
+        assertNull(director.state.value.lastRejection)
+    }
+
+    @Test
+    fun grantsWaitForRevealAndOffersNeverReachTheMetadataLookup() {
+        session().use { time ->
+            val frames = mutableListOf<BoardState>()
+            time.observe(time.director.selectors.visibleBoards(EPISODE, MINE, ::grant)) { frames.add(it) }
+            assertTrue(frames.single().newest.isEmpty())
+            assertTrue(requested.isEmpty())
+            time.reveal()
+            assertEquals(listOf(first.id), requested)
+            val initial = frames.last().newest.single()
+            val items =
+                time.director.state.value.view
+                    .items(chat)
+            val message = items.filterIsInstance<Item.Bubble>().single()
+            time.play(Input.SavePin(chat.id, message.seq))
+            val saved = frames.last().filter(PinFilter.Mine).single()
+            assertEquals(chat.id.value, saved.source.thread)
+            assertSame(saved, frames.last().newest.first())
+            assertEquals(listOf(first.id), requested)
+            time.play(Input.PinIt(second.id))
+            assertEquals(listOf(first.id, second.id), requested)
+            val mixed = frames.last().newest
+            assertEquals(listOf(second.id.value, saved.key, first.id.value), mixed.map { it.key })
+            assertSame(initial, mixed.last())
+            time.play(Input.DropPin(chat.id, message.seq))
+            assertEquals(listOf(second.id.value, first.id.value), frames.last().newest.map { it.key })
+            assertTrue(frames.last().filter(PinFilter.Mine).isEmpty())
+        }
+    }
+
+    @Test
+    fun unresolvedOrMismatchedDetailsNeverBecomeCards() {
+        session().use { time ->
+            time.reveal()
+            val selectors = time.director.selectors
+            val frames = mutableListOf<BoardState>()
+            val missing =
+                selectors.visibleBoards(EPISODE, MINE) { id ->
+                    if (id == first.id) null else grant(first.id)
+                }
+            time.observe(missing) { frames.add(it) }
+            time.play(Input.PinIt(second.id))
+            assertTrue(frames.isNotEmpty())
+            assertTrue(frames.all { it.newest.isEmpty() })
+            val resolved = mutableListOf<BoardState>()
+            time.observe(selectors.visibleBoards(EPISODE, MINE, ::grant)) { resolved.add(it) }
+            assertEquals(
+                setOf(first.id.value, second.id.value),
+                resolved
+                    .single()
+                    .newest
+                    .map { it.key }
+                    .toSet(),
+            )
+        }
+    }
+
+    @Test
+    fun registeredBoardComposesOnlyTheNewTileWhenAVisibleOfferIsAccepted() {
+        session().use { time ->
+            time.reveal()
+            val controller = ShellController(PhoneUiState<AppRoute>(locked = false), {}, {}, {})
+            val routes = PluginRoutes<AppRoute, SurfaceRequest>({ null }, { _, _ -> null }, {})
+            val mount = controller.mount(time.director, title, routes, Unit, {})
+            try {
+                val plugins = plugins()
+                val app = plugins.launcher(title.manifest.apps).single()
+                val plugin = assertNotNull(plugins.app(app.kind))
+                assertEquals(LABEL, mount.host.lex.text(plugin.labelKey))
+                val route = AppRoute(app.id)
+                mount.host.nav.open(app.id, route)
+                assertEquals(PhoneRoute.App(app.id, route), controller.state.current)
+                withShell({ StudioTheme { plugin.Screen(route, mount.host) } }) { view ->
+                    view.verifyNewTile(time)
+                    view.verifyMine(time)
+                }
+            } finally {
+                mount.host.close()
+            }
+        }
+    }
+
+    private fun ComposeView.verifyNewTile(time: BoardTime) {
+        assertTrue(LABEL in shellText())
+        assertTrue(first.title in shellText())
+        assertFalse(second.title in shellText())
+        assertEquals(listOf(first.id.value), composed)
+        assertEquals(listOf(first.id), requested)
+        composed.clear()
+        time.play(Input.PinIt(second.id))
+        settleShell()
+        assertEquals(listOf(first.id, second.id), requested)
+        // Lazy grid items enter composition during measure. Inspect the laid-out semantics first.
+        val text = shellText()
+        assertEquals(listOf(second.title, first.title), text.filter { it == first.title || it == second.title })
+        assertEquals(listOf(second.id.value), composed)
+    }
+
+    private fun ComposeView.verifyMine(time: BoardTime) {
+        val items =
+            time.director.state.value.view
+                .items(chat)
+        val message = items.filterIsInstance<Item.Bubble>().single()
+        time.play(Input.SavePin(chat.id, message.seq))
+        settleShell()
+        val tab =
+            shellNodes().single {
+                it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == MINE } == true
+            }
+        assertTrue(assertNotNull(tab.config[SemanticsActions.OnClick].action).invoke())
+        settleShell()
+        val text = shellText()
+        assertTrue("$MINE ${message.seq}" in text)
+        assertFalse(text.any { it.startsWith("saved:") })
+        assertFalse(first.title in text || second.title in text)
+        time.play(Input.DropPin(chat.id, message.seq))
+        settleShell()
+        assertFalse("$MINE ${message.seq}" in shellText())
+        assertTrue(NO_MATCHES in shellText())
+    }
+
+    private fun plugins(): Plugins {
+        val app =
+            EvidencePlugin(EPISODE, ::grant) { pin ->
+                SideEffect { composed.add(pin.key) }
+                EvidenceTile(pin)
+            }
+        val cards = assertNotNull(Registry.build<String, CardRenderer> { installCard(emptySet()) }.getOrNull())
+        val text = TextStyle.Default
+        val fallback =
+            RegisteredCardPlugin(
+                assertNotNull(cards["card"]),
+                appearance = { CardAppearance(text, text, text, Color.Blue, "Confirm") },
+                style = { SurfaceStyle.Sheet },
+                input = { CardInput(heavy = false, accessible = true, reduceMotion = true) {} },
+            )
+        return Plugins(listOf(app), listOf(fallback))
+    }
+
+    private companion object {
+        const val EPISODE = "Episode A"
+        const val LABEL = "Archive"
+        const val NO_MATCHES = "Empty selection"
+        const val MINE = "Mine"
+        const val OPENING_MS = 0L
+    }
+}

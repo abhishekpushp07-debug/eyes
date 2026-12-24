@@ -1,0 +1,133 @@
+package studio.verification
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.app.cues.CuePair
+import studio.app.cues.CueRouter
+import studio.app.cues.CueTarget
+import studio.app.cues.PlaybackItem
+import studio.app.cues.PlaybackMessages
+import studio.engine.director.DirectorMode
+import studio.engine.session.Intent
+import studio.kernel.ThreadId
+import studio.ui.phone.notify.NoticeKind
+import studio.ui.phone.notify.NotifyCues
+import studio.ui.phone.notify.Ringer
+import studio.ui.phone.notify.Situation
+
+/** Verification-only composition of the internal phone table and the app router. */
+internal class PlaybackMessagesTest : CueTarget {
+    private val sounds = mutableListOf<String>()
+    private val pulses = mutableListOf<String>()
+    private val table = NotifyCues()
+
+    @Test
+    fun anEarlyNoticeCannotClaimAFeedbackSlotAndOnlyCurrentRevealedRowsPlay() {
+        withPlayback { clock ->
+            val actor = clock.director
+            val messages = PlaybackMessages(actor, router())
+            val ids = mutableListOf<String>()
+            clock.observe(actor.cues) {
+                if (it.context == chat && it.id.startsWith("message.")) ids.add(it.id)
+            }
+            clock.advance(START_MS)
+            val first = actor.state.value
+            val notice = first.director.notices.first()
+            val key = PlaybackItem(first.playback, checkNotNull(notice.seq))
+            assertTrue(key.seq > first.view.revealed)
+            messages.notice(key.playback, notice, "message.elsewhere")
+            messages.row(key, chat.id, "message.elsewhere")
+            assertTrue(sounds.isEmpty() && pulses.isEmpty())
+
+            actor.intent(Intent.Unlock())
+            clock.advanceUntilIdle()
+            val elsewhere = ids.single()
+            assertEquals("message.elsewhere", elsewhere)
+            messages.notice(key.playback, notice, elsewhere)
+            assertEquals(listOf("NOTIFY"), sounds)
+            messages.row(key, chat.id, elsewhere)
+            assertEquals(listOf("NOTIFY"), sounds)
+            assertEquals(listOf("SOFT"), pulses)
+            PlaybackMessages(actor, router()).row(key, chat.id, elsewhere)
+            assertEquals(listOf("NOTIFY"), sounds)
+
+            verifyRestart(clock, messages, key, ids)
+        }
+    }
+
+    private fun verifyRestart(
+        clock: Playback,
+        messages: PlaybackMessages,
+        key: PlaybackItem,
+        ids: List<String>,
+    ) {
+        val actor = clock.director
+        actor.intent(Intent.StartEpisode(EPISODE))
+        clock.advance(START_MS)
+        val next = actor.state.value
+        val again = next.director.notices.first()
+        assertEquals(key.seq, again.seq)
+        actor.intent(Intent.Unlock(again))
+        clock.advanceUntilIdle()
+        messages.row(key, chat.id, ids.first())
+        assertEquals(listOf("NOTIFY"), sounds)
+        val fresh = key.copy(playback = next.playback)
+        assertEquals(listOf("message.elsewhere", "message.incoming"), ids)
+        messages.row(fresh, ThreadId("other"), ids.last())
+        messages.row(fresh.copy(seq = actor.state.value.view.revealed), chat.id, ids.last())
+        assertEquals(listOf("NOTIFY"), sounds)
+        messages.row(fresh, chat.id, ids.last())
+        messages.row(fresh, chat.id, ids.last())
+        assertEquals(listOf("NOTIFY", "TICK"), sounds)
+        assertEquals(listOf("SOFT"), pulses)
+    }
+
+    @Test
+    fun anArrivalObservedOnPauseCannotSoundAfterResume() {
+        withPlayback { clock ->
+            val actor = clock.director
+            val messages = PlaybackMessages(actor, router())
+            clock.advance(START_MS)
+            val state = actor.state.value
+            val notice = state.director.notices.first()
+            val item = PlaybackItem(state.playback, checkNotNull(notice.seq))
+            actor.intent(Intent.Unlock(notice))
+            clock.advanceUntilIdle()
+            actor.intent(Intent.Pause)
+            clock.advanceUntilIdle()
+            assertEquals(DirectorMode.PAUSED, actor.state.value.director.mode)
+            messages.row(item, chat.id, "message.incoming")
+            actor.intent(Intent.Resume)
+            clock.advanceUntilIdle()
+            assertEquals(DirectorMode.IDLE, actor.state.value.director.mode)
+            messages.row(item, chat.id, "message.incoming")
+            assertTrue(sounds.isEmpty() && pulses.isEmpty())
+        }
+    }
+
+    private fun router() =
+        CueRouter<PlaybackItem>(
+            resolve = { _, focused ->
+                val situation = if (focused) Situation.FOCUSED else Situation.ELSEWHERE
+                val cue = table.resolve(NoticeKind.DIRECT, situation, Ringer.NORMAL)
+                CuePair(cue.sound?.name, cue.haptic?.name)
+            },
+            output = this,
+        )
+
+    override fun sound(id: String) {
+        sounds.add(id)
+    }
+
+    override fun haptic(id: String) {
+        pulses.add(id)
+    }
+
+    override fun bed(
+        id: String?,
+        fadeMs: Int,
+    ): Unit = error("Unexpected bed")
+
+    override fun tension(level: Float): Unit = error("Unexpected tension")
+}

@@ -1,0 +1,127 @@
+package studio.script.compiler
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.kernel.AssetId
+import studio.kernel.EngineApi
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.kernel.TitleId
+import studio.script.compiler.bind.bindFiles
+import studio.script.compiler.emit.AssetManifest
+import studio.script.compiler.read.TitleSource
+import studio.script.compiler.read.TitleWalker
+import studio.script.model.Cast
+import studio.script.model.TitleManifest
+import studio.script.model.ir.FileContent
+import java.nio.file.Files
+
+internal class ModelDirectoryTest {
+    @get:Rule
+    val directory = TemporaryFolder()
+
+    private val files =
+        """
+        [[folder]]
+        id = "images"
+        name = "Images"
+
+        [[file]]
+        id = "photo"
+        name = "Photo"
+        folder = "images"
+        kind = "image"
+        image = "square"
+        date = "29 Feb 2024"
+        visibleFrom = "always"
+        """.trimIndent()
+
+    private val binding =
+        """
+        [[model]]
+        pin = "box"
+        asset = "triangle"
+        rig = "desk"
+        yaw = 0
+        pitch = 0
+        distance = 3
+        minDistance = 1
+        maxDistance = 6
+        stills = ["front", "back"]
+        """.trimIndent()
+
+    private fun media(relative: String) {
+        val target = directory.root.toPath().resolve("assets/$relative")
+        Files.createDirectories(target.parent)
+        requireNotNull(javaClass.getResourceAsStream("/media/${target.fileName}")).use { Files.copy(it, target) }
+    }
+
+    private fun source(content: String = files): TitleSource {
+        val root = directory.root.toPath()
+        val episode = root.resolve("seasons/s1/e1.bind.toml")
+        Files.createDirectories(episode.parent)
+        Files.writeString(episode, binding)
+        Files.writeString(root.resolve(FILE_NAME), content)
+        val manifest =
+            TitleManifest(
+                TitleId("sample"),
+                "test",
+                VERSION,
+                EngineApi.CURRENT,
+                seasons = emptyList(),
+                apps = emptyList(),
+            )
+        return TitleSource(root, manifest, Cast(emptyList()), emptyMap(), TitleWalker.files(root))
+    }
+
+    @Test
+    fun directoryImageAndModelAreBothUsedAndOnlyAbsentStillsAreReported() {
+        media("img/e1/square.webp")
+        media("model/triangle.glb")
+        val source = source()
+        val assets = AssetManifest.collect(source)
+        assertEquals(setOf("image", "model"), assets.files.map { it.kind }.toSet())
+        assertEquals(setOf("front", "back"), assets.missing)
+        assertTrue(assets.problems.all { it.code == ProblemCode.ASSET_MISSING && it.severity == Severity.WARNING })
+        val result = source.bindFiles(emptyList(), assets, release = true)
+        val entry = requireNotNull(result.getOrNull()).files.single()
+        assertEquals(FileContent.Image(AssetId("square")), entry.source)
+    }
+
+    @Test
+    fun missingImageKeepsItsOwnBindingLocationAlongsideMissingModelAndStills() {
+        val source = source()
+        val assets = AssetManifest.collect(source)
+        val expected = setOf("back", "front", "square", "triangle")
+        assertEquals(expected, assets.missing)
+        val warnings =
+            assets.problems.filter {
+                it.code == ProblemCode.ASSET_MISSING && it.severity == Severity.WARNING
+            }
+        assertEquals(expected.sorted().map { "Missing asset: $it" }, warnings.map { it.message })
+        val problem = source.bindFiles(emptyList(), assets, release = true).problemsOrEmpty().single()
+        assertEquals(ProblemCode.BIND_FILE_TARGET_MISSING, problem.code)
+        assertEquals(SourceRef(FILE_NAME, files.lines().indexOfFirst { it.startsWith("image =") }.inc()), problem.ref)
+    }
+
+    @Test
+    fun invalidFolderStillReportsTheDirectoryLineAndDoesNotHideModelReferences() {
+        val content = files.replace("folder = \"images\"", "folder = \"absent\"")
+        val assets = AssetManifest.collect(source(content))
+        assertEquals(setOf("back", "front", "triangle"), assets.missing)
+        val problem = assets.problems.single { it.code == ProblemCode.BIND_FILE_TARGET_MISSING }
+        assertEquals(
+            SourceRef(FILE_NAME, content.lines().indexOfFirst { it.startsWith("folder =") }.inc()),
+            problem.ref,
+        )
+    }
+
+    private companion object {
+        const val VERSION = 1
+        const val FILE_NAME = "files.toml"
+    }
+}

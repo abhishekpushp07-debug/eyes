@@ -1,0 +1,18 @@
+package studio.ui.phone.cards
+
+import studio.engine.vm.Emit
+import studio.engine.world.Item
+import studio.kernel.CardId
+
+/** This is called by the reveal owner, after its delivery gate, never on queued engine output. */
+internal fun CardMoments<CardId>.delivered(
+    item: Emit.ItemAdded,
+    conversationOpen: Boolean,
+    onFlip: () -> Unit,
+): CardMoment? {
+    val award = item.item as? Item.CardEarned ?: return null
+    val card = EarnedCard(award.series, award.n, award.text)
+    val moment = reveal(card, conversationOpen)
+    if (moment == CardMoment.FLIP) onFlip()
+    return moment
+}

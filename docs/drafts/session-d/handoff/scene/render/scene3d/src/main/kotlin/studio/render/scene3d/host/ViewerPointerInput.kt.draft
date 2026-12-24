@@ -1,0 +1,109 @@
+package studio.render.scene3d.host
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Route physical coordinates directly to the camera. No observable Compose state changes during drags. */
+internal fun Modifier.viewerPointerInput(
+    target: GestureTarget,
+    reduceMotion: Boolean,
+): Modifier =
+    pointerInput(target, reduceMotion) {
+        val window = viewConfiguration.doubleTapTimeoutMillis
+        val touchSlop = viewConfiguration.touchSlop.toDouble()
+        val pixelDensity = density.toDouble()
+        coroutineScope {
+            val tasks = this
+            var session: PointerSession? = null
+            try {
+                awaitPointerEventScope {
+                    while (true) {
+                        val changes = awaitPointerEvent().changes
+                        if (session?.viewport != size) {
+                            session?.cancel()
+                            val space =
+                                GestureSpace(
+                                    size.width.toDouble(),
+                                    size.height.toDouble(),
+                                    pixelDensity,
+                                    touchSlop,
+                                    window,
+                                )
+                            session = PointerSession(ViewerGestures(target, space, reduceMotion), tasks, size, window)
+                        }
+                        session.dispatch(changes)
+                    }
+                }
+            } finally {
+                session?.cancel()
+            }
+        }
+    }
+
+private class PointerSession(
+    val gestures: ViewerGestures,
+    val tasks: CoroutineScope,
+    val viewport: IntSize,
+    val window: Long,
+) {
+    private var timer: Job? = null
+
+    fun cancel() {
+        timer?.cancel()
+        gestures.cancel()
+    }
+
+    fun dispatch(changes: List<PointerInputChange>) {
+        if (changes.isEmpty()) return
+        if (changes.any { it.isConsumed }) {
+            cancel()
+            return
+        }
+        val first = changes.firstOrNull { it.pressed }
+        val previouslyPressed = changes.any { it.previousPressed }
+        val claimed =
+            if (first == null) {
+                previouslyPressed && finish(changes.first())
+            } else {
+                val second = changes.firstOrNull { it.pressed && it !== first }
+                move(first, second, previouslyPressed)
+            }
+        if (claimed) changes.forEach { it.consume() }
+    }
+
+    private fun move(
+        first: PointerInputChange,
+        second: PointerInputChange?,
+        previouslyPressed: Boolean,
+    ): Boolean {
+        val x = first.position.x.toDouble()
+        val y = first.position.y.toDouble()
+        if (!previouslyPressed) gestures.down(x, y, first.uptimeMillis)
+        if (second != null) return gestures.pinch((first.position - second.position).getDistance().toDouble())
+        return previouslyPressed && gestures.move(x, y, first.uptimeMillis)
+    }
+
+    private fun finish(last: PointerInputChange): Boolean {
+        if (last.position != last.previousPosition) {
+            gestures.move(last.position.x.toDouble(), last.position.y.toDouble(), last.uptimeMillis)
+        }
+        val claimed = gestures.up(last.uptimeMillis)
+        if (claimed) {
+            timer?.cancel()
+            val due = last.uptimeMillis + window
+            timer =
+                tasks.launch {
+                    delay(window)
+                    gestures.expire(due)
+                }
+        }
+        return claimed
+    }
+}

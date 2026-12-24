@@ -1,0 +1,150 @@
+"""Validate one private P21.24 measurement using integer nanoseconds from Perfetto."""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+FRAME_LIMIT_NS = 16_600_000
+KEYS = 10
+DELAY_NS = 120_000_000
+BUDGET = {"reference": 0, "floor": 2}
+FRAME_FIELDS = ["app_pid", "frame_token", "start_ns", "duration_ns"]
+
+
+class EvidenceError(ValueError):
+    """Evidence is missing, malformed, incomplete or inconsistent."""
+
+
+def require(accepted: bool, reason: str) -> None:
+    if not accepted:
+        raise EvidenceError(reason)
+
+
+def number(value, field: str) -> int:
+    require(type(value) is int and value >= 0, "Expected nonnegative integer " + field)
+    return value
+
+
+@dataclass(frozen=True)
+class Window:
+    start_ns: int
+    end_ns: int
+
+    def contains(self, start_ns: int) -> bool:
+        return self.start_ns <= start_ns < self.end_ns
+
+
+@dataclass(frozen=True)
+class Measurement:
+    tier: str
+    app_pid: int
+    typing: Window
+    updates: tuple[Window, ...]
+
+    @staticmethod
+    def read(raw: dict) -> Measurement:
+        require(isinstance(raw, dict), "Expected one run manifest")
+        tier = raw.get("tier")
+        require(isinstance(tier, str) and tier in BUDGET, "Unknown device tier")
+        pid = number(raw.get("app_pid"), "app_pid")
+        require(pid > 0, "App PID must be positive")
+        require(number(raw.get("messages"), "messages") == 2000, "Wrong synthetic corpus size")
+        require(number(raw.get("opened_rank"), "opened_rank") == 5, "The fifth result must be opened")
+        require(number(raw.get("key_delay_ns"), "key_delay_ns") == DELAY_NS, "Incorrect configured typing delay")
+        settled = number(raw.get("keyboard_settled_ns"), "keyboard_settled_ns")
+        keys = raw.get("keys_ns")
+        require(type(keys) is list and len(keys) == KEYS, "Expected ten individual keystrokes")
+        keys = tuple(number(t, "key timestamp") for t in keys)
+        require(keys[0] >= settled, "Typing started before keyboard settlement")
+        require(all(b - a >= DELAY_NS for a, b in zip(keys, keys[1:])), "A keystroke was sent too soon")
+        end = number(raw.get("typing_end_ns"), "typing_end_ns")
+        scroll = number(raw.get("scroll_ns"), "scroll_ns")
+        opened = number(raw.get("opened_ns"), "opened_ns")
+        require(keys[-1] < end <= scroll < opened, "Typing, scrolling or result opening was out of order")
+        raw_updates = raw.get("updates_ns")
+        require(type(raw_updates) is list and raw_updates, "Missing results-update intervals")
+        updates = []
+        for pair in raw_updates:
+            require(type(pair) is list and len(pair) == 2, "Expected two update timestamps")
+            start, finish = (number(v, "update timestamp") for v in pair)
+            require(keys[0] <= start < finish <= scroll, "Update outside the measured search")
+            updates.append(Window(start, finish))
+        require(any(interval.start_ns >= keys[-1] for interval in updates), "The final results update is missing")
+        return Measurement(tier, pid, Window(keys[0], end), tuple(updates))
+
+
+def read_frames(path: Path) -> Iterable[tuple[int, int, int, int]]:
+    with path.open(encoding="utf-8", newline="") as source:
+        rows = csv.reader(source, strict=True)
+        require(next(rows, []) == FRAME_FIELDS, "Unexpected Perfetto frame columns")
+        for raw in rows:
+            require(len(raw) == len(FRAME_FIELDS), "Expected four fields in each frame row")
+            try:
+                yield tuple(int(v) for v in raw)
+            except ValueError as error:
+                raise EvidenceError("Frame data must use integer nanoseconds") from error
+
+
+def report(values: list[int]) -> dict:
+    require(bool(values), "Missing frames in a measured window")
+    ordered = sorted(values)
+    return {
+        "frames": len(values),
+        "p95_ns": ordered[(95 * len(values) - 1) // 100],
+        "max_ns": ordered[-1],
+        "over_16_6_ms": sum(t > FRAME_LIMIT_NS for t in values),
+    }
+
+
+def evaluate(run: Measurement, frames: Iterable[tuple[int, int, int, int]]) -> dict:
+    by_token: dict[int, tuple[int, int]] = {}
+    seen_intervals = set()
+    for pid, token, start, duration in frames:
+        if pid != run.app_pid:
+            continue
+        in_update = [i for i, update in enumerate(run.updates) if update.contains(start)]
+        if not run.typing.contains(start) and not in_update:
+            continue
+        require(token >= 0 and duration > 0, "Incomplete or invalid app frame")
+        old = by_token.get(token)
+        require(old is None or old[0] == start, "Inconsistent frame start for a shared token")
+        # Different surfaces may report a shared token. Count the slowest layer once.
+        by_token[token] = (start, max(duration, old[1]) if old else duration)
+        seen_intervals.update(in_update)
+    require(len(seen_intervals) == len(run.updates), "Missing frames for a results update")
+    typing = report([d for t, d in by_token.values() if run.typing.contains(t)])
+    update = report([d for t, d in by_token.values() if any(w.contains(t) for w in run.updates)])
+    return {
+        "tier": run.tier,
+        "typing": typing,
+        "results": update,
+        "allowed_typing_overruns": BUDGET[run.tier],
+        "within_budget": typing["over_16_6_ms"] <= BUDGET[run.tier],
+    }
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("frames", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        run = Measurement.read(json.loads(args.manifest.read_text(encoding="utf-8")))
+        result = evaluate(run, read_frames(args.frames))
+    except EvidenceError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    except (OSError, csv.Error, UnicodeError, json.JSONDecodeError):
+        print("Unreadable frame trace or manifest", file=sys.stderr)
+        return 2
+    print(json.dumps(result, sort_keys=True))
+    return 0 if result["within_budget"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

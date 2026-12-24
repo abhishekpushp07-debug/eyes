@@ -1,0 +1,42 @@
+package studio.render.fx.grade
+
+/** Allocate once per overlay. The draw loop updates uniforms in place. */
+internal class TensionGrade(
+    private val shader: Boolean,
+) {
+    var darkness = ZERO
+        private set
+    var grain = ZERO
+        private set
+    var grainFrame = INITIAL
+        private set
+    private var lastFrameNs: Long? = null
+
+    fun update(
+        level: Float,
+        nowNs: Long,
+        animate: Boolean,
+    ) {
+        val t = if (level.isFinite()) ((level - START) / RANGE).coerceIn(ZERO, ONE) else ZERO
+        darkness = t * MAX_EDGE
+        grain = if (shader && animate) t * MAX_GRAIN else ZERO
+        if (grain == ZERO) return
+        val previous = lastFrameNs
+        if (previous == null || nowNs - previous >= FRAME_NS) {
+            grainFrame++
+            lastFrameNs = nowNs
+        }
+    }
+
+    companion object {
+        const val CLEAR_RADIUS = 0.7f
+        private const val START = 0.2f
+        private const val RANGE = 0.8f
+        private const val MAX_EDGE = 0.38f
+        private const val MAX_GRAIN = 0.04f
+        private const val ZERO = 0f
+        private const val ONE = 1f
+        private const val INITIAL = 0
+        private const val FRAME_NS = 41_666_667L
+    }
+}

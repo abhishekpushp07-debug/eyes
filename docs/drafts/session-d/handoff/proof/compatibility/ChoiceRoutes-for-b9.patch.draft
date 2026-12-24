@@ -1,0 +1,85 @@
+--- a/tools/local/ChoiceRoutes.kt
++++ b/tools/local/ChoiceRoutes.kt
+@@ -1,5 +1,9 @@
+ package studio.engine
+ 
++import kotlinx.collections.immutable.toPersistentList
++import studio.engine.director.RevealedWorld
++import studio.engine.query.InteractionView
++import studio.engine.query.OptionView
+ import studio.engine.vm.Block
+ import studio.engine.vm.Input
+ import studio.engine.world.Status
+@@ -16,7 +20,7 @@
+ private const val SEED = 2019L
+ private const val ROOT = "script/compiler/build/fixtures/engine-level-zero"
+ 
+-/** Test-only bridge. Depends on the A7 engine test fixtures, not the phone UI or player session. */
++/** Test-only bridge. Depends on the B9 engine test fixtures, not the phone UI or player session. */
+ fun main() {
+     val packs =
+         (1..EPISODES).associateWith { episode ->
+@@ -33,7 +37,7 @@
+             route.play(driver, episode)
+         }
+         val kind = if (first) "first-right" else "seed-$SEED"
+-        println("$kind episodes=$EPISODES sheetSelections=${route.completed()} distinct=${route.distinct} rejectedInputs=0")
++        println("$kind episodes=$EPISODES sheetSelections=${route.completed()} distinct=${route.distinct} forcedFallbacks=${route.fallbacks} rejectedInputs=0")
+         val verdict = runCatching { route.count() }
+         if (verdict.isFailure) {
+             println("$kind verification=failed")
+@@ -46,6 +50,8 @@
+ private class Route(
+     private val first: Boolean,
+ ) {
++    var fallbacks = 0
++        private set
+     private val journey = ChoiceJourney()
+     private var random = Rng(SEED).fork("sheet-journey")
+ 
+@@ -77,23 +83,38 @@
+         error("Input limit exceeded in episode $episode")
+     }
+ 
++    /** Test-only switch for P20.19. Emit just player-visible row fields after the real director gate. */
++    private fun forcedSheet(driver: StoryDriver, view: InteractionView): InteractionView {
++        if (view.options.isNotEmpty()) return view
++        fallbacks++
++        val tried = driver.world.pending.attempt(view.index).tried
++        val labels = driver.fixture.second.interactions[view.index].options.mapIndexed { n, option ->
++            OptionView(n, option.label, n in tried)
++        }
++        return view.copy(options = labels.toPersistentList())
++    }
++
+     private fun choose(
+         driver: StoryDriver,
+         next: Input.Choose,
+     ) {
+         val index = next.interaction
+-        val def = driver.fixture.second.interactions[index]
+-        val used = driver.world.pending.used[index].orEmpty()
+-        val enabled = def.options.indices.filterNot(used::contains)
+-        val prompt = DecisionPrompt.parse(def.prompt, emptySet())
+-        val rows = def.options.mapIndexed { i, option -> DecisionRow(i, option.label, i !in used) }
++        val world = driver.world
++        val current = checkNotNull(RevealedWorld(world, world.seq, driver.fixture.second).interaction)
++        check(current.index == index)
++        if (world.seq > 0) check(RevealedWorld(world, world.seq.dec(), driver.fixture.second).interaction == null)
++        val view = forcedSheet(driver, current)
++        val enabled = view.options.filterNot { it.tried }.map { it.index }
++        val prompt = DecisionPrompt.parse(view.prompt, emptySet())
++        val rows = view.options.map { DecisionRow(it.index, it.label, !it.tried) }
++        check(rows.isNotEmpty()) { "The revealed interaction has no list fallback" }
+         val sheet = DecisionSheet(prompt, rows)
+         val offered = sheet.rows.filter { it.enabled }
+         check(sheet.visible && sheet.prompt.text.isNotBlank())
+-        check(offered.map { it.text } == enabled.map { def.options[it].label })
++        check(offered.map { it.text } == view.options.filterNot { it.tried }.map { it.label })
+         journey.sheet(
+             index.toString(),
+-            sheet.prompt.text == def.prompt,
++            sheet.prompt.text == view.prompt,
+             offered.map { it.id.toString() },
+             enabled.map(Int::toString),
+         )

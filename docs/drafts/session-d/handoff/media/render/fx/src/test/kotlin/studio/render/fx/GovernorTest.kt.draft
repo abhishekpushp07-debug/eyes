@@ -1,0 +1,58 @@
+package studio.render.fx
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import studio.render.fx.governor.Allowance
+import studio.render.fx.governor.ChangeReason
+import studio.render.fx.governor.Governor
+import studio.render.fx.governor.Thermal
+
+internal class GovernorTest {
+    @Test
+    fun sustainedJankShedsOneStepAtATimeAndRecoveryNeedsThirtySeconds() {
+        val governor = Governor(Allowance.REFERENCE)
+        val normal = Thermal.NORMAL
+        governor.sample(START, SLOW, normal, false, false)
+        governor.sample(WINDOW.dec(), SLOW, normal, false, false)
+        assertEquals(Allowance.REFERENCE, governor.allowance)
+        for (level in Allowance.entries.dropLast(ONE).asReversed()) {
+            val n = Allowance.REFERENCE.ordinal - level.ordinal
+            governor.sample(n * WINDOW, SLOW, normal, false, false)
+            assertEquals(level, governor.allowance)
+            assertEquals(ChangeReason.JANK, governor.reason)
+        }
+        assertFalse(governor.allowance.idleAllowed)
+        governor.sample(CLEAN_START, CLEAN, normal, false, false)
+        governor.sample(CLEAN_END.dec(), CLEAN, normal, false, false)
+        assertEquals(Allowance.MINIMUM, governor.allowance)
+        governor.sample(CLEAN_END, CLEAN, normal, false, false)
+        assertEquals(Allowance.FLOOR, governor.allowance)
+    }
+
+    @Test
+    fun thermalChangeWaitsForIdleOrNavigationAndNeverInterruptsTouch() {
+        val governor = Governor(Allowance.MID)
+        val hot = Thermal.MODERATE_OR_WORSE
+        governor.sample(START, CLEAN, hot, true, true)
+        governor.sample(IDLE.dec(), CLEAN, hot, false, false)
+        assertEquals(Allowance.MID, governor.allowance)
+        governor.sample(IDLE, CLEAN, hot, false, false)
+        assertEquals(Allowance.GLASS, governor.allowance)
+        assertEquals(ChangeReason.THERMAL, governor.reason)
+        governor.sample(WINDOW + IDLE, CLEAN, hot, true, false)
+        governor.sample(WINDOW + IDLE, CLEAN, hot, false, true)
+        assertEquals(Allowance.FLOOR, governor.allowance)
+    }
+
+    private companion object {
+        const val ONE = 1
+        const val START = 0L
+        const val WINDOW = 3000L
+        const val IDLE = 500L
+        const val CLEAN_START = 13_000L
+        const val CLEAN_END = 43_000L
+        const val CLEAN = 0.08
+        const val SLOW = 0.081
+    }
+}

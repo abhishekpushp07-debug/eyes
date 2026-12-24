@@ -1,0 +1,276 @@
+package studio.app
+
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.Test
+import studio.apps.chat.composer.BottomKind
+import studio.apps.chat.composer.BottomRequest
+import studio.apps.chat.composer.ConfirmedReply
+import studio.apps.chat.composer.InteractionScope
+import studio.apps.chat.composer.OptionTray
+import studio.apps.chat.composer.projectInteraction
+import studio.engine.EngineFixture
+import studio.engine.FirstRight
+import studio.engine.INPUT_LIMIT
+import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
+import studio.engine.forTitle
+import studio.engine.query.InteractionView
+import studio.engine.referenceId
+import studio.engine.sample
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.WorldHash
+import studio.engine.world.Carry
+import studio.engine.world.World
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
+import studio.script.model.pack.PackCodec
+import studio.testkit.EngineDriver
+import studio.testkit.Fixtures
+import studio.testkit.VirtualDirector
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.coroutines.ContinuationInterceptor
+
+private const val OPENING = 1
+private const val ENDING = 6
+private const val FIRST = 0
+private const val HOLD_MS = 150L
+private const val ROOT = "script/compiler/build/fixtures/engine-level-zero"
+
+/** Isolated test of B's session and C's reply controls. Other story inputs go directly to the session. */
+internal class SeasonReplyTrayTest {
+    @Test
+    fun firstRightRepliesUseTheVisibleEnabledRows() {
+        val start = sample(referenceId, OPENING)
+        val packs =
+            (OPENING..ENDING).associateWith { n ->
+                if (n == OPENING) {
+                    start
+                } else {
+                    val data = Fixtures.bytes("$ROOT/e$n.pack")
+                    start.first to checkNotNull(PackCodec.V1.decode(data).getOrNull())
+                }
+            }
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(
+                    scope,
+                    start.first,
+                    start.second,
+                    clock,
+                    dispatcher = dispatcher,
+                    episodes = { packs[it]?.second },
+                )
+            },
+            { it.state },
+        ).use { clock ->
+            val route = ReplyRoute(clock, packs)
+            val counts = packs.keys.map { route.play(it) }
+            clock.director.intent(Intent.Close)
+            clock.advanceUntilIdle()
+            check(clock.director.state.value.status == SessionStatus.CLOSED)
+            System.getProperty("studio.replyCounts")?.let { output ->
+                Files.write(Path.of(output), listOf(COLUMNS) + counts.map { it.summary() })
+            }
+            check(counts.drop(OPENING).sumOf { it.projected } > FIRST)
+            check(counts.all { it.projected == it.replies }) { "Some replies lacked a routed tray" }
+        }
+    }
+}
+
+private const val COLUMNS = "episode inputs choices pages replies projected enabled disabled spoken silent"
+
+private class Counts(
+    val episode: Int,
+) {
+    var inputs = FIRST
+    var choices = FIRST
+    var pages = FIRST
+    var replies = FIRST
+    var projected = FIRST
+    var enabled = FIRST
+    var disabled = FIRST
+    var spoken = FIRST
+
+    fun summary(): String =
+        listOf(episode, inputs, choices, pages, replies, projected, enabled, disabled, spoken, projected - spoken)
+            .joinToString(" ")
+}
+
+private class ReplyRoute(
+    private val clock: VirtualDirector<TitleSession, SessionState>,
+    packs: Map<Int, EngineFixture>,
+) {
+    private val driver = EngineDriver.forTitle(referenceId, { _, n -> packs.getValue(n) })
+    private val actor = clock.director
+    private val state: SessionState get() = actor.state.value
+    private var carry = Carry()
+
+    fun play(n: Int): Counts {
+        driver.start(n)
+        if (n != OPENING) actor.intent(Intent.StartEpisode(n))
+        actor.intent(Intent.SetPace(Pace.INSTANT))
+        actor.intent(Intent.Unlock())
+        settle()
+        val counts = Counts(n)
+        repeat(INPUT_LIMIT) {
+            val input = FirstRight(driver.fixture, driver.step) ?: return finish(counts)
+            if (input is Input.Choose) {
+                counts.choices++
+                val prompt = checkNotNull(state.interaction)
+                check(prompt.index == input.interaction)
+                if (prompt.present == Presentation.REPLY) {
+                    counts.replies++
+                    reply(input, counts)
+                    return@repeat
+                }
+            }
+            dispatch(input)
+        }
+        error("Input limit exceeded")
+    }
+
+    private fun settle() {
+        repeat(INPUT_LIMIT) {
+            clock.advanceUntilIdle()
+            check(state.lastRejection == null && state.status != SessionStatus.FAULTED)
+            val screen = state.director
+            when {
+                state.status == SessionStatus.EPISODE_ENDED -> {
+                    return
+                }
+
+                screen.locked -> {
+                    actor.intent(Intent.Unlock(screen.notices.lastOrNull()))
+                }
+
+                screen.mode == DirectorMode.WAITING_FOCUS -> {
+                    actor.intent(Intent.Focus(screen.notices.last().context))
+                }
+
+                screen.mode == DirectorMode.IDLE -> {
+                    check(screen.revealed == driver.world.seq)
+                    return
+                }
+
+                else -> {
+                    error("Unexpected director state")
+                }
+            }
+        }
+        error("Director did not settle")
+    }
+
+    private fun dispatch(input: Input) {
+        val previous = actor.journal
+        actor.intent(Intent.Play(input))
+        driver.apply(input)
+        settle()
+        check(actor.journal == previous.append(input)) { "Expected one matching accepted input" }
+    }
+
+    private fun reply(
+        next: Input.Choose,
+        counts: Counts,
+    ) {
+        val where = checkNotNull(actor.world.context as? OpContext.InThread) { "Reply has no thread" }
+        if (state.director.focus != where) {
+            actor.intent(Intent.Focus(where))
+            settle()
+        }
+        check(state.director.focus == where)
+        val before = state
+        val view = checkNotNull(before.interaction)
+        val scope = InteractionScope(where.id, before.view.revealed == actor.world.seq, before.view.revealed)
+        val bottom =
+            BottomRequest(where.id).projectInteraction(
+                scope,
+                current = { state.takeIf { it === before }?.interaction },
+            ) { choice ->
+                check(choice == next)
+                dispatch(choice)
+                val selected =
+                    driver.fixture.second.interactions[choice.interaction]
+                        .options[choice.option]
+                ConfirmedReply(selected.say)
+            }
+        check(bottom.request.resolve() == BottomKind.OPTIONS)
+        val tray = checkNotNull(bottom.tray)
+        val position = enabledPosition(view, tray, next, counts)
+        val chosenAt = clock.nowMs
+        check(tray.pick(position, chosenAt))
+        check(!tray.open && bottom.request.resolve() != BottomKind.OPTIONS)
+        check(!tray.pick(position, clock.nowMs))
+        val spoken =
+            driver.fixture.second.interactions[next.interaction]
+                .options[next.option]
+                .say
+        verifyFlight(tray, chosenAt, position, spoken)
+        counts.projected++
+        if (spoken != null) counts.spoken++
+    }
+
+    private fun verifyFlight(
+        tray: OptionTray,
+        chosenAt: Long,
+        position: Int,
+        spoken: String?,
+    ) {
+        val chosen = checkNotNull(tray.chosen)
+        check(chosen.index == position && chosen.ready?.text == spoken)
+        val ticket =
+            actor.journal.inputs.size
+                .toLong()
+        check(tray.flight(chosenAt, ticket) == null)
+        check(tray.flight(chosenAt + HOLD_MS, ticket)?.text == spoken)
+        check(tray.flight(chosenAt + HOLD_MS, ticket) == null)
+    }
+
+    private fun enabledPosition(
+        view: InteractionView,
+        tray: OptionTray,
+        next: Input.Choose,
+        counts: Counts,
+    ): Int {
+        val enabled = view.options.filterNot { it.tried }
+        check(tray.options.map { it.label } == view.options.map { it.label })
+        check(tray.options.filter { it.enabled }.map { it.label } == enabled.map { it.label })
+        check(tray.options.all { it.spokenLine == null })
+        val selected = enabled.single { it.index == next.option }
+        check(selected.label.isNotBlank())
+        for ((index, row) in tray.options.withIndex()) {
+            if (row.enabled) {
+                counts.enabled++
+            } else {
+                counts.disabled++
+                check(!tray.pick(index, clock.nowMs))
+            }
+        }
+        return tray.options.indices.single { position ->
+            val option = tray.options[position]
+            option.enabled && option.label == selected.label && view.options[position].index == selected.index
+        }
+    }
+
+    private fun finish(counts: Counts): Counts {
+        check(driver.block == Block.Ended && state.status == SessionStatus.EPISODE_ENDED)
+        check(state.view.revealed == actor.world.seq && actor.world.fault == null)
+        val (title, pack) = driver.fixture
+        val replay = Replayer.replay(pack, World.start(title, pack, carry), actor.journal)
+        check(replay is ReplayResult.Finished)
+        val hash = WorldHash.of(actor.world)
+        check(hash == WorldHash.of(driver.world) && hash == WorldHash.of(replay.step.world))
+        counts.inputs = actor.journal.inputs.size
+        counts.pages = actor.world.pages.size
+        carry = checkNotNull(actor.world.result).carry
+        return counts
+    }
+}

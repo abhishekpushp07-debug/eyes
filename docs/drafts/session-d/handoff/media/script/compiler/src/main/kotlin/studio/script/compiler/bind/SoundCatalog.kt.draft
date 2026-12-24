@@ -1,0 +1,223 @@
+package studio.script.compiler.bind
+
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
+import studio.kernel.ContactId
+import studio.kernel.Outcome
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.SourceRef
+import studio.script.compiler.read.TitleWalker
+import studio.script.compiler.read.TomlSource
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import kotlin.io.path.invariantSeparatorsPathString
+
+internal data class SoundClip(
+    val file: String,
+    val gain: Double,
+)
+
+internal data class SoundBed(
+    val clip: SoundClip,
+    val loopStartMs: Long,
+    val loopEndMs: Long,
+)
+
+internal data class TitleSounds(
+    val cues: Map<String, SoundClip>,
+    val beds: Map<String, SoundBed>,
+    val tension: String?,
+    val notifications: Map<ContactId, String>,
+)
+
+/** Resolve stage references across the whole title, including seasons without overrides. */
+internal object SoundCatalog {
+    fun read(
+        titleDir: Path,
+        defaults: TitleSounds,
+        contacts: Set<ContactId>,
+    ): Outcome<TitleSounds> =
+        try {
+            if (Files.isDirectory(titleDir, NOFOLLOW_LINKS)) {
+                val files = TitleWalker.files(titleDir)
+                val path = titleDir.resolve(MANIFEST)
+                val catalog =
+                    if (Files.notExists(path, NOFOLLOW_LINKS)) {
+                        Outcome.Ok(defaults)
+                    } else {
+                        val assets =
+                            files
+                                .filter { it.startsWith(titleDir.resolve("assets/audio")) }
+                                .associateBy { titleDir.relativize(it).invariantSeparatorsPathString }
+                        TomlSource.read(path).flatMap { SoundTable(it, assets).merge(defaults, contacts) }
+                    }
+                catalog.flatMap { checkStages(it, files) }
+            } else {
+                unreadable()
+            }
+        } catch (_: IOException) {
+            unreadable()
+        }
+
+    private fun unreadable(): Outcome.Err =
+        Outcome.Err(listOf(invalid(SourceRef(MANIFEST, FIRST_LINE), "Cannot read title sound files")))
+
+    private fun checkStages(
+        catalog: TitleSounds,
+        files: List<Path>,
+    ): Outcome<TitleSounds> {
+        val errors = mutableListOf<Problem>()
+        for (file in files.filter { it.fileName.toString().endsWith(".bind.toml") }) {
+            val parsed = BindingFile.read(file)
+            errors.addAll(parsed.problemsOrEmpty())
+            val bindings = parsed.getOrNull() ?: continue
+            for (stage in bindings.blocks("stage")) {
+                val cue = stage["cue"]
+                val ambient = stage["ambient"]
+                if (cue != null && cue !in catalog.cues) errors.add(invalid(stage.ref, "Unknown stage cue"))
+                if (ambient != null && ambient !in catalog.beds) errors.add(invalid(stage.ref, "Unknown stage bed"))
+            }
+        }
+        return if (errors.isEmpty()) Outcome.Ok(catalog) else Outcome.Err(errors)
+    }
+}
+
+/** Literal table keys preserve dotted cue IDs. Loop points are in milliseconds. */
+private class SoundTable(
+    val source: TomlSource,
+    val assets: Map<String, Path>,
+) {
+    private val errors = mutableListOf<Problem>()
+
+    fun merge(
+        defaults: TitleSounds,
+        contacts: Set<ContactId>,
+    ): Outcome<TitleSounds> {
+        (source.keys - FIELDS).forEach { issue(it, "Unknown sound catalog key") }
+        val cues = defaults.cues + entries("cue") { key, row -> clip(key, row, AudioKind.CUE) }
+        val beds = defaults.beds + entries("bed", ::bed)
+        val tension =
+            if ("tension" in
+                source.keys
+            ) {
+                file("tension", source.data["tension"], AudioKind.TENSION)
+            } else {
+                defaults.tension
+            }
+        val tones = defaults.notifications.toMutableMap()
+        for ((id, value) in table("notification")) {
+            val contact = ContactId(id)
+            val cue = value.text()
+            if (contact !in contacts || cue == null || cue !in cues) {
+                issue("notification.$id", "Expected a known contact and cue")
+            } else {
+                tones[contact] = cue
+            }
+        }
+        return if (errors.isEmpty()) {
+            Outcome.Ok(
+                TitleSounds(cues, beds, tension, tones.toMap()),
+            )
+        } else {
+            Outcome.Err(errors)
+        }
+    }
+
+    private fun table(key: String): Map<String, JsonElement> {
+        val data = source.data[key] ?: return emptyMap()
+        if (data is JsonObject) return data
+        issue(key, "Expected a table")
+        return emptyMap()
+    }
+
+    private fun <T : Any> entries(
+        name: String,
+        read: (String, JsonObject) -> T?,
+    ): Map<String, T> =
+        buildMap {
+            for ((id, row) in table(name)) {
+                val key = "$name.$id"
+                if (id.isBlank() || row !is JsonObject) {
+                    issue(key, "Expected a sound ID and table")
+                } else {
+                    read(key, row)?.let { put(id, it) }
+                }
+            }
+        }
+
+    private fun bed(
+        key: String,
+        row: JsonObject,
+    ): SoundBed? {
+        val start = row["loopStartMs"].number()?.longOrNull
+        val end = row["loopEndMs"].number()?.longOrNull
+        if (start == null || end == null || start < START || end <= start) {
+            issue(key, "Expected increasing non-negative loop points in milliseconds")
+            return null
+        }
+        return clip(key, row, AudioKind.BED)?.let { SoundBed(it, start, end) }
+    }
+
+    private fun clip(
+        key: String,
+        row: JsonObject,
+        kind: AudioKind,
+    ): SoundClip? {
+        val keys = if (kind == AudioKind.CUE) CLIP_FIELDS else BED_FIELDS
+        val gain = row["gain"].number()?.doubleOrNull
+        if (row.keys != keys || gain == null || gain !in SILENT..UNITY) {
+            issue(key, "Check sound fields and gain between zero and one")
+            return null
+        }
+        return file("$key.file", row["file"], kind)?.let { SoundClip(it, gain) }
+    }
+
+    private fun file(
+        key: String,
+        value: JsonElement?,
+        kind: AudioKind,
+    ): String? {
+        val name = value.text()
+        val path = assets[name]
+        val data =
+            path?.let {
+                Files.newInputStream(it, NOFOLLOW_LINKS).use { stream ->
+                    stream.readNBytes(kind.byteLimit.inc())
+                }
+            }
+        when (SoundsBinding.check(kind, data)) {
+            AudioProblem.MISSING -> issue(key, "Expected a listed audio file", ProblemCode.ASSET_MISSING)
+            AudioProblem.TOO_LARGE -> issue(key, "Audio exceeds the bus size limit", ProblemCode.ASSET_TOO_LARGE)
+            AudioProblem.WRONG_FORMAT -> issue(key, "Unexpected Ogg identification packet", ProblemCode.ASSET_INVALID)
+            null -> return name
+        }
+        return null
+    }
+
+    private fun issue(
+        key: String,
+        reason: String,
+        code: ProblemCode = ProblemCode.BIND_INVALID,
+    ) {
+        errors.add(invalid(SourceRef(MANIFEST, source.line(key)), reason, code))
+    }
+}
+
+private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+private fun JsonElement?.number(): JsonPrimitive? = (this as? JsonPrimitive)?.takeUnless { it.isString }
+
+private const val MANIFEST = "sounds.toml"
+private const val FIRST_LINE = 1
+private const val START = 0L
+private const val SILENT = 0.0
+private const val UNITY = 1.0
+private val FIELDS = setOf("cue", "bed", "notification", "tension")
+private val CLIP_FIELDS = setOf("file", "gain")
+private val BED_FIELDS = CLIP_FIELDS + setOf("loopStartMs", "loopEndMs")

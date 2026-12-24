@@ -1,0 +1,103 @@
+"""Plan ToolsOneShots or audit a capture report. This script does not render or approve pixels."""
+from __future__ import annotations
+
+import argparse
+import csv
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+import sys
+
+SEARCH = ("search-conversation", "search-time")
+CLOCK = ("clock-list", "clock-interval", "clock-options")
+TALL = SEARCH + (
+    "question-first-app", "question-second-app", "answer-confirm", "files-list",
+    "document-line", "log-gap",
+) + CLOCK
+SMALL = SEARCH + CLOCK
+THEMES = ("light", "dark")
+COLUMNS = ["scenario", "viewport", "theme", "font_scale", "capture", "comparison"]
+
+
+@dataclass(frozen=True)
+class Shot:
+    scenario: str
+    viewport: str
+    theme: str
+    font_scale: Decimal
+
+    def row(self):
+        return [self.scenario, self.viewport, self.theme, str(self.font_scale), "", ""]
+
+
+def planned():
+    for theme in THEMES:
+        for scenario in TALL:
+            yield Shot(scenario, "PhoneTall", theme, Decimal("1.0"))
+        for scenario in SMALL:
+            yield Shot(scenario, "PhoneSmall", theme, Decimal("1.3"))
+
+
+def inspect(rows):
+    candidates = set(planned())
+    successes, requested, captures = set(), set(), set()
+    failures = 0
+    for index, row in enumerate(rows, 2):
+        if len(row) != len(COLUMNS):
+            raise ValueError(f"Malformed capture row {index}")
+        scenario, viewport, theme, scale, capture, status = row
+        try:
+            font = Decimal(scale)
+        except InvalidOperation as error:
+            raise ValueError(f"Bad scale on row {index}") from error
+        shot = Shot(scenario, viewport, theme, font)
+        if not font.is_finite() or shot not in candidates:
+            raise ValueError(f"Unexpected capture combination on row {index}")
+        if shot in requested:
+            raise ValueError(f"Repeated capture combination on row {index}")
+        requested.add(shot)
+        if status not in ("matched", "changed", "missing", "failed"):
+            raise ValueError(f"Invalid comparison state on row {index}")
+        if status != "matched":
+            failures += 1
+            continue
+        identity = capture.strip()
+        if not identity or identity in captures:
+            raise ValueError(f"Missing or reused capture on row {index}")
+        captures.add(identity)
+        successes.add(shot)
+    # Tall requires both themes. Small needs every relevant scenario at 1.3.
+    missing_tall = [s for s in planned() if s.viewport == "PhoneTall" and s not in successes]
+    small_scenarios = {s.scenario for s in successes if s.viewport == "PhoneSmall"}
+    missing_small = sorted(set(SMALL) - small_scenarios)
+    return len(successes), failures, missing_tall, missing_small
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("report", type=Path, nargs="?")
+    args = parser.parse_args(argv)
+    if args.report is None:
+        table = csv.writer(sys.stdout, lineterminator="\n")
+        table.writerow(COLUMNS)
+        table.writerows(shot.row() for shot in planned())
+        return 0
+    try:
+        with args.report.open("r", encoding="utf-8", newline="") as stream:
+            rows = csv.reader(stream, strict=True)
+            if next(rows, []) != COLUMNS:
+                raise ValueError("Invalid capture header")
+            matched, failed, tall, small = inspect(rows)
+    except (OSError, csv.Error, UnicodeError, ValueError):
+        print("Invalid screenshot report", file=sys.stderr)
+        return 2
+    print(f"matched={matched} failed={failed} missingTall={len(tall)} missingSmall={len(small)}")
+    for shot in tall:
+        print(shot.viewport, shot.scenario, shot.theme)
+    for scenario in small:
+        print("PhoneSmall", scenario)
+    return int(bool(failed or tall or small))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

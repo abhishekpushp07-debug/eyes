@@ -1,0 +1,106 @@
+package studio.render.fx.governor
+
+internal enum class ChangeReason { START, JANK, THERMAL, RECOVERY }
+
+internal enum class Thermal { NORMAL, LIGHT, MODERATE_OR_WORSE }
+
+internal enum class Allowance(
+    val grain: Boolean,
+    val depth: Boolean,
+    val blur: Boolean,
+    val shader: Boolean,
+) {
+    MINIMUM(false, false, false, false),
+    FLOOR(false, false, false, true),
+    GLASS(false, false, true, true),
+    MID(false, true, true, true),
+    REFERENCE(true, true, true, true),
+    ;
+
+    val idleAllowed: Boolean get() = this != MINIMUM
+}
+
+/** Samples use elapsed realtime in milliseconds. Changes wait for a safe point, even under thermal pressure. */
+internal class Governor(
+    private val ceiling: Allowance,
+) {
+    var allowance = ceiling
+        private set
+    var reason = ChangeReason.START
+        private set
+    private var lastTouch: Long? = null
+    private var badSince: Long? = null
+    private var cleanSince: Long? = null
+    private var thermalSince: Long? = null
+    private var pending: ChangeReason? = null
+
+    fun sample(
+        nowMs: Long,
+        ratio: Double,
+        thermal: Thermal,
+        touching: Boolean,
+        screenChanged: Boolean,
+    ) {
+        if (touching) lastTouch = nowMs
+        measure(nowMs, ratio, thermal)
+        val idle = lastTouch == null || elapsed(nowMs, lastTouch, IDLE_MS)
+        if (!touching && (screenChanged || idle)) apply(nowMs, pending ?: return)
+    }
+
+    private fun measure(
+        nowMs: Long,
+        ratio: Double,
+        thermal: Thermal,
+    ) {
+        val hot = thermal == Thermal.MODERATE_OR_WORSE
+        val slow = ratio > JANK_RATIO
+        val clean = thermal == Thermal.NORMAL && !slow && ratio.isFinite()
+        if (!clean && pending == ChangeReason.RECOVERY) pending = null
+        badSince = if (slow) badSince ?: nowMs else null
+        cleanSince = if (clean) cleanSince ?: nowMs else null
+        if (!hot) thermalSince = null
+        requestChange(hot, nowMs)
+    }
+
+    private fun requestChange(
+        hot: Boolean,
+        nowMs: Long,
+    ) {
+        if (hot && (thermalSince == null || elapsed(nowMs, thermalSince, BAD_MS))) {
+            pending = ChangeReason.THERMAL
+        } else if (pending == null && elapsed(nowMs, badSince, BAD_MS)) {
+            pending = ChangeReason.JANK
+        } else if (pending == null && elapsed(nowMs, cleanSince, CLEAN_MS)) {
+            pending = ChangeReason.RECOVERY
+        }
+    }
+
+    private fun apply(
+        nowMs: Long,
+        change: ChangeReason,
+    ) {
+        pending = null
+        val index = if (change == ChangeReason.RECOVERY) allowance.ordinal.inc() else allowance.ordinal.dec()
+        val next = Allowance.entries[index.coerceIn(Allowance.MINIMUM.ordinal, ceiling.ordinal)]
+        if (change == ChangeReason.THERMAL) thermalSince = nowMs
+        if (badSince != null) badSince = nowMs
+        if (cleanSince != null) cleanSince = nowMs
+        if (next != allowance) {
+            allowance = next
+            reason = change
+        }
+    }
+
+    private fun elapsed(
+        nowMs: Long,
+        start: Long?,
+        duration: Long,
+    ) = start != null && nowMs - start >= duration
+
+    private companion object {
+        const val BAD_MS = 3000L
+        const val CLEAN_MS = 30_000L
+        const val IDLE_MS = 500L
+        const val JANK_RATIO = 0.08
+    }
+}

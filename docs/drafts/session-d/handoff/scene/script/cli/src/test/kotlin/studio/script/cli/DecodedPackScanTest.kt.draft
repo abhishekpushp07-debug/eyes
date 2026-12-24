@@ -1,0 +1,166 @@
+package studio.script.cli
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.kernel.EngineApi
+import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.compiler.bind.BindingFile
+import studio.script.model.CanonicalJson
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.PackHeader
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.TitlePack
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+internal class DecodedPackScanTest {
+    @get:Rule
+    val temporary = TemporaryFolder()
+
+    private val left = "Å".repeat(SIDE)
+    private val right = "０".repeat(SIDE)
+    private val scanner = DecodedPackScan(sequenceOf("$left / $right"))
+
+    private fun encoded(
+        field: String,
+        release: Boolean = true,
+    ): ByteArray {
+        val header =
+            PackHeader(
+                title = TitleId("sample"),
+                season = SeasonId("s1"),
+                episode = OPENING,
+                name = "test",
+                date = StoryDate(YEAR, MONTH, DAY),
+                logline = field,
+                release = release,
+            )
+        return PackCodec.V1.encode(EpisodePack(header, emptyList()))
+    }
+
+    @Test
+    fun canonicalOffsetIncludesUtf8AndEscapedPrefix() {
+        val plain = "a".repeat(SIDE) + " -- " + "0".repeat(SIDE)
+        val bytes = encoded("é\\\"\n$plain")
+        val canonical = requireNotNull(PackCodec.V1.decode(bytes).getOrNull()).encode().decodeToString()
+        val expected =
+            canonical
+                .substringBefore(plain)
+                .encodeToByteArray()
+                .size
+                .toLong()
+        assertEquals(expected, scanner.firstHit(bytes, title = false))
+    }
+
+    @Test
+    fun accentAndCompatibilityCharactersDoNotChangeReportedStart() {
+        val bytes = encoded("😀 \t$left.$right")
+        val canonical = requireNotNull(PackCodec.V1.decode(bytes).getOrNull()).encode().decodeToString()
+        val expected =
+            canonical
+                .substringBefore(left)
+                .encodeToByteArray()
+                .size
+                .toLong()
+        assertEquals(expected, scanner.firstHit(bytes, title = false))
+        assertEquals(NO_HIT, scanner.firstHit(encoded("short"), title = false))
+    }
+
+    @Test
+    fun fileDirectoryLabelsSurviveTheTitleCodecAndUseCanonicalByteOffsets() {
+        val id = TitleId("sample")
+        val manifest = TitleManifest(id, "test", VERSION, EngineApi.CURRENT, seasons = emptyList())
+        val catalog = CatalogEntry(id, "test", VERSION, "", null, emptyList(), EngineApi.CURRENT)
+        val label = "$left $right"
+        val directory = FileDirectory(listOf(FileFolder("images", label)), emptyList())
+        val title =
+            TitlePack(
+                manifest,
+                Cast(emptyList()),
+                emptyMap(),
+                catalog,
+                emptyMap(),
+                emptyMap(),
+                release = true,
+                contentHash = "",
+                files = directory,
+            )
+        val bytes = title.encode()
+        val decoded = requireNotNull(TitlePack.decode(bytes).getOrNull())
+        assertEquals(directory, decoded.files)
+        val json = CanonicalJson.encode(TitlePack.serializer(), decoded).decodeToString()
+        val expected =
+            json
+                .substringBefore(label)
+                .encodeToByteArray()
+                .size
+                .toLong()
+        assertEquals(expected, scanner.firstHit(bytes, title = true))
+    }
+
+    @Test
+    fun missingAlternativeLabelUsesTheRegionIdWhileBlankIsInvalid() {
+        val path = temporary.newFile("e1.bind.toml")
+        path.writeText(
+            """
+            [[art]]
+            at = "pin(box)"
+            assets = ["first"]
+            [[art.regions]]
+            id = "a"
+            altLabel = "$left"
+            [[art.regions]]
+            id = "b"
+            """.trimIndent(),
+        )
+        val file = requireNotNull(BindingFile.read(path.toPath()).getOrNull())
+        assertEquals(listOf(left, "b"), file.regionLabels().toList())
+        path.appendText("\naltLabel = ' '\n")
+        val error = BindingFile.read(path.toPath()).problemsOrEmpty().single()
+        assertEquals(ProblemCode.BIND_INVALID, error.code)
+    }
+
+    @Test
+    fun expandedPackIsScannedInsideAnArchive() {
+        val archive = temporary.newFile()
+        val location = "base/assets/s1/e1.pack"
+        val bytes = encoded(left + " " + right)
+        ZipOutputStream(archive.outputStream()).use { output ->
+            output.putNextEntry(ZipEntry(location))
+            output.write(bytes)
+            output.closeEntry()
+        }
+        val scan = ReleaseArchiveText.from(sequenceOf("$left / $right"))
+        val expected = scanner.firstHit(bytes, title = false)
+        assertEquals(listOf(BundleHit(location, expected)), scan.inspect(archive))
+    }
+
+    @Test
+    fun corruptDevelopmentAndMismatchedPackTypesFailClosed() {
+        val broken = encoded("short").dropLast(TRUNCATE).toByteArray()
+        assertThrows(IllegalArgumentException::class.java) { scanner.firstHit(broken, title = false) }
+        assertThrows(IllegalArgumentException::class.java) { scanner.firstHit(encoded("short", false), title = false) }
+        assertThrows(IllegalArgumentException::class.java) { scanner.firstHit(encoded("short"), title = true) }
+    }
+
+    private companion object {
+        const val VERSION = 1
+        const val YEAR = 2028
+        const val MONTH = 1
+        const val DAY = 1
+        const val OPENING = 1
+        const val TRUNCATE = 1
+        const val SIDE = 12
+    }
+}

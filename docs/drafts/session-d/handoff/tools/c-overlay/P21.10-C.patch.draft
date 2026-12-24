@@ -1,0 +1,239 @@
+diff --git a/kernel/src/main/kotlin/studio/kernel/Problem.kt b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+--- a/kernel/src/main/kotlin/studio/kernel/Problem.kt
++++ b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+@@ -96,10 +96,15 @@
+     PACK_PRIVATE_TEXT,
+     PACK_DEVELOPMENT,
+     PACK_WRONG_EPISODE,
++    ENGINE_INPUT_INVALID,
++    ENGINE_OP_INVALID,
++    ENGINE_RUNAWAY,
++    ENGINE_BACKWARD_JUMP,
+     ASSET_MISSING,
+     BIND_SEED_THREAD_UNKNOWN,
+     BIND_SEED_INVALID,
+     BIND_INFO_PIN_MISMATCH,
++    BIND_FILE_TARGET_MISSING,
+ }
+ 
+ public enum class Severity {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/DocBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/DocBinding.kt
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/DocBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/DocBinding.kt
+@@ -36,7 +36,8 @@
+             val block = document.block
+             return when (document.kind) {
+                 "doc" -> {
+-                    !block["template"].isNullOrBlank() && block.strings("pages").isNotEmpty()
++                    val file = anchors.directory?.documents?.contains(document.id) == true
++                    !block["template"].isNullOrBlank() && (block.strings("pages").isNotEmpty() || file)
+                 }
+ 
+                 "log" -> {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt
+@@ -118,18 +118,40 @@
+             }
+ 
+             "file" -> {
+-                AssetId(arg)
+-                    .takeIf {
+-                        (file.blocks("doc") + file.blocks("log")).any { b ->
+-                            b["id"] == arg
+-                        }
+-                    }?.let(Target::File)
++                val directory = anchors.directory
++                if (directory != null) {
++                    AssetId
++                        .of(arg)
++                        .getOrNull()
++                        ?.takeIf { it in directory.byId }
++                        ?.let(Target::File)
++                } else {
++                    AssetId(arg)
++                        .takeIf {
++                            (file.blocks("doc") + file.blocks("log")).any { b -> b["id"] == arg }
++                        }?.let(Target::File)
++                }
++            }
++
++            "line" -> {
++                line(arg)
+             }
+ 
+             else -> {
+                 null
+             }
+         }
++
++    private fun line(arg: String): Target.Line? {
++        val id = AssetId.of(arg.substringBefore(',').trim()).getOrNull() ?: return null
++        val raw = arg.substringAfter(',', "").trim()
++        if (raw.any { it !in '0'..'9' }) return null
++        val number = raw.toIntOrNull() ?: return null
++        val entry = anchors.directory?.byId?.get(id) ?: return null
++        if (number < FIRST_LINE || entry.link.key != "doc") return null
++        // The document can belong to a different episode. Its upper bound is checked after all seasons bind.
++        return Target.Line(id, number)
++    }
+ 
+     private fun hotspot(arg: String): Target? {
+         val asset = arg.substringBefore(',').trim()
+@@ -171,6 +193,7 @@
+     }
+ 
+     private companion object {
++        const val FIRST_LINE = 1
+         const val ROOT = 0
+         const val MAX_DEPTH = 16
+     }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+@@ -8,6 +8,7 @@
+ import studio.script.compiler.Compilation
+ import studio.script.compiler.CompileOptions
+ import studio.script.compiler.bind.SeedBinding
++import studio.script.compiler.bind.bindFiles
+ import studio.script.compiler.checkSeason
+ import studio.script.compiler.read.LexiconReader
+ import studio.script.compiler.read.TitleSource
+@@ -63,12 +64,14 @@
+                 result.getOrNull().orEmpty()
+             }
+         problems.addAll(assetProblems(assets, options, problems))
++        val directory = source.bindFiles(seasons, assets, options.release)
++        problems.addAll(directory.problemsOrEmpty())
+         val files = linkedMapOf<String, ByteArray>()
+         if (problems.none { it.severity == Severity.ERROR }) {
+             val words = checkNotNull(lexicon.getOrNull()).snapshot()
+             val history = seeds.getOrNull()?.takeUnless { it.entries.isEmpty() && it.earlier.isEmpty() }
+             val title = titlePack(source, words, episodes, assets, options.release, history)
+-            files["title.pack"] = title.encode()
++            files["title.pack"] = title.copy(files = directory.getOrNull()).encode()
+             episodes.forEach { files[episodeName(it)] = PackCodec.V1.encode(it) }
+         }
+         if (files.isNotEmpty()) {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestReader.kt
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestReader.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestReader.kt
+@@ -28,6 +28,12 @@
+     public val scripts: List<Path> = files.filter { it.endsIn(".txt") || it.endsIn(".story") }
+     internal val seeds: Path? = files.firstOrNull { it == titleDir.resolve("seeds.toml") }
+     public val bindings: List<Path> = files.filter { it.endsIn(".bind.toml") }
++
++    /** Keep all seasons of one compilation on the same validated directory snapshot. */
++    internal val fileManifest: Outcome<TomlSource?> by lazy {
++        val path = files.singleOrNull { it == titleDir.resolve("files.toml") }
++        if (path == null) Outcome.Ok(null) else TomlSource.read(path)
++    }
+ 
+     internal fun ref(field: String): SourceRef = refs.getValue(field)
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt b/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt
+@@ -10,7 +10,8 @@
+ 
+ /** The compiler and packager share a deterministic allow-list. Directory links are never followed. */
+ public object TitleWalker {
+-    private val manifests = setOf("title.toml", "cast.toml", "rules.toml", "clues.toml", "lexicon.toml", "seeds.toml")
++    private val manifests =
++        setOf("title.toml", "cast.toml", "rules.toml", "clues.toml", "lexicon.toml", "seeds.toml", "files.toml")
+     private val episode = Regex("""seasons/[^/]+/[^/]+\.(?:txt|story|bind\.toml)""")
+     private val picture = Regex("""assets/img/e[0-9]+/[^/]+\.webp""")
+     private val sound = Regex("""assets/audio/(?:cue|voice/e[0-9]+)/[^/]+\.ogg""")
+diff --git a/script/model/src/main/kotlin/studio/script/model/pack/TitlePack.kt b/script/model/src/main/kotlin/studio/script/model/pack/TitlePack.kt
+--- a/script/model/src/main/kotlin/studio/script/model/pack/TitlePack.kt
++++ b/script/model/src/main/kotlin/studio/script/model/pack/TitlePack.kt
+@@ -9,6 +9,7 @@
+ import studio.script.model.Cast
+ import studio.script.model.CatalogEntry
+ import studio.script.model.TitleManifest
++import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.SeedHistory
+ 
+ @OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
+@@ -26,7 +27,42 @@
+     @IntroducedAt("1.1")
+     @EncodeDefault(EncodeDefault.Mode.NEVER)
+     val seeds: SeedHistory? = null,
++    @IntroducedAt("1.2")
++    @EncodeDefault(EncodeDefault.Mode.NEVER)
++    val files: FileDirectory? = null,
+ ) {
++    /** Retain the JVM constructor compiled with a directory before seed history was available. */
++    @Deprecated("Binary compatibility with the directory-only constructor", level = DeprecationLevel.HIDDEN)
++    public constructor(
++        manifest: TitleManifest,
++        cast: Cast,
++        lexicon: Map<String, String>,
++        catalog: CatalogEntry,
++        places: Map<String, String>,
++        assets: Map<String, String>,
++        release: Boolean,
++        contentHash: String,
++        files: FileDirectory? = null,
++    ) : this(manifest, cast, lexicon, catalog, places, assets, release, contentHash, null, files)
++
++    @Deprecated("Binary compatibility with directory-only copies", level = DeprecationLevel.HIDDEN)
++    public fun copy(
++        manifest: TitleManifest = this.manifest,
++        cast: Cast = this.cast,
++        lexicon: Map<String, String> = this.lexicon,
++        catalog: CatalogEntry = this.catalog,
++        places: Map<String, String> = this.places,
++        assets: Map<String, String> = this.assets,
++        release: Boolean = this.release,
++        contentHash: String = this.contentHash,
++        files: FileDirectory? = this.files,
++    ): TitlePack = TitlePack(manifest, cast, lexicon, catalog, places, assets, release, contentHash, seeds, files)
++
++    /** Legacy JVM callers destructure the ninth value as a directory. New source sees history here. */
++    @Deprecated("Binary compatibility with directory-only destructuring", level = DeprecationLevel.HIDDEN)
++    @JvmName("component9")
++    public fun directoryComponent(): FileDirectory? = files
++
+     private fun json(): ByteArray = CanonicalJson.encode(serializer(), this)
+ 
+     private fun hash(): String = PackEnvelope.hash(copy(contentHash = "").json())
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FilesBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FilesBindingTest.kt
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/FilesBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FilesBindingTest.kt
+@@ -25,7 +25,6 @@
+ import studio.testkit.Fixtures
+ import java.nio.file.Files
+ import kotlin.test.Test
+-import kotlin.test.assertContentEquals
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFailsWith
+ import kotlin.test.assertFalse
+@@ -78,7 +77,7 @@
+                 .any { it["source"] == JsonPrimitive("file(paper)") },
+         )
+         assertFalse(CanonicalJson.encode(TitlePack.serializer(), title).decodeToString().contains(PAYLOAD))
+-        assertContentEquals(result.files.getValue("title.pack"), title.copy().encode())
++        assertTrue(result.files.getValue("title.pack").contentEquals(title.copy().encode()))
+     }
+ 
+     @Test
+@@ -233,9 +232,15 @@
+         val original = with(title) { TitlePack(manifest, cast, lexicon, catalog, places, assets, release, contentHash) }
+         val json = CanonicalJson.encode(TitlePack.serializer(), original).decodeToString()
+         assertFalse("files" in Json.parseToJsonElement(json).jsonObject)
+-        val encoded = result.files.getValue("title.pack")
+-        assertContentEquals(encoded, original.copy().encode())
+-        assertContentEquals(encoded, assertNotNull(TitlePack.decode(encoded).getOrNull()).encode())
++        val emitted = result.files.getValue("title.pack")
++        assertTrue(emitted.contentEquals(title.copy().encode()))
++        // Archive declarations may populate history even without an explicit seed table.
++        val legacy = title.copy(seeds = null).encode()
++        assertTrue(legacy.contentEquals(original.copy().encode()))
++        val decoded = assertNotNull(TitlePack.decode(legacy).getOrNull())
++        assertNull(decoded.seeds)
++        assertNull(decoded.files)
++        assertTrue(legacy.contentEquals(decoded.encode()))
+     }
+ 
+     private fun title(result: PreparedTitle): TitlePack {

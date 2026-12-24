@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Only release inputs already approved by the integrated build may enter the private handoff.
+umask 077
+cd "$(git rev-parse --show-toplevel)"
+if [[ $# != 1 || -e $1 ]]; then
+    echo "Supply a fresh private destination outside the repository" >&2
+    exit 2
+fi
+destination=$(realpath -m "$1")
+[[ "$destination/" != "$PWD/"* ]] || exit 2
+[[ -z "$(git status --porcelain --untracked-files=normal)" ]] || { echo "Review local changes first" >&2; exit 1; }
+commit=$(git rev-parse HEAD)
+tag=$(git describe --tags --exact-match HEAD)
+count=$(git rev-list --count HEAD)
+props=("-Pstudio.versionName=$tag" "-Pstudio.versionCode=$count")
+case "${STUDIO_KEYSTORE:+x}${STUDIO_KEYSTORE_PASSWORD:+x}${STUDIO_KEY_ALIAS:+x}${STUDIO_KEY_PASSWORD:+x}" in
+    xxxx) variant=release; task=:app:bundleRelease ;;
+    "") variant=internalUnsigned; task=:app:bundleInternalUnsigned
+        echo "No signing configuration. Only an unsigned internal artifact may be produced." >&2 ;;
+    *) echo "Signing configuration is incomplete" >&2; exit 1 ;;
+esac
+# Do not disable the existing release signing guard. Missing variants and audits stop the build.
+./gradlew "${props[@]}" gate sliceCheck sizeBudget "$task"
+mapfile -t bundles < <(find "app/build/outputs/bundle/$variant" -maxdepth 1 -name '*.aab' -type f)
+[[ ${#bundles[@]} == 1 ]] || { echo "Expected a single verified bundle" >&2; exit 1; }
+bundle=${bundles[0]}
+mapping="app/build/outputs/mapping/$variant/mapping.txt"
+[[ -s "$mapping" ]]
+studioc scan-bundle "$bundle"
+# The packaging task supplies the matching universal APK using the same variant and signing policy.
+./gradlew "${props[@]}" ":app:universal${variant^}"
+apk="app/build/outputs/universal/$variant/universal.apk"
+[[ -s "$apk" ]]
+studioc scan-bundle "$apk"
+[[ "$commit" == "$(git rev-parse HEAD)" ]]
+python3 - "$destination" "$commit" "$tag" "$count" "$variant" "$bundle" "$mapping" "$apk" <<'PY'
+import datetime, hashlib, json, os, shutil, subprocess, sys, tempfile, zipfile
+from pathlib import Path
+
+out, commit, version, count, variant, bundle, mapping, apk = sys.argv[1:]
+out = Path(out)
+def packs(archive):
+    result = {}
+    with zipfile.ZipFile(archive) as z:
+        for member in z.infolist():
+            if not member.filename.endswith(".pack"):
+                continue
+            name = member.filename.split("assets/", 1)[-1]
+            if name in result:
+                sys.exit("Duplicate pack")
+            with z.open(member) as f:
+                result[name] = hashlib.file_digest(f, "sha256").hexdigest()
+    return result
+hashes = packs(bundle)
+if not hashes or packs(apk) != hashes:
+    sys.exit("Expected matching packs in bundle and APK")
+info = dict(commit=commit, version=version, versionCode=int(count), variant=variant,
+            packs=hashes, date=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            gradle=subprocess.check_output(["./gradlew", "--version"], text=True).strip(),
+            java=subprocess.check_output(["java", "--version"], text=True).strip())
+with tempfile.TemporaryDirectory(dir=out.parent) as temp:
+    staging = Path(temp) / "delivery"
+    staging.mkdir()
+    for path in (bundle, mapping, apk):
+        shutil.copyfile(path, staging / Path(path).name)
+    (staging / "provenance.json").write_text(json.dumps(info, sort_keys=True, indent=2) + "\n")
+    if out.exists():
+        sys.exit("Destination was created concurrently")
+    os.rename(staging, out)
+PY

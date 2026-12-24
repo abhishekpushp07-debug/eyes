@@ -1,0 +1,81 @@
+package studio.engine
+
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.RevealLoop
+import studio.engine.vm.Block
+import studio.engine.vm.Emit
+import studio.engine.vm.Step
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
+import studio.script.model.ir.OpContext
+import studio.surfaces.card.DecisionPrompt
+import studio.surfaces.card.DecisionRow
+import studio.surfaces.card.DecisionSheet
+import studio.surfaces.card.OutcomeRoute
+import studio.surfaces.card.OutcomeRouting
+import studio.testkit.VirtualDirector
+
+private const val FIRST = 1
+private const val LAST = 2
+private const val ZERO = 0
+
+/** The actual director schedules two neutral narration items. The sheet only receives revealed sequence numbers. */
+fun main() {
+    val (title, pack) = sample(referenceId)
+    val world = World.start(title, pack)
+    val thread = world.threads.keys.first()
+    val app = title.manifest.apps.first().id
+    val contexts =
+        mapOf(
+            OutcomeRoute.Thread(thread.value) to OpContext.InThread(thread),
+            OutcomeRoute.AppMain(app.value) to OpContext.InApp(app),
+            OutcomeRoute.Scene to OpContext.InScene,
+        )
+    val pacing = title.manifest.pacing
+    check(pacing.validate().getOrNull() == pacing && pacing.bubbleGapMs > ZERO)
+    for ((origin, context) in contexts) {
+        val director = VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock, locked = false) }, { it.state })
+        director.use { v ->
+            val sheet =
+                DecisionSheet(
+                    DecisionPrompt(null, "Options"),
+                    listOf(DecisionRow(FIRST, "A"), DecisionRow(LAST, "B")),
+                )
+            val route = OutcomeRouting<Int>()
+            val events =
+                (FIRST..LAST).map { n -> Emit.ItemAdded(context, Item.Narration(n, null, listOf(n.toString()))) }
+            val outcome = Step(world.copy(seq = LAST), events.toPersistentList(), Block.NeedsChoice(ZERO))
+            val opens = mutableListOf<Long>()
+            v.observe(v.director.state) { snapshot ->
+                if (snapshot.revealed > ZERO) check(snapshot.focus == context)
+                route.revealed(ZERO, snapshot.revealed.toLong()) {
+                    check(sheet.retry(setOf(FIRST)))
+                    opens += v.nowMs
+                }
+            }
+            check(sheet.choose(FIRST) {
+                route.start(ZERO, origin, LAST.toLong()) { destination ->
+                    v.director.focus(contexts.getValue(destination))
+                }
+                v.director.onStep(outcome)
+            })
+            check(!sheet.visible)
+            v.advance(pacing.bubbleGapMs)
+            check(v.director.state.value.revealed == FIRST && !sheet.visible)
+            v.advance(pacing.bubbleGapMs.dec())
+            check(!sheet.visible)
+            v.advance(FIRST.toLong())
+            check(sheet.visible && !sheet.rows.first().enabled && sheet.rows.last().enabled)
+            check(opens == listOf(pacing.bubbleGapMs * LAST))
+            v.director.close()
+            println("context=${origin.javaClass.simpleName} revealCount=$LAST reopenMs=${opens.single()}")
+        }
+    }
+    val fields = LexKeys::class.java.fields.filter { it.type == String::class.java }.map { it.get(null) as String }
+    val defaults = Lexicons.defaults.snapshot()
+    check(fields.size == fields.toSet().size && fields.toSet() == defaults.keys)
+    check(defaults.values.none { it.isBlank() })
+    println("mergedKeys=${fields.size} defaults=${defaults.size} profileValid=true")
+}

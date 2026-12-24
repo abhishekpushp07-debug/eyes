@@ -1,0 +1,39 @@
+package studio.media
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.media.haptics.Heartbeat
+import studio.media.tension.Band
+
+internal class HeartbeatTest {
+    @Test
+    fun interruptionsConsumeBeatsWithoutRestartingTheRise() {
+        val heart = Heartbeat()
+
+        fun beat(
+            time: Long,
+            busy: Boolean,
+        ) = heart.due(time, Band.PEAK, MAX, true, busy)
+        assertEquals(SLOW, heart.periodMs(ENTRY))
+        assertEquals(FAST, heart.periodMs(MAX))
+        assertTrue(beat(START, false))
+        assertFalse(beat(FAST, true))
+        assertFalse(beat(FAST.inc(), false))
+        assertTrue(beat(FAST + FAST, false))
+        assertFalse(beat(LIMIT, false))
+        assertFalse(beat(LIMIT + SLOW, false))
+        assertFalse(heart.due(LIMIT + SLOW, Band.HIGH, ENTRY, true, false))
+        assertTrue(beat(LIMIT + SLOW, false))
+    }
+
+    private companion object {
+        const val START = 0L
+        const val ENTRY = 0.75f
+        const val MAX = 1f
+        const val SLOW = 1100L
+        const val FAST = 750L
+        const val LIMIT = 20_000L
+    }
+}

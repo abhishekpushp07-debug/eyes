@@ -1,0 +1,310 @@
+package studio.engine
+
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
+import studio.engine.query.InteractionView
+import studio.engine.query.OptionView
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.Ctx
+import studio.engine.world.World
+import studio.kernel.Registry
+import studio.kernel.Rng
+import studio.script.model.ir.Presentation
+import studio.script.model.pack.PackCodec
+import studio.sim.InteractionMoves
+import studio.sim.Move
+import studio.sim.MoveKind
+import studio.sim.Moves
+import studio.sim.Policy
+import studio.sim.SessionAttention
+import studio.sim.SessionBot
+import studio.sim.SessionFrame
+import studio.sim.Stop
+import studio.sim.VmMoves
+import studio.surfaces.CardRenderer
+import studio.surfaces.ChoiceJourney
+import studio.surfaces.installCard
+import studio.testkit.EngineDriver
+import studio.testkit.Fixtures
+import studio.testkit.VirtualDirector
+import studio.ui.phone.plugin.SurfaceStyle
+import studio.ui.phone.shell.PhoneReducer
+import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.SurfaceRequest
+import studio.ui.phone.shell.interactionSurface
+import studio.ui.phone.shell.renderer
+import kotlin.coroutines.ContinuationInterceptor
+import studio.sim.FirstRight as FirstPolicy
+import studio.sim.Random as RandomPolicy
+
+private const val LAST_EPISODE = 6
+private const val ROUTE_SEED = 2019L
+private const val UNBOUND = "script/compiler/build/fixtures/engine-level-zero"
+internal typealias ClockedTitle = VirtualDirector<TitleSession, SessionState>
+
+/** Use P11.14 SessionBot with one forced sheet for the interaction the session is displaying. */
+fun main() {
+    val packs =
+        (1..LAST_EPISODE).associateWith { n ->
+            val bytes = Fixtures.bytes("$UNBOUND/e$n.pack")
+            val raw = checkNotNull(PackCodec.V1.decode(bytes).getOrNull())
+            sample(referenceId, n).first to raw
+        }
+    val first = playSeason(packs, FirstPolicy(), true)
+    val random = playSeason(packs, RandomPolicy(), false)
+    println("botFirstRight=$first botSeeded=$random")
+    check(first && random) { "A session bot route missed the sheet coverage requirement" }
+}
+
+private fun playSeason(
+    packs: Map<Int, EngineFixture>,
+    policy: Policy<Input>,
+    first: Boolean,
+): Boolean {
+    val pilot = EngineDriver.forTitle(referenceId, { _, episode -> packs.getValue(episode) })
+    val initial = packs.getValue(1)
+    val screen =
+        ClockedTitle(
+            { scope, clock ->
+                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(
+                    scope,
+                    initial.first,
+                    initial.second,
+                    clock,
+                    dispatcher = queue,
+                    episodes = { packs[it]?.second },
+                )
+            },
+            { it.state },
+        )
+    val journey = ChoiceJourney()
+    val run = ForcedSheetBot(screen, pilot, journey)
+    screen.use { v ->
+        for (n in packs.keys) {
+            pilot.start(n)
+            val host = v.director
+            if (n > 1) host.intent(Intent.StartEpisode(n))
+            host.intent(Intent.SetPace(Pace.INSTANT))
+            host.intent(Intent.Resume)
+            val record = run.bot().run(policy, Rng(ROUTE_SEED).fork(n.toString()))
+            println("botEpisode=$n stop=${record.stop} actions=${record.actions} accepted=${host.journal.inputs.size}")
+            check(record.stop == Stop.ENDED && pilot.block == Block.Ended)
+            check(WorldHash.of(host.world) == WorldHash.of(pilot.world))
+            check(host.state.value.view.revealed == pilot.world.seq)
+            journey.finishedEpisode(n)
+        }
+        v.director.intent(Intent.Close)
+        v.advanceUntilIdle()
+        check(v.director.state.value.status == SessionStatus.CLOSED)
+    }
+    println(
+        "botPolicy=${policy.javaClass.simpleName} selections=${journey.verify(
+            false,
+        )} distinct=${run.seen.size} hashes=${packs.size} accepted=${run.accepted} forced=${run.forced}",
+    )
+    run.report()
+    return runCatching { journey.verify(first) }.isSuccess
+}
+
+internal class ForcedSheetBot(
+    private val v: ClockedTitle,
+    private val driver: StoryDriver,
+    private val journey: ChoiceJourney,
+) {
+    private val cards = checkNotNull(Registry.build<String, CardRenderer> { installCard(emptySet()) }.getOrNull())
+    private val fallback = CardRenderer { _, _ -> error("Missing renderer") }
+    private val host get() = v.director
+    private val state get() = host.state.value
+    val seen = mutableSetOf<Pair<Int, Int>>()
+    private var receipts = 0
+    var forced = 0
+        private set
+    var accepted = 0
+        private set
+    private var checkedRows = 0
+    private var unavailable = 0
+    private var projectedUnavailable = 0
+    private var concurrentClaims = 0
+
+    fun report() {
+        println(
+            "checkedRows=$checkedRows unavailable=$unavailable projectedUnavailable=$projectedUnavailable " +
+                "concurrentClaimsTaken=$concurrentClaims mountedReceipts=$receipts",
+        )
+        check(projectedUnavailable == 0) { "A visible enabled row was rejected by the VM" }
+    }
+
+    fun bot() =
+        SessionBot<Ctx, Input>(
+            state = ::frame,
+            advance = v::advance,
+            unlock = { ctx -> host.intent(Intent.Unlock(state.director.notices.lastOrNull { it.context == ctx })) },
+            focus = { host.intent(Intent.Focus(it)) },
+            play = ::play,
+        )
+
+    private fun frame(): SessionFrame<Ctx, Input> {
+        val d = state.director
+        val notices = d.notices.map { it.context }
+        val unlock = d.locked && d.mode == DirectorMode.IDLE && notices.isEmpty()
+        val attention = SessionAttention(d.locked, notices, d.focus, unlock)
+        val active =
+            d.mode == DirectorMode.IDLE && !d.locked && d.gate == null && state.view.revealed == driver.world.seq
+        val ready = Input.Send.takeIf { active && d.ready != null }
+        val choices = if (active && ready == null) moves() else emptyList()
+        val result =
+            when {
+                state.lastRejection != null || state.status == SessionStatus.FAULTED -> Stop.FAULTED
+                state.status == SessionStatus.EPISODE_ENDED -> Stop.ENDED
+                else -> null
+            }
+        return SessionFrame(state.view.revealed, attention, ready, choices, result)
+    }
+
+    /** Preserve independent actions. Other interactions wait until the session projects them. */
+    private fun moves(): List<Move<Input>> {
+        val seed = Rng(ROUTE_SEED).fork(driver.world.seq.toString())
+        val (title, pack) = driver.fixture
+        val stock = VmMoves.valid(pack, driver.step, seed, title.manifest.vocab)
+        val interaction = state.interaction?.index ?: return stock
+        val concurrent =
+            stock.filter {
+                it.kind == MoveKind.CLAIM || it.kind == MoveKind.DECLINE || it.kind == MoveKind.SEND ||
+                    it.kind == MoveKind.FILL
+            }
+        val attempt = driver.world.pending.attempt(interaction)
+        val result = Moves<Input>(seed)
+        InteractionMoves(interaction, pack.interactions[interaction], attempt.tried)
+            .options(result) { Input.Choose(interaction, it) }
+        val choices = result.valid().filter { accepts(driver.world, it.input as Input.Choose) }
+        check(concurrent.isNotEmpty() || choices.isNotEmpty()) { "No action or usable sheet row" }
+        return concurrent + choices
+    }
+
+    /** Trial steps are discarded. Never send their outcomes or policy metadata to the sheet. */
+    private fun accepts(
+        world: World,
+        input: Input.Choose,
+    ): Boolean {
+        val trial = Vm.apply(driver.fixture.second, world, input).getOrNull() ?: return false
+        check(trial.block != Block.Faulted && trial.world.stats.choices > world.stats.choices)
+        return true
+    }
+
+    private fun play(input: Input) {
+        if (input !is Input.Choose) {
+            if (input is Input.PinIt && state.interaction != null) concurrentClaims++
+            commit(input)
+            return
+        }
+        val question = checkNotNull(state.interaction)
+        check(question.index == input.interaction)
+        if (question.present == Presentation.REPLY && state.director.focus != driver.world.context) {
+            host.intent(Intent.Focus(driver.world.context))
+            v.advance(0)
+            check(state.interaction == question)
+        }
+        val view = forcedView(question)
+        val eligible =
+            view.options.filter { row ->
+                !row.tried && accepts(host.world, Input.Choose(question.index, row.index))
+            }
+        val candidates = view.options.count { !it.tried }
+        checkedRows += candidates
+        unavailable += candidates - eligible.size
+        if (question.options.isNotEmpty()) projectedUnavailable += candidates - eligible.size
+        var phone = PhoneUiState<String>(locked = false)
+        val request = SurfaceRequest("card", view, SurfaceStyle.Sheet, required = true, canPin = false)
+        val layer =
+            request.interactionSurface(
+                active = { phone.overlay },
+                dispatch = { phone = PhoneReducer.reduce(phone, it) },
+            ) { current, action ->
+                check(current === view && input == action)
+                commit(action, question.options.isNotEmpty())
+                true
+            }
+        layer.present()
+        check(phone.modal != null)
+        val sheet = checkNotNull(cards.renderer("unbound", fallback).mount(view, layer))
+        val enabled = sheet.rows.filter { it.enabled }
+        check(enabled.map { it.text } == eligible.map { it.label })
+        val offered = moves().mapNotNull { (it.input as? Input.Choose)?.option?.toString() }
+        journey.sheet(
+            input.interaction.toString(),
+            sheet.prompt.text == question.prompt,
+            enabled.map {
+                view.options[it.id].index.toString()
+            },
+            offered,
+        )
+        val before =
+            driver.world.stats.choices
+                .toLong()
+        val position = view.options.indexOfFirst { it.index == input.option }
+        check(position >= 0)
+        sheet.choose(position)
+        check(phone.modal == null)
+        val count = accepted
+        sheet.choose(position)
+        check(accepted == count)
+        journey.answered(
+            before,
+            driver.world.stats.choices
+                .toLong(),
+        )
+        seen.add(driver.fixture.second.header.episode to input.interaction)
+    }
+
+    private fun forcedView(question: InteractionView): InteractionView {
+        if (question.options.isNotEmpty()) return question
+        forced++
+        val tried =
+            driver.world.pending
+                .attempt(question.index)
+                .tried
+        val labels =
+            driver.fixture.second.interactions[question.index].options.mapIndexed { n, option ->
+                OptionView(n, option.label, n in tried)
+            }
+        return question.copy(options = labels.toPersistentList())
+    }
+
+    private fun commit(
+        input: Input,
+        mounted: Boolean = false,
+    ) {
+        val before = host.journal.inputs.size
+        var acceptedBySession = false
+        if (mounted) {
+            host.playFrom(state, input) { ok, _ -> acceptedBySession = ok }
+        } else {
+            // Only the test flag exposes synthetic proof options. Keep production controls locked.
+            host.intent(Intent.Play(input))
+        }
+        driver.apply(input)
+        v.advance(0)
+        if (mounted) {
+            check(acceptedBySession) {
+                "Rejected type=${state.interaction?.present} mode=${state.director.mode} focus=${state.director.focus == driver.world.context}"
+            }
+            receipts++
+        }
+        check(
+            state.lastRejection == null && host.journal.inputs.size == before.inc() &&
+                host.journal.inputs.last() == input,
+        )
+        check(driver.world.stats == host.world.stats)
+        accepted++
+    }
+}

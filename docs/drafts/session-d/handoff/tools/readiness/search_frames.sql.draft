@@ -1,0 +1,11 @@
+-- Run via trace_processor_shell -q after collecting an app trace with FrameTimeline enabled.
+-- Process IDs scope app work. Token deduplication happens in the evaluator.
+SELECT
+    p.pid AS app_pid,
+    f.surface_frame_token AS frame_token,
+    f.ts AS start_ns,
+    f.dur AS duration_ns
+FROM actual_frame_timeline_slice AS f
+JOIN process AS p USING (upid)
+WHERE f.surface_frame_token IS NOT NULL
+ORDER BY f.ts, p.pid, f.surface_frame_token;

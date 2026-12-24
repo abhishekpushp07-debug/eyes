@@ -1,0 +1,56 @@
+package studio.app
+
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+internal class RestorationChecksTest {
+    private val points = (FIRST until COUNT).associateWith { Breakpoint.entries.getOrNull(it) }
+    private val plan = disturbancePlan(SEED, points)
+    private val expected = listOf("first", "next")
+    private val checks = RestorationChecks<String, String, String>(plan, "hash", expected)
+    private val state = RestoredView("editing", expected.take(PARTIAL))
+
+    @Test
+    fun incompleteOrReorderedTraceCannotPass() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RestorationChecks<String, String, String>(plan.mapValues { Disturbance.BACKGROUND_HOUR }, "hash", expected)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            RestorationChecks<String, String, String>(plan - plan.keys.first(), "hash", expected)
+        }
+        assertThrows(IllegalStateException::class.java) { checks.finish("hash", expected) }
+        val last = plan.entries.last()
+        assertThrows(IllegalStateException::class.java) { checks.restored(last.key, last.value, state, state) }
+        for ((point, kind) in plan) checks.restored(point, kind, state, state)
+        assertThrows(IllegalStateException::class.java) { checks.finish("wrong", expected) }
+        assertThrows(IllegalStateException::class.java) { checks.finish("hash", expected.reversed()) }
+        assertThrows(IllegalStateException::class.java) { checks.finish("hash", expected + expected.last()) }
+        checks.finish("hash", expected)
+    }
+
+    @Test
+    fun losingHalfFilledStateOrChangingDeliveryHistoryFailsImmediately() {
+        val first = plan.entries.first()
+        val incorrect = listOf(RestoredView("empty", state.delivered), RestoredView("editing", expected))
+        for (after in incorrect) {
+            assertThrows(IllegalStateException::class.java) { checks.restored(first.key, first.value, state, after) }
+        }
+        assertThrows(IllegalStateException::class.java) { RestoredView("editing", expected + expected) }
+    }
+
+    @Test
+    fun laterRestorationsCannotForgetAlreadyObservedItems() {
+        val first = plan.entries.first()
+        val second = plan.entries.drop(PARTIAL).first()
+        val delivered = RestoredView("editing", expected)
+        checks.restored(first.key, first.value, delivered, delivered)
+        assertThrows(IllegalStateException::class.java) { checks.restored(second.key, second.value, state, state) }
+    }
+
+    private companion object {
+        const val SEED = 11L
+        const val FIRST = 0
+        const val COUNT = 56
+        const val PARTIAL = 1
+    }
+}

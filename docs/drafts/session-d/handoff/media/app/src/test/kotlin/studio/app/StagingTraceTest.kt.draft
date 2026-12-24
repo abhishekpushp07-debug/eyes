@@ -1,0 +1,92 @@
+package studio.app
+
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.EpisodeKey
+import studio.engine.world.Status
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PageDef
+import studio.script.model.ir.PagePart
+
+/** Include the initial run and each accepted input. A7 returns visited PCs for the current step only. */
+internal fun EpisodePack.measureStaging(
+    steps: List<Step>,
+    accepted: Journal,
+    virtualMs: Long,
+    beforeLock: Double,
+): RouteMeasurement {
+    require(virtualMs >= START_MS && hasEpisodeScore())
+    require(steps.size == accepted.inputs.size.inc())
+    val expected = EpisodeKey(header.title, header.season, header.episode)
+    require(steps.all { it.world.episode == expected })
+    require(steps.dropLast(FINAL).all { it.world.status == Status.RUNNING })
+    val ending = steps.last()
+    require(ending.block == Block.Ended && ending.world.status == Status.ENDED)
+    require(permitsFinalTension(steps.flatMap { it.visited }, beforeLock))
+    return RouteMeasurement(WorldHash.of(ending.world), virtualMs)
+}
+
+private const val START_MS = 0L
+private const val FINAL = 1
+
+internal class StagingTraceTest {
+    @Test
+    fun tensionBeforeAnInputBoundaryStillAppliesAtTheLock() {
+        val first = Vm.run(pack, pack.startTestWorld())
+        val fill = Input.Fill(FIRST, listOf(FIRST))
+        val last = checkNotNull(Vm.apply(pack, first.world, fill).getOrNull())
+        val journal = Journal().append(fill)
+        val steps = listOf(first, last)
+        val measurement = pack.measureStaging(steps, journal, ELAPSED, HIGH)
+        assertEquals(WorldHash.of(last.world), measurement.engineHash)
+        assertEquals(ELAPSED, measurement.virtualMs)
+        assertThrows(IllegalArgumentException::class.java) {
+            pack.measureStaging(steps, journal, ELAPSED, LOW)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            pack.measureStaging(listOf(last), journal, ELAPSED, HIGH)
+        }
+    }
+
+    private val line = Op.Narrate(listOf("a"))
+    private val pack =
+        EpisodePack(
+            PackHeader(TitleId("sample"), SeasonId("s1"), ONE, "", StoryDate(YEAR, ONE, ONE), ""),
+            listOf(line, Op.Page(FIRST), line, line, Op.Lock("", true)),
+            pages = listOf(PageDef(listOf(listOf(PagePart.Blank("a"))), listOf("a", "b"))),
+            direction =
+                mapOf(
+                    "stage.0" to
+                        buildJsonObject {
+                            put("tension", HIGH)
+                            put("hold", HOLD)
+                        },
+                    "stage.2" to buildJsonObject { put("hold", HOLD) },
+                    "stage.3" to buildJsonObject { put("hold", HOLD) },
+                ),
+        )
+
+    private companion object {
+        const val FIRST = 0
+        const val ONE = 1
+        const val YEAR = 2020
+        const val HOLD = 0.5
+        const val ELAPSED = 3000L
+        const val HIGH = 0.8
+        const val LOW = 0.2
+    }
+}

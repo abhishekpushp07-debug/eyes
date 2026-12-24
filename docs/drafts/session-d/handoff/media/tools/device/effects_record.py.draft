@@ -1,0 +1,172 @@
+"""Check a private P23.24 record, reviewed catalog and separately signed sheet.
+
+Run with RECORD.json CATALOG.json SIGNED_SHEET. Keep all three files private.
+The catalog contains arrays of unique cue and haptic IDs under cues and haptics.
+Include all 13 default cues, any additional cues and each available haptic.
+Use anonymous device aliases and a build ID. Never include reviewer names or prose.
+A complete record has these keys:
+
+  build
+  benchmarks -> FLOOR and REFERENCE -> device, scroll2000, photoParallax
+    Both workloads contain true flags tension1 and effectsOff to confirm both
+    configurations ran, plus onNs, offNs, differenceNs and passes copied from
+    EffectsBudget.compare for tension 1 with vignette, grain and heartbeat
+    versus effects disabled. Use the correct tier and preserve the raw runs.
+  governor -> source (emulator or developerOption), forcedModerateMs, steps
+    Each step has elapsed ms, allowance and reason. Start before forcing
+    MODERATE or worse with START, then record each actual change in order.
+  feedback -> device, realPhone, episode1Seconds, openingOk, cues, haptics,
+    signed, sheetSha256, decision (accept or revise). Map every ID to repeats,
+    heard (cues) or felt (haptics), distinct and annoyingByTenth. Use booleans
+    for observations, whole numbers for counts and times. After a person checks
+    the signature, set signed and bind the exact sheet by its SHA-256 hex digest.
+
+Exit 2 for incomplete evidence, 1 for findings, 0 for a complete favorable record.
+This checks coverage and consistency. It cannot authenticate a person or device,
+or recompute the Kotlin budget verdict without the original measurements.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+
+class Incomplete(ValueError):
+    pass
+
+
+def require(condition, section):
+    if not condition:
+        raise Incomplete(section)
+
+
+def fields(row, keys, section):
+    require(isinstance(row, dict) and row.keys() == set(keys.split()), section)
+
+
+def identifier(value):
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}", value)
+
+
+def whole(value, minimum=0):
+    return type(value) is int and minimum <= value < 2**63
+
+
+def benchmarks(rows, findings):
+    fields(rows, "FLOOR REFERENCE", "benchmark tiers")
+    devices = set()
+    for tier, runs in rows.items():
+        fields(runs, "device scroll2000 photoParallax", tier)
+        require(identifier(runs["device"]) and runs["device"] not in devices, "benchmark devices")
+        devices.add(runs["device"])
+        for workload in ("scroll2000", "photoParallax"):
+            section = f"{tier} {workload}"
+            result = runs[workload]
+            fields(result, "tension1 effectsOff onNs offNs differenceNs passes", section)
+            require(result["tension1"] is True and result["effectsOff"] is True, section)
+            on, off, delta = result["onNs"], result["offNs"], result["differenceNs"]
+            require(whole(on, 1) and whole(off, 1), section)
+            require(type(delta) is int and delta == on - off, section)
+            require(type(result["passes"]) is bool, section)
+            if not result["passes"]:
+                findings.add(section)
+
+
+def governor(trace):
+    fields(trace, "source forcedModerateMs steps", "governor")
+    require(trace["source"] in ("emulator", "developerOption"), "thermal source")
+    forced, steps = trace["forcedModerateMs"], trace["steps"]
+    require(whole(forced) and isinstance(steps, list) and len(steps) >= 2, "thermal trace")
+    lowered = False
+    previous_ms, previous_level = -1, 0
+    for i, step in enumerate(steps):
+        fields(step, "ms allowance reason", "governor step")
+        ms, level, reason = step["ms"], step["allowance"], step["reason"]
+        require(whole(ms) and ms > previous_ms and whole(level) and level <= 4, "step bounds")
+        if i == 0:
+            require(ms < forced and reason == "START" and level in (1, 3, 4), "governor start")
+        else:
+            require(reason in ("JANK", "THERMAL", "RECOVERY"), "change reason")
+            change = 1 if reason == "RECOVERY" else -1
+            require(level == previous_level + change and level <= steps[0]["allowance"], "step size")
+            if reason == "THERMAL":
+                require(ms >= forced, "thermal order")
+                lowered = True
+        previous_ms, previous_level = ms, level
+    require(lowered, "thermal reduction")
+
+
+def feedback(row, catalog, digest, findings):
+    fields(catalog, "cues haptics", "catalog")
+    fields(row, "device realPhone episode1Seconds openingOk cues haptics signed sheetSha256 decision",
+           "feedback")
+    require(identifier(row["device"]) and row["realPhone"] is True, "real phone")
+    require(whole(row["episode1Seconds"], 600) and type(row["openingOk"]) is bool, "episode opening")
+    require(row["signed"] is True and row["sheetSha256"] == digest, "signed sheet")
+    require(row["decision"] in ("accept", "revise"), "decision")
+    if not row["openingOk"] or row["decision"] == "revise":
+        findings.add("phone review")
+    for group, perception in (("cues", "heard"), ("haptics", "felt")):
+        ids = catalog[group]
+        minimum = 13 if group == "cues" else 1
+        require(isinstance(ids, list) and len(ids) >= minimum and all(map(identifier, ids)), "catalog IDs")
+        require(len(set(ids)) == len(ids), "duplicate catalog IDs")
+        entries = row[group]
+        require(isinstance(entries, dict) and entries.keys() == set(ids), group)
+        for item in entries.values():
+            fields(item, f"repeats {perception} distinct annoyingByTenth", group)
+            require(whole(item["repeats"], 10), f"{group} repeats")
+            flags = (item[perception], item["distinct"], item["annoyingByTenth"])
+            require(all(type(flag) is bool for flag in flags), f"{group} observations")
+            if flags != (True, True, False):
+                findings.add(group)
+
+
+def audit(record, catalog, digest):
+    fields(record, "build benchmarks governor feedback", "record")
+    require(identifier(record["build"]), "build")
+    findings = set()
+    benchmarks(record["benchmarks"], findings)
+    governor(record["governor"])
+    feedback(record["feedback"], catalog, digest, findings)
+    return sorted(findings)
+
+
+def unique(pairs):
+    obj = dict(pairs)
+    require(len(obj) == len(pairs), "duplicate JSON key")
+    return obj
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for name in ("record", "catalog", "sheet"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args(argv)
+    try:
+        files = (args.record, args.catalog, args.sheet)
+        require(all(p.is_file() and not p.is_symlink() for p in files), "local files")
+        require(len({(p.stat().st_dev, p.stat().st_ino) for p in files}) == 3, "separate files")
+        require(args.sheet.stat().st_size > 0, "empty sheet")
+        with args.sheet.open("rb") as sheet:
+            digest = hashlib.file_digest(sheet, "sha256").hexdigest()
+        findings = audit(load(args.record), load(args.catalog), digest)
+    except Incomplete as error:
+        print(f"Incomplete evidence ({error})", file=sys.stderr)
+        return 2
+    except (OSError, ValueError, RecursionError):
+        print("Cannot read private evidence", file=sys.stderr)
+        return 2
+    print("Review required for " + ", ".join(findings) if findings else "Record complete")
+    return int(bool(findings))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

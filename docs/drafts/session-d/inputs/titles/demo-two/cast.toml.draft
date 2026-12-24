@@ -1,0 +1,28 @@
+[[contacts]]
+id = "player"
+name = "Pip"
+kind = "ME"
+aliases = ["ME"]
+
+[[contacts]]
+id = "fern"
+name = "Fern"
+kind = "PERSON"
+aliases = ["F"]
+
+[[threads]]
+id = "fern"
+written = "Fern"
+kind = "CHAT"
+title = "Fern"
+host = "chat"
+members = ["player", "fern"]
+
+[[threads]]
+id = "flyers"
+written = "GROUP · Flyers"
+kind = "GROUP"
+title = "Flyers"
+host = "chat"
+members = ["player", "fern"]
+preexisting = true

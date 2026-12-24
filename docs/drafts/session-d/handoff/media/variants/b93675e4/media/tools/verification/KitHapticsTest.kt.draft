@@ -1,0 +1,164 @@
+package studio.verification
+
+import android.os.Build
+import android.os.VibrationEffect.Composition
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import org.junit.Test
+import studio.app.cues.KitHaptics
+import studio.media.haptics.Capabilities
+import studio.media.haptics.HapticGate
+import studio.media.haptics.HapticLifecycle
+import studio.media.haptics.HapticPlayer
+import studio.media.haptics.HapticRequest
+import studio.media.haptics.Playback
+import studio.media.haptics.Primitive
+import studio.media.haptics.Pulse
+import studio.media.haptics.currentChannel
+import studio.ui.kit.tokens.HapticSpec
+import studio.ui.kit.tokens.Haptics
+
+/** Host-only verification. The fake hardware reports the same duration as D's HapticPlayerTest. */
+internal class KitHapticsTest {
+    @Test
+    fun everyKitTokenPreservesOrderDelayAndScale() {
+        check(kit.primitiveIds == ids.values.flatten().toSet())
+        for ((token, order) in ids) {
+            val full = Rig(native)
+            full.play(token)
+            val light = Rig(native)
+            light.light = true
+            light.play(token)
+            val expected =
+                token.primitives.mapIndexed { index, step ->
+                    Primitive(order[index], step.scale, step.delayMs)
+                }
+            check(full.sent.single() == Playback.Composition(expected))
+            val reduced = expected.map { it.copy(scale = it.scale * HALF) }
+            check(light.sent.single() == Playback.Composition(reduced))
+        }
+    }
+
+    @Test
+    fun fallbackRetainsSilenceAndScalesOnlyControllableAmplitudes() {
+        for (token in ids.keys) {
+            val measured = Rig(native.copy(durationsMs = emptyMap()))
+            measured.light = true
+            measured.play(token)
+            val amplitudes = token.fallbackAmplitudes
+            val timed = token.fallbackTimingsMs
+            val expected = timed.indices.map { Pulse(timed[it], (amplitudes[it] * HALF).toInt()) }
+            check(measured.sent.single() == Playback.Waveform(expected))
+            val flat = Rig(native.copy(supported = emptySet(), amplitudes = false))
+            flat.play(token)
+            val binary = timed.indices.map { Pulse(timed[it], if (amplitudes[it] == OFF) OFF else DEFAULT) }
+            check(flat.sent.single() == Playback.Waveform(binary))
+        }
+    }
+
+    @Test
+    fun absentHardwareAndUnsupportedStepsNeverProduceAPartialComposition() {
+        val old = KitHaptics(Build.VERSION_CODES.Q)
+        check(old.primitiveIds.isEmpty())
+        val first = KitHaptics(Build.VERSION_CODES.R)
+        check(first.primitiveIds == kit.primitiveIds - Composition.PRIMITIVE_THUD)
+        val thud = Rig(native, first)
+        thud.play(Haptics.thud)
+        check(thud.sent.single() is Playback.Waveform)
+        val partial = Rig(native.copy(supported = kit.primitiveIds - Composition.PRIMITIVE_QUICK_FALL))
+        partial.play(Haptics.ring)
+        check(partial.sent.single() is Playback.Waveform)
+        val absent = Rig(Capabilities(false, false, emptySet()))
+        absent.play(Haptics.ring)
+        check(absent.sent.isEmpty())
+    }
+
+    @Test
+    fun ringPreemptsHeartbeatAndTurningOffCancelsInsteadOfPlaying() {
+        val device = Rig(native)
+        device.play(Haptics.confirm)
+        device.play(Haptics.heartbeat)
+        device.play(Haptics.reject)
+        device.play(Haptics.ring)
+        device.play(Haptics.heartbeat)
+        check(device.sent.size == THREE && device.cancels == TWO)
+        device.enabled = false
+        device.play(Haptics.tick)
+        check(device.sent.size == THREE && device.cancels == THREE)
+        device.enabled = true
+        device.systemEnabled = false
+        device.play(Haptics.tick)
+        device.systemEnabled = true
+        device.interactive = false
+        device.play(Haptics.tick)
+        check(device.sent.size == THREE)
+    }
+
+    @Test
+    fun pausedCallbackRemainsSilentAfterResume() {
+        val device = Rig(native)
+        val stale = device.play
+        stale(Haptics.ring)
+        device.lifecycle.currentState = Lifecycle.State.CREATED
+        device.lifecycle.currentState = Lifecycle.State.RESUMED
+        stale(Haptics.confirm)
+        check(device.sent.size == ONE && device.cancels == ONE)
+        device.play(Haptics.confirm)
+        check(device.sent.size == TWO)
+        device.lifecycle.currentState = Lifecycle.State.DESTROYED
+        device.play(Haptics.tick)
+        check(device.sent.size == TWO && device.cancels == TWO)
+    }
+
+    private class Rig(
+        caps: Capabilities,
+        private val tokens: KitHaptics = kit,
+    ) : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        var light = false
+        var enabled = true
+        var interactive = true
+        var systemEnabled = true
+        val sent = mutableListOf<Playback>()
+        var cancels = OFF
+        private val player = HapticPlayer(caps, sent::add) { cancels++ }
+        private val request =
+            HapticRequest { priority, parts, fallback, on, reduced ->
+                val gate = HapticGate(interactive, systemEnabled, on, reduced)
+                player.request(priority, parts, fallback, gate, NOW)
+            }
+        private val owner = HapticLifecycle(lifecycle, request, player::stop, player::stop)
+        val play: (HapticSpec) -> Unit
+            get() = tokens.bind(owner.currentChannel(), { enabled }, { light })
+
+        init {
+            lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+    }
+
+    private companion object {
+        const val OFF = 0
+        const val ONE = 1
+        const val TWO = 2
+        const val THREE = 3
+        const val DEFAULT = -1
+        const val NOW = 0L
+        const val HALF = 0.5f
+        const val NATIVE = 140
+        val kit = KitHaptics(Build.VERSION_CODES.S)
+        val native = Capabilities(true, true, kit.primitiveIds, kit.primitiveIds.associateWith { NATIVE })
+        val rise = Composition.PRIMITIVE_QUICK_RISE
+        val fall = Composition.PRIMITIVE_QUICK_FALL
+        val ids =
+            mapOf(
+                Haptics.tick to listOf(Composition.PRIMITIVE_TICK),
+                Haptics.soft to listOf(Composition.PRIMITIVE_CLICK),
+                Haptics.confirm to listOf(Composition.PRIMITIVE_CLICK),
+                Haptics.reject to listOf(Composition.PRIMITIVE_TICK, Composition.PRIMITIVE_TICK),
+                Haptics.thud to listOf(Composition.PRIMITIVE_THUD),
+                Haptics.heartbeat to listOf(Composition.PRIMITIVE_CLICK, Composition.PRIMITIVE_CLICK),
+                Haptics.ring to listOf(rise, fall, rise, fall),
+            )
+    }
+}

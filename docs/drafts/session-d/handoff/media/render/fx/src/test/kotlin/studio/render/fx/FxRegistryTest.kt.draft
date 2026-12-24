@@ -1,0 +1,51 @@
+package studio.render.fx
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+internal class FxRegistryTest {
+    @Test
+    fun lowApiAndFloorNeverCompileShaders() {
+        val registry = FxRegistry<String>(mutableMapOf(), { error("Unexpected compilation") }, { error("Failure") })
+        for (effect in Fx.entries) {
+            assertEquals("fallback", registry.path(effect, conditions.copy(api = MIN_API, aboveFloor = false)))
+            assertEquals("fallback", registry.path(effect, conditions.copy(api = MIN_API)))
+        }
+    }
+
+    @Test
+    fun brokenEffectIsDisabledOnlyForThisSessionAndSuccessfulProgramsAreShared() {
+        val failures = mutableListOf<Fx>()
+        val cache = mutableMapOf<Fx, String>()
+        val registry =
+            FxRegistry(cache, {
+                require(it != Fx.GLITCH)
+                it.id
+            }, { failures.add(it) })
+        repeat(REPEATS) {
+            assertEquals("fallback", registry.path(Fx.GLITCH, conditions))
+            assertEquals(Fx.DEPTH.id, registry.path(Fx.DEPTH, conditions))
+        }
+        assertEquals(listOf(Fx.GLITCH), failures)
+        val next =
+            FxRegistry(cache, {
+                require(it == Fx.GLITCH)
+                it.id
+            }, { error("Failure") })
+        assertEquals(Fx.DEPTH.id, next.path(Fx.DEPTH, conditions))
+        assertEquals(Fx.GLITCH.id, next.path(Fx.GLITCH, conditions))
+    }
+
+    private fun FxRegistry<String>.path(
+        effect: Fx,
+        conditions: FxConditions,
+    ) = resolve(effect, conditions, { it }, { "fallback" }, { "none" })
+
+    private val conditions = FxConditions(API, true, Fx.entries.toSet(), false)
+
+    private companion object {
+        const val API = 33
+        const val MIN_API = 26
+        const val REPEATS = 2
+    }
+}

@@ -1,0 +1,40 @@
+package studio.engine
+
+import studio.script.model.ir.Op
+import studio.script.model.pack.PackCodec
+import studio.testkit.Fixtures
+
+private const val EPISODES = 6
+private const val FIXTURES = "script/compiler/build/fixtures/engine-level-zero"
+
+/** A structural upper bound. It deliberately allows even mutually inconsistent flag evaluations. */
+fun main() {
+    var defined = 0
+    var upperBound = 0
+    for (episode in 1..EPISODES) {
+        val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$FIXTURES/e$episode.pack")).getOrNull())
+        val ops = pack.ops
+        val questions = ops.filterIsInstance<Op.Ask>().map { it.interaction }
+        check(questions.sorted() == pack.interactions.indices.toList())
+        val limit = IntArray(ops.size.inc())
+        for (pc in ops.indices.reversed()) {
+            fun remaining(target: Int): Int {
+                check(target in pc.inc()..ops.size)
+                return limit[target]
+            }
+            val next = limit[pc.inc()]
+            limit[pc] =
+                when (val op = ops[pc]) {
+                    is Op.Ask -> next.inc()
+                    is Op.Jump -> remaining(op.to)
+                    is Op.JumpUnless -> maxOf(next, remaining(op.to))
+                    is Op.Lock -> if (op.endsEpisode) 0 else next
+                    else -> next
+                }
+        }
+        defined += questions.size
+        upperBound += limit.first()
+        println("episode=$episode questions=${questions.size} onePassUpperBound=${limit.first()}")
+    }
+    println("questions=$defined onePassUpperBound=$upperBound")
+}

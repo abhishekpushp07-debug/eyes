@@ -1,0 +1,76 @@
+package studio.engine
+
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.testkit.EngineDriver
+import java.util.Random
+
+private const val TOTAL_CHOICES = 90
+private const val ROUTE_LIMIT = 64
+
+/** Keep the first-right result separate. Use a bounded search to select supplementary whole-season tests. */
+internal class ChoiceBranches(
+    private val packs: Map<Int, EngineFixture>,
+) {
+    private val all =
+        packs
+            .flatMap { (episode, pair) ->
+                pair.second.interactions.indices
+                    .map { episode to it }
+            }.toSet()
+
+    fun exercise(replay: (List<Input.Choose>) -> Set<Pair<Int, Int>>) {
+        check(all.size == TOTAL_CHOICES)
+        val first = plan(null).second
+        val remaining = all.toMutableSet()
+        val alternatives = mutableMapOf<List<Input.Choose>, Set<Pair<Int, Int>>>()
+        var attempted = 0
+        for (seed in 1..ROUTE_LIMIT) {
+            val (steps, visited) = plan(Random(seed.toLong()))
+            attempted++
+            if (remaining.removeAll(visited)) alternatives[steps] = visited
+            if (remaining.isEmpty()) break
+        }
+        println("firstRight=${first.size} plans=$attempted reachable=${all.size - remaining.size}")
+        val covered = first.toMutableSet()
+        var runs = 0
+        while (covered != all) {
+            val best = alternatives.maxByOrNull { (_, extra) -> (extra - covered).size } ?: break
+            if (covered.containsAll(best.value)) break
+            val exercised = replay(best.key)
+            check(exercised == best.value && all.containsAll(exercised))
+            covered.addAll(exercised)
+            runs++
+        }
+        println("detours=$runs aggregateDistinct=${covered.size} unvisited=${(all - covered).size}")
+        check(covered == all) { "Missing choice branches after the bounded search" }
+    }
+
+    private fun plan(random: Random?): Pair<List<Input.Choose>, Set<Pair<Int, Int>>> {
+        val driver = EngineDriver.forTitle(referenceId, { _, episode -> packs.getValue(episode) })
+        val steps = mutableListOf<Input.Choose>()
+        val covered = mutableSetOf<Pair<Int, Int>>()
+        for (episode in packs.keys) {
+            driver.start(episode)
+            driver.runPolicy { pair, step ->
+                val next = FirstRight(pair, step)
+                if (next !is Input.Choose) return@runPolicy next
+                val index = next.interaction
+                val tried =
+                    step.world.pending
+                        .attempt(index)
+                        .tried
+                val enabled =
+                    pair.second.interactions[index]
+                        .options.indices
+                        .filterNot { it in tried }
+                val choice = if (random == null) next else next.copy(option = enabled[random.nextInt(enabled.size)])
+                steps.add(choice)
+                covered.add(episode to index)
+                choice
+            }
+            check(driver.block == Block.Ended && driver.world.fault == null)
+        }
+        return steps to covered
+    }
+}

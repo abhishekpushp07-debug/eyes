@@ -1,0 +1,120 @@
+package studio.engine
+
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Invariants
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.world.Carry
+import studio.engine.world.Status
+import studio.engine.world.World
+import studio.kernel.Severity
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.ManifestRules
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.PagePart
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.TitlePack
+import java.nio.file.Path
+
+private const val EPISODES = 2
+private const val MAX_STATES = 50_000
+
+/** A7 compiler and engine probe for a tiny, private title. No writes, story lines or answer data. */
+fun main(args: Array<String>) {
+    val source = checkNotNull(ManifestReader.read(Path.of(args.single())).flatMap(ManifestRules::validate).getOrNull())
+    val prepared = Emitter.prepare(source, CompileOptions(strict = true))
+    check(prepared.compilation.problems.none { it.severity == Severity.ERROR })
+    val title = checkNotNull(TitlePack.decode(prepared.files.getValue("title.pack")).getOrNull())
+    val packs = prepared.compilation.packs.map { checkNotNull(PackCodec.V1.decode(it).getOrNull()) }
+    check(packs.size == EPISODES)
+    var previous = listOf(Carry())
+    for ((index, episode) in packs.withIndex()) {
+        check(episode.header.episode == index.inc())
+        val search = StorySearch(episode)
+        for (carry in previous) {
+            val start = World.start(title, episode, carry)
+            check(start.flags == carry.flags && start.inventory == carry.inventory)
+            search.explore(Vm.run(episode, start))
+        }
+        previous = search.ends
+        check(previous.isNotEmpty())
+        if (index == 0) check(previous.any { it.flags.isNotEmpty() })
+        search.verify()
+        println("episode=${index.inc()} states=${search.states} options=${search.covered} pageFills=${search.fills} endings=${previous.size}")
+    }
+}
+
+/** Explore all unused options at a mandatory choice, including every retry order. */
+private class StorySearch(
+    private val pack: EpisodePack,
+) {
+    private val visits = mutableSetOf<Input.Choose>()
+    val ends = mutableListOf<Carry>()
+    val covered: Int get() = visits.size
+    var fills = 0
+        private set
+    var states = 0
+        private set
+
+    fun verify() {
+        val all = pack.interactions.flatMapIndexed { i, def -> def.options.indices.map { Input.Choose(i, it) } }
+        check(all.toSet() == visits) { "Choices with unreachable options" }
+    }
+
+    fun explore(step: Step) {
+        states++
+        check(states <= MAX_STATES)
+        val world = step.world
+        check(world.fault == null && Invariants.check(pack, world).isEmpty())
+        check(world.pending.optional.isEmpty() && world.pending.offers.isEmpty())
+        when (val block = step.block) {
+            Block.Ended -> {
+                check(world.status == Status.ENDED)
+                ends += checkNotNull(world.result).carry
+            }
+            Block.Faulted -> error("Faulted in episode ${pack.header.episode}")
+            Block.NeedsSend -> advance(world, Input.Send)
+            is Block.NeedsPage -> {
+                val page = pack.pages[block.page]
+                val blanks = page.lines.flatten().count { it is PagePart.Blank }
+                check(blanks > 0 && page.bank.isNotEmpty())
+                for (values in combinations(blanks, page.bank.indices)) {
+                    fills++
+                    advance(world, Input.Fill(block.page, values))
+                }
+            }
+            is Block.NeedsChoice -> {
+                val interaction = block.interaction
+                val used = world.pending.used[interaction].orEmpty()
+                val enabled = pack.interactions[interaction].options.indices.filterNot(used::contains)
+                check(enabled.isNotEmpty())
+                for (option in enabled) {
+                    val action = Input.Choose(interaction, option)
+                    visits.add(action)
+                    advance(world, action)
+                }
+            }
+        }
+    }
+
+    private fun advance(world: World, input: Input) {
+        val next = checkNotNull(Vm.apply(pack, world, input).getOrNull())
+        check(next.world.stats.inputs > world.stats.inputs)
+        explore(next)
+    }
+}
+
+
+private fun combinations(remaining: Int, bank: IntRange): Sequence<List<Int>> =
+    sequence {
+        if (remaining == 0) {
+            yield(emptyList())
+        } else {
+            for (rest in combinations(remaining.dec(), bank)) {
+                for (index in bank) yield(rest + index)
+            }
+        }
+    }

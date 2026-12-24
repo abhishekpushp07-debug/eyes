@@ -1,0 +1,35 @@
+"""Run a private checker against an automatically cleaned, never-published title."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import shutil,os,sys,subprocess,tomllib
+root=Path(__file__).resolve().parent
+original=Path(os.environ['E1_BASE_TITLE']) if 'E1_BASE_TITLE' in os.environ else root.parent/'cd'/'titles'/'tareekh'
+overlay=root/'titles'/'tareekh'
+def invoke():
+ with TemporaryDirectory(prefix='probe-',dir=root) as d:
+  work=Path(d)/'titles'/'tareekh'
+  work.mkdir(parents=True)
+  files=[original/file for file in ('cast.toml','title.toml','rules.toml','lexicon.toml')]
+  episodes=sorted((original/'seasons'/'s1').glob('e[0-9]*.txt'))
+  assert len(episodes)==6
+  for src in files+episodes:
+   assert src.is_file() and not src.is_symlink()
+   out=work/src.relative_to(original)
+   out.parent.mkdir(exist_ok=True,parents=True)
+   shutil.copyfile(src,out)
+   assert src.read_bytes()==out.read_bytes()
+  cast=work/'cast.toml'
+  current=tomllib.loads(cast.read_text())['contacts']
+  change=(root/'cast.add.toml').read_text()
+  entry=tomllib.loads(change)['contacts'][0]
+  same=[c for c in current if c['id']==entry['id'] or c['name']==entry['name']]
+  if not same:
+   with cast.open('a') as f: f.write('\n'+change)
+  else:assert len(same)==1 and all(same[0][k]==v for k,v in entry.items())
+  for path in ('files.toml','seasons/s1/e1.bind.toml'):shutil.copyfile(overlay/path,work/path)
+  if os.environ.get('E1_BASELINE')=='1':
+   binding=work/'seasons/s1/e1.bind.toml'
+   binding.write_text(''.join(line for line in binding.read_text().splitlines(True) if not line.startswith('artifact = ')))
+  env=dict(os.environ,STUDIO_AUDIT_TITLE=str(work))
+  return subprocess.call(sys.argv[1:],env=env)
+if __name__=='__main__':sys.exit(invoke())

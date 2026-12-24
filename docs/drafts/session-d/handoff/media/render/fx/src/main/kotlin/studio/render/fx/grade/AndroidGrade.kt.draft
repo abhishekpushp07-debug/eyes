@@ -1,0 +1,75 @@
+package studio.render.fx.grade
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
+
+/** Rebuild only on size or tint changes. The render host supplies a per-overlay shader or null. */
+internal class AndroidGrade(
+    private val width: Float,
+    private val height: Float,
+    tint: Int,
+    private val program: Shader?,
+) {
+    private val brush = Paint()
+    private var previousFrame = INITIAL
+
+    init {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && program is RuntimeShader) {
+            program.setFloatUniform("size", width, height)
+            program.setFloatUniform(
+                "tint",
+                Color.red(tint) / CHANNEL,
+                Color.green(tint) / CHANNEL,
+                Color.blue(tint) / CHANNEL,
+            )
+            brush.shader = program
+        } else {
+            val gradient =
+                RadialGradient(
+                    ZERO,
+                    ZERO,
+                    ONE,
+                    intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, tint),
+                    floatArrayOf(ZERO, TensionGrade.CLEAR_RADIUS, ONE),
+                    Shader.TileMode.CLAMP,
+                )
+            val matrix = Matrix()
+            matrix.setScale(width / TWO, height / TWO)
+            matrix.postTranslate(width / TWO, height / TWO)
+            gradient.setLocalMatrix(matrix)
+            brush.shader = gradient
+        }
+    }
+
+    fun draw(
+        canvas: Canvas,
+        state: TensionGrade,
+    ) {
+        if (state.darkness <= ZERO) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && program is RuntimeShader) {
+            program.setFloatUniform("darkness", state.darkness)
+            program.setFloatUniform("grain", state.grain)
+            if (previousFrame != state.grainFrame) {
+                previousFrame = state.grainFrame
+                program.setFloatUniform("frame", previousFrame.toFloat())
+            }
+        } else {
+            brush.alpha = (state.darkness * CHANNEL).toInt()
+        }
+        canvas.drawRect(ZERO, ZERO, width, height, brush)
+    }
+
+    private companion object {
+        const val INITIAL = -1
+        const val CHANNEL = 255f
+        const val ZERO = 0f
+        const val ONE = 1f
+        const val TWO = 2f
+    }
+}

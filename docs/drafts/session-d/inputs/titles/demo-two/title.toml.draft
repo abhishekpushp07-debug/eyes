@@ -1,0 +1,49 @@
+id = "demo-two"
+name = "Wind Window (Builder demo)"
+version = 1
+engineApi = 1
+locale = "en"
+attention = "FOLLOW"
+blurb = "A builder-made demonstration game. Bring the kite festival home before the breeze turns."
+
+[[seasons]]
+id = "s1"
+name = "Flying weather"
+episodes = [
+  { id = "e1", number = 1, file = "e1.story", name = "Tail test" },
+  { id = "e2", number = 2, file = "e2.story", name = "The sky parade" }
+]
+
+[vocab]
+me = "ME"
+tools = { WINDCHECK = "clock", TRACE = "search" }
+unknownToken = "unsure"
+appNames = ["Wind log"]
+replyPrompts = ["Reply"]
+saidWords = ["we", "I", "you", "us"]
+actionWords = ["choose", "check", "find"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Flyers"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Wind log"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Field notes"
+
+[phone]
+owner = "Pip"
+carrier = "Breeze"
+grid = ["chat", "files", "evidence"]
+tokens = { accent = "#135D65", pin = "#F6C448" }
+
+[pacing]
+minCps = 14.0
+maxCps = 26.0
+bubbleGapMs = 260
+lockHoldMs = 1650

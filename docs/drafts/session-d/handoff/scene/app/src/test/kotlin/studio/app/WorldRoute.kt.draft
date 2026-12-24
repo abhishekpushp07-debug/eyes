@@ -1,0 +1,22 @@
+package studio.app
+
+import studio.engine.vm.WorldHash
+import studio.engine.world.EpisodeResult
+import studio.engine.world.PageResult
+import studio.engine.world.Status
+import studio.engine.world.World
+
+/**
+ * Snapshot a completed opening episode. The full result preserves each numbered card,
+ * while the inventory comparison also identifies a difference in the set of series.
+ */
+internal fun World.routeOutcome(): RouteOutcome<Map<Int, PageResult>, EpisodeResult, String> {
+    check(status == Status.ENDED && fault == null) { "Episode did not reach the ending" }
+    check(pages.isNotEmpty()) { "Missing committed page" }
+    val ending = checkNotNull(result) { "Missing episode result" }
+    check(ending.carry.cards == cards) { "Numbered cards differ from the final inventory" }
+    check(ending.flags == flags) { "Final flags differ from the episode result" }
+    check(ending.carry.inventory == inventory) { "Final pins differ from the episode result" }
+    val snapshot = RouteInventory(flags, inventory.pins.keys, cards.mapTo(mutableSetOf()) { it.series })
+    return RouteOutcome(snapshot, pages.toMap(), ending, WorldHash.of(this))
+}

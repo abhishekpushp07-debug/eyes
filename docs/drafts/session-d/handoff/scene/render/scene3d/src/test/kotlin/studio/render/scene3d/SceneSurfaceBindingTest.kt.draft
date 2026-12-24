@@ -1,0 +1,73 @@
+package studio.render.scene3d
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import studio.render.scene3d.host.RenderSize
+import studio.render.scene3d.host.SurfaceBinding
+import studio.render.scene3d.host.SurfaceDriver
+import studio.render.scene3d.host.SwapChainOwner
+
+internal class SceneSurfaceBindingTest {
+    private val created = mutableListOf<Any>()
+    private val configured = mutableListOf<Pair<Any, RenderSize>>()
+    private val destroyed = mutableListOf<Any>()
+    private var duringCreate: (Any) -> Unit = {}
+    private var duringProjection: (Any) -> Unit = {}
+    private val driver =
+        object : SurfaceDriver<Any, Any> {
+            override fun create(surface: Any): Any {
+                created += surface
+                duringCreate(surface)
+                return surface
+            }
+
+            override fun viewportAndProjection(
+                chain: Any,
+                size: RenderSize,
+            ) {
+                configured += chain to size
+                duringProjection(chain)
+            }
+
+            override fun flushAndWait() = Unit
+
+            override fun destroy(chain: Any) {
+                destroyed += chain
+            }
+        }
+    private val binding = SurfaceBinding(SwapChainOwner(driver))
+    private val first = Any()
+    private val next = Any()
+    private val size = RenderSize(WIDTH, HEIGHT)
+
+    @Test
+    fun destructionDuringCreationLeavesTheNextSurfaceAttachable() {
+        duringCreate = { if (it === first) binding.destroy(first) }
+        binding.create(first, WIDTH, HEIGHT)
+        binding.create(next, WIDTH, HEIGHT)
+        binding.resize(first, HEIGHT, WIDTH)
+        binding.destroy(first)
+        binding.destroy(next)
+        assertEquals(listOf(first, next), created)
+        assertEquals(listOf(next to size), configured)
+        assertEquals(listOf(first, next), destroyed)
+    }
+
+    @Test
+    fun replacementDuringProjectionCanWaitForItsFirstNonzeroSize() {
+        duringProjection = { if (it === first) binding.create(next, EMPTY, EMPTY) }
+        binding.create(first, WIDTH, HEIGHT)
+        binding.resize(next, WIDTH, HEIGHT)
+        binding.destroy(first)
+        binding.destroy(next)
+        assertEquals(listOf(first, next), created)
+        assertEquals(listOf(first to size, next to size), configured)
+        assertEquals(listOf(first, next), destroyed)
+    }
+
+    private companion object {
+        const val WIDTH = 640
+        const val HEIGHT = 480
+        const val EMPTY = 0
+    }
+}

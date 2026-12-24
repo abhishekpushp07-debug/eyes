@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Build a private, non-destructive checklist from the complete local pocket index."""
+import argparse
+import csv
+import json
+from pathlib import Path
+
+
+def inventory(root):
+    data = json.loads((root / "docs/book1/pockets.json").read_text(encoding="utf-8"))
+    if len({p["id"] for p in data}) != 625 or len(data) != 625:
+        raise ValueError("Restore the complete pocket index before making the checklist")
+    checks = {}
+    for pocket in data:
+        refs = [f for f in pocket["files"] if f.startswith("tools/device/")]
+        dev = [c for c in pocket["checks"] if c["kind"] == "DEV" or (c["kind"] == "BUILD" and "pending-device" in c["text"].lower())]
+        if dev:
+            checks[pocket["id"]] = (pocket["title"], refs, len(dev))
+    with (root / "docs/ledger.csv").open(encoding="utf-8", newline="") as source:
+        pending = {r["id"] for r in csv.DictReader(source) if r["status"] == "pending-device"}
+    if pending - set(checks):
+        raise ValueError("Unlisted pending rows " + ", ".join(sorted(pending - set(checks))))
+    return checks
+
+
+def render(checks):
+    lines = [
+        "# Book 1 phone checks",
+        "",
+        "Private working inventory. A named path is an expected driver. Verify it exists before use.",
+        "A blank phone or result field means no observation has been entered.",
+        "",
+        "| Pocket | Task | Driver or manual step | Device | Date | Result |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for key, (title, refs, count) in checks.items():
+        driver = ", ".join(f"`{f}`" for f in refs) or "Manual review with the phase checklist"
+        lines.append(f"| {key} | {title} ({count}) | {driver} | | | pending |")
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--create", type=Path)
+    args = parser.parse_args()
+    checks = inventory(args.root)
+    if args.create:
+        with args.create.open("x", encoding="utf-8") as f:
+            f.write(render(checks))
+    else:
+        print(render(checks), end="")

@@ -1,0 +1,133 @@
+package studio.surfaces
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.Status
+import studio.engine.world.World
+import studio.kernel.ContactId
+import studio.kernel.EpisodeId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.EpisodeRef
+import studio.script.model.SeasonDef
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PageDef
+import studio.script.model.ir.PagePart
+import studio.script.model.pack.TitlePack
+
+/** The twin is supplied by the scenario runner independently of the UI's accepted inputs. */
+internal fun verifyJourney(
+    actual: Step,
+    twin: World,
+    accepted: Journal,
+    surfaceOpen: Boolean,
+    sheetOpen: Boolean,
+): Map<String, Int> {
+    require(!surfaceOpen && !sheetOpen)
+    require(actual.block == Block.Ended)
+    return verifySessionOutcome(actual.world, twin, accepted)
+}
+
+/** Session-only parity cannot establish the state of unmounted overlays. */
+internal fun verifySessionOutcome(
+    world: World,
+    twin: World,
+    accepted: Journal,
+): Map<String, Int> {
+    require(world.status == Status.ENDED && twin.status == Status.ENDED)
+    require(world.episode == twin.episode && world.result != null)
+    require(world.flags == twin.flags)
+    require(world.inventory.pins == twin.inventory.pins)
+    require(world.cards == twin.cards)
+    val fills = accepted.inputs.filterIsInstance<Input.Fill>()
+    require(fills.isNotEmpty() && fills.size == world.pages.size)
+    require(fills.map { it.page }.toSet() == world.pages.keys)
+    require(fills.all { it.values == world.pages[it.page]?.values })
+    require(world.pages == twin.pages)
+    require(WorldHash.of(world) == WorldHash.of(twin))
+    return accepted.inputs
+        .groupingBy { INPUT_NAMES.getValue(it.javaClass) }
+        .eachCount()
+        .toSortedMap()
+}
+
+private val INPUT_NAMES: Map<Class<out Input>, String> =
+    mapOf(
+        Input.Send::class.java to "send",
+        Input.Choose::class.java to "choose",
+        Input.Present::class.java to "present",
+        Input.Submit::class.java to "submit",
+        Input.Fill::class.java to "fill",
+        Input.PinIt::class.java to "pin",
+        Input.SavePin::class.java to "save",
+        Input.DropPin::class.java to "drop",
+        Input.Act::class.java to "act",
+        Input.Dismiss::class.java to "dismiss",
+        Input.Hint::class.java to "hint",
+        Input.Timeout::class.java to "timeout",
+    )
+
+/** Exercises the receipt checks only. This does not drive or certify any interface journey. */
+internal class JourneyParityTest {
+    @Test
+    fun missingPageWrongTwinAndOpenOverlaysPreventACleanReceipt() {
+        val initial = Vm.run(pack, start())
+        val fill = Input.Fill(FIRST, listOf(FIRST))
+        val actual = checkNotNull(Vm.apply(pack, initial.world, fill).getOrNull())
+        val other = Input.Fill(FIRST, listOf(SECOND))
+        val wrong = checkNotNull(Vm.apply(pack, initial.world, other).getOrNull())
+        val journal = Journal().append(fill)
+        val twin = checkNotNull(Vm.apply(pack, Vm.run(pack, start()).world, fill).getOrNull())
+        assertEquals(mapOf("fill" to ONE), verifyJourney(actual, twin.world, journal, false, false))
+        assertThrows(IllegalArgumentException::class.java) { verifyJourney(actual, wrong.world, journal, false, false) }
+        assertThrows(IllegalArgumentException::class.java) {
+            verifySessionOutcome(actual.world, twin.world, journal.append(fill))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            verifySessionOutcome(actual.world, twin.world, Journal().append(other))
+        }
+        assertThrows(
+            IllegalArgumentException::class.java,
+        ) { verifyJourney(actual, twin.world, Journal(), false, false) }
+        assertThrows(IllegalArgumentException::class.java) { verifyJourney(actual, twin.world, journal, true, false) }
+        assertThrows(IllegalArgumentException::class.java) { verifyJourney(actual, twin.world, journal, false, true) }
+    }
+
+    private val pack =
+        EpisodePack(
+            PackHeader(TitleId("sample"), SeasonId("s1"), ONE, "", StoryDate(YEAR, ONE, ONE), ""),
+            listOf(Op.Page(FIRST), Op.Lock("", true)),
+            pages = listOf(PageDef(listOf(listOf(PagePart.Blank("a"))), listOf("a", "b"))),
+        )
+
+    private fun start(): World {
+        val episode = EpisodeRef(EpisodeId("e1"), ONE, "e1.story")
+        val season = SeasonDef(pack.header.season, "sample", listOf(episode))
+        val manifest = TitleManifest(pack.header.title, "sample", ONE, pack.header.engineApi, seasons = listOf(season))
+        val cast = Cast(listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME)))
+        val title = TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+        return World.start(title, pack)
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val SECOND = 1
+        const val ONE = 1
+        const val YEAR = 2020
+    }
+}

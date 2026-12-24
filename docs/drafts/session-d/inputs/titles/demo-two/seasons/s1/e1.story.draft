@@ -1,0 +1,59 @@
+= EP 1 | Tail test | 14 May 2028 | One afternoon to get the school kite flying.
+# Original builder demonstration for a second local title.
+* 13:00 · You are at the festival tent · dry grass underfoot
+@ GROUP · Flyers
+13:01 F: Our whale just swallowed a sandwich.
+13:01 ME: Is that why it came down?
+13:02 F: It came down first. Straight into the picnic.
+13:02 ME: Any damage?
+13:03 F: Mustard on one fin.
+13:03 F: The kids have decided it looks better that way.
+* Fern sent a photo · the blue whale on a blanket
++ P01 | Tail knot | A green ribbon is tied just above the whale's tail.
+13:04 ME: What was the wind doing?
+13:05 F: Reading out the log now.
+13:05 F: First test at 12.40. Barely a breeze.
+13:06 F: Second at 12.50. Lovely wind and a sudden dive.
+13:06 F: Third at 12.55. No sandwich left.
+? WINDCHECK · When did the first dive happen?
+- [x] 12.40 => F: "We were still waiting for wind."
+- [ok] 12.50 => F: "Yes. I can see the photo from that run."
+- [x] 12.55 => F: "We had already crashed once."
+@ Fern
+13:07 F: Can you come to the repair tent?
+13:07 ME: On my way.
+* You follow a trail of sequins between the tables.
+13:08 F: I have the spare tails in a tub.
+13:09 F: One is folded up so small it looks like a postage stamp.
+13:09 ME: Is there a label?
+13:10 F: There are two. I'll type them out.
+13:10 F: Long tail. Green tie. For gusts.
+13:10 F: Short tail. Gold tie. For a light breeze.
++ P02 | Tail chart | Use the gold ribbon in a light breeze. Save green for gusts.
+13:11 F: We used gold. I'm sure of it.
+? Show Fern which ribbon flew.
+- [pin P01] The knot in the photo => F: "Green! I put the long one on by mistake."
+- [pin P02 ~] The chart => F: "I know the rule. What did we actually tie on?"
+13:12 ME: Trade it for the short one.
+13:12 F: Done.
+* The whale rolls onto its side in the grass.
+13:13 F: We have time for one finishing touch.
+? Pick a decoration.
+- [ok] Paint a silver eye => F: "I'll find a brush." {SILVER}
+- [ok] Sew on a paper crown => F: "I'll get the yellow paper." {CROWN}
+13:14 ME: How does the little fin look?
+13:15 F: Still mustardy.
+13:15 ME: Keep it that way.
+@ GROUP · Flyers
+13:16 F: Trial at the hill in five minutes.
+13:17 ME: I'll hold the reel.
+13:18 F: Leave some space by the big flag.
+* The festival band finishes a tune.
+13:19 F: Now!
+13:19 ME: Let go!
+* A pale blue shadow crosses the tent.
+13:20 F: It's up!
+13:20 F: The whole tent is cheering.
+13:21 ME: Can the whale lead tomorrow's parade?
+13:22 F: Only if we can find the route map.
+! 13:23 · Flyers · Parade meeting tomorrow at nine.

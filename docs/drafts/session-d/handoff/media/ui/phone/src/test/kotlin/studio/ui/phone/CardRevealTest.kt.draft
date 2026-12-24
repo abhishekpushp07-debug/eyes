@@ -1,0 +1,32 @@
+package studio.ui.phone
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import studio.engine.vm.Emit
+import studio.engine.world.Item
+import studio.kernel.CardId
+import studio.script.model.ir.OpContext
+import studio.ui.phone.cards.CardMoment
+import studio.ui.phone.cards.CardMoments
+import studio.ui.phone.cards.delivered
+
+internal class CardRevealTest {
+    @Test
+    fun emitTriggersOneFlipAndRestoredItemsStaySilent() {
+        val id = CardId("sample")
+        val reveal = Emit.ItemAdded(OpContext.InScene, Item.CardEarned(FIRST, null, id, FIRST, "a"))
+        val cards = CardMoments<CardId>(emptyList())
+        var flips = NONE
+        assertEquals(CardMoment.FLIP, cards.delivered(reveal, true) { flips++ })
+        assertNull(cards.delivered(reveal, false) { flips++ })
+        val restored = CardMoments(cards.shelf(id))
+        assertNull(restored.delivered(reveal, true) { flips++ })
+        assertEquals(FIRST, flips)
+    }
+
+    private companion object {
+        const val FIRST = 1
+        const val NONE = 0
+    }
+}

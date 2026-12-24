@@ -1,0 +1,85 @@
+package studio.ui.phone.cards
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.flow.takeWhile
+import studio.engine.session.TitleSession
+import studio.kernel.CardId
+import studio.script.model.ir.OpContext
+import studio.ui.phone.plugin.SessionPhoneHost
+
+/** A visible series carries its title label, without its pattern, total or unrevealed entries. */
+internal data class SeriesLabel(
+    val id: CardId,
+    val label: String,
+)
+
+private typealias Row = EarnedCard<SeriesLabel>
+private typealias Delivery = (Row, CardMoment) -> Unit
+
+/** One subscription above both phone pages, owned by the playback mount. */
+internal class MountedCards(
+    private val session: TitleSession,
+    private val host: SessionPhoneHost<*, *, *>,
+) {
+    private val names =
+        host.title.manifest.cardSeries
+            .associate { it.id to SeriesLabel(it.id, it.label) }
+    private val cards =
+        PlaybackCards(
+            session,
+            buildList {
+                add(OpContext.InScene)
+                host.title.cast.threads
+                    .forEach { add(OpContext.InThread(it.id)) }
+                host.title.manifest.apps
+                    .forEach { add(OpContext.InApp(it.id)) }
+            },
+        )
+    private val shelves = mutableStateMapOf<CardId, List<Row>>()
+
+    init {
+        if (host.attachedTo(session)) names.values.forEach(::publish)
+    }
+
+    fun shelf(id: CardId): List<Row> = if (host.attachedTo(session)) shelves[id].orEmpty() else emptyList()
+
+    suspend fun observe(deliver: Delivery) {
+        session.state.takeWhile { host.attachedTo(session) }.collect {
+            cards.refresh { card, moment ->
+                if (!host.attachedTo(session)) return@refresh
+                val name = names[card.series] ?: return@refresh
+                publish(name)
+                if (moment == CardMoment.FLIP) host.cue(CARD)
+                if (host.attachedTo(session)) deliver(card.named(name), moment)
+            }
+        }
+    }
+
+    private fun publish(name: SeriesLabel) {
+        val visible = cards.shelf(name.id)
+        if (visible.isNotEmpty()) shelves[name.id] = buildList { visible.forEach { add(it.named(name)) } }
+    }
+
+    private fun EarnedCard<CardId>.named(name: SeriesLabel): Row = EarnedCard(name, number, text)
+
+    private companion object {
+        const val CARD = "ui.card"
+    }
+}
+
+@Composable
+internal fun rememberMountedCards(
+    session: TitleSession,
+    host: SessionPhoneHost<*, *, *>,
+    deliver: Delivery,
+): MountedCards {
+    val cards = remember(session, host) { MountedCards(session, host) }
+    val latest by rememberUpdatedState(deliver)
+    LaunchedEffect(cards) { cards.observe { row, moment -> latest(row, moment) } }
+    return cards
+}

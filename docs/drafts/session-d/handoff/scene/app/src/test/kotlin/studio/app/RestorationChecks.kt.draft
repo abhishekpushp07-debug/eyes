@@ -1,0 +1,89 @@
+package studio.app
+
+/** Supply an immutable view-state value including the current route and any unfinished edits. */
+internal class RestoredView<State : Any, Delivery : Any>(
+    val state: State,
+    deliveries: Collection<Delivery>,
+) {
+    val delivered = deliveries.toList()
+
+    init {
+        check(delivered.distinct().size == delivered.size) { "Duplicate delivery" }
+    }
+}
+
+/** Check each restoration in chronological order and compare the final trace to the undisturbed run. */
+internal class RestorationChecks<State : Any, Delivery : Any, Hash : Any>(
+    plan: Map<Int, Disturbance>,
+    expectedHash: Hash,
+    deliveries: Collection<Delivery>,
+) {
+    private val steps = plan.toSortedMap().entries.toList()
+    private val trace = RestorationTrace<State, Delivery, Hash>(expectedHash, deliveries)
+    private var next = FIRST
+
+    init {
+        require(steps.size == INTERRUPTIONS && plan.values.containsAll(Disturbance.entries))
+    }
+
+    fun restored(
+        position: Int,
+        kind: Disturbance,
+        before: RestoredView<State, Delivery>,
+        after: RestoredView<State, Delivery>,
+    ) {
+        val expected = checkNotNull(steps.getOrNull(next)) { "Unexpected interruption" }
+        check(position == expected.key && kind == expected.value) { "Interruption out of order" }
+        trace.restored(before, after)
+        next++
+    }
+
+    fun finish(
+        worldHash: Hash,
+        delivered: List<Delivery>,
+    ) {
+        check(next == steps.size) { "Missing interruptions" }
+        trace.finish(worldHash, delivered)
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val INTERRUPTIONS = 40
+    }
+}
+
+/** Shared comparisons only. The full application gate also requires the complete disturbance schedule. */
+internal class RestorationTrace<State : Any, Delivery : Any, Hash : Any>(
+    private val expectedHash: Hash,
+    deliveries: Collection<Delivery>,
+) {
+    private val reference = deliveries.toList()
+    private var deliveredCount = FIRST
+
+    init {
+        require(reference.distinct().size == reference.size)
+    }
+
+    fun restored(
+        before: RestoredView<State, Delivery>,
+        after: RestoredView<State, Delivery>,
+    ) {
+        check(before.state == after.state) { "View state changed" }
+        check(before.delivered == after.delivered) { "Delivery trace changed during restoration" }
+        check(after.delivered.size >= deliveredCount) { "Previously delivered item disappeared" }
+        check(reference.take(after.delivered.size) == after.delivered) { "Unexpected delivery trace" }
+        deliveredCount = after.delivered.size
+    }
+
+    fun finish(
+        worldHash: Hash,
+        delivered: List<Delivery>,
+    ) {
+        check(delivered == reference) { "Final delivery trace mismatch" }
+        check(worldHash == expectedHash) { "Final world mismatch" }
+    }
+
+    private companion object {
+        const val FIRST = 0
+    }
+}

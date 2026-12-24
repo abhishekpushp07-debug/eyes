@@ -1,0 +1,60 @@
+package studio.surfaces.tool
+
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import studio.engine.vm.Emit
+import studio.engine.vm.Step
+import studio.engine.world.EpisodeKey
+import studio.engine.world.World
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
+
+/**
+ * Attach on open or restore. Use only for accepted submissions that advance the VM.
+ * A provisional search miss stays with its transient owner. Never increment both counters.
+ */
+internal class AcceptedMisses<Cost>(
+    pack: EpisodePack,
+    initial: World,
+    private val interaction: Int,
+    policy: MissPolicy<Cost>,
+) {
+    private val episode = initial.episode
+    private val rule = pack.withLimit(interaction, policy)
+    private var delivered = initial.pending.attempt(interaction).misses
+
+    init {
+        require(episode == EpisodeKey(pack.header.title, pack.header.season, pack.header.episode))
+        require(pack.interactions.getOrNull(interaction)?.present == Presentation.TOOL)
+        require(rule.limit > ZERO)
+    }
+
+    val offerOptions: Boolean get() = delivered >= rule.limit
+
+    fun feedback(step: Step): MissFeedback<Cost>? {
+        if (step.world.episode != episode) return null
+        if (step.emits.none { it is Emit.ToolMiss && it.interaction == interaction }) return null
+        val count =
+            step.world.pending
+                .attempt(interaction)
+                .misses
+        if (count <= delivered) return null
+        val wasOffered = offerOptions
+        delivered = count
+        return MissFeedback(rule.line, count, offerOptions, !wasOffered && offerOptions, rule.cost)
+    }
+}
+
+private fun <Cost> EpisodePack.withLimit(
+    interaction: Int,
+    policy: MissPolicy<Cost>,
+): MissPolicy<Cost> {
+    val pc = ops.indexOfFirst { it is Op.Ask && it.interaction == interaction }
+    require(pc >= ZERO)
+    val value = direction["choice.$pc"]?.get("missLimit") ?: return policy
+    val limit = requireNotNull((value as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull)
+    return policy.copy(limit = limit)
+}
+
+private const val ZERO = 0

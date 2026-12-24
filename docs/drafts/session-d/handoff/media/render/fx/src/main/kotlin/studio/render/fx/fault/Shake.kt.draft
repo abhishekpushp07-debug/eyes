@@ -1,0 +1,23 @@
+package studio.render.fx.fault
+
+import kotlin.math.exp
+import kotlin.math.sin
+
+internal object Shake {
+    fun offsetDp(
+        elapsedMs: Long,
+        reduceMotion: Boolean,
+    ): Float {
+        if (reduceMotion || elapsedMs !in START until END) return ZERO
+        val seconds = elapsedMs / SECOND
+        return MAX_SHIFT * exp(-DAMPING * seconds) * sin(FREQUENCY * seconds)
+    }
+
+    private const val START = 0L
+    private const val END = 400L
+    private const val SECOND = 1000f
+    private const val MAX_SHIFT = 6f
+    private const val DAMPING = 14f
+    private const val FREQUENCY = 78f
+    private const val ZERO = 0f
+}

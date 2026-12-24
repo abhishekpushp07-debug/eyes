@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Capture one named checkpoint at the current UI position or verify all six from one run.
+set -euo pipefail
+exec python3 "$(dirname "$0")/meminfo.py" "$@"

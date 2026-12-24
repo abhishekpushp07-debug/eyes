@@ -1,0 +1,86 @@
+package studio.render.scene3d.host
+
+import android.view.Surface
+import androidx.compose.foundation.AndroidEmbeddedExternalSurface
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+
+private const val BUFFER_SCALE = 1.0
+
+/** The surface buffer uses scaled physical pixels. The parent still measures the complete viewport. */
+@Composable
+internal fun <C : Any> sceneSurface(
+    owner: SwapChainOwner<Surface, C>,
+    renderScale: Double,
+    modifier: Modifier = Modifier,
+) {
+    var pixels by remember { mutableStateOf(IntSize.Zero) }
+    val binding = remember(owner) { SurfaceBinding(owner) }
+    Box(modifier.onSizeChanged { pixels = it }) {
+        val size = SwapChainOwner.dimensions(pixels.width, pixels.height, renderScale) ?: return@Box
+        key(owner) {
+            AndroidEmbeddedExternalSurface(
+                modifier = Modifier.matchParentSize(),
+                isOpaque = true,
+                surfaceSize = IntSize(size.width, size.height),
+            ) {
+                onSurface { surface, width, height ->
+                    surface.onDestroyed { binding.destroy(surface) }
+                    surface.onChanged { w, h -> binding.resize(surface, w, h) }
+                    binding.create(surface, width, height)
+                }
+            }
+        }
+    }
+}
+
+/** Ignore late resize or destroy notifications from an already replaced surface. */
+internal class SurfaceBinding<S : Any, C : Any>(
+    private val owner: SwapChainOwner<S, C>,
+) {
+    private var current: S? = null
+    private var attached = false
+
+    fun create(
+        surface: S,
+        width: Int,
+        height: Int,
+    ) {
+        val previous = current
+        current = surface
+        attached = false
+        if (previous != null) owner.close()
+        resize(surface, width, height)
+    }
+
+    fun resize(
+        surface: S,
+        width: Int,
+        height: Int,
+    ) {
+        if (surface !== current) return
+        val size = SwapChainOwner.dimensions(width, height, BUFFER_SCALE) ?: return
+        if (attached) {
+            owner.resize(size)
+        } else {
+            owner.attach(surface, size)
+            // Creation or viewport configuration can synchronously detach or replace the surface.
+            if (current === surface) attached = true
+        }
+    }
+
+    fun destroy(surface: S) {
+        if (surface !== current) return
+        current = null
+        attached = false
+        owner.close()
+    }
+}

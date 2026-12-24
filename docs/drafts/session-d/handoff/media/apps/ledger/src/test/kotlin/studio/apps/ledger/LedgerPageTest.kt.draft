@@ -1,0 +1,105 @@
+package studio.apps.ledger
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import studio.apps.ledger.page.LedgerPage
+import studio.apps.ledger.page.PageRun
+import studio.apps.ledger.page.ledgerHome
+import studio.engine.director.DirectorState
+import studio.engine.vm.Block
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.world.World
+import studio.kernel.AppId
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.EpisodeId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.AppDef
+import studio.script.model.Cast
+import studio.script.model.CatalogEntry
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.EpisodeRef
+import studio.script.model.SeasonDef
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.PageDef
+import studio.script.model.ir.PagePart
+import studio.script.model.pack.TitlePack
+
+internal class LedgerPageTest {
+    @Test
+    fun onlyThePendingPageIsProjectedAndAnswersBecomeNumberedGaps() {
+        val pack = ledgerPack()
+        val step = Vm.run(pack, pack.startLedger())
+        assertNull(pack.openLedger(step.copy(block = Block.Ended)))
+        assertNull(pack.openLedger(step.copy(block = Block.NeedsPage(SECOND))))
+        val view = checkNotNull(pack.openLedger(step))
+        assertEquals(pack.header.date.format(), view.date)
+        assertEquals(
+            listOf(
+                PageRun.Text("a "),
+                PageRun.Text("b "),
+                PageRun.Blank(FIRST),
+                PageRun.LineBreak,
+                PageRun.Blank(SECOND),
+            ),
+            view.runs,
+        )
+        assertEquals(view.runs, ledgerPack("other").openLedger()?.runs)
+    }
+}
+
+internal fun ledgerPack(answer: String = "entry"): EpisodePack {
+    val lines =
+        listOf(
+            listOf(PagePart.Text("a b "), PagePart.Blank(answer)),
+            listOf(PagePart.Blank(answer)),
+        )
+    val page = PageDef(lines, listOf("?", "other", "entry"))
+    return EpisodePack(
+        PackHeader(TitleId("sample"), SeasonId("s1"), EPISODE, "", StoryDate(YEAR, MONTH, DAY), ""),
+        listOf(Op.Page(FIRST), Op.Lock("", true)),
+        pages = listOf(page),
+    )
+}
+
+internal val notebookApp = AppDef(AppId("sample"), "ledger", "Notes", icon = AssetId("paper"))
+
+internal fun EpisodePack.openLedger(step: Step = Vm.run(this, startLedger())): LedgerPage? {
+    val visible = DirectorState(locked = false, focus = OpContext.InApp(notebookApp.id), revealed = step.world.seq)
+    return ledgerHome(ledgerTitle().manifest, notebookApp.id, step, visible)?.page
+}
+
+internal fun EpisodePack.startLedger(): World = World.start(ledgerTitle(), this)
+
+internal fun EpisodePack.ledgerTitle(): TitlePack {
+    val episode = EpisodeRef(EpisodeId("e1"), EPISODE, "e1.story")
+    val season = SeasonDef(header.season, "sample", listOf(episode))
+    val manifest =
+        TitleManifest(
+            header.title,
+            "sample",
+            VERSION,
+            header.engineApi,
+            seasons = listOf(season),
+            apps = listOf(notebookApp),
+        )
+    val cast = Cast(listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME)))
+    return TitlePack(manifest, cast, emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+}
+
+private const val FIRST = 0
+private const val SECOND = 1
+private const val EPISODE = 1
+private const val VERSION = 1
+private const val YEAR = 2020
+private const val MONTH = 1
+private const val DAY = 1

@@ -1,0 +1,129 @@
+package studio.sim
+
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import org.junit.Test
+import studio.app.hasEpisodeScore
+import studio.app.permitsFinalTension
+import studio.engine.director.Cue
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.settle
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.vm.WorldHash
+import studio.engine.withFirstEpisode
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.kernel.Rng
+import studio.script.model.ir.EpisodePack
+import studio.testkit.VirtualDirector
+import java.util.logging.Logger
+
+/** One simulation journal replayed under the ordinary director clock, independent of interface routing. */
+internal class SimulationCueTraceTest {
+    private val logger = Logger.getLogger("stage")
+
+    @Test
+    fun aWrongFirstJournalReplaysThroughTheDirectorAndExposesTheScoreInventory() {
+        withFirstEpisode { time, driver ->
+            val (title, pack) = driver.fixture
+            val steps = mutableListOf<Step>()
+            val run = VmRun(pack, title.manifest.vocab) { steps.add(it) }
+            val trace = run.play(World.start(title, pack), WrongFirst(), Rng(SEED), BUDGET)
+            check(trace.stop == Stop.ENDED)
+            check(steps.size == trace.journal.size.inc())
+            val visited = steps.flatMap { it.visited }
+            check(visited.toSet().size == trace.ops.cardinality() && visited.all { trace.ops[it] })
+            val cues = replay(time, trace)
+            val current = time.director.state.value
+            val cards =
+                steps
+                    .flatMap {
+                        it.emits
+                    }.filterIsInstance<Emit.ItemAdded>()
+                    .filter { it.item is Item.CardEarned }
+            verifyCards(pack, cards, cues)
+            check(cues.count { it.id == "episode.end" } == ONE)
+            check(current.director.pace == Pace.NORMAL)
+            logger.info(
+                "inputs=${trace.journal.size} visited=${trace.ops.cardinality()} cues=${cues.size} " +
+                    "cards=${cards.size} elapsedMs=${time.nowMs} matched=true",
+            )
+            reportScore(pack, visited, current)
+        }
+    }
+
+    private fun replay(
+        time: VirtualDirector<TitleSession, SessionState>,
+        trace: RunTrace<World, Input>,
+    ): List<Cue> {
+        val cues = mutableListOf<Cue>()
+        val actor = time.director
+        var preceding: Double? = null
+        time.observe(actor.state) { state ->
+            if (state.director.ending == null) preceding = state.director.tension?.level
+        }
+        time.observe(actor.cues) { cues.add(it) }
+        actor.intent(Intent.Unlock())
+        time.settle()
+        for (input in trace.journal) {
+            actor.intent(Intent.Play(input))
+            time.settle()
+            check(actor.state.value.lastRejection == null)
+        }
+        check(actor.state.value.status == SessionStatus.EPISODE_ENDED)
+        check(
+            actor.state.value.director.tension
+                ?.level == preceding,
+        )
+        check(actor.journal.inputs == trace.journal)
+        check(WorldHash.of(actor.world) == WorldHash.of(trace.world))
+        return cues
+    }
+
+    private fun verifyCards(
+        pack: EpisodePack,
+        cards: List<Emit.ItemAdded>,
+        cues: List<Cue>,
+    ) {
+        val expected =
+            cards.mapNotNull { award ->
+                val override = award.pc?.let { pack.direction["stage.$it"]?.get("cue") as? JsonPrimitive }
+                Cue(override?.content ?: "card.earned", award.context).takeIf { it.id == "card.earned" }
+            }
+        check(expected.isNotEmpty() && cues.filter { it.id == "card.earned" } == expected)
+    }
+
+    private fun reportScore(
+        pack: EpisodePack,
+        visited: List<Int>,
+        state: SessionState,
+    ) {
+        val stages = pack.direction.filterKeys { it.startsWith("stage.") }
+        val active = visited.distinct().mapNotNull { stages["stage.$it"] }
+        val tension = active.count { "tension" in it }
+        val holds = active.count { ((it["hold"] as? JsonPrimitive)?.doubleOrNull ?: LOW) > LOW }
+        val beforeLock = state.director.tension?.level ?: LOW
+        logger.info(
+            "declaredStages=${stages.size} executedStages=${active.size} tensionBindings=$tension " +
+                "positiveHolds=$holds cueBindings=${active.count { "cue" in it }} " +
+                "ambientBindings=${active.count {
+                    "ambient" in it
+                }} observedTension=${state.director.tension != null} " +
+                "scorePresent=${pack.hasEpisodeScore()}",
+        )
+        if (pack.hasEpisodeScore()) check(pack.permitsFinalTension(visited, beforeLock))
+    }
+
+    private companion object {
+        const val ONE = 1
+        const val SEED = 2019L
+        const val BUDGET = 100
+        const val LOW = 0.0
+    }
+}

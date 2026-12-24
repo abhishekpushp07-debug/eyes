@@ -1,0 +1,136 @@
+package studio.apps.evidence.objectviewer
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+
+private const val TOUCH_DP = 48
+private const val SPACING_DP = 12
+private const val CONTENT_WEIGHT = 1f
+private const val COVERED = 1f
+private const val REVEALED = 0f
+private const val FADE_MS = 180
+
+/** The detail host supplies its thumbnail transition and existing photo viewer in the media slots. */
+internal class ViewerContent(
+    val firstStill: @Composable () -> Unit,
+    val scene: @Composable () -> Unit,
+    val photos: @Composable () -> Unit,
+    val answerBar: @Composable () -> Unit,
+)
+
+internal class ViewerControls(
+    val style: TextStyle,
+    val stillsLabel: String,
+    val showParts: Boolean,
+    val showStills: () -> Unit,
+    val onStillRestored: () -> Unit,
+)
+
+@Composable
+internal fun <R : Any> objectViewer(
+    phase: ViewerPhase,
+    options: ObjectA11y<R>,
+    controls: ViewerControls,
+    content: ViewerContent,
+    modifier: Modifier = Modifier,
+) {
+    if (phase == ViewerPhase.CLOSED) return
+    Column(modifier) {
+        BasicText(options.labels.title, style = controls.style)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(CONTENT_WEIGHT)
+                .clipToBounds()
+                .objectSemantics(options),
+        ) {
+            if (phase == ViewerPhase.STILLS) {
+                content.photos()
+            } else {
+                objectLayers(phase, content, controls.onStillRestored)
+            }
+        }
+        if (phase == ViewerPhase.LOADING || phase == ViewerPhase.SHOWING) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                val reset = options.labels.actions[CameraStep.RESET]
+                if (reset != null) {
+                    viewerControl(
+                        reset,
+                        controls.style,
+                        phase == ViewerPhase.SHOWING,
+                    ) { options.perform(CameraStep.RESET) }
+                }
+                viewerControl(controls.stillsLabel, controls.style, true, controls.showStills)
+            }
+        }
+        if (controls.showParts && phase != ViewerPhase.CLOSING) {
+            objectParts(options, controls.style, Modifier.weight(CONTENT_WEIGHT))
+        }
+        content.answerBar()
+    }
+}
+
+@Composable
+private fun objectLayers(
+    phase: ViewerPhase,
+    content: ViewerContent,
+    onStillRestored: () -> Unit,
+) {
+    val opacity = remember { Animatable(COVERED) }
+    val restored by rememberUpdatedState(onStillRestored)
+    LaunchedEffect(phase) {
+        val target = if (phase == ViewerPhase.SHOWING) REVEALED else COVERED
+        if (opacity.value != target) opacity.animateTo(target, tween(FADE_MS, easing = LinearEasing))
+        if (phase == ViewerPhase.CLOSING) restored()
+    }
+    content.scene()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = opacity.value }
+            .clearAndSetSemantics {},
+    ) {
+        content.firstStill()
+    }
+}
+
+@Composable
+private fun viewerControl(
+    label: String,
+    style: TextStyle,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    BasicText(
+        text = label,
+        style = style,
+        modifier =
+            Modifier
+                .heightIn(min = TOUCH_DP.dp)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(SPACING_DP.dp),
+    )
+}

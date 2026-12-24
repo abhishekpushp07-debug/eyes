@@ -1,0 +1,43 @@
+package studio.render.fx
+
+internal enum class InformativeCue { ARRIVAL, REMOVAL, PIN_SAVED, REMINDER, CALL }
+
+internal enum class VisibleTwin { MESSAGE, EVENT, PIN, REMINDER, CALL_SCREEN }
+
+internal fun InformativeCue.visual(): VisibleTwin =
+    when (this) {
+        InformativeCue.ARRIVAL -> VisibleTwin.MESSAGE
+        InformativeCue.REMOVAL -> VisibleTwin.EVENT
+        InformativeCue.PIN_SAVED -> VisibleTwin.PIN
+        InformativeCue.REMINDER -> VisibleTwin.REMINDER
+        InformativeCue.CALL -> VisibleTwin.CALL_SCREEN
+    }
+
+/** Feed normalized luminance samples in display order. Eagerly reject invalid samples. */
+internal class LuminanceCheck {
+    private val changes = ArrayDeque<Long>()
+    private var previous: Float? = null
+    private var lastMs: Long? = null
+
+    fun accept(
+        timeMs: Long,
+        luminance: Float,
+    ): Boolean {
+        val last = lastMs
+        if (luminance !in DARK..LIGHT || (last != null && timeMs < last)) return false
+        while (changes.isNotEmpty() && timeMs - changes.first() >= WINDOW_MS) changes.removeFirst()
+        val old = previous
+        if (old != null && kotlin.math.abs(old - luminance) > MAX_DELTA) changes.addLast(timeMs)
+        previous = luminance
+        lastMs = timeMs
+        return changes.size <= MAX_CHANGES
+    }
+
+    private companion object {
+        const val MAX_CHANGES = 3
+        const val WINDOW_MS = 1000L
+        const val MAX_DELTA = 0.1f
+        const val DARK = 0f
+        const val LIGHT = 1f
+    }
+}

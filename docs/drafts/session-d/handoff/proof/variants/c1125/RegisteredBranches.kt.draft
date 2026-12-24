@@ -1,0 +1,100 @@
+package studio.engine
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.WorldHash
+import studio.kernel.Rng
+import studio.script.model.pack.PackCodec
+import studio.sim.Policy
+import studio.sim.Stop
+import studio.surfaces.ChoiceJourney
+import studio.testkit.EngineDriver
+import studio.testkit.Fixtures
+import kotlin.coroutines.ContinuationInterceptor
+import studio.sim.FirstRight as FirstPolicy
+
+private const val LAST_EPISODE = 6
+private const val ROUTE_SEED = 2019L
+private const val UNBOUND = "script/compiler/build/fixtures/engine-level-zero"
+
+/** Aggregate branch coverage is supplementary. The first-right assertion remains independent. */
+fun main(args: Array<String>) {
+    require(args.single() == "branches")
+    val packs =
+        (1..LAST_EPISODE).associateWith { n ->
+            val bytes = Fixtures.bytes("$UNBOUND/e$n.pack")
+            val raw = checkNotNull(PackCodec.V1.decode(bytes).getOrNull())
+            sample(referenceId, n).first to raw
+        }
+    ChoiceBranches(packs).exercise { choices ->
+        val planned = ArrayDeque(choices)
+        val first = FirstPolicy<Input>()
+        val policy = Policy<Input> { moves, history, rng ->
+            val best = first.choose(moves, history, rng)
+            if (best.input is Input.Choose) {
+                val next = planned.removeFirst()
+                moves.single { it.input == next }
+            } else {
+                best
+            }
+        }
+        val seen = extraSeason(packs, policy)
+        check(planned.isEmpty())
+        seen
+    }
+}
+
+private fun extraSeason(
+    packs: Map<Int, EngineFixture>,
+    policy: Policy<Input>,
+): Set<Pair<Int, Int>> {
+    val pilot = EngineDriver.forTitle(referenceId, { _, episode -> packs.getValue(episode) })
+    val initial = packs.getValue(1)
+    val screen =
+        ClockedTitle(
+            { scope, clock ->
+                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(
+                    scope,
+                    initial.first,
+                    initial.second,
+                    clock,
+                    dispatcher = queue,
+                    episodes = { packs[it]?.second },
+                )
+            },
+            { it.state },
+        )
+    val journey = ChoiceJourney()
+    val run = ForcedSheetBot(screen, pilot, journey)
+    screen.use { v ->
+        for (n in packs.keys) {
+            pilot.start(n)
+            val host = v.director
+            if (n > 1) host.intent(Intent.StartEpisode(n))
+            host.intent(Intent.SetPace(Pace.INSTANT))
+            host.intent(Intent.Resume)
+            val record = run.bot().run(policy, Rng(ROUTE_SEED).fork(n.toString()))
+            println("botEpisode=$n stop=${record.stop} actions=${record.actions} accepted=${host.journal.inputs.size}")
+            check(record.stop == Stop.ENDED && pilot.block == Block.Ended)
+            check(WorldHash.of(host.world) == WorldHash.of(pilot.world))
+            check(host.state.value.view.revealed == pilot.world.seq)
+            journey.finishedEpisode(n)
+        }
+        v.director.intent(Intent.Close)
+        v.advanceUntilIdle()
+        check(v.director.state.value.status == SessionStatus.CLOSED)
+    }
+    println(
+        "botPolicy=${policy.javaClass.simpleName} selections=${journey.verify(
+            false,
+        )} distinct=${run.seen.size} hashes=${packs.size} accepted=${run.accepted} forced=${run.forced}",
+    )
+    run.report()
+    return run.seen
+}

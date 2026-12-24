@@ -1,0 +1,57 @@
+package studio.apps.evidence
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import studio.apps.evidence.objectviewer.HotspotTargets
+import studio.apps.evidence.objectviewer.ObjectViewerState
+import studio.apps.evidence.objectviewer.StillsViewer
+import studio.engine.vm.Input
+import studio.kernel.AssetId
+import studio.script.model.ir.Target
+
+internal class HotspotTargetsTest {
+    private val model = AssetId("model")
+    private val photo = AssetId("photo")
+    private val part = Target.Hotspot(model, "front")
+    private val targets = HotspotTargets(QUESTION, mapOf(ENGINE_INDEX to part))
+
+    @Test
+    fun photoAndSceneSubmitTheSameOriginalTargetIndex() {
+        val inputs = mutableListOf<Input.Submit>()
+        for (use3d in listOf(false, true)) {
+            val state =
+                ObjectViewerState<AssetId, String, Int>(model, use3d, {}) { question, asset, region ->
+                    inputs += requireNotNull(targets.submission(question, asset, region))
+                }
+            state.question(QUESTION)
+            if (use3d) {
+                state.firstFrame(START)
+                state.picked(requireNotNull(state.beginPick()), "front")
+            } else {
+                val stills = StillsViewer(mapOf(photo to setOf("front")), state)
+                stills.visibleImage(photo)
+                stills.tapped(photo, "front")
+            }
+            state.confirm()
+            state.confirm()
+        }
+        val submission = Input.Submit(QUESTION, ENGINE_INDEX)
+        assertEquals(listOf(submission, submission), inputs)
+    }
+
+    @Test
+    fun staleAmbiguousAndUnmatchedPicksProduceNoInput() {
+        assertNull(targets.submission(QUESTION.inc(), model, "front"))
+        assertNull(targets.submission(QUESTION, photo, "front"))
+        assertNull(targets.submission(QUESTION, model, "absent"))
+        val duplicate = HotspotTargets(QUESTION, mapOf(ENGINE_INDEX to part, ENGINE_INDEX.inc() to part))
+        assertNull(duplicate.submission(QUESTION, model, "front"))
+    }
+
+    private companion object {
+        const val QUESTION = 8
+        const val ENGINE_INDEX = 3
+        const val START = 0L
+    }
+}

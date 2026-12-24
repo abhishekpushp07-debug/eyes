@@ -1,0 +1,88 @@
+package studio.benchmark
+
+private const val NO_FRAMES = 0L
+private const val NO_DURATION = 0.0
+private const val WARM_MS = 400
+private const val COLD_MS = 900
+private const val MAX_ADDED_BYTES = 80_000_000L
+private const val RUNS = 10
+private const val FIVE_PERCENT_DENOMINATOR = 20
+
+internal data class ViewerResources(
+    val nativeAndGpuDeltaBytes: Long,
+    val skinDeltaC: Double?,
+) {
+    init {
+        require(skinDeltaC == null || skinDeltaC.isFinite())
+    }
+}
+
+internal class ViewerRun(
+    val cold: Boolean,
+    val firstFrameMs: Double,
+    val orbitFrameNs: LongArray,
+    val idleFrames: Long,
+    val resources: ViewerResources,
+) {
+    init {
+        require(firstFrameMs > NO_DURATION && firstFrameMs.isFinite())
+        require(idleFrames >= NO_FRAMES && orbitFrameNs.isNotEmpty() && orbitFrameNs.all { it > NO_FRAMES })
+    }
+}
+
+internal data class OrbitMeasurements(
+    val deadlineNs: Long,
+    val p95Ns: Long,
+    val lateFrames: Int,
+    val totalFrames: Int,
+) {
+    fun withinBudget(reference: Boolean): Boolean =
+        if (reference) {
+            p95Ns <= deadlineNs
+        } else {
+            lateFrames.toLong() * FIVE_PERCENT_DENOMINATOR <= totalFrames
+        }
+}
+
+/** Aggregate one hardware tier and one model at a time using the measured refresh deadline. */
+internal class ViewerMeasurements private constructor(
+    val worstWarmMs: Double,
+    val worstColdMs: Double,
+    val orbit: OrbitMeasurements,
+    val idleFrames: Long,
+    val peak: ViewerResources,
+) {
+    fun withinBudget(reference: Boolean): Boolean =
+        worstWarmMs <= WARM_MS && worstColdMs <= COLD_MS && idleFrames == NO_FRAMES &&
+            peak.nativeAndGpuDeltaBytes <= MAX_ADDED_BYTES && orbit.withinBudget(reference)
+
+    companion object {
+        fun aggregate(
+            runs: List<ViewerRun>,
+            deadlineNs: Long,
+        ): ViewerMeasurements {
+            require(deadlineNs > NO_FRAMES && runs.size == RUNS && runs.any { it.cold } && runs.any { !it.cold })
+            val timings = runs.flatMap { it.orbitFrameNs.asIterable() }.sorted()
+            val rank = timings.size - timings.size / FIVE_PERCENT_DENOMINATOR
+            val orbit =
+                OrbitMeasurements(
+                    deadlineNs,
+                    timings[rank.dec()],
+                    timings.count { it > deadlineNs },
+                    timings.size,
+                )
+            val peak =
+                ViewerResources(
+                    runs.maxOf { it.resources.nativeAndGpuDeltaBytes },
+                    runs.mapNotNull { it.resources.skinDeltaC }.maxOrNull(),
+                )
+            return ViewerMeasurements(
+                runs.filterNot { it.cold }.maxOf { it.firstFrameMs },
+                runs.filter { it.cold }.maxOf { it.firstFrameMs },
+                orbit,
+                runs.fold(NO_FRAMES) { total, run -> Math.addExact(total, run.idleFrames) },
+                peak,
+            )
+        }
+    }
+}

@@ -1,0 +1,84 @@
+package studio.engine
+
+import org.junit.Test
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.world.Item
+import studio.kernel.CardId
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.testkit.VirtualDirector
+import studio.ui.phone.cards.CardFeed
+import studio.ui.phone.cards.CardMoment
+import studio.ui.phone.cards.EarnedCard
+import java.util.logging.Logger
+
+internal class CardSessionTest {
+    @Test
+    fun secondCardArrivesOnceAndRecreatingItsShelfDoesNotReplayIt() {
+        withFirstEpisode { time, driver ->
+            val (title, pack) = driver.fixture
+            val contexts =
+                buildSet {
+                    add(OpContext.InScene)
+                    title.cast.threads.forEach { add(OpContext.InThread(it.id)) }
+                    title.manifest.apps.forEach { add(OpContext.InApp(it.id)) }
+                    pack.ops.filterIsInstance<Op.Enter>().forEach { add(it.context) }
+                }
+            val feed = CardFeed(contexts)
+            val deliveries = mutableListOf<Pair<EarnedCard<CardId>, CardMoment>>()
+            time.observe(time.director.state) { state ->
+                feed.update(state) { card, moment ->
+                    deliveries.add(card to moment)
+                    feed.update(state) { _, _ -> error("Recursive delivery") }
+                }
+            }
+            val inputs = advance(time, driver) { deliveries.any { it.first.number == SECOND } }
+            val current = time.director.state.value
+            val visible = contexts.flatMap { current.view.items(it) }.filterIsInstance<Item.CardEarned>()
+            val second = deliveries.filter { it.first.number == SECOND }
+            val flips = second.count { it.second == CardMoment.FLIP }
+            val declared = pack.ops.filterIsInstance<Op.Sys>().count { it.event.kind == "card" }
+            Logger.getLogger("cards").info(
+                "inputs=$inputs declared=$declared revealed=${visible.size} delivered=${deliveries.size} " +
+                    "second=${second.size} flips=$flips",
+            )
+            check(second.size == ONE && flips == ONE)
+            val series = second.single().first.series
+            val shelf = feed.shelf(series)
+            check(shelf.map { it.number } == listOf(ONE, SECOND))
+            check(visible.count { it.series == series && it.n == SECOND } == ONE)
+            val restored = CardFeed(contexts, current.view)
+            check(shelf == restored.shelf(series))
+            restored.update(current) { _, _ -> error("Replayed award") }
+            feed.update(current) { _, _ -> error("Duplicate delivery") }
+            Logger.getLogger("cards").info("shelf=${shelf.size} restored=${restored.shelf(series).size} replay=0")
+        }
+    }
+
+    private fun advance(
+        time: VirtualDirector<TitleSession, SessionState>,
+        twin: StoryDriver,
+        found: () -> Boolean,
+    ): Int {
+        val actor = time.director
+        actor.intent(Intent.SetPace(Pace.INSTANT))
+        actor.intent(Intent.Unlock())
+        repeat(INPUT_LIMIT) { count ->
+            time.settle(found)
+            check(actor.state.value.lastRejection == null)
+            if (found()) return count
+            val input = FirstRight(twin.fixture, twin.step) ?: return count
+            actor.intent(Intent.Play(input))
+            twin.apply(input)
+        }
+        error("Card check exceeded the session input limit")
+    }
+
+    private companion object {
+        const val ONE = 1
+        const val SECOND = 2
+    }
+}

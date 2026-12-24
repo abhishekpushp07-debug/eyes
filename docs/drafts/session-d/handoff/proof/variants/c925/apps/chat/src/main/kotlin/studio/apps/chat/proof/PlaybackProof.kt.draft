@@ -1,0 +1,54 @@
+package studio.apps.chat.proof
+
+import kotlinx.coroutines.flow.first
+import studio.engine.query.Pins
+import studio.engine.query.selectors
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.script.model.ir.Presentation
+
+/** One owner on the UI dispatcher. The caller retires the current playback before posting a restart. */
+internal class PlaybackProof(
+    private val host: TitleSession,
+) : AutoCloseable {
+    private var owner: ProofAttachment.Owner? = null
+    private var blocked: Long? = null
+    private var playback: Long? = null
+    private var visible: Pins? = null
+    private var closed = false
+
+    /** Subscribe at the current publication. A previous collector may still hold the old episode's pins. */
+    suspend fun open(expected: SessionState): ProofAttachment? {
+        if (!current(expected)) return null
+        if (playback != expected.playback) {
+            retire()
+            playback = expected.playback
+        }
+        if (expected.status != SessionStatus.PLAYING || expected.interaction?.present != Presentation.PROOF) return null
+        val inventory = host.selectors.pins.first()
+        if (!current(expected)) return null
+        visible = inventory
+        val scope = owner ?: ProofAttachment.Owner(host) { checkNotNull(visible) }.also { owner = it }
+        return scope.open()
+    }
+
+    fun beforeRestart() {
+        blocked = host.state.value.playback
+        retire()
+    }
+
+    override fun close() {
+        closed = true
+        retire()
+    }
+
+    private fun current(expected: SessionState) =
+        !closed && expected === host.state.value && blocked != expected.playback
+
+    private fun retire() {
+        owner?.retire()
+        owner = null
+        visible = null
+    }
+}

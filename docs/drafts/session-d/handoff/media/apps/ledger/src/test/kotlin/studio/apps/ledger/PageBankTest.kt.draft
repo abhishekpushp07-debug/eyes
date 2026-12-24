@@ -1,0 +1,16 @@
+package studio.apps.ledger
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import studio.apps.ledger.page.chipBank
+
+internal class PageBankTest {
+    @Test
+    fun reorderedChipDoesNotChangeTheCompiledBank() {
+        val view = checkNotNull(ledgerPack().openLedger())
+        assertEquals(listOf("other", "entry", "?"), view.chipBank("?")?.chips)
+        assertEquals(listOf("?", "other", "entry"), view.bank)
+        assertEquals(view.bank, view.chipBank(null)?.chips)
+        assertEquals(view.bank, view.chipBank("absent")?.chips)
+    }
+}

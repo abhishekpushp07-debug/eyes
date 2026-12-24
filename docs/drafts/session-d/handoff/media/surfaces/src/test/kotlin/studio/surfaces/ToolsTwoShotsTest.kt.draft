@@ -1,0 +1,169 @@
+package studio.surfaces
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.ui.testkit.ShotConfig
+import java.awt.image.BufferedImage
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.security.MessageDigest
+import javax.imageio.ImageIO
+import javax.imageio.stream.MemoryCacheImageInputStream
+
+/** Use name and config directly with Shot.capture when the integrated surfaces exist. */
+internal data class ToolFrame(
+    val name: String,
+    val config: ShotConfig,
+) {
+    val file: String
+        get() {
+            val night = if (config.dark) "night" else "notnight"
+            return "$name-w${config.widthDp}dp-h${config.heightDp}dp-$night-${config.fontScale}.png"
+        }
+}
+
+/** Check only this suite. Other screenshot suites share the snapshots directory. */
+internal object ToolsTwoFrames {
+    private val compact =
+        listOf(
+            "compare-question",
+            "compare-answer",
+            "compare-pair",
+            "board-claims",
+            "board-single",
+            "board-order",
+            "page-empty",
+            "page-filled",
+            "page-signed",
+        )
+    private val tall = compact + listOf("notebook", "card-earned")
+
+    val required =
+        buildList {
+            for (state in tall) {
+                add(ToolFrame("tools-two-$state", ShotConfig.PhoneTall))
+                add(ToolFrame("tools-two-$state", ShotConfig.PhoneTall.copy(dark = true)))
+            }
+            val small = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT)
+            for (state in compact) add(ToolFrame("tools-two-$state", small))
+        }
+
+    /** Host-side preflight. Roborazzi must still compare the captured screens with reviewed images. */
+    fun verify(snapshots: Path): Int {
+        require(Files.isDirectory(snapshots, NOFOLLOW_LINKS))
+        val seen = mutableSetOf<List<Byte>>()
+        for (frame in required) {
+            val path = snapshots.resolve(frame.file)
+            require(Files.isRegularFile(path, NOFOLLOW_LINKS)) { "Missing ${frame.file}" }
+            val pixels =
+                try {
+                    pixels(path, frame.config)
+                } catch (_: IOException) {
+                    throw IllegalArgumentException("Unreadable ${frame.file}")
+                }
+            require(seen.add(pixels)) { "Repeated screen at ${frame.file}" }
+        }
+        return seen.size
+    }
+
+    private fun pixels(
+        file: Path,
+        expected: ShotConfig,
+    ): List<Byte> {
+        val reader = ImageIO.getImageReadersByFormatName("png").next()
+        try {
+            Files.newInputStream(file, NOFOLLOW_LINKS).use { bytes ->
+                MemoryCacheImageInputStream(bytes).use { stream ->
+                    reader.setInput(stream, true, true)
+                    require(
+                        reader.getWidth(FIRST) == expected.widthDp && reader.getHeight(FIRST) == expected.heightDp,
+                    ) {
+                        "Wrong viewport for ${file.fileName}"
+                    }
+                    return reader.read(FIRST).fingerprint()
+                }
+            }
+        } finally {
+            reader.dispose()
+        }
+    }
+
+    /** Compare decoded pixels so metadata or a different encoder cannot hide a copied frame. */
+    private fun BufferedImage.fingerprint(): List<Byte> {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val line = IntArray(width)
+        val buffer = ByteBuffer.allocate(width * Int.SIZE_BYTES)
+        val pixels = buffer.asIntBuffer()
+        for (y in FIRST until height) {
+            getRGB(FIRST, y, width, ROWS, line, FIRST, width)
+            pixels.clear()
+            pixels.put(line)
+            digest.update(buffer.array())
+        }
+        return digest.digest().asList()
+    }
+
+    private const val FIRST = 0
+    private const val ROWS = 1
+}
+
+/** Synthetic images exercise the inventory checker only and are removed by the temporary directory rule. */
+internal class ToolsTwoInventoryTest {
+    @get:Rule
+    val temp = TemporaryFolder()
+    private val directory get() = temp.root.toPath()
+
+    @Test
+    fun uniqueRequiredProfilesAndReadablePixelsAreCountedOnce() {
+        val frames = ToolsTwoFrames.required
+        assertEquals(TOTAL, frames.map { it.file }.distinct().size)
+        assertEquals(TALL, frames.count { it.config == ShotConfig.PhoneTall })
+        assertEquals(TALL, frames.count { it.config == ShotConfig.PhoneTall.copy(dark = true) })
+        assertEquals(SMALL, frames.count { it.config == ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT) })
+        frames.forEachIndexed { index, frame -> draw(frame, frame.config, index) }
+        assertEquals(TOTAL, ToolsTwoFrames.verify(directory))
+    }
+
+    @Test
+    fun missingUnreadableWrongSizeAndDuplicateScreensAreRejected() {
+        val first = ToolsTwoFrames.required.first()
+        val second = ToolsTwoFrames.required[SECOND]
+        assertEquals("Missing ${first.file}", rejected().message)
+        Files.writeString(directory.resolve(first.file), "invalid")
+        assertEquals("Unreadable ${first.file}", rejected().message)
+        draw(first, ShotConfig.PhoneSmall, FIRST)
+        assertEquals("Wrong viewport for ${first.file}", rejected().message)
+        draw(first, first.config, FIRST)
+        Files.copy(directory.resolve(first.file), directory.resolve(second.file))
+        val error = rejected()
+        assertEquals("Repeated screen at ${second.file}", error.message)
+    }
+
+    private fun rejected(): IllegalArgumentException =
+        assertThrows(IllegalArgumentException::class.java) { ToolsTwoFrames.verify(directory) }
+
+    private fun draw(
+        frame: ToolFrame,
+        config: ShotConfig,
+        pixel: Int,
+    ) {
+        val image = BufferedImage(config.widthDp, config.heightDp, BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(FIRST, FIRST, OPAQUE or pixel)
+        Files.newOutputStream(directory.resolve(frame.file)).use { check(ImageIO.write(image, "png", it)) }
+    }
+
+    private companion object {
+        const val TALL = 11
+        const val SMALL = 9
+        const val TOTAL = 31
+        const val FIRST = 0
+        const val SECOND = 1
+        const val OPAQUE = -0x1000000
+    }
+}

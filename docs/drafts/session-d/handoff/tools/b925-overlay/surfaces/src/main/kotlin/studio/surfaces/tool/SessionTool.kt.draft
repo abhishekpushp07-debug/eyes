@@ -1,0 +1,145 @@
+package studio.surfaces.tool
+
+import studio.engine.director.DirectorMode
+import studio.engine.director.RevealedWorld
+import studio.engine.query.InteractionView
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.world.Item
+import studio.kernel.Problem
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+import studio.surfaces.answer.Answerable
+import studio.surfaces.answer.Confirmation
+
+/**
+ * One owner on the UI thread for one tool in one episode. Discard on restart or save change.
+ * The actor alone decides which fallback options are visible and which answer was accepted.
+ */
+internal class SessionTool private constructor(
+    private val session: TitleSession,
+    initial: SessionState,
+    interaction: Int,
+) {
+    private val flow = ToolFlow(interaction)
+    private var view = initial.view
+    private var sheet: InteractionView? = null
+    private var pending: Input? = null
+    private var previousProblem: Problem? = null
+
+    val prompt: ToolPrompt get() = flow.prompt
+
+    fun start() {
+        if (refresh() != null) flow.start()
+    }
+
+    fun expand() {
+        if (refresh() != null) flow.expand()
+    }
+
+    fun back(): Boolean = flow.back()
+
+    /** Refresh after each session publication. Intermediate reveals cannot dismiss a wrong retry. */
+    fun refresh(): InteractionView? {
+        if (prompt == ToolPrompt.CLOSED) return null
+        val state = session.state.value
+        if (state.status != SessionStatus.PLAYING) return close()
+        if (!state.ready()) return null
+        val current = state.interaction?.takeIf { it.index == flow.interaction } ?: return close()
+        if (!follow(state, current)) return close()
+        return current.takeIf { pending == null }
+    }
+
+    private fun follow(
+        state: SessionState,
+        current: InteractionView,
+    ): Boolean {
+        if (state.view !== view) {
+            val sent = pending ?: return false
+            if (sent is Input.Choose && current.options.none { it.index == sent.option && it.tried }) return false
+            pending = null
+            view = state.view
+            flow.onReply(stillOpen = true)
+        } else if (pending != null && state.lastRejection !== previousProblem) {
+            // A playback pause can be queued just ahead of the confirmed action.
+            // Discard the failed ticket. Only a new, deliberate choice may send another intent.
+            pending = null
+        }
+        return true
+    }
+
+    /** Return an identity ticket for this opening of the sheet, including disabled rows. */
+    fun options(): InteractionView? {
+        val current = refresh() ?: return null
+        if (prompt == ToolPrompt.INITIAL || current.options.none { !it.tried }) return null
+        return sheet ?: current.also { sheet = it }
+    }
+
+    fun dismiss() {
+        sheet = null
+    }
+
+    /** Success means the intent was queued. Never issue it again while the actor is working. */
+    fun choose(
+        ticket: InteractionView,
+        index: Int,
+    ): Boolean {
+        if (sheet !== ticket) return false
+        val current = refresh() ?: return false
+        if (current != ticket || current.options.none { it.index == index && !it.tried }) return false
+        queue(Input.Choose(flow.interaction, index))
+        return true
+    }
+
+    /**
+     * For questions with persisted attempts only. The host supplies accepted kinds through
+     * Answerable. A miss is committed by the actor and must never also increment ToolFlow.
+     */
+    fun <K> submitPersistedMessage(
+        control: Answerable<RevealedWorld, K, Input.Submit>,
+        ticket: Confirmation<RevealedWorld, Input.Submit>,
+    ): Boolean {
+        if (prompt != ToolPrompt.PINNED || sheet != null || refresh() == null) return false
+        if (ticket.interaction !== view || ticket.target.interaction != flow.interaction) return false
+        if (!view.containsMessage(ticket.target)) return false
+        return control.confirm(ticket) { _, input -> queue(input) }
+    }
+
+    private fun queue(input: Input) {
+        sheet = null
+        previousProblem = session.state.value.lastRejection
+        pending = input
+        session.intent(Intent.Play(input))
+    }
+
+    private fun close(): InteractionView? {
+        sheet = null
+        pending = null
+        flow.onReply(stillOpen = false)
+        return null
+    }
+
+    companion object {
+        fun open(session: TitleSession): SessionTool? {
+            val state = session.state.value
+            if (state.status != SessionStatus.PLAYING || !state.ready()) return null
+            val current = state.interaction?.takeIf { it.present == Presentation.TOOL } ?: return null
+            return SessionTool(session, state, current.index)
+        }
+    }
+}
+
+private fun SessionState.ready(): Boolean =
+    !director.locked && director.gate == null && director.mode == DirectorMode.IDLE
+
+private fun RevealedWorld.containsMessage(input: Input.Submit): Boolean {
+    val target = input.target as? Target.Message ?: return false
+    val seq = input.seq ?: return false
+    if (input.saved || target.fragment.isNotEmpty()) return false
+    val visible = items(OpContext.InThread(target.thread))
+    return visible.getOrNull(visible.binarySearchBy(seq) { it.seq }) is Item.Bubble
+}

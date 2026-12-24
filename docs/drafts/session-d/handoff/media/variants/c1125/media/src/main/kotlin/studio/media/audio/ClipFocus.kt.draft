@@ -1,0 +1,132 @@
+package studio.media.audio
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import studio.media.image.PackKey
+
+/** Bind on the player's application looper. The existing clip lifecycle keeps ownership of the transport. */
+internal class ClipFocus(
+    scope: CoroutineScope,
+    private val player: AudioSlot,
+) : AudioSlot by player,
+    AutoCloseable {
+    private val policy = FocusPolicy()
+    private var speaking = false
+    private var interrupted: PackKey? = null
+    private var closed = false
+    private val mix = MutableStateFlow(plans())
+    val buses = mix.asStateFlow()
+    private val monitor =
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                player.state.collect { publish() }
+            } finally {
+                stop()
+            }
+        }
+
+    private fun plans(): Map<Bus, BusPlan> = buildMap { Bus.entries.forEach { put(it, policy.plan(it)) } }
+
+    private fun publish() {
+        val voice = !closed && player.state.value.phase == ClipPhase.PLAYING
+        if (voice != speaking) {
+            speaking = voice
+            policy.speaking(voice)
+        }
+        mix.value = plans()
+    }
+
+    override fun play(clip: PackKey) {
+        if (closed) return
+        if (policy.plan(Bus.CLIP).transport != Transport.PLAY && !policy.resumeClip()) return
+        interrupted = null
+        player.play(clip)
+        publish()
+    }
+
+    override fun pause() {
+        if (closed) return
+        interrupted = null
+        player.pause()
+        publish()
+    }
+
+    override fun seek(positionMs: Long) {
+        if (!closed) player.seek(positionMs)
+    }
+
+    override fun speed(value: ClipSpeed) {
+        if (!closed) player.speed(value)
+    }
+
+    fun focus(change: FocusChange) {
+        if (closed) return
+        policy.focus(change)
+        val current = player.state.value
+        when (change) {
+            FocusChange.TRANSIENT_LOSS -> {
+                if (current.phase == ClipPhase.PLAYING || current.phase == ClipPhase.LOADING) {
+                    interrupted = current.clip
+                    player.pause()
+                }
+            }
+
+            FocusChange.GAIN -> {
+                resumeInterrupted(current)
+            }
+
+            FocusChange.PERMANENT_LOSS -> {
+                interrupted = null
+                player.pause()
+                player.seek(START)
+            }
+        }
+        publish()
+    }
+
+    private fun resumeInterrupted(current: ClipState) {
+        val clip = interrupted ?: return
+        interrupted = null
+        if (current.clip != clip || current.phase != ClipPhase.PAUSED) return
+        if (policy.plan(Bus.CLIP).transport == Transport.PLAY) player.play(clip)
+    }
+
+    fun unplug(allowSpeaker: Boolean) {
+        if (closed) return
+        policy.unplug(allowSpeaker)
+        pause()
+    }
+
+    fun headphonesConnected() {
+        if (closed) return
+        policy.headphonesConnected()
+        publish()
+    }
+
+    fun foreground(visible: Boolean) {
+        if (closed) return
+        policy.foreground(visible)
+        if (visible) publish() else pause()
+    }
+
+    private fun stop() {
+        if (closed) return
+        closed = true
+        interrupted = null
+        policy.focus(FocusChange.PERMANENT_LOSS)
+        player.pause()
+        publish()
+    }
+
+    override fun close() {
+        stop()
+        monitor.cancel()
+    }
+
+    private companion object {
+        const val START = 0L
+    }
+}

@@ -1,0 +1,68 @@
+package studio.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import studio.kernel.CardId
+import studio.kernel.FlagId
+import studio.kernel.PinId
+
+internal class RouteParityTest {
+    private val empty = RouteInventory(emptySet(), emptySet(), emptySet())
+    private val standard = RouteOutcome(empty, "page", "end", "hash")
+    private val engine = (FIRST..ENGINE_ROUTES).associateWith { standard }
+    private val ui = (FIRST..UI_ROUTES).associateWith { standard }
+
+    @Test
+    fun eachRouteNeedsItsOwnTwin() {
+        assertRouteParity(ui, engine)
+        assertThrows(IllegalStateException::class.java) {
+            assertRouteParity(ui, (engine - FIRST) + (ENGINE_ROUTES.inc() to standard))
+        }
+        assertThrows(IllegalStateException::class.java) { assertRouteParity(ui - FIRST, engine) }
+        assertThrows(IllegalStateException::class.java) { assertRouteParity(ui, engine - ENGINE_ROUTES) }
+    }
+
+    @Test
+    fun failuresOnlyIdentifyTheMismatchedDimension() {
+        val flags = mutableSetOf(FlagId("flag"))
+        val withFlag = RouteInventory(flags, emptySet(), emptySet())
+        flags.clear()
+        val withPin = RouteInventory(emptySet(), setOf(PinId("pin")), emptySet())
+        val withCard = RouteInventory(emptySet(), emptySet(), setOf(CardId("card")))
+        val mismatches =
+            mapOf(
+                RouteOutcome(withFlag, "page", "end", "hash") to "Route flag mismatch",
+                RouteOutcome(withPin, "page", "end", "hash") to "Route pin mismatch",
+                RouteOutcome(withCard, "page", "end", "hash") to "Route card mismatch",
+                RouteOutcome(empty, "other", "end", "hash") to "Committed page mismatch",
+                RouteOutcome(empty, "page", "other", "hash") to "Ending mismatch",
+                RouteOutcome(empty, "page", "end", "other") to "World hash mismatch",
+            )
+        for ((changed, message) in mismatches) {
+            val failure =
+                assertThrows(IllegalStateException::class.java) { assertRouteParity(ui + (FIRST to changed), engine) }
+            assertEquals(message, failure.message)
+        }
+    }
+
+    @Test
+    fun onlyResolvedCuesAreCountedAndSnapshotsStayIndependent() {
+        val counts = RouteCounts<String, String>()
+        counts.cue("a", CueResolution.EXPLICIT_NONE)
+        counts.input("b")
+        val before = counts.snapshot()
+        counts.cue("a", CueResolution.SOUND)
+        assertThrows(IllegalStateException::class.java) { counts.cue("a", CueResolution.UNRESOLVED) }
+        assertEquals(mapOf("a" to ONCE) to mapOf("b" to ONCE), before)
+        assertEquals(mapOf("a" to TWICE) to mapOf("b" to ONCE), counts.snapshot())
+    }
+
+    private companion object {
+        const val FIRST = 1
+        const val UI_ROUTES = 3
+        const val ENGINE_ROUTES = 12
+        const val ONCE = 1
+        const val TWICE = 2
+    }
+}

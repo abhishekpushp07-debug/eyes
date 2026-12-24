@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Offline P25.23 member guard. Never print API text, caller arguments, paths or Git diagnostics."""
+
+import os
+import re
+import subprocess
+import sys
+from collections import Counter
+
+BASE = "93675e45933be88c1c3a6818498340841f5182aa"
+D = "577d785eeccab8f55f294d8296cfd5606cc5736f"
+UPGRADE = "54dd75413c3d79aad4c9c7a6b1ea06038d1f32c0"
+DUMPS = ("kernel/api/kernel.api", "engine/api/engine.api", "script/model/api/model.api")
+CLASS = re.compile(r"public ((?:\w+ )*)class ([\w/$]+)(?: : [^{}]+)? \{")
+MEMBER = re.compile(r"\s+public ((?:\w+ )*)(fun|field) ([\w$<>-]+) (\S+)")
+ENV = dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1",
+           GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="")
+
+
+def parse(path, dump):
+    owner = None
+    seen = set()
+    for line in dump.splitlines():
+        if not line.strip():
+            continue
+        if owner is None:
+            header = CLASS.fullmatch(line)
+            if not header:
+                raise ValueError
+            flags, owner = header.groups()
+            symbol = (path, owner, "interface" if "interface" in flags.split() else "class", "", "", False)
+        elif line == "}":
+            owner = None
+            continue
+        else:
+            declaration = MEMBER.fullmatch(line)
+            if not declaration:
+                raise ValueError
+            flags, kind, name, descriptor = declaration.groups()
+            symbol = (path, owner, kind, name, descriptor, "static" in flags.split())
+        if symbol in seen:
+            raise ValueError
+        seen.add(symbol)
+    if owner is not None or not seen:
+        raise ValueError
+    return seen
+
+
+def load(repo, revision):
+    if not re.fullmatch("[0-9a-f]{40}", revision):
+        raise ValueError
+    symbols = set()
+    for path in DUMPS:
+        raw = subprocess.run(
+            ["git", "-C", repo, "show", "--no-ext-diff", "--no-textconv", revision + "^{commit}:" + path],
+            env=ENV, check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15,
+        ).stdout
+        symbols.update(parse(path, raw.decode("utf8")))
+    return symbols
+
+
+def seam(symbol):
+    owner = symbol[1]
+    if owner.startswith("studio/engine/session/"):
+        return "intent-view" if owner.endswith("/Intent$View") else "session"
+    if owner.startswith("studio/engine/query/Media") or owner in {
+        "studio/engine/vm/MediaOrigin", "studio/engine/vm/Emit$ItemAdded",
+    }:
+        return "media"
+    if owner.startswith("studio/engine/query/"):
+        return "selectors" if owner.endswith(("/Selectors", "/SelectorsKt")) else "view"
+    if owner in {"studio/engine/director/Notice", "studio/engine/director/SceneStarts"}:
+        return "presentation"
+    if owner == "studio/script/model/ir/PackHeader":
+        return "pack-header"
+    if owner.startswith("studio/engine/world/"):
+        return "world"
+    if owner.startswith("studio/engine/vm/Input"):
+        return "input"
+    return "other-baseline"
+
+
+def extra(symbol):
+    return seam(symbol) not in {"world", "input", "other-baseline"}
+
+
+def members(symbols):
+    return sum(s[2] in ("fun", "field") for s in symbols)
+
+
+def check(label, baseline, additions, candidate):
+    counts = []
+    for part, required in (("baseline", baseline), ("D-extra", additions)):
+        missing = required - candidate
+        dropped = members(missing)
+        types = len(missing) - dropped
+        groups = Counter(seam(s) for s in missing if s[2] in ("fun", "field"))
+        missing_types = sorted({seam(s) for s in missing if s[2] in ("class", "interface")})
+        summary = " ".join(f"{key}={groups[key]}" for key in sorted(groups))
+        print(f"{label} {part} members={members(required)} dropped={dropped} types_lost={types}",
+              summary, "type_seams=" + (",".join(missing_types) or "-"))
+        counts.extend((dropped, types))
+    return tuple(counts)
+
+
+def run(repo, revision):
+    base, active = load(repo, BASE), load(repo, D)
+    if not base <= active or members(base) != 3569:
+        raise ValueError
+    additions = {s for s in active - base if extra(s)}
+    if members(additions) != 98:
+        raise ValueError
+    if revision != "--self-test":
+        return int(any(check("candidate", base, additions, load(repo, revision))))
+    own = check("self", base, additions, active)
+    upstream = check("upgrade", base, additions, load(repo, UPGRADE))
+    selector, = (s for s in active if s[1] == "studio/engine/query/Selectors" and s[3] == "getStoryClock")
+    changed = (active - {selector}) | {selector[:4] + ("()Lkotlinx/coroutines/flow/StateFlow;", selector[5])}
+    probe = check("in-memory-selector-change", base, additions, changed)
+    return int(any(own) or upstream != (15, 0, 95, 6) or probe != (1, 0, 0, 0))
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) != 3:
+            raise ValueError
+        sys.exit(run(*sys.argv[1:]))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        print("ABI guard unavailable: check the repository, full commit ID and required dumps.", file=sys.stderr)
+        sys.exit(2)

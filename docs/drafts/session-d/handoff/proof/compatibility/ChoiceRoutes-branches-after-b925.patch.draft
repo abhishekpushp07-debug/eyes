@@ -1,0 +1,87 @@
+--- a/tools/local/ChoiceRoutes.kt
++++ b/tools/local/ChoiceRoutes.kt
+@@ -31,13 +31,44 @@
+ private const val ROOT = "script/compiler/build/fixtures/engine-level-zero"
+ 
+ /** Run the real B9.25 session with an engine-only twin. Keep the test policy out of the sheet. */
+-fun main() {
++fun main(args: Array<String>) {
+     val packs =
+         (1..EPISODES).associateWith { episode ->
+             val bytes = Fixtures.bytes("$ROOT/e$episode.pack")
+             val raw = checkNotNull(PackCodec.V1.decode(bytes).getOrNull())
+             sample(referenceId, episode).first to raw
+         }
++    if (args.contentEquals(arrayOf("branches"))) {
++        ChoiceBranches(packs).exercise { detour ->
++            val driver = EngineDriver.forTitle(referenceId, { _, episode -> packs.getValue(episode) })
++            val route = SheetSessionRoute(true, detour)
++            val fixture = packs.getValue(1)
++            val clock = VirtualDirector(
++                { scope, time ->
++                    val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                    TitleSession(scope, fixture.first, fixture.second, time, dispatcher = queue, episodes = { packs[it]?.second })
++                },
++                { it.state },
++            )
++            clock.use { v ->
++                for (episode in packs.keys) {
++                    driver.start(episode)
++                    if (episode > 1) v.director.intent(Intent.StartEpisode(episode))
++                    v.director.intent(Intent.SetPace(Pace.INSTANT))
++                    v.director.intent(Intent.Unlock(null))
++                    route.play(driver, episode, v)
++                }
++                v.director.intent(Intent.Close)
++                v.advanceUntilIdle()
++                check(v.director.state.value.status == SessionStatus.CLOSED)
++            }
++            check(route.matches == EPISODES)
++            println("branchSelections=${route.completed()} hashes=${route.matches} inputs=${route.committed}")
++            route.branchCoverage()
++        }
++        return
++    }
++    check(args.isEmpty())
+     var accepted = true
+     for (first in listOf(true, false)) {
+         val driver = EngineDriver.forTitle(referenceId, { _, episode -> packs.getValue(episode) })
+@@ -75,6 +106,7 @@
+ 
+ private class SheetSessionRoute(
+     private val first: Boolean,
++    private val detour: List<Input.Choose>? = null,
+ ) {
+     var fallbacks = 0
+         private set
+@@ -117,6 +149,13 @@
+         committed++
+     }
+     private var random = Rng(SEED).fork("sheet-journey")
++
++    private var deviation = 0
++
++    fun branchCoverage(): Set<Pair<Int, Int>> {
++        check(deviation == checkNotNull(detour).size)
++        return seen.toSet()
++    }
+ 
+     private val seen = mutableSetOf<Pair<Int, Int>>()
+     val distinct get() = seen.size
+@@ -188,7 +227,15 @@
+             offered.map { it.id.toString() },
+             enabled.map(Int::toString),
+         )
+-        val option = if (first) next.option else draw(enabled)
++        val option = when {
++            detour != null -> {
++                val scripted = detour[deviation++]
++                check(scripted.interaction == index && scripted.option in enabled)
++                scripted.option
++            }
++            first -> next.option
++            else -> draw(enabled)
++        }
+         val before = driver.world.stats.choices.toLong()
+         check(sheet.choose(option) { dispatch(driver, Input.Choose(index, it)) })
+         check(!sheet.visible && !sheet.choose(option) { error("Duplicate choice") })

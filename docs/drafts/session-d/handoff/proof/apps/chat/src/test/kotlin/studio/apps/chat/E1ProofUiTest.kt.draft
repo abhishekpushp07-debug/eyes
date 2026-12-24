@@ -1,0 +1,54 @@
+package studio.apps.chat
+
+import kotlin.test.Test
+import kotlin.test.assertFailsWith
+
+/** Compare completed UI and simulator runs without copying a message or an answer into receipts. */
+internal class ProofRunComparison {
+    private val observed = mutableSetOf<String>()
+    private var inventorySeen = false
+
+    fun inventory(
+        displayed: List<String>,
+        held: Set<String>,
+    ) {
+        check(displayed.size == held.size && displayed.toSet() == held) { "Picker inventory diverged" }
+        inventorySeen = true
+    }
+
+    fun finish(
+        route: String,
+        expectedHash: String,
+        actualHash: String,
+    ) {
+        check(inventorySeen) { "Missing inventory comparison" }
+        check(expectedHash.isNotBlank() && expectedHash == actualHash) { "Different world hashes" }
+        check(route.isNotBlank() && observed.add(route)) { "Invalid or duplicate route" }
+        inventorySeen = false
+    }
+
+    fun verify(expectedRoutes: Set<String>) {
+        check(
+            !inventorySeen && expectedRoutes.size == RUNS && observed == expectedRoutes,
+        ) { "Incomplete proof coverage" }
+    }
+
+    private companion object {
+        const val RUNS = 5
+    }
+}
+
+internal class ProofRunComparisonTest {
+    @Test
+    fun refuseMissingDuplicatedOrUnequalEvidence() {
+        val comparison = ProofRunComparison()
+        comparison.inventory(listOf("a"), setOf("a"))
+        assertFailsWith<IllegalStateException> { comparison.inventory(listOf("a", "a"), setOf("a")) }
+        assertFailsWith<IllegalStateException> { comparison.finish("first", "a", "b") }
+        comparison.finish("first", "a", "a")
+        assertFailsWith<IllegalStateException> { comparison.finish("second", "a", "a") }
+        comparison.inventory(listOf("a"), setOf("a"))
+        assertFailsWith<IllegalStateException> { comparison.finish("first", "a", "a") }
+        assertFailsWith<IllegalStateException> { comparison.verify(setOf("first")) }
+    }
+}

@@ -1,0 +1,125 @@
+import io
+import unittest
+import json
+import tomllib
+from contextlib import chdir
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from contextlib import redirect_stdout
+from decimal import Decimal
+
+from bench_report import HOST_BUDGETS, host_rows, load, reject_duplicate, render, row, write_report
+from meminfo import CHECKPOINTS, pss_bytes, verify
+
+
+class Reports(unittest.TestCase):
+    def test_decimal_miss_is_preserved(self):
+        text, miss = row("latency", Decimal("8.3"), Decimal("8.300001"), Decimal("8"))
+        self.assertTrue(miss)
+        self.assertIn("-0.000001", text)
+        self.assertIn("missed", text)
+        self.assertFalse(row("latency", Decimal("8.3"), Decimal("8.30"), None)[1])
+
+    def test_strict_threshold_and_arbitrary_precision(self):
+        self.assertTrue(row("picker", 100, Decimal("100"), None, "<")[1])
+        self.assertFalse(row("picker", 100, Decimal("99.999"), None, "<")[1])
+        value = Decimal("8.300000000000000000000000000000000000001")
+        line, miss = row("latency", Decimal("8.3"), value, None)
+        self.assertTrue(miss)
+        self.assertIn("-1E-39", line)
+        self.assertTrue(row("faults", 0, 1, None, "==")[1])
+
+    def test_missing_tier_is_pending_but_partial_submission_fails(self):
+        plan = {"floor_one": "m <= 2", "reference_two": "m <= 2"}
+        accepted = {"floor": {}, "reference": {}}
+        report = {"model": "test", "android": "test", "build": "1234567", "metrics": {}}
+        with self.assertRaises(ValueError):
+            render({"floor": report}, plan, accepted)
+        report["metrics"] = {"floor_one": 1}
+        result, failed = render({"floor": report}, plan, accepted)
+        self.assertFalse(failed)
+        self.assertIn("pending-device", result)
+        report["metrics"]["floor_one"] = None
+        with self.assertRaises(ValueError):
+            render({"floor": report}, plan, accepted)
+
+    def test_every_budget_requires_a_tier_and_the_correct_report(self):
+        accepted = {"floor": {}, "reference": {}}
+        metric = "build/reports/slice/device.json <= 10"
+        plan = {"floor_frame": metric, "reference_frame": metric}
+        with self.assertRaises(ValueError):
+            render({}, {**plan, "other_frame": metric}, accepted)
+        with self.assertRaises(ValueError):
+            render({"other": {}}, plan, accepted)
+        with self.assertRaises(ValueError):
+            write_report({}, {"device": {**plan, "floor_frame": "wrong.json <= 5"}}, accepted)
+
+    def test_host_measurements_require_a_canonical_repository_path(self):
+        for path in ("build/reports/slice/./run.json", "build/reports/slice/../run.json",
+                     "build/reports/slice/sub\\run.json", "/build/reports/slice/run.json"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                host_rows(dict.fromkeys(HOST_BUDGETS, path + " <= 1"))
+
+    def test_report_roundtrip_without_persisting_synthetic_results(self):
+        base = Path(__file__).resolve().parents[2]
+        with (base / "docs/book1/slice.toml").open("rb") as source:
+            plan = tomllib.load(source)
+        accepted = {"floor": {}, "reference": {}}
+        with TemporaryDirectory() as root, chdir(root):
+            groups = {}
+            for key in HOST_BUDGETS:
+                path, _, _ = plan["checks"][key].split()
+                groups.setdefault(Path(path), {})[key] = 0
+            for path, metrics in groups.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(metrics))
+            readings = {key: 0 for key in plan["device"] if key.startswith("reference_")}
+            data = {"model": "sample", "android": "test", "build": "1234567",
+                    "tier": "reference", "metrics": readings}
+            incoming = Path("report.json")
+            incoming.write_text(json.dumps(data))
+            loaded = load(incoming)
+            over = Decimal("8.300000000000000000000000000000000000001")
+            loaded["metrics"]["reference_chat_p95_ms"] = over
+            self.assertEqual(1, write_report({"reference": loaded}, plan, accepted))
+            report = Path("docs/book1/device-report.md").read_text()
+            self.assertIn("-1E-39", report)
+            result = json.loads(Path("build/reports/slice/device.json").read_text(), parse_float=Decimal)
+            self.assertEqual(over, result["reference_chat_p95_ms"])
+            loaded["metrics"]["reference_chat_p95_ms"] = Decimal("8.3")
+            self.assertEqual(0, write_report({"reference": loaded}, plan, accepted))
+            self.assertNotIn("missed", Path("docs/book1/device-report.md").read_text())
+
+    def test_absence_does_not_become_zero(self):
+        self.assertIn("pending-device", row("latency", Decimal(5), None, None)[0])
+        with self.assertRaises(ValueError):
+            reject_duplicate([("metric", 9), ("metric", 1)])
+        with self.assertRaises(ValueError):
+            row("latency", Decimal(5), True, None)
+
+    def test_android_pss_formats_and_multiprocess_guard(self):
+        self.assertEqual(128 * 1024, pss_bytes("  TOTAL  128  64  32\n"))
+        self.assertEqual(1000 * 1024, pss_bytes(" TOTAL PSS: 1,000   TOTAL RSS: 2800"))
+        with self.assertRaises(ValueError):
+            pss_bytes("TOTAL PSS: 300\nTOTAL PSS: 301")
+        with self.assertRaises(ValueError):
+            pss_bytes("Process missing")
+
+    def test_malformed_or_inconsistent_totals_are_rejected(self):
+        for raw in ("TOTAL PSS: 10,00", "TOTAL PSS: 0", "TOTAL 10 50\nTOTAL PSS: 11"):
+            with self.assertRaises(ValueError):
+                pss_bytes(raw)
+        self.assertEqual(1024 * 10, pss_bytes("TOTAL 10 60\nTOTAL PSS: 10"))
+
+    def test_six_samples_and_exact_hub_growth_boundary(self):
+        valid = dict.fromkeys(CHECKPOINTS, 120_000_000)
+        valid["return-hub"] += 10_000_000
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(0, verify("floor", valid))
+            self.assertEqual(1, verify("floor", {**valid, "return-hub": valid["return-hub"] + 1}))
+            self.assertEqual(1, verify("floor", {**valid, "chat-2000": 180_000_001}))
+            self.assertEqual(0, verify("reference", {**valid, "chat-2000": 180_000_001}))
+
+
+if __name__ == "__main__":
+    unittest.main()

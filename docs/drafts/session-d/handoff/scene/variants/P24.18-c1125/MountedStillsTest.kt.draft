@@ -1,0 +1,250 @@
+package studio.app
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.app.StillEpisode.Companion.BACK
+import studio.app.StillEpisode.Companion.EPISODE
+import studio.app.StillEpisode.Companion.FRONT
+import studio.app.StillEpisode.Companion.MODEL
+import studio.app.StillEpisode.Companion.TOOL
+import studio.apps.chat.media.Album
+import studio.apps.chat.media.MediaA11y
+import studio.apps.chat.media.ViewerActions
+import studio.apps.chat.media.ViewerComparison
+import studio.apps.chat.media.ZoomState
+import studio.apps.evidence.objectviewer.MountedStills
+import studio.apps.evidence.objectviewer.StillAlbum
+import studio.apps.evidence.objectviewer.StillRoute
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.kernel.AssetId
+import studio.kernel.ThreadId
+
+internal class MountedStillsTest {
+    private val fixture = StillEpisode()
+    private val center = Offset(MID, MID)
+    private val pan = Offset(DX, DY)
+
+    @Test
+    fun transformedTapAndSpokenChoiceUseTheSameFilteredRegion() {
+        fixture.open().use { time ->
+            val actor = time.director
+            fixture.mapping.getValue(AssetId(FRONT)).add("unmapped")
+            fixture.mapping.clear()
+            fixture.mounted(actor).use { host ->
+                val page = checkNotNull(host.settled(FIRST))
+                val zoom = zoom()
+                val viewer = comparison(page, zoom)
+                val choice = MediaA11y.choices(true, viewer.regions).single()
+                assertEquals("Face", choice.label)
+                assertEquals(FRONT, choice.id)
+                zoom.onGesture(center, pan, SCALE)
+                val target = zoom.settle(Velocity.Zero)
+                assertFalse(target.dismiss)
+                zoom.finish(target)
+                viewer.tap(center)
+                page.select("unmapped")
+                assertNull(page.answer)
+                viewer.tap(center + pan)
+                assertEquals(choice.id, page.answer)
+                assertSame(page, host.settled(FIRST))
+                page.confirm()
+                page.confirm()
+                time.advanceUntilIdle()
+                assertEquals(listOf(true), fixture.receipts)
+                assertEquals(SessionStatus.EPISODE_ENDED, actor.state.value.status)
+                assertNull(host.settled(FIRST))
+            }
+        }
+    }
+
+    @Test
+    fun returningToTheSamePhotoCannotReviveAnOldTapOrAccessibilityAction() {
+        fixture.open().use { time ->
+            val actor = time.director
+            fixture.mounted(actor).use { host ->
+                val first = checkNotNull(host.settled(FIRST))
+                val old = comparison(first, zoom())
+                old.tap(center)
+                assertEquals(FRONT, first.answer)
+                host.moving()
+                assertNull(first.picture)
+                first.confirm()
+                val last = checkNotNull(Album.snap(FIRST, COUNT, SWIPE, VELOCITY))
+                val back = checkNotNull(host.settled(last))
+                assertEquals(AssetId(BACK), back.image)
+                old.tap(center)
+                back.select(FRONT)
+                assertNull(back.answer)
+                val next = checkNotNull(Album.snap(last, COUNT, -SWIPE, -VELOCITY))
+                val returned = checkNotNull(host.settled(next))
+                assertNotSame(first, returned)
+                old.tap(center)
+                first.select(FRONT)
+                returned.confirm()
+                assertNull(returned.answer)
+                assertTrue(fixture.receipts.isEmpty())
+                val words = MediaA11y.choices(true, comparison(returned, zoom()).regions)
+                returned.select(words.single().id)
+                first.confirm()
+                assertEquals(FRONT, returned.answer)
+                returned.confirm()
+                time.advanceUntilIdle()
+                assertEquals(listOf(true), fixture.receipts)
+                assertEquals(SessionStatus.EPISODE_ENDED, actor.state.value.status)
+            }
+        }
+    }
+
+    @Test
+    fun acceptedMissRebindsOnlyAfterTheActorPublishesTheRetry() {
+        fixture.open().use { time ->
+            val actor = time.director
+            fixture.mounted(actor).use { host ->
+                val miss = checkNotNull(host.settled(SECOND))
+                comparison(miss, zoom()).tap(center)
+                assertEquals(BACK, miss.answer)
+                miss.confirm()
+                assertNull(host.settled(FIRST))
+                time.advanceUntilIdle()
+                assertEquals(listOf(true), fixture.receipts)
+                assertEquals(SessionStatus.PLAYING, actor.state.value.status)
+                val fresh = checkNotNull(host.settled(FIRST))
+                miss.select(BACK)
+                miss.confirm()
+                fresh.select(FRONT)
+                fresh.confirm()
+                time.advanceUntilIdle()
+                assertEquals(listOf(true, true), fixture.receipts)
+                assertEquals(SessionStatus.EPISODE_ENDED, actor.state.value.status)
+            }
+        }
+    }
+
+    @Test
+    fun replayOfTheIdenticalAlbumRequiresTheNewlyRevealedItem() {
+        fixture.open().use { time ->
+            val actor = time.director
+            val original = fixture.item(actor)
+            fixture.mounted(actor).use { host ->
+                val first = checkNotNull(host.settled(FIRST))
+                first.select(FRONT)
+                actor.intent(Intent.StartEpisode(EPISODE))
+                first.confirm()
+                fixture.unlock(time)
+                assertEquals(listOf(false), fixture.receipts)
+                val replayed = fixture.item(actor)
+                assertEquals(original, replayed)
+                assertNotSame(original, replayed)
+                assertNull(host.settled(FIRST))
+            }
+            fixture.mounted(actor).use { fresh ->
+                val page = checkNotNull(fresh.settled(FIRST))
+                page.select(FRONT)
+                page.confirm()
+                time.advanceUntilIdle()
+                assertEquals(listOf(false, true), fixture.receipts)
+                assertEquals(SessionStatus.EPISODE_ENDED, actor.state.value.status)
+            }
+        }
+    }
+
+    @Test
+    fun wrongEditionThreadToolOrPageExposesNoRegion() {
+        fixture.open().use { time ->
+            val actor = time.director
+            val item = fixture.item(actor)
+            val foreign = fixture.pack.withContentHash("different")
+            val wrong = StillAlbum(ThreadId("other"), item, fixture.pack)
+            val edition = StillAlbum(fixture.thread, item, foreign)
+            val missing =
+                fixture.pack.withAssets(
+                    true,
+                    fixture.pack.header.assetRefs
+                        .take(SECOND),
+                )
+            val truncated = StillAlbum(fixture.thread, item, missing.withContentHash(fixture.pack.header.contentHash))
+            for (origin in listOf(wrong, edition, truncated)) {
+                fixture.mounted(actor, origin).use { assertNull(it.settled(FIRST)) }
+            }
+            for (route in listOf(StillRoute("other", MODEL, fixture.mapping), StillRoute(TOOL, MODEL, emptyMap()))) {
+                fixture.mounted(actor, target = route).use { assertNull(it.settled(FIRST)) }
+            }
+            fixture.mounted(actor).use { host ->
+                val page = checkNotNull(host.settled(FIRST))
+                page.select(FRONT)
+                assertNull(host.settled(COUNT))
+                assertNull(page.answer)
+                page.confirm()
+                assertTrue(fixture.receipts.isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun lossOfAttachmentPauseAndCloseRetireAllPendingActions() {
+        fixture.open().use { time ->
+            val actor = time.director
+            var attached = true
+            val host = fixture.mounted(actor) { attached }
+            val first = checkNotNull(host.settled(FIRST))
+            first.select(FRONT)
+            attached = false
+            first.confirm()
+            assertNull(host.settled(FIRST))
+            attached = true
+            val next = checkNotNull(host.settled(FIRST))
+            next.select(FRONT)
+            actor.intent(Intent.Pause)
+            time.advanceUntilIdle()
+            next.confirm()
+            assertNull(host.settled(FIRST))
+            actor.intent(Intent.Resume)
+            time.advanceUntilIdle()
+            val resumed = checkNotNull(host.settled(FIRST))
+            resumed.select(FRONT)
+            host.close()
+            resumed.confirm()
+            resumed.select(FRONT)
+            time.advanceUntilIdle()
+            assertNull(resumed.picture)
+            assertNull(host.settled(FIRST))
+            assertTrue(fixture.receipts.isEmpty())
+            assertEquals(SessionStatus.PLAYING, actor.state.value.status)
+        }
+    }
+
+    private fun zoom() = ZoomState(IntSize(WIDTH, HEIGHT), IntSize(SIDE, SIDE))
+
+    private fun comparison(
+        page: MountedStills.Page,
+        zoom: ZoomState,
+    ): ViewerComparison {
+        val actions = ViewerActions(close = {}, save = {}, onRegionTap = page::select)
+        return ViewerComparison(zoom, page.picture, actions, DENSITY)
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val SECOND = 1
+        const val COUNT = 2
+        const val WIDTH = 1600
+        const val HEIGHT = 800
+        const val SIDE = 500
+        const val MID = 250f
+        const val DX = -96f
+        const val DY = 44f
+        const val SCALE = 2.5f
+        const val DENSITY = 1f
+        const val SWIPE = 0.4f
+        const val VELOCITY = 1.1f
+    }
+}

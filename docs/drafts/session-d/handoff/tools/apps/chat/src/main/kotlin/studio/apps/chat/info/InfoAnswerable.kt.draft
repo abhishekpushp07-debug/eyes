@@ -1,0 +1,29 @@
+package studio.apps.chat.info
+
+/** Both the embedded and standalone page can consume the same ordered rows and completion callback. */
+internal class InfoAnswerable<T, R>(
+    private val thread: T,
+    source: List<R>,
+) {
+    val rows = source.toList()
+    private var reported = false
+
+    fun answer(
+        index: Int,
+        submit: (T, Int) -> Unit,
+    ): Boolean {
+        if (index !in rows.indices) return false
+        submit(thread, index.inc())
+        return true
+    }
+
+    fun onLastVisible(
+        index: Int,
+        read: (T) -> Unit,
+    ) {
+        if (!reported && rows.isNotEmpty() && index == rows.lastIndex) {
+            reported = true
+            read(thread)
+        }
+    }
+}

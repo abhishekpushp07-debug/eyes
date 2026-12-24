@@ -1,0 +1,30 @@
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/AlbumView.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/AlbumView.kt
+@@ -13,6 +13,7 @@
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.pager.HorizontalPager
++import androidx.compose.foundation.pager.PagerState
+ import androidx.compose.foundation.pager.rememberPagerState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.runtime.Composable
+@@ -71,6 +72,19 @@
+ ) {
+     if (count <= NO_PAGES) return
+     val pager = rememberPagerState(initialPage.coerceIn(NO_PAGES, count - LAST_OFFSET)) { count }
++    albumViewer(pager, kind, modifier, image)
++}
++
++/** A host with page-specific input must observe the same pager that draws the photos. */
++@Composable
++internal fun albumViewer(
++    pager: PagerState,
++    kind: AlbumKind,
++    modifier: Modifier = Modifier,
++    image: @Composable (Int) -> Unit,
++) {
++    val count = pager.pageCount
++    if (count <= NO_PAGES) return
+     Box(modifier.fillMaxSize().background(Color.Black)) {
+         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

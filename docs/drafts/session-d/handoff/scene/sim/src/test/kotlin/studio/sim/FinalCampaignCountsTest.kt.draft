@@ -1,0 +1,63 @@
+package studio.sim
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+internal class FinalCampaignCountsTest {
+    private val endings = setOf("a", "b", "c")
+    private val policies = setOf("first", "second")
+    private val counts = FinalCampaignCounts(endings, policies)
+    private val complete = List(EPISODES) { true }
+    private val valid = SeasonResult(complete, setOf("a", "unrelated"), NONE, false)
+
+    @Test
+    fun everyPolicyAndSeedPairOnlyCountsOnce() {
+        counts.record("first", SEED, valid)
+        counts.record("second", SEED, valid)
+        assertThrows(IllegalStateException::class.java) { counts.record("first", SEED, valid) }
+        assertThrows(IllegalStateException::class.java) { counts.record("other", SEED, valid) }
+        assertThrows(IllegalStateException::class.java) { counts.verify(WITHIN_LIMIT) }
+    }
+
+    @Test
+    fun rejectMissingOrAmbiguousEndingsAndIncompleteOrBlockedRuns() {
+        val bad =
+            listOf(
+                SeasonResult(complete, setOf("a", "b"), NONE, false),
+                SeasonResult(complete, emptySet<String>(), NONE, false),
+                SeasonResult(complete.dropLast(MISSING), setOf("a"), NONE, false),
+                SeasonResult(complete.mapIndexed { index, _ -> index != complete.lastIndex }, setOf("a"), NONE, false),
+                SeasonResult(complete, setOf("a"), VIOLATION, false),
+                SeasonResult(complete, setOf("a"), NONE, true),
+            )
+        for (result in bad) {
+            assertThrows(IllegalStateException::class.java) { counts.record("first", SEED, result) }
+        }
+        counts.record("first", SEED, valid)
+    }
+
+    @Test
+    fun syntheticCountChecksStrictTimeAndPreservesZeroBuckets() {
+        val missing = FinalCampaignCounts(endings, policies)
+        repeat(REQUIRED) { index ->
+            val policy = if (index == NONE) "second" else "first"
+            counts.record(policy, index.toLong(), valid)
+            missing.record("first", index.toLong(), valid)
+        }
+        assertThrows(IllegalStateException::class.java) { missing.verify(WITHIN_LIMIT) }
+        assertThrows(IllegalStateException::class.java) { counts.verify(LIMIT_NS) }
+        assertEquals(mapOf("a" to REQUIRED, "b" to NONE, "c" to NONE), counts.verify(WITHIN_LIMIT))
+    }
+
+    private companion object {
+        const val NONE = 0
+        const val SEED = 9L
+        const val MISSING = 1
+        const val VIOLATION = 1
+        const val EPISODES = 6
+        const val REQUIRED = 24_000
+        const val LIMIT_NS = 90_000_000_000L
+        const val WITHIN_LIMIT = LIMIT_NS - 1L
+    }
+}

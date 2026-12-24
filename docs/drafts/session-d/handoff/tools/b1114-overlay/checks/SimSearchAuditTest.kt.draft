@@ -1,0 +1,119 @@
+package studio.sim
+
+import studio.engine.director.RevealedWorld
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.kernel.Rng
+import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.Test
+
+/** Private, fixture-specific diagnostic. No move metadata is exposed to an application. */
+internal class SimSearchAuditTest {
+    private val root = Path.of(checkNotNull(System.getenv("STUDIO_AUDIT_TITLE")))
+    private val title =
+        checkNotNull(
+            PackReader
+                .readTitle(
+                    Files.readAllBytes(root.resolve("title.pack")),
+                    TitleId(root.fileName.toString()),
+                ).getOrNull(),
+        )
+    private val episode = firstEpisode()
+    private val initial = World.start(title, episode)
+    private var step = Vm.run(episode, initial)
+    private var journal = Journal()
+    private val view: RevealedWorld get() = RevealedWorld(step.world, step.world.seq, episode)
+
+    @Test
+    fun simulatorProvidesOnlyOrdinalFallbacksAndASyntheticMiss() {
+        val index = reachSearch()
+        val visible = checkNotNull(view.interaction).options.filterNot { it.tried }
+        val table = episode.interactions[index].options.flatMap { it.targets }
+        check(visible.size == COUNT && table.size == COUNT && table.all { it is Target.Pick })
+        val generated = moves().map { it.input }
+        check(generated.filterIsInstance<Input.Choose>().none { it.interaction == index })
+        val submissions = generated.filterIsInstance<Input.Submit>().filter { it.interaction == index }
+        val numbered = submissions.filter { it.target is Target.Pick }
+        check(numbered.size == COUNT && submissions.size == COUNT.inc())
+        val indices = numbered.map { (it.target as Target.Pick).index }
+        check(indices == table.indices.toList())
+        for ((position, input) in numbered.withIndex()) {
+            val direct = apply(Input.Choose(index, visible[position].index))
+            check(WorldHash.of(verifyReplay(input).world) == WorldHash.of(direct.world))
+        }
+        verifyMissingSequence(submissions.single { it.target is Target.Message })
+    }
+
+    private fun firstEpisode(): EpisodePack {
+        val season =
+            title.manifest.seasons
+                .first()
+                .id
+        val expected = PackExpectation(title.manifest.id, season, FIRST, title.cast, title.release)
+        val bytes = Files.readAllBytes(root.resolve(season.value).resolve("e01.pack"))
+        return checkNotNull(PackReader.read(bytes, expected).getOrNull())
+    }
+
+    private fun reachSearch(): Int {
+        val policy = FirstRight<Input>()
+        repeat(LIMIT) {
+            val open = view.interaction
+            if (open?.present == Presentation.TOOL && open.tool == "search") return open.index
+            val available = moves()
+            check(available.isNotEmpty())
+            val next = policy.choose(available, journal.inputs, Rng(SEED)).input
+            val after = apply(next)
+            journal = journal.append(next, step.world, after)
+            step = after
+        }
+        error("Search was not reached within the input limit")
+    }
+
+    private fun moves(): List<Move<Input>> = VmMoves.valid(episode, step, Rng(SEED), title.manifest.vocab)
+
+    private fun apply(input: Input): Step = checkNotNull(Vm.apply(episode, step.world, input).getOrNull())
+
+    private fun verifyReplay(input: Input): Step {
+        val after = apply(input)
+        val recorded = journal.append(input, step.world, after)
+        check(recorded.inputs.size == journal.inputs.size.inc())
+        val replay = Replayer.replay(episode, initial, recorded)
+        check(replay is ReplayResult.Finished && WorldHash.of(after.world) == WorldHash.of(replay.step.world))
+        return after
+    }
+
+    private fun verifyMissingSequence(input: Input.Submit) {
+        val thread = (input.target as Target.Message).thread
+        check(input.seq == ZERO)
+        check(view.items(OpContext.InThread(thread)).none { it.seq == input.seq })
+        val after = verifyReplay(input)
+        check(
+            after.world.stats.toolMisses ==
+                step.world.stats.toolMisses
+                    .inc(),
+        )
+        check(after.world.pending.interaction == input.interaction)
+    }
+
+    private companion object {
+        const val ZERO = 0
+        const val FIRST = 1
+        const val COUNT = 3
+        const val SEED = 0L
+        const val LIMIT = 1_000
+    }
+}

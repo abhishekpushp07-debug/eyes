@@ -1,0 +1,51 @@
+package studio.app
+
+internal data class EpisodeCounts(
+    val answered: Int,
+    val committed: Int,
+    val unanswerable: Int,
+    val unknownRenderers: Int,
+)
+
+/** Count the bound opening episode once, and all remaining episodes in both modes. */
+internal class SeasonCoverage<Kind : Any> {
+    private val first = mutableSetOf<Int>()
+    private val seeded = mutableSetOf<Int>()
+    private val fallbacks = mutableMapOf<Kind, Int>()
+    private var choices = EMPTY
+    private var pages = EMPTY
+
+    fun complete(
+        episode: Int,
+        firstRight: Boolean,
+        counts: EpisodeCounts,
+        reachedFinalLock: Boolean,
+        fallbackKinds: List<Kind>,
+    ) {
+        check(reachedFinalLock) { "Episode did not reach its final lock" }
+        check(counts.unanswerable == EMPTY && counts.unknownRenderers == EMPTY) { "Unsupported interaction" }
+        check(counts.answered >= EMPTY && counts.committed >= EMPTY)
+        if (firstRight) {
+            check(episode in OPENING..LAST && first.add(episode)) { "Unexpected first-right episode" }
+            choices = Math.addExact(choices, counts.answered)
+            pages = Math.addExact(pages, counts.committed)
+        } else {
+            check(episode in OPENING.inc()..LAST && seeded.add(episode)) { "Unexpected seeded episode" }
+        }
+        for (kind in fallbackKinds) fallbacks[kind] = (fallbacks[kind] ?: EMPTY).inc()
+    }
+
+    fun verify(): Map<Kind, Int> {
+        check(first.size == LAST && seeded.size == LAST - OPENING) { "Incomplete episode routes" }
+        check(choices == SEASON_CHOICES && pages == SEASON_PAGES) { "First-right totals choices=$choices pages=$pages" }
+        return fallbacks.toMap()
+    }
+
+    private companion object {
+        const val EMPTY = 0
+        const val OPENING = 1
+        const val LAST = 6
+        const val SEASON_CHOICES = 90
+        const val SEASON_PAGES = 5
+    }
+}

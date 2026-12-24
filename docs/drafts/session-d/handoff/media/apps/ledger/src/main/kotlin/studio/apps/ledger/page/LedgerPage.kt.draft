@@ -1,0 +1,90 @@
+package studio.apps.ledger.page
+
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.director.RevealedWorld
+import studio.engine.vm.Block
+import studio.engine.vm.Step
+import studio.engine.world.EpisodeKey
+import studio.kernel.AppId
+import studio.script.model.AppDef
+import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.PageDef
+import studio.script.model.ir.PagePart
+
+/** A display snapshot contains gap positions, with no link back to the compiled answers. */
+internal class LedgerPage(
+    val episode: EpisodeKey,
+    val number: Int,
+    val date: String,
+    val runs: List<PageRun>,
+    val bank: List<String>,
+) {
+    val blanks = runs.count { it is PageRun.Blank }
+}
+
+internal class LedgerHome(
+    app: AppDef,
+    val badged: Boolean,
+    val page: LedgerPage?,
+) {
+    val id = app.id
+    val label = app.label
+    val icon = app.icon
+}
+
+/** Only the focused notebook receives the text. The launcher gets its title metadata and a badge. */
+internal fun EpisodePack.ledgerHome(
+    title: TitleManifest,
+    appId: AppId,
+    step: Step,
+    director: DirectorState,
+): LedgerHome? {
+    if (header.title != title.id) return null
+    val app = title.apps.singleOrNull { it.id == appId && it.kind == "ledger" } ?: return null
+    val hidden = LedgerHome(app, badged = false, page = null)
+    val index = step.openPage() ?: return hidden
+    val revealed = revealedAt(step, director) ?: return hidden
+    val page = pages.getOrNull(index) ?: return hidden
+    val context = director.focus ?: step.world.context
+    if (context != OpContext.InApp(app.id)) return LedgerHome(app, badged = true, page = null)
+    val date = (revealed.storyDate ?: header.date).format()
+    val visible = LedgerPage(step.world.episode, index, date, page.displayRuns(), page.bank)
+    return LedgerHome(app, badged = true, page = visible)
+}
+
+private fun Step.openPage(): Int? {
+    val index = (block as? Block.NeedsPage)?.page ?: return null
+    return index.takeIf { it == world.pending.page && it !in world.pages }
+}
+
+/** A catch-up, pause or unfinished hold cannot expose the next stop. */
+internal fun EpisodePack.revealedAt(
+    step: Step,
+    director: DirectorState,
+): RevealedWorld? {
+    val world = step.world
+    if (world.episode != EpisodeKey(header.title, header.season, header.episode)) return null
+    if (director.locked || director.gate != null || director.mode != DirectorMode.IDLE) return null
+    if (director.revealed != world.seq) return null
+    return RevealedWorld(world, director.revealed, this)
+}
+
+internal fun PageDef.displayRuns(): List<PageRun> =
+    buildList {
+        var gap = FIRST
+        lines.forEachIndexed { index, line ->
+            if (index != FIRST) add(PageRun.LineBreak)
+            for (part in line) {
+                when (part) {
+                    is PagePart.Blank -> add(PageRun.Blank(gap++))
+                    is PagePart.Text -> RUN.findAll(part.text).forEach { add(PageRun.Text(it.value)) }
+                }
+            }
+        }
+    }
+
+private const val FIRST = 0
+private val RUN = Regex("""\S+\s*|\s+""")

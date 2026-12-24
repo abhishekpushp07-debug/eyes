@@ -1,0 +1,38 @@
+package studio.app.cues
+
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.director.Tension
+
+/**
+ * Load once per episode, then pass each published director state on the same owner.
+ * The reset sink sets the opening level immediately. The target sink owns subsequent ramps.
+ */
+internal class DirectorTension(
+    private val reset: (Float) -> Unit,
+    private val target: (Float) -> Unit,
+) {
+    private var previous: Float? = null
+
+    fun load(opening: Tension?) {
+        val level = opening?.validLevel() ?: SILENT
+        previous = level
+        reset(level)
+    }
+
+    fun observe(state: DirectorState) {
+        if (state.mode == DirectorMode.PAUSED || state.gate != null) return
+        val next = state.tension?.validLevel() ?: return
+        if (previous == next) return
+        previous = next
+        target(next)
+    }
+
+    private fun Tension.validLevel(): Float? = level.takeIf { it in MINIMUM..MAXIMUM }?.toFloat()
+
+    private companion object {
+        const val MINIMUM = 0.0
+        const val MAXIMUM = 1.0
+        const val SILENT = 0f
+    }
+}

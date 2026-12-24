@@ -1,0 +1,43 @@
+package studio.app
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import studio.platform.device.DeviceTier
+import studio.ui.kit.effects.LocalDeviceTier
+import studio.ui.kit.effects.DeviceTier as KitTier
+
+/** Keep one instance in the application graph. A forced debug tier can bypass the startup read. */
+internal class EffectsTier(
+    private val debug: Boolean,
+    sample: () -> DeviceTier,
+) {
+    private val detected by lazy(sample)
+
+    fun current(forced: DeviceTier?): KitTier =
+        when (if (debug && forced != null) forced else detected) {
+            DeviceTier.FLOOR -> KitTier.LOW
+            DeviceTier.MID -> KitTier.STANDARD
+            DeviceTier.REFERENCE -> KitTier.HIGH
+        }
+
+    companion object {
+        fun forDisplay(
+            context: Context,
+            displayId: Int,
+            debug: Boolean,
+        ): EffectsTier {
+            val app = context.applicationContext
+            return EffectsTier(debug) { DeviceTier.read(app, displayId) }
+        }
+    }
+}
+
+@Composable
+internal fun ProvideEffectsTier(
+    tier: EffectsTier,
+    forced: DeviceTier?,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalDeviceTier provides tier.current(forced), content = content)
+}

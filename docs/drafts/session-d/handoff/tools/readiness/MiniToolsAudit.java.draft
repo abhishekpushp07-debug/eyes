@@ -1,0 +1,99 @@
+import java.nio.file.Path;
+import java.util.List;
+import studio.kernel.Severity;
+import studio.script.compiler.CheckedSeasonKt;
+import studio.script.compiler.ast.Item;
+import studio.script.compiler.read.ManifestReader;
+import studio.script.compiler.report.Coverage;
+import studio.script.model.ir.Target;
+
+/** Compiler-only readiness. No prompts, labels, player text or author diagnostics are printed. */
+public final class MiniToolsAudit {
+    private static final class Inventory {
+        int questions;
+        int options;
+        int bound;
+        int hotspots;
+        int ordered;
+        int overlay;
+        int claims;
+
+        void print(String kind) {
+            System.out.printf("%s questions=%d options=%d targeted=%d hotspots=%d ordered=%d overlay=%d claims=%d%n",
+                    kind, questions, options, bound, hotspots, ordered, overlay, claims);
+        }
+
+        boolean complete() {
+            return questions > 0 && options > 0 && options == bound;
+        }
+    }
+
+    public static void main(String[] arguments) {
+        if (arguments.length < 1 || arguments.length > 2 ||
+                (arguments.length == 2 && !arguments[1].equals("--require-ready"))) {
+            throw new IllegalArgumentException("Usage: MiniToolsAudit <repo-root> [--require-ready]");
+        }
+        var root = Path.of(arguments[0]).toAbsolutePath().normalize();
+        var title = ManifestReader.INSTANCE.read(root.resolve("titles/_fixtures/mini")).getOrNull();
+        if (title == null) throw new IllegalStateException("Mini manifest failed validation");
+        var season = title.getManifest().getSeasons().get(0);
+        var checked = CheckedSeasonKt.checkSeason(title, season, false, null);
+        long errors = checked.getProblems().stream().filter(p -> p.getSeverity() == Severity.ERROR).count();
+        var tree = checked.getTree();
+        boolean ready = errors == 0 && checked.getEpisodes().size() == tree.getEpisodes().size();
+        int diffQuestions = 0, crossQuestions = 0;
+        System.out.printf("mini errors=%d lowered=%d bindings=%d%n",
+                errors, checked.getEpisodes().size(), title.getBindings().size());
+        for (var ep : tree.getEpisodes()) {
+            var ast = ep.getAst();
+            if (ast == null) throw new IllegalStateException("No mini episode AST");
+            var data = ep.getBindings().getOverrides();
+            var diff = new Inventory();
+            var cross = new Inventory();
+            int toolQuestions = 0;
+            for (var item : ast.getItems()) {
+                if (!(item instanceof Item.Choice choice)) continue;
+                var prompt = choice.getPrompt();
+                var kind = tree.getVocab().toolFor(prompt);
+                if (kind != null) toolQuestions++;
+                var compare = "compare".equals(kind) || prompt.startsWith("DIFF · ");
+                var examine = "cross".equals(kind) || prompt.startsWith("CROSS · ");
+                if (!compare && !examine) continue;
+                var bucket = compare ? diff : cross;
+                bucket.questions++;
+                var binding = data.getChoices().get(choice.getRef());
+                if (binding != null) {
+                    var block = binding.getBlock();
+                    if ("overlay".equals(block.get("form"))) bucket.overlay++;
+                    bucket.claims += block.children("claim").size();
+                }
+                for (var option : choice.getOptions()) {
+                    var targets = data.getTargets().getOrDefault(option.getRef(), List.of());
+                    bucket.options++;
+                    if (!targets.isEmpty()) bucket.bound++;
+                    if (targets.stream().anyMatch(t -> t instanceof Target.Hotspot)) bucket.hotspots++;
+                    for (var target : targets) {
+                        if (target instanceof Target.Sequence sequence && sequence.getItems().size() >= 2) bucket.ordered++;
+                    }
+                }
+            }
+            var coverage = Coverage.Companion.measure(tree).stream()
+                    .filter(c -> c.getEpisode() == ep.getNumber()).findFirst().orElseThrow();
+            System.out.printf("episode=%d tools=%d targetCoverage=%d%%%n", ep.getNumber(), toolQuestions, coverage.getTargets());
+            diff.print("DIFF");
+            cross.print("CROSS");
+            if (toolQuestions > 0 && coverage.getTargets() != 100) ready = false;
+            diffQuestions += diff.questions;
+            crossQuestions += cross.questions;
+            if (diff.questions > 0) {
+                ready &= diff.complete() && diff.overlay == diff.questions && diff.hotspots == diff.options;
+            }
+            if (cross.questions > 0) {
+                ready &= cross.complete() && cross.claims >= 3 && cross.ordered > 0;
+            }
+        }
+        ready &= diffQuestions > 0 && crossQuestions > 0;
+        System.out.println("compilerReady=" + ready + " surfaceRuns=unverified");
+        if (!ready && arguments.length == 2) System.exit(2);
+    }
+}

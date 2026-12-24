@@ -1,0 +1,69 @@
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import studio.script.model.ir.FileContent;
+import studio.script.model.ir.FileDef;
+import studio.script.model.ir.IrVerifier;
+import studio.script.model.ir.OptionDef;
+import studio.script.model.ir.Presentation;
+import studio.script.model.ir.Target;
+import studio.script.model.pack.PackCodec;
+import studio.script.model.pack.TitlePack;
+
+/** A read-only check against locally built packs. Only aggregate counts leave this process. */
+public final class EpisodeToolsAudit {
+    private static boolean checkedNames(Path inventory, Set<String> names) throws Exception {
+        if (inventory == null) return false;
+        List<String> expected = Files.readAllLines(inventory);
+        if (expected.size() != 5 || expected.stream().anyMatch(String::isBlank)
+                || new HashSet<>(expected).size() != 5) {
+            throw new IllegalArgumentException("Expected three distinct present and two distinct absent names");
+        }
+        return names.equals(Set.copyOf(expected.subList(0, 3)))
+                && expected.subList(3, 5).stream().noneMatch(names::contains);
+    }
+
+    private static boolean concrete(OptionDef option) {
+        return option.getTargets().stream().anyMatch(t -> !(t instanceof Target.Pick));
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (args.length < 1 || args.length > 2) throw new IllegalArgumentException("Expected pack directory and optional local name inventory");
+        Path root = Path.of(args[0]);
+        var title = TitlePack.Companion.decode(Files.readAllBytes(root.resolve("title.pack"))).getOrNull();
+        var episode = PackCodec.Companion.getV1().decode(Files.readAllBytes(root.resolve("s1/e01.pack"))).getOrNull();
+        if (title == null || episode == null || episode.getHeader().getEpisode() != 1
+                || !IrVerifier.INSTANCE.verify(episode, title.getCast()).isEmpty()) {
+            throw new IllegalStateException("Invalid compiled title or episode");
+        }
+        List<FileDef> files = title.getFiles() == null ? List.of() : title.getFiles().getFiles();
+        int papers = 0;
+        var names = new HashSet<String>();
+        for (var entry : files) {
+            names.add(entry.getDetails().getName());
+            if (entry.getSource() instanceof FileContent.Document doc && doc.getOrigin().getEpisode() == 1
+                    && doc.getLineCount() > 0 && episode.getDirection().containsKey("doc." + doc.getId())) papers++;
+        }
+        int tools = 0, options = 0, addressed = 0, messageSearches = 0, clock = 0;
+        for (var question : episode.getInteractions()) {
+            if (question.getPresent() != Presentation.TOOL) continue;
+            tools++;
+            var choices = question.getOptions();
+            options += choices.size();
+            addressed += (int) choices.stream().filter(EpisodeToolsAudit::concrete).count();
+            if ("clock".equals(question.getTool())) clock++;
+            if (!"search".equals(question.getTool()) || choices.size() != 3) continue;
+            if (choices.stream().allMatch(choice -> choice.getTargets().stream().anyMatch(t -> t instanceof Target.Message))) {
+                messageSearches++;
+            }
+        }
+        boolean namesChecked = checkedNames(args.length == 2 ? Path.of(args[1]) : null, names);
+        System.out.printf("files=%d authoredEpisodeDocuments=%d namesChecked=%s tools=%d clock=%d options=%d nonFallbackOptions=%d threeMessageSearches=%d%n",
+                files.size(), papers, namesChecked, tools, clock, options, addressed, messageSearches);
+        System.out.println("bindingCoverage=requiresCompilerReport worldTwins=unverified");
+        if (files.size() != 3 || papers != 3 || !namesChecked || clock == 0 || options == 0
+                || addressed != options || messageSearches == 0) System.exit(2);
+    }
+}

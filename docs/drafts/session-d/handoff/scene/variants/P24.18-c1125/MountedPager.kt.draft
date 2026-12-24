@@ -1,0 +1,88 @@
+package studio.apps.evidence.objectviewer
+
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import studio.engine.session.TitleSession
+
+/** Share the album's actual pager. A composed neighbor must never own a selection. */
+internal class MountedPager(
+    private val session: TitleSession,
+    private val route: StillRoute,
+    private val album: StillAlbum,
+    private val attached: () -> Boolean,
+    private val receipt: (Boolean) -> Unit,
+) {
+    @Composable
+    fun page(pager: PagerState): MountedStills.Page? {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        val window = remember(this, pager, lifecycle) { Window(pager, lifecycle) }
+        DisposableEffect(window) { onDispose { window.close() } }
+        LaunchedEffect(window) { window.observe() }
+        return window.visible
+    }
+
+    private inner class Window(
+        private val pager: PagerState,
+        private val lifecycle: Lifecycle,
+    ) {
+        private var index: Int? = null
+        private val stills = MountedStills(session, route, album, ::current, receipt)
+        var visible by mutableStateOf<MountedStills.Page?>(null)
+            private set
+
+        /** Recheck on every callback, including actions retained by accessibility services. */
+        private fun current(): Boolean =
+            index != null && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                attached() && index == pager.stablePage()
+
+        suspend fun observe() =
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                launch {
+                    pager.interactionSource.interactions.collect { interaction ->
+                        if (interaction is DragInteraction.Start) bind(null)
+                    }
+                }
+                try {
+                    snapshotFlow { if (attached()) pager.stablePage() else null }
+                        .combine(session.state) { position, _ -> position }
+                        .collect(::bind)
+                } finally {
+                    bind(null)
+                }
+            }
+
+        private fun bind(position: Int?) {
+            index = position
+            if (position == null) stills.moving()
+            visible = position?.let(stills::settled)
+        }
+
+        fun close() {
+            bind(null)
+            stills.close()
+        }
+    }
+}
+
+private fun PagerState.stablePage(): Int? {
+    if (isScrollInProgress || currentPage != settledPage || currentPageOffsetFraction != CENTERED) return null
+    return settledPage.takeIf { page ->
+        page in START until pageCount && layoutInfo.visiblePagesInfo.any { it.index == page }
+    }
+}
+
+private const val START = 0
+private const val CENTERED = 0f

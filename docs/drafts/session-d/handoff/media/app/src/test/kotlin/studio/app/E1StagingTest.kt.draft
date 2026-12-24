@@ -1,0 +1,165 @@
+package studio.app
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.PackHeader
+
+/** Count authored stage directives once, independently of how often a route visits them. */
+internal fun EpisodePack.hasEpisodeScore(): Boolean {
+    var changes = FIRST
+    var holds = FIRST
+    for ((key, stage) in direction) {
+        if (!key.startsWith("stage.")) continue
+        if (!validStageTarget(key)) return false
+        if ("tension" in stage) {
+            if (stage.number("tension") !in MIN_LEVEL..MAX_LEVEL) return false
+            changes++
+        }
+        val hold = stage.holdSeconds()
+        if (hold !in NO_HOLD..MAX_HOLD) return false
+        if (hold > NO_HOLD) holds++
+    }
+    return changes in FIRST_CHANGE..MAX_CHANGES && holds == REQUIRED_HOLDS
+}
+
+private fun EpisodePack.validStageTarget(key: String): Boolean {
+    val pc = key.removePrefix("stage.").toIntOrNull() ?: return false
+    return key == "stage.$pc" && pc in ops.indices && ops[pc] !is Op.Enter
+}
+
+private fun JsonObject.holdSeconds(): Double = if ("hold" in this) number("hold") else NO_HOLD
+
+private fun JsonObject.number(key: String): Double =
+    (this[key] as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull ?: Double.NaN
+
+/** Use executed PCs, since a branch may skip a tension change present in the pack. */
+internal fun EpisodePack.permitsFinalTension(
+    executed: List<Int>,
+    observedBeforeLock: Double,
+): Boolean {
+    require(observedBeforeLock in MIN_LEVEL..MAX_LEVEL)
+    val final = executed.last()
+    require((ops.getOrNull(final) as? Op.Lock)?.endsEpisode == true)
+    var target = MIN_LEVEL
+    for (index in FIRST until executed.lastIndex) {
+        val pc = executed[index]
+        val op = ops[pc]
+        require(op !is Op.Lock || !op.endsEpisode)
+        val stage = direction["stage.$pc"] ?: continue
+        require(op !is Op.Enter)
+        if ("tension" !in stage) continue
+        target = stage.number("tension")
+        require(target in MIN_LEVEL..MAX_LEVEL)
+    }
+    // The layer may still be ramping down, but cannot return to low on an unbound branch.
+    return observedBeforeLock > LOW || target <= LOW
+}
+
+private const val FIRST = 0
+private const val FIRST_CHANGE = 1
+private const val REQUIRED_HOLDS = 3
+private const val MAX_CHANGES = 8
+private const val NO_HOLD = 0.0
+private const val MAX_HOLD = 12.0
+
+private const val MIN_LEVEL = 0.0
+private const val MAX_LEVEL = 1.0
+private const val LOW = 0.3
+
+internal class E1StagingTest {
+    @Test
+    fun stageBudgetCountsOnlyPlaybackHoldsAndLimitsTheWholeTensionCurve() {
+        assertTrue(score(MAX_CHANGES, REQUIRED_HOLDS).hasEpisodeScore())
+        assertFalse(score(MAX_CHANGES.inc(), REQUIRED_HOLDS).hasEpisodeScore())
+        assertFalse(score(MAX_CHANGES, REQUIRED_HOLDS.dec()).hasEpisodeScore())
+    }
+
+    private fun score(
+        changes: Int,
+        holds: Int,
+    ): EpisodePack {
+        val directives =
+            (FIRST until changes).associate { pc ->
+                "stage.$pc" to
+                    buildJsonObject {
+                        put("tension", if (pc % PERIOD == FIRST) HIGH else LOW)
+                        if (pc < holds) put("hold", HOLD_SECONDS)
+                    }
+            }
+        return EpisodePack(
+            header = pack().header,
+            ops = List(changes) { Op.Narrate(emptyList()) } + Op.Hold(STORY_MINUTES) + Op.Lock("", true),
+            direction = directives,
+        )
+    }
+
+    @Test
+    fun onlyAnExecutedChangeBeforeTheLockAllowsAReturnToLowTension() {
+        val pack = pack()
+        val withoutDrop = listOf(ENTER, RISE, LOCK)
+        val withDrop = listOf(ENTER, RISE, FALL, LOCK)
+        assertFalse(pack.permitsFinalTension(withoutDrop, LOW))
+        assertTrue(pack.permitsFinalTension(withDrop, LOW))
+        assertTrue(pack.permitsFinalTension(withoutDrop, HIGH))
+    }
+
+    @Test
+    fun malformedStageDataAndPartialRoutesCannotPass() {
+        val route = listOf(ENTER, RISE, LOCK)
+        assertThrows(IllegalArgumentException::class.java) {
+            pack().permitsFinalTension(listOf(ENTER, RISE), HIGH)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            pack(JsonPrimitive("0.1")).permitsFinalTension(route, LOW)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            pack().permitsFinalTension(route, Double.NaN)
+        }
+    }
+
+    private fun pack(rise: JsonPrimitive = JsonPrimitive(HIGH)): EpisodePack =
+        EpisodePack(
+            header = PackHeader(TitleId("sample"), SeasonId("s1"), EPISODE, "", StoryDate(YEAR, MONTH, DAY), ""),
+            ops =
+                listOf(
+                    Op.Enter(OpContext.InScene),
+                    Op.Narrate(emptyList()),
+                    Op.Narrate(emptyList()),
+                    Op.Lock("", true),
+                ),
+            direction =
+                mapOf(
+                    "stage.$RISE" to buildJsonObject { put("tension", rise) },
+                    "stage.$FALL" to buildJsonObject { put("tension", LOW) },
+                    "stage.$LOCK" to buildJsonObject { put("tension", MIN_LEVEL) },
+                ),
+        )
+
+    private companion object {
+        const val PERIOD = 2
+        const val HOLD_SECONDS = 0.5
+        const val STORY_MINUTES = 3
+        const val ENTER = 0
+        const val RISE = 1
+        const val FALL = 2
+        const val LOCK = 3
+        const val HIGH = 0.8
+        const val EPISODE = 1
+        const val YEAR = 2020
+        const val MONTH = 1
+        const val DAY = 1
+    }
+}

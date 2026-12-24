@@ -1,0 +1,88 @@
+"""Collect PSS at six known UI states. A single run is bound to one device and package."""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CHECKPOINTS = ("hub", "booted", "chat-2000", "photo", "viewer-3d", "return-hub")
+CEILINGS = {
+    "floor": {"chat-2000": 180_000_000, "viewer-3d": 260_000_000},
+    "reference": {"chat-2000": 220_000_000, "viewer-3d": 320_000_000},
+}
+
+
+def pss_bytes(raw):
+    current = re.findall(r"^[ \t]*TOTAL PSS:[ \t]*([0-9]+(?:,[0-9]{3})*)(?=\s|$)", raw, re.MULTILINE)
+    legacy = re.findall(r"^[ \t]*TOTAL[ \t]+([0-9]+(?:,[0-9]{3})*)(?=\s|$)", raw, re.MULTILINE)
+    if not current and not legacy or max(len(current), len(legacy)) > 1:
+        raise ValueError("Expected exactly one process PSS total")
+    totals = {int(value.replace(",", "")) for value in current + legacy}
+    if len(totals) != 1:
+        raise ValueError("Conflicting PSS totals")
+    kib = totals.pop()
+    if kib <= 0:
+        raise ValueError("Missing PSS total")
+    return kib * 1024
+
+
+def verify(tier, samples):
+    if tuple(samples) != CHECKPOINTS or any(type(v) is not int or v <= 0 for v in samples.values()):
+        raise ValueError("Expected six ordered PSS readings")
+    limits = {**CEILINGS[tier], "return-hub": samples["hub"] + 10_000_000}
+    missed = False
+    for name, value in samples.items():
+        if name in limits:
+            margin = limits[name] - value
+            missed |= margin < 0
+            print(f"{name}\t{value}\t{limits[name]}\t{margin:+}")
+        else:
+            print(f"{name}\t{value}\tobserved")
+    return int(missed)
+
+
+def adb(*args):
+    return subprocess.run(
+        ["adb", *args], check=True, timeout=30, stdout=subprocess.PIPE, text=True
+    ).stdout.strip()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("package")
+    parser.add_argument("tier", choices=CEILINGS)
+    parser.add_argument("run", type=Path, help="new local run directory")
+    parser.add_argument("checkpoint", choices=(*CHECKPOINTS, "report"))
+    args = parser.parse_args()
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+", args.package):
+        raise ValueError("Expected an application ID")
+    if args.checkpoint == "hub":
+        args.run.mkdir(mode=0o700, parents=True, exist_ok=False)
+    files = [args.run / (key + ".json") for key in CHECKPOINTS]
+    records = [json.loads(file.read_text(encoding="utf-8")) for file in files if file.exists()]
+    if len({r["device"] for r in records}) > 1:
+        raise ValueError("Mixed device samples")
+    if any(r["tier"] != args.tier or r["package"] != args.package for r in records):
+        raise ValueError("Mixed run metadata")
+    if args.checkpoint == "report":
+        return verify(args.tier, {r["checkpoint"]: r["bytes"] for r in records})
+    index = CHECKPOINTS.index(args.checkpoint)
+    if tuple(r["checkpoint"] for r in records) != CHECKPOINTS[:index]:
+        raise ValueError("Checkpoints must be sampled once in order")
+    device = adb("shell", "getprop", "ro.build.fingerprint")
+    if not device or (records and records[0]["device"] != device):
+        raise ValueError("Device build changed during run")
+    sample = pss_bytes(adb("shell", "dumpsys", "meminfo", args.package))
+    with files[index].open("x", encoding="utf-8") as dest:
+        json.dump({"device": device, "tier": args.tier, "package": args.package,
+                   "checkpoint": args.checkpoint, "bytes": sample}, dest)
+    print(f"{args.checkpoint}\t{sample}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, OSError, KeyError, subprocess.SubprocessError) as error:
+        sys.exit(f"Memory evidence error. {error}")

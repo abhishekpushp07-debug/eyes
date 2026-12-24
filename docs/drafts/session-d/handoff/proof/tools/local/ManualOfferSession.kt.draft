@@ -1,0 +1,152 @@
+package studio.engine
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import studio.apps.evidence.drop.DockBehaviour
+import studio.apps.evidence.drop.DockSide
+import studio.apps.evidence.drop.ManualPin
+import studio.apps.evidence.drop.PhoneLayer
+import studio.apps.evidence.drop.PinDrop
+import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
+import studio.engine.query.Pins
+import studio.engine.query.selectors
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.WorldHash
+import studio.engine.world.Item
+import studio.engine.world.PlayerPin
+import studio.engine.world.World
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.GrantMode
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+
+private typealias PlayerScreen = VirtualDirector<TitleSession, SessionState>
+
+private const val EXPIRY_PC = 4
+private const val HINT_WAIT = 8_000L
+
+/** A neutral Mini pack keeps one source visible while its manual offer expires. */
+fun main() {
+    val fixture = sample()
+    val (title, base) = fixture
+    val initial = World.start(title, base)
+    val thread = OpContext.InThread(initial.threads.keys.first())
+    val pin = base.pins.first().id
+    val send = Op.Say(initial.player, Body.Text("Test"))
+    val ops = listOf(Op.Enter(thread), send, Op.Grant(pin, GrantMode.MANUAL), send, send, Op.Lock("End", true))
+    val grant =
+        buildJsonObject {
+            put("source", "local")
+            put("until", EXPIRY_PC)
+        }
+    val pack = EpisodePack(base.header, ops, emptyList(), pins = base.pins, direction = mapOf("pin.2" to grant))
+    for (expired in listOf(false, true)) {
+        val screen =
+            VirtualDirector(
+                { scope, clock ->
+                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                    TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+                },
+                { it.state },
+            )
+        screen.use { v ->
+            val host = v.director
+            val observed = mutableListOf<Pins>()
+            v.observe(host.selectors.pins) { observed += it }
+            host.intent(Intent.SetPace(Pace.INSTANT))
+            host.intent(Intent.Unlock(null))
+            host.intent(Intent.Focus(thread))
+            v.settled()
+            check(observed.last().held.isEmpty() && observed.last().offered.isEmpty())
+            v.commit(Input.Send)
+            val offer = checkNotNull(host.state.value.view.offers[pin])
+            check(offer.source == "local" && offer.until == EXPIRY_PC)
+            val bubble =
+                host.state.value.view
+                    .items(thread)
+                    .filterIsInstance<Item.Bubble>()
+                    .single()
+            val source = PlayerPin(thread.id, bubble.seq)
+            val action = ManualPin(source, allowHint = !expired)
+            check(observed.last().offered == setOf(pin) && observed.last().held.isEmpty())
+            check(!action.glint(v.nowMs, true))
+            v.advance(HINT_WAIT.dec())
+            check(!action.glint(v.nowMs, true))
+            v.advance(1)
+            check(action.glint(v.nowMs, true) == !expired)
+            check(!action.glint(v.nowMs, true))
+            if (expired) {
+                v.commit(Input.Send)
+                check(pin !in host.state.value.view.offers && pin !in observed.last().offered)
+                action.expire()
+            }
+            val count = host.journal.inputs.size
+            action.save(source, { v.commit(Input.PinIt(pin)) }, { v.commit(Input.SavePin(it.thread, it.seq)) })
+            check(host.journal.inputs.size == count.inc())
+            val pins = observed.last()
+            check(pins.offered.isEmpty())
+            check((source in pins.saved) == expired && (pin in pins.held) != expired)
+            val inventory = host.world.inventory
+            check(pins.saved == inventory.playerPins && pins.held == inventory.pins.keys)
+            val drops = observed.zipWithNext().sumOf { (old, new) -> (new.held - old.held).size }
+            check(drops == if (expired) 0 else 1)
+            if (!expired) {
+                verifyDock(
+                    inventory.pins
+                        .getValue(pin)
+                        .grantedSeq
+                        .toLong(),
+                    pins.held.size,
+                )
+            }
+            val replay = Replayer.replay(pack, World.start(title, pack), host.journal)
+            check(replay is ReplayResult.Finished && WorldHash.of(replay.step.world) == WorldHash.of(host.world))
+            println("expired=$expired held=${pins.held.size} saved=${pins.saved.size} grants=$drops replay=true")
+            host.intent(Intent.Close)
+            v.advanceUntilIdle()
+            check(host.state.value.status == SessionStatus.CLOSED)
+        }
+    }
+}
+
+private fun PlayerScreen.commit(input: Input) {
+    val n = director.journal.inputs.size
+    director.intent(Intent.Play(input))
+    settled()
+    check(director.journal.inputs.size == n.inc() && director.journal.inputs.last() == input)
+}
+
+private fun PlayerScreen.settled() {
+    advanceUntilIdle()
+    val state = director.state.value
+    check(state.status == SessionStatus.PLAYING && state.lastRejection == null)
+    check(state.director.mode == DirectorMode.IDLE && state.view.revealed == director.world.seq)
+}
+
+private fun verifyDock(
+    cursor: Long,
+    held: Int,
+) {
+    val dock = PinDrop(0, 0)
+    var pulses = 0
+    check(dock.accept(cursor, held, null) { pulses++ })
+    check(!dock.accept(cursor, held, null) { pulses++ })
+    check(!PinDrop(cursor, held).accept(cursor, held, null) { pulses++ })
+    check(dock.count == held && pulses == 1)
+    for (location in PhoneLayer.entries) {
+        val visible = location == PhoneLayer.Home || location == PhoneLayer.App
+        val result = DockBehaviour.visible(location, DockSide.Right, keyboard = true, viewer = false, count = dock.count)
+        if (visible) check(result != null && result.tucked && result.count == held) else check(result == null)
+    }
+}

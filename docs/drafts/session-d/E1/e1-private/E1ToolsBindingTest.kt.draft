@@ -1,0 +1,207 @@
+package local.tools
+
+import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.director.RevealedWorld
+import studio.engine.query.infoAt
+import studio.engine.vm.Block
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.vm.WorldHash
+import studio.engine.vm.searchableText
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.kernel.Fold
+import studio.kernel.PinId
+import studio.kernel.Rng
+import studio.kernel.Severity
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.report.Coverage
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileVisibility
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Target
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import studio.script.model.pack.TitlePack
+import studio.sim.FirstRight
+import studio.sim.VmMoves
+import java.nio.file.Path
+import kotlin.system.exitProcess
+import kotlin.test.Test
+
+/** Private integration probe. Never print compiler messages, paths, labels, text or serialized inputs. */
+internal class E1ToolsBindingTest {
+    @Test
+    fun verify() {
+        val root = Path.of(checkNotNull(System.getenv("STUDIO_AUDIT_TITLE")))
+        val source = checkNotNull(ManifestReader.read(root).getOrNull())
+        val prepared = Emitter.prepare(source, CompileOptions())
+        val issues = prepared.compilation.problems
+        val errors = issues.filter { it.severity == Severity.ERROR }
+        val binding = issues.filter { it.code.name.startsWith("BIND_") }
+        println("errors=${errors.size} bindingProblems=${binding.size}")
+        for ((code, count) in (errors + binding).distinct().groupingBy { it.code }.eachCount()) {
+            println("code=$code count=$count")
+        }
+        check(errors.isEmpty() && binding.isEmpty())
+        val tree = prepared.seasons.single().tree
+        val metric = Coverage.measure(tree).first()
+        println("choices=${metric.choices} targets=${metric.targets} pins=${metric.pins} assets=${metric.assets}")
+        val episode = tree.episodes.first()
+        val ast = checkNotNull(episode.ast)
+        val choices = ast.items.filterIsInstance<studio.script.compiler.ast.Item.Choice>()
+        val inferred = choices.filter { tree.vocab.toolFor(it.prompt) != null }
+        val declared = episode.bindings.overrides.choices
+        val matching = inferred.count { question ->
+            val binding = declared[question.ref]
+            binding?.present == Presentation.TOOL && binding.block["tool"] == tree.vocab.toolFor(question.prompt)
+        }
+        println("toolDeclarations=$matching inferredTools=${inferred.size}")
+        check(inferred.size == 3 && matching == inferred.size)
+        val title = checkNotNull(PackReader.readTitle(prepared.files.getValue("title.pack"), source.manifest.id).getOrNull())
+        val expected = PackExpectation(source.manifest.id, tree.season.id, 1, title.cast)
+        val pack = checkNotNull(PackReader.read(prepared.files.getValue("s1/e01.pack"), expected).getOrNull())
+        val sourcePins = ast.items.filterIsInstance<studio.script.compiler.ast.Item.Pin>()
+        files(title, pack, sourcePins.single { it.id.value == "P01" }.description)
+        clock(title, pack)
+        search(title, pack)
+    }
+
+    private fun files(title: TitlePack, pack: EpisodePack, description: String) {
+        val listed = checkNotNull(title.files).files
+        val headings = Regex("""\b[A-Z][a-z]+ [a-z]\. [A-Z]\. [^,:]+, \d{4}(?=[:.])""")
+            .findAll(description).map { it.value }.toList()
+        check(headings.size == 3 && headings == listed.map { it.details.name })
+        check(listed.map { it.id }.distinct().size == 3)
+        val pages = listed.map { item ->
+            val gate = item.visibleFrom as FileVisibility.AtAnchor
+            check(gate.origin.episode == 1 && gate.pc in pack.ops.indices)
+            check(item.details.date == pack.header.date)
+            val doc = item.source as FileContent.Document
+            check(doc.origin == gate.origin && doc.id == item.id.value)
+            val entries = pack.direction.getValue("doc.${doc.id}").getValue("pages") as kotlinx.serialization.json.JsonArray
+            (entries.single() as JsonPrimitive).content
+        }
+        check(description == pages.joinToString(" "))
+        println("writerFiles=3 extraFiles=0 pages=3 discoveryDates=3")
+    }
+
+    private fun clock(title: TitlePack, pack: EpisodePack) {
+        val index = pack.interactions.indexOfFirst { it.tool == "clock" }
+        val def = pack.interactions[index]
+        val pc = pack.ops.indexOfFirst { it is Op.Ask && it.interaction == index }
+        val choice = pack.direction.getValue("choice.$pc")
+        val page = pack.infoPages.single()
+        val artifact = (choice["artifact"] as? JsonPrimitive)?.content == "info(${page.thread.value})"
+        if (System.getenv("E1_BASELINE") != "1") {
+            check(artifact && (choice["clockDeduction"] as? JsonPrimitive)?.content == "true")
+        }
+        check(page.pinnedEntries.size == 2 && page.pastMembers.size == 2)
+        check(def.options.size == 3 && def.options.all { it.targets.single() is Target.Pick })
+        println("clockArtifact=${if (artifact) 1 else 0} clockList=3 infoDates=5")
+        val exits = mutableListOf<World>()
+        fun walk(step: Step, budget: Int) {
+            check(budget > 0)
+            when (val wait = step.block) {
+                Block.NeedsSend -> walk(apply(pack, step, Input.Send), budget - 1)
+                is Block.NeedsChoice -> {
+                    if (wait.interaction == index) {
+                        exits.add(step.world)
+                    } else {
+                        check(wait.interaction < index)
+                        val options = pack.interactions[wait.interaction].options
+                        val tried = step.world.pending.attempt(wait.interaction).tried
+                        for (position in options.indices.filterNot { it in tried }) {
+                            walk(apply(pack, step, Input.Choose(wait.interaction, position)), budget - 1)
+                        }
+                    }
+                }
+                else -> error("Unexpected stop")
+            }
+        }
+        walk(Vm.run(pack, World.start(title, pack)), 100)
+        val prefixes = exits.map { state ->
+            val at = state.inventory.pins.getValue(PinId("P02")).grantedSeq
+            check(state.infoAt(pack, page.thread, at - 1) == null)
+            check(state.infoAt(pack, page.thread, at)?.page == page)
+            at
+        }
+        println("prefixes=${exits.size} revealFloor=${prefixes.min()} revealBoundaries=${prefixes.distinct().size}")
+        check(exits.size == 24)
+    }
+
+    private fun apply(pack: EpisodePack, before: Step, input: Input): Step =
+        checkNotNull(Vm.apply(pack, before.world, input).getOrNull()) {
+            println("rejectedInteraction=${before.world.pending.interaction ?: 0}")
+            "Invalid input"
+        }.also { check(it.block != Block.Faulted) }
+
+    private fun search(title: TitlePack, pack: EpisodePack) {
+        val index = pack.interactions.indexOfFirst { it.tool == "search" }
+        val initial = World.start(title, pack)
+        var step = Vm.run(pack, initial)
+        var journal = Journal()
+        val policy = FirstRight<Input>()
+        val rng = Rng(0L)
+        while (step.block != Block.NeedsChoice(index)) {
+            check(journal.inputs.size < 150)
+            val options = VmMoves.valid(pack, step, rng, title.manifest.vocab)
+            val input = policy.choose(options, journal.inputs, rng).input
+            val after = apply(pack, step, input)
+            journal = journal.append(input, step.world, after)
+            step = after
+        }
+        val view = RevealedWorld(step.world, step.world.seq, pack)
+        val threadIds = listOf("group-mirchandani-sangeet-vendors", "rhea-dmello", "group-mirchandani-sangeet-vendors")
+        val contacts = listOf("rhea-dmello", "rhea-dmello", "datta-lights")
+        val options = pack.interactions[index].options
+        check(options.size == 3)
+        val matched = mutableSetOf<Int>()
+        options.forEachIndexed { i, option ->
+            val target = option.targets.single() as Target.Message
+            check(target.thread.value == threadIds[i] && target.fragment.isNotBlank())
+            val visible = view.items(OpContext.InThread(target.thread)).filterIsInstance<Item.Bubble>()
+            val candidates = visible.filter { Fold.normalize(it.searchableText()).contains(target.fragment) }
+            println("searchOrdinal=$i candidateCount=${candidates.size}")
+            val row = candidates.single()
+            check(row.from.value == contacts[i] && matched.add(row.seq))
+            check(((row.body as? Body.Media)?.kind == "voice") == (i == 1))
+            val input = Input.Submit(index, target.thread, row.seq)
+            val after = apply(pack, step, input)
+            check(after.emits.none { it is Emit.ToolMiss })
+            check(after.world.pending.attempt(index).settled == i)
+            val direct = apply(pack, step, Input.Choose(index, i))
+            check(WorldHash.of(direct.world) == WorldHash.of(after.world))
+            val recorded = journal.append(input, step.world, after)
+            check(recorded.inputs.size == journal.inputs.size + 1)
+            val replay = Replayer.replay(pack, initial, recorded)
+            check(replay is ReplayResult.Finished && WorldHash.of(replay.step.world) == WorldHash.of(after.world))
+        }
+        println("visibleSearchRows=${matched.size} targetTwins=3 replays=3")
+        val compare = pack.interactions.single { it.tool == "compare" }
+        val listOnly = compare.options.count { it.targets.all { target -> target is Target.Pick } }
+        println("compareListOnly=$listOnly compareOptions=${compare.options.size}")
+    }
+}
+
+internal fun main() {
+    val result = runCatching { E1ToolsBindingTest().verify() }
+    val issue = result.exceptionOrNull()
+    if (issue != null) {
+        val line = issue.stackTrace.firstOrNull { it.fileName == "E1ToolsBindingTest.kt" }?.lineNumber
+        println("probeFailure=1 codeLine=$line")
+        exitProcess(1)
+    }
+    println("probeFailure=0")
+}

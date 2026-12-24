@@ -1,0 +1,59 @@
+= EP 2 | The sky parade | 15 May 2028 | The parade marshal needs a route before the band starts.
+* 09:00 · You are at the foot of the hill · a clear morning
+@ Fern
+09:01 F: I can see the whale from the bus.
+% IF SILVER | Silver decoration
+09:01 F: That painted eye catches the sun.
+09:02 ME: I used the last drop of silver paint.
+% END
+% IF CROWN | Paper decoration
+09:01 F: The paper crown has survived the night.
+09:02 ME: Good thing you stitched it.
+% END
+09:03 F: Did you find the map?
+09:03 ME: I found a whole tube of them.
+09:04 F: Look for the date.
+* You unfold a faded plan of the playing field.
+09:05 ME: Last year's route started by the pond.
+09:05 F: We can't go that way. There are ducklings.
+09:06 ME: Next sheet is the flag plan.
+09:06 F: Which colour marks the starting line?
+09:07 ME: The legend says the first flag is coral.
++ P03 | Flag plan | Coral marks the start. Blue marks the finish.
+09:08 F: I have the marshal's instructions on my phone.
+09:08 F: I'll send them to the group.
+@ GROUP · Flyers
+09:09 F: Park gate. Blue flag. Water table.
+09:09 F: Bandstand. White flag. Tuning area.
+09:10 F: Orchard. Coral flag. Assembly point.
+09:10 F: Pond. No flag. Quiet please.
+? TRACE · Find the assembly point in the messages.
+- [ok] Orchard => F: "I'll tell the marshal we're coming."
+- [x] Park gate => F: "That's where the water is."
+- [x] Bandstand => F: "We'd be in the way of the tubas."
+09:11 ME: The whale can go first.
+09:11 F: There's just one problem.
+09:12 ME: Mustard?
+09:12 F: No. We have a second whale.
+* Fern sent a photo · two blue kites
+09:13 F: A younger class made a calf.
+09:13 ME: Wonderful.
+09:14 F: It has a tiny yellow fin.
+09:14 F: They copied the mustard.
+09:15 ME: Can we give them the front of the parade?
+09:15 F: The little ones will need a hand with the reel.
+? Reply
+- [ok] I'll help with the calf. => F: "I'll fly the big one."
+- [ok] Can you help them? => F: "Yes. You take the big one."
+09:16 F: Meet at the orchard.
+* The brass section strikes up a march.
+09:17 ME: Lines clear.
+09:17 F: Three, two, one.
+* Two blue shapes rise above the trees.
+09:18 F: Look at the crowd by the gate.
+09:18 ME: They're waving their programmes.
+09:19 F: I think the little one is waving back.
+09:19 ME: We should make a whole pod next year.
+09:20 F: Deal.
+K | Our parade starts at the [orchard]. The big whale has a [yellow] fin.
+! 09:21 · Flyers · The parade has reached the park gate.

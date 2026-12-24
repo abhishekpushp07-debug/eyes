@@ -1,0 +1,55 @@
+package studio.apps.ledger
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import studio.apps.ledger.page.inlineChoice
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorState
+import studio.engine.vm.Block
+import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.kernel.AppId
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+
+internal class InlineChoiceTest {
+    @Test
+    fun retryUsesTheVmsTriedIndicesEvenWhenLabelsRepeat() {
+        val pack = retryPack()
+        val initial = Vm.run(pack, pack.startLedger())
+        val missed = checkNotNull(Vm.apply(pack, initial.world, Input.Choose(FIRST, FIRST)).getOrNull())
+        val inputs = mutableListOf<Input.Choose>()
+        val state = DirectorState(locked = false, revealed = missed.world.seq)
+        val holding = state.copy(mode = DirectorMode.HOLDING)
+        assertNull(pack.inlineChoice(missed, holding, NOTEBOOK, null) { inputs.add(it) })
+        assertNull(pack.inlineChoice(missed, state, AppId("other"), null) { inputs.add(it) })
+        val card = checkNotNull(pack.inlineChoice(missed, state, NOTEBOOK, "response") { inputs.add(it) })
+        assertEquals("response", card.narration)
+        assertEquals(listOf(true, false), card.rows.map { it.struckThrough })
+        card.rows.forEach { card.activate(it.option) }
+        assertEquals(Input.Choose(FIRST, SECOND), inputs.single())
+        val ended = checkNotNull(Vm.apply(pack, missed.world, inputs.single()).getOrNull())
+        assertEquals(Block.Ended, ended.block)
+        assertNull(pack.inlineChoice(ended, state, NOTEBOOK, null) { inputs.add(it) })
+    }
+
+    private fun retryPack(): EpisodePack {
+        val options = listOf(OptionDef("a", result = ChoiceResult.WRONG), OptionDef("a"))
+        val choice = InteractionDef(Presentation.CARD, null, Resolution.RETRY, "?", null, options)
+        val ops = listOf(Op.Enter(OpContext.InApp(NOTEBOOK)), Op.Ask(FIRST), Op.Lock("", true))
+        return EpisodePack(ledgerPack().header, ops, listOf(choice))
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val SECOND = 1
+        val NOTEBOOK = AppId("sample")
+    }
+}

@@ -1,0 +1,125 @@
+package studio.engine
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Block
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.WorldHash
+import studio.engine.world.Carry
+import studio.engine.world.World
+import studio.kernel.Rng
+import studio.kernel.Severity
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.ManifestRules
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import studio.sim.MiniRoutes
+import studio.sim.Stop
+import studio.surfaces.ChoiceJourney
+import studio.testkit.EngineDriver
+import java.nio.file.Path
+import kotlin.coroutines.ContinuationInterceptor
+import studio.sim.FirstRight as FirstPolicy
+
+private const val DEMO_SEED = 2514L
+
+/** Check the two private demo packs using B's own bounded explorer and live session driver. */
+fun main(args: Array<String>) {
+    val source = checkNotNull(ManifestReader.read(Path.of(args.single())).flatMap(ManifestRules::validate).getOrNull())
+    val result = Emitter.prepare(source, CompileOptions(strict = true))
+    check(result.compilation.problems.none { it.severity == Severity.ERROR })
+    val rawTitle = result.files.getValue("title.pack")
+    val id = source.manifest.id
+    val title = checkNotNull(PackReader.readTitle(rawTitle, id).getOrNull())
+    val reference = sample(referenceId).first.manifest.id
+    check(id != reference && PackReader.readTitle(rawTitle, reference).getOrNull() == null)
+    val season = title.manifest.seasons.single().id
+    val episodes =
+        result.compilation.packs.mapIndexed { n, bytes ->
+            val expect = PackExpectation(id, season, n.inc(), title.cast, title.release)
+            check(PackReader.read(bytes, expect.copy(title = reference)).getOrNull() == null)
+            checkNotNull(PackReader.read(bytes, expect).getOrNull())
+        }
+    check(episodes.size == 2)
+    println("crossTitleRejects=3")
+    var carries = setOf(Carry())
+    for (episode in episodes) {
+        val routes = MiniRoutes(title, episode)
+        val starts = carries.size
+        var completedStarts = 0
+        var states = 0
+        var deadEnds = 0
+        var faults = 0
+        var exhausted = false
+        for (carry in carries) {
+            check(World.start(title, episode, carry).flags == carry.flags)
+            val search = routes.explore(carry)
+            states += search.states
+            deadEnds += search.stuck
+            faults += search.faults
+            exhausted = exhausted || search.budgetExceeded
+            check((search.endings[Stop.ENDED] ?: 0) > 0) { "An incoming carry has no reachable ending" }
+            completedStarts++
+        }
+        val report = routes.report()
+        carries = routes.carries
+        println(
+            "demo=${episode.header.episode} states=$states deadEnds=$deadEnds faults=$faults budgetExceeded=$exhausted carries=${carries.size}",
+        )
+        println("startsWithEnding=$completedStarts/$starts")
+        println("ops=${report.executed}/${report.total} touchedOptions=${report.options.count { it.value > 0 }}/${report.options.size}")
+        check(routes.stops == setOf(Stop.ENDED) && carries.isNotEmpty())
+        check(!exhausted && deadEnds == 0 && faults == 0)
+        check(report.executed == report.total && report.options.values.all { it > 0 })
+    }
+    val index = episodes.associateBy { it.header.episode }
+    val pilot = EngineDriver.forTitle(title.manifest.id.value, { _, n -> title to index.getValue(n) })
+    val screen =
+        ClockedTitle(
+            { scope, clock ->
+                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, episodes.first(), clock, dispatcher = queue, episodes = index::get)
+            },
+            { it.state },
+        )
+    val journey = ChoiceJourney()
+    val run = ForcedSheetBot(screen, pilot, journey)
+    var carry = Carry()
+    screen.use { v ->
+        for ((n, pack) in index) {
+            pilot.start(n)
+            val host = v.director
+            val opening = World.start(title, pack, carry)
+            if (n > 1) {
+                check(opening.flags == carry.flags)
+                host.intent(Intent.StartEpisode(n))
+                v.advance(0)
+                check(host.journal.inputs.isEmpty() && host.world.episode.episode == n)
+                check(host.world.flags == carry.flags && pilot.world.flags == carry.flags)
+                println("carryFlagsMatched=true")
+            }
+            host.intent(Intent.SetPace(Pace.INSTANT))
+            host.intent(Intent.Resume)
+            val status = run.bot().run(FirstPolicy(), Rng(DEMO_SEED).fork(n.toString()))
+            println("demoSession=$n stop=${status.stop} inputs=${host.journal.inputs.size}")
+            check(status.stop == Stop.ENDED && pilot.block == Block.Ended)
+            val replay = Replayer.replay(pack, opening, host.journal)
+            check(replay is ReplayResult.Finished && WorldHash.of(replay.step.world) == WorldHash.of(host.world))
+            check(WorldHash.of(host.world) == WorldHash.of(pilot.world))
+            carry = checkNotNull(host.world.result).carry
+            if (n == 1) check(carry.flags.isNotEmpty())
+            journey.finishedEpisode(n)
+        }
+        v.director.intent(Intent.Close)
+        v.advanceUntilIdle()
+        check(v.director.state.value.status == SessionStatus.CLOSED)
+    }
+    run.report()
+    println("hashes=2 replay=2 distinctChoices=${run.seen.size} forced=${run.forced} inputs=${run.accepted}")
+}

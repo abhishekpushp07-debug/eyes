@@ -1,0 +1,13 @@
+uniform shader image;
+uniform shader depth;
+uniform float2 size;
+uniform float2 shift;
+
+half4 main(float2 p) {
+    float2 center = size * 0.5;
+    float2 margin = min(abs(shift), max(center - 0.5, float2(0.0)));
+    float2 base = center + (p - center) * (1.0 - margin / max(center, float2(0.5)));
+    float z = clamp(float(depth.eval(base * 0.5).r), 0.0, 1.0);
+    float2 sampleAt = clamp(base + z * shift, float2(0.5), size - 0.5);
+    return image.eval(sampleAt);
+}

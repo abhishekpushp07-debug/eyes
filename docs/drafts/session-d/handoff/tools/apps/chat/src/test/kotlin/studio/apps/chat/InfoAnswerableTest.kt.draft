@@ -1,0 +1,27 @@
+package studio.apps.chat
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import studio.apps.chat.info.InfoAnswerable
+
+class InfoAnswerableTest {
+    @Test
+    fun answerUsesSourceRowAndReadToEndIsIdempotent() {
+        val source = listOf("a", "b")
+        val page = InfoAnswerable("t", source)
+        val answers = mutableListOf<Pair<String, Int>>()
+        val reads = mutableListOf<String>()
+        val record: (String, Int) -> Unit = { t, n -> answers.add(t to n) }
+        assertEquals(source, page.rows)
+        assertFalse(page.answer(source.size, record))
+        assertTrue(page.answer(source.lastIndex, record))
+        page.onLastVisible(source.indices.first, reads::add)
+        assertTrue(reads.isEmpty())
+        page.onLastVisible(source.lastIndex, reads::add)
+        page.onLastVisible(source.lastIndex, reads::add)
+        assertEquals(listOf("t" to source.size), answers)
+        assertEquals(listOf("t"), reads)
+    }
+}

@@ -1,0 +1,72 @@
+"""Host checks for the tone generator. Run with python3 -B tools/assets/test_tones.py."""
+
+import io
+from pathlib import Path
+import tempfile
+import unittest
+import wave
+
+import tones
+
+
+class ToneTest(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        self.destination = self.root / "cues"
+        self.catalog = self.root / "ids"
+        self.ids = [f"sample-{i}" for i in range(len(tones.TONES))]
+        self.catalog.write_text("\n".join(self.ids), encoding="utf-8")
+
+    def test_each_wave_has_expected_format_duration_and_unique_samples(self):
+        unique = set()
+        self.assertEqual(13, len(tones.TONES))
+        for index, (_, length, _, _, _) in enumerate(tones.TONES):
+            data = tones.wav_bytes(index)
+            self.assertEqual(data, tones.wav_bytes(index))
+            with wave.open(io.BytesIO(data), "rb") as cue:
+                self.assertEqual(1, cue.getnchannels())
+                self.assertEqual(2, cue.getsampwidth())
+                self.assertEqual(tones.RATE, cue.getframerate())
+                self.assertLessEqual(length, tones.MAX_MS)
+                self.assertEqual(tones.RATE * length // 1000, cue.getnframes())
+                samples = cue.readframes(cue.getnframes())
+                self.assertTrue(any(samples))
+                unique.add(samples)
+        self.assertEqual(13, len(unique))
+
+    def test_invalid_catalog_cannot_create_assets(self):
+        for bad in ("../away", "a/b", self.ids[-1], "A", "", ".hidden"):
+            self.catalog.write_text("\n".join([bad, *self.ids[1:]]), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                tones.prepare(self.catalog, self.destination)
+            self.assertFalse(self.destination.exists())
+
+    def test_stale_files_and_links_are_never_overwritten(self):
+        self.destination.mkdir()
+        stale = self.destination / "old.ogg"
+        stale.write_bytes(b"old")
+        with self.assertRaises(ValueError):
+            tones.prepare(self.catalog, self.destination)
+        self.assertEqual(b"old", stale.read_bytes())
+        stale.unlink()
+        linked = self.destination / f"{self.ids[0]}.ogg"
+        linked.symlink_to(self.catalog)
+        with self.assertRaises(ValueError):
+            tones.prepare(self.catalog, self.destination)
+        self.assertEqual(self.ids, tones.read_ids(self.catalog))
+
+    def test_two_encodes_match_and_changed_file_fails_verification_without_writes(self):
+        original = tones.prepare(self.catalog, self.destination)
+        self.assertEqual(original, tones.prepare(self.catalog, self.destination, verify=True))
+        first = self.destination / f"{self.ids[0]}.ogg"
+        changed = bytes([original[0][0] ^ 1]) + original[0][1:]
+        first.write_bytes(changed)
+        with self.assertRaisesRegex(ValueError, "Cue mismatch"):
+            tones.prepare(self.catalog, self.destination, verify=True)
+        self.assertEqual(changed, first.read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

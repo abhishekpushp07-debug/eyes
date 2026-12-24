@@ -1,0 +1,178 @@
+package studio.engine
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.apps.chat.ChatLinks
+import studio.apps.chat.ChatRoute
+import studio.apps.chat.proof.ProofAttachment
+import studio.apps.chat.proof.ProofFlow
+import studio.apps.chat.proof.ProofStage
+import studio.apps.evidence.detail.PinDestination
+import studio.apps.evidence.detail.UseFromDetail
+import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
+import studio.engine.query.Pins
+import studio.engine.query.selectors
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.vm.WorldHash
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.OpContext
+import studio.testkit.EngineDriver
+import studio.testkit.VirtualDirector
+import studio.ui.phone.shell.PhoneAction
+import studio.ui.phone.shell.PhoneReducer
+import studio.ui.phone.shell.PhoneUiState
+import studio.ui.phone.shell.ShellNavigator
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+
+private typealias DetailScreen = VirtualDirector<TitleSession, SessionState>
+
+private const val FOCUS_LIMIT = 100
+
+/** Use the bound episode's first proof, including the actual focus transition from outside chat. */
+class DetailJumpTest {
+    @Test
+    fun hiddenAndLockedDestinationsDoNotConsumeTheAction() {
+        val pair = sample(referenceId)
+        val screen =
+            VirtualDirector(
+                { scope, clock ->
+                    val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                    TitleSession(scope, pair.first, pair.second, clock, dispatcher = queue)
+                },
+                { it.state },
+            )
+        screen.use { v ->
+            val host = v.director
+            val driver = EngineDriver.forTitle(referenceId)
+            driver.start(1)
+            lateinit var pins: Pins
+            val owner = ProofAttachment.Owner(host) { pins }
+            v.observe(host.selectors.pins) { pins = it }
+            check(owner.open() == null)
+            host.intent(Intent.SetPace(Pace.INSTANT))
+            host.intent(Intent.Unlock(null))
+            v.settleDetail()
+            var turns = 0
+            while (owner.open() == null) {
+                check(++turns <= INPUT_LIMIT)
+                val next = checkNotNull(FirstRight(pair, driver.step))
+                driver.apply(next)
+                host.intent(Intent.Play(next))
+                v.settleDetail()
+            }
+            val before = host.journal.inputs.size
+            host.intent(Intent.Focus(null))
+            v.advanceUntilIdle()
+            check(host.state.value.director.focus == null)
+            val flow = checkNotNull(owner.open())
+            val line =
+                checkNotNull(
+                    host.state.value.interaction
+                        ?.anchor,
+                ).seq
+            val answer =
+                pair.second.interactions[flow.index]
+                    .options
+                    .first { it.result == ChoiceResult.RIGHT }
+            val pin = answer.pins.first { it in pins.held }
+            val dest = PinDestination(flow.thread.value, flow.index.toString(), true)
+            val picker = UseFromDetail(pin.value, listOf(dest))
+            check(picker.choices == listOf(dest))
+            check(!flow.attachFromDetail(pin.value, v.nowMs))
+            var phone = PhoneUiState<ChatRoute>(locked = false)
+            var actions = 0
+            val navigator =
+                ShellNavigator<ChatRoute, Unit>(
+                    { action ->
+                        actions++
+                        phone = PhoneReducer.reduce(phone, action)
+                    },
+                    { phone = PhoneReducer.reduce(phone, PhoneAction.Back) },
+                    { error("No modal requested") },
+                )
+            val hosts =
+                pair.first.cast.threads
+                    .associate { it.id to it.host }
+            var showAnchor = false
+            val links =
+                ChatLinks(hosts) { id ->
+                    host.state.value.view
+                        .items(OpContext.InThread(id))
+                        .filter { showAnchor || it.seq != line }
+                        .map { it.seq.toLong() }
+                }
+            val jump = DetailJump(links, navigator, { phone }, owner)
+            check(!jump.use(picker, flow, line, pin.value, v.nowMs))
+            showAnchor = true
+            val different =
+                host.state.value.view
+                    .items(OpContext.InThread(flow.thread))
+                    .first { it.seq != line }
+                    .seq
+            check(!jump.use(picker, flow, different, pin.value, v.nowMs))
+            phone = phone.copy(locked = true)
+            check(!jump.use(picker, flow, line, pin.value, v.nowMs))
+            phone = phone.copy(locked = false)
+            check(!jump.use(picker, flow, line, "", v.nowMs))
+            check(actions == 0 && host.journal.inputs.size == before)
+            check(jump.use(picker, flow, line, pin.value, v.nowMs))
+            check(!jump.use(picker, flow, line, pin.value, v.nowMs))
+            check(actions == 2 && flow.stage !is ProofStage.Attached)
+            v.advanceUntilIdle()
+            check(host.state.value.director.focus == OpContext.InThread(flow.thread))
+            val rival = checkNotNull(owner.open())
+            check(rival === flow && !rival.swipe(line))
+            // A delayed first visible frame must still get the entire send interval.
+            v.advance(1)
+            flow.refresh(v.nowMs)
+            val attached = flow.stage as ProofStage.Attached
+            check(attached.pin == pin.value && attached.since == v.nowMs && !rival.swipe(line))
+            v.advance(ProofFlow.SEND_MS.dec())
+            check(!flow.advance(v.nowMs) && host.journal.inputs.size == before)
+            v.advance(1)
+            check(flow.advance(v.nowMs))
+            check(!flow.advance(v.nowMs) && !flow.route())
+            val reopened = owner.open()
+            check(reopened == null || reopened === flow)
+            check(reopened?.swipe(line) != true && reopened?.advance(v.nowMs) != true)
+            check(host.journal.inputs.size == before)
+            v.settleDetail()
+            val expected = Input.Present(flow.index, pin)
+            driver.apply(expected)
+            check(host.journal.inputs.size == before.inc() && host.journal.inputs.last() == expected)
+            check(WorldHash.of(host.world) == WorldHash.of(driver.world))
+            check(owner.receipts.value == 1L)
+            check(!jump.use(picker, flow, line, pin.value, v.nowMs))
+            check(actions == 2)
+            check(owner.open() == null)
+            check(UseFromDetail(pin.value, emptyList()).choices.isEmpty())
+            owner.retire()
+            check(!flow.swipe(line) && !flow.attachFromDetail(pin.value, v.nowMs) && !flow.advance(v.nowMs))
+            host.intent(Intent.Close)
+            v.advanceUntilIdle()
+            check(owner.open() == null)
+            println("detail=1 queued=1 replayMatched=true duplicate=0 hiddenAfter=true")
+        }
+    }
+}
+
+private fun DetailScreen.settleDetail() {
+    repeat(FOCUS_LIMIT) {
+        advanceUntilIdle()
+        val state = director.state.value
+        check(state.status == SessionStatus.PLAYING && state.lastRejection == null)
+        val d = state.director
+        when {
+            d.locked -> director.intent(Intent.Unlock(d.notices.lastOrNull()))
+            d.mode == DirectorMode.WAITING_FOCUS -> director.intent(Intent.Focus(d.notices.last().context))
+            d.mode == DirectorMode.IDLE -> return
+            else -> error("Expected a settled session")
+        }
+    }
+    error("No stable reveal")
+}

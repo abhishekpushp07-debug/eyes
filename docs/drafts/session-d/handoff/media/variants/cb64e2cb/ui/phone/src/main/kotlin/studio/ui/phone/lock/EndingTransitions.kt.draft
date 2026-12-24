@@ -1,0 +1,14 @@
+package studio.ui.phone.lock
+
+/** Keep the internal presentation enum in the phone module. */
+internal fun endingTransitions(
+    sleep: () -> Unit,
+    arrival: () -> Unit,
+): (EndingStage) -> Unit =
+    { stage ->
+        when (stage) {
+            EndingStage.SLEEP -> sleep()
+            EndingStage.HELD -> arrival()
+            else -> Unit
+        }
+    }

@@ -1,0 +1,58 @@
+package studio.app.cues
+
+import android.os.Build
+import android.os.VibrationEffect.Composition
+import studio.media.haptics.HapticChannel
+import studio.media.haptics.HapticPattern
+import studio.ui.kit.tokens.HapticSpec
+import studio.ui.kit.tokens.Haptics
+import studio.ui.kit.tokens.Primitive
+
+/** Resolve the kit on the app side. The media module has no dependency on Compose tokens. */
+internal class KitHaptics(
+    private val api: Int = Build.VERSION.SDK_INT,
+) {
+    private val standard =
+        with(Haptics) {
+            listOf(tick, soft, confirm, reject, thud, heartbeat, ring).associateWith(::prepare)
+        }
+
+    val primitiveIds: Set<Int> = Primitive.entries.mapNotNull(::id).toSet()
+
+    /** Supply this non-null callback to LocalHapticPlayer even while feedback is disabled. */
+    fun bind(
+        channel: HapticChannel?,
+        enabled: () -> Boolean,
+        light: () -> Boolean,
+    ): (HapticSpec) -> Unit =
+        { spec ->
+            channel?.play(standard[spec] ?: prepare(spec), enabled(), light())
+        }
+
+    private fun prepare(spec: HapticSpec): HapticPattern {
+        val priority =
+            when (spec) {
+                Haptics.ring -> HapticPattern.Priority.RING
+                Haptics.heartbeat -> HapticPattern.Priority.HEARTBEAT
+                else -> HapticPattern.Priority.ORDINARY
+            }
+        val steps =
+            spec.primitives.mapNotNull { part ->
+                id(part.primitive)?.let { HapticPattern.Step(it, part.scale, part.delayMs) }
+            }
+        // A partial composition would change the pattern. Preserve the full waveform instead.
+        val sequence = if (steps.size == spec.primitives.size) steps else emptyList()
+        return HapticPattern(priority, sequence, spec.fallbackTimingsMs, spec.fallbackAmplitudes)
+    }
+
+    private fun id(primitive: Primitive): Int? {
+        if (api < Build.VERSION_CODES.R) return null
+        return when (primitive) {
+            Primitive.Tick -> Composition.PRIMITIVE_TICK
+            Primitive.Click -> Composition.PRIMITIVE_CLICK
+            Primitive.Thud -> if (api >= Build.VERSION_CODES.S) Composition.PRIMITIVE_THUD else null
+            Primitive.QuickRise -> Composition.PRIMITIVE_QUICK_RISE
+            Primitive.QuickFall -> Composition.PRIMITIVE_QUICK_FALL
+        }
+    }
+}

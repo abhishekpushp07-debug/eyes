@@ -1,0 +1,67 @@
+package studio.script.cli
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+internal class ReleaseArchivePathTest {
+    @get:Rule
+    val temporary = TemporaryFolder()
+
+    private val marker = "a".repeat(SIDE) + " " + "0".repeat(SIDE)
+    private val scanner = ReleaseArchiveText.from(sequenceOf(marker))
+
+    private fun inspect(vararg entries: Pair<String, String>): List<BundleHit> {
+        val archive = temporary.newFile()
+        ZipOutputStream(archive.outputStream()).use { output ->
+            for ((path, text) in entries) {
+                output.putNextEntry(ZipEntry(path))
+                output.write(text.encodeToByteArray())
+                output.closeEntry()
+            }
+        }
+        return scanner.inspect(archive)
+    }
+
+    @Test
+    fun relativeNamesAndResourceOffsetsSurviveDirectoryEntries() {
+        val path = "base/dex/classes.dex"
+        val prefix = "é"
+        val offset = prefix.encodeToByteArray().size.toLong()
+        assertEquals(listOf(BundleHit(path, offset)), inspect("base/" to "", path to prefix + marker))
+        assertEquals(emptyList<BundleHit>(), inspect("base/" to "", path to "ok"))
+    }
+
+    @Test
+    fun foldedPathHitHidesTheNameForBothNameAndPayload() {
+        val prefix = "base/é/"
+        val mixed = "Å".repeat(SIDE) + "-" + "０".repeat(SIDE)
+        val path = "$prefix$mixed.bin"
+        val hits = inspect("base/" to "", path to marker)
+        val offset = prefix.encodeToByteArray().size.toLong()
+        assertEquals(listOf(BundleHit("entry-1", offset), BundleHit("entry-1", START)), hits)
+    }
+
+    @Test
+    fun invalidRelativePathsFailWithoutPrintingPrivateLabels() {
+        for (prefix in listOf("/", "../", "a/./", "a//", "C:/", "a\\", "a\n")) {
+            val problem = assertThrows(IllegalArgumentException::class.java) { inspect(prefix + marker to "") }
+            assertFalse(problem.message.orEmpty().contains(marker))
+        }
+    }
+
+    @Test
+    fun aFileCannotReuseTheNameOfADirectory() {
+        assertThrows(IllegalArgumentException::class.java) { inspect("base/" to "", "base" to "") }
+    }
+
+    private companion object {
+        const val SIDE = 12
+        const val START = 0L
+    }
+}

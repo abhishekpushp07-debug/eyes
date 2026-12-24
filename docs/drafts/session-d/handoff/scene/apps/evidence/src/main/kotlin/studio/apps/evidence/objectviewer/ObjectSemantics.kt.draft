@@ -1,0 +1,59 @@
+package studio.apps.evidence.objectviewer
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+
+private const val MIN_ACTION_DP = 48
+private const val LABEL_PADDING_DP = 12
+
+internal fun <R : Any> Modifier.objectSemantics(options: ObjectA11y<R>): Modifier =
+    semantics {
+        paneTitle = options.labels.title
+        contentDescription = options.labels.description
+        customActions =
+            CameraStep.entries.mapNotNull { step ->
+                val label = options.labels.actions[step]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                CustomAccessibilityAction(label) { options.perform(step) }
+            }
+    }
+
+/** A scrollable list avoids the platform's custom action limit for objects with many regions. */
+@Composable
+internal fun <R : Any> objectParts(
+    options: ObjectA11y<R>,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        BasicText(options.labels.partsHeading, Modifier.semantics { heading() }, style = style)
+        options.choices.forEachIndexed { index, part ->
+            BasicText(
+                text = part.label,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MIN_ACTION_DP.dp)
+                        .clickable(role = Role.Button) { options.choose(index) }
+                        .padding(vertical = LABEL_PADDING_DP.dp),
+                style = style,
+            )
+        }
+    }
+}

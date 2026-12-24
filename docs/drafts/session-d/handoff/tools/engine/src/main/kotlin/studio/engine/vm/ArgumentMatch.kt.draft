@@ -1,0 +1,19 @@
+package studio.engine.vm
+
+/** The nested evidence must use the VM's existing target comparison, including its own equality rules. */
+internal fun <C, T> againstMatches(
+    expected: Pair<C, T>,
+    submitted: Pair<C, T>,
+    matches: (T, T) -> Boolean,
+): Boolean = expected.first == submitted.first && matches(expected.second, submitted.second)
+
+/** Open tails are an authored pattern only. A submission never relaxes a closed pattern. */
+internal fun <T> sequenceMatches(
+    expected: List<T>,
+    submitted: List<T>,
+    openTail: Boolean,
+    matches: (T, T) -> Boolean,
+): Boolean {
+    if (expected.size > submitted.size || (!openTail && expected.size != submitted.size)) return false
+    return expected.indices.all { matches(expected[it], submitted[it]) }
+}

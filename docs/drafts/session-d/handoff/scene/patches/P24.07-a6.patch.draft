@@ -1,0 +1,64 @@
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+@@ -59,4 +59,6 @@
+                 "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
+                 "art.regions" to setOf("id", "shape", "coords", "altLabel"),
++                "model" to ModelBlocks.fields,
++                "model.hotspots" to ModelBlocks.partFields,
+                 "stage" to setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient"),
+                 "doc" to setOf("id", "template", "pages", "pin"),
+@@ -118,5 +120,5 @@
+                 }
+ 
+-                "hints", "targets", "assets", "pages", "pinned", "bank", "compare" -> {
++                "hints", "targets", "assets", "pages", "pinned", "bank", "compare", "stills" -> {
+                     raw is JsonArray &&
+                         raw.all(::text)
+@@ -139,4 +141,12 @@
+                 "hold", "pause", "tension" -> {
+                     number(raw)
++                }
++
++                "yaw", "pitch", "distance", "minDistance", "maxDistance", "minPitch", "maxPitch", "radiusMm" -> {
++                    number(raw)
++                }
++
++                "idleTurn" -> {
++                    boolean(raw)
+                 }
+ 
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
+@@ -100,28 +100,32 @@
+         val directory = source.fileDeclarations()
+         problems.addAll(directory.problemsOrEmpty())
+         for (file in directory.getOrNull()?.files.orEmpty()) {
+             if (file.link.key == "image") add(file.link.value)
+         }
+         for (path in source.bindings) {
+             val result = BindingFile.read(path)
+             problems.addAll(result.problemsOrEmpty())
+             val file = result.getOrNull() ?: continue
+             file.blocks("art").forEach {
+                 addAll(it.strings("assets"))
+                 it["depth"]?.let(::add)
+             }
+             file.blocks("pin").forEach { addAll(listOfNotNull(it["card"], it["model"])) }
++            file.blocks("model").forEach {
++                it["asset"]?.let(::add)
++                addAll(it.strings("stills"))
++            }
+             file.blocks("stage").forEach { addAll(listOfNotNull(it["cue"], it["ambient"])) }
+         }
+     }
+ 
+ private fun assetKind(path: String): String =
+     when {
+         path.endsWith(".depth.webp") -> "depth"
+         path.endsWith(".webp") -> "image"
+         path.endsWith(".glb") -> "model"
+         path.endsWith(".toml") -> "document"
+         path.contains("/cue/") -> "cue"
+         else -> "voice"
+     }
+ 

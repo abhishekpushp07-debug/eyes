@@ -1,0 +1,120 @@
+package studio.apps.ledger
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Test
+import studio.apps.ledger.page.LedgerHome
+import studio.apps.ledger.page.LedgerPage
+import studio.apps.ledger.page.PageEntry
+import studio.apps.ledger.page.PageRun
+import studio.apps.ledger.page.PageSigning
+import studio.apps.ledger.page.openEntry
+import studio.engine.director.RevealedWorld
+import studio.engine.vm.Block
+import studio.engine.vm.Emit
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
+import studio.engine.world.PageResult
+import studio.engine.world.World
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.PageDef
+import studio.script.model.ir.PagePart
+import java.lang.reflect.Modifier
+import java.lang.reflect.ParameterizedType
+import java.lang.reflect.Type
+import java.lang.reflect.WildcardType
+
+internal class PageEntryTest {
+    @Test
+    fun acceptedFillUsesOriginalIndicesAndRepeatedWordsStayReusable() {
+        val pack = ledgerPack()
+        val step = Vm.run(pack, pack.startLedger())
+        val page = checkNotNull(pack.openLedger(step))
+        val inputs = mutableListOf<Input.Fill>()
+        val entry = checkNotNull(page.openEntry("?", listOf("entry", "entry")) { inputs.add(it) })
+        entry.commit.press(ZERO_MS)
+        entry.commit.advance(HOLD_MS)
+        entry.commit.press(HOLD_MS)
+        entry.commit.advance(HOLD_MS + HOLD_MS)
+        assertEquals(Input.Fill(page.number, listOf(ORIGINAL, ORIGINAL)), inputs.single())
+        val signed = checkNotNull(Vm.apply(pack, step.world, inputs.single()).getOrNull())
+        assertEquals(Block.Ended, signed.block)
+        assertEquals(inputs.single().values, signed.world.pages[page.number]?.values)
+        assertNull(Vm.apply(pack, signed.world, inputs.single()).getOrNull())
+        entry.draft.clear(FIRST)
+        assertEquals(listOf("entry", "entry"), entry.words)
+    }
+
+    @Test
+    fun pageProjectionTypesExposeNeitherScoresNorAnswerRecords() {
+        val visited = mutableSetOf<Type>()
+        val types =
+            listOf(
+                LedgerHome::class.java,
+                LedgerPage::class.java,
+                PageRun::class.java,
+                PageEntry::class.java,
+                PageSigning::class.java,
+            )
+        types.forEach { walk(it, visited) }
+    }
+
+    private fun walk(
+        type: Type,
+        seen: MutableSet<Type>,
+    ) {
+        if (!seen.add(type)) return
+        when (type) {
+            is ParameterizedType -> {
+                walk(type.rawType, seen)
+                type.actualTypeArguments.forEach { walk(it, seen) }
+            }
+
+            is WildcardType -> {
+                (type.upperBounds + type.lowerBounds).forEach { walk(it, seen) }
+            }
+
+            is Class<*> -> {
+                inspect(type, seen)
+            }
+        }
+    }
+
+    private fun inspect(
+        type: Class<*>,
+        seen: MutableSet<Type>,
+    ) {
+        assertFalse(type.name, type in forbidden)
+        if (!type.name.startsWith("studio.apps.ledger.")) return
+        type.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }.forEach {
+            assertFalse(it.name.startsWith("correct"))
+            walk(it.genericType, seen)
+        }
+        type.declaredMethods.filter { Modifier.isPublic(it.modifiers) }.forEach {
+            assertFalse(it.name.startsWith("getCorrect"))
+            walk(it.genericReturnType, seen)
+        }
+        type.declaredClasses.forEach { walk(it, seen) }
+    }
+
+    private val forbidden =
+        setOf(
+            PageResult::class.java,
+            World::class.java,
+            Step::class.java,
+            RevealedWorld::class.java,
+            EpisodePack::class.java,
+            Emit.PageCommitted::class.java,
+            PagePart.Blank::class.java,
+            PageDef::class.java,
+        )
+
+    private companion object {
+        const val FIRST = 0
+        const val ORIGINAL = 2
+        const val ZERO_MS = 0L
+        const val HOLD_MS = 600L
+    }
+}

@@ -1,0 +1,50 @@
+package studio.engine
+
+import studio.apps.evidence.board.PinSource
+import studio.apps.evidence.mine.PlayerPins
+import studio.engine.director.RevealedWorld
+import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.engine.world.Item
+import studio.engine.world.PlayerPin
+import studio.script.model.ir.OpContext
+
+private const val LIMIT = 60
+
+/** Save only visible messages. The extra tap must be rejected before the VM, then work after removal. */
+fun main() {
+    val pack = sample(referenceId).second
+    val state = episodeOneAt { it.world.threads.values.sumOf { thread -> thread.items.count { it is Item.Bubble } } > LIMIT }
+    val visible = RevealedWorld(state.world, state.world.seq, pack)
+    val candidates =
+        state.world.threads.keys
+            .flatMap { thread ->
+                visible.items(OpContext.InThread(thread)).filterIsInstance<Item.Bubble>().map { PlayerPin(thread, it.seq) }
+            }.sortedBy { it.seq }
+            .take(LIMIT.inc())
+    check(candidates.size == LIMIT.inc())
+    val mine = PlayerPins(LIMIT)
+    var current = state
+    var warnings = 0
+    var sends = 0
+
+    fun save(pin: PlayerPin) {
+        val source = PinSource(pin.seq.toString(), "Saved", pin.thread.value, "1")
+        mine.save(source, current.world.inventory.playerPins.size, {
+            check(it == source)
+            sends++
+            current = checkNotNull(Vm.apply(pack, current.world, Input.SavePin(pin.thread, pin.seq)).getOrNull())
+            check(pin in current.world.inventory.playerPins)
+        }) { warnings++ }
+    }
+
+    candidates.forEach(::save)
+    check(sends == LIMIT && warnings == 1)
+    check(candidates.last() !in current.world.inventory.playerPins)
+    val first = candidates.first()
+    current = checkNotNull(Vm.apply(pack, current.world, Input.DropPin(first.thread, first.seq)).getOrNull())
+    check(first !in current.world.inventory.playerPins)
+    save(candidates.last())
+    check(warnings == 1 && sends == LIMIT.inc() && current.world.inventory.playerPins.size == LIMIT)
+    println("atLimit=$LIMIT warnings=$warnings blockedDispatches=1 replacementAccepted=true")
+}

@@ -1,0 +1,56 @@
+package studio.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+internal class RouteChecksTest {
+    private val opening = EpisodeCounts(CHOICES, NONE, NONE, NONE)
+    private val later = opening.copy(committed = PAGE)
+
+    private fun populated(first: EpisodeCounts): SeasonCoverage<String> {
+        val coverage = SeasonCoverage<String>()
+        coverage.complete(OPENING, true, first, true, emptyList())
+        for (episode in OPENING.inc()..LAST) {
+            coverage.complete(episode, true, later, true, listOf("a"))
+            coverage.complete(episode, false, later, true, listOf("a", "b"))
+        }
+        return coverage
+    }
+
+    @Test
+    fun countBothFallbackKindsButOnlyFirstRightChoicesAndPages() {
+        val counts = populated(opening).verify()
+        assertEquals(mapOf("a" to TOTAL_RUNS, "b" to SEEDED_RUNS), counts)
+        assertThrows(IllegalStateException::class.java) { populated(opening.copy(answered = CHOICES.dec())).verify() }
+        assertThrows(IllegalStateException::class.java) { populated(later).verify() }
+    }
+
+    @Test
+    fun everyLockAndEveryRenderableInteractionIsRequired() {
+        val coverage = SeasonCoverage<String>()
+        for (bad in listOf(opening.copy(unanswerable = ERROR_COUNT), opening.copy(unknownRenderers = ERROR_COUNT))) {
+            assertThrows(IllegalStateException::class.java) { coverage.complete(OPENING, true, bad, true, emptyList()) }
+        }
+        assertThrows(
+            IllegalStateException::class.java,
+        ) { coverage.complete(OPENING, true, opening, false, emptyList()) }
+        assertThrows(
+            IllegalStateException::class.java,
+        ) { coverage.complete(OPENING, false, opening, true, emptyList()) }
+        coverage.complete(OPENING, true, opening, true, emptyList())
+        assertThrows(IllegalStateException::class.java) { coverage.complete(OPENING, true, opening, true, emptyList()) }
+        assertThrows(IllegalStateException::class.java) { coverage.verify() }
+    }
+
+    private companion object {
+        const val CHOICES = 15
+        const val PAGE = 1
+        const val OPENING = 1
+        const val NONE = 0
+        const val ERROR_COUNT = 1
+        const val LAST = 6
+        const val SEEDED_RUNS = 5
+        const val TOTAL_RUNS = 10
+    }
+}
