@@ -96,8 +96,8 @@ public class BindingFile private constructor(
                 "info.members" to setOf("row", "name", "added", "removed"),
                 "info.pinnedEntries" to setOf("row", "text", "pin"),
                 "info.pastMembers" to setOf("row", "member", "added", "removed"),
-                "log" to setOf("id", "rows"),
-                "log.rows" to setOf("time", "text"),
+                "log" to setOf("id", "rows", "columns"),
+                "log.rows" to setOf("time", "text", "cells"),
                 "page" to setOf("index", "bank"),
             )
 
@@ -175,7 +175,7 @@ public class BindingFile private constructor(
                     raw is JsonArray && raw.all(::number)
                 }
 
-                "hints", "targets", "assets", "pages", "pinned", "bank", "compare", "kinds" -> {
+                "hints", "targets", "assets", "pages", "pinned", "bank", "compare", "kinds", "columns", "cells" -> {
                     raw is JsonArray &&
                         raw.all(::text)
                 }

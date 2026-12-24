@@ -5,8 +5,31 @@ import studio.script.compiler.bind.DocBinding
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 internal class DocBindingTest {
+    @Test
+    fun optionalLogColumnsRequireOneCellPerHeadingOnEveryRow() {
+        fun log(
+            columns: String,
+            row: String,
+        ): DocBinding? {
+            val body = "id='desk'\n$columns\nrows=[{time='12:30',text='Opened'$row}]"
+            return DocBinding.read(firstAnchors, "log", block("log", body)).getOrNull()
+        }
+
+        val columns = "columns=['Gate','Desk']"
+        val two = ",cells=['East','Blue']"
+        val legacy = assertNotNull(log("", ""))
+        assertEquals(emptyList(), legacy.block.strings("columns"))
+        val body = assertNotNull(log(columns, two)).block
+        assertEquals(listOf("Gate", "Desk"), body.strings("columns"))
+        assertEquals(listOf("East", "Blue"), body.children("rows").single().strings("cells"))
+        assertNull(log(columns, ""))
+        assertNull(log(columns, ",cells=['East']"))
+        assertNull(log("", two))
+    }
+
     @Test
     fun infoAndDisagreement() {
         val info =

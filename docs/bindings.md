@@ -79,9 +79,11 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
 | `doc` | `pin` | pin ID | absent | `P01` |
 | `log` | `id` | string | required | `gate-log` |
+| `log` | `columns` | string array | empty | `["Gate", "Badge"]` |
 | `log` | `rows` | table array | empty | `[{time="06:05", text="Opened"}]` |
 | `log.rows` | `time` | string | required | `06:05` |
 | `log.rows` | `text` | string | required | `Opened` |
+| `log.rows` | `cells` | string array | one value per extra column | `["North", "A13"]` |
 | `info` | `thread` | thread ID | required | `contact` |
 | `info` | `created` | string | absent | `Created in May` |
 | `info` | `pinned` | string array | empty | `[Read the notice]` |

@@ -23,11 +23,16 @@ public data class DocBinding(
     }
 
     public companion object {
-        private fun validLog(block: BindingBlock): Boolean =
-            block.children("rows").isNotEmpty() &&
-                block.children("rows").all {
-                    StoryClock.parse(it["time"].orEmpty()).getOrNull() != null && it["text"] != null
+        private fun validLog(block: BindingBlock): Boolean {
+            val width = block.strings("columns").size
+            val rows = block.children("rows")
+            return rows.isNotEmpty() &&
+                rows.all {
+                    StoryClock.parse(it["time"].orEmpty()).getOrNull() != null &&
+                        it["text"] != null &&
+                        it.strings("cells").size == width
                 }
+        }
 
         private fun valid(
             anchors: Anchors,

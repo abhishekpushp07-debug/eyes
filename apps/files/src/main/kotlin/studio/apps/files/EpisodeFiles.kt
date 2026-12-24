@@ -17,7 +17,6 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.apps.files.archive.ArchiveActions
 import studio.apps.files.archive.RevealedArchive
@@ -32,7 +31,7 @@ import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
 import studio.apps.files.log.LogAnswers
-import studio.apps.files.log.LogEntry
+import studio.apps.files.log.LogTable
 import studio.apps.files.log.logScreen
 import studio.apps.files.log.withMatch
 import studio.engine.query.fileAnswers
@@ -40,7 +39,6 @@ import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
-import studio.kernel.StoryClock
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
@@ -122,7 +120,7 @@ private class EpisodeFiles(
             }
 
             is FileContent.Log -> {
-                log(content).map { it.time.format() + " " + it.text }
+                log(content).lines
             }
 
             is FileContent.OldChat -> {
@@ -153,14 +151,18 @@ private class EpisodeFiles(
             }
 
             is FileContent.Log -> {
-                val rows = remember(content, hit.line) { log(content).withMatch(hit.line) }
+                val table = remember(content) { log(content) }
+                val rows = remember(table, hit.line) { table.rows.withMatch(hit.line) }
                 val answers =
                     LogAnswers(
                         row = answer.takeIf { kinds?.row == true },
                         gap = answer.takeIf { kinds?.gap == true },
                     )
                 val headers =
-                    persistentListOf(Studio.lexicon.text(LexKeys.SEARCH_TIME), Studio.lexicon.text(LexKeys.FILES_ENTRY))
+                    persistentListOf(
+                        Studio.lexicon.text(LexKeys.SEARCH_TIME),
+                        Studio.lexicon.text(LexKeys.FILES_ENTRY),
+                    ).addAll(table.columns)
                 logScreen(file.id, rows, headers, answers = answers)
             }
 
@@ -281,15 +283,9 @@ private class EpisodeFiles(
         return raw.map { TypedPage(template, listOf((it as? JsonPrimitive)?.content ?: return emptyList())) }
     }
 
-    private fun log(source: FileContent.Log): List<LogEntry> {
-        if (!current(source.origin)) return emptyList()
-        val raw = pack.direction["log.${source.id}"]?.get("rows") as? JsonArray ?: return emptyList()
-        return raw.map { row ->
-            val entry = row as? JsonObject ?: return emptyList()
-            val time = (entry["time"] as? JsonPrimitive)?.content ?: return emptyList()
-            val text = (entry["text"] as? JsonPrimitive)?.content ?: return emptyList()
-            LogEntry(StoryClock.parse(time).getOrNull() ?: return emptyList(), text)
-        }
+    private fun log(source: FileContent.Log): LogTable {
+        val sourceKey = "log.${source.id}"
+        return LogTable.read(if (current(source.origin)) pack.direction[sourceKey] else null)
     }
 
     private fun current(origin: FileOrigin) =

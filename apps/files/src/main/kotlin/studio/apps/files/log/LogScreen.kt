@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.files.evidenceButton
 import studio.kernel.AssetId
@@ -36,13 +35,6 @@ import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.LocalArgumentLinks
-
-internal data class LogEntry(
-    val time: StoryClock,
-    val text: String,
-    val columns: ImmutableList<String> = persistentListOf(),
-    val matched: Boolean = false,
-)
 
 internal class LogAnswers(
     val row: ((Target) -> Unit)? = null,
@@ -116,7 +108,7 @@ private fun registerRow(
                         )
                 }
             }
-    logLine(listOf(row.time.format(), row.text) + row.columns, style)
+    logLine(row.fields(), style)
 }
 
 private fun logView(
