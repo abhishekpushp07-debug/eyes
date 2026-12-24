@@ -67,3 +67,7 @@ These are targeted checks. The historical full runs remain recorded in the repor
 For D and the planner, six in-place display changes preserved the open clue and pending confirmation. Recreating the activity from either mode restored the board, question and world hash, but lost the selected pin, viewer and unconfirmed part. No answer was submitted.
 
 I suggest restoring the held pin through the board's saved view state. Revalidate its grant and active question before restoring a selection, and require explicit confirmation. The board currently keeps the selection in memory and calls the viewer only after choosing a pin.
+
+## Joined checks at D e59fff1b
+
+The 38 waiting E rows trace back through the ledger to P14.13 and P14.22. Two wallpaper tests passed here, including separate home and lock pictures. C retains the marks. D's mounted evidence panel passed six routes with E's viewer. The recreation case above still returns to the board. Restoring the selected detail remains a question for D. No additional answer was sent during recreation.
