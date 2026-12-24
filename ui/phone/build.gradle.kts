@@ -19,12 +19,13 @@ dependencies {
 // The UI bot is test-only. Compile the same internal driver without exposing sim internals
 // or pulling the development compiler into the phone's runtime graph.
 val botSource = layout.buildDirectory.dir("generated/test/sessionBot")
-val prepareSessionBot by tasks.registering(Sync::class) {
-    from(rootProject.file("sim/src/main/kotlin")) {
-        include("studio/sim/SessionTypes.kt", "studio/sim/SessionBot.kt")
+val prepareSessionBot =
+    tasks.register<Sync>("prepareSessionBot") {
+        from(rootProject.file("sim/src/main/kotlin")) {
+            include("studio/sim/SessionTypes.kt", "studio/sim/SessionBot.kt")
+        }
+        into(botSource)
     }
-    into(botSource)
-}
 android.sourceSets["test"]
     .kotlin.directories
     .add(botSource.get().asFile.absolutePath)
