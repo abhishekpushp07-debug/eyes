@@ -23,12 +23,13 @@ internal fun Playback.enqueueComposer(step: Step) {
 }
 
 internal fun Playback.resetComposer() {
-    if (composer.active == null) return
+    if (composer.active == null && current.mode != DirectorMode.WAITING_FOCUS) return
     cancelWait()
     composer.generation++
     composer.active = null
     target = null
-    current = current.copy(composing = null, ready = null)
+    nudgeIn = null
+    current = current.copy(mode = DirectorMode.IDLE, composing = null, ready = null, nudge = null)
 }
 
 /** A failed send remains ready. Do not schedule another automatic attempt at a broken step. */

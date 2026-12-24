@@ -96,9 +96,7 @@ internal class SessionActor(
         }
     }
 
-    fun intent(intent: Intent) {
-        mailbox.trySend { handle(intent) }
-    }
+    fun intent(intent: Intent) = mailbox.trySend { handle(intent) }
 
     suspend fun flush(): Boolean = mailbox.barrier(reader) { saveAndFlush() }
 
@@ -240,6 +238,7 @@ internal class SessionActor(
     private suspend fun play(input: Input) {
         if (output.current.status == SessionStatus.FAULTED) return
         val screen = loop.state.value
+        if (active?.defer(input, world.seq) == true) return
         val typing = screen.composing != null && screen.mode == DirectorMode.REVEALING
         if (input == Input.Send && (typing || screen.accepts(input, world.seq))) {
             loop.tapSend()
@@ -289,6 +288,7 @@ internal class SessionActor(
         save(replacement || storage?.boot?.notice == SessionNotice.RESTORED_FROM_BACKUP)
         val ended = next.status == SessionStatus.EPISODE_ENDED && previous.status != next.status
         if (replacement || ended) saving?.flush()
+        active?.takeBookmarks(world.seq)?.forEach { apply(it) }
     }
 
     private fun save(replacement: Boolean = false) {

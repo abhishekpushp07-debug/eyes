@@ -172,6 +172,11 @@ internal class Playback(
     var waitMs = ZERO_MS
 
     fun enqueue(step: Step) {
+        // A bookmark advances the journal, but has no playback of its own.
+        if (composer.active != null && step.block == Block.NeedsSend && step.emits.isEmpty()) {
+            progress.completed = step.emits.size
+            return
+        }
         interrupt()
         resetComposer()
         holds.reset()
