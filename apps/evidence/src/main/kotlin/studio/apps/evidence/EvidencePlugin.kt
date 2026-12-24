@@ -31,6 +31,7 @@ import studio.apps.evidence.card.CardSize
 import studio.apps.evidence.card.PinCard
 import studio.apps.evidence.card.PinCardData
 import studio.apps.evidence.detail.DetailActions
+import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.PinDetail
 import studio.apps.evidence.detail.PinDetailView
 import studio.apps.evidence.mine.PlayerPins
@@ -55,6 +56,12 @@ import studio.ui.phone.plugin.AppRoute
 public fun evidenceApp(
     episode: String = "",
     grant: (PinId) -> PinDef? = { null },
+): AppPlugin = evidenceApp(null, episode, grant)
+
+public fun evidenceApp(
+    actions: EvidenceActions?,
+    episode: String = "",
+    grant: (PinId) -> PinDef? = { null },
 ): AppPlugin =
     EvidencePlugin(
         episode,
@@ -63,12 +70,14 @@ public fun evidenceApp(
             val origin = PinSource(id.value, episode.ifBlank { id.value }, null, episode)
             HeldPin(id.value, definition?.title ?: id.value, definition?.description.orEmpty(), origin, false)
         },
+        actions,
     )
 
 /** A host owns one playback. Its inventory and selected filter expire together. */
 internal class EvidencePlugin(
     private val episode: String,
     private val grant: (PinId) -> HeldPin?,
+    private val actions: EvidenceActions? = null,
     private val tile: @Composable (HeldPin) -> Unit = { EvidenceTile(it) },
 ) : AppPlugin {
     override val kind = "evidence"
@@ -90,7 +99,7 @@ internal class EvidencePlugin(
                 }
             val board by stream.collectAsState(initial = null)
             CompositionLocalProvider(LocalStudioLexicon provides words) {
-                board?.let { EvidenceScreen(it, host, tile) }
+                board?.let { EvidenceScreen(it, host, tile, actions) }
             }
         }
     }
@@ -105,6 +114,7 @@ private fun EvidenceScreen(
     board: BoardState,
     host: AppPluginHost,
     tile: @Composable (HeldPin) -> Unit,
+    links: EvidenceActions?,
 ) {
     var selected by remember { mutableStateOf<String?>(null) }
     var names by remember { mutableStateOf(emptyMap<String, String>()) }
@@ -119,9 +129,13 @@ private fun EvidenceScreen(
             }
         BoardContent(board, tile = render)
     } else {
+        val origin = links?.source?.invoke(current.key)
+        val history = links?.shownTo?.invoke(current.key).orEmpty()
         val actions =
             DetailActions(
                 back = { selected = null },
+                showSource = if (origin == null) null else { _ -> origin() },
+                destinations = { links?.Answers(current.key) },
                 rename = { value ->
                     saved.rename(current, value).also { if (it) names = saved.snapshot() }
                 },
@@ -135,7 +149,7 @@ private fun EvidenceScreen(
                     }
                 },
             )
-        PinDetailView(PinDetail(current, current.source.episode, emptyList(), null), actions)
+        PinDetailView(PinDetail(current, current.source.episode, history, null), actions)
     }
 }
 

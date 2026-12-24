@@ -3,10 +3,11 @@ package studio.apps.evidence.detail
 import java.util.Collections
 
 /** Route through the host to the existing attachment flow. Never send a second input from detail. */
-internal data class PinDestination(
+public data class PinDestination(
     val conversation: String,
     val interaction: String,
     val acceptsPins: Boolean,
+    val name: String? = null,
 )
 
 internal class UseFromDetail(
@@ -15,9 +16,13 @@ internal class UseFromDetail(
 ) {
     val choices: List<PinDestination> =
         Collections.unmodifiableList(
-            open.filter { it.acceptsPins }.distinctBy { it.interaction }.sortedBy { it.conversation },
+            open.filter { it.acceptsPins }.distinctBy { it.interaction }.sortedBy { it.name ?: it.conversation },
         )
     private var routed = false
+
+    fun retire() {
+        routed = true
+    }
 
     fun choose(
         id: String,
