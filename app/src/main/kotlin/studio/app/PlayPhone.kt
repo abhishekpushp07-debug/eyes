@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import studio.apps.chat.ChatServices
+import studio.apps.files.doc.TypedPagePreview
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -86,7 +87,9 @@ internal fun PlayPhone(
                         val audio = AppAudio(context, lifecycle, graph.packs, images)
                         PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
                             val media = audio.forSession(owner, title, pack)
-                            ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
+                            ChatServices(owner, pack, media, media, host.preferences.value.autoSend) { template, excerpt ->
+                                TypedPagePreview(template, excerpt)
+                            }
                         }
                     }
                 StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
