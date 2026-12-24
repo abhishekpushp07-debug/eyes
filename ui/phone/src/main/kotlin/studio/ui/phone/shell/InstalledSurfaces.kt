@@ -59,7 +59,8 @@ internal class InstalledSurfaces(
 
     val arguments =
         ArgumentLinks(session, { host?.pin(it) }) {
-            shown?.kind == "cross" && host != null && mount.controller.state.overlay?.pinned == true
+            shown?.kind == "cross" && host != null && mount.controller.state.overlay
+                ?.pinned == true
         }
 
     fun present(input: PluginRequest) {

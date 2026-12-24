@@ -47,10 +47,17 @@ internal fun SessionState.sourceLabel(id: ThreadId): String? {
     val thread = cast.threads.firstOrNull { it.id == id } ?: return null
     val anonymous =
         when (thread.kind) {
-            ThreadKind.UNKNOWN_NUMBER -> true
-            ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.ARCHIVE ->
+            ThreadKind.UNKNOWN_NUMBER -> {
+                true
+            }
+
+            ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.ARCHIVE -> {
                 cast.contacts.any { it.kind == ContactKind.UNKNOWN_NUMBER && it.id in thread.members }
-            ThreadKind.APP, ThreadKind.GROUP -> false
+            }
+
+            ThreadKind.APP, ThreadKind.GROUP -> {
+                false
+            }
         }
     return if (anonymous) ANONYMOUS else thread.title
 }

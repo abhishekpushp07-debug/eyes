@@ -137,11 +137,17 @@ internal fun TitleSession.visibleArgumentMessage(
     if (state.value !== frame || prompt.tool != "cross" || !frame.acceptsArgument(prompt)) return null
     val rows = frame.view.items(OpContext.InThread(thread))
     val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
-    val fragment = if (seq < FIRST_ARGUMENT_ROW) {
-        archiveFragment(frame, thread, row)
-    } else {
-        row.visibleFragment().takeUnless { frame.view.raw.cast.threads.any { it.id == thread && it.kind == ThreadKind.ARCHIVE } }
-    }
+    val fragment =
+        if (seq < FIRST_ARGUMENT_ROW) {
+            archiveFragment(frame, thread, row)
+        } else {
+            row.visibleFragment().takeUnless {
+                frame.view.raw.cast.threads.any {
+                    it.id == thread &&
+                        it.kind == ThreadKind.ARCHIVE
+                }
+            }
+        }
     return fragment?.let { Target.Message(thread, it) }
 }
 

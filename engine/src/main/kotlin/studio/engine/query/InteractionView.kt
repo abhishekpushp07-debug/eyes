@@ -69,7 +69,10 @@ public data class InteractionView(
     public interface ComparisonFeedback {
         public fun record(frame: SessionState): Int
 
-        public fun elapsed(frame: SessionState, elapsedMs: Long): Unit = Unit
+        public fun elapsed(
+            frame: SessionState,
+            elapsedMs: Long,
+        ): Unit = Unit
 
         public fun options(frame: SessionState): PersistentList<OptionView>
 
@@ -141,10 +144,15 @@ public fun SessionState.delayedOptions(elapsedMs: Long): PersistentList<OptionVi
     if (elapsedMs < delay || prompt.present != Present.TOOL || prompt.tool == "search") return persistentListOf()
     val index = prompt.index
     if (prompt.tool == "compare" && pack.overlayComparison(index)) return persistentListOf()
-    val tried = view.raw.pending.attempt(index).tried
-    return pack.interactions[index].options.mapIndexed { number, option ->
-        OptionView(number, option.label, number in tried)
-    }.toPersistentList()
+    val tried =
+        view.raw.pending
+            .attempt(index)
+            .tried
+    return pack.interactions[index]
+        .options
+        .mapIndexed { number, option ->
+            OptionView(number, option.label, number in tried)
+        }.toPersistentList()
 }
 
 private fun EpisodePack.overlayComparison(index: Int): Boolean =
