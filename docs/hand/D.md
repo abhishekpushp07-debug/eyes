@@ -22,3 +22,4 @@ For lead changes 2 checks and 3 watches. No self review. Each complete pocket wi
 P22.13 3 layout tests, 8 equal blanks at 3 widths, 10 joined images. Lead checked, choices watched.
 P20.08 6 joined images, 860160 pixels matched, 11505 changed with the faulty tile. Search checked, argument watched.
 P21.09 2 file visibility tests, 6 matching images, both negative cases caught. Argument checked, lead watched.
+P21.12 4 log images, 12 rows, 2 interval tests, 2 reversed ranges rejected. Argument checked, lead watched.
