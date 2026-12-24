@@ -73,9 +73,7 @@ internal class InstalledSurfaces(
             return
         }
         if (old?.required == true && old.key != key) return
-        val canRoam = prompt.present == Presentation.TOOL
-        val style = if (canRoam && request.kind != "card") SurfaceStyle.Full else request.style
-        val layer = SurfaceRequest(key, prompt, style, !canRoam && !prompt.dismissible, canPin = request.canPin())
+        val layer = request.layer(key)
         val choices = if (request.kind == "card") installation.tools.choices else null
         val next = mount.sessionSurface(session, layer, scope, choices) ?: return
         host = next
@@ -214,6 +212,12 @@ internal class InstalledSurfaces(
 /** Choose from the published director frame. Shell navigation may receive the scene one frame later. */
 internal fun PluginRequest.forScene(active: Boolean): PluginRequest =
     if (active && kind == "card" && style != SurfaceStyle.Full) copy(style = SurfaceStyle.Full) else this
+
+private fun PluginRequest.layer(key: String): SurfaceRequest<InteractionView> {
+    val canRoam = interaction.present == Presentation.TOOL
+    val layout = if (canRoam && kind != "card") SurfaceStyle.Full else style
+    return SurfaceRequest(key, interaction, layout, !canRoam && !interaction.dismissible, canPin = canPin())
+}
 
 private fun PluginRequest.canPin(): Boolean =
     style == SurfaceStyle.Sheet &&
