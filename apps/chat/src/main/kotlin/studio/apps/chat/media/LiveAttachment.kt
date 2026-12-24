@@ -263,7 +263,7 @@ private fun mountedVoice(row: Attachment) {
 @Composable
 private fun mountedFile(row: Attachment) {
     val file = row.body as? Body.Doc ?: return unavailable(row)
-    messageDocument(file, row.host.lex)
+    messageDocument(file.name, row.host.lex)
 }
 
 @Composable

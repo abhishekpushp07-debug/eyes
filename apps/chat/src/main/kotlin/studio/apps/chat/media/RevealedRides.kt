@@ -1,7 +1,7 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateMapOf
-import kotlinx.coroutines.flow.StateFlow
 import studio.engine.world.Item
 
 internal const val RIDE_SHARE = "ride.shared"
@@ -10,14 +10,14 @@ private const val FIRST = 0
 
 /** Follow each reveal once. Rebuild after a rewind or replacement, even for a structurally equal history. */
 internal class RevealedRides {
-    private val cards = mutableStateMapOf<Int, StateFlow<RideCard>>()
+    private val cards = mutableStateMapOf<Int, State<RideCard>>()
     private var consumed = FIRST
     private var last: Item? = null
     private var rows = fresh()
 
     private fun fresh() = RideRows { _, _ -> } // The phone already emits a notice for the update event.
 
-    fun card(share: Item.Pill): StateFlow<RideCard>? = cards[share.seq]
+    fun card(share: Item.Pill): State<RideCard>? = cards[share.seq]
 
     fun consume(items: List<Item>) {
         if (consumed > FIRST && items.getOrNull(consumed.dec()) !== last) {
