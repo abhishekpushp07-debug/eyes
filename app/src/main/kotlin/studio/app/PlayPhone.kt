@@ -147,6 +147,7 @@ private fun RootHost.installPhone(
             ChatTools(
                 preferences.value.autoSend,
                 InstalledProof(pack, media, owner.selectors, tools.recent, details),
+                tools.background,
             ) { thread, close ->
                 search.Show(thread, close)
             }

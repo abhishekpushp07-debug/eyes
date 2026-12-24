@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import studio.apps.chat.ChatHost
 import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
+import studio.apps.chat.ChatServices
 import studio.apps.chat.anonymousContacts
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
@@ -96,7 +97,12 @@ private fun groupDetails(
                 val answer = InfoAnswerable(source, choice.index) { visible.takeIf { interaction === choice } }
                 answer.actions(read) { host.intent(Intent.Play(it)) }
             }
-        groupInfoScreen(details, style, rememberScrollState(), actions)
+        val filter = (host.services as? ChatServices)?.groupFilter
+        if (filter == null) {
+            groupInfoScreen(details, style, rememberScrollState(), actions)
+        } else {
+            filter.searchablePage(details, style, actions)
+        }
     }
 }
 

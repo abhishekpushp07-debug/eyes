@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.RevealedWorld
+import studio.engine.search.GroupLabelIndex
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.ContactId
@@ -15,6 +16,12 @@ import java.lang.ref.WeakReference
 
 /** Identifiers only. Seeds, archive conversations, player output and control events never raise a badge. */
 public fun RevealedWorld.incomingMessages(): PersistentMap<ThreadId, PersistentList<Int>> = incoming
+
+/** Search only rendered group labels. Returned positions belong to this page, never to a timeline. */
+public fun displayedGroupRows(
+    thread: ThreadId,
+    labels: PersistentList<String>,
+): (String) -> PersistentList<Int> = GroupLabelIndex(thread, labels)::find
 
 internal typealias IncomingIds = PersistentMap<ThreadId, PersistentList<Int>>
 
