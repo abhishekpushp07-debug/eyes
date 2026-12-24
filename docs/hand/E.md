@@ -11,7 +11,7 @@ Builder/checker/watcher rotate 1/2/3, 2/3/4, 3/4/1, 4/1/2. The last slot applies
 - P23.20 · done · governor_tests=4, deterioration_ms=3000, purpose_mutations_caught=1 · check 3 · watch —
 - P23.21 · done · rate_tests=2, purpose_mutations_caught=1, mutant_test_failures=1 · check 3 · watch 4
 - P23.24 · pending-device · benchmark_compiles=2, audition_tests=1, scripted_checks=25 · check 3 · watch 4
-- P24.23 · pending-device · android_test_suites=2, expected_methods=4, host_script_cases=4 · check 1 · watch 2
+- P24.23 · pending-device · expected_methods=4, partial_report_rejected=1, phones=0 · check 1 · watch 2
 - P24.24 · pending-device · benchmark_compiles=1, host_script_cases=9, phones=0 · check 1 · watch 2
 - P25.01 · waiting · reader_tests=7, suites=16, bad_readings_caught=20 · final evidence due · builder 1
 - P25.02 · waiting · setup_inputs=32, stages=8, confirmations=3 · checkpoint only · builder 2
