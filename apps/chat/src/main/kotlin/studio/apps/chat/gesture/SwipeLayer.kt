@@ -1,7 +1,7 @@
 package studio.apps.chat.gesture
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import studio.ui.kit.Studio
+import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.abs
 
 private const val REST = 0f
@@ -41,7 +43,10 @@ internal class SwipeLayer {
         drag.floatValue = dp
     }
 
-    fun reset(scope: kotlinx.coroutines.CoroutineScope) {
+    fun reset(
+        scope: kotlinx.coroutines.CoroutineScope,
+        spec: FiniteAnimationSpec<Float> = MotionTokens.Default.bubbleIn.spec,
+    ) {
         val distance = drag.floatValue
         if (distance == REST) return
         drag.floatValue = REST
@@ -49,7 +54,7 @@ internal class SwipeLayer {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 release.snapTo(distance)
                 springing.value = true
-                release.animateTo(REST, spring())
+                release.animateTo(REST, spec)
             }
     }
 }
@@ -69,12 +74,16 @@ internal fun swipeReply(
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val motion = Studio.motion
     val side = if (target.outgoing) Alignment.CenterEnd else Alignment.CenterStart
     Box(
         modifier
             .onGloballyPositioned {
                 layer.leftInWindow = it.positionInWindow().x
-            }.trackSwipe(target, layer) { layer.reset(scope) },
+            }.trackSwipe(
+                target,
+                layer,
+            ) { if (motion.reduced) layer.dragTo(REST) else layer.reset(scope, motion.bubbleIn.spec) },
         contentAlignment = side,
     ) {
         Box(Modifier.graphicsLayer { alpha = abs(layer.offset) / MAX_SWIPE_DP }) { glyph() }
