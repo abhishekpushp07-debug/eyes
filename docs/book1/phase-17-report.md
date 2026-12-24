@@ -47,7 +47,7 @@ The watcher approved the 11 replacement frames. The painted deletion label reach
 ### Additional integration evidence
 
 - The scroll check used 199 ten-row steps. No measurement fell outside the window. The text run reused 120 bodies and 60 timestamps. Warming the cache a second time preserved receipt space with no extra text measurements.
-- The native receipt changed 38 pixels on delivery and 76 on read, all within the glyph. Six typing and replacement cases included hesitation, reduced motion and a pixel comparison after 160 ms.
+- The native receipt changed 38 pixels on delivery and 76 on read, all within the glyph. Seven receipt checks now include exact assertions for those pixel counts, cancellation and zero extra cache misses. Two separate Phase 18 session checks confirmed the first typing frame carried the read state and that resuming an unfinished fade required no extra publication. Six typing and replacement cases included hesitation, reduced motion and a pixel comparison after 160 ms.
 - Eleven keys representing signed sequences, dates and the unread boundary had no collisions. At 280 dp and 1.5× type the three selection targets each measured at least 48 dp. The release library scan found zero bundled fonts.
 - Early class loading made one heap reading negative. The current test warms the complete 2,000-item engine fixture, records five paired readings, rejects an inconclusive median and checks the largest retained delta. Every row kept the identity of its engine item.
 
@@ -111,7 +111,7 @@ The table groups the changes by pocket. Chat source names are relative to `studi
 | P17.14, P19.04, P19.06, P19.17 | `media/AlbumView.kt`, `media/LoopClipView.kt`, `media/PhotoBubbleView.kt`, `PhotoCompositionTest.kt`, `LoopRuntimeReplacementTest.kt` and the Phase 19 attachment checks |
 | P17.15 | `timeline/Arrival.kt`, `timeline/IncomingRows.kt`, `timeline/DisplayTracker.kt`, `ArrivalWindowTest.kt`, `ArrivalLayerTest.kt` |
 | P17.16 | `MessengerScreen.kt`, `timeline/MessengerTimeline.kt`, `TypingSwapTest.kt`, `timeline/TypingRow.kt`, `timeline/TypingSwap.kt`, `TypingSwapShotsTest.kt` |
-| P17.17 | `timeline/Ticks.kt`, `timeline/ReceiptBubble.kt` |
+| P17.17, P18.07 | `timeline/Ticks.kt`, `timeline/ReceiptBubble.kt`, `ReceiptBubbleTest.kt`, `SessionReceiptTest.kt` |
 | P17.18, P18.09 | `timeline/Selection.kt`, `timeline/ComposeSelection.kt`, `timeline/MessageActions.kt`, `timeline/QuoteGestures.kt`, `gesture/SwipeLayer.kt`, `SwipeLayerTest.kt`, `InstalledChatPluginTest.kt`, `MountedPinTest.kt` |
 | P17.19 | `timeline/JumpMotion.kt`, `timeline/JumpTarget.kt`, `JumpTargetTest.kt`, `ChatPlugins.kt`, `RouteHost.kt`, `ui/phone` files `plugin/AppPlugin.kt`, `shell/InstalledRoutes.kt`, `shell/StoryPhone.kt`, `InstalledRoutesTest.kt` |
 | P17.20 | `timeline/Counters.kt`, `TimelinePerfTest.kt` |
