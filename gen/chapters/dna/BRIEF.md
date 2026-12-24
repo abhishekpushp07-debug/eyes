@@ -39,24 +39,24 @@ Read in this order. "In full" means in full.
 | 11 | `/home/claude/eyes-story/script/eN.txt` for your chapter | The old script, one phone, old names | skim, for a line worth keeping |
 | 12 | `/home/claude/eyes-story/chapters/e01/media.md` (its first section, "The look") | How pictures are briefed | the first section |
 
-Take notes into your `think.md` as you read the book: the facts of your chapter with the book's line numbers, and every line the book fixes word for word. Then you can find them again without reading twice.
+Mark for yourself, as you read the book, the lines it fixes word for word for your chapter, with their line numbers, so that you can find them again without reading twice.
 
-## How to work (rules 3 to 10 of `DNA-RULES.md`; do them in this order, in writing)
+## How to work (rules 3 to 10 of `DNA-RULES.md`)
 
-Everything in steps 1 to 8 goes into `/home/claude/dna/eNN/think.md`, in English, before a single one of the 100 lines is written. The lead reads that file to see how you worked.
+Keep no separate file of notes. You deliver one file, the plan. The rules ask that certain things are settled before the 100 lines are written; each of them has its place in the plan itself, under "For the writer", in finished form (`DNA-FORM.md`, part 5). Settle them in this order.
 
-1. **Book notes.** The facts of your chapter, with line numbers of the book. Every fixed line. Every clue you must plant (the book's table "What the player holds") and every far clue you must show again (`SEASON.md`). What a later chapter pays and you may therefore not spend.
-2. **The book against itself.** Wherever the book says a thing of your chapter in two ways, or disagrees with Chapter 1 as written or with `SEASON.md`: write both, decide by the order in `SEASON.md` part 0, and say what you decided.
-3. **The player at the start** (rule 4): what he knows, what he wrongly believes, what he wants. Derive it from `SEASON.md` and the plans' locks, as a player who has just put down the chapter before yours.
-4. **Backwards** (rule 5): the last moment first, then what must be true one step before it, and so on to the first line.
-5. **Three routes** (rule 6): three different ways through the chapter, each with another central set piece. Choose one. Say why the other two lost.
-6. **The third idea** (rule 7): for every reversal write the first idea (the one the player expects), the second, and the third. Use the third. A reversal must be caused by something the player himself touched.
-7. **The culprit's day** (rule 8): hour by hour, what the guilty and the hidden do during your chapter, with a plan that would succeed if the heroes did nothing. The court's four founders, its two hands, and anybody else who hides something today.
-8. **Misreadings** (rule 9): for every clue, how a clever player misreads it, and where that misreading is used.
-9. **Write the 100 lines** in the form of `DNA-FORM.md`, into `/home/claude/dna/eNN/plan.md`. Then the parts under them.
-10. **Run the check:** `cd /home/claude/eyes-story && python3 chapters/dna_check.py /home/claude/dna/eNN/plan.md`. Repair until it says `FAULTS: 0`. Do not change the script; if you believe it is wrong, say so in your report.
-11. **Attack** (rule 10): as the harshest critic you can be, write into `think.md`, under "Attack", at least twelve concrete weaknesses of your 100 lines, each with its line number: a beat that only explains; a line a player would skim; a minute with nothing to do; a reversal he saw coming; a clue he could not have found, or could not have missed; a person who sounds like anybody; a place that is only a backdrop; a love beat that says what it should hide; anything a cold reader would not want to know more about. Go through every hard gate (38 to 46) and write one sentence on each. **Then rewrite once**, and run the check again.
-12. **Report** (below).
+1. **Read**, as the table above says.
+2. **Write these parts of "For the writer" first**, before any of the 100 lines:
+   - part 2, the player at the start (rule 4): what he knows, what he wrongly believes, what he wants, as a player who has just put down the chapter before yours;
+   - part 3, the chapter built backwards from its last moment (rule 5);
+   - part 4, three different routes through the chapter, each with another central set piece; the one you chose, and why the other two lost (rule 6);
+   - part 5, the culprit's day (rule 8): hour by hour, what the guilty and the hidden do during your chapter, with a plan that would succeed if the heroes did nothing;
+   - part 9, how a clever player misreads each clue, and where that misreading is used (rule 9).
+   For every reversal, do not use the first idea, the one the player expects: find the third (rule 7). A reversal is caused by something the player himself touched.
+3. **Write the 100 lines** in the form of `DNA-FORM.md`, then the remaining parts under them.
+4. **Run the check:** `cd /home/claude/eyes-story && python3 chapters/dna_check.py /home/claude/dna/eNN/plan.md`. Repair until it says `FAULTS: 0`. Do not change the script; if you believe it is wrong, say so in your report.
+5. **Then read your 100 lines as their harshest critic would, and rewrite once** (rule 10). What that critic looks for: a beat that only explains; a line a player would skim; a minute with nothing to do; a reversal he saw coming; a clue he could not have found, or could not have missed; a person who sounds like anybody; a place that is only a backdrop; a love beat that says what it should hide; anything a reader who knows nothing would not want to know more about. Go through every hard gate, 38 to 46, one by one. Run the check again. In part 16 say in a few sentences what the rewrite changed.
+6. **Report** (below).
 
 ## What makes a plan of this game good: read this as the judge will
 
@@ -78,8 +78,7 @@ Everything in steps 1 to 8 goes into `/home/claude/dna/eNN/think.md`, in English
 
 ## What to deliver
 
-1. `/home/claude/dna/eNN/think.md`: steps 1 to 8 and 11.
-2. `/home/claude/dna/eNN/plan.md`: the plan, in the form of `DNA-FORM.md`, with `FAULTS: 0`. Its "Score" part reads `Not judged yet. Round 1.` You never score your own plan (rule 51).
-3. Your last message, to the lead, in at most 300 words: the last line of the check; the chapter's question; the three reversals in one line each; everything your plan adds that the book does not name; every place where the book disagreed with itself and what you decided; any rule you could not meet; anything the two neighbouring chapters must know.
+1. `/home/claude/dna/eNN/plan.md`: the plan, in the form of `DNA-FORM.md`, with `FAULTS: 0`. Its "Score" part reads `Not judged yet. Round 1.` You never score your own plan (rule 51). Part 16 of "For the writer" also holds: wherever the book says a thing of your chapter in two ways, or disagrees with Chapter 1 as written or with `SEASON.md`, both versions and what you decided by the order in `SEASON.md`, part 0.
+2. Your last message, to the lead, in at most 300 words: the last line of the check; the chapter's question; the three reversals in one line each; everything your plan adds that the book does not name; every place where the book disagreed with itself and what you decided; any rule you could not meet; anything the two neighbouring chapters must know.
 
 Do not hurry, and do not stop early. Do not ask the lead questions: decide by the order of pages in `SEASON.md`, and write the decision down.

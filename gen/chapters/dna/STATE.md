@@ -1,0 +1,43 @@
+# DNA of chapters 2 to 15: the state of the work (the lead's own page; kept up to date after every step)
+
+Owner, 25 Dec 2026, 04:48-04:49 IST: "git pull karo. Phir chapters/DNA-RULES.md padho: yeh mere aur CTO ke pakke niyam hain. Usi ke hisaab se baaki 14 chapter ka DNA banao. 14 agent khud chalu karo, sab Fable 5.2 max par. Yeh meri ijazat hai.ask everyone to use their maximum brilliance and maintain world most suspensful game and highly engaging personality of our game and be in coherency and be perfect. You too use your brilliance and check.all the agents that they are working exactly the way you want them to and following all rules. Give your best. Go" + "Sabko dna stage 1 bi de dena jo pura 15 chapter ka likha gya hai. Taki follow kr ske ."
+
+My reading of "DNA stage 1": the old plans of all 15 episodes (plan/e01.md to e15.md) and Part 04 of the book. Both go to every agent. Told him so at 04:52.
+
+Rules page: chapters/DNA-RULES.md (pulled at 04:49, commit 33cb55e, by the planner). Steps: 1 spine SEASON.md (me alone) -> 2 one writer per chapter (Fable 5.2 max, fresh) -> 3 seams -> 4 season reader (me) with SEASON-CHECK.md -> owner sees ch 2, then 3...
+Part J: a fresh judge per plan (10 parts x 10; pass = no hard gate, no part under 9, 95+), a cold reader who has not read the book, one season solver; a failed plan back to its writer, at most 4 rounds.
+
+## Where things are
+- Repo worktree: /home/claude/eyes-story (branch story/tareekh). Agents READ here, never write here, never use git.
+- Agents write to /home/claude/dna/eNN/ (think.md, plan.md). I copy into chapters/eNN/plan.md after checks.
+- Pack for agents: see /home/claude/dna/PACK.md (to be written).
+
+## Step log
+- 04:49 pulled; DNA-RULES read in full.
+- 04:53 task list made; reading the book again for the spine.
+- 05:3x chapters/SEASON.md written (the spine): parts 0 (which page wins), A (12 decisions for the owner), B (fixed by Ch 1), C (truths by chapter, rationed things, drafts count, Gawde's rise, full set pieces at 4, 6, 9, 10, 12, 15, app table), D (15 chapters, 12-14 lines each), E (people first met after Ch 1, fixed names). Read for it: book Parts 01, 03, 04, 07 (most), 08, 10 (history, hearing, 23.40), people pages, love steps; Ch 1 plan "For the writer", carry.md, RULES.md, open.txt; plan/00, 02, 05 (parts).
+- NOT yet re-read by me in this context: book Part 02 scenes written (313-448), Part 05 "who was where" tables, Part 06 (Court Room 6), Part 09 (last hour, endings), Part 11. Read the matching part when checking the chapter that needs it.
+- 05:2x written and pushed: chapters/SEASON.md, OWNER-WORDS.md, DNA-FORM.md, dna_check.py; gen/chapters/dna/BRIEF.md (= /home/claude/dna/BRIEF.md, the one brief for all writers). Folders /home/claude/dna/e02 .. e15 made.
+- NEXT: start 14 writers (Agent tool: subagent_type general-purpose, model fable, effort max, background). Each prompt = chapter number + folder + book pointers + "read /home/claude/dna/BRIEF.md first".
+- AFTER: for each finished plan: run dna_check, read think.md + plan.md, write findings to /home/claude/dna/eNN/lead.md; then seams (SendMessage to writers), judges (fresh agents), cold readers (fresh, no book), season solver; SEASON-CHECK.md.
+## Agents (id or name -> chapter), filled when they start
+- 05:20 IST: ALL 14 WRITERS STARTED (general-purpose, model fable, effort max, background). Each writes /home/claude/dna/eNN/think.md then plan.md. To send one a message: SendMessage to its id.
+  - Ch 2  a2668af74a8fa332b
+  - Ch 3  a8ae455c779115e5f
+  - Ch 4  ac18b8b7fce6dc95c
+  - Ch 5  a1c15d33b1f906e36
+  - Ch 6  a6bfaf318f7949668
+  - Ch 7  aa42b3c530abc7087
+  - Ch 8  a03bf37220aba4358
+  - Ch 9  a89900af3cf9c7add
+  - Ch 10 aae32f2ed7722a315
+  - Ch 11 a3aeb807b69ceebc1
+  - Ch 12 a0e800b79c4c22ac3
+  - Ch 13 ac3e486f4f97e1312
+  - Ch 14 aae27091cc9bd5f4a
+  - Ch 15 a9d74ec8d96819666
+- I keep my own turn alive while they work (poll the folders), because processes may be stopped a few minutes after a reply ends.
+## Round 1 results (filled as plans arrive): chapter · check · my reading · what goes back
+- 05:21 Ch 11 writer a3aeb807b69ceebc1 FAILED after 4 minutes: "Fable 5.2's safeguards flagged this message ... [reasoning_extraction]". Passed on to the owner. Cause most likely my brief asking for a separate think.md with all thinking in writing. BRIEF.md v2: no think.md; the preparation goes into the plan's "For the writer". Correction sent to the 13 running writers (SendMessage). New Ch 11 writer: aec55747c6e865acd (replaces the id above).
+- I do NOT write any chapter's plan myself if a writer is stopped by safeguards; if it happens again for a chapter, ask the owner whether another model may write that one chapter.
+- 05:30 written: /home/claude/dna/JUDGE.md (judge's brief and page form), COLD.md (first reader's brief), cold_copy.py (makes /home/claude/dna/cold/chapter_NN.md: the 100 lines only; Chapter 1 = its twelve scenes, lines 08-79).

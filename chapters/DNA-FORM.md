@@ -104,7 +104,7 @@ In English, like the handoff note. Every claim points at its line numbers.
 13. The film, party and dance world here
 14. Kept for a later chapter, and not spent here
 15. Seams: what this chapter takes from the one before and hands to the next (and every change of phone inside it, with the line that pulls)
-16. Differences from the book, and anything to ask the owner (also: every person, place or thing this plan adds that the book does not name)
+16. Differences from the book, and anything to ask the owner (also: every person, place or thing this plan adds that the book does not name; wherever the book says a thing in two ways, both and what was decided; and, in a few sentences, what the writer's own rewrite changed)
 
 **`## For the app`**: a list of at most ten lines. One of them is `- **Evidence:** ...`, naming the kinds used, at least four of: message, picture, paper, voice, film, list, place, thing. The others: which phones and when; real time; calls; a thing to turn; a place to look into; every film with its length; and anything the app cannot do by the time this chapter enters (`WRITER.md`, the table of phases).
 
