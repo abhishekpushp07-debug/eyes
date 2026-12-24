@@ -43,14 +43,19 @@ internal class ReadingSources(
     ): (@Composable () -> Unit)? {
         if (frame.playback != playback || frame.status != SessionStatus.PLAYING) return null
         if (frame.director.locked || frame.director.gate != null) return null
-        if (pin.isDocument) {
-            val saved = owner.savedLines(frame).singleOrNull { it.key == pin.key } ?: return null
-            if (saved.excerpt != pin.description) return null
-            return { render.document(saved) }
-        }
+        if (pin.isDocument) return document(frame, pin)
         val page = reader.bookmarks(frame).singleOrNull { it.key == pin.key } ?: return null
         if (page.written == null || page.text != pin.description) return null
         return { render.notebook(page) }
+    }
+
+    private fun document(
+        frame: SessionState,
+        pin: HeldPin,
+    ): (@Composable () -> Unit)? {
+        val saved = owner.savedLines(frame).singleOrNull { it.key == pin.key } ?: return null
+        if (saved.excerpt != pin.description) return null
+        return { render.document(saved) }
     }
 
     @Composable
