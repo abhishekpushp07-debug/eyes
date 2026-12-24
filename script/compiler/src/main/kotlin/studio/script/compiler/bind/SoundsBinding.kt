@@ -28,6 +28,7 @@ internal data class SoundMap(
     val beds: Map<String, SoundAsset>,
     val tension: SoundAsset?,
     val contacts: Map<String, String>,
+    val overrides: JsonObject? = null,
 )
 
 internal object SoundsBinding {
@@ -65,7 +66,11 @@ internal object SoundsBinding {
         val data = source?.getOrNull()?.data ?: JsonObject(emptyMap())
         val reader = SoundReader(title.resolve("assets"))
         val bound = reader.load(data, defaults)
-        val map = bound.copy(beds = studioBeds + bound.beds)
+        val map =
+            bound.copy(
+                beds = studioBeds + bound.beds,
+                overrides = data.takeIf { it.isNotEmpty() },
+            )
         val errors = reader.problems.toMutableList()
         for (id in (used + map.contacts.values).distinct()) {
             if (id !in map.cues && id !in aliases) {

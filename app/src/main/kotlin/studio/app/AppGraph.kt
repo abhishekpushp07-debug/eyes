@@ -129,6 +129,12 @@ internal class EpisodeCache(
 
     @Volatile private var current: Entry? = null
 
+    fun sounds(title: TitlePack): kotlinx.serialization.json.JsonObject? {
+        val entry = current ?: return null
+        if (entry.key.title != title.manifest.id || entry.hash != title.contentHash) return null
+        return entry.pack.direction["sounds"]
+    }
+
     fun trim() {
         current = null
     }

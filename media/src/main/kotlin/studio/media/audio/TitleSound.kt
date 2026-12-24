@@ -10,12 +10,13 @@ import studio.platform.Settings
 /** One owner while the title is visible. Preload runs on the pack worker, playback runs on main. */
 public class TitleSound(
     context: Context,
+    private val sounds: SoundSet = SoundSet(),
 ) : AutoCloseable {
     private val app = context.applicationContext
     private val system = app.getSystemService(AudioManager::class.java)
     private val policy = FocusPolicy()
     private val cues = AndroidCues(app.assets) { issue, _ -> android.util.Log.d("Studio", issue.name) }
-    private val layers = studioBeds()
+    private val layers = sounds.layers()
     private val beds = MediaBeds(app, layers)
     private val atmosphere = MediaBeds(app, layers)
     private val busy get() = beds.live || atmosphere.live
@@ -49,7 +50,7 @@ public class TitleSound(
                 }
             }.build()
 
-    public fun preload(): Unit = cues.preload()
+    public fun preload(): Unit = cues.preload(sounds.cues)
 
     public fun update(settings: Settings) {
         val wasOn = enabled

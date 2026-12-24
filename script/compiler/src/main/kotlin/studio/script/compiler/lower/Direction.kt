@@ -20,6 +20,7 @@ internal fun PackTimeline.direct(
     player: ContactId,
 ): PackTimeline {
     val extra = mutableMapOf<String, JsonObject>()
+    data.sounds?.let { extra["sounds"] = it }
     data.documents.forEach { extra[it.kind + "." + it.id] = it.block.data }
     val updated = interactions.toMutableList()
     val result =

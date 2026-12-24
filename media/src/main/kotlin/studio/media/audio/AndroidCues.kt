@@ -28,7 +28,10 @@ internal class AndroidCues(
         pool.setOnLoadCompleteListener { _, id, status -> cues.completed(id, status == SUCCESS) }
     }
 
-    fun preload() {
+    fun preload(overrides: Map<String, SoundFile>) {
+        for ((id, file) in overrides) {
+            cues.preload(CueAsset(id, file.file.absolutePath, file.decodedBytes, file.gain))
+        }
         for (key in assets.list(ROOT).orEmpty().sorted()) {
             if (!key.endsWith(".ogg")) continue
             val file = "$ROOT/$key"
@@ -51,7 +54,11 @@ internal class AndroidCues(
 
     override fun load(file: String): Int =
         try {
-            assets.openFd(file).use { pool.load(it, PRIORITY) }
+            if (file.startsWith('/')) {
+                pool.load(file, PRIORITY)
+            } else {
+                assets.openFd(file).use { pool.load(it, PRIORITY) }
+            }
         } catch (_: IOException) {
             INVALID_ID
         }

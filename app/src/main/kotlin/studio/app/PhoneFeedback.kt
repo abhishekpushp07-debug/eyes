@@ -17,6 +17,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -37,12 +38,14 @@ import studio.app.cues.resolveCue
 import studio.engine.director.DirectorMode
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.media.audio.SoundSet
 import studio.media.audio.TitleSound
 import studio.media.haptics.DeviceHaptics
 import studio.media.haptics.Pattern
 import studio.media.tension.Band
 import studio.platform.Settings
 import studio.platform.device.deviceTierName
+import studio.script.model.ir.OpContext
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
@@ -63,12 +66,33 @@ internal fun PhoneFeedback(
     val demo = BuildConfig.BUILD_TYPE == "benchmark" && activity.intent.getBooleanExtra("studio.effects.enabled", false)
     val player =
         if (loaded != null && (session != null || settings || BuildConfig.DEBUG || demo)) {
-            remember(host, session) { Feedback(host, activity) }.also { BindFeedback(host, activity, session, it) }
+            rememberFeedback(host, activity, session)
         } else {
             null
         }
     val preferences by host.preferences.collectAsState()
     ProvideFeedback(level, player, hapticAction(preferences, player), content)
+}
+
+@Composable
+private fun rememberFeedback(
+    host: RootHost,
+    activity: ComponentActivity,
+    session: TitleSession?,
+): Feedback? {
+    val overrides = remember(host, session) { host.title.value?.let(host.graph.cache::sounds) }
+    val sounds =
+        if (session == null || overrides == null) {
+            remember { SoundSet() }
+        } else {
+            val result by produceState<SoundSet?>(null, session) {
+                value = withContext(host.graph.dispatchers.io) { loadSounds(activity.applicationContext, host) }
+            }
+            result ?: return null
+        }
+    val feedback = remember(host, session, sounds) { Feedback(host, activity, sounds) }
+    BindFeedback(host, activity, session, feedback)
+    return feedback
 }
 
 private fun hapticAction(
@@ -156,7 +180,7 @@ private fun BindFeedback(
                     val state = session.state.value
                     if (visibleForCue(state.status, state.director.mode)) {
                         player.router.cue(
-                            cue.id,
+                            player.tone(cue.id, (cue.context as? OpContext.InThread)?.id?.value),
                             state.playback to state.director.revealed,
                             state.director.focus == cue.context,
                         )

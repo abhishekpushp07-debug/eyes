@@ -1,5 +1,6 @@
 package studio.script.compiler.bind
 
+import kotlinx.serialization.json.JsonObject
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -17,6 +18,7 @@ public data class Overrides(
     val stage: Map<SourceRef, StagingBinding> = emptyMap(),
     val documents: List<DocBinding> = emptyList(),
     val banks: Map<Int, List<String>> = emptyMap(),
+    val sounds: JsonObject? = null,
 ) {
     internal val options: Map<SourceRef, OptionBinding> =
         buildMap {
@@ -59,7 +61,15 @@ public object Binder {
         if (audio is Outcome.Err) return tree.copy(problems = tree.problems + audio.problems)
         val directory = source.fileDeclarations()
         if (directory is Outcome.Err) return tree.copy(problems = tree.problems + directory.problems)
-        return apply(tree, files, directory.getOrNull())
+        val bound = apply(tree, files, directory.getOrNull())
+        val sounds = audio.getOrNull()?.overrides ?: return bound
+        return bound.copy(
+            episodes =
+                bound.episodes.map { episode ->
+                    val bindings = episode.bindings
+                    episode.copy(bindings = bindings.copy(overrides = bindings.overrides.copy(sounds = sounds)))
+                },
+        )
     }
 
     public fun apply(

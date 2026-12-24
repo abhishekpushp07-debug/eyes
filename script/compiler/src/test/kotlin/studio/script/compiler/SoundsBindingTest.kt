@@ -14,6 +14,7 @@ internal class SoundsBindingTest {
     fun emptyAndAbsentTablesInheritEveryCue() {
         val installed = Fixtures.repoRoot().resolve("titles/tareekh")
         val map = assertNotNull(SoundsBinding.read(installed).getOrNull())
+        assertEquals(null, map.overrides)
         assertEquals(COUNT, map.cues.size)
         assertEquals(setOf("room-tone", "crowd"), map.beds.keys)
         temporary { root ->
@@ -49,6 +50,7 @@ internal class SoundsBindingTest {
             val config = "[cue.'ui.pin']\nfile='pin.ogg'\ngain=0.5\n[contact]\nfriend='ui.pin'\n"
             Files.writeString(root.resolve(name), config)
             val map = assertNotNull(SoundsBinding.read(root).getOrNull())
+            assertNotNull(map.overrides)
             assertEquals(HALF, map.cues.getValue("ui.pin").gain)
             assertEquals("ui.pin", map.contacts["friend"])
             Files.writeString(root.resolve(name), config.replace("pin.ogg", "../pin.ogg"))

@@ -59,20 +59,31 @@ private fun HapticSpec.pattern() =
 internal class Feedback(
     private val host: RootHost,
     context: Context,
+    private val sounds: studio.media.audio.SoundSet,
 ) : CueTarget,
     AutoCloseable {
-    val audio = TitleSound(context)
+    val audio = TitleSound(context, sounds)
     val touch = DeviceHaptics(context, Haptics.heartbeat.pattern())
     val wake = Channel<Unit>(Channel.CONFLATED)
     val router =
         CueRouter<Pair<Long, Int>>(
-            ::resolveCue,
+            { id, focused ->
+                resolveCue(id, focused) ?: id.takeIf { it in sounds.cues }?.let { studio.app.cues.CuePair(it, "soft") }
+            },
             this,
             if (BuildConfig.DEBUG) { _ -> android.util.Log.d("Studio", "Unresolved cue") } else null,
         )
     var visible = false
     var settings = Settings()
     private var peakSince: Long? = null
+
+    fun tone(
+        id: String,
+        thread: String?,
+    ): String {
+        if (id != "message.elsewhere" || thread == null) return id
+        return sounds.contacts[thread] ?: id
+    }
 
     fun refresh() {
         val running = visible && !router.paused
