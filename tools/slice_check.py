@@ -98,6 +98,9 @@ def budget_checks(root, name, spec):
             label = f"{name}.{key}"
             if spec.get("device") and key not in data and (not path.exists() or data):
                 yield label, None, f"limit {OPS[op][0]} {limit}"
+            elif (spec.get("device") and op == "maximum" and key not in ("jankPercent", "returnMb")
+                  and data.get(key) == 0):
+                yield label, False, "expected a positive reading, got 0"
             else:
                 yield metric(label, data.get(key), op, limit)
 

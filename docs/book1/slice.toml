@@ -17,9 +17,10 @@ count = 625
 "app" = [
   "studio.app.E1SliceTest", "studio.app.SeasonUiSmokeTest", "studio.app.AbuseRunTest",
   "studio.app.LeakTest", "studio.app.ReleaseAuditTest", "studio.app.A11yAuditTest",
-  "studio.app.SecondTitleTest", "studio.app.PlaytestLogTest", "studio.app.DeferredFeaturesTest",
+  "studio.app.SecondTitleTest", "studio.app.ContinueTest", "studio.app.StrictJourneyTest",
+  "studio.app.PlaytestLogTest", "studio.app.DeferredFeaturesTest",
 ]
-"engine" = ["studio.engine.director.PacingTuneTest"]
+"engine" = ["studio.engine.director.PacingTuneTest", "studio.engine.HurryObserverTest"]
 "sim" = ["studio.sim.FinalCampaignTest"]
 "script/cli" = ["studio.script.cli.ScanBundleTest"]
 

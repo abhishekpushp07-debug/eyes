@@ -1,6 +1,7 @@
 """Failures must survive stale output, skipped tests and absent measurements."""
 import json
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -79,6 +80,18 @@ class SliceChecks(unittest.TestCase):
             self.assertIs(outcome(), False)
         self.report.write_text('{"ms":89.9}')
         self.assertTrue(outcome())
+
+    def test_device_readings_at_zero(self):
+        spec = tomllib.loads((Path(__file__).parents[1] / "docs/book1/slice.toml").read_text())
+        for tier in ("floor", "reference"):
+            budget = dict(spec["budgets"][tier], report=self.report.name)
+            limits = budget["maximum"]
+            for key in limits:
+                with self.subTest(tier=tier, key=key):
+                    self.report.write_text(json.dumps({**limits, key: 0, "driverFailures": 0}))
+                    failed = {name for name, ok, _ in budget_checks(self.root, tier, budget) if not ok}
+                    expected = set() if key in ("jankPercent", "returnMb") else {f"{tier}.{key}"}
+                    self.assertEqual(failed, expected)
 
     def test_ledger_count_rejects_a_duplicate(self):
         ledger = self.root / "ledger.csv"
