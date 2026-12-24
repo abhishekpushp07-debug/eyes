@@ -27,10 +27,11 @@ internal fun TitleSession.visibleArgumentFiles(frame: SessionState): PersistentL
     if (frame.argumentView(prompt) == null) return persistentListOf()
     val pack = frame.view.pack ?: return persistentListOf()
     val directory = revealedFiles(frame) ?: return persistentListOf()
-    val pages = directory.files.map { file ->
-        val archive = file.source as? FileContent.OldChat
-        if (archive == null) pack.filePage(file) else frame.archivePage(archive.id, file)
-    }
+    val pages =
+        directory.files.map { file ->
+            val archive = file.source as? FileContent.OldChat
+            if (archive == null) pack.filePage(file) else frame.archivePage(archive.id, file)
+        }
     return if (frame === state.value) pages.toPersistentList() else persistentListOf()
 }
 

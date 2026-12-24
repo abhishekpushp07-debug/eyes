@@ -124,7 +124,13 @@ private fun ConversationSelection.options(
     val links = LocalArgumentLinks.current
     val attach = state.key?.let { links?.message(thread, it.toInt()) }
     val label: (SelectionAction) -> String = { action ->
-        if (action == SelectionAction.USE_AS_ANSWER && attach != null) host.lex.text(LexKeys.ARGUMENT_USE) else menu.label(action)
+        if (action == SelectionAction.USE_AS_ANSWER &&
+            attach != null
+        ) {
+            host.lex.text(LexKeys.ARGUMENT_USE)
+        } else {
+            menu.label(action)
+        }
     }
     selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { key, action ->
         if (action == SelectionAction.USE_AS_ANSWER && attach != null) {

@@ -69,7 +69,12 @@ internal class ArgumentLinksTest {
             time.advance(START)
             val owner = time.director
             owner.intent(Intent.SetPace(Pace.INSTANT))
-            owner.intent(Intent.Unlock(owner.state.value.director.notices.single()))
+            owner.intent(
+                Intent.Unlock(
+                    owner.state.value.director.notices
+                        .single(),
+                ),
+            )
             time.advanceUntilIdle()
         }
     }
@@ -79,7 +84,11 @@ internal class ArgumentLinksTest {
         active().use { time ->
             val owner = time.director
             val original = owner.state.value
-            val seq = original.view.items(chat).single().seq
+            val seq =
+                original.view
+                    .items(chat)
+                    .single()
+                    .seq
             val links = ArgumentLinks(owner, { pinned = it }, { pinned })
             check(links.message(chat.id, seq) == null)
             val binding = checkNotNull(links.find(original, chosen::add))
@@ -128,10 +137,12 @@ internal class ArgumentLinksTest {
                 val owner = time.director
                 val frame = owner.state.value
                 val view = checkNotNull(frame.argumentView(checkNotNull(frame.interaction)))
-                check(view.evidence.none { (target, label) ->
-                    PRIVATE_TITLE in label || PRIVATE_WORDS in label || SECRET in label ||
-                        target is Target.Message && PRIVATE_WORDS in target.fragment
-                })
+                check(
+                    view.evidence.none { (target, label) ->
+                        PRIVATE_TITLE in label || PRIVATE_WORDS in label || SECRET in label ||
+                            (target is Target.Message && PRIVATE_WORDS in target.fragment)
+                    },
+                )
                 check(view.evidence.any { (target, name) -> target == Target.Thread(chat.id) && name == MASK })
                 check(owner.argumentFiles(frame).any { file -> file.passages.any { it.second == SECRET } } == granted)
                 val links = ArgumentLinks(owner, { pinned = it }, { pinned })
@@ -149,14 +160,24 @@ internal class ArgumentLinksTest {
 
     private fun archive(granted: Boolean): TitlePack {
         val base = program.title
-        val threads = base.cast.threads.map { thread ->
-            val kind = when (thread.id) {
-                chat.id -> ThreadKind.UNKNOWN_NUMBER
-                group.id -> ThreadKind.ARCHIVE
-                else -> return@map thread
+        val threads =
+            base.cast.threads.map { thread ->
+                val kind =
+                    when (thread.id) {
+                        chat.id -> ThreadKind.UNKNOWN_NUMBER
+                        group.id -> ThreadKind.ARCHIVE
+                        else -> return@map thread
+                    }
+                ThreadDef(
+                    thread.id,
+                    thread.written,
+                    kind,
+                    PRIVATE_TITLE,
+                    thread.host,
+                    thread.members,
+                    preexisting = true,
+                )
             }
-            ThreadDef(thread.id, thread.written, kind, PRIVATE_TITLE, thread.host, thread.members, preexisting = true)
-        }
         val seed = SeedEntry(SEED.toLong(), group.id, StoryInstant(MINUTE), sender, SECRET)
         val header = program.episode.header
         val details = FileDetails(FOLDER, "Past messages", header.date)
