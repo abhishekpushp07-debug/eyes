@@ -58,8 +58,14 @@ internal class SubmittedProof(
 ) {
     private var start = origin
 
-    fun visible(inventory: Pins): Boolean =
-        inventory.held.any { it.value == pin } || inventory.saved.any { Input.Present(index, it).pin.value == pin }
+    fun visible(
+        inventory: Pins?,
+        archived: Boolean,
+    ): Boolean {
+        if (archived || inventory == null) return false
+        if (inventory.held.any { it.value == pin }) return true
+        return inventory.saved.any { Input.Present(index, it).pin.value == pin }
+    }
 
     /** Consume the measurement once, even for reduced motion. Never replay a flight after a later scroll. */
     fun launch(now: Long): Rect? {

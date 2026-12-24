@@ -96,7 +96,7 @@ private class Display(
     val selection: ConversationSelection,
     val visit: ConversationVisit,
 ) {
-    val quoted = QuoteJump()
+    val quoted = SubmittedRows(host, graphics.cast.thread.id)
     val swap = visit.swap
     val divider = visit.divider
     val thread = graphics.cast.thread
@@ -196,7 +196,7 @@ private class Display(
         val item = items[index]
         val previous = items.getOrNull(index.dec())
         val next = items.getOrNull(index.inc())
-        if (item.endsCall(previous, thread.id) || item.repeatsProof(host, thread.id, previous)) return
+        if (item.endsCall(previous, thread.id)) return quoted.submittedRow(item.seq)
         val outgoing = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == graphics.cast.player
         val from = (item as? Item.Bubble)?.from
         val first = differentSender(from, previous)
@@ -223,10 +223,10 @@ private class Display(
                         gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
                     }
                 } else {
-                    eventRow(shown, host, events, thread.id, next)
+                    quoted.event(shown, previous, next, events)
                 }
             }
-            submittedRow(host, thread.id, item.seq, quoted)
+            quoted.submittedRow(item.seq)
         }
     }
 

@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,10 +52,16 @@ internal class ProofFlowShotsTest {
         for (dark in listOf(false, true)) replay(ShotConfig.PhoneTall.copy(dark = dark), personal = true)
     }
 
+    @Test
+    fun theAcceptedQuoteTravelsOnlyInNormalMotion() {
+        for (reduced in listOf(false, true)) replay(ShotConfig.PhoneTall, checkMotion = reduced)
+    }
+
     private fun replay(
         config: ShotConfig,
         compact: Boolean = false,
         personal: Boolean = false,
+        checkMotion: Boolean? = null,
     ) {
         ExchangeSlot(plan.title, plan.episode).use { slot ->
             val session = slot.open()
@@ -78,7 +85,7 @@ internal class ProofFlowShotsTest {
             val graph = InstalledChat(session, plan.title, plan.episode, tools = ChatTools(proof = proof))
             val action = if (personal) playerPin(graph, line) else heldCard(prompt.index)
             val mounted = MountedProof(slot, session, graph, config, action)
-            mounted.capture(compact, personal)
+            mounted.capture(compact, personal, checkMotion)
             graph.host.close()
             slot.release(session)
         }
@@ -135,17 +142,21 @@ internal class ProofFlowShotsTest {
         fun capture(
             compact: Boolean,
             personal: Boolean,
+            checkMotion: Boolean?,
         ) {
             val viewport = ChatViewport(config.widthDp, config.heightDp, config.fontScale)
             try {
                 withConversation(viewport, {
                     CompositionLocalProvider(LocalStudioLexicon provides graph.host.lex) {
-                        StudioTheme(dark = config.dark, reduceMotion = true) { plugin.Screen(route, graph.host) }
+                        StudioTheme(dark = config.dark, reduceMotion = checkMotion ?: true) {
+                            plugin.Screen(route, graph.host)
+                        }
                     }
                 }) { view ->
                     time.advanceUntilIdle()
                     view.layoutChat()
                     view.openPicker()
+                    if (checkMotion != null) return@withConversation view.inspectFlight(checkMotion)
                     if (!personal) pictures["proof-picker"] = view.captureChat()
                     if (compact) return@withConversation
                     view.selectCard()
@@ -167,6 +178,32 @@ internal class ProofFlowShotsTest {
             } finally {
                 pictures.values.forEach(Bitmap::recycle)
             }
+        }
+
+        /** Advance only the display clock. Keep the following story beat out of the viewport. */
+        private fun ComposeView.inspectFlight(reduced: Boolean) {
+            selectCard()
+            val positions = mutableListOf<Float>()
+            repeat(DISPLAY_FRAMES) {
+                settleChat(ONE_FRAME)
+                val top = cardTop()
+                if (top != null && !replies[anchor.thread, after].isNullOrEmpty()) positions.add(top)
+                time.advance(NOW)
+            }
+            assertSent()
+            assertTrue(positions.size >= MINIMUM_SAMPLES)
+            assertEquals(SINGLE_CARD, positions.takeLast(SETTLED_FRAMES).distinct().size)
+            val steps = positions.distinct().size
+            if (reduced) assertEquals(SINGLE_CARD, steps) else assertTrue(steps >= MOVING_STEPS, "Motion: $positions")
+        }
+
+        private fun ComposeView.cardTop(): Float? {
+            val cardNode =
+                chatNodes().firstOrNull { node ->
+                    val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                    !node.boundsInRoot.isEmpty && texts.any { it.text == card.title }
+                }
+            return cardNode?.boundsInRoot?.top
         }
 
         private fun ComposeView.checkResponse(personal: Boolean) {
@@ -216,5 +253,10 @@ internal class ProofFlowShotsTest {
     private companion object {
         const val NOW = 0L
         const val SINGLE_CARD = 1
+        const val ONE_FRAME = 1
+        const val DISPLAY_FRAMES = 36
+        const val MINIMUM_SAMPLES = 12
+        const val SETTLED_FRAMES = 4
+        const val MOVING_STEPS = 3
     }
 }
