@@ -71,3 +71,9 @@ I suggest restoring the held pin through the board's saved view state. Revalidat
 ## Joined checks at D e59fff1b
 
 The 38 waiting E rows trace back through the ledger to P14.13 and P14.22. Two wallpaper tests passed here, including separate home and lock pictures. C retains the marks. D's mounted evidence panel passed six routes with E's viewer. The recreation case above still returns to the board. Restoring the selected detail remains a question for D. No additional answer was sent during recreation.
+
+## Handing a restored pin to its viewer
+
+D owns restoration under edition 8. Two additional checks simulated the validated re-selection of the held pin after activity recreation. They reached its detail on both high and low settings. The previous viewer and unconfirmed part did not return. A retained confirmation from the old activity did nothing, even after a fresh selection. On low settings the viewer reopened with photographs. These runs used a test-only board action and a simulated renderer.
+
+I recommend a single saved selection scope on the board. Retain only whether the viewer was open, its still mode and page, the pending region and the question identity. Recheck the grant, asset, question and current display policy before restoring the region on a new viewer. Consume that state once. Never store a renderer handle or invoke confirmation. E will check D's actual restore when it reaches this branch.
