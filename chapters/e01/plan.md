@@ -3,7 +3,7 @@
 Yeh plan kahani ka hal kholta hai. Kisi test reader ko mat dikhana.
 
 - Haalat, 25 December 2026, subah: owner ne pehle roop ko 01.03 par "Kamjor hai . 40/100" kaha, aur doosre ko 01.33 par "Nhi yaar. You are rushing depth me nahi ja rhe ho engaging banao na", phir 01.36 par "Suspense mat ghata dena. User must feel ki aur jan na hai aur deep jana hai". Teesre roop ke baad 02.30 par usne aage badhne ko kaha, aur 02.52 par apni aakhri list di: "Iske baad chapter ko aur mat chhedo, seedha test karo." Yeh plan usi list ke saath hai, aur chapter isi se likha ja chuka hai: `chapters/e01/e01.txt`.
-- Line 1 se 100 wahi hain jo owner apne doc "Tareekh: Chapter 1 DNA" me padhta hai (rev 62). Ek badle to doosra bhi badalna hai. Sabse neeche ka hissa "For the writer" sirf yahan hai.
+- Line 1 se 100 wahi hain jo owner apne doc "Tareekh: Chapter 1 DNA" me padhta hai (rev 63). Ek badle to doosra bhi badalna hai. Sabse neeche ka hissa "For the writer" sirf yahan hai.
 - Pehla roop (69 beats) commit `ba61729` me hai, doosra (logon par bana, 100 line) commit `becb430` me, teesra bina aakhri list ke commit `bca1b48` me.
 - Jaanch: `python3 chapters/e01/plan_check.py chapters/e01/plan.md` (100 line, 12 drishya ghadi ke kram me, 14 suraag, 3 flag, kitaab ki 35 pakki lines aur plan ki apni 13, aur woh shabd jo baad ke chapter ke hain aur yahan nahi aa sakte). Aaj: FAULTS 0.
 
