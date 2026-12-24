@@ -7,6 +7,7 @@ import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.ContextResolver
+import studio.script.compiler.sem.ChoiceContext
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,6 +43,8 @@ internal class ContextResolverTest {
         assertEquals(Context.InThread(ThreadId("kunal-sethi")), scene.value)
         val proof = resolved.getValue(FIVE).entries.single { it.key.line == TRANSITION_MESSAGE.inc() }
         assertEquals(scene.value, proof.value)
+        val otherBranch = resolved.getValue(FIVE).entries.single { it.key.line == ALTERNATIVE }
+        assertEquals(Context.InScene, otherBranch.value)
         val raw = Fixtures.read("titles/tareekh/${scene.key.file}")
         val parsed = assertNotNull(EpisodeParser.parse(Lexer.lines(raw), scene.key.file).getOrNull())
         assertNotNull(parsed.items.single { it.line == TRANSITION_MESSAGE }.thread)
@@ -66,6 +69,27 @@ internal class ContextResolverTest {
         assertEquals(ProblemCode.SEMANTIC_CONTEXT_LEAK, checked.warnings.single().code)
         assertEquals(Context.InThread(ThreadId("nell")), checked.value[messages.last().ref])
         assertEquals(checked.value[messages.last().ref], checked.value[ast.items.last().ref])
+    }
+
+    @Test
+    fun inferredChatDoesNotCaptureAnUnrelatedQuestionAfterTheBranch() {
+        val source = AstFixture.load("titles/_fixtures/mini").source
+        val text =
+            """
+            = EP 1 | One | 1 Jan 2028 | Test
+            % IF X | First
+            10:00 Nell: Hello
+            % END
+            ? Choose
+            - [ok] Yes
+            """.trimIndent()
+        val ast = assertNotNull(AstFixture.parse(text).getOrNull())
+        val checked = ContextResolver.resolve(ast, source.manifest, source.cast)
+        assertTrue(checked.warnings.isEmpty())
+        val message = ast.items.filterIsInstance<Item.Message>().single()
+        assertEquals(Context.InThread(ThreadId("nell")), checked.value[message.ref])
+        val questions = ChoiceContext.resolve(ast, checked.value)
+        assertEquals(Context.InScene, questions.values.single())
     }
 
     @Test
@@ -104,5 +128,6 @@ internal class ContextResolverTest {
         const val SCENE_SIZE = 21
         const val CHOICE = 172
         const val TRANSITION_MESSAGE = 143
+        const val ALTERNATIVE = 150
     }
 }
