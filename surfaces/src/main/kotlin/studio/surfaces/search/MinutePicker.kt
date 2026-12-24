@@ -44,11 +44,8 @@ internal fun MinutePicker(
             val time = StoryClock(minute).format()
             TextFieldState(time, TextRange(FIRST_MINUTE, time.length))
         }
-    val time =
-        input.text
-            .toString()
-            .minuteOrNull()
-            ?.takeIf { it in limits }
+    // IME Done can arrive in the same frame as the final keystroke.
+    val commit: () -> Unit = { input.minuteIn(limits)?.let(pick) }
     val words = Studio.lexicon
     LaunchedEffect(input) { focus.requestFocus() }
     Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
@@ -58,7 +55,7 @@ internal fun MinutePicker(
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            onKeyboardAction = { time?.let(pick) },
+            onKeyboardAction = { commit() },
             modifier =
                 Modifier
                     .focusRequester(focus)
@@ -67,10 +64,12 @@ internal fun MinutePicker(
                     .padding(horizontal = Studio.dimens.space8)
                     .semantics { contentDescription = label },
         )
-        QuietButton(words.text(LexKeys.DECISION_CONFIRM), { time?.let(pick) }, enabled = time != null)
+        QuietButton(words.text(LexKeys.DECISION_CONFIRM), commit, enabled = input.minuteIn(limits) != null)
         QuietButton(words.text(LexKeys.CHAT_BACK), cancel)
     }
 }
+
+private fun TextFieldState.minuteIn(limits: IntRange): Int? = text.toString().minuteOrNull()?.takeIf { it in limits }
 
 private fun String.minuteOrNull(): Int? {
     val value =

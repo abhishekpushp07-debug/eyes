@@ -71,6 +71,7 @@ internal fun TimeStrip(
 ) {
     if (window.day !in controls.days) return
     val words = Studio.lexicon
+    var editing by remember(window.day) { mutableStateOf<Handle?>(null) }
     val start = StoryInstant(window.day, StoryClock(window.start))
     val end = StoryInstant(window.day, StoryClock(window.end))
     Column(Modifier.fillMaxWidth().padding(Studio.dimens.space12)) {
@@ -84,8 +85,19 @@ internal fun TimeStrip(
             }
         }
         Text(controls.countLabel(controls.count(start, end)), style = Studio.type.label)
-        RangeTrack(window, controls)
-        TimePickers(window, controls)
+        val active = editing
+        if (active == null) {
+            RangeTrack(window, controls)
+            TimePickers(window, controls) { editing = it }
+        } else {
+            val label = controls.label(active)
+            MinutePicker(label, window.minute(active), window.limits(active), { editing = null }) { time ->
+                if (editing == active) {
+                    editing = null
+                    controls.update(window.moved(active, time))
+                }
+            }
+        }
     }
 }
 
@@ -93,27 +105,20 @@ internal fun TimeStrip(
 private fun TimePickers(
     window: TimeSearch<StoryDate>,
     controls: TimeControls,
+    edit: (Handle) -> Unit,
 ) {
-    var editing by remember(window.day) { mutableStateOf<Handle?>(null) }
     val words = Studio.lexicon
     for (handle in Handle.entries) {
         val value = window.minute(handle)
         val label = controls.label(handle)
-        if (editing == handle) {
-            MinutePicker(label, value, window.limits(handle), { editing = null }) { time ->
-                editing = null
-                controls.update(window.moved(handle, time))
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            val open = Modifier.clickable(role = Role.Button) { edit(handle) }
+            Box(open.minimumTouchTarget()) {
+                val text = words.text(LexKeys.SEARCH_HANDLE, "label" to label, "time" to StoryClock(value).format())
+                Text(text, style = Studio.type.label)
             }
-        } else {
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                val open = Modifier.clickable(role = Role.Button) { editing = handle }
-                Box(open.minimumTouchTarget()) {
-                    val text = words.text(LexKeys.SEARCH_HANDLE, "label" to label, "time" to StoryClock(value).format())
-                    Text(text, style = Studio.type.label)
-                }
-                for (step in STEPS) {
-                    QuietButton(words.adjustment(step), { controls.update(window.moved(handle, value + step)) })
-                }
+            for (step in STEPS) {
+                QuietButton(words.adjustment(step), { controls.update(window.moved(handle, value + step)) })
             }
         }
     }

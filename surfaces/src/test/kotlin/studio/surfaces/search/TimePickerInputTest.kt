@@ -55,6 +55,26 @@ internal class TimePickerInputTest {
     }
 
     @Test
+    fun keyboardDoneReadsTheFinalEditEvenBeforeAnotherFrame() {
+        mounted { view ->
+            view.press("START  00:00")
+            view.editAndFinish("25:30")
+            val field = view.nodes().single { it.config.getOrNull(SemanticsActions.SetText) != null }
+            assertEquals("25:30", field.config[SemanticsProperties.EditableText].text)
+            assertEquals(FIRST_MINUTE, window.start)
+            view.editAndFinish("730")
+            view.button("START  07:30")
+            assertEquals(MORNING, window.start)
+        }
+    }
+
+    private fun ComposeView.editAndFinish(value: String) {
+        val field = nodes().single { it.config.getOrNull(SemanticsActions.SetText) != null }
+        assertTrue(field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(value)) == true)
+        assertTrue(field.config[SemanticsActions.OnImeAction].action?.invoke() == true)
+    }
+
+    @Test
     fun aFocusedHandleMovesByKeyboardAndRoundsScreenReaderProgressToMinutes() {
         mounted { view ->
             val start = view.handle("START")
@@ -128,6 +148,7 @@ internal class TimePickerInputTest {
         const val HEIGHT = 640
         const val FRAMES = 4
         const val FRAME_MS = 16L
+        const val MORNING = 450
         const val EVENING = 1_080
         const val QUARTER = 15
         const val FRACTION = 0.6f
