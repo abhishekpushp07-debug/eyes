@@ -12,15 +12,43 @@ import studio.engine.director.DirectorState
 import studio.engine.director.DraftGhost
 import studio.engine.director.DraftPhase
 import studio.engine.director.Gate
+import studio.engine.director.Pace
 import studio.engine.director.ReadyToSend
+import studio.engine.session.Intent
+import studio.engine.vm.Input
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 // Explicit active-clock deadlines, including same-frame manual send and cancellation.
 @Suppress("MagicNumber")
 class AutoSendTest {
+    @Test
+    fun progressFollowsTheActiveScheduleWhenSettingsChangeWhileReady() {
+        val episode = MediaSessionFixture(voice = true)
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val session = time.director
+            val line = assertNotNull(session.state.value.director.ready)
+            assertEquals(false, line.automatic)
+            session.intent(Intent.SetPace(Pace.NORMAL))
+            session.setAutoSend(true)
+            time.advance(1)
+            assertEquals(line.copy(automatic = true), session.state.value.director.ready)
+            session.setAutoSend(false)
+            time.advanceUntilIdle()
+            assertEquals(line, session.state.value.director.ready)
+            assertEquals(emptyList<Input>(), session.journal.inputs)
+            session.setAutoSend(true)
+            time.advance(episode.title.manifest.pacing.maxReadMs - 1)
+            assertEquals(emptyList<Input>(), session.journal.inputs)
+            time.advance(1)
+            assertEquals(listOf<Input>(Input.Send), session.journal.inputs)
+        }
+    }
+
     @Test
     fun manualAndAutomaticDeliveryConsumeExactlyOneSchedule() {
         var sends = 0

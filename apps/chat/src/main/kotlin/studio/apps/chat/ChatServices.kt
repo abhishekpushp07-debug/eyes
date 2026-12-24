@@ -28,7 +28,6 @@ public class ChatServices(
     private val pack: EpisodePack,
     photos: PhotoServices,
     private val voices: AudioServices,
-    internal val autoSend: Boolean = false,
     internal val pagePreview: (@Composable (template: String, firstLines: String) -> Unit)? = null,
 ) : PhotoServices,
     AudioServices by voices {

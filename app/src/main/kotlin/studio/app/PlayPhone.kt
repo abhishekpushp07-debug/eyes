@@ -87,7 +87,7 @@ internal fun PlayPhone(
                         val audio = AppAudio(context, lifecycle, graph.packs, images)
                         PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
                             val media = audio.forSession(owner, title, pack)
-                            ChatServices(owner, pack, media, media, host.preferences.value.autoSend) { template, excerpt ->
+                            ChatServices(owner, pack, media, media) { template, excerpt ->
                                 TypedPagePreview(template, excerpt)
                             }
                         }
