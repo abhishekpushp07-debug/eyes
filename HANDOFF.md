@@ -1,6 +1,6 @@
 # Hand-over: you are the planner (CTO) now
 
-Written on 24 December 2026, 22:55 (India), by the planner before you; last changed on 25 December, 04:00. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
+Written on 24 December 2026, 22:55 (India), by the planner before you; last changed on 25 December, 04:08. The owner changes to another Claude account when the limit of one is used up. Nothing is lost by that: everything that matters is in this repository. Read this page, then `ORDERS.md`, then look (`state.py`).
 
 **One planner at a time.** When you take over, change the first lines of `ORDERS.md` to say since when you are the planner, and push. If somebody else took over after you, stop giving orders.
 
@@ -67,7 +67,7 @@ ChatGPT's sessions work in Book 2 on the same board as Claude's machines, as ast
 
 ## Claude's check, as far as it got
 
-The owner started `CLAUDE-CHECK.md` in a chat of the Claude app (a project called Eyes there), not in Claude Code. That chat's computer cannot reach Google's and Gradle's sites and has no card to ask for them, so it built the seven pure modules without Gradle and checks those: reports on `check/gate` and `check/phase-01` to `phase-09` and `phase-11`: 35 faults. Nine are repaired and read in the code; 26 went to Session B on 25 December, 02:08 (`orders/B.md`, repairs 11 to 36), among them one that stops Episode 1 for every player (the session refused every act while the player's own line waited). That chat stops when its list is done: the owner has to tell it to go on with part 5 of `CLAUDE-CHECK.md` (Phases 10, 12, 13; mounted code; the pictures; the re-check after B's repairs). Everything that needs Android is still not run by Claude, only read and looked at. It is checked when Book 2 begins: the first machine there runs in a Claude Code environment, where `START.md` step 3 asks for the sites with a card.
+The owner started `CLAUDE-CHECK.md` in a chat of the Claude app (a project called Eyes there), not in Claude Code. That chat's computer cannot reach Google's and Gradle's sites and has no card to ask for them, so it built the seven pure modules without Gradle and checks those: reports on `check/gate` and `check/phase-01` to `phase-11`: 45 faults (the ten of Phase 10, the saves, came at 03:59 and went to B as repairs 40 to 49; two of them were in a repair that B had written an hour before). Nine are repaired and read in the code; 26 went to Session B on 25 December, 02:08 (`orders/B.md`, repairs 11 to 36), among them one that stops Episode 1 for every player (the session refused every act while the player's own line waited). That chat stops when its list is done: the owner has to tell it to go on with part 5 of `CLAUDE-CHECK.md` (Phases 10, 12, 13; mounted code; the pictures; the re-check after B's repairs). Everything that needs Android is still not run by Claude, only read and looked at. It is checked when Book 2 begins: the first machine there runs in a Claude Code environment, where `START.md` step 3 asks for the sites with a card.
 
 ## How the story comes in
 
@@ -98,14 +98,13 @@ Read on 25 December from the writer's plan and questions, as needs only; no word
 - Asked at 02:25 and taken (`WRITER.md`, edition 6): a label on the keyboard for each phone (Book 1 has one label for the title, on the space bar of the drawn keyboard; a screen reader must say it once when the keyboard appears); a list of contacts on each phone; the search of Phase 21 for each phone by itself; a call that the player starts (`Calling · <name> · ringing`, sealed in P28.03 and P28.16). All of these belong to Phase 52, the phones.
 - The lines that the app stages by itself are the 29 patterns of `script/compiler/.../sem/DefaultGrammar.kt`. Give a writer only forms that were tried against them: in edition 4 the planner invented a line for the end of a call, and the app's own is `Voice call ended · <name> · N min N sec`. Corrected in edition 6.
 
-## The money (25 December, 04:00)
+## The money, and the owner's word on quality (25 December, 04:00 to 04:10)
 
-The owner pays ChatGPT from one sum of 500 dollars a week. Sixty percent was gone after two days (twenty on the day the code was written, forty in the night in which sixteen agents in Ultra proved and repaired it, about 33 dollars an hour); the next sum comes about 1 January. He said: decide, without loss of quality. So `ORDERS.md` was written again, short, as edition 11:
-- the tier of each work order decides the effort (U in Ultra, S at standard effort: 159 of the 246 pockets still unmarked are S); two agents for S, three for U;
-- one session at a time carries the line (C first, then D, then E); the others rest and their hourly check only looks at the number of `orders`;
-- the whole gate runs on GitHub's machine (`gate/<letter>`; `gate/b` was green in 14 minutes 45); no second look without a cause; few words;
-- the planner writes at most one edition in three hours, because sixteen agents read each one. The pages are short now: `ORDERS.md` 9 KB, each session's page 2 to 5 KB; older text is in `orders/archive/`.
-Ask the owner once or twice a day how many percent are left. If the sum does not reach Phase 25, two ways are open: wait for the next sum, or give Phase 25 and what is left to Claude Code, after one Claude Code computer has shown with `machine.sh` that it can build the app. Phase 25 was given to E at 03:19 and taken back at 04:00 for this reason; it has no owner until Phase 24 is marked.
+The owner pays ChatGPT from one sum of 500 dollars a week. Sixty percent was gone after two days: twenty on the day the code was written, forty in the night in which sixteen agents in Astra Ultra proved and repaired it. The next sum comes about 1 January. Within ten minutes he said three things, and they hold:
+- **No compromise on quality.** He would rather spend a few lakh rupees more than lose the game's chance through bad quality. Never save by looking less closely; say plainly when quality needs more money.
+- **No money thrown away.** Nothing runs below GPT-6.2 Sol at Extra High; GPT-6.3 Astra Ultra only where it is needed. In `ORDERS.md` that is the tier of the work order: U pockets (87 of the 246 still unmarked) in Astra Ultra, S pockets (159) in Sol at Extra High, builder and checker alike. OpenAI says of the two at their highest effort that Sol comes within half a point of Astra at about a fifth of the cost.
+- **All four sessions at once.** An edition 11 that let one session work at a time (cheaper, slower) stood for ten minutes and was withdrawn at his word; so was the hand-over of Phase 25, which is E's.
+What stays from that hour: the short pages (`ORDERS.md` 9 KB, a session's page 2 to 8 KB, older text in `orders/archive/`), the gate on GitHub's machine (`gate/<letter>`; `gate/b` was green in 14 minutes 45), two agents for an S pocket and three for a U pocket, no second look without a cause, and at most one edition in three hours. Ask the owner once or twice a day how many percent are left; when the sum ends before Phase 25, he buys more or the line waits, and he must hear it a day before.
 
 ## What was decided
 
@@ -124,7 +123,7 @@ Ask the owner once or twice a day how many percent are left. If the sum does not
 
 ## What comes next
 
-1. The marks come in this order, one session at a time: Session B (8 to 13, done), C (14 to 19), D (20 to 22), E (23 and 24). Then Phase 25, by whoever is named then, and everything goes into `main`.
+1. The marks come in this order: Session B (8 to 13, done), C (14 to 19), D (20 to 22), E (23, 24 and 25). Then E brings everything into `main`.
 2. When a session says PHASE 25 FINISHED: the owner opens a Claude Code project with this repository and pastes `Studio-Book-2-Prompt.md`. The box is on this branch, so he uploads nothing. First a machine installs the box, then a checker looks at Phases 1 to 25 (the reports on the `check/` branches count), then the owner plays Episode 1 on an Android phone and says "go", then the machines build: 1, then 3, then 10. When the box is on `main`, tell the four ChatGPT sessions in `ORDERS.md` to begin as astra-1 to astra-4; their first phases, 36 and 37, open after the check of Phase 35, and until then they look at finished phases of the machines.
 3. When Phase 25 is finished, the two early packs get their work orders (25 pieces each, standing on the code that is really there) and go to the ChatGPT sessions through `ORDERS.md`: the writer's road first, the look and the cast as soon as the writer has put `chapters/CAST.md` on his branch.
 4. Phases 51 and later are written chapter by chapter, only after the chapter before is built. For that the owner has the file `studio-book-source-kit-v8.zip` (jobs EP1, EP2, B1, S1 and so on, named in its `START-HERE.md`); it holds story secrets and never goes into this repository.

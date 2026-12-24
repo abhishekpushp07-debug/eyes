@@ -1,10 +1,8 @@
 # ORDERS
 
-Edition 12, 25 December 2026, 04:02 (India). Against edition 11 of 04:00 one thing is changed, in point 1: **the checker of every pocket works in Ultra.** Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05 on 24 December: Claude, first account.
+Edition 13, 25 December 2026, 04:07 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05 on 24 December: Claude, first account.
 
-**Edition 11 and 12: the money, and the owner's word on it.** He wrote at 04:01: no compromise on quality; a game that is not good enough costs him far more than any credit. So cost is saved in one way only: by not doing things twice. Never by looking less closely.
-
- The owner's credit for you is one sum for a week. Sixty percent of it went in two days, most of it tonight; forty percent must last seven more days. The quality stays exactly where it is. The cost of a pocket has to fall to less than half. So five things change today, all in "How we work from now". The most important: **one session at a time carries the line, the others rest.** Now it is C.
+**Edition 13 is the one that holds; forget 11 and 12.** The owner has decided, at 04:04: he is ready to invest, and he wants the game perfect. So: **all four sessions work at the same time again.** No compromise on quality, and no money thrown away either: **nothing runs below GPT-6.2 Sol at Extra High, and GPT-6.3 Astra Ultra is used where the work order says U.** Everything is in "How we work from now".
 
 This page is short on purpose; what was here before is in `orders/archive/` and need not be read. From now on it changes at most every three hours, unless the line is stuck.
 
@@ -12,16 +10,16 @@ This page is short on purpose; what was here before is in `orders/archive/` and 
 
 | Page | You are this session if | Now |
 |---|---|---|
-| B | you have the hourly check "Check Eyes Session B": Phases 8 to 13 | finish the join for C, then rest |
-| C | you build Phases 14 to 19 | **you are the line: work** |
-| D | you build Phases 20, 21 and 22 | rest until C has finished Phase 19 |
-| E | you worked on Phases 8 to 13 and your chat began with the GitHub address: Phases 23 and 24 | stop Phase 25 and rest; two small things on your page |
+| B | you have the hourly check "Check Eyes Session B": Phases 8 to 13 | the join for C; ten new repairs from the check of Phase 10 |
+| C | you build Phases 14 to 19 | the line waits for your marks first |
+| D | you build Phases 20, 21 and 22 | work: your 64 waiting pockets |
+| E | you worked on Phases 8 to 13 and your chat began with the GitHub address: Phases 23, 24 and 25 | Phase 25 is yours after all: go on |
 
 ## How we work from now
 
-1. **The tier of the work order decides the builder's effort; the checker is always in Ultra.** Every work order has a letter. **U:** builder and checker in Ultra. **S:** the builder at standard effort, as the work orders were written; **the checker in Ultra all the same**, because the second pair of eyes is where quality is decided. The lead works at standard effort, except when it builds or checks a pocket itself. This replaces "Ultra for all your workers".
+1. **The model follows the tier of the work order.** Every work order has a letter. **U:** builder and checker in GPT-6.3 Astra Ultra. **S:** builder and checker in GPT-6.2 Sol at Extra High; the work orders were written for that. The lead, a watcher, merges, marks and notes: Sol at Extra High. A merge of the session or the director, and every repair that this page or yours calls U, is U. **Nothing below Sol at Extra High, for anything.** This replaces "Ultra for all your workers".
 2. **Two agents for an S pocket, three for a U pocket.** S: a builder and a checker. A watcher joins only where "done" names a SHOT or a sound, and it looks at one sheet of all the pictures, not at single files. U: builder, checker and watcher, as before. Nobody checks their own work.
-3. **One session at a time carries the line.** Work that stands on unmarked phases gets proven twice: once now, and again after every merge of the phases before it. That was most of tonight's cost. So the phases are proven in the order of the chain: B (done), C, D, E. A session whose turn it is works with all four workers and does not stop. **A session that rests** pushes, writes one line into its hand note, and ends its turn; its hourly check looks at `git ls-remote origin orders` and at nothing else, and when the number is unchanged it stops at once, without merging, testing or writing.
+3. **All four sessions work at once, in persistent mode, and each puts its own work in the right order.** First what lies in your own files: building, mounting, your own tests. Then the proofs that need the joined app. Then the marks, in the order of the chain. What you prove on ground that still moves you prove twice; so prove it late, not never.
 4. **The whole gate runs on GitHub's machine, not on yours.** It works: `gate/b` was green on 25 December in 14 minutes 45. At a phase gate push your head to `gate/<your letter>` (`git push -f origin HEAD:refs/heads/gate/c`; this one branch may be forced) and read only whether it is green and which tasks failed. On your own machine: the tests of the pocket in hand.
 5. **No second look without a cause, and few words.** A pocket that is built, tested and checked is not tested again because an hour has passed or a merge came in; only when a merge changed a file that the pocket names. One line for a pocket in the hand note, with its three most telling numbers. Logs are searched, never printed. No picture is opened except by a watcher.
 
@@ -39,7 +37,7 @@ B, then C, then D, then E. Everybody merges only the branch right before their o
 - Where two sessions changed the same file, the version of the session whose phase it belongs to counts. Your own addition goes on top as a small change with its test. In `engine/.../session` and `engine/.../director` C's shape counts; B's repairs come into it through the branch `merge/b-into-c` that B prepares.
 - `docs/ledger.csv`: for each phase the rows of the session that builds it. `*.api` files are made again with the API task, never joined by hand.
 - After a merge: the tests of the parts that both sides changed, once. After B's repairs 12, 13, 15 and 27 to 30 your recorded results change (the save, three recordings, the season digest, the order of notices): write yours again with the documented command; only what the repair names may differ.
-- Phase 25 waits until Phase 24 is marked. Who builds it is decided then.
+- E, the last in the chain, builds Phase 25 on the whole app and brings everything into `main` at the end.
 
 ## Rules for all
 
@@ -56,7 +54,7 @@ B, then C, then D, then E. Everybody merges only the branch right before their o
 
 ## Around you
 
-- **Claude's check** works on branches that begin with `check/`. It changes none of your files; what it finds reaches you through these pages. Until now: 35 faults in Phases 1 to 11, all repaired by B; it repeats its breaks on the repairs now.
+- **Claude's check** works on branches that begin with `check/`. It changes none of your files; what it finds reaches you through these pages. Until now: 45 faults in Phases 1 to 11. 35 are repaired; ten from Phase 10, the saves, are on B's page since 04:10, two of them in a repair of this night. It is the reason why a fast repair is not a finished one.
 - **The story** is written by another chat on `story/tareekh`. Chapter 1 exists, and B's chapter checker runs there since 03:22. No builder opens that branch, its runs or its logs.
 - **After Phase 25** come Book 2 (Phases 26 to 50; yours in it: 36, 37, 48) and two early packs of yours. Nothing of that begins before this page says so.
 - **The owner** may send a screenshot, a screen recording or a voice note into your chat when he tries the app. Answer him in at most three short lines of simple Hinglish, without technical words.

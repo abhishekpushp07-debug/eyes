@@ -61,4 +61,6 @@ Your computer cannot build the Android modules. For a phase with screens two thi
 
 **C. After the repairs.** Session B has repaired faults 11 to 39 (the list is `orders/archive/B-repairs.md` on the branch `orders`; all had their commits by 03:12 on 25 December). One checker repeats, for every fault of your own reports, the break that showed it: first on `origin/studio/b-08-13`, and for the faults of Phases 8 and 9 once more on `origin/studio/e-23-24` as soon as B's commits are in it (`git merge-base --is-ancestor`), because Session C holds another shape of the session and the director and brings these repairs into it by hand. `docs/checks/recheck-1.md` on the branch `check/recheck-1`: one line for each: repaired, or still open and why.
 
-Phases 14 to 24 come when they are marked; this file will say so. At the end again three lines for the owner, then stop.
+**D. The smaller model.** Since 25 December, 04:10, the builders use GPT-6.2 Sol at Extra High for the pockets of tier S (the letter in the heading of each work order) and GPT-6.3 Astra Ultra for tier U. You are the only reviewer here that is another model. So in every phase you check, break one line in at least five S pockets of your own choice as well, and say in the report which of the faults you found lie in S pockets.
+
+Your report on Phase 10 (ten faults) went to Session B at 04:10 as repairs 40 to 49. Phases 14 to 24 come when they are marked; this file will say so. At the end again three lines for the owner, then stop.

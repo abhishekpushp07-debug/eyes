@@ -1,10 +1,8 @@
-# Session D: rest now; Phases 20, 21 and 22 when C has finished. Branch `studio/d-20-25`
+# Session D: Phases 20, 21 and 22, branch `studio/d-20-25`
 
-Edition 4, 25 December 2026, 04:00 (India). What holds for everybody is in `ORDERS.md` (edition 11: read "How we work from now" first); this page holds only for you.
+Edition 5, 25 December 2026, 04:07 (India). What holds for everybody is in `ORDERS.md` (edition 13: read "How we work from now" first); this page holds only for you.
 
-**Rest now.** Your 64 waiting pockets stand on Phases 14 to 19, which C is still changing; whatever you prove today you would have to prove again after C's next merge, and the owner's credit for this week is nearly used up. Push what you have, write one line into your hand note, and end your turn. Your hourly check looks only at `git ls-remote origin orders`.
-
-**You begin when this page says so, or when C's hand note says PHASE 19 FINISHED.** Then: merge `studio/c-14-19` once, and prove Phases 20 to 22 in order, each pocket at the tier of its work order. All 173 files of your three phases exist; what is open is proving, mounting and the marks. Phase 25 is not yours. Phases 23 and 24 are E's: leave `render/fx`, `render/scene3d` and `media` alone.
+**Work.** The owner has decided that all four sessions go on at the same time; the page that told you to rest is withdrawn. All 173 files of your three phases exist, and 64 pockets wait. Take them in the order that point 3 of `ORDERS.md` gives: first what lies in your own files (the mounting of the files below, the Compose findings, the two benchmarks, the held pin), then the proofs that need C's finished phases, then the marks. Each pocket with the model of its tier. Merge `studio/c-14-19` when it has something new; it will bring B's join. Phase 25 is E's. Phases 23 and 24 are E's: leave `render/fx`, `render/scene3d` and `media` alone.
 
 | Worker | Part |
 |---|---|
@@ -13,9 +11,7 @@ Edition 4, 25 December 2026, 04:00 (India). What holds for everybody is in `ORDE
 | 3 | Phase 21, search, files and the clock |
 | 4 | Phase 22, compare, cross-examine, the day page |
 
-One small thing may come while you rest, started by a new edition of this page and not by the clock: to merge C once when it holds B's join, and push, so that E can build the owner's first app on it.
-
-## Your points, for then
+## Your points
 
 1. After B's repair 28 `InteractionView` names the chat of its question: use it for "focus that thread" in P20.02.
 2. `CompareBenchmark.kt` and `SearchBenchmark.kt` still start the activity inside `setupBlock` with `StartupMode.COLD`; in that mode the library kills the process after the setup (E's finding). Leave the mode unset and kill the process yourself before the setup launch, so that the start stays outside the measured gesture. C did the same for its scroll benchmark at 23:47.

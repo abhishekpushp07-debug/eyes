@@ -1,8 +1,8 @@
-# Session C: you are the line. Phases 14 to 19, branch `studio/c-14-19`
+# Session C: the line waits for your marks first. Phases 14 to 19, branch `studio/c-14-19`
 
-Edition 4, 25 December 2026, 04:00 (India). What holds for everybody is in `ORDERS.md` (edition 11: read "How we work from now" first); this page holds only for you.
+Edition 5, 25 December 2026, 04:07 (India). What holds for everybody is in `ORDERS.md` (edition 13: read "How we work from now" first); this page holds only for you.
 
-From now on the other three sessions rest, and everything the owner can still spend this week goes to you first: 117 of your 150 pockets wait for their marks, and nobody after you can mark anything before you have. Work with all four workers, in the order of the phases, each pocket at the tier of its work order. `gate/c` is running on GitHub's machine: good; read only its result.
+All four sessions work at once again, but the marks come in the order of the chain, and you are its next link: 117 of your 150 pockets wait for their marks, and nobody after you can mark anything before you have. Work with all four workers, in the order of the phases, each pocket with the model of its tier. `gate/c` is running on GitHub's machine: good; read only its result.
 
 | Worker | Part |
 |---|---|
@@ -27,4 +27,4 @@ Your versions of these files count, and they have another shape than B's: 27 fil
 5. P18.16 by rule 3: in the mounted conversation every sender of a group has his own stable colour on the first bubble of a run and a small avatar at the last; the image is taken there, with four senders, a mention of the player and a member who was removed later.
 6. D and E wait for five marks of yours before all others: P15.09, P17.21, P19.05, P19.07, P19.08.
 
-When Phase 19 is marked and pushed, write: PHASE 19 FINISHED. D begins then. The owner's first app comes from Session E; you give no app file.
+When Phase 19 is marked and pushed, write: PHASE 19 FINISHED. The owner's first app comes from Session E; you give no app file.
