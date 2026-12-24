@@ -70,3 +70,4 @@ evidence.studio.apps.evidence.board.rememberBoardClue | Returns the current boar
 evidence.studio.apps.evidence.drop.OfferHints.hint | Returns a source modifier for a live pin offer and the current motion preference.
 phone.studio.ui.phone.plugin.EvidenceAnchors.anchor | Returns a placement modifier and unregisters that source when its row leaves the screen.
 phone.studio.ui.phone.plugin.evidenceSource | Returns a modifier using the current evidence anchor provider for a message or group.
+chat.studio.apps.chat.info.focusSource | Returns the highlighted modifier and brings the saved group row into view for the current source.
