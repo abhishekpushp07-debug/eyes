@@ -28,7 +28,7 @@ internal fun Playback.enqueueThreadBeats(
     context: Ctx,
     item: Item,
 ) {
-    if (context !is OpContext.InThread || item !is Item.Narration) return
+    if (context !is OpContext.InThread || item !is Item.Narration || item.forwardedCount != null) return
     for (index in FIRST_BEAT until item.beats.lastIndex) {
         queue.add {
             val shown = current.threadBeats?.released ?: persistentListOf()
