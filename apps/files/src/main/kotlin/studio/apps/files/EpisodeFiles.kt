@@ -162,7 +162,7 @@ private class EpisodeFiles(
                     persistentListOf(
                         Studio.lexicon.text(LexKeys.SEARCH_TIME),
                         Studio.lexicon.text(LexKeys.FILES_ENTRY),
-                    ).addAll(table.columns)
+                    ).addingAll(table.columns)
                 logScreen(file.id, rows, headers, answers = answers)
             }
 
