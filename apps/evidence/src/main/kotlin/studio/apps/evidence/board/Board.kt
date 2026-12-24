@@ -34,6 +34,15 @@ internal fun pinGrid(
         verticalArrangement = Arrangement.spacedBy(TILE_GAP.dp),
         horizontalArrangement = Arrangement.spacedBy(TILE_GAP.dp),
     ) {
-        items(items = pins, key = { it.key }) { card(it) }
+        items(items = pins, key = { it.key }) { PinCell(it, card) }
     }
+}
+
+// The lazy grid re-enters moved slots after insertion. A separate restart scope skips unchanged cards.
+@Composable
+private fun PinCell(
+    pin: HeldPin,
+    card: @Composable (HeldPin) -> Unit,
+) {
+    card(pin)
 }
