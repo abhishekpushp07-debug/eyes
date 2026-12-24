@@ -12,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.query.ArgumentView
 import studio.engine.query.argumentView
 import studio.kernel.PinId
 import studio.script.model.LexKeys
@@ -20,6 +21,7 @@ import studio.script.model.ir.Target
 import studio.surfaces.compare.ComparePlugin
 import studio.surfaces.compare.ComparisonItem
 import studio.surfaces.compare.ComparisonSelection
+import studio.surfaces.compare.Place
 import studio.surfaces.compare.comparisonKey
 import studio.surfaces.compare.pickSaver
 import studio.surfaces.compare.places
@@ -34,15 +36,7 @@ internal class ComparisonRestoreTest {
             val before = phone.state
             val prompt = checkNotNull(before.interaction)
             val view = checkNotNull(before.argumentView(prompt))
-            val source =
-                view.fields
-                    .getValue("tapOn")
-                    .jsonPrimitive.content
-            val place =
-                view.images
-                    .getValue(source)
-                    .places()
-                    .first()
+            val (source, place) = firstPlace(view)
             val host = SpokenTarget()
             val plugin = ComparePlugin(phone.session, host) { remember(it) { ImageBitmap(WIDTH, HEIGHT) } }
             val request = SurfaceRequest(plugin.kind, prompt)
@@ -100,6 +94,19 @@ internal class ComparisonRestoreTest {
             val question = before.comparisonKey(phone.index.inc(), view)
             check(selection(offered).pickSaver(question).restore(saved) == null)
         }
+    }
+
+    private fun firstPlace(view: ArgumentView): Pair<String, Place> {
+        val source =
+            view.fields
+                .getValue("tapOn")
+                .jsonPrimitive.content
+        val place =
+            view.images
+                .getValue(source)
+                .places()
+                .first()
+        return source to place
     }
 
     private fun selection(rows: List<ComparisonItem>) = ComparisonSelection(rows, "pin(P01)", setOf("pin"))
