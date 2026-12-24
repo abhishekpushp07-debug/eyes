@@ -35,7 +35,7 @@ import studio.ui.kit.effects.glass
 import studio.ui.kit.layout.PhoneFrame
 
 internal class LockWallpaper(
-    val image: ImageBitmap,
+    val image: ImageBitmap?,
     val depth: ImageBitmap?,
     val home: ImageBitmap?,
 )
@@ -50,7 +50,7 @@ internal fun PhonePreview(
     val layers = wallpaper?.invoke()
     val image = layers?.image
     PhoneFrame(wallpaper = { Backdrop(image) }) {
-        if (opening || layers == null) {
+        if (opening || layers?.image == null) {
             Backdrop(image)
             PreviewCard(name, opening, settings)
         } else {
@@ -66,12 +66,13 @@ internal fun PhonePreview(
 }
 
 internal fun LockWallpaper.motion(): Modifier {
+    val still = image ?: return Modifier
     val map = depth ?: return Modifier
     return Modifier.composed {
         val metrics = LocalMetrics.current
         val params =
-            remember(image, map, metrics) {
-                DepthParams(image.asAndroidBitmap(), map.asAndroidBitmap(), ImageSurface.WALLPAPER, gesture = {
+            remember(still, map, metrics) {
+                DepthParams(still.asAndroidBitmap(), map.asAndroidBitmap(), ImageSurface.WALLPAPER, gesture = {
                     metrics?.pressed == true
                 })
             }

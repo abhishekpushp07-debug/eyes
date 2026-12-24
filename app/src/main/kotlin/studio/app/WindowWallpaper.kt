@@ -12,7 +12,7 @@ import studio.script.model.pack.TitlePack
 import java.io.IOException
 
 internal class Wallpapers(
-    val locked: ImageBitmap,
+    val locked: ImageBitmap?,
     val home: ImageBitmap?,
 )
 
@@ -40,9 +40,9 @@ internal suspend fun AppGraph.wallpapers(
     window: IntSize,
 ): Wallpapers? =
     withContext(dispatchers.io) {
-        val image = wallpaper(id, locked, window) ?: return@withContext null
+        val image = wallpaper(id, locked, window)
         val desktop = if (home == locked) image else home?.let { wallpaper(id, it, window) }
-        Wallpapers(image, desktop)
+        if (image == null && desktop == null) null else Wallpapers(image, desktop)
     }
 
 private fun AppGraph.wallpaper(

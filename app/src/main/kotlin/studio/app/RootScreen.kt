@@ -145,12 +145,15 @@ private fun rememberWallpaper(
                     value = graph.wallpapers(manifest.id, locked, home, window)
                 }
             }
+        val ready by remember(images) { derivedStateOf { images.value?.locked != null } }
         val depth =
-            produceState<ImageBitmap?>(null, reduceMotion) {
-                value = if (reduceMotion) null else graph.depthFor(pack, locked)
+            if (ready && !reduceMotion) {
+                produceState<ImageBitmap?>(null) { value = graph.depthFor(pack, locked) }
+            } else {
+                null
             }
         remember(images, depth) {
-            derivedStateOf { images.value?.let { LockWallpaper(it.locked, depth.value, it.home) } }
+            derivedStateOf { images.value?.let { LockWallpaper(it.locked, depth?.value, it.home) } }
         }
     }
 }

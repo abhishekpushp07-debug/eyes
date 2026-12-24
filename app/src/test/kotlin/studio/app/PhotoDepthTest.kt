@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,21 +20,26 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.media.LocalPhotoAtRest
+import studio.engine.session.PackSource
 import studio.kernel.AssetId
 import studio.kernel.Hash
+import studio.kernel.Outcome
 import studio.kernel.TitleId
 import studio.render.fx.LocalFxAllowance
 import studio.render.fx.depth.LocalTilt
 import studio.render.fx.depth.Tilt
 import studio.render.fx.governor.Allowance
+import studio.testkit.TestDispatchers
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -59,6 +66,28 @@ internal class PhotoDepthTest {
         assertEquals(loads, reads)
         assertEquals(subscriptions, tilt.active)
     }
+
+    @Test
+    fun aBrokenLockPreservesHomeAndNeverAnimatesIt() =
+        runTest {
+            val bytes = ByteArrayOutputStream()
+            assertTrue(image().compress(Bitmap.CompressFormat.PNG, LOSSLESS, bytes))
+            val home = AssetId("home")
+            val packs =
+                object : PackSource by TestPacks(emptyList()) {
+                    override fun openAsset(
+                        title: TitleId,
+                        asset: AssetId,
+                    ): Outcome<InputStream> =
+                        Outcome.Ok((if (asset == home) bytes.toByteArray() else byteArrayOf()).inputStream())
+                }
+            val graph = TestGraph(TestDispatchers(testScheduler), packs).graph
+            val pair = assertNotNull(graph.wallpapers(MINI_ID, AssetId("lock"), home, IntSize(SIDE, SIDE)))
+            val still = assertNotNull(pair.home)
+            assertEquals(SIDE, still.height)
+            assertSame(Modifier, LockWallpaper(pair.locked, still, still).motion())
+            assertNull(pair.locked)
+        }
 
     @Test
     fun aMapIsBoundOnlyToItsOwnPictureAndFailureLeavesTheStill() {
