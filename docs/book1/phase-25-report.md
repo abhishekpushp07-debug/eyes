@@ -22,3 +22,11 @@ An independent change to 99% pin coverage also failed.
 At this checkpoint `sliceCheck` printed 77 facts. It exited 1 with 26 met,
 35 missing and 16 pending device measurements. Completion still requires all
 named journeys and release evidence. This run establishes the guard only.
+
+## P25.06 · Profile generation
+
+The instrumentation generator compiled. Shell parsing and the dry run passed.
+The harness rejected a missing player trace, nine cold samples and an unsuccessful
+device query. The initial 17 baseline and 7 startup rules are seeds. Regenerate on
+hardware before reporting generated counts or the two ten-launch medians.
+A nonempty packaged release profile remains unverified.
