@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,8 +12,12 @@ import studio.apps.chat.media.SessionVoice
 import studio.apps.chat.media.sessionPhotos
 import studio.apps.chat.media.sessionVoice
 import studio.apps.chat.proof.ProofPresentation
+import studio.engine.director.DirectorMode
 import studio.engine.session.TitleSession
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AudioServices
 import studio.ui.phone.plugin.PhotoServices
@@ -26,6 +31,7 @@ public class ChatServices(
     voices: AudioServices,
     internal val autoSend: Boolean = false,
     internal val proof: ProofPresentation? = null,
+    internal val search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
 ) : PhotoServices by photos,
     AudioServices by voices {
     public var transcripts: Boolean by mutableStateOf(false)
@@ -40,6 +46,19 @@ public class ChatServices(
             host.services === this && host is SessionPhoneHost<*, *, *> && host.attachedTo(owner) &&
                 host.title.manifest.id == pack.header.title && active.owns(owner.state.value)
         }
+
+    internal fun canSearch(
+        host: AppPluginHost,
+        thread: ThreadId?,
+    ): Boolean {
+        if (search == null || playback(host) == null) return false
+        val frame = owner.state.value
+        val screen = frame.director
+        if (!active.owns(frame) || screen.locked || screen.gate != null || screen.mode == DirectorMode.PAUSED) return false
+        if (thread == null) return true
+        val known = host.title.cast.threads.singleOrNull { it.id == thread } ?: return false
+        return known.kind != ThreadKind.ARCHIVE && frame.view.items(OpContext.InThread(thread)).isNotEmpty()
+    }
 
     internal fun media(host: AppPluginHost): ChatMedia? {
         if (playback(host) == null) return null

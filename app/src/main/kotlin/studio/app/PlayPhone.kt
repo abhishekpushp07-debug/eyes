@@ -21,6 +21,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.script.model.pack.TitlePack
+import studio.surfaces.search.phoneSearch
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.phone.shell.MessageLinks
@@ -81,6 +82,12 @@ internal fun PlayPhone(
                         media,
                         host.preferences.value.autoSend,
                         proof = InstalledProof(pack, media),
+                        search = { thread, close ->
+                            phoneSearch(owner, title, { id, seq ->
+                                close()
+                                links.openFromChat(id, seq)
+                            }, thread)
+                        },
                     )
                 }
             }
