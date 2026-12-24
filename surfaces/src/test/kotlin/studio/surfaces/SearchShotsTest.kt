@@ -1,10 +1,13 @@
 package studio.surfaces
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
@@ -51,7 +54,10 @@ import studio.surfaces.search.SearchSurface
 import studio.surfaces.search.TimeControls
 import studio.surfaces.search.TimeSearch
 import studio.surfaces.search.TimeStrip
+import studio.surfaces.search.displayText
 import studio.surfaces.search.lookup
+import studio.surfaces.search.searchAvatar
+import studio.surfaces.search.searchLayer
 import studio.testkit.VirtualDirector
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -117,26 +123,32 @@ internal fun searchFrame(
                 SearchScope()
             }
         PhoneSearch(session, title).use { index ->
-            for (text in listOf("courier", "key", query).filter { range || it.isNotBlank() }) {
-                page.change(text, scope, BEGIN)
-                runBlocking { check(page.refresh(DEBOUNCE) { index.lookup(it, session.state.value) }) }
-            }
-            if (range || query.isNotEmpty()) {
-                check(page.rows.isEmpty() == (query == "snow")) {
-                    "Search rows for '$query' at reveal ${session.state.value.view.revealed}: ${page.rows.size}"
-                }
-            }
-            if (range && query.isBlank()) {
-                check(
-                    page.rows
-                        .map { it.address.thread }
-                        .distinct()
-                        .size == THREE,
-                )
-            }
+            page.runQueries(session, index, query, scope)
             page.drawSearch(name, config, index, scope, query)
         }
         page.close()
+    }
+}
+
+private fun SearchResults.runQueries(
+    session: TitleSession,
+    index: PhoneSearch,
+    query: String,
+    scope: SearchScope,
+) {
+    val range = scope.from != null
+    for (text in listOf("courier", "key", query).filter { range || it.isNotBlank() }) {
+        change(text, scope, BEGIN)
+        runBlocking { check(refresh(DEBOUNCE) { index.lookup(it, session.state.value) }) }
+    }
+    if (range || query.isNotEmpty()) {
+        check(rows.isEmpty() == (query == "snow")) {
+            "Search rows for '$query' at reveal ${session.state.value.view.revealed}: ${rows.size}"
+        }
+    }
+    if (range && query.isBlank()) {
+        val threads = rows.map { it.address.thread }.distinct()
+        check(threads.size == THREE)
     }
 }
 
@@ -152,7 +164,10 @@ private fun SearchResults.drawSearch(
         SearchActions(
             index,
             EmptyCoroutineContext,
-            { thread -> Text(thread.value.take(ONE).uppercase()) },
+            { thread ->
+                val heading = rows.firstOrNull { it.address.thread == thread }?.conversation
+                searchAvatar(thread, heading, ThreadKind.CHAT)
+            },
             persistentListOf(
                 FilterChip(if (range) "18:00–18:15" else "Any time", range) {},
                 FilterChip("All chats", false) {},
@@ -170,10 +185,31 @@ private fun SearchResults.drawSearch(
         )
     Shot.capture("search-$name", config) {
         StudioTheme(dark = config.dark) {
-            Column(Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space12)) {
-                if (range) TimeStrip(TimeSearch(sampleDay, START, FINISH), controls)
-                ConversationSearch(this@drawSearch, scope, actions, input)
+            val overChat = name == "phone" || name == "small"
+            Box(Modifier.fillMaxSize()) {
+                if (overChat) conversationBehindSearch()
+                searchLayer(minimized, overChat, ::minimize) {
+                    if (range) TimeStrip(TimeSearch(sampleDay, START, FINISH), controls)
+                    ConversationSearch(this@drawSearch, scope, actions, input)
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun SearchResults.conversationBehindSearch() {
+    val selected = rows.first()
+    val message = checkNotNull(selected.current(frame()))
+    val gutter = Studio.dimens.space16
+    Column(
+        Modifier.fillMaxSize().background(Studio.colors.paper).padding(gutter),
+        verticalArrangement = Arrangement.Bottom,
+    ) {
+        Column(Modifier.background(Studio.colors.bubbleIn, Studio.shapes.card).padding(gutter)) {
+            Text(selected.conversation, style = Studio.type.label)
+            Text(message.body.displayText())
+            Text(checkNotNull(message.at).clock.format(), style = Studio.type.meta)
         }
     }
 }

@@ -1,9 +1,5 @@
 package studio.surfaces.search
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -16,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
@@ -36,9 +31,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Text
-import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
@@ -171,6 +164,8 @@ private fun SearchMemory.searchPanel(
     days: Set<StoryDate>,
     host: SurfaceHost<Target>?,
 ) {
+    // A full-screen roaming tool must release its overlay so the player can read the chat underneath.
+    if (page.minimized && host != null) LaunchedEffect(host) { host.dismiss() }
     var misses by remember(page) { mutableIntStateOf(FIRST) }
     LaunchedEffect(misses) {
         if (misses > FIRST) {
@@ -190,11 +185,15 @@ private fun SearchMemory.searchPanel(
             )
         }
     val words = Studio.lexicon
+    val headings = remember(threads) { threads.associateBy { it.id } }
     val actions =
         SearchActions(
             index,
             background,
-            avatar = { Icon(Icons.Phone, null, tint = Studio.colors.onSurfaceMedium) },
+            avatar = { thread ->
+                val row = headings[thread]
+                searchAvatar(thread, row?.title, row?.kind)
+            },
             chips = filters(threads, days, window, words),
             answer = answer,
         )
@@ -217,8 +216,7 @@ private fun SearchMemory.panel(
     window: TimeSearch<StoryDate>?,
     missed: Boolean,
 ) {
-    val layer = if (page.minimized) Modifier else Modifier.fillMaxSize().background(Studio.colors.surface0)
-    Column(layer.padding(Studio.dimens.space12)) {
+    searchLayer(page.minimized, interaction == null, page::minimize) {
         if (!page.minimized && window != null) {
             TimeStrip(window, controls)
         }
