@@ -40,7 +40,6 @@ import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
-import studio.ui.phone.shell.ShellCueOverrides
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -48,7 +47,6 @@ private const val INITIAL_ATTEMPT = 0
 
 private data class LoadedEpisode(
     val pack: EpisodePack?,
-    val overrides: ShellCueOverrides,
 )
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
@@ -80,8 +78,7 @@ internal fun PlayPhone(
         if (frame.playback != playback || frame.status == SessionStatus.BOOTING || feedback == null) {
             PhonePreview(title.manifest.name, true, { wallpaper }, leave)
         } else {
-            val loaded = loadedEpisode(host.graph, frame, title, background, leave)
-            val pack = loaded?.pack
+            val pack = loadedEpisode(host.graph, frame, title, background, leave)?.pack
             if (pack != null) {
                 val phone =
                     remember(pack, lifecycle, images, feedback) {
@@ -95,7 +92,7 @@ internal fun PlayPhone(
                         wallpaper?.image,
                         remember(feedback) { feedback.router::signal },
                         leave,
-                        loaded.overrides,
+                        feedback.cues.shell,
                     )
                 }
             }
@@ -129,7 +126,7 @@ private fun loadedEpisode(
         val result by produceState<LoadedEpisode?>(null) {
             value =
                 withContext(graph.dispatchers.io) {
-                    LoadedEpisode(graph.cache.find(frame.episode, title), graph.packs.shellOverrides(title))
+                    LoadedEpisode(graph.cache.find(frame.episode, title))
                 }
         }
         val pack = result?.pack

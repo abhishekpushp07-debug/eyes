@@ -14,18 +14,37 @@ import studio.media.audio.SoundFile
 import studio.media.audio.SoundSet
 import studio.platform.AssetPackSource
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.notify.DirectedNotices
+import studio.ui.phone.shell.ShellCueOverrides
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** Resolve only the edition that was verified at boot. No author path reaches a decoder. */
-internal suspend fun loadSounds(
+/** The phone and its live arrivals use one verified copy of the title settings. */
+internal class TitleCues(
+    val sounds: SoundSet = SoundSet(),
+    val shell: ShellCueOverrides = ShellCueOverrides(),
+    val notices: DirectedNotices? = null,
+)
+
+internal suspend fun loadTitleCues(
     context: Context,
     host: RootHost,
     session: TitleSession,
+): TitleCues {
+    val title = host.title.value ?: return TitleCues()
+    val shell = host.graph.packs.shellOverrides(title)
+    return TitleCues(loadSounds(context, host, session, title), shell, DirectedNotices(title, shell))
+}
+
+/** Resolve only the edition that was verified at boot. No author path reaches a decoder. */
+private suspend fun loadSounds(
+    context: Context,
+    host: RootHost,
+    session: TitleSession,
+    title: TitlePack,
 ): SoundSet {
-    val title = host.title.value ?: return SoundSet()
     val overrides =
         host.graph.cache
             .find(session.state.value.episode, title)

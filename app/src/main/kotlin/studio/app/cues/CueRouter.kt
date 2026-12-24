@@ -1,6 +1,7 @@
 package studio.app.cues
 
 import android.media.AudioManager
+import studio.ui.phone.notify.DirectedOverride
 
 internal enum class Delivery { BOTH, VIBRATE, SILENT }
 
@@ -52,7 +53,7 @@ internal class CueRouter<Item : Any>(
     fun signal(token: String) {
         if (muted) return
         when (token) {
-            "tick", "soft", "thud" -> {
+            "tick", "soft", "confirm", "reject", "thud" -> {
                 output.haptic(token)
             }
 
@@ -75,13 +76,15 @@ internal class CueRouter<Item : Any>(
         id: String,
         focused: Boolean,
         delivery: Delivery,
-    ) = cue(id, null, focused, delivery)
+        changes: DirectedOverride? = null,
+    ) = cue(id, null, focused, delivery, changes)
 
     fun cue(
         id: String,
         item: Item?,
         focused: Boolean,
         delivery: Delivery = Delivery.BOTH,
+        changes: DirectedOverride? = null,
     ) {
         // Consume replayed identities even when muted. Late duplicate paths must remain silent.
         if (item != null && !seen.add(item)) return
@@ -93,8 +96,19 @@ internal class CueRouter<Item : Any>(
             reportUnknown(id)
             return
         }
-        if (delivery == Delivery.BOTH) pair.sound?.let(output::sound)
-        if (delivery != Delivery.SILENT && !muted) pair.haptic?.let(output::haptic)
+        deliver(pair, delivery, changes)
+    }
+
+    private fun deliver(
+        pair: CuePair,
+        delivery: Delivery,
+        changes: DirectedOverride?,
+    ) {
+        // Absent channels inherit the contact cue. A deliberately empty channel stays silent.
+        val sound = changes?.sound ?: pair.sound
+        val touch = changes?.touch ?: pair.haptic
+        if (delivery == Delivery.BOTH && !sound.isNullOrEmpty()) output.sound(sound)
+        if (delivery != Delivery.SILENT && !muted && !touch.isNullOrEmpty()) output.haptic(touch)
     }
 
     private fun reportUnknown(id: String) {

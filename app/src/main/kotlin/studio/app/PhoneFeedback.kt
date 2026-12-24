@@ -30,7 +30,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import studio.app.cues.deliveryFor
 import studio.engine.session.TitleSession
-import studio.media.audio.SoundSet
 import studio.platform.device.deviceTierName
 import studio.script.model.ir.OpContext
 import studio.ui.kit.components.LocalHapticPlayer
@@ -68,22 +67,22 @@ private fun rememberFeedback(
     activity: ComponentActivity,
     session: TitleSession?,
 ): Feedback? {
-    val sounds =
+    val cues =
         if (session == null) {
-            remember { SoundSet() }
+            remember { TitleCues() }
         } else {
             val result =
                 key(session) {
-                    produceState<SoundSet?>(null) {
+                    produceState<TitleCues?>(null) {
                         value =
                             withContext(host.graph.dispatchers.io) {
-                                loadSounds(activity.applicationContext, host, session)
+                                loadTitleCues(activity.applicationContext, host, session)
                             }
                     }
                 }
             result.value ?: return null
         }
-    val feedback = remember(host, session, sounds) { Feedback(host, activity, sounds) }
+    val feedback = remember(host, session, cues) { Feedback(host, activity, cues) }
     BindFeedback(host, activity, session, feedback)
     return feedback
 }
@@ -181,6 +180,7 @@ private fun BindFeedback(
                             player.tone(cue.id, (cue.context as? OpContext.InThread)?.id?.value),
                             state.director.focus == cue.context,
                             deliveryFor(cue.id) { audio?.ringerMode },
+                            player.cues.notices?.resolve(cue, state),
                         )
                     }
                 }

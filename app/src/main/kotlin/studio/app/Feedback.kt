@@ -48,6 +48,7 @@ import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.kit.tokens.HapticSpec
 import studio.ui.kit.tokens.Haptics
+import studio.ui.phone.notify.NotificationHaptics
 
 private fun HapticSpec.pattern() =
     Pattern(
@@ -56,12 +57,21 @@ private fun HapticSpec.pattern() =
         fallbackAmplitudes,
     )
 
+private fun arrivalPattern(id: String): HapticSpec? =
+    when (id) {
+        "long_soft" -> NotificationHaptics.longSoft
+        "pair" -> NotificationHaptics.pair
+        "knock" -> NotificationHaptics.knock
+        else -> null
+    }
+
 internal class Feedback(
     private val host: RootHost,
     context: Context,
-    private val sounds: studio.media.audio.SoundSet,
+    val cues: TitleCues,
 ) : CueTarget,
     AutoCloseable {
+    private val sounds = cues.sounds
     val touch = DeviceHaptics(context, Haptics.heartbeat.pattern())
     val wake = Channel<Unit>(Channel.CONFLATED)
     val audio = TitleSound(context, sounds) { wake.trySend(Unit) }
@@ -106,7 +116,7 @@ internal class Feedback(
                 "heartbeat" -> Haptics.heartbeat
                 "ring" -> Haptics.ring
                 "soft" -> Haptics.soft
-                else -> return
+                else -> arrivalPattern(id) ?: return
             }
         play(spec)
     }

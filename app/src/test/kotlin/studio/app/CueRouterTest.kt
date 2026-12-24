@@ -14,6 +14,7 @@ import studio.app.cues.resolveCue
 import studio.engine.director.DirectorMode
 import studio.engine.session.SessionStatus
 import studio.ui.kit.tokens.Sounds
+import studio.ui.phone.notify.DirectedOverride
 
 internal class CueRouterTest {
     @Test
@@ -86,12 +87,30 @@ internal class CueRouterTest {
         live.signal(Sounds.unlock)
         live.signal("soft")
         live.signal("tick")
+        live.signal("confirm")
+        live.signal("reject")
         live.paused = true
         live.signal(Sounds.lock)
+        live.signal("confirm")
         live.paused = false
         live.restoring = true
         live.signal("thud")
-        assertEquals(listOf(Sounds.unlock, "soft", "tick"), calls)
+        live.signal("reject")
+        assertEquals(listOf(Sounds.unlock, "soft", "tick", "confirm", "reject"), calls)
+    }
+
+    @Test
+    fun directedOverridesRespectContactDefaultsExplicitSilenceAndTheRinger() {
+        val alert = DirectedOverride(Sounds.reminder, "pair")
+        router.live("a", false, Delivery.BOTH, alert)
+        router.live("a", false, Delivery.VIBRATE, alert)
+        router.live("a", false, Delivery.SILENT, alert)
+        router.live("a", false, Delivery.BOTH, DirectedOverride(null, ""))
+        router.live("a", false, Delivery.BOTH, DirectedOverride("", null))
+        router.live("a", false, Delivery.BOTH, DirectedOverride("", ""))
+        router.paused = true
+        router.live("a", false, Delivery.BOTH, alert)
+        assertEquals(listOf(Sounds.reminder, "pair", "pair", "tone", "pulse"), calls)
     }
 
     @Test
