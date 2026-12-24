@@ -12,4 +12,4 @@ coefficients. Only the lighting maps ship. The panoramas are never displayed.
 | night.ktx | Procedural indigo sky and a single small panel | Studio | Original studio work, redistribution in Studio permitted | 129,376 |
 
 Combined size is 388,108 bytes. No third-party photograph or attribution applies.
-The adjacent ground.filamat is compiled from Studio's original ground.mat.
+Studio compiled the adjacent ground.filamat from its original material source.

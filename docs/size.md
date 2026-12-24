@@ -53,6 +53,12 @@ the absence of debug sections and `.symtab`.
 The three KTX files total 388,108 bytes before compression. Neither bundle
 contained the benchmark model.
 
+The paired build predates a four-byte wording change to the rig credits. The
+489-byte compressed README and the 52,919-byte lighting total describe the
+measured bundle. The three light maps and the compiled ground material are
+unchanged. The latter occupies 10,914 compressed bytes outside the rig directory
+and is included in both ABI download estimates for the second build.
+
 ## Reproduce
 
 With the same local release inputs, run `./gradlew :app:sizeReport` at `aa732b27`
