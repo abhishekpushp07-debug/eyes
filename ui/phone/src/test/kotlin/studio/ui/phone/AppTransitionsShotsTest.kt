@@ -2,7 +2,6 @@ package studio.ui.phone
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.shell.WindowMotion
 import studio.ui.phone.shell.appWindow
 import kotlin.test.Test
@@ -27,7 +27,7 @@ internal class AppTransitionsShotsTest {
     @Test
     fun reducedMotionExposesAndReleasesTheWindow() {
         val open = mutableStateOf(false)
-        val motion = WindowMotion(Rect.Zero, spring(), reduced = true)
+        val motion = WindowMotion(Rect.Zero, MotionTokens.returning(), reduced = true)
         withShell({
             Box(Modifier.fillMaxSize().background(Color.White)) {
                 appWindow(open.value, motion) { Box(Modifier.fillMaxSize().background(Color.Black)) }
