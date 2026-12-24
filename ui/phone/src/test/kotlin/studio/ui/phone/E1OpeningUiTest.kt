@@ -38,7 +38,6 @@ import studio.sim.SessionBot
 import studio.sim.SessionFrame
 import studio.sim.Stop
 import studio.ui.kit.StudioTheme
-import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.ReadDwell
 import studio.ui.phone.shell.StatusProfile
 import studio.ui.phone.shell.statusBar
@@ -279,15 +278,9 @@ private class OpeningBot(
     private fun checkpoint(route: OpeningRoute) {
         view.settleShell()
         val row = route.row
-        val onLock = routes == 0
-        val locked = if (onLock) listOf(NoticeGroup(row, 1)) else emptyList()
         val through = state.view.revealed
         check(through == route.through)
-        val minute = plan.minute(through)
-        val badges = plan.unread(through, marks)
-        val prior = plan.routes.getOrNull(routes - 1)?.row?.context
-        val expectedFocus = prior.takeUnless { wentHome }
-        expected += OpeningCheckpoint(expectedFocus, locked, row.takeUnless { onLock }, badges, minute.clock)
+        expected += plan.checkpoint(routes, wentHome, marks)
         val text = view.shellText()
         val now = state.storyClock ?: state.view.nextTimed ?: error("No visible time")
         check(now.clock.format() in text)

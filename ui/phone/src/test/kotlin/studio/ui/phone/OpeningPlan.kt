@@ -29,6 +29,7 @@ import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.testkit.Fixtures
 import studio.ui.phone.notify.Arrival
+import studio.ui.phone.notify.NoticeGroup
 
 internal data class OpeningRoute(
     val through: Int,
@@ -119,7 +120,26 @@ internal class OpeningPlan {
         return Input.Choose(index, 0)
     }
 
-    fun minute(through: Int): StoryInstant =
+    fun checkpoint(
+        index: Int,
+        wentHome: Boolean,
+        marks: Map<ThreadId, Int>,
+    ): OpeningCheckpoint<Ctx> {
+        val route = routes[index]
+        val onLock = index == 0
+        val locked = if (onLock) listOf(NoticeGroup(route.row, 1)) else emptyList()
+        val prior = routes.getOrNull(index - 1)
+        val focus = if (wentHome) null else prior?.row?.context
+        return OpeningCheckpoint(
+            focus,
+            locked,
+            route.row.takeUnless { onLock },
+            unread(route.through, marks),
+            minute(route.through).clock,
+        )
+    }
+
+    private fun minute(through: Int): StoryInstant =
         events.lastOrNull { it.item.seq <= through && it.item.at != null }?.item?.at ?: first
 
     fun unread(
