@@ -1721,15 +1721,17 @@ public final class studio/engine/vm/Input$Submit : studio/engine/vm/Input {
 	public fun <init> (II)V
 	public synthetic fun <init> (ILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (ILstudio/engine/world/PlayerPin;)V
-	public fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;Z)V
-	public synthetic fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZLjava/lang/Integer;)V
+	public synthetic fun <init> (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()Lstudio/script/model/ir/Target;
 	public final fun component3 ()Ljava/lang/Integer;
 	public final fun component4 ()Z
-	public final fun copy (ILstudio/script/model/ir/Target;Ljava/lang/Integer;Z)Lstudio/engine/vm/Input$Submit;
-	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Submit;ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZILjava/lang/Object;)Lstudio/engine/vm/Input$Submit;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun copy (ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZLjava/lang/Integer;)Lstudio/engine/vm/Input$Submit;
+	public static synthetic fun copy$default (Lstudio/engine/vm/Input$Submit;ILstudio/script/model/ir/Target;Ljava/lang/Integer;ZLjava/lang/Integer;ILjava/lang/Object;)Lstudio/engine/vm/Input$Submit;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEpisode ()Ljava/lang/Integer;
 	public final fun getInteraction ()I
 	public final fun getSaved ()Z
 	public final fun getSeq ()Ljava/lang/Integer;
@@ -2329,12 +2331,14 @@ public final class studio/engine/world/PinState$Companion {
 
 public final class studio/engine/world/PlayerPin {
 	public static final field Companion Lstudio/engine/world/PlayerPin$Companion;
-	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-e8XI6iE ()Ljava/lang/String;
 	public final fun component2 ()I
-	public final fun copy-ZRgZLJU (Ljava/lang/String;I)Lstudio/engine/world/PlayerPin;
-	public static synthetic fun copy-ZRgZLJU$default (Lstudio/engine/world/PlayerPin;Ljava/lang/String;IILjava/lang/Object;)Lstudio/engine/world/PlayerPin;
+	public final fun component3 ()I
+	public final fun copy-rUdxDF4 (Ljava/lang/String;II)Lstudio/engine/world/PlayerPin;
+	public static synthetic fun copy-rUdxDF4$default (Lstudio/engine/world/PlayerPin;Ljava/lang/String;IIILjava/lang/Object;)Lstudio/engine/world/PlayerPin;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEpisode ()I
 	public final fun getSeq ()I
 	public final fun getThread-e8XI6iE ()Ljava/lang/String;
 	public fun hashCode ()I
