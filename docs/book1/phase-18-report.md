@@ -80,7 +80,11 @@ boundaries separately against an independent engine replay.
 | Stop | Saved inputs | Semantic actions | Virtual time | Checkpoints | World hash |
 | --- | ---: | ---: | ---: | ---: | --- |
 | First proof | 12 | 27 | 142,900 ms | 10 of 10 | Matched |
-| Longer practice walk | 40 | 98 | 538,400 ms | 10 of 10 | Matched |
+| Longer practice walk | 40 | 102 | 542,000 ms | 10 of 10 | Matched |
+
+The longer walk uses the joined shell at `f765dac1`. On the Phase 14
+shell, it took 541,000 ms with the same action and checkpoint counts,
+and its final world hash matched the engine replay.
 
 Each checkpoint compares the active conversation, the types
 and senders of its last three rows, the bottom control, status time and
