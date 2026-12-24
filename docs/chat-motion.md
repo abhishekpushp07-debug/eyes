@@ -2,7 +2,7 @@
 
 Tune the named value at its source, then update this sheet. Mark the row that felt slow, busy or hard to follow on a phone. File names distinguish tokens with the same local name. Milliseconds use the active reading clock unless driven by a Compose animation. A pause never advances a story timer.
 
-The reduced-motion column is the playback target. Thread entrances, badge changes, bottom height and the ready pulse have direct switches. Where the clock, animation spec or row modifier comes from the host, the host must select the fallback. The shared kit and director bindings still need device verification. The media and waiting rows reserve timings for components added after the conversation.
+The reduced-motion column is the playback target. Thread entrances, badge changes, bottom height and the ready pulse have direct switches. Where the clock, animation spec or row modifier comes from the host, the host must select the fallback. The live controls use the kit’s press scale and flight duration. Verify their feel on a device.
 
 | Token | Time | Purpose | Reduced motion |
 | --- | --- | --- | --- |
@@ -12,6 +12,8 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `Arrival.DURATION_MS` | 180 ms | Raise an incoming bubble 12 dp into place | Show at destination |
 | `Arrival.BURST_MS` | 90 ms | Group messages for staggered entry | Bypass queue |
 | `Arrival.STAGGER_MS` | 60 ms | Separate the first five arrivals in a burst | No stagger |
+| `LiveConversation.press` | 90 ms | Apply the kit’s 0.97 scale at send | No scaling |
+| `LiveConversation.sendFly` | 220 ms | Follow the message to the measured outgoing row | Land immediately |
 | `SendFlow.PRESS_MS` | 90 ms | Depress the send button on the first frame | Change tint only |
 | `SendFlow.SEND_FLY_MS` | 220 ms | Move text from field to row in one layer, returning on rejection | Pass a zero flight time |
 | `OptionTray.HOLD_MS` | 150 ms | Show the chosen spoken line before flight | Keep the reading interval |
@@ -28,7 +30,7 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `JumpMotion.REVEAL_MS` | 150 ms | Reveal a long jump without showing intervening history | Jump directly |
 | `JumpTo.FLASH_MS` | 450 ms | Brighten then clear a located message | Steady highlight |
 | `JumpTo.HIGHLIGHT_MS` | 900 ms | End the highlight after two flashes | Clear the steady tint |
-| `NewMessageChip.StiffnessMedium` | spring | Settle a short scroll to the newest row | Scroll directly |
+| `NewMessageChip.returning` | spring | Settle a short scroll to the newest row | Scroll directly |
 | `SwipeLayer.bubbleIn` | kit spring | Return to rest after release or cancellation | Reset translation immediately |
 | `DraftGhost.perClusterMs` | director | Type complete grapheme clusters with a matching ghost key | Keep text timing, omit key flashes |
 | `DraftGhost.restMs` | director | Leave the full draft legible | Keep the pause |
@@ -37,13 +39,13 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `AutoSend.pacedDuration` | director factor | Shorten composition and flight at fast pace | Preserve reading time, skip travel |
 | `InputGuard.LOCK_MS` | 400 ms | Suppress repeated actions during a pending transition | Keep lock |
 | `ComposerA11y.WINDOW_MS` | 1000 ms | Batch polite updates in the focused thread | Keep batching |
-| `IdleNudge.FIRST_NUDGE_MS` | 20000 ms | Offer one quiet indication after inactivity | Brief steady tint |
-| `IdleNudge.LAST_NUDGE_MS` | 60000 ms | Offer the final indication for this input | Brief steady tint |
-| `IdleNudge.NUDGE_MS` | 800 ms | Pulse send twice, sweep the options once or brighten the proof strip | Steady tint only |
+| `IdleNudge.FIRST_NUDGE_MS` | 20000 ms | Offer one quiet indication after inactivity | Suppress hint |
+| `IdleNudge.LAST_NUDGE_MS` | 60000 ms | Offer the final indication for this input | Suppress hint |
+| `IdleNudge.NUDGE_MS` | 800 ms | Pulse send twice, sweep the options once or brighten the proof strip | Suppress hint |
 | `PhotoViewer.sendFly` | 220 ms | Move between thumbnail and viewer when an origin exists | Open without travel |
 | `RideCardView.pillIn` | 150 ms | Crossfade the current ride status | Replace in place |
 | `AlbumView.HorizontalPager` | pager snap | Settle a horizontal page drag | Set current page directly |
 | `VoiceBubbleView` | playback clock | Advance the cursor only during playback | Show elapsed time |
 | `LoopClip` | asset timing | Animate a visible loop | Show its still frame |
 
-`ChatMotionTest` checks named, positive timing constants in the chat module against this table. Express every new local motion duration as a constant ending in `_MS` and each speed multiplier with `_SPEED`. Document host-supplied intervals and springs beside them. Keep timing guards and accessibility windows unchanged when tuning visual motion.
+`ChatMotionTest` checks direct kit references and named timing constants in the chat module against this table. Express every new local motion duration as a constant ending in `_MS` and each speed multiplier with `_SPEED`. Document host-supplied intervals and springs beside them. Keep timing guards and accessibility windows unchanged when tuning visual motion.
