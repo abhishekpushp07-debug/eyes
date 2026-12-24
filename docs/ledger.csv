@@ -570,7 +570,7 @@ P23.18,done,:/^P23.18:,2026-12-24,fault_tests=3; timing_checks=10; delayed_ms=10
 P23.19,done,:/^P23.19:,2026-12-24,frame_tests=2; ring_slots=600; ADR0009=1,activity frame tags and sliding window
 P23.20,done,:/^P23.20:,2026-12-24,governor_tests=4; deterioration_ms=3000,"thermal pressure, jank and recovery"
 P23.21,done,:/^P23.21:,2026-12-24,rate_tests=2,refresh hints across API levels
-P23.22,waiting,:/^P23.22:,2026-12-24,safety_tests=3; live_motion_tests=2; startup_frames=17; reduced_tilt_reads=0; paused_tilt_subscriptions=0; joined_motion_tests=2; transition_frames=5,"luminance, motion choices and render safety Waiting for P23.14, P23.16, P23.08."
+P23.22,waiting,:/^P23.22:,2026-12-24,safety_tests=3; live_motion_tests=2; startup_frames=17; reduced_tilt_reads=0; paused_tilt_subscriptions=0; joined_motion_tests=2; transition_frames=5; joined_window_tests=2; width_changes=2,"luminance, motion choices and render safety Waiting for P23.14, P23.16, P23.08."
 P23.23,waiting,:/^P23.23:,2026-12-24,staging_tests=1; paths=3; hash_changes=0; added_ms=5300; staged_ms=667961/639247/674461; joined_binding_tests=30; verified_pack_files=12; joined_boot_paths=5,"three deterministic routes through the practice episode Waiting for P23.11, P23.14, P22.21."
 P23.24,pending-device,:/^P23.24:,2026-12-24,benchmark_compiles=2; audition_tests=1; scripted_checks=25; phones=0,physical frame results and signed feel sheet outstanding
 P23.25,waiting,:/^P23.25:,2026-12-24,gate_exit=1; tasks=776; tests=1517; passed=1504; failed=13; skipped=0; phones=0; bytes=220090; cues_shader_download=17303; all_asset_download=176357,"Shared gate failures are listed in the phase report. Phone benchmark and feel sheet remain pending-device. Waiting for P23.22, P23.23, gate."
