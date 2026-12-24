@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import studio.app.LocalMetrics
 import studio.app.RootHost
 import studio.app.RootState
+import studio.app.playtest.rememberPlaytest
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
@@ -48,9 +49,10 @@ internal fun DebugMenu(
 ) {
     val activity = LocalActivity.current
     val launch = remember(activity) { DebugIntents.from(activity?.intent) }
-    val menu = remember(host) { Tools(launch) }
     val state by host.state.collectAsState()
     val active = (state as? RootState.InTitle)?.session
+    val export = rememberPlaytest({ active }, host.graph.clock::monotonicMs)
+    val menu = remember(host, export) { Tools(launch, export) }
     LaunchedEffect(host) {
         host.startup.filterNotNull().first()
         launch.title?.let(host::open)
@@ -90,6 +92,7 @@ private fun DebugPanels(
 
 private class Tools(
     launch: DebugIntents,
+    val export: () -> Unit,
 ) {
     var visible by mutableStateOf(launch.menu)
     var frames by mutableStateOf(false)
@@ -147,6 +150,7 @@ private fun Panel(
             host.forceTier(menu.tier?.name)
         })
         QuietButton("Trim memory", { host.onTrim() })
+        QuietButton("Export playtest log", menu.export)
         HapticAudition(host.preferences.value.haptics)
         if (session == null) {
             Text("Open a title for episode controls.")

@@ -34,6 +34,7 @@ import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
 import studio.script.model.pack.TitlePack
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.EmptyCoroutineContext
 
 /** One reader serializes all VM changes, including automatic sends from the director. */
@@ -60,6 +61,15 @@ public class TitleSession(
         }
     private val actor =
         SessionActor(scope, title, pack, clock, sleeper, carry, seed, dispatcher, autoSend, gate, episodes, storage)
+
+    private val hurryObserver =
+        if (storage?.debug == true) {
+            AtomicReference<(() -> Unit)?>().also { observer ->
+                actor.reader.invokeOnCompletion { observer.set(null) }
+            }
+        } else {
+            null
+        }
 
     @get:JvmSynthetic internal val shownTranscripts: ShownTranscripts = ShownTranscripts()
 
@@ -166,7 +176,17 @@ public class TitleSession(
         return state.visibleWhen(definition.condition)
     }
 
+    /** One debug observer per reader. An older registration cannot detach a replacement. */
+    public fun observeHurryAttempts(listener: () -> Unit): AutoCloseable {
+        val observer = hurryObserver ?: return AutoCloseable {}
+        val callback = listener::invoke
+        observer.set(callback)
+        if (actor.reader.isCompleted) observer.compareAndSet(callback, null)
+        return AutoCloseable { observer.compareAndSet(callback, null) }
+    }
+
     public fun intent(intent: Intent) {
+        if (intent === Intent.Hurry) hurryObserver?.get()?.invoke()
         actor.intent(intent)
     }
 
