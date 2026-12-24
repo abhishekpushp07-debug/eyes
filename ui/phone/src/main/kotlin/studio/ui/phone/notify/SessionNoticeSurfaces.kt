@@ -1,5 +1,6 @@
 package studio.ui.phone.notify
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +14,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import studio.engine.world.Ctx
 import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.LockScreen
@@ -172,4 +175,22 @@ private fun bannerFocus(
         onDispose { notices.bannerFocus(playback, seq, false) }
     }
     return Modifier.onFocusChanged { notices.bannerFocus(playback, seq, it.hasFocus) }
+}
+
+/** A long pause can end on an unlocked route. Keep it out of focus and the accessibility tree until resume. */
+@Composable
+internal fun sessionRecap(
+    notices: SessionNotices,
+    theme: NoticeTheme,
+    page: @Composable () -> Unit,
+) {
+    val updates = remember(notices) { notices.state.map { it.recap }.distinctUntilChanged() }
+    val recap = updates.collectAsState(notices.state.value.recap).value
+    if (recap == null) {
+        page()
+    } else {
+        val playback = remember(recap) { notices.state.value.playback }
+        BackHandler {}
+        recapSurface(recap, theme.lock, theme.earlier) { notices.leaveRecap(playback) }
+    }
 }
