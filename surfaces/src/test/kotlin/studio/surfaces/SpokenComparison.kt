@@ -46,7 +46,7 @@ internal fun spokenComparison() {
     }
 }
 
-private fun comparisonFixture(source: EpisodePack): EpisodePack {
+internal fun comparisonFixture(source: EpisodePack): EpisodePack {
     val id = source.interactions.indexOfFirst { it.tool == COMPARE }
     val pc = source.ops.indexOfFirst { it is Op.Ask && it.interaction == id }
     val fields = source.direction.getValue("choice.$pc")
@@ -62,7 +62,7 @@ private fun comparisonFixture(source: EpisodePack): EpisodePack {
     return script.withAssets(false, refs).withHashes()
 }
 
-private class SpokenTarget :
+internal class SpokenTarget :
     SurfaceHost<Target>,
     SurfacePlugin {
     override val kind = COMPARE

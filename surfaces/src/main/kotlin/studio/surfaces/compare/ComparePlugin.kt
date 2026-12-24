@@ -40,18 +40,32 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
+import studio.surfaces.tool.ToolFeedback
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 
-public class ComparePlugin(
+public class ComparePlugin private constructor(
     private val session: TitleSession,
     private val fallback: SurfacePlugin,
-    private val image: @Composable (String) -> ImageBitmap? = { null },
+    private val feedback: ComparisonFeedback,
+    private val image: @Composable (String) -> ImageBitmap?,
 ) : SurfacePlugin {
+    public constructor(
+        session: TitleSession,
+        fallback: SurfacePlugin,
+        image: @Composable (String) -> ImageBitmap? = { null },
+    ) : this(session, fallback, ComparisonFeedback(session), image)
+
+    public constructor(
+        session: TitleSession,
+        fallback: SurfacePlugin,
+        choices: ToolFeedback,
+        image: @Composable (String) -> ImageBitmap?,
+    ) : this(session, fallback, choices.comparison, image)
+
     override val kind: String = "compare"
-    private val feedback = ComparisonFeedback(session)
 
     @Composable
     override fun Surface(

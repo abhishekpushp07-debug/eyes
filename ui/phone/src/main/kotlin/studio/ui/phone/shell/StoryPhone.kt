@@ -157,7 +157,6 @@ private fun installedPages(
                 installedQuestion(
                     installation,
                     surfaces,
-                    state,
                     status = {
                         installedStatus(installation, minute, pull, mount.host.services as? ImageServices)
                         if (state.overlay?.pinned == true) surfaces.promptBar()

@@ -68,7 +68,7 @@ internal object PluginWiring {
     ): Plugins {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
-        val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback)
+        val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)
         val details = tools.details ?: ProofLinks(owner, tools.links::openEvidence)
         val evidence =
             EvidenceActions(
@@ -103,6 +103,7 @@ internal object PluginWiring {
                     ComparePlugin(
                         owner,
                         card,
+                        tools.feedback.choices,
                         tools.images?.forComparison(title, pack) ?: { null },
                     ).coached(owner, coach),
                     CrossPlugin(owner, card).coached(owner, coach),

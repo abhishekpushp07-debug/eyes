@@ -139,7 +139,7 @@ private fun RootHost.installPhone(
     val details = ProofLinks(owner, links::openEvidence)
     val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, details = details)
     val plugins = PluginWiring.install(title, pack, owner, tools)
-    val phoneTools = PhoneTools(graph.clock, links, feedback) { playbackDock(it) }
+    val phoneTools = PhoneTools(graph.clock, links, feedback.choices) { playbackDock(it) }
     val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
     return PhoneInstallation(owner, title, plugins, phoneTools) {
         val media = audio.forSession(owner, title, pack)

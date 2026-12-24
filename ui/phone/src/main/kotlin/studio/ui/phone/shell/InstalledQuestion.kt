@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,12 +8,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
@@ -23,7 +27,6 @@ import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
-import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 /** The question belongs to this playback. Opening a file or putting the phone to sleep does not answer it. */
@@ -31,11 +34,11 @@ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 internal fun installedQuestion(
     installation: PhoneInstallation,
     surfaces: InstalledSurfaces,
-    state: PhoneUiState<AppRoute>,
     status: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val owner = installation.owner
+    val state = surfaces.mount.controller.state
     val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
     val current by questions.collectAsState(owner.state.value.visibleTool())
     val prompt = current?.takeIf { !state.locked && state.scene == null }
@@ -54,6 +57,9 @@ internal fun installedQuestion(
         prompt
             ?.takeIf { it.index != seen && state.modal == null }
             ?.let { introSheet(it.prompt, tool) { open(kind) } }
+    val offer = prompt != null && installation.hasOptions(prompt)
+    val pulse = remember(prompt?.index) { OptionPulse(offer) }
+    pulse.update(offer, state.modal == null && intro == null)
     OverlayHost(intro, { seen = prompt?.index }) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
@@ -62,12 +68,38 @@ internal fun installedQuestion(
             val actions: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
                     if (kind.isNotBlank()) QuietButton(tool, { open(kind) }, Modifier.weight(ACTION_WIDTH))
-                    if (prompt != null && installation.hasOptions(prompt)) {
-                        QuietButton(options, { open("card") }, Modifier.weight(ACTION_WIDTH))
+                    if (offer) {
+                        QuietButton(options, { open("card") }, Modifier.weight(ACTION_WIDTH).then(pulse.layer))
                     }
                 }
             }
             questionFrame(bar?.takeIf { state.modal == null }, actions = actions, content = content)
+        }
+    }
+}
+
+/** A newly earned list entry pulses once, when the question bar is actually visible. */
+@Stable
+private class OptionPulse(initiallyOffered: Boolean) {
+    private val opacity = Animatable(OPAQUE)
+    private var announced = initiallyOffered
+    val layer = Modifier.graphicsLayer { alpha = opacity.value }
+
+    @Composable
+    fun update(
+        offered: Boolean,
+        visible: Boolean,
+    ) {
+        val motion = Studio.motion
+        LaunchedEffect(motion, offered, visible) {
+            opacity.snapTo(OPAQUE)
+            if (offered && visible && !announced) {
+                announced = true
+                if (!motion.reduced) {
+                    opacity.snapTo(PULSE_ALPHA)
+                    opacity.animateTo(OPAQUE, motion.pillIn.spec)
+                }
+            }
         }
     }
 }
@@ -99,3 +131,5 @@ private fun introSheet(
     }
 
 private const val ACTION_WIDTH = 1f
+private const val OPAQUE = 1f
+private const val PULSE_ALPHA = 0.72f

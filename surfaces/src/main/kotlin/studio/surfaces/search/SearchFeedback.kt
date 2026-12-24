@@ -12,6 +12,7 @@ import studio.engine.query.confirmSearchOption
 import studio.engine.query.searchOptions
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.surfaces.tool.ToolFeedback
 import studio.ui.phone.shell.ToolChoices
 
 /** One playback, shared by the search modal and the phone's prompt. Hint visibility has its own timer. */
@@ -19,6 +20,7 @@ import studio.ui.phone.shell.ToolChoices
 public class SearchFeedback(
     private val session: TitleSession,
 ) : ToolChoices {
+    public val choices: ToolFeedback = ToolFeedback(session, this)
     private val playback = session.state.value.playback
     private var prompt by mutableStateOf<Int?>(null)
     private var misses by mutableIntStateOf(NONE)
