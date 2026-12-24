@@ -25,6 +25,7 @@ internal data class PinSource(
     val thumbnail: AssetRef? = null,
 )
 
+@Immutable
 internal data class HeldPin(
     val key: String,
     val title: String,
@@ -49,6 +50,7 @@ internal sealed interface PinFilter {
 }
 
 /** Build once per selector emission. The selector supplies acquisition order, oldest first. */
+@Immutable
 internal class BoardState(
     acquired: List<HeldPin>,
 ) {

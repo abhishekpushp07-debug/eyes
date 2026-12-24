@@ -2,6 +2,7 @@ package studio.apps.evidence.picker
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,6 +41,7 @@ public class PickerInventory(
 )
 
 /** Keep one instance per revealed proof and inventory revision. The caller validates the current publication. */
+@Stable
 public class ProofPicker(
     inventory: PickerInventory,
     shown: Set<String>,

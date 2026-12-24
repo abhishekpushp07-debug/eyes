@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.roundToLong
 
 /** One instance per playback. Restore both the last accepted sequence and the visible count. */
+@Stable
 internal class EvidenceDock(
     lastSequence: Long,
     initialCount: Int,
