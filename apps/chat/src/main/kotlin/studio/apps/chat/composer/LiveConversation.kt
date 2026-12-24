@@ -229,7 +229,7 @@ private fun liveComposer(
         if (!sender.busy && owner.showsDeferredProof(sender.thread)) pendingStrip(host, owner, sender)
         composer(visible, host.lex, style, actions)
         if (visible.value is ComposerState.Ghost) {
-            val keys = GhostKeys(SPACE, style.input, style.accent, style.text.color, reduced)
+            val keys = GhostKeys(SPACE, style.input, style.accent, style.text.color, reduced, style.onAccent)
             draftKeyboard(keys, selector.keyboard)
         }
         if ((host.services as? ChatServices)?.autoSend == true && visible.value is ComposerState.Ready &&

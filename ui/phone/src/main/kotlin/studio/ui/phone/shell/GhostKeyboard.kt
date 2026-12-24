@@ -26,6 +26,7 @@ public data class GhostKeys(
     val highlight: Color,
     val ink: Color,
     val reduceMotion: Boolean,
+    val highlightInk: Color = ink,
 )
 
 private const val PANEL_DP = 188
@@ -88,9 +89,11 @@ public fun ghostKeyboard(
                 val active = if (keys.reduceMotion) null else lit()?.uppercaseChar()
                 for (index in caps.indices) {
                     val cap = caps[index]
-                    val fill = if (cap.key == active) keys.highlight else keys.cap
+                    val pressed = cap.key == active
+                    val fill = if (pressed) keys.highlight else keys.cap
+                    val ink = if (pressed) keys.highlightInk else keys.ink
                     drawRoundRect(fill, cap.origin, cap.size, radius)
-                    drawText(cap.text, topLeft = cap.textOrigin)
+                    drawText(cap.text, color = ink, topLeft = cap.textOrigin)
                 }
             }
         },
