@@ -6,7 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -47,6 +46,7 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
+import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -168,7 +168,7 @@ private fun Inventory(
                 tab.label,
                 Modifier
                     .background(face, Studio.shapes.pill)
-                    .heightIn(min = Studio.dimens.minTouchTarget)
+                    .minimumTouchTarget()
                     .selectable(active, role = Role.Tab) { selected = tab.filter }
                     .padding(Studio.dimens.space12),
                 color = if (active) Studio.colors.accent else Studio.colors.onSurfaceMedium,
