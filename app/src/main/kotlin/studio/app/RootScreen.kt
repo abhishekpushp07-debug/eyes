@@ -1,7 +1,9 @@
 package studio.app
 
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -16,6 +18,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.CancellationException
 import studio.script.model.Lexicons
@@ -39,12 +42,18 @@ internal fun RootScreen(
     val haptics: ((HapticSpec) -> Unit)? = if (preferences.haptics) null else { _ -> }
     CompositionLocalProvider(LocalHapticPlayer provides haptics) {
         VariantTools(host) {
-            Box(Modifier.fillMaxSize()) {
-                Box(if (phone) Modifier.clearAndSetSemantics { } else Modifier) {
-                    if (soloTitle == null || !phone) Library(host, report)
-                }
-                if (phone) {
-                    TitleLayer(host, route is RootState.Booting, preferences, finish)
+            HostMotion {
+                Box(Modifier.fillMaxSize()) {
+                    Box(if (phone) Modifier.clearAndSetSemantics { } else Modifier) {
+                        if (soloTitle == null || !phone) Library(host, report)
+                    }
+                    if (phone) {
+                        // The library stays composed for predictive back. Keep empty phone space inert.
+                        Spacer(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures {} })
+                        PhoneMotion {
+                            TitleLayer(host, route is RootState.Booting, preferences, finish)
+                        }
+                    }
                 }
             }
         }
@@ -77,9 +86,7 @@ private fun TitleLayer(
     val pack by host.title.collectAsState()
     val profile = pack?.manifest?.phone
     val lexicon = remember(pack) { pack?.let { Lexicons.layered(it.lexicon).value } ?: Lexicons.defaults }
-    val wallpaper by produceState<ImageBitmap?>(null, host, pack?.manifest?.id) {
-        value = loadWallpaper(host, pack)
-    }
+    val wallpaper by produceState<ImageBitmap?>(null, host, pack?.manifest?.id) { value = loadWallpaper(host, pack) }
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(LocalStudioLexicon provides lexicon) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {

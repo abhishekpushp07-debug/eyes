@@ -1,5 +1,6 @@
 package studio.ui.hub
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -54,6 +56,23 @@ public fun HubScreen(
     onRetry: () -> Unit,
     onContinue: (TitleId) -> Unit = onTitle,
 ) {
+    val current = (state as? HubState.Ready)?.resume
+    LaunchSurface(current, current?.entry?.cover, onContinue) { launch, origin ->
+        LibraryGrid(state, onTitle, onSettings, onRetry, launch, origin)
+    }
+}
+
+@Composable
+@Suppress("LongParameterList")
+private fun LibraryGrid(
+    state: HubState,
+    onTitle: (TitleId) -> Unit,
+    onSettings: () -> Unit,
+    onRetry: () -> Unit,
+    launch: () -> Unit,
+    origin: Modifier,
+) {
+    val reveal = rememberProgressReveal((state as? HubState.Ready)?.resume?.id)
     val d = Studio.dimens
     val colors = Studio.colors
     LazyVerticalGrid(
@@ -72,7 +91,7 @@ public fun HubScreen(
         if (state is HubState.Ready && state.titles.isNotEmpty()) {
             state.resume?.let { current ->
                 item("continue", span = { GridItemSpan(maxLineSpan) }, contentType = "continue") {
-                    ResumeCard(current) { onContinue(current.id) }
+                    ResumeCard(current, launch, origin, reveal)
                 }
             }
             item("shelf", span = { GridItemSpan(maxLineSpan) }, contentType = "heading") {
@@ -106,15 +125,23 @@ private fun LibraryStatus(
                 Text("Opening your library…", style = Studio.type.label, color = colors.onSurfaceMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(d.space12)) {
                     repeat(PLACEHOLDERS) {
-                        Spacer(Modifier.weight(FULL).aspectRatio(COVER_RATIO).background(colors.surface2, Studio.shapes.card))
+                        Spacer(
+                            Modifier
+                                .weight(
+                                    FULL,
+                                ).aspectRatio(COVER_RATIO)
+                                .background(colors.surface2, Studio.shapes.card),
+                        )
                     }
                 }
             }
+
             HubState.Error -> {
                 Icon(Icons.Info, null, tint = colors.danger)
                 Text("Your library couldn’t open.", style = Studio.type.header)
                 PrimaryButton("Try again", onRetry)
             }
+
             is HubState.Ready -> {
                 Icon(Icons.Folder, null, tint = colors.accent)
                 Text("Your library is empty", style = Studio.type.header)
@@ -144,6 +171,8 @@ private fun ShelfItem(
 private fun ResumeCard(
     title: HubTitle,
     onContinue: () -> Unit,
+    origin: Modifier,
+    reveal: () -> Float,
 ) {
     val d = Studio.dimens
     val colors = Studio.colors
@@ -153,28 +182,57 @@ private fun ResumeCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(d.space16),
         ) {
-            HubArtwork(title, title.entry.cover, Modifier.width(CONTINUE_WIDTH.dp).aspectRatio(COVER_RATIO))
+            HubArtwork(title, title.entry.cover, origin.width(CONTINUE_WIDTH.dp).aspectRatio(COVER_RATIO))
             Column(Modifier.weight(FULL), verticalArrangement = Arrangement.spacedBy(d.space4)) {
                 Text("Continue", style = Studio.type.label, color = colors.accent)
                 Text(title.entry.name, style = Studio.type.header)
-                val name = title.episodes.getOrNull(title.reached.dec())?.name.orEmpty()
+                val name =
+                    title.episodes
+                        .getOrNull(title.reached.dec())
+                        ?.name
+                        .orEmpty()
                 Text("Episode ${title.reached} · $name", style = Studio.type.bodySmall, color = colors.onSurfaceMedium)
                 Spacer(Modifier.height(d.space4))
-                ProgressTrack(title.fraction)
+                ProgressTrack(title.fraction, reveal)
             }
             Icon(Icons.Chevron, null, tint = colors.accent)
         }
     }
 }
 
+/** The grid owns the reveal. Recycling the continue card cannot start it a second time. */
 @Composable
-private fun ProgressTrack(fraction: Float) {
+private fun rememberProgressReveal(id: TitleId?): () -> Float {
+    val motion = Studio.motion
+    val reveal = remember(id, motion) { Animatable(if (motion.reduced) FULL else EMPTY) }
+    LaunchedEffect(reveal) {
+        if (id != null && !motion.reduced) reveal.animateTo(FULL, motion.sendFly.spec)
+    }
+    return remember(reveal) { { reveal.value } }
+}
+
+@Composable
+private fun ProgressTrack(
+    fraction: Float,
+    reveal: () -> Float,
+) {
     val colors = Studio.colors
     Box(
-        Modifier.fillMaxWidth().height(Studio.dimens.space4).clip(Studio.shapes.pill)
-            .background(colors.surface3).semantics { progressBarRangeInfo = ProgressBarRangeInfo(fraction, EMPTY..FULL) },
+        Modifier
+            .fillMaxWidth()
+            .height(Studio.dimens.space4)
+            .clip(Studio.shapes.pill)
+            .background(
+                colors.surface3,
+            ).semantics { progressBarRangeInfo = ProgressBarRangeInfo(fraction, EMPTY..FULL) },
     ) {
-        Box(Modifier.fillMaxWidth(fraction).height(Studio.dimens.space4).background(colors.accent))
+        Box(
+            Modifier
+                .revealTrack(reveal)
+                .fillMaxWidth(fraction)
+                .height(Studio.dimens.space4)
+                .background(colors.accent),
+        )
     }
 }
 
@@ -187,9 +245,10 @@ internal fun HubArtwork(
     val colors = Studio.colors
     val ink = colors.accent
     val dark = colors.surface0
-    val initial = remember(title.entry.name) {
-        Graphemes.take(Graphemes.take(title.entry.name.trim(), FIRST).uppercase(), FIRST)
-    }
+    val initial =
+        remember(title.entry.name) {
+            Graphemes.take(Graphemes.take(title.entry.name.trim(), FIRST).uppercase(), FIRST)
+        }
     Box(
         modifier.clip(Studio.shapes.card).background(colors.surface3).drawWithCache {
             val center = Offset(size.width, size.height)

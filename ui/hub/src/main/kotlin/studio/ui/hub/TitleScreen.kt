@@ -56,7 +56,9 @@ public fun TitleScreen(
                 })
             }
     }
-    TitlePage(title, onBack, { onPlay(title.id) }, menu, dialog, dismiss)
+    LaunchSurface(title, title.entry.banner ?: title.entry.cover, onPlay) { launch, origin ->
+        TitlePage(title, onBack, launch, menu, dialog, dismiss, origin)
+    }
 }
 
 internal fun resetDialog(
@@ -67,10 +69,11 @@ internal fun resetDialog(
     SystemDialog(
         title = "Reset all progress?",
         body = "This deletes every choice and save for ${title.entry.name}. You’ll start again at episode 1.",
-        confirm = DialogAction("Reset") {
-            dismiss()
-            confirm()
-        },
+        confirm =
+            DialogAction("Reset") {
+                dismiss()
+                confirm()
+            },
         secondary = DialogAction("Cancel", dismiss),
     )
 
@@ -82,10 +85,11 @@ internal fun restartDialog(
     SystemDialog(
         title = "Restart episode ${title.reached}?",
         body = "Your choices in this episode will be lost. Earlier episodes will stay as you left them.",
-        confirm = DialogAction("Restart") {
-            dismiss()
-            confirm()
-        },
+        confirm =
+            DialogAction("Restart") {
+                dismiss()
+                confirm()
+            },
         secondary = DialogAction("Cancel", dismiss),
     )
 
@@ -98,13 +102,19 @@ internal fun TitlePage(
     onMore: () -> Unit,
     dialog: Overlay?,
     onDismiss: () -> Unit,
+    origin: Modifier = Modifier,
 ) {
     val d = Studio.dimens
     val colors = Studio.colors
     OverlayHost(dialog, onDismiss, Modifier.background(colors.surface0)) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
-                Modifier.widthIn(max = d.maxContentWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(d.space16),
+                Modifier
+                    .widthIn(
+                        max = d.maxContentWidth,
+                    ).fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(d.space16),
                 verticalArrangement = Arrangement.spacedBy(d.space12),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -113,11 +123,17 @@ internal fun TitlePage(
                         Pressable(onMore, description = "Story options") { Icon(Icons.More, null) }
                     }
                 }
-                HubArtwork(title, title.entry.banner ?: title.entry.cover, Modifier.fillMaxWidth().height(BANNER.dp))
+                HubArtwork(title, title.entry.banner ?: title.entry.cover, origin.fillMaxWidth().height(BANNER.dp))
                 Text(title.entry.name, style = Studio.type.title)
                 Text(title.entry.blurb, color = colors.onSurfaceMedium)
                 if (!title.started) {
-                    title.entry.contentNote?.let { Text(it, style = Studio.type.bodySmall, color = colors.onSurfaceLow) }
+                    title.entry.contentNote?.let {
+                        Text(
+                            it,
+                            style = Studio.type.bodySmall,
+                            color = colors.onSurfaceLow,
+                        )
+                    }
                 }
                 val action = if (title.started && !title.finished) "Continue" else "Play"
                 PrimaryButton(action, onPlay, Modifier.fillMaxWidth(), enabled = title.episodes.isNotEmpty())
