@@ -7,9 +7,12 @@ import kotlinx.coroutines.flow.flow
 import studio.engine.query.Pins
 import studio.engine.query.Selectors
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
 
 /**
  * Only a held ID may resolve its grant label. Offers never trigger a lookup.
@@ -35,7 +38,7 @@ internal fun Selectors.visibleBoards(
                     threadRows.first().associate { it.id to it.title }
                 }
             for ((key, saved) in bookmarks) {
-                next[key] = rows[key] ?: saved.bookmark(key, episode, mine, threads)
+                next[key] = rows[key] ?: saved.bookmark(key, episode, mine, threads, excerpt(saved))
             }
             rows.keys.retainAll(next.keys)
             rows.putAll(next)
@@ -61,10 +64,22 @@ private fun PlayerPin.bookmark(
     episode: String,
     mine: String,
     threads: Map<ThreadId, String>,
+    excerpt: String,
 ): HeldPin {
     val label = threads[thread]?.takeIf { it.isNotBlank() } ?: mine
     val origin = PinSource(seq.toString(), label, thread.value, episode)
-    return HeldPin(key, "$mine $seq", "", origin, true)
+    return HeldPin(key, "$mine $seq", excerpt, origin, true)
 }
 
 private const val FIRST_INTERACTION = 0
+
+private suspend fun Selectors.excerpt(saved: PlayerPin): String {
+    val rows = timeline(OpContext.InThread(saved.thread)).first().items
+    val message = rows.getOrNull(rows.binarySearchBy(saved.seq) { it.seq }) as? Item.Bubble ?: return ""
+    return when (val body = message.body) {
+        is Body.Text -> body.text
+        is Body.Media -> body.caption
+        is Body.Doc -> body.name
+        is Body.Forward -> body.what
+    }
+}
