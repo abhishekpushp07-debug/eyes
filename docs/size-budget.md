@@ -10,6 +10,6 @@ The category and file tables use compressed ZIP entry bytes in the selected APKs
 
 | Phase | arm64 base (bytes) | arm64 total (bytes) | v7a base (bytes) | v7a total (bytes) |
 | --- | ---: | ---: | ---: | ---: |
-| 13 | 1175106 | 1175106 | 1174855 | 1174855 |
+| 13 | 1187519 | 1187519 | 1187253 | 1187253 |
 
-The Phase 13 measurement uses a signed trial build without title packs on API 35 at 420 dpi with the en-US locale. It predates the last hub inset and touch handling changes. The production identity and artwork are still pending.
+The latest Phase 13 trial includes the fixes to the hub, recovery and press feedback. It used a disposable test identity and icon, without title packs. Base and total therefore match. The prior measurement remains in Git history. Production branding and signing are separate.
