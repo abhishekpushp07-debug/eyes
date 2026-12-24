@@ -46,27 +46,22 @@ internal class AppImages(
 
     fun forTitle(title: TitlePack): PhotoServices = BoundImages(store, title, packs, worker)
 
-    /** Both comparison layers use the same viewport, verified title hash and bounded image cache. */
-    @Composable
-    fun comparison(
+    /** Bind once per playback. The image request is keyed by the verified source and current viewport. */
+    fun forComparison(
         title: TitlePack,
         episode: EpisodePack,
-        name: String,
-    ): ImageBitmap? {
-        val source =
-            remember(title, episode, name) {
-                if (episode.header.title != title.manifest.id) {
-                    null
-                } else {
-                    episode.header.assetRefs
-                        .firstOrNull { it.id == name }
-                        ?.let { title.resolve(it) }
-                }
-            } ?: return null
-        val size = Sizing.thumbnail(LocalWindowInfo.current.containerSize.pixels()) ?: return null
-        return key(store, source, size) {
-            val bitmap by produceState<Bitmap?>(null) { value = store.load(source, size.width, size.height) }
-            bitmap?.asImageBitmap()
+    ): @Composable (String) -> ImageBitmap? {
+        val assets = episode.header.assetRefs.takeIf { episode.header.title == title.manifest.id }
+        return layer@{ name ->
+            val source =
+                remember(assets, title, name) {
+                    assets?.singleOrNull { it.id == name }?.let { title.resolve(it) }
+                } ?: return@layer null
+            val size = Sizing.thumbnail(LocalWindowInfo.current.containerSize.pixels()) ?: return@layer null
+            key(store, source, size) {
+                val bitmap by produceState<Bitmap?>(null) { value = store.load(source, size.width, size.height) }
+                bitmap?.asImageBitmap()
+            }
         }
     }
 

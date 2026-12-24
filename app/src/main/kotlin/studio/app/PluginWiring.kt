@@ -90,10 +90,7 @@ internal object PluginWiring {
                         tools.links::open,
                         tools.feedback,
                     ).coached(owner, coach),
-                    ComparePlugin(
-                        owner,
-                        card,
-                    ) { name -> tools.images?.comparison(title, pack, name) }.coached(owner, coach),
+                    ComparePlugin(owner, card, tools.images?.forComparison(title, pack) ?: { null }).coached(owner, coach),
                     CrossPlugin(owner, card).coached(owner, coach),
                 ),
         )
