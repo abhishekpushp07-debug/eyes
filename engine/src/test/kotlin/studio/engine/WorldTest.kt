@@ -52,7 +52,8 @@ internal class WorldTest {
         val kept = Item.Deleted(message.copy(meta = SayMeta(lockKeeps = true)))
         assertEquals(deleted.copy(lockKeeps = true), kept)
 
-        fun hash(item: Item.Deleted) = WorldHash.of(start.copy(threads = start.threads.putting(id, thread.append(item))))
+        fun hash(item: Item.Deleted) =
+            WorldHash.of(start.copy(threads = start.threads.putting(id, thread.append(item))))
         assertEquals(hash(deleted.copy(lockKeeps = false)), hash(deleted))
         assertNotEquals(hash(deleted.copy(lockKeeps = true)), hash(deleted))
     }

@@ -184,12 +184,17 @@ private class WorldEncoding {
         }
     }
 
+    private fun tag(
+        kind: String,
+        lockKeeps: Boolean,
+    ): String = if (lockKeeps) "$kind.keep" else kind
+
     private fun item(item: Item) {
         fields(item.seq.toString(), item.at?.epochMinute?.toString())
         when (item) {
             is Item.Bubble -> {
                 fields(
-                    if (item.meta.lockKeeps) "bubble.keep" else "bubble",
+                    tag("bubble", item.meta.lockKeeps),
                     item.from.value,
                     item.meta.forwarded.toString(),
                     item.meta.delayedStoryMinutes?.toString(),
@@ -227,7 +232,7 @@ private class WorldEncoding {
             }
 
             is Item.Deleted -> {
-                fields(if (item.lockKeeps) "deleted.keep" else "deleted", item.from.value)
+                fields(tag("deleted", item.lockKeeps), item.from.value)
             }
         }
     }
