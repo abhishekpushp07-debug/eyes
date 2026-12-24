@@ -88,7 +88,8 @@ private class LoweringRun(
 
     fun run(): Outcome<LoweredEpisode> {
         problems.addAll(Endings.check(ast, season, grammar, episode.entry.file))
-        val result = ProofAnchor.resolve(ast, contexts, beats, choiceContexts, history, player)
+        val seeds = history?.let { ProofAnchor.Seeds(it, player) }
+        val result = ProofAnchor.resolve(ast, contexts, beats, choiceContexts, seeds)
         problems.addAll(result.problemsOrEmpty())
         val anchors = result.getOrNull().orEmpty()
         var index = ast.items.indices.first

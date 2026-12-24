@@ -24,19 +24,17 @@ internal class MountedActionTest {
         driver.runPolicy(FirstRight)
         val fixture = driver.fixture
         val index = fixture.second.interactions.indexOfFirst { it.present == Presentation.ACTION }
-        val target =
-            fixture.second.interactions[index]
-                .options
-                .first()
-                .targets
-                .filterIsInstance<Target.Thread>()
-                .single()
+        val target = oldChat(fixture, index)
         val other = OpContext.InThread(target.id)
         fixture.sessionClock().use { time ->
             val session = time.director
             time.perform(Intent.SetPace(Pace.INSTANT))
             time.followNotices()
-            time.followUntilOffered(route, index)
+            for (input in route) {
+                if (index in session.world.pending.optional) break
+                time.perform(Intent.Play(input))
+                time.followNotices()
+            }
             val waiting = assertNotNull(session.state.value.director.ready).context
             assertTrue(waiting != other)
             time.perform(Intent.Focus(null))
@@ -58,16 +56,16 @@ internal class MountedActionTest {
         }
     }
 
-    private fun SessionClock.followUntilOffered(
-        route: List<Input>,
+    private fun oldChat(
+        fixture: EngineFixture,
         index: Int,
-    ) {
-        for (input in route) {
-            if (index in director.world.pending.optional) break
-            perform(Intent.Play(input))
-            followNotices()
-        }
-    }
+    ): Target.Thread =
+        fixture.second.interactions[index]
+            .options
+            .first()
+            .targets
+            .filterIsInstance<Target.Thread>()
+            .single()
 
     private fun SessionClock.submitOnce(
         index: Int,

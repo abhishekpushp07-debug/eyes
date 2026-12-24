@@ -26,6 +26,6 @@ The first [gate/b job](https://github.com/abhishekpushp07-debug/eyes/actions/run
 
 At `5ba057d4`, all three shared kit files have production callers. ChatTheme and MessageGraphics use the avatar components. ThreadList and ComposeTimeline use the scrolling component. ComposeRowLayouts uses TextCache. The joined scan still names 12 later features, including TypedPageView, and no extra B files.
 
-The initial whole-tree style scan also flagged existing formatting in SessionPhotos, SessionPhotosTest, PictureDetailsUiTest, PackImageStore and PackImages. C owns those Android sources. The pure-module gate includes all seven JVM source sets plus the Android files changed in this join. It leaves the remaining Android sources to their own phase gates.
+The initial whole-tree style scan also flagged existing formatting in SessionPhotos, SessionPhotosTest, PictureDetailsUiTest, PackImageStore and PackImages. C updated those Android files in the final refresh through `dc82fafb`. The pure-module gate includes all seven JVM source sets plus the Android files changed in this join. It leaves the remaining Android sources to their own phase gates.
 
 Please also check pinning a sheet, saving a message, then reopening that sheet. The original view identity in InteractionSurface may be older than the bookmark. Rebind the surface on reopen only if the original question and playback are still current. This is a review finding, not a reproduced failure.

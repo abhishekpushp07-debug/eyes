@@ -26,10 +26,11 @@ internal fun TitlePack.attention(
             context == OpContext.InScene && activeScene == null -> SceneStarts(PlaceId("scene"), item.seq)
             else -> null
         }
-    val elsewhere = !item.isPassive() && context != OpContext.InScene && focus != context
+    val elsewhere = !item.isPassiveNotice() && context != OpContext.InScene && focus != context
     return Attention(elsewhere && manifest.attention == AttentionMode.FOLLOW, elsewhere, scene)
 }
 
-// Batches, reminders and external notices are dismissed in place and never request navigation.
-private fun Item.isPassive(): Boolean =
-    this is Item.Pill && (event.kind == "banners" || event.kind == "reminder" || event.kind == "app.notice")
+// Reminders, external alerts and banner batches can be dismissed without navigating.
+private fun Item.isPassiveNotice(): Boolean =
+    this is Item.Pill &&
+        (event.kind == "banners" || event.kind == "reminder" || event.kind == "app.notice")
