@@ -53,6 +53,9 @@ internal class ActiveEpisode(
     }
 }
 
+internal fun DirectorState.canTapSend(seq: Int): Boolean =
+    (composing != null && mode == DirectorMode.REVEALING) || accepts(Input.Send, seq)
+
 internal fun DirectorState.accepts(
     input: Input,
     seq: Int,

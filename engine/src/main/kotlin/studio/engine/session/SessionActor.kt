@@ -239,8 +239,7 @@ internal class SessionActor(
         if (output.current.status == SessionStatus.FAULTED) return
         val screen = loop.state.value
         if (checkNotNull(active).defer(input, world.seq)) return
-        val typing = screen.composing != null && screen.mode == DirectorMode.REVEALING
-        if (input == Input.Send && (typing || screen.accepts(input, world.seq))) {
+        if (input == Input.Send && screen.canTapSend(world.seq)) {
             loop.tapSend()
             loop.sync()
             if (!commitSend()) publish(accepted = true)
