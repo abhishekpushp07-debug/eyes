@@ -3,6 +3,7 @@ package studio.engine.session
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
@@ -58,6 +59,16 @@ public data class SessionState(
             val fields = view.pack?.choiceDirection(prompt.index) ?: return null
             val value = fields["missLine"] as? JsonPrimitive ?: return null
             return value.content.takeIf { value.isString && it.isNotBlank() }
+        }
+
+    /** Only the active question can request a timer. It never contains a target or result. */
+    public val toolOptionDelayMs: Long?
+        get() {
+            val prompt = interaction ?: return null
+            if (prompt.tool == null || decisionContext == null) return null
+            val choice = view.pack?.choiceDirection(prompt.index) ?: return null
+            val value = (choice["optionDelayMs"] as? JsonPrimitive)?.intOrNull ?: return null
+            return value.toLong().takeIf { it > 0L }
         }
 
     public val storyClock: StoryInstant? get() = view.storyClock

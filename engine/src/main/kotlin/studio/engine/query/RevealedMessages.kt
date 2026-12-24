@@ -6,6 +6,10 @@ import kotlinx.collections.immutable.persistentHashMapOf
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.RevealedWorld
 import studio.engine.search.GroupLabelIndex
+import studio.engine.search.allowedSearchOptions
+import studio.engine.search.submitSearchOption
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.ContactId
@@ -93,3 +97,18 @@ private fun List<Item>.received(
 private const val FIRST_LIVE = 0
 
 private const val BEFORE_START = -1
+
+/** Only choices supported by a message already on this playback can be confirmed. */
+public fun TitleSession.searchOptions(
+    frame: SessionState,
+    misses: Int,
+    elapsedMs: Long,
+): PersistentList<OptionView> = allowedSearchOptions(frame, misses, elapsedMs)
+
+public fun TitleSession.confirmSearchOption(
+    frame: SessionState,
+    option: OptionView,
+    misses: Int,
+    elapsedMs: Long,
+    completed: (Boolean) -> Unit,
+): Boolean = submitSearchOption(frame, option, misses, elapsedMs, completed)

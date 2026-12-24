@@ -58,10 +58,15 @@ internal fun EpisodePack.choiceDirection(index: Int): JsonObject? {
 internal fun EpisodePack.offerOptions(
     index: Int,
     misses: Int,
+    elapsedMs: Long = 0L,
 ): Boolean {
     val kind = interactions.getOrNull(index)?.tool
     val fields = choiceDirection(index)
     if (kind == "compare" && header.release && fields != null && comparisonUnavailable(fields)) return true
+    val policy = (fields?.get("optionPolicy") as? JsonPrimitive)?.content
+    if (policy != null) return policy == "always"
+    val delay = (fields?.get("optionDelayMs") as? JsonPrimitive)?.intOrNull
+    if (delay != null) return elapsedMs >= delay
     val configured = (fields?.get("missLimit") as? JsonPrimitive)?.intOrNull
     val cap = configured ?: if (kind == "compare" || kind == "cross" || kind == "search") TOOL_MISSES else return false
     return misses >= cap

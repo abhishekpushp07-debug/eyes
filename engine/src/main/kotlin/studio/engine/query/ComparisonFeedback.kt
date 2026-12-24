@@ -19,6 +19,13 @@ internal class BoundComparisonFeedback(
     private val playback = owner.state.value.playback
     private val misses = mutableMapOf<Int, Int>()
 
+    private val durations = mutableMapOf<Int, Long>()
+
+    override fun elapsed(frame: SessionState, elapsedMs: Long) {
+        val index = eligible(frame) ?: return
+        durations[index] = maxOf(durations[index] ?: 0L, elapsedMs)
+    }
+
     override fun record(frame: SessionState): Int {
         val index = eligible(frame) ?: return NONE
         val previous = misses[index] ?: NONE
@@ -34,7 +41,7 @@ internal class BoundComparisonFeedback(
             frame.view.raw.pending
                 .attempt(index)
                 .tried
-        return pack.comparisonOptions(index, misses[index] ?: NONE, tried)
+        return pack.comparisonOptions(index, misses[index] ?: NONE, tried, durations[index] ?: 0L)
     }
 
     /** Option mappings stay private. Confirming sends one real, authorised hotspot via the mounted host. */
@@ -73,8 +80,9 @@ internal fun EpisodePack.comparisonOptions(
     index: Int,
     misses: Int,
     tried: Set<Int>,
+    elapsedMs: Long = 0L,
 ): PersistentList<OptionView> {
-    if (!offerOptions(index, misses)) return persistentListOf()
+    if (!offerOptions(index, misses, elapsedMs)) return persistentListOf()
     val prompt = interactions.getOrNull(index) ?: return persistentListOf()
     return prompt.options
         .mapIndexed { i, option ->

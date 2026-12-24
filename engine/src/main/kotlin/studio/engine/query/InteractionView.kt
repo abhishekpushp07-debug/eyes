@@ -67,6 +67,8 @@ public data class InteractionView(
     public interface ComparisonFeedback {
         public fun record(frame: SessionState): Int
 
+        public fun elapsed(frame: SessionState, elapsedMs: Long) = Unit
+
         public fun options(frame: SessionState): PersistentList<OptionView>
 
         public fun confirm(
@@ -111,7 +113,7 @@ private fun EpisodePack.visibleOptions(
 ): PersistentList<OptionView> {
     val def = interactions[index]
     if (def.present == Present.PROOF) return persistentListOf()
-    if (def.fullyBound() && !offerOptions(index, attempt.misses)) return persistentListOf()
+    if (def.fullyBound() && (def.tool == "search" || !offerOptions(index, attempt.misses))) return persistentListOf()
     return def.options
         .mapIndexed { position, option ->
             OptionView(position, option.label, position in attempt.tried)

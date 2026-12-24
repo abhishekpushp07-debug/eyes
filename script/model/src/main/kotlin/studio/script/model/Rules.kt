@@ -105,6 +105,8 @@ public data class ToolMisses(
     public data class Rule(
         val line: String? = null,
         val limit: Int? = null,
+        val optionPolicy: String? = null,
+        val optionDelayMs: Int? = null,
     )
 
     public operator fun get(tool: String?): Rule? =
@@ -169,6 +171,16 @@ private const val DEFAULT_PATIENCE = 3
 private fun ValidationScope.checkToolMisses(defaults: ToolMisses) {
     for (kind in listOf("compare", "cross", "search")) {
         val rule = defaults[kind] ?: continue
+        val modes = listOfNotNull(rule.limit, rule.optionPolicy, rule.optionDelayMs)
+        check(modes.size <= 1, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind")) {
+            "Choose just one list rule for $kind"
+        }
+        check(rule.optionPolicy in setOf(null, "always", "never"), ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.optionPolicy")) {
+            "The list rule for $kind must be always or never"
+        }
+        check(rule.optionDelayMs == null || rule.optionDelayMs > 0, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.optionDelayMs")) {
+            "The list delay for $kind must be positive"
+        }
         check(rule.limit == null || rule.limit > 0, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.limit")) {
             "The missed attempt limit for $kind must be positive"
         }

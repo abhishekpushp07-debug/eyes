@@ -21,11 +21,12 @@ import studio.script.model.ir.Target
 internal fun TitleSession.allowedSearchOptions(
     frame: SessionState,
     misses: Int,
+    elapsedMs: Long = 0L,
 ): PersistentList<OptionView> {
     val open = frame.interaction ?: return persistentListOf()
     if (state.value !== frame || !frame.searchable()) return persistentListOf()
     val pack = frame.view.pack ?: return persistentListOf()
-    if (!pack.offerOptions(open.index, misses)) return persistentListOf()
+    if (!pack.offerOptions(open.index, misses, elapsedMs)) return persistentListOf()
     val definition = pack.interactions.getOrNull(open.index) ?: return persistentListOf()
     val tried = frame.view.raw.pending.attempt(open.index).tried
     return definition.options.mapIndexedNotNull { index, option ->
@@ -38,9 +39,10 @@ internal fun TitleSession.submitSearchOption(
     frame: SessionState,
     option: OptionView,
     misses: Int,
+    elapsedMs: Long = 0L,
     completed: (Boolean) -> Unit,
 ): Boolean {
-    if (option.tried || option !in allowedSearchOptions(frame, misses)) return false
+    if (option.tried || option !in allowedSearchOptions(frame, misses, elapsedMs)) return false
     val open = frame.interaction ?: return false
     val input = frame.answer(open.index, option.index) ?: return false
     playFrom(frame, input) { accepted, _ -> completed(accepted) }
@@ -50,7 +52,7 @@ internal fun TitleSession.submitSearchOption(
 private fun SessionState.searchable(): Boolean {
     val open = interaction ?: return false
     return status == SessionStatus.PLAYING && !director.locked && director.gate == null &&
-        director.mode != DirectorMode.PAUSED && open.present == Presentation.TOOL && open.tool == "search"
+        director.mode == DirectorMode.IDLE && open.present == Presentation.TOOL && open.tool == "search"
 }
 
 private fun SessionState.answer(

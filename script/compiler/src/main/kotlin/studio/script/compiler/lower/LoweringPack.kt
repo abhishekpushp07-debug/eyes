@@ -67,7 +67,11 @@ internal fun PackTimeline.missDefaults(defaults: ToolMisses): Map<String, JsonOb
         val fields = direction[key] ?: return@forEachIndexed
         val rule = defaults[interactions[op.interaction].tool] ?: return@forEachIndexed
         val merged = fields.toMutableMap()
-        rule.limit?.let { merged.putIfAbsent("missLimit", JsonPrimitive(it)) }
+        if (listOf("missLimit", "optionPolicy", "optionDelayMs").none(fields::containsKey)) {
+            rule.limit?.let { merged["missLimit"] = JsonPrimitive(it) }
+            rule.optionPolicy?.let { merged["optionPolicy"] = JsonPrimitive(it) }
+            rule.optionDelayMs?.let { merged["optionDelayMs"] = JsonPrimitive(it) }
+        }
         rule.line?.let { merged.putIfAbsent("missLine", JsonPrimitive(it)) }
         result[key] = JsonObject(merged)
     }

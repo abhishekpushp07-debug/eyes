@@ -54,6 +54,8 @@ public class BindingFile private constructor(
                         "tool",
                         "missLimit",
                         "missLine",
+                        "optionPolicy",
+                        "optionDelayMs",
                         "deadline",
                         "option",
                         "thread",
@@ -131,6 +133,9 @@ public class BindingFile private constructor(
             block: BindingBlock,
             problems: MutableList<Problem>,
         ) {
+            if (kind == "choice" && listOf("missLimit", "optionPolicy", "optionDelayMs").count(block.data::containsKey) > 1) {
+                problems.add(invalid(block.ref, "Choose just one list rule per question"))
+            }
             for (key in block.data.keys) {
                 if (key !in keys[kind].orEmpty()) problems.add(invalid(block.ref, "Unknown key $kind.$key"))
                 val child = "$kind.$key"
@@ -196,7 +201,9 @@ public class BindingFile private constructor(
                     number(raw) || raw == JsonPrimitive("none")
                 }
 
-                "missLimit", "deadline" -> {
+                "optionPolicy" -> raw == JsonPrimitive("always") || raw == JsonPrimitive("never")
+
+                "missLimit", "deadline", "optionDelayMs" -> {
                     positiveInteger(raw)
                 }
 

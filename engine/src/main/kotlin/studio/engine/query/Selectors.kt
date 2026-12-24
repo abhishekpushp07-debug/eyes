@@ -295,4 +295,4 @@ public fun TitleSession.confirmSearchOption(
     option: OptionView,
     misses: Int,
     completed: (Boolean) -> Unit,
-): Boolean = submitSearchOption(frame, option, misses, completed)
+): Boolean = submitSearchOption(frame, option, misses, completed = completed)
