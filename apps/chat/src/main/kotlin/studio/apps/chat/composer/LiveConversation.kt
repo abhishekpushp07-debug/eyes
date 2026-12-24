@@ -237,7 +237,7 @@ private fun autoSendProgress(
     owner: SessionState,
     style: ComposerStyle,
 ) {
-    if (owner.director.ready?.automatic != true) return
+    if (owner.director.ready?.autoSendRemainingMs == null) return
     val profile = host.title.manifest.pacing
     progress(profile.paced(profile.maxReadMs, owner.director.pace), style)
 }

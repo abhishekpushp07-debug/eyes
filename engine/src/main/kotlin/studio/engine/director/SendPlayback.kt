@@ -118,10 +118,11 @@ private fun Playback.advanceComposer(line: Composer) {
         }
 
         composer.typed == line.count -> {
-            val ready = if (autoSend) line.ready.copy(automatic = true) else line.ready
+            val delay = if (autoSend) pacing.scale(profile.autoSendMs, current.pace) else null
+            val ready = if (delay == null) line.ready else line.ready.copy(autoSendRemainingMs = delay)
             current = current.copy(mode = DirectorMode.IDLE, composing = null, ready = ready)
-            if (autoSend) {
-                waitMs = pacing.scale(profile.autoSendMs, current.pace)
+            if (delay != null) {
+                waitMs = delay
                 queue.addFirst { if (composer.generation == token) tapSend() }
             }
         }

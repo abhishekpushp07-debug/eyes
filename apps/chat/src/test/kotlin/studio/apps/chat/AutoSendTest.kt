@@ -18,6 +18,7 @@ import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
+import kotlin.math.roundToLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -32,17 +33,45 @@ class AutoSendTest {
             episode.unlock(time)
             val session = time.director
             val line = assertNotNull(session.state.value.director.ready)
-            assertEquals(false, line.automatic)
+            assertEquals(null, line.autoSendRemainingMs)
             session.intent(Intent.SetPace(Pace.NORMAL))
             session.setAutoSend(true)
             time.advance(1)
-            assertEquals(line.copy(automatic = true), session.state.value.director.ready)
+            val delay = episode.title.manifest.pacing.maxReadMs
+            assertEquals(line.copy(autoSendRemainingMs = delay), session.state.value.director.ready)
             session.setAutoSend(false)
             time.advanceUntilIdle()
             assertEquals(line, session.state.value.director.ready)
             assertEquals(emptyList<Input>(), session.journal.inputs)
             session.setAutoSend(true)
-            time.advance(episode.title.manifest.pacing.maxReadMs - 1)
+            time.advance(delay - 1)
+            assertEquals(emptyList<Input>(), session.journal.inputs)
+            time.advance(1)
+            assertEquals(listOf<Input>(Input.Send), session.journal.inputs)
+        }
+    }
+
+    @Test
+    fun pauseAndPaceChangesKeepOnlyTheUnspentAutoSendTime() {
+        val episode = MediaSessionFixture(voice = true)
+        val profile = episode.title.manifest.pacing
+        val delay = profile.maxReadMs
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val session = time.director
+            session.intent(Intent.SetPace(Pace.NORMAL))
+            session.setAutoSend(true)
+            time.advance(delay / 2)
+            session.intent(Intent.Pause)
+            time.advance(delay)
+            val left = delay - delay / 2
+            assertEquals(left, session.state.value.director.ready?.autoSendRemainingMs)
+            session.intent(Intent.SetPace(Pace.FAST))
+            time.advance(0)
+            val faster = (left * profile.fastMultiplier).roundToLong()
+            assertEquals(faster, session.state.value.director.ready?.autoSendRemainingMs)
+            session.intent(Intent.Resume)
+            time.advance(faster - 1)
             assertEquals(emptyList<Input>(), session.journal.inputs)
             time.advance(1)
             assertEquals(listOf<Input>(Input.Send), session.journal.inputs)

@@ -56,7 +56,7 @@ public data class ReadyToSend(
     val context: Ctx,
     val text: String,
     @IntroducedAt("1.1")
-    val automatic: Boolean = false,
+    val autoSendRemainingMs: Long? = null,
 )
 
 public enum class DraftPhase { TYPE, REST, DELETE }
