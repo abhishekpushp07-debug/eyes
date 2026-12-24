@@ -16,8 +16,7 @@ import studio.apps.chat.media.RIDE_SHARE
 import studio.apps.chat.media.attachmentBody
 import studio.apps.chat.media.liveRide
 import studio.apps.chat.media.messageDocument
-import studio.apps.chat.thread.MembershipKind
-import studio.apps.chat.thread.MembershipLine
+import studio.apps.chat.thread.membership
 import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.world.Item
@@ -142,22 +141,7 @@ private fun SysEvent.message(
     events: PillRegistry,
 ): PillContent {
     val raw = fields["label"] ?: fields["text"].orEmpty()
-    val actor = fields["actor"] ?: fields["who"]
-    val target = fields["target"] ?: fields["member"].orEmpty()
-    val membership = membershipKind(kind)
-    if (actor != null && membership != null) {
-        val words = ChatStrings(host.lex).membership
-        return PillContent(words.text(MembershipLine(membership, actor, target)))
-    }
+    val membership = host.title.cast.membership(this)
+    if (membership != null) return PillContent(ChatStrings(host.lex).membership.text(membership))
     return events.format(PillEvent(kind, raw, fields))
 }
-
-private fun membershipKind(kind: String): MembershipKind? =
-    when (kind) {
-        "group.created" -> MembershipKind.CREATED
-        "group.added" -> MembershipKind.ADDED
-        "group.removed" -> MembershipKind.REMOVED
-        "group.left" -> MembershipKind.LEFT
-        "group.joined" -> MembershipKind.JOINED
-        else -> null
-    }
