@@ -289,7 +289,7 @@ private fun mountedLocation(row: Attachment) {
 @Composable
 private fun unavailable(row: Attachment) {
     val size = with(LocalDensity.current) { DpSize(row.size.width.toDp(), row.size.height.toDp()) }
-    val failure = AssetResult.Unavailable(row.reservation.key, size, AssetFault.MISSING)
+    val voice = (row.body as? Body.Media)?.takeIf { row.reservation.key == "voice" }
     val label = row.label ?: row.host.lex.text(LexKeys.MEDIA_ATTACHMENT)
-    assetUnavailableView(failure, label, transcript = (row.body as? Body.Media)?.let { Transcript(it.transcript) })
+    assetUnavailableView(size, label, transcript = voice?.let { Transcript(it.transcript) })
 }

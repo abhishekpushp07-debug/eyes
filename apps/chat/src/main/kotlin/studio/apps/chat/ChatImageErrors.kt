@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import studio.apps.chat.media.AssetFailures
 import studio.apps.chat.media.AssetFault
-import studio.apps.chat.media.AssetResult
 import studio.apps.chat.media.LocalMediaWords
 import studio.apps.chat.media.assetUnavailableView
 import studio.kernel.AssetId
@@ -80,7 +79,7 @@ internal class SessionImages(
         } else {
             val size = with(LocalDensity.current) { DpSize(sizePx.width.toDp(), sizePx.height.toDp()) }
             val label = contentDescription ?: LocalMediaWords.current.text(LexKeys.CHAT_PHOTO)
-            assetUnavailableView(AssetResult.Unavailable("photo", size, fault), label, modifier)
+            assetUnavailableView(size, label, modifier)
         }
     }
 }
