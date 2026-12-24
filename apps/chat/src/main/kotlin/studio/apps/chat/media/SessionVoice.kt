@@ -2,6 +2,7 @@ package studio.apps.chat.media
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -40,6 +41,7 @@ internal fun SessionPhoneHost<*, *, AudioServices>.sessionVoice(
 }
 
 /** Only a still-visible voice operation may bind a player or publish transcript semantics. */
+@Stable
 internal class SessionVoice(
     private val host: SessionPhoneHost<*, *, AudioServices>,
     private val owner: TitleSession,
@@ -87,7 +89,11 @@ internal class SessionVoice(
         controls(target, duration, status, modifier) {
             val showText = expandedByDefault || LocalVoiceMuted.current
             val expanded = transcript.initiallyExpanded(showText, false, status.unavailable)
-            key(status.unavailable) { transcriptView(transcript, expanded) }
+            key(status.unavailable) {
+                transcriptView(transcript, expanded) { line ->
+                    active(target) && owner.transcriptShown(owner.state.value, target.item, line)
+                }
+            }
         }
     }
 

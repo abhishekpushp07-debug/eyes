@@ -1,9 +1,12 @@
 package studio.apps.evidence.drop
 
+import androidx.compose.runtime.Immutable
+
 internal enum class PhoneLayer { Home, App, Lock, Scene }
 
 internal enum class DockSide { Left, Right }
 
+@Immutable
 internal data class DockBehaviour(
     val side: DockSide,
     val tucked: Boolean,

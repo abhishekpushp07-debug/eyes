@@ -1,6 +1,7 @@
 package studio.apps.chat.composer
 
 import android.os.SystemClock
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ private const val FIRST = 1L
 private const val UNIT = 1f
 
 /** Only the mounted version may post. Keep the optimistic display private to this thread, including on rewind. */
+@Stable
 internal class LiveSending(
     val playback: ChatPlayback,
     val thread: ThreadId,

@@ -3,6 +3,7 @@ package studio.testkit
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -44,6 +45,25 @@ class GoldenTest {
         assertFailsWith<AssertionError> { reader.assertText("missing", "data") }
         assertFalse(Files.exists(directory.resolve("missing")))
         assertEquals("data", Files.readString(directory.resolve("missing.actual")))
+    }
+
+    @Test
+    fun publicApiComparesByDefaultWhenTheGoldenIsMissing() {
+        val expected = Path.of("src/test/golden/no-such-golden")
+        val actual = expected.resolveSibling("no-such-golden.actual")
+        assertFalse(Files.exists(expected, NOFOLLOW_LINKS))
+        assertFalse(Files.exists(actual, NOFOLLOW_LINKS))
+        val update = System.clearProperty("golden.update")
+        try {
+            val failure = assertFailsWith<AssertionError> { Golden.assertText("no-such-golden", "x") }
+            assertContains(failure.message.orEmpty(), "Missing golden")
+            assertFalse(Files.exists(expected, NOFOLLOW_LINKS))
+            assertEquals("x", Files.readString(actual))
+        } finally {
+            if (update != null) System.setProperty("golden.update", update)
+            Files.deleteIfExists(actual)
+            Files.deleteIfExists(expected)
+        }
     }
 
     @Test

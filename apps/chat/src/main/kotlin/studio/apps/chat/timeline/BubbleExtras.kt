@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -31,6 +33,7 @@ private const val BAR = 3
 private const val INSET = 6
 private const val SINGLE = 1
 
+@Immutable
 internal data class QuotedLine(
     val key: Long,
     val sender: String,
@@ -60,10 +63,14 @@ internal fun messageDecoration(
     label: String,
     style: TextStyle,
     deleted: Boolean,
-    glyph: @Composable () -> Unit,
+    glyph: (@Composable () -> Unit)? = null,
 ) {
     Row {
-        glyph()
+        if (glyph != null) {
+            glyph()
+        } else {
+            BasicText(if (deleted) "×" else "→", Modifier.clearAndSetSemantics {}, style = style)
+        }
         BasicText(
             label,
             Modifier.padding(start = INSET.dp),

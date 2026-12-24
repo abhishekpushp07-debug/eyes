@@ -1,11 +1,16 @@
 package studio.apps.files.archive
 
+import androidx.compose.runtime.Immutable
 import java.util.Collections
 
-internal data class ArchiveDay<D, M>(
+/** Each date owns its completed batch. The grouping buffer never escapes. */
+@Immutable
+internal class ArchiveDay<D, M>(
     val date: D,
-    val messages: List<M>,
-)
+    messages: List<M>,
+) {
+    val messages: List<M> = Collections.unmodifiableList(ArrayList(messages))
+}
 
 internal class ArchiveThread<D, M>(
     messages: List<M>,
@@ -20,13 +25,12 @@ private fun <D, M> archiveDays(
     dayOf: (M) -> D,
 ): List<ArchiveDay<D, M>> =
     buildList {
-        var current = mutableListOf<M>()
-        messages.forEach { message ->
-            val date = dayOf(message)
-            if (isEmpty() || last().date != date) {
-                current = mutableListOf()
-                add(ArchiveDay(date, Collections.unmodifiableList(current)))
-            }
-            current.add(message)
+        var start = messages.indices.first
+        while (start < messages.size) {
+            val date = dayOf(messages[start])
+            var end = start.inc()
+            while (end < messages.size && dayOf(messages[end]) == date) end++
+            add(ArchiveDay(date, messages.subList(start, end)))
+            start = end
         }
     }

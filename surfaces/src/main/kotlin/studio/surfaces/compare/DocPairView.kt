@@ -21,12 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
 import studio.ui.kit.Studio
 
 /** The caller supplies the files app's page renderer. The pair owns a single scale and scroll offset. */
 @Composable
 internal fun docPair(
-    details: List<DetailRow>,
+    details: PersistentList<DetailRow>,
     detailsLabel: String,
     swapLabel: String,
     expanded: Boolean = false,

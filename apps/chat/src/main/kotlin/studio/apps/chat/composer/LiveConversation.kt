@@ -15,10 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
@@ -31,11 +31,12 @@ import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.resetIdleOnTouch
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.rememberChatMedia
+import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.PacingProfile
-import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -97,7 +98,7 @@ private fun mountedArea(
     scroll: () -> Unit,
     timeline: @Composable () -> Unit,
 ) {
-    val request = remember(host, sender) { host.requestFor(sender) }
+    val request = remember(host, sender) { host.requestFor(sender.thread) }
     val state = frame.value
     val projected =
         remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
@@ -105,16 +106,17 @@ private fun mountedArea(
         }
     val current = if (sender.busy) request else projected.request
     holdChosenLine(sender, flightDuration(host, state), scroll)
-    val proof = rememberLiveProof(host, sender, current, scroll)
+    val bottom = rememberUpdatedState(current)
+    val proof = rememberLiveProof(host, rememberUpdatedState(sender), bottom, scroll)
     if (proof != null) {
-        proof.Conversation(host, sender, state, current, timeline)
-        return
+        return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, timeline)
     }
-    val rows: @Composable () -> Unit = {
-        mountedTimeline(current.readOnly, host, sender, frame, timeline)
-    }
+    val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, timeline) }
     bottomArea(current, Studio.reduceMotion, timeline = rows) { kind ->
-        idleHints(sender, state, kind)
+        if (state.director.mode == DirectorMode.IDLE) {
+            val ready = state.director.ready?.context == OpContext.InThread(sender.thread)
+            idleHints(sender, state.committedInputs.toLong(), ready, kind)
+        }
         val style = studioComposerStyle()
         val token = sender.drawn()
         when (kind) {
@@ -214,11 +216,11 @@ private fun liveComposer(
                 { sender.send(token, owner, duration, cue, scroll) },
                 reduced,
                 pressed = { if (sender.pressed()) press else sender.service.idle.scale },
+                travelling = { sender.path != null },
             )
         }
-    val source = LocalFlight.current
     Column {
-        composer(visible, host.lex, style, actions, Modifier.onPlaced { source?.field = it })
+        composer(visible, host.lex, style, actions)
         if (visible.value is ComposerState.Ghost) {
             val keys = GhostKeys(SPACE, style.input, style.accent, style.text.color, reduced)
             draftKeyboard(keys, selector.keyboard)
@@ -290,9 +292,4 @@ private fun mountedTimeline(
     } else {
         quoteTimeline(host, sender, frame, timeline)
     }
-}
-
-private fun AppPluginHost.requestFor(sender: LiveSending): BottomRequest {
-    val entry = title.cast.threads.firstOrNull { it.id == sender.thread }
-    return BottomRequest(sender.thread, readOnly = entry?.kind == ThreadKind.ARCHIVE)
 }

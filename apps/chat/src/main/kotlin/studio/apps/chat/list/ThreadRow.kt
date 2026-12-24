@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -68,6 +69,7 @@ internal data class ThreadRowData(
     val receipt: Receipt? = null,
 )
 
+@Immutable
 internal data class RowPalette(
     val title: TextStyle,
     val detail: TextStyle,
@@ -76,6 +78,7 @@ internal data class RowPalette(
     val onAccent: Color,
 )
 
+@Stable
 internal class RowStyle(
     val palette: RowPalette,
     val avatar: @Composable (ThreadLabel) -> Unit,

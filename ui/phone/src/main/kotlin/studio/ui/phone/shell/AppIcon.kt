@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,13 +36,24 @@ internal data class HomeApp(
     val dock: Boolean,
 )
 
+@Stable
 internal class IconContent(
-    val badge: State<Int>,
+    val badge: @Composable () -> Int,
     val background: Color,
     val draw: @Composable (AssetId?) -> Unit,
 ) {
-    var placed: LayoutCoordinates? = null
-    val bounds: Rect get() = placed?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero
+    constructor(
+        badge: State<Int>,
+        background: Color,
+        draw: @Composable (AssetId?) -> Unit,
+    ) : this({ badge.value }, background, draw)
+
+    var bounds: Rect = Rect.Zero
+        private set
+
+    fun place(coordinates: LayoutCoordinates) {
+        bounds = coordinates.boundsInRoot()
+    }
 }
 
 private const val ICON_DP = 56
@@ -67,7 +79,7 @@ internal fun appIcon(
                     Modifier
                         .size(iconSize)
                         .onPlaced {
-                            content.placed = it
+                            content.place(it)
                         }.background(content.background, iconShape),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -88,10 +100,10 @@ internal fun appIcon(
 
 @Composable
 private fun iconBadge(
-    count: State<Int>,
+    count: @Composable () -> Int,
     draw: @Composable (Int) -> Unit,
 ) {
-    val value = count.value
+    val value = count()
     if (value > EMPTY_BADGE) draw(value)
 }
 

@@ -126,6 +126,21 @@ internal class SemanticDriver(
     var actions = FIRST
         private set
 
+    fun hold(message: String) {
+        val entry =
+            view.chatNodes().single { node ->
+                node.config.contains(SemanticsActions.OnLongClick) &&
+                    node.boundsInRoot.height > FIRST && node.boundsInRoot.width > FIRST &&
+                    node.config
+                        .getOrNull(SemanticsProperties.ContentDescription)
+                        .orEmpty()
+                        .any { message in it }
+            }
+        check(entry.config[SemanticsActions.OnLongClick].action?.invoke() == true)
+        actions++
+        view.settleChat()
+    }
+
     fun tap(label: String) {
         val matches =
             view.chatNodes().filter { node ->
@@ -144,3 +159,16 @@ internal class SemanticDriver(
         view.settleChat()
     }
 }
+
+internal fun ComposeView.visibleLabels(): List<String> =
+    chatNodes()
+        .filterNot { it.boundsInRoot.isEmpty }
+        .flatMap { node ->
+            val descriptions = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            val texts =
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .map { it.text }
+            descriptions + texts
+        }

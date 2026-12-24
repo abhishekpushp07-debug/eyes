@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Stable
 import studio.kernel.Outcome
 import studio.kernel.Registry
 
@@ -9,6 +10,7 @@ internal data class BodyRenderer<Render : Any, Measure : Any>(
     val reserve: Measure,
 )
 
+@Stable
 internal class BodyRenderers<Render : Any, Measure : Any> private constructor(
     private val entries: Registry<String, BodyRenderer<Render, Measure>>,
     private val fallback: BodyRenderer<Render, Measure>,

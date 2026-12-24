@@ -2,8 +2,8 @@ package studio.ui.phone.shell
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import studio.engine.session.TitleSession
-import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.AppPluginHost
@@ -18,6 +18,7 @@ public class PhoneTools(
 )
 
 /** An installation is scoped to a single episode playback. Plugins receive selectors and capabilities only. */
+@Stable
 public class PhoneInstallation(
     internal val owner: TitleSession,
     internal val title: TitlePack,
@@ -33,9 +34,11 @@ public class PhoneInstallation(
         services: () -> PlaybackServices,
     ) : this(owner, title, plugins, PhoneTools(clock), services)
 
+    internal val session = PhoneSession(owner)
+    internal val book = PhoneTitle(title)
     internal val start =
         owner.state.value.view
-            .let { it.firstStoryTime ?: it.nextTimed ?: StoryInstant(EPOCH) }
+            .let { it.firstStoryTime ?: it.nextTimed }
     internal val apps =
         title.manifest.apps
             .mapNotNull { app -> plugins.app(app.kind)?.let { app to it } }
@@ -49,5 +52,3 @@ public class PhoneInstallation(
             },
         )
 }
-
-private const val EPOCH = 0L

@@ -59,7 +59,7 @@ internal class BoundNotebookReader(
         if (state.episode.title != title || !available(state)) return persistentListOf()
         val previous = session.pastPages(state)
         if (!available(state)) return persistentListOf()
-        return completed(state).addingAll(previous)
+        return completed(state).mapNotNull { it.archiveCopy() }.toPersistentList().addingAll(previous)
     }
 
     override suspend fun bookmarks(state: SessionState): PersistentList<NotebookPage> {
@@ -100,6 +100,24 @@ internal class BoundNotebookReader(
     override fun inline(state: SessionState): InteractionView? {
         if (!focused(state) || state.view.raw.context != notebook) return null
         return state.interaction?.takeIf { it.options.isNotEmpty() }
+    }
+
+    /** The caller records the reveal cursor of the accepted decision, before the outcome advances. */
+    override fun narration(
+        state: SessionState,
+        page: Int,
+        after: Int,
+    ): String? {
+        val context = notebook ?: return null
+        if (!focused(state) || page !in state.view.raw.pages || after !in START until state.view.revealed) return null
+        val rows = state.view.items(context)
+        return rows
+            .asSequence()
+            .filterIsInstance<Item.Narration>()
+            .filter { it.seq > after }
+            .flatMap { it.beats }
+            .joinToString("\n")
+            .takeIf { it.isNotBlank() }
     }
 
     override fun synced(state: SessionState): String? {
@@ -147,6 +165,10 @@ internal class BoundNotebookReader(
         val index = world.pending.page ?: return null
         return index.takeIf { it in pack.pages.indices && it !in world.pages }
     }
+
+    private companion object {
+        const val START = 0
+    }
 }
 
 /** Merge one editing gesture with the current route, read marks and coach receipts. */
@@ -158,7 +180,11 @@ internal fun SessionState.withDraft(
     if (!canEdit(intent)) return viewState
     val notebook = manifest.apps.singleOrNull { it.kind == "ledger" } ?: return viewState
     val world = view.raw
-    if (manifest.id != episode.title || (director.focus ?: world.context) != OpContext.InApp(notebook.id)) return viewState
+    if (manifest.id != episode.title ||
+        (director.focus ?: world.context) != OpContext.InApp(notebook.id)
+    ) {
+        return viewState
+    }
     val draft = intent.draft
     if (world.pending.page != draft.page || draft.page in world.pages) return viewState
     val page = view.pack?.pages?.getOrNull(draft.page) ?: return viewState
@@ -180,6 +206,12 @@ private fun PageDef.visibleLines(): PersistentList<PersistentList<String?>> =
         .map { line ->
             line.map { (it as? PagePart.Text)?.text }.toPersistentList()
         }.toPersistentList()
+
+/** The active page needs the full bank for sign-off. A saved or indexed page only needs the handwriting. */
+private fun NotebookPage.archiveCopy(): NotebookPage? {
+    val words = written ?: return null
+    return NotebookPage(PageLocation(episode, number, date), lines, words, words)
+}
 
 /** No answer key, score or unused bank entries cross the archive boundary. */
 @JvmSynthetic

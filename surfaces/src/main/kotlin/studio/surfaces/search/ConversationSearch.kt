@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,7 +100,7 @@ internal fun ConversationSearch(
     actions: SearchActions,
     input: TextFieldState,
 ) {
-    val frame = page.frame()
+    val frame by page.frames.collectAsState()
     val words = Studio.lexicon
     if (!page.visible(frame)) return
     if (page.reading != null) {
@@ -194,7 +195,7 @@ private fun Results(
     pending?.let { ticket ->
         val item = ticket.target.current(frame) ?: return@let
         answerBar(
-            item.body.displayText(),
+            ticket.target.address.text(item),
             words.text(LexKeys.DECISION_CONFIRM),
             Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
         ) {
@@ -203,7 +204,11 @@ private fun Results(
         }
     }
     ResultRows(page, frame, actions) { row ->
-        if (enabled && row.address.earlier == null && control.offers(row) && control.select(row)) pending = control.pending
+        if (enabled && row.address.earlier == null && control.offers(row) &&
+            control.select(row)
+        ) {
+            pending = control.pending
+        }
     }
 }
 
@@ -259,7 +264,7 @@ private fun ResultLine(
     actions: SearchActions,
 ) {
     val accent = Studio.colors.accent
-    val line = remember(row, accent) { matchedLine(item.body.displayText(), row.address.positions, accent) }
+    val line = remember(row, accent) { matchedLine(row.address.text(item), row.address.positions, accent) }
     Row(
         modifier = Modifier.fillMaxWidth().padding(Studio.dimens.space12),
         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),

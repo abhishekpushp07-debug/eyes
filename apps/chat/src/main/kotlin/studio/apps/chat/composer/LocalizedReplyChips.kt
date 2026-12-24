@@ -2,6 +2,7 @@ package studio.apps.chat.composer
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import kotlinx.collections.immutable.PersistentList
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 
@@ -9,7 +10,7 @@ private const val SINGLE_OPTION = 1
 
 @Composable
 internal fun replyChips(
-    options: List<ReplyOption>,
+    options: PersistentList<ReplyOption>,
     style: ComposerStyle,
     lexicon: Lexicon,
     pick: (Int) -> Unit,

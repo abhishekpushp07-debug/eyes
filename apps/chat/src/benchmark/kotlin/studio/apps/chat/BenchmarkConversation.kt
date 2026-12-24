@@ -106,7 +106,7 @@ private fun scrollingRows(
     val list = rememberTimelineState(rows, TimelineAnchor(MIDDLE, OFFSET))
     val paths = rememberBubblePaths()
     val type = Studio.type
-    val emoji = rememberEmojiTypography(ForkJoinPool.commonPool())
+    val emoji = rememberEmojiTypography(ForkJoinPool.commonPool()::execute)
     val cache =
         rememberRowLayouts(width, PLAIN, RowCacheBudget(LAYOUTS, TEXTS), style = { key ->
             if (key.role == TextRole.META) type.meta else emoji.measurement(key, type.body)

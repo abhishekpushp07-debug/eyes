@@ -1,9 +1,11 @@
 package studio.apps.chat
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
@@ -17,6 +19,7 @@ import studio.apps.chat.timeline.PillStyle
 import studio.apps.chat.timeline.systemPill
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
+import studio.ui.kit.tokens.Dimens
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -37,9 +40,9 @@ class DelayedMessageShotsTest {
         assertEquals(delayed.typed, delayed.info("Guest", false).typed)
         assertEquals(delayed.sent, delayed.info("Guest", false).times.sent)
         val passageFrame: @Composable () -> Unit = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
                 systemPill(pill, PillStyle(Color.Gray, TextStyle.Default))
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(row.body)
                     delayedClock(Color.Gray)
                     BasicText(delayed.bubble().meta)

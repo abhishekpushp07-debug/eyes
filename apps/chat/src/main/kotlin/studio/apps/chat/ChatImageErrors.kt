@@ -1,6 +1,7 @@
 package studio.apps.chat
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -8,7 +9,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import studio.apps.chat.media.AssetFailures
 import studio.apps.chat.media.AssetFault
-import studio.apps.chat.media.AssetResult
 import studio.apps.chat.media.LocalMediaWords
 import studio.apps.chat.media.assetUnavailableView
 import studio.kernel.AssetId
@@ -23,6 +23,7 @@ public interface ChatImageErrors {
 }
 
 /** Keep the image reservation stable across thumbnail and viewer errors. Only the live binding can report. */
+@Stable
 internal class SessionImages(
     private val slot: PhotoSlot,
     private val failures: AssetFailures,
@@ -78,7 +79,7 @@ internal class SessionImages(
         } else {
             val size = with(LocalDensity.current) { DpSize(sizePx.width.toDp(), sizePx.height.toDp()) }
             val label = contentDescription ?: LocalMediaWords.current.text(LexKeys.CHAT_PHOTO)
-            assetUnavailableView(AssetResult.Unavailable("photo", size, fault), label, modifier)
+            assetUnavailableView(size, label, modifier)
         }
     }
 }

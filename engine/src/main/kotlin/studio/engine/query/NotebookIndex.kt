@@ -32,10 +32,14 @@ internal fun PersistentList<NotebookPage>.searchLines(text: String): PersistentL
             index = index.plus(SearchEntry(source, null), line)
         }
     }
-    return index.query(Query(text)).map { it.entry.location.context }.distinct().toPersistentList()
+    return index
+        .query(Query(text))
+        .map { it.entry.location.context }
+        .distinct()
+        .toPersistentList()
 }
 
 internal fun SessionState.hasPinRoom(): Boolean =
-    view.raw.inventory.playerPins.size + viewState.pagePins.size < PLAYER_PIN_LIMIT
+    view.raw.inventory.playerPins.size + viewState.pagePins.size + viewState.linePins.size < PLAYER_PIN_LIMIT
 
 private const val FIRST = 0

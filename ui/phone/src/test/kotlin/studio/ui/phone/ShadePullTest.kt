@@ -44,7 +44,7 @@ internal class ShadePullTest {
 
     private fun mounted(test: (ComposeView) -> Unit) {
         withShell({
-            pull = rememberShadePull(MotionTokens.returning())
+            pull = rememberShadePull { MotionTokens.returning() }
             shadeLayer(pull, {
                 Column {
                     statusBar(time, profile, TextStyle.Default, pull.handle) {}
@@ -52,7 +52,7 @@ internal class ShadePullTest {
                 }
             }) { fraction ->
                 val content = ShadeContent("Today", "Empty", rows.value, Color.White, TextStyle.Default)
-                shadePanel(content, fraction, { it }, { opened.add(it) }) { BasicText("Notice $it") }
+                shadePanel({ content }, fraction, { it }, { opened.add(it) }) { BasicText("Notice $it") }
             }
         }, test)
     }

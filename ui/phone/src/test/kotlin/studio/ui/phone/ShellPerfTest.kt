@@ -55,7 +55,7 @@ internal class ShellPerfTest {
         withShell({
             Box {
                 homeScreen(layout, TextStyle.Default, {}, {
-                    wallpaper(null, palette, WallpaperLayer.Home) { SideEffect { counts[2]++ } }
+                    wallpaper({ null }, palette, WallpaperLayer.Home) { SideEffect { counts[2]++ } }
                 }) {}
                 statusBar(clock, profile, TextStyle.Default, {}) { SideEffect { counts[1]++ } }
                 windowLayer(motion, {
@@ -65,7 +65,7 @@ internal class ShellPerfTest {
                     SideEffect { counts[3]++ }
                     BasicText("Application")
                 }
-                shadePanel(shade, {
+                shadePanel({ shade }, {
                     reads++
                     sheet.floatValue
                 }, { it }, {}) {}

@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -40,7 +41,7 @@ class ComposerA11yTest {
         withConversation(content = {
             Column {
                 composer(selector, sampleWords, style, ComposerActions({}, true))
-                replyChips(options, style, "Choose a reply, 2 options", "Already said") {}
+                replyChips(options.toPersistentList(), style, "Choose a reply, 2 options", "Already said") {}
                 Box(Modifier.size(48.dp).replyAction("Reply to this message") { replies++ })
             }
         }) { view ->

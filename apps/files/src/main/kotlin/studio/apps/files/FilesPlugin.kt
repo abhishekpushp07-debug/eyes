@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.StateFlow
 import studio.apps.files.list.FileCatalog
+import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
 import studio.apps.files.list.fileListing
@@ -32,13 +33,20 @@ public fun filesApp(
     background: CoroutineContext,
     lines: (FileDef) -> List<String>,
     activate: (AppPluginHost, FileDef) -> Unit,
-): AppPlugin = FilesPlugin(labelKey, { null }, activate, FileQueries(background, lines), session)
+): AppPlugin =
+    FilesPlugin(
+        labelKey,
+        { null },
+        { host, hit -> activate(host, hit.file) },
+        FileQueries(background, lines),
+        session,
+    )
 
 /** The installation supplies the current playback's reveal projection and typed viewer dispatch. */
 internal class FilesPlugin(
     override val labelKey: String,
     private val directory: (AppPluginHost) -> StateFlow<FileDirectory?>?,
-    private val activate: (AppPluginHost, FileDef) -> Unit,
+    private val activate: (AppPluginHost, FileHit) -> Unit,
     private val queries: FileQueries,
     private val owner: TitleSession? = null,
 ) : AppPlugin {
@@ -64,7 +72,9 @@ internal class FilesPlugin(
             val displayed by flow.collectAsState()
             val current = displayed
             val page = page(route, host, current)
-            if (current != null && page != null) fileListing(FileCatalog(current), queries, page::open)
+            if (current != null && page != null) {
+                fileListing(FileCatalog(current), queries, { hit: FileHit -> page.open(hit) })
+            }
         }
     }
 
@@ -94,10 +104,9 @@ internal class FilesPlugin(
                 .filterIsInstance<Item.Narration>()
                 .sortedBy { it.seq }
                 .flatMap { it.beats }
-        fileListing(FileCatalog(directory, narration.toPersistentList()), queries, { id ->
-            val file = directory.files.singleOrNull { it.id == id }
-            val valid = session.revealedFiles(frame) === directory && file != null
-            if (valid) activate(host, checkNotNull(file))
+        fileListing(FileCatalog(directory, narration.toPersistentList()), queries, { hit: FileHit ->
+            val valid = session.revealedFiles(frame) === directory && directory.files.any { it === hit.file }
+            if (valid) activate(host, hit)
             valid
         })
     }
@@ -116,11 +125,11 @@ internal class FilesPlugin(
         val flow = directory(host) ?: return null
         if (flow.value !== displayed || !displayed.belongsTo(host.title.files)) return null
         val files = FilesList.project(displayed.files, FileDef::id) { true }
-        return Page(files) { file ->
+        return Page(files) { hit ->
             if (directory(host) !== flow || flow.value !== displayed) {
                 false
             } else {
-                activate(host, file)
+                activate(host, hit)
                 true
             }
         }
@@ -128,9 +137,11 @@ internal class FilesPlugin(
 
     class Page(
         val files: FilesList<AssetId, FileDef>,
-        private val choose: (FileDef) -> Boolean,
+        private val choose: (FileHit) -> Boolean,
     ) {
-        fun open(id: AssetId): Boolean = files.find(id)?.let(choose) == true
+        fun open(id: AssetId): Boolean = files.find(id)?.let { choose(FileHit(it)) } == true
+
+        fun open(hit: FileHit): Boolean = files.find(hit.file.id) === hit.file && choose(hit)
     }
 }
 

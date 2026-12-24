@@ -4,43 +4,62 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentMap
 import studio.engine.session.SessionState
-import studio.kernel.CardId
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 
+/** Frozen labels and earned quotations only. No title or viewing session outlives the projection. */
+@Immutable
+public class CardCollection(
+    title: TitlePack,
+    state: SessionState,
+) {
+    private val series =
+        title.manifest.cardSeries
+            .associate { it.id.value to it.label }
+            .toPersistentMap()
+    public val available: Boolean get() = series.isNotEmpty()
+    internal val awards =
+        run {
+            val contexts =
+                title.cast.threads.map { OpContext.InThread(it.id) } +
+                    title.manifest.apps.map { OpContext.InApp(it.id) } + OpContext.InScene
+            val feed = CardFeed(contexts, state.view)
+            title.manifest.cardSeries
+                .flatMap { feed.shelf(it.id) }
+                .map { PrintedCard(it.series.value, it.number, it.text) }
+                .toPersistentList()
+        }
+
+    internal fun heading(
+        id: String,
+        number: Int,
+    ): String = "${series.getValue(id)} · $number"
+}
+
 /** Only cards in the revealed prefix are rendered. A remount never replays the earning animation. */
 @Composable
 public fun CardShelf(
-    title: TitlePack,
-    state: SessionState,
+    collection: CardCollection,
     modifier: Modifier = Modifier,
 ) {
-    val series = title.manifest.cardSeries
-    val contexts = remember(title) {
-        title.cast.threads.map { OpContext.InThread(it.id) } +
-            title.manifest.apps.map { OpContext.InApp(it.id) } + OpContext.InScene
-    }
-    val awards = remember(title, state.view) {
-        val shelf = CardFeed(contexts, state.view)
-        series.flatMap { shelf.shelf(it.id) }
-    }
-    val labels = remember(series) { series.associate { it.id to it.label } }
     val colors = Studio.colors
     val style =
-        CardStyles<CardId>(
-            { id, number -> "${labels.getValue(id)} · $number" },
+        CardStyles<String>(
+            collection::heading,
             { "“$it”" },
             Studio.type.label.copy(color = colors.onPaper),
             Studio.type.narration.copy(color = colors.onPaper),
             colors.paper,
         )
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(GAP.dp)) {
-        items(awards, key = { "${it.series.value}:${it.number}" }) { card ->
+        items(collection.awards, key = { "${it.series}:${it.number}" }) { card ->
             renderCardRow(card, style, animateReveal = false)
         }
     }

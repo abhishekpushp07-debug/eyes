@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.flow.Flow
@@ -76,6 +77,24 @@ public class Selectors(
     /** Read once when a newly held pin appears on the board. */
     public fun pinOrigin(id: PinId): PinOrigin? = states.value.pinOrigin(id)
 
+    /** All personal evidence uses the same budget, including saved pages and document lines. */
+    public fun canSavePin(): Boolean = states.value.hasPinRoom()
+
+    /** Recipient names and times of already revealed actions. Never includes a score or a result. */
+    public class PinFacts internal constructor(
+        public val savedAt: String?,
+        public val shownTo: PersistentList<String>,
+        public val alreadyShown: Boolean,
+        public val recipient: String?,
+    )
+
+    public fun pinFacts(key: String): PinFacts? = states.value.let { it.pinFacts(key, it.visiblePins()) }
+
+    public fun matchingOffer(
+        thread: ThreadId,
+        seq: Int,
+    ): PinId? = states.value.matchingOffer(thread, seq)
+
     public fun timeline(ctx: Ctx): Flow<Timeline> =
         states.map { it.timeline(ctx) }.distinctUntilChanged { old, next ->
             // Timelines are append-only. Comparing the tail avoids walking a long unchanged prefix.
@@ -141,6 +160,12 @@ public class Selectors(
 
         public fun inline(state: SessionState): InteractionView?
 
+        public fun narration(
+            state: SessionState,
+            page: Int,
+            after: Int,
+        ): String?
+
         public fun synced(state: SessionState): String?
 
         public companion object {
@@ -157,6 +182,7 @@ public class Selectors(
         public val seq: Int,
         public val offsets: PersistentList<Int>,
         public val earlier: HistoryItem? = null,
+        public val transcript: String? = null,
     )
 
     public interface PhoneSearch : AutoCloseable {
@@ -195,6 +221,9 @@ public class Selectors(
 
     public interface FileSearch {
         public fun find(text: String): PersistentList<AssetId>
+
+        /** One-based first content match for each file, or zero for a name-only match. */
+        public fun firstLines(text: String): PersistentMap<AssetId, Int>
 
         public companion object {
             public operator fun invoke(

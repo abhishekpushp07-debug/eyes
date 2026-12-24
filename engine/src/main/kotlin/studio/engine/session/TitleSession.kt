@@ -13,17 +13,22 @@ import studio.engine.director.Gate
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.files.RevealedFiles
+import studio.engine.files.documentBookmarks
+import studio.engine.files.editLine
 import studio.engine.query.NotebookPage
+import studio.engine.search.ShownTranscripts
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
+import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -52,6 +57,15 @@ public class TitleSession(
     private val actor =
         SessionActor(scope, title, pack, clock, sleeper, carry, seed, dispatcher, autoSend, gate, episodes, storage)
 
+    @get:JvmSynthetic internal val shownTranscripts: ShownTranscripts = ShownTranscripts()
+
+    /** Report fully displayed text from this exact row. A stale page cannot publish another playback's words. */
+    public fun transcriptShown(
+        frame: SessionState,
+        item: Item.Bubble,
+        text: String,
+    ): Boolean = shownTranscripts.confirm(this, frame, item, text)
+
     @get:JvmSynthetic internal val world: World get() = actor.world
 
     @get:JvmSynthetic internal val journal: Journal get() = actor.journal
@@ -64,6 +78,33 @@ public class TitleSession(
 
     /** A directory belongs to one current reveal boundary and expires with that frame. */
     public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
+
+    public class SavedLine internal constructor(
+        public val line: Target.Line,
+        public val label: String,
+        public val excerpt: String,
+    )
+
+    /** Resolve saved addresses through the live directory. The save itself never contains document text. */
+    public fun savedLines(frame: SessionState): PersistentList<SavedLine> {
+        val files = revealedFiles(frame) ?: return persistentListOf()
+        val lines = frame.documentBookmarks(files)
+        return if (state.value === frame) lines else persistentListOf()
+    }
+
+    public suspend fun setLinePin(
+        frame: SessionState,
+        line: Target.Line,
+        saved: Boolean,
+    ): Boolean =
+        actor.mailbox.barrier(actor.reader) {
+            if (!canBookmark(frame)) return@barrier false
+            if (saved && !actor.files.reading(frame)) return@barrier false
+            val files = revealedFiles(frame) ?: return@barrier false
+            val next = frame.editLine(files, line, saved) ?: return@barrier false
+            actor.update(next)
+            true
+        }
 
     public fun playFrom(
         expected: SessionState,
@@ -119,13 +160,17 @@ public class TitleSession(
         return if (state.value === frame) pages else persistentListOf()
     }
 
+    // StateFlow may retain the published instance after an equal focus update. Reject a different
+    // caller frame and any unpublished change the actor is still committing.
+    private fun canBookmark(frame: SessionState): Boolean = state.value === frame && actor.output.current == frame
+
     @JvmSynthetic
     internal suspend fun savePagePins(
         frame: SessionState,
         pins: PersistentList<ViewState.PagePin>,
     ): Boolean =
         actor.mailbox.barrier(actor.reader) {
-            if (actor.output.current !== frame) return@barrier false
+            if (!canBookmark(frame)) return@barrier false
             actor.update(frame.viewState.copy(player = frame.viewState.player.copy(pagePins = pins)))
             true
         }

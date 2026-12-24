@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -35,7 +36,7 @@ class LocalizedReplyChipsTest {
         val options = mutableStateOf(one)
         val style = sampleComposer(false)
         withConversation(content = {
-            Box { replyChips(options.value, style, words.value) {} }
+            Box { replyChips(options.value.toPersistentList(), style, words.value) {} }
         }) { view ->
             view.assertTray("Choose a reply, 1 option")
             options.value = one + ReplyOption("No", "No", false)

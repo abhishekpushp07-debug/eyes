@@ -32,11 +32,11 @@ internal class RouteHost(
     override fun open(
         app: AppId,
         route: ChatRoute,
-    ) = source.nav.open(app, AppRoute(app, route.threadOrNull()))
+    ) = source.nav.open(app, route.destination(app))
 
     override fun push(route: ChatRoute) {
         when (route) {
-            is ChatRoute.Thread, ChatRoute.List -> source.nav.push(AppRoute(app, route.threadOrNull()))
+            is ChatRoute.Thread, ChatRoute.List -> source.nav.push(route.destination(app))
             is ChatRoute.Info, is ChatRoute.Media -> sheet(route)
         }
     }
@@ -47,3 +47,5 @@ internal class RouteHost(
 
     override fun showSurface(request: SurfaceRequest) = source.nav.showSurface(request)
 }
+
+private fun ChatRoute.destination(app: AppId): AppRoute = AppRoute(app, threadOrNull(), (this as? ChatRoute.Thread)?.at)

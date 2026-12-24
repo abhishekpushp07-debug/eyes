@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +25,7 @@ import studio.apps.chat.info.INFO_AVATAR_DP
 import studio.apps.chat.info.messengerInfo
 import studio.apps.chat.list.AVATAR_DP
 import studio.apps.chat.list.RowMenu
+import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.SearchEntry
 import studio.apps.chat.list.SearchScope
 import studio.apps.chat.list.SessionListStyle
@@ -33,13 +33,15 @@ import studio.apps.chat.list.pullToSearch
 import studio.apps.chat.list.rowMenu
 import studio.apps.chat.list.searchControl
 import studio.apps.chat.list.sessionThreadList
+import studio.apps.chat.live.TypingSpeaker
+import studio.apps.chat.live.rememberDirectorTyping
 import studio.apps.chat.thread.HEADER_AVATAR_DP
 import studio.apps.chat.thread.sessionHeader
 import studio.apps.chat.timeline.messengerTimeline
-import studio.engine.session.Intent
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
 import studio.script.model.LexKeys
-import studio.script.model.ir.OpContext
+import studio.script.model.ThreadKind
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.Icon
@@ -82,13 +84,7 @@ internal fun ChatPlugin.messengerScreen(
         Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
             if (route is ChatRoute.Thread) {
                 key(route.threadId) {
-                    val context = OpContext.InThread(route.threadId)
-                    DisposableEffect(host, context) {
-                        host.intent(Intent.Focus(context))
-                        onDispose { host.intent(Intent.Focus(null)) }
-                    }
-                    sessionHeader(local, route.threadId, style.row)
-                    messengerTimeline(host, route, sheet != null)
+                    messengerThread(host, local, route, style.row, sheet != null)
                 }
             } else {
                 searchableList(host, local, scroll, style)
@@ -122,6 +118,33 @@ private fun ChatPlugin.searchableList(
             service.search?.invoke(thread) { requested = null }
         }
     }
+}
+
+@Composable
+private fun ChatPlugin.messengerThread(
+    host: AppPluginHost,
+    local: ChatHost,
+    route: ChatRoute.Thread,
+    style: RowStyle,
+    covered: Boolean,
+) {
+    val playback = host.chatPlayback()
+    val kind =
+        remember(host, route.threadId) {
+            host.title.cast.threads
+                .firstOrNull { it.id == route.threadId }
+                ?.kind
+        }
+    val shared =
+        playback?.takeIf { kind == ThreadKind.CHAT || kind == ThreadKind.GROUP }?.let {
+            rememberDirectorTyping(it, route.threadId, kind == ThreadKind.GROUP, host.lex) { id ->
+                host.title.cast.contacts
+                    .firstOrNull { person -> person.id == id && person.kind == ContactKind.PERSON }
+                    ?.let { person -> TypingSpeaker(id, person.name, person.typing) }
+            }
+        }
+    sessionHeader(local, route.threadId, style, shared)
+    messengerTimeline(host, route, covered, shared)
 }
 
 @Composable

@@ -12,6 +12,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -19,8 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.coroutines.CancellationException
 import studio.apps.chat.media.LocalVoiceMuted
@@ -31,6 +34,7 @@ import studio.engine.session.SessionStatus
 import studio.platform.Settings
 import studio.render.fx.LocalFxAllowance
 import studio.script.model.Lexicons
+import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.layout.safeBottom
@@ -101,7 +105,7 @@ private fun TitleLayer(
     val rendering = host.graph.recovery.rendering
     val profile = pack?.manifest?.phone
     val lexicon = remember(pack) { pack?.let { Lexicons.layered(it.lexicon).value } ?: Lexicons.defaults }
-    val wallpaper = produceState<LockWallpaper?>(null, host, pack?.manifest?.id) { value = loadWallpaper(host, pack) }
+    val wallpaper = rememberWallpaper(host, selection, preferences.reduceMotion)
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(
             LocalStudioLexicon provides lexicon,
@@ -117,6 +121,36 @@ private fun TitleLayer(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Retain the current still on resize. A title switch clears both layers before decoding. */
+@Composable
+private fun rememberWallpaper(
+    host: RootHost,
+    selection: State<TitlePack?>,
+    reduceMotion: Boolean,
+): State<LockWallpaper?> {
+    val pack = selection.value
+    val manifest = pack?.manifest
+    val home = manifest?.phone?.wallpaper
+    val locked = manifest?.phone?.lockWallpaper ?: home
+    val window = LocalWindowInfo.current.containerSize
+    val graph = host.graph
+    return key(host, manifest?.id, locked, home) {
+        val images =
+            produceState<Wallpapers?>(null, window) {
+                if (manifest != null && locked != null && window.width > EMPTY_SIZE && window.height > EMPTY_SIZE) {
+                    value = graph.wallpapers(manifest.id, locked, home, window)
+                }
+            }
+        val depth =
+            produceState<ImageBitmap?>(null, reduceMotion) {
+                value = if (reduceMotion) null else graph.depthFor(pack, locked)
+            }
+        remember(images, depth) {
+            derivedStateOf { images.value?.let { LockWallpaper(it.locked, depth.value, it.home) } }
         }
     }
 }
@@ -177,4 +211,5 @@ private fun SessionContent(
     }
 }
 
+private const val EMPTY_SIZE = 0
 private const val REST = 0f

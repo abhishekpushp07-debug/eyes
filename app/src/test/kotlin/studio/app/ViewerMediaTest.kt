@@ -114,6 +114,33 @@ internal class ViewerMediaTest {
     }
 
     @Test
+    fun reusedStillsMustResolveToOneVerifiedImageAcrossEverySite() {
+        val still = media.single { it.id == "front" }
+        val earlier = still.copy(op = SITE.dec())
+        val shared = episode(media + earlier)
+        assertNotNull(shared.viewerGrant(title, pin))
+        val images = title.comparisonImages(shared)
+        assertEquals(assertNotNull(title.resolve(still)), images[still.id])
+        assertNull(images["box"])
+        assertNull(title.comparisonImages(episode(id = TitleId("another")))[still.id])
+
+        val rejected =
+            listOf(
+                earlier.copy(kind = "model"),
+                earlier.copy(hash = Hash.sha256(byteArrayOf()).hex),
+                earlier.copy(hash = null),
+                earlier.copy(placeholder = true),
+            )
+        for (invalid in rejected) {
+            for (refs in listOf(media + invalid, listOf(invalid) + media)) {
+                val mixed = title.comparisonImages(episode(refs))
+                assertNull(mixed[still.id])
+                assertNotNull(mixed["back"])
+            }
+        }
+    }
+
+    @Test
     fun switchesTierOnlyAtTheNextOpeningOfTheSameDetail() {
         val created = mutableListOf<DeviceTier>()
         val released = mutableListOf<DeviceTier>()

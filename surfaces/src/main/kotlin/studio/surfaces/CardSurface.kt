@@ -1,16 +1,17 @@
 package studio.surfaces
 
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.InteractionView
 import studio.kernel.Registry
 import studio.surfaces.card.DecisionPrompt
 import studio.surfaces.card.DecisionRow
 import studio.ui.phone.plugin.SurfaceHost
-import java.util.Collections
 
 /** Only visible labels leave the query. The shell translates positions into script indices. */
 internal class MountedCard private constructor(
     val prompt: DecisionPrompt,
-    val rows: List<DecisionRow<Int>>,
+    val rows: ImmutableList<DecisionRow<Int>>,
     private val host: SurfaceHost<*>,
 ) {
     // The session layer owns single-flight delivery, dismissal and retry on a rejected press.
@@ -30,7 +31,7 @@ internal class MountedCard private constructor(
                 view.options.mapIndexed { position, option ->
                     DecisionRow(position, option.label, !option.tried)
                 }
-            return MountedCard(prompt, Collections.unmodifiableList(rows), host)
+            return MountedCard(prompt, rows.toPersistentList(), host)
         }
     }
 }

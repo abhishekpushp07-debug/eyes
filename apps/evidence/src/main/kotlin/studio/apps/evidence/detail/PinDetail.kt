@@ -1,9 +1,11 @@
 package studio.apps.evidence.detail
 
+import androidx.compose.runtime.Immutable
 import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.board.PinSource
 import java.util.Collections
 
+@Immutable
 internal class PinDetail(
     val pin: HeldPin,
     val savedAt: String,

@@ -2,18 +2,22 @@ package studio.apps.evidence.detail
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import studio.apps.evidence.board.EvidenceBookmarks
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.PrimaryButton
 
 /** Install per playback. Only a held key reaches these slots. The conversation owns the delayed send. */
+@Stable
 public class EvidenceActions(
     internal val answers: EvidenceAnswers? = null,
     internal val source: (String) -> (() -> Unit)? = { null },
     internal val shownTo: (String) -> List<String> = { emptyList() },
     internal val savedAt: (String) -> String? = { null },
     internal val media: EvidenceMedia? = null,
+    internal val bookmarks: EvidenceBookmarks? = null,
 )
 
 public class EvidenceAnswers(

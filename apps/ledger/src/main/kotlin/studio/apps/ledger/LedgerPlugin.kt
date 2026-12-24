@@ -10,10 +10,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.launch
+import studio.apps.ledger.book.NotebookArchive
 import studio.apps.ledger.book.notebookHome
+import studio.apps.ledger.book.pageMenu
 import studio.apps.ledger.page.LedgerPage
 import studio.apps.ledger.page.PageChoice
 import studio.apps.ledger.page.PageInk
+import studio.apps.ledger.page.PageReply
 import studio.apps.ledger.page.closeDay
 import studio.apps.ledger.page.display
 import studio.apps.ledger.page.editPage
@@ -25,11 +28,13 @@ import studio.engine.query.NotebookPage
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.AppId
 import studio.script.model.LexKeys
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.cards.CardCollection
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -83,15 +88,17 @@ public class LedgerPlugin private constructor(
         val token = host.title.manifest.vocab.unknownToken
         val label = host.lex.text(LexKeys.LEDGER_COMMIT)
         val draft = remember(owner, state.playback, page.number) { page.noteDraft(owner, state) }
-        draft.editPage(page, ink, token, label) { input, result ->
-            if (!owns(host) || reader.page(state)?.number != input.page) {
-                result(false)
-            } else {
-                signing = page.number
-                owner.playFrom(state, input) { accepted, _ ->
-                    scope.launch {
-                        if (!accepted) signing = null
-                        result(accepted)
+        pageMenu({ archive(state, host, ink, null) {} }) {
+            draft.editPage(page, ink, token, label) { input, result ->
+                if (!owns(host) || reader.page(state)?.number != input.page) {
+                    result(false)
+                } else {
+                    signing = page.number
+                    owner.playFrom(state, input) { accepted, _ ->
+                        scope.launch {
+                            if (!accepted) signing = null
+                            result(accepted)
+                        }
                     }
                 }
             }
@@ -109,28 +116,48 @@ public class LedgerPlugin private constructor(
         val pages = remember(state) { reader.signed(state) }
         val signed = pages.firstOrNull()
         if (signed != null && signed.number == signing) {
-            closeDay(signed.display(), signed.written.orEmpty(), ink, title.manifest.vocab.unknownToken, finish)
+            closeDay(signed.display(), checkNotNull(signed.written), ink, title.manifest.vocab.unknownToken, finish)
             return
         }
-        val question = remember(state, host) { inline(state, host) }
+        val question = signed?.let { inline(state, host, it.number) }
         val synced = reader.synced(state)
-        if (signed != null && question != null) {
-            readPage(signed.display(), signed.written.orEmpty(), ink, synced, question)
+        if (signed != null && question != null && !question.readOnly) {
+            readPage(signed.display(), checkNotNull(signed.written), ink, synced, question)
         } else {
-            var past by remember(reader, state.playback) { mutableStateOf<List<NotebookPage>>(emptyList()) }
+            var past by remember(reader, state) { mutableStateOf<List<NotebookPage>>(emptyList()) }
             LaunchedEffect(reader, state) { past = reader.previous(state) }
-            val archive = remember(pages, past) { pages + past }
-            notebookHome(title, state, ink, archive, synced?.takeIf { signed != null })
+            val archive =
+                remember(state, pages, past, synced, question) {
+                    NotebookArchive(reader, state, pages + past, synced?.takeIf { signed != null }, question)
+                }
+            val collection = remember(title, state.view) { CardCollection(title, state) }
+            notebookHome(collection, ink, archive)
         }
     }
 
+    @Composable
     private fun inline(
         state: SessionState,
         host: AppPluginHost,
+        page: Int,
     ): PageChoice<studio.engine.query.OptionView>? {
-        val choice = reader.inline(state) ?: return null
-        return choice.onPage { input ->
-            if (owns(host)) owner.playFrom(state, input) { _, _ -> }
+        val scope = rememberCoroutineScope()
+        var reply by remember(state.playback, page) { mutableStateOf<PageReply?>(null) }
+        val prior = reply
+        return remember(state, host, prior) {
+            val choice = reader.inline(state)
+            val choose: (Input.Choose) -> Unit = { input ->
+                if (choice != null && owns(host)) {
+                    owner.playFrom(state, input) { accepted, _ ->
+                        if (accepted) scope.launch { reply = PageReply(choice, state.view.revealed) }
+                    }
+                }
+            }
+            if (prior == null) {
+                choice?.onPage(choose)
+            } else {
+                prior.present(choice, reader.narration(state, page, prior.after), choose)
+            }
         }
     }
 

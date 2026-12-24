@@ -1,6 +1,9 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Immutable
+
 /** Keep development-only text out of persistent row models, accessibility labels and cache keys. */
+@Immutable
 internal data class ArtPlaceholder(
     val assetId: String,
     val widthPx: Int,

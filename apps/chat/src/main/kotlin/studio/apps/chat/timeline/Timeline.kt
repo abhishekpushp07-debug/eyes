@@ -1,5 +1,31 @@
 package studio.apps.chat.timeline
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.world.Item
+import studio.engine.query.Timeline as Frame
+
+/** A selector frame exposes a fixed prefix over persistent engine items, never the unrevealed history. */
+@Immutable
+internal class RevealedRows(
+    frame: Frame,
+) {
+    val items = frame.items
+}
+
+/** One virtual typing slot, with no copies of the revealed engine prefix. */
+@Immutable
+internal class Stream(
+    rows: RevealedRows,
+    typing: Boolean,
+) : AbstractList<Item?>() {
+    private val source = rows.items
+    override val size = if (typing) source.size.inc() else source.size
+
+    override fun get(index: Int): Item? = if (index in indices && index == source.size) null else source[index]
+}
+
 internal enum class RowKind {
     BUBBLE,
     PILL,
@@ -14,6 +40,7 @@ internal enum class RowKind {
     MEDIA,
 }
 
+@Immutable
 internal data class TimelineAnchor(
     val key: Long,
     val offsetPx: Int,
@@ -24,12 +51,14 @@ internal data class TimelinePosition(
     val offsetPx: Int,
 )
 
-/** Reverse view over the owner's chronological snapshot. Appending never copies the backing items. */
+/** Reverse view of immutable rows. Engine streams share their prefix, ordinary lists freeze on entry. */
+@Stable
 internal class Timeline<R>(
-    private val rows: List<R>,
+    rows: List<R>,
     private val keyOf: (R) -> Long,
     private val kindOf: (R) -> RowKind,
 ) {
+    private val rows: List<R> = if (rows is Stream) rows else rows.toPersistentList()
     val size: Int get() = rows.size
 
     operator fun get(index: Int): R = rows[rows.lastIndex - index]

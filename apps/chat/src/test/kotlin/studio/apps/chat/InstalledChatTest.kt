@@ -1,13 +1,14 @@
 package studio.apps.chat
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,12 +16,12 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.composer.LocalQuote
 import studio.apps.chat.composer.liveConversation
 import studio.apps.chat.live.ChatCues
-import studio.apps.chat.media.LocalVoiceMuted
 import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.media.savePhoto
 import studio.apps.chat.timeline.PillRegistry
 import studio.apps.chat.timeline.eventRow
+import studio.engine.director.Pace
 import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
@@ -83,66 +84,6 @@ class InstalledChatTest {
     private val episode = MediaSessionFixture(voice = true)
 
     @Test
-    fun mutingAnAvailableVoiceRevealsTextWithoutPlayingAndKeepsPausePrivate() {
-        episode.playing().use { time ->
-            episode.unlock(time)
-            val chat = InstalledChat(time.director, episode.title, episode.pack)
-            chat.services.transcripts = false
-            val note =
-                time.director.state.value.view
-                    .items(episode.context)
-                    .single() as Item.Bubble
-            val muted = mutableStateOf(false)
-            withConversation(content = {
-                CompositionLocalProvider(LocalVoiceMuted provides muted.value) {
-                    StudioTheme {
-                        liveConversation(chat.host, episode.thread) {
-                            liveAttachment(chat.host, episode.thread, note, 288)
-                        }
-                    }
-                }
-            }) { view ->
-                assertFalse("Spoken words" in view.mediaLabels())
-                muted.value = true
-                view.layoutChat()
-                assertTrue("Spoken words" in view.mediaLabels())
-                time.director.intent(Intent.Pause)
-                time.advanceUntilIdle()
-                view.layoutChat()
-                assertFalse("Spoken words" in view.mediaLabels())
-                time.director.intent(Intent.Resume)
-                time.advanceUntilIdle()
-                view.layoutChat()
-                assertTrue("Spoken words" in view.mediaLabels())
-                muted.value = false
-                view.layoutChat()
-                assertFalse("Spoken words" in view.mediaLabels())
-                assertTrue(chat.voices.toggles.isEmpty())
-                assertTrue(chat.voices.seeks.isEmpty())
-            }
-            chat.host.close()
-        }
-    }
-
-    @Test
-    fun freeSearchRequiresAVisibleConversationAndAnAttachedUnlockedPlayback() {
-        episode.playing().use { time ->
-            time.advance(0L)
-            val session = time.director
-            val graph = InstalledChat(session, episode.title, episode.pack) { _, _ -> }
-            assertFalse(graph.services.canSearch(graph.host, null))
-            episode.unlock(time)
-            val before = session.state.value.committedInputs
-            assertTrue(graph.services.canSearch(graph.host, null))
-            assertTrue(graph.services.canSearch(graph.host, episode.thread))
-            assertFalse(graph.services.canSearch(graph.host, ThreadId("unavailable")))
-            graph.host.close()
-            assertFalse(graph.services.canSearch(graph.host, episode.thread))
-            assertEquals(before, session.state.value.committedInputs)
-        }
-    }
-
-    @Test
     fun sameFrameBurstIssuesOneCueAndOneSendAgainstTheMountedVersion() {
         episode.playing().use { time ->
             episode.unlock(time)
@@ -177,6 +118,60 @@ class InstalledChatTest {
                 assertFalse(current())
                 checkNext(time, graph)
                 assertFalse("Spoken words" in view.mediaLabels())
+            }
+        }
+    }
+
+    @Test
+    fun unmountDuringTheOptimisticFlightRetiresTheOldButtonBeforeAcknowledgement() {
+        episode.playing().use { time ->
+            episode.unlock(time)
+            time.director.intent(Intent.SetPace(Pace.NORMAL))
+            time.advance(0L)
+            val graph = InstalledChat(time.director, episode.title, episode.pack)
+            val attached = mutableStateOf(true)
+            withConversation(content = {
+                StudioTheme {
+                    if (attached.value) liveConversation(graph.host, episode.thread) {}
+                }
+            }) { view ->
+                val old = view.sendAction()
+                assertTrue(old())
+                view.settleChat(1)
+                assertEquals(listOf("ui.send"), graph.cues)
+                attached.value = false
+                view.layoutChat()
+                assertFalse(old())
+                checkNext(time, graph)
+                attached.value = true
+                view.layoutChat()
+                assertFalse(old())
+                assertTrue(view.mediaLabels().any { it.contains("Next") })
+                checkNext(time, graph)
+            }
+        }
+    }
+
+    @Test
+    fun boundsChangeRetiresTheOldTokenAndRedrawsSendWithoutANewPublication() {
+        episode.playing().use { time ->
+            episode.unlock(time)
+            val graph = InstalledChat(time.director, episode.title, episode.pack)
+            val inset = mutableStateOf(0.dp)
+            withConversation(content = {
+                StudioTheme {
+                    liveConversation(graph.host, episode.thread, Modifier.padding(top = inset.value)) {}
+                }
+            }) { view ->
+                val before = time.director.state.value
+                val old = view.sendAction()
+                inset.value = 24.dp
+                view.layoutChat()
+                assertTrue(before === time.director.state.value)
+                assertFalse(old())
+                assertTrue(graph.cues.isEmpty())
+                assertTrue(view.sendAction()())
+                checkNext(time, graph)
             }
         }
     }

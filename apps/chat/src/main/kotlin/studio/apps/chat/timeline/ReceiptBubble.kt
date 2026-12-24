@@ -2,6 +2,7 @@ package studio.apps.chat.timeline
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ private const val CLEAR_TINT = 0f
 private const val ORIGIN = 0
 private const val GLYPH = 1
 
+@Stable
 internal class BubbleReceipts(
     val owner: Receipts,
     val style: TickStyle,

@@ -1,5 +1,6 @@
 package studio.apps.evidence.card
 
+import androidx.compose.runtime.Immutable
 import studio.apps.evidence.board.HeldPin
 
 internal enum class CardSize {
@@ -8,6 +9,7 @@ internal enum class CardSize {
     Full,
 }
 
+@Immutable
 internal data class PinCardData(
     val id: String,
     val title: String,

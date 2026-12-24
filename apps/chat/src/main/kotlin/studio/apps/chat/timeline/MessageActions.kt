@@ -40,33 +40,44 @@ internal fun messageActions(
     host: AppPluginHost,
     selection: ConversationSelection,
     graphics: MessageGraphics,
-    items: List<Item>,
+    messages: RevealedRows,
     timeline: @Composable (Boolean) -> Unit,
 ) {
+    var full by remember(selection) { mutableStateOf(false) }
     var details by remember(selection) { mutableStateOf<MessageTarget?>(null) }
     val cues = rememberChatCues(host)
     val scope = rememberCoroutineScope()
     val info = details
     val seq = info?.seq ?: selection.activeKey()
+    val items = messages.items
     val row = seq?.let { key -> items.getOrNull(items.binarySearchBy(key) { it.seq.toLong() }) as? Item.Bubble }
-    val overlay =
+    val actions =
         row?.let { item ->
             BottomSheet(host.lex.text(LexKeys.LIVE_MENU_INFO)) {
                 if (info != null) {
                     chatSheetBody { graphics.details(host, info, item) }
                 } else {
                     selection.options(host, graphics, save = { target ->
-                        scope.launch(start = CoroutineStart.UNDISPATCHED) { host.saveMessage(target, cues) }
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                            host.saveMessage(target, cues) { full = true }
+                        }
                         true
                     }) { details = it }
                 }
             }
         }
+    val overlay = if (full) limitSheet(host) else actions
     OverlayHost(overlay, onDismiss = {
+        full = false
         details = null
         if (!selection.state.clear()) return@OverlayHost
     }) { timeline(overlay != null) }
 }
+
+private fun limitSheet(host: AppPluginHost) =
+    BottomSheet(host.lex.text(LexKeys.EVIDENCE_TITLE)) {
+        chatSheetBody { Text(host.lex.text(LexKeys.EVIDENCE_LIMIT)) }
+    }
 
 @Composable
 private fun MessageGraphics.details(
@@ -120,15 +131,21 @@ private fun InteractionView.acceptsMessages(): Boolean = tool == "search" || act
 internal suspend fun AppPluginHost.saveMessage(
     target: MessageTarget,
     cues: ChatCues,
+    atLimit: () -> Unit = {},
 ) {
     val playback = chatPlayback() ?: return
     val state = playback.session.state
     val before = state.value
-    if (saved(target)) return
-    intent(Intent.Play(Input.SavePin(target.thread, target.seq.toInt())))
+    val offered = session.matchingOffer(target.thread, target.seq.toInt())
+    if (offered == null && saved(target)) return
+    if (offered == null && !session.canSavePin()) return atLimit()
+    val input = offered?.let { Input.PinIt(it) } ?: Input.SavePin(target.thread, target.seq.toInt())
+    intent(Intent.Play(input))
     val result =
         state.first {
-            it !== before && (it.lastRejection != null || !playback.owns(it) || saved(target))
+            it !== before &&
+                (it.lastRejection != null || !playback.owns(it) ||
+                    if (offered == null) saved(target) else offered in session.pins.first().held)
         }
     if (result.lastRejection == null && result.saveHealth == SaveHealth.OK && chatPlayback() === playback) {
         cues.request(ChatEvent.PIN)

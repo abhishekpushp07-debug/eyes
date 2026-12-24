@@ -6,8 +6,22 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import studio.apps.chat.media.VoiceNote
+import studio.apps.chat.media.VoiceRate
 
 class ForwardCardTest {
+    @Test
+    fun titleAndWaveformSnapshotsRetainTheirOwnValues() {
+        val names = mutableListOf("Original")
+        val source = mutableListOf(1f)
+        val forward = ForwardCard.Items(names)
+        val note = VoiceNote(false, true, VoiceRate.NORMAL, source)
+        names.clear()
+        source.clear()
+        assertEquals("Original", forward.titles.single())
+        assertEquals(1f, note.bars.single())
+    }
+
     private val target = ForwardTarget("example", FIRST)
     private val bundle = ForwardCard.Bundle("Group", TOTAL, target)
 

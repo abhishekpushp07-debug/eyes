@@ -56,6 +56,9 @@ internal data class CallRow(
     }
 }
 
+/** Format a revealed event in its owning thread with the same wording and clock as the lock screen. */
+public fun Item.Pill.callLabel(thread: ThreadId): String? = callRow(thread, "")?.pill(thread)
+
 internal fun Item.Pill.callRow(
     thread: ThreadId,
     name: String,

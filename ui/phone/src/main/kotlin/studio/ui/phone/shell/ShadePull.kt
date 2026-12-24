@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ private const val MIDPOINT = 0.5f
 private const val OPEN = 1f
 
 /** A status-bar gesture moves a full phone height. Only the shade layer observes the fraction. */
+@Stable
 internal class ShadePull(
     private val scope: CoroutineScope,
     private val sheet: FiniteAnimationSpec<Float>,
@@ -41,7 +43,12 @@ internal class ShadePull(
         private set
     var ready by mutableStateOf(false)
         private set
-    internal var height = UNMEASURED
+    private var height = UNMEASURED
+
+    fun measured(pixels: Int) {
+        height = pixels
+    }
+
     private var settling: Job? = null
     private var dragging = false
 
@@ -85,7 +92,8 @@ internal class ShadePull(
 }
 
 @Composable
-internal fun rememberShadePull(sheet: FiniteAnimationSpec<Float>): ShadePull {
+internal fun rememberShadePull(animation: () -> FiniteAnimationSpec<Float>): ShadePull {
+    val sheet = animation()
     val scope = rememberCoroutineScope()
     return remember(scope, sheet) { ShadePull(scope, sheet) }
 }
@@ -99,7 +107,7 @@ internal fun shadeLayer(
     page: @Composable () -> Unit,
     panel: @Composable (() -> Float) -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { pull.height = it.height }) {
+    Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { pull.measured(it.height) }) {
         val behind = if (pull.shown) Modifier.clearAndSetSemantics {} else Modifier
         Box(behind.fillMaxSize()) {
             CompositionLocalProvider(LocalShadePull provides pull, content = page)

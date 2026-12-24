@@ -59,7 +59,10 @@ internal class BoundPhoneSearch(
             val context = location.context as? OpContext.InThread ?: continue
             val previous = previous(location)
             if (location.field == SearchField.HISTORY && previous == null) continue
-            matches.add(MessageMatch(context.id, location.seq.toInt(), hit.offsets.toPersistentList(), previous))
+            val spoken = transcript(location)
+            if (location.field == SearchField.TRANSCRIPT && (request.terms.isBlank() || spoken == null)) continue
+            val offsets = hit.offsets.toPersistentList()
+            matches.add(MessageMatch(context.id, location.seq.toInt(), offsets, previous, spoken))
         }
         return matches.build()
     }

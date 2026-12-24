@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import studio.apps.chat.timeline.PixelSize
@@ -22,6 +23,7 @@ internal fun <Row> PhoneHost<*, *, *, *, *, MediaBodyServices<Row>>.mediaSlot(ro
 }
 
 /** Resolve the entry once so the row that was measured always draws with the same renderer. */
+@Stable
 internal class MediaSlot<Row>(
     private val row: Row,
     private val entry: BodyRenderer<@Composable (Row) -> Unit, (Row) -> PixelSize>,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.SecondaryButton
 import studio.ui.kit.components.Text
 
+@Stable
 internal data class DetailActions(
     val back: () -> Unit,
     val showSource: ((PinSource) -> Unit)? = null,

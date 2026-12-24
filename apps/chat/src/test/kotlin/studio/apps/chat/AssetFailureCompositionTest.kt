@@ -33,7 +33,10 @@ class AssetFailureCompositionTest {
     @Test
     fun allTwentySevenFaultsDrawTheReservedFallbackWithVoiceTextExpanded() {
         withConversation(content = {
-            card.value?.let { assetUnavailableView(it, it.kind, transcript = Transcript("Spoken words")) }
+            card.value?.let {
+                val transcript = if (it.expandTranscript) Transcript("Spoken words") else null
+                assetUnavailableView(it.reserved, it.kind, transcript = transcript)
+            }
         }) { view ->
             for (kind in kinds) {
                 for (input in inputs(kind)) {

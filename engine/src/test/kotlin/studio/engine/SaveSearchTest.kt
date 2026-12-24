@@ -3,12 +3,14 @@ package studio.engine
 import kotlinx.coroutines.CoroutineDispatcher
 import studio.engine.director.Pace
 import studio.engine.files.RevealedFiles
+import studio.engine.search.PhoneSearch
 import studio.engine.search.Query
 import studio.engine.search.SaveSearch
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.SeasonId
@@ -119,6 +121,38 @@ internal class SaveSearchTest {
             val next = search.mount(run.director, title) { files }
             check(next.query(Query("visible")).single().entry.location.seq == seq.toLong())
             check(next.query(Query("private")).isEmpty())
+        }
+    }
+
+    @Test
+    fun liveSearchRequiresTheEntireTranscriptFromTheCurrentVisibleRow() {
+        playing().use { run ->
+            val session = run.director
+            val before = session.state.value
+            val row = before.view.items(context).single() as Item.Bubble
+            PhoneSearch(session, title).use { index ->
+                check(index.query("private").isEmpty())
+                check(!session.transcriptShown(before, row, "••••"))
+                check(!session.transcriptShown(before, row, "pri"))
+                check(index.query("private").isEmpty())
+                session.intent(Intent.Pause)
+                run.advanceUntilIdle()
+                check(!session.transcriptShown(before, row, "private"))
+                check(!session.transcriptShown(session.state.value, row, "private"))
+                session.intent(Intent.Resume)
+                run.advanceUntilIdle()
+                val current = session.state.value
+                check(index.query("private").isEmpty())
+                check(session.transcriptShown(current, row, "private"))
+                check(index.query("private").single().transcript == "private")
+                check(index.query("visible").single().transcript == null)
+                session.intent(Intent.StartEpisode(ONE))
+                focus(run)
+                check(!session.transcriptShown(current, row, "private"))
+                check(!session.transcriptShown(session.state.value, row, "private"))
+                check(index.query("private").isEmpty())
+                PhoneSearch(session, title).use { next -> check(next.query("private").isEmpty()) }
+            }
         }
     }
 

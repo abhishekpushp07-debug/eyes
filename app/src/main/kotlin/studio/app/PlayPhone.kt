@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import studio.surfaces.search.SearchFeedback
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.LocalDirectedCues
+import studio.ui.phone.shell.LocalLockWallpaperImage
 import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
@@ -50,6 +52,13 @@ private data class LoadedEpisode(
 )
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
+
+/** This playback keeps the same session identity and verified pack. Changes arrive on the session flow. */
+@Stable
+internal class PhonePlayback(
+    val owner: TitleSession,
+    val title: TitlePack,
+)
 
 /** The loader owns the verified episode. A cache eviction can trigger a fresh read, never a second writer. */
 @Composable
@@ -66,17 +75,28 @@ internal fun PlayPhone(
         PhonePreview(title?.manifest?.name.orEmpty(), true, { background.value }) { host.settingsVisible.value = true }
         return
     }
-    val owner = route.session
+    val source = remember(route.session, title) { PhonePlayback(route.session, title) }
+    MountedPhone(host, source, { background.value }, leave)
+}
+
+@Composable
+private fun MountedPhone(
+    host: RootHost,
+    source: PhonePlayback,
+    background: () -> LockWallpaper?,
+    leave: () -> Unit,
+) {
+    val owner = source.owner
+    val title = source.title
     val updates = remember(owner) { owner.state.map { it.visiblePlayback() }.distinctUntilChanged() }
     val playback by updates.collectAsState(owner.state.value.visiblePlayback())
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val images = rememberImages(host)
     key(owner, playback, title) {
         val frame = remember { owner.state.value }
-        val wallpaper = background.value
         val feedback = LocalTitleFeedback.current
         if (frame.playback != playback || frame.status == SessionStatus.BOOTING || feedback == null) {
-            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
+            PhonePreview(title.manifest.name, true, background, leave)
         } else {
             val pack = loadedEpisode(host.graph, frame, title, background, leave)?.pack
             if (pack != null) {
@@ -85,11 +105,16 @@ internal fun PlayPhone(
                         val audio = AppAudio(lifecycle, host.graph.packs, images, feedback.audio)
                         host.installPhone(owner, title, pack, audio, images)
                     }
+                val wallpaper = background()
                 val motion = remember(wallpaper) { wallpaper?.motion() ?: Modifier }
-                CompositionLocalProvider(LocalLockWallpaperMotion provides motion, LocalDirectedCues provides true) {
+                CompositionLocalProvider(
+                    LocalLockWallpaperImage provides { background()?.image },
+                    LocalLockWallpaperMotion provides motion,
+                    LocalDirectedCues provides true,
+                ) {
                     StoryPhone(
                         phone,
-                        wallpaper?.image,
+                        { background()?.home },
                         remember(feedback) { feedback.router::signal },
                         leave,
                         feedback.cues.shell,
@@ -118,7 +143,7 @@ private fun loadedEpisode(
     graph: AppGraph,
     frame: SessionState,
     title: TitlePack,
-    wallpaper: State<LockWallpaper?>,
+    wallpaper: () -> LockWallpaper?,
     leave: () -> Unit,
 ): LoadedEpisode? {
     var attempt by remember { mutableIntStateOf(INITIAL_ATTEMPT) }
@@ -131,7 +156,7 @@ private fun loadedEpisode(
         }
         val pack = result?.pack
         if (result == null) {
-            PhonePreview(title.manifest.name, true, { wallpaper.value }, leave)
+            PhonePreview(title.manifest.name, true, wallpaper, leave)
         } else if (pack == null) {
             StoryProblem("PACK", { attempt++ }, leave)
         }
@@ -149,8 +174,9 @@ private fun RootHost.installPhone(
     val links = MessageLinks()
     val feedback = SearchFeedback(owner)
     val models = viewerMedia(title, pack, owner, images, graph.packs)
-    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, models)
-    val plugins = PluginWiring.install(title, pack, owner, tools)
+    val details = ProofLinks(owner, links::openEvidence)
+    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, models = models)
+    val plugins = PluginWiring.install(title, pack, owner, tools, details)
     val phoneTools = PhoneTools(graph.clock, links, feedback) { playbackDock(it) }
     val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
     return PhoneInstallation(owner, title, plugins, phoneTools) {
@@ -158,7 +184,7 @@ private fun RootHost.installPhone(
         val chatTools =
             ChatTools(
                 preferences.value.autoSend,
-                InstalledProof(pack, media, owner.selectors, tools.recent),
+                InstalledProof(pack, media, owner.selectors, tools.recent, details),
             ) { thread, close ->
                 search.Show(thread, close)
             }

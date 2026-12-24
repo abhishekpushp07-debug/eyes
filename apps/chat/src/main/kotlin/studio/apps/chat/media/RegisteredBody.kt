@@ -8,10 +8,10 @@ import studio.kernel.Outcome
 internal typealias MediaBodyRegistry<Row, Size> = BodyRenderers<@Composable (Row) -> Unit, (Row) -> Size>
 
 @Composable
-internal fun <Row, Size> registeredBody(
-    renderers: MediaBodyRegistry<Row, Size>,
+internal fun registeredBody(
+    renderers: MediaBodyRegistry<MediaReservation, PixelSize>,
     kind: String,
-    row: Row,
+    row: MediaReservation,
 ) {
     renderers[kind].render(row)
 }

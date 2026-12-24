@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -20,6 +21,7 @@ private const val START = 0f
 private const val HORIZONTAL = 12
 private const val VERTICAL = 8
 
+@Immutable
 internal data class PillStyle(
     val background: Color,
     val text: TextStyle,

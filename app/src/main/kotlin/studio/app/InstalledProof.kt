@@ -1,6 +1,7 @@
 package studio.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import studio.apps.chat.proof.ConversationProof
@@ -17,11 +18,13 @@ import studio.ui.kit.Studio
 import studio.ui.phone.plugin.PhotoServices
 
 /** A single playback's labels. Every lookup starts from a revealed inventory key. */
+@Stable
 internal class InstalledProof(
     private val pack: EpisodePack,
     private val media: PhotoServices,
     private val selectors: Selectors,
     private val recent: EvidenceRecents,
+    private val details: ProofLinks? = null,
 ) : ProofPresentation {
     @Composable
     override fun Picker(
@@ -31,6 +34,7 @@ internal class InstalledProof(
         quote: @Composable () -> Unit,
         content: @Composable () -> Unit,
     ) {
+        details?.Receive(proof)
         val rows = rows(inventory)
         val explain = rememberUpdatedState(unrelated)
         val picker =

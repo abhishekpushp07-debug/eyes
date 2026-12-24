@@ -1,16 +1,21 @@
 package studio.apps.ledger.page
 
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.NotebookPage
 import studio.engine.world.EpisodeKey
 
 /** The engine projects a null for every blank. No answer strings are needed by the layout. */
+@Immutable
 internal class LedgerPage(
     val episode: EpisodeKey,
     val number: Int,
     val date: String,
-    val runs: List<PageRun>,
-    val bank: List<String>,
+    runs: List<PageRun>,
+    bank: List<String>,
 ) {
+    val runs = runs.toPersistentList()
+    val bank = bank.toPersistentList()
     val blanks = runs.count { it is PageRun.Blank }
 }
 

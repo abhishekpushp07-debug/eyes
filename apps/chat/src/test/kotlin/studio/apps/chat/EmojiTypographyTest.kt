@@ -32,7 +32,7 @@ internal class EmojiTypographyTest {
         val ink = BubbleInk(0, 0, 0, 0, 0)
         val style = BubbleStyle(BubbleSpec.corners(false, true, 1f), ink, "Sample")
         withConversation(content = {
-            val emoji = rememberEmojiTypography(worker)
+            val emoji = rememberEmojiTypography(worker::execute)
             val layouts =
                 rememberRowLayouts(360, 0L, RowCacheBudget(4, 8), style = { emoji.measurement(it, normal) })
             val single = BubbleInput(1, "🙂", null, "12:00")

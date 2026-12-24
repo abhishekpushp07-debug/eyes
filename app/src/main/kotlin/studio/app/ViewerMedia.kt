@@ -97,12 +97,13 @@ internal fun viewerMedia(
     owner: TitleSession,
     images: AppImages,
     packs: PackSource,
-): EvidenceModels? =
-    viewerMedia(
+): EvidenceModels? {
+    val comparison = images.forComparison(title, pack)
+    return viewerMedia(
         title,
         pack,
         owner,
-        photo = { id -> images.comparison(title, pack, id.value) },
+        photo = { id -> comparison(id.value) },
         renderer = { grant ->
             rememberRenderer(grant) { requested ->
                 grant.read(requested) { id, expected ->
@@ -111,6 +112,7 @@ internal fun viewerMedia(
             }
         },
     )
+}
 
 internal fun viewerMedia(
     title: TitlePack,

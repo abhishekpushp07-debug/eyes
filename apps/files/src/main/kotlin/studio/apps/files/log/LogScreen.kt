@@ -1,6 +1,7 @@
 package studio.apps.files.log
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +26,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.LexKeys
@@ -37,6 +40,7 @@ internal data class LogEntry(
     val time: StoryClock,
     val text: String,
     val columns: ImmutableList<String> = persistentListOf(),
+    val matched: Boolean = false,
 )
 
 @Composable
@@ -47,42 +51,62 @@ internal fun logScreen(
     initialRow: Int? = null,
     submit: ((Target) -> Unit)? = null,
 ) {
+    val match = remember(rows) { rows.indexOfFirst { it.matched }.coerceAtLeast(NONE) }
     val viewer = remember(file, rows, initialRow) { logView(rows, initialRow) }
     val gapLabel = Studio.lexicon.text(LexKeys.FILES_GAP)
     var selection by remember(viewer) { mutableStateOf(viewer.first to viewer.second) }
     val first = selection.first
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         if (first != null) viewer.selectionBar(file, first, rows[first.dec()], submit)
-        LazyColumn {
-            stickyHeader { logLine(headers, Modifier.background(Studio.colors.surface2)) }
+        logLine(headers, Modifier.background(Studio.colors.surface2))
+        LazyColumn(state = rememberLazyListState(match)) {
             itemsIndexed(rows) { index, row ->
                 val number = index.inc()
                 val chosen = number == first || number == selection.second
-                val style =
-                    Modifier
-                        .background(if (chosen) Studio.colors.surface3 else Studio.colors.surface0)
-                        .clickable {
-                            viewer.select(number)
-                            selection = viewer.first to viewer.second
-                        }.semantics {
-                            selected = chosen
-                            if (number < rows.size) {
-                                customActions =
-                                    listOf(
-                                        CustomAccessibilityAction(gapLabel) {
-                                            viewer.select(NONE)
-                                            viewer.select(number)
-                                            viewer.select(number.inc())
-                                            selection = viewer.first to viewer.second
-                                            true
-                                        },
-                                    )
-                            }
-                        }
-                logLine(listOf(row.time.format(), row.text) + row.columns, style)
+                val label = gapLabel.takeIf { number < rows.size }
+                registerRow(row, chosen, row.matched && first == null, label) { gap ->
+                    if (gap) viewer.select(NONE)
+                    viewer.select(number)
+                    if (gap) viewer.select(number.inc())
+                    selection = viewer.first to viewer.second
+                }
             }
         }
     }
+}
+
+internal fun List<LogEntry>.withMatch(line: Int?): ImmutableList<LogEntry> {
+    val entries = toPersistentList()
+    val index = line?.dec()?.takeIf { it in indices } ?: return entries
+    return entries.replacingAt(index, entries[index].copy(matched = true))
+}
+
+@Composable
+private fun registerRow(
+    row: LogEntry,
+    chosen: Boolean,
+    matched: Boolean,
+    gapLabel: String?,
+    choose: (Boolean) -> Unit,
+) {
+    val marker = if (matched) Modifier.border(Studio.dimens.space2, Studio.colors.accent) else Modifier
+    val style =
+        marker
+            .background(if (chosen) Studio.colors.surface3 else Studio.colors.surface0)
+            .clickable { choose(false) }
+            .semantics {
+                selected = chosen
+                if (gapLabel != null) {
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction(gapLabel) {
+                                choose(true)
+                                true
+                            },
+                        )
+                }
+            }
+    logLine(listOf(row.time.format(), row.text) + row.columns, style)
 }
 
 private fun logView(

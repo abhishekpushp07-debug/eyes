@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -46,27 +45,19 @@ internal class AppImages(
 
     fun forTitle(title: TitlePack): PhotoServices = BoundImages(store, title, packs, worker)
 
-    /** Both comparison layers use the same viewport, verified title hash and bounded image cache. */
-    @Composable
-    fun comparison(
+    /** Bind once per playback. The image request is keyed by the verified source and current viewport. */
+    fun forComparison(
         title: TitlePack,
         episode: EpisodePack,
-        name: String,
-    ): ImageBitmap? {
-        val source =
-            remember(title, episode, name) {
-                if (episode.header.title != title.manifest.id) {
-                    null
-                } else {
-                    episode.header.assetRefs
-                        .firstOrNull { it.id == name }
-                        ?.let { title.resolve(it) }
-                }
-            } ?: return null
-        val size = Sizing.thumbnail(LocalWindowInfo.current.containerSize.pixels()) ?: return null
-        return key(store, source, size) {
-            val bitmap by produceState<Bitmap?>(null) { value = store.load(source, size.width, size.height) }
-            bitmap?.asImageBitmap()
+    ): @Composable (String) -> ImageBitmap? {
+        val assets by lazy { title.comparisonImages(episode) }
+        return layer@{ name ->
+            val source = assets[name] ?: return@layer null
+            val size = Sizing.thumbnail(LocalWindowInfo.current.containerSize.pixels()) ?: return@layer null
+            key(store, source, size) {
+                val bitmap by produceState<Bitmap?>(null) { value = store.load(source, size.width, size.height) }
+                bitmap?.asImageBitmap()
+            }
         }
     }
 
@@ -150,6 +141,17 @@ private class BoundImages(
     ) {
         val image = title.resolve(asset) ?: return
         store.prefetch(image, sizePx.width, sizePx.height)
+    }
+}
+
+/** Reusing a verified still is valid. One conflicting or invalid reference rules out that name. */
+internal fun TitlePack.comparisonImages(episode: EpisodePack): Map<String, PackedImage?> {
+    if (episode.header.title != manifest.id) return emptyMap()
+    return buildMap {
+        for (ref in episode.header.assetRefs) {
+            val image = resolve(ref)
+            put(ref.id, if (containsKey(ref.id) && get(ref.id) != image) null else image)
+        }
     }
 }
 

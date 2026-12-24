@@ -19,6 +19,7 @@ import studio.engine.save.SavedMap
 import studio.engine.save.SavedThreadId
 import studio.engine.world.EpisodeKey
 import studio.kernel.ThreadId
+import studio.script.model.ir.Target
 
 @Serializable
 public data class ScrollAnchor(
@@ -27,21 +28,69 @@ public data class ScrollAnchor(
 )
 
 @Serializable
-@OptIn(ExperimentalVersionOverloading::class)
-public data class ViewState(
+public class ViewState(
     @Serializable(with = SavedMap::class)
-    val readThrough: PersistentMap<ThreadId, Int> = persistentMapOf(),
-    val openThread: ThreadId? = null,
+    public val readThrough: PersistentMap<ThreadId, Int> = persistentMapOf(),
+    public val openThread: ThreadId? = null,
     @Serializable(with = SavedMap::class)
-    val scroll: PersistentMap<ThreadId, ScrollAnchor> = persistentMapOf(),
-    val route: String = "home",
+    public val scroll: PersistentMap<ThreadId, ScrollAnchor> = persistentMapOf(),
+    public val route: String = "home",
     @Serializable(with = SavedList::class)
-    val searches: PersistentList<String> = persistentListOf(),
+    public val searches: PersistentList<String> = persistentListOf(),
+) {
+    // Keep the five original constructor, copy and destructuring fields binary-compatible.
+    // Set the optional saved extension only while constructing a new value.
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    @IntroducedAt("1.2")
-    val player: Player = Player(),
-) {
+    public var player: Player = Player()
+        private set
+
+    public constructor(player: Player) : this() {
+        this.player = player
+    }
+
+    public fun copy(
+        readThrough: PersistentMap<ThreadId, Int> = this.readThrough,
+        openThread: ThreadId? = this.openThread,
+        scroll: PersistentMap<ThreadId, ScrollAnchor> = this.scroll,
+        route: String = this.route,
+        searches: PersistentList<String> = this.searches,
+    ): ViewState = ViewState(readThrough, openThread, scroll, route, searches).also { it.player = player }
+
+    @JvmSynthetic
+    internal fun copy(player: Player): ViewState = copy().also { it.player = player }
+
+    public operator fun component1(): PersistentMap<ThreadId, Int> = readThrough
+
+    public operator fun component2(): ThreadId? = openThread
+
+    public operator fun component3(): PersistentMap<ThreadId, ScrollAnchor> = scroll
+
+    public operator fun component4(): String = route
+
+    public operator fun component5(): PersistentList<String> = searches
+
+    // Kotlin requires Any? on this inherited method. There is no new untyped entry point.
+    @Suppress("PublicAny")
+    override fun equals(other: Any?): Boolean =
+        this === other ||
+            (
+                other is ViewState && readThrough == other.readThrough && openThread == other.openThread &&
+                    scroll == other.scroll && route == other.route && searches == other.searches &&
+                    player == other.player
+            )
+
+    override fun hashCode(): Int {
+        var result = readThrough.hashCode()
+        result = FACTOR * result + openThread.hashCode()
+        result = FACTOR * result + scroll.hashCode()
+        result = FACTOR * result + route.hashCode()
+        result = FACTOR * result + searches.hashCode()
+        return FACTOR * result + player.hashCode()
+    }
+
+    override fun toString(): String = "ViewState(route=$route, threads=${readThrough.size}, searches=${searches.size})"
+
     @Serializable
     @OptIn(ExperimentalSerializationApi::class)
     public data class Player(
@@ -53,11 +102,15 @@ public data class ViewState(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
         val pagePins: PersistentList<PagePin> = persistentListOf(),
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val linePins: PersistentList<Target.Line> = persistentListOf(),
     )
 
     public val coached: PersistentList<String> get() = player.coached
     public val draft: Draft? get() = player.draft
     public val pagePins: PersistentList<PagePin> get() = player.pagePins
+    public val linePins: PersistentList<Target.Line> get() = player.linePins
 
     /** A save belongs to one title. The season and episode disambiguate reused page numbers. */
     @Serializable
@@ -99,3 +152,4 @@ public data class ViewState(
 }
 
 private const val START = 0
+private const val FACTOR = 31

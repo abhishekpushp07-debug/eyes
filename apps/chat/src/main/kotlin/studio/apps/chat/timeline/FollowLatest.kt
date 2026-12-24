@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ private const val NO_DISTANCE = 0f
 private const val DOWN = "↓ "
 
 /** Keep only a cursor and chip. New rows never make this controller walk message history. */
+@Stable
 internal class FollowLatest(
     private val list: LazyListState,
     private val scope: CoroutineScope,
@@ -39,7 +41,7 @@ internal class FollowLatest(
     private val motion = AutoScroll()
     private var rows = initial
     private var pending by mutableStateOf<NewRows?>(null)
-    private var holding = false
+    private var holding by mutableStateOf(false)
     private var measuredKey: Any? = null
     private var measuredOffsets = IntArray(AT_BOTTOM)
     val followBottom get() = !holding

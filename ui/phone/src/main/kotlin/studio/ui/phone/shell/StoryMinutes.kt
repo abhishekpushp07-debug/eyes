@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
-import studio.engine.session.TitleSession
 import studio.kernel.StoryInstant
 
 private const val NO_WAIT = 0L
@@ -41,8 +40,8 @@ internal data class MinuteWindow(
     }
 }
 
-private fun SessionState.window(initial: StoryInstant): MinuteWindow {
-    val current = storyClock ?: view.nextTimed ?: initial
+private fun SessionState.window(initial: StoryInstant?): MinuteWindow? {
+    val current = storyClock ?: view.nextTimed ?: initial ?: return null
     val remaining = director.silence?.remainingMs ?: NO_WAIT
     val waiting = director.mode == DirectorMode.HOLDING || director.mode == DirectorMode.PAUSED
     val next = if (waiting && remaining > NO_WAIT) view.nextTimed else null
@@ -51,20 +50,31 @@ private fun SessionState.window(initial: StoryInstant): MinuteWindow {
 
 @Composable
 internal fun storyMinutes(
-    owner: TitleSession,
-    initial: StoryInstant,
-): State<StoryInstant> =
+    binding: PhoneSession,
+    initial: StoryInstant?,
+): State<StoryInstant?> =
     produceState(
-        owner.state.value
+        binding.owner.state.value
             .window(initial)
-            .start,
-        owner,
+            ?.start,
+        binding,
         initial,
     ) {
-        val windows = owner.state.map { it.window(initial) }.distinctUntilChanged()
+        val windows =
+            binding.owner.state
+                .map { it.window(initial) }
+                .distinctUntilChanged()
         windows.collectLatest { window ->
+            if (window == null) {
+                value = null
+                return@collectLatest
+            }
             val end = window.end
-            if (end == null || value !in window.start..end) value = window.start
-            window.advance(value) { value = it }
+            val current = value
+            val from = if (end != null && current != null && current in window.start..end) current else window.start
+            value = from
+            window.advance(from) { value = it }
         }
     }
+
+internal fun StoryInstant?.shadeDate(): String = this?.date?.format().orEmpty()

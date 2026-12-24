@@ -82,6 +82,7 @@ class TypingSwapTest {
         swap.update(frame(idle.copy(revealed = 1)))
         val hesitation = assertNotNull(swap.exit)
         assertNull(hesitation.row)
+        assertTrue(swap.showsSlot)
         swap.finished(first)
         assertTrue(swap.exit === hesitation)
         val other = speaker.copy(id = ContactId("other"))
@@ -122,11 +123,13 @@ class TypingSwapTest {
             }) { view ->
                 val source = assertNotNull(active)
                 assertTrue(source.presence.preview.value)
+                assertTrue(source.showsSlot)
                 view.settleChat(60)
                 run.advanceUntilIdle()
                 view.settleChat(2)
                 assertEquals(size, assertNotNull(source.exit).size)
                 assertEquals(1L, source.exit?.row)
+                assertTrue(!source.showsSlot)
                 view.settleChat(12)
                 assertNull(source.exit)
             }

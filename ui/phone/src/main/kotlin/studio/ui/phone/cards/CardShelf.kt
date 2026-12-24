@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -18,8 +19,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
+
+/** The shelf needs only the printed series ID, number and already-earned quotation. */
+@Immutable
+internal data class PrintedCard(
+    val series: String,
+    val number: Int,
+    val text: String,
+)
 
 internal data class CardStyles<Series>(
     val heading: (Series, Int) -> String,
@@ -30,9 +40,9 @@ internal data class CardStyles<Series>(
 )
 
 @Composable
-internal fun <Series> renderCardShelf(
-    cards: List<EarnedCard<Series>>,
-    style: CardStyles<Series>,
+internal fun renderCardShelf(
+    cards: PersistentList<PrintedCard>,
+    style: CardStyles<String>,
     modifier: Modifier = Modifier,
 ) {
     val ordered = remember(cards) { cards.distinctBy { it.number }.sortedBy { it.number } }
@@ -42,9 +52,9 @@ internal fun <Series> renderCardShelf(
 }
 
 @Composable
-internal fun <Series> renderCardRow(
-    card: EarnedCard<Series>,
-    style: CardStyles<Series>,
+internal fun renderCardRow(
+    card: PrintedCard,
+    style: CardStyles<String>,
     animateReveal: Boolean,
     modifier: Modifier = Modifier,
 ) {

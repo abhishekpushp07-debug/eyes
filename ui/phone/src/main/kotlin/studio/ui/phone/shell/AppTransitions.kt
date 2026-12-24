@@ -6,19 +6,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.launch
 import studio.ui.kit.tokens.MotionTokens
 
 private const val CLOSED = 0f
 private const val OPEN = 1f
 private const val CENTER = 0.5f
 
+@Stable
 internal data class WindowMotion(
     val anchor: () -> Rect,
     val spring: FiniteAnimationSpec<Float>,
@@ -37,21 +44,47 @@ internal data class WindowMotion(
 internal fun appWindow(
     open: Boolean,
     motion: WindowMotion,
+    launcher: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val progress = motion.travel ?: remember { Animatable(CLOSED) }
-    var visible by remember { mutableStateOf(open) }
-    LaunchedEffect(open, motion.reduced) {
-        if (!open && !visible) return@LaunchedEffect
-        visible = true
-        progress.animateTo(
-            targetValue = if (open) OPEN else CLOSED,
-            animationSpec = if (motion.reduced) MotionTokens.Reduced.appOpen.spec else motion.spring,
-            initialVelocity = progress.velocity,
-        )
-        visible = open
+    var settled by remember(progress) { mutableStateOf<Boolean?>(false) }
+    val requested by rememberUpdatedState(open)
+    val spring = if (motion.reduced) MotionTokens.Reduced.appOpen.spec else motion.spring
+    LaunchedEffect(progress, spring) {
+        snapshotFlow { requested }.collect { opening ->
+            if (settled == opening) return@collect
+            settled = null
+            // Let Animatable interrupt its own previous run. Cancelling the effect first loses velocity.
+            launch {
+                progress.animateTo(if (opening) OPEN else CLOSED, spring)
+                settled = opening
+            }
+        }
     }
-    if (visible || open) windowLayer(motion, { progress.value }, content)
+    if (launcher != null) launcherLayer(open, settled, launcher)
+    if (open || settled != false) windowLayer(motion, { progress.value }, content)
+    if (settled != open) {
+        // Hit this sibling during travel so a second tap cannot reach either moving page.
+        Box(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun launcherLayer(
+    open: Boolean,
+    settled: Boolean?,
+    launcher: @Composable () -> Unit,
+) {
+    if (open && settled == true) return
+    val covered = if (open) Modifier.clearAndSetSemantics {} else Modifier
+    Box(covered.fillMaxSize()) { launcher() }
 }
 
 @Composable

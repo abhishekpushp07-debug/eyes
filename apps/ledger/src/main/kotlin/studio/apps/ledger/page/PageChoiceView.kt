@@ -35,6 +35,14 @@ internal fun <Option> renderPageChoice(
                     } else {
                         body
                     }
+                val activate =
+                    if (card.readOnly) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(enabled = !row.struckThrough, role = Role.Button) {
+                            card.activate(row.option)
+                        }
+                    }
                 BasicText(
                     text = label(row.option),
                     style = optionStyle,
@@ -42,7 +50,7 @@ internal fun <Option> renderPageChoice(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = MINIMUM.dp)
-                            .clickable(enabled = !row.struckThrough, role = Role.Button) { card.activate(row.option) }
+                            .then(activate)
                             .padding(vertical = PADDING.dp),
                 )
             }

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ private const val BADGE_SMALL = 0.82f
 private const val SHOWN = 1f
 private const val CENTER = 0.5f
 
+@Stable
 internal class ListMotion(
     private val reducedMotion: Boolean,
     private val sheetUp: FiniteAnimationSpec<IntOffset>,

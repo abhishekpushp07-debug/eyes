@@ -29,6 +29,7 @@ import studio.ui.phone.shell.BackHandling
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneMount
 import studio.ui.phone.shell.PhoneRoute
+import studio.ui.phone.shell.PhoneSession
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.PluginRoutes
 import studio.ui.phone.shell.SavedPhone
@@ -179,7 +180,7 @@ internal class NavigationWalk {
 
     @Composable
     private fun screen(initial: PhoneUiState<String>) {
-        sessionShell(session, {
+        sessionShell(PhoneSession(session), {
             val controller = ShellController(initial, {}, { pulses++ }) { saved = it }
             controller.mount(session, program.title, routes, Unit, {}).also { phone = it }
         }, { 1f }) { owner ->
@@ -213,7 +214,7 @@ internal class NavigationWalk {
             session.state.value.director.notices
                 .single()
         val data = ShadeContent("Today", "Empty", listOf(listOf(notice)), Color.White, TextStyle.Default)
-        shadePanel(data, { 1f }, { 1L }, {
+        shadePanel({ data }, { 1f }, { 1L }, {
             owner.controller.dispatch(PhoneAction.HideOverlay(SHADE))
             owner.navigation.open(it.context)
         }) { BasicText(it.preview) }

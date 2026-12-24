@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.ui.phone.shell.LocalLockWallpaperImage
 import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.WallpaperLayer
 import studio.ui.phone.shell.WallpaperPalette
@@ -41,7 +42,7 @@ internal class WallpaperShotsTest {
             }
         withShell({
             CompositionLocalProvider(LocalLockWallpaperMotion provides motion) {
-                wallpaper(source.value, palette, layer.value)
+                wallpaper({ source.value }, palette, layer.value)
             }
         }) { view ->
             val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -60,6 +61,40 @@ internal class WallpaperShotsTest {
             view.draw(target)
             assertTrue(draws > 0)
             assertNotEquals(android.graphics.Color.WHITE, frame.getPixel(20, frame.height - 20))
+        }
+    }
+
+    @Test
+    fun aDistinctLockImageNeverReplacesTheHomeWallpaper() {
+        val palette = WallpaperPalette(Color.White, Color.Black, Color.Transparent, 8.dp)
+
+        fun solid(color: Int) =
+            Bitmap.createBitmap(10, 20, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.asImageBitmap()
+        val lock = solid(android.graphics.Color.BLUE)
+        val home = solid(android.graphics.Color.RED)
+        val layer = mutableStateOf(WallpaperLayer.Locked)
+        withShell({
+            CompositionLocalProvider(LocalLockWallpaperImage provides { lock }) {
+                wallpaper({ home }, palette, layer.value)
+            }
+        }) { view ->
+            val frame = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            val target = Canvas(frame)
+            for (surface in listOf(WallpaperLayer.Locked, WallpaperLayer.Home, WallpaperLayer.Locked)) {
+                layer.value = surface
+                view.settleShell()
+                view.shellNodes()
+                view.draw(target)
+                val expected =
+                    if (surface ==
+                        WallpaperLayer.Locked
+                    ) {
+                        android.graphics.Color.BLUE
+                    } else {
+                        android.graphics.Color.RED
+                    }
+                assertEquals(expected, frame.getPixel(20, 20))
+            }
         }
     }
 }

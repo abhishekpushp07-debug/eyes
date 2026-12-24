@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import studio.script.model.LexKeys
-import studio.surfaces.card.DecisionRow
 import studio.surfaces.card.HeavyChoice
 import studio.surfaces.card.RetryFeedback
 import studio.ui.kit.Studio
@@ -110,7 +109,7 @@ internal fun mountedCardView(
                             } else {
                                 commit
                             }
-                        choiceRow(row, appearance, input, action)
+                        choiceRow(row.text, row.enabled, appearance, input, action)
                         if (twoTaps && selected == row.id && row.enabled) {
                             confirmButton(appearance, commit)
                         }
@@ -134,15 +133,16 @@ private fun hintLink(
 }
 
 @Composable
-private fun <Id : Any> choiceRow(
-    row: DecisionRow<Id>,
+private fun choiceRow(
+    text: String,
+    enabled: Boolean,
     appearance: CardAppearance,
     input: CardInput,
     activate: () -> Unit,
 ) {
-    val hold = row.enabled && input.heavy && !input.accessible && !input.reduceMotion
+    val hold = enabled && input.heavy && !input.accessible && !input.reduceMotion
     if (!hold) {
-        OptionChip(row.text, activate, tried = !row.enabled)
+        OptionChip(text, activate, tried = !enabled)
         return
     }
     var progress by remember(hold) { mutableFloatStateOf(IDLE) }
@@ -163,7 +163,7 @@ private fun <Id : Any> choiceRow(
             drawCircle(appearance.accent, radius = width)
             drawArc(appearance.accent, TOP, TURN * progress, false, style = Stroke(width))
         }
-        BasicText(row.text, style = appearance.body)
+        BasicText(text, style = appearance.body)
     }
 }
 

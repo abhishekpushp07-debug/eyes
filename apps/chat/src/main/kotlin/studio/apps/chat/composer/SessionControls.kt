@@ -2,6 +2,7 @@ package studio.apps.chat.composer
 
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.Lifecycle
@@ -34,6 +35,7 @@ internal fun DirectorState.bodyAction(
 }
 
 /** Keep the exact publication used to draw a control. The session checks it again in its mailbox. */
+@Stable
 internal class SessionControls(
     private val playback: ChatPlayback,
     private val ui: CoroutineScope,

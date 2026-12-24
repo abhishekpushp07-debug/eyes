@@ -29,6 +29,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.abs
@@ -63,7 +64,7 @@ internal data class SlotLabels(
 
 @Composable
 internal fun orderSlots(
-    slots: List<SlotLabel>,
+    slots: PersistentList<SlotLabel>,
     actions: SlotActions,
     labels: SlotLabels,
     style: TextStyle,

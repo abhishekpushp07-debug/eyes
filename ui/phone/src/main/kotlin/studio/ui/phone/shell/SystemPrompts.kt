@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,7 +22,9 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 
+@Immutable
 public data class PromptStyle(
     val background: Color,
     val title: TextStyle,
@@ -29,12 +32,13 @@ public data class PromptStyle(
     val action: TextStyle,
 )
 
+@Immutable
 public class SystemPrompt(
     public val appName: String,
     public val question: String,
     options: List<String>,
 ) {
-    public val actions: List<String> = buildList { addAll(options) }
+    public val actions: List<String> = options.toPersistentList()
 }
 
 private const val CORNER_DP = 22

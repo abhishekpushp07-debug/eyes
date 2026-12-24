@@ -8,9 +8,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.StoryInstant
 import studio.ui.phone.shell.StatusProfile
+import studio.ui.phone.shell.shadeDate
 import studio.ui.phone.shell.statusBar
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 // Boundary times and charge readings use literal fixture values.
 @Suppress("MagicNumber")
@@ -19,12 +22,28 @@ import kotlin.test.assertEquals
 internal class StatusBarShotsTest {
     @Test
     fun handlesHalfHourBoundariesMidnightAndFloor() {
-        val profile = StatusProfile("", 61, StoryInstant(1422))
-        assertEquals("23:42", profile.episodeStart.clock.format())
-        assertEquals(61, profile.chargeAt(profile.episodeStart + 29))
-        assertEquals(60, profile.chargeAt(profile.episodeStart + 30))
-        assertEquals(5, profile.chargeAt(profile.episodeStart + 9999))
-        assertEquals(61, profile.chargeAt(profile.episodeStart + -1))
+        val start = StoryInstant(1422)
+        val profile = StatusProfile("", 61, start)
+        assertEquals("23:42", start.clock.format())
+        assertEquals(61, profile.chargeAt(start + 29))
+        assertEquals(60, profile.chargeAt(start + 30))
+        assertEquals(5, profile.chargeAt(start + 9999))
+        assertEquals(61, profile.chargeAt(start + -1))
+    }
+
+    @Test
+    fun absentStoryTimeIsDifferentFromAnAuthoredMidnight() {
+        val minute = mutableStateOf<StoryInstant?>(null)
+        val profile = StatusProfile("Carrier", 72, null)
+        withShell({ statusBar(minute, profile, TextStyle.Default, {}) {} }) { view ->
+            assertEquals("", minute.value.shadeDate())
+            assertFalse("00:00" in view.shellText())
+            assertTrue("72%" in view.shellText())
+            minute.value = StoryInstant(0)
+            view.settleShell()
+            assertEquals(StoryInstant(0).date.format(), minute.value.shadeDate())
+            assertTrue("00:00" in view.shellText())
+        }
     }
 
     @Test

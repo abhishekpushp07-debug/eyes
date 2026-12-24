@@ -1,3 +1,5 @@
+import com.android.build.api.variant.HostTestBuilder
+
 plugins {
     id("studio.android.compose")
 }
@@ -16,6 +18,13 @@ android {
         .add("src/release/kotlin")
 }
 
+// AGP enables only debug host tests by default. Also test the release-like benchmark fixture.
+androidComponents {
+    beforeVariants(selector().withBuildType("benchmark")) { variant ->
+        variant.hostTests.getValue(HostTestBuilder.UNIT_TEST_TYPE).enable = true
+    }
+}
+
 dependencies {
     implementation(project(":script:model"))
     implementation(libs.emoji2)
@@ -28,6 +37,8 @@ dependencies {
 
 // The chat motion contract compares the production tokens with the published table.
 tasks.withType<Test>().configureEach {
+    // Share the normal test helpers without replaying debug-only counter checks against a release build.
+    if (name == "testBenchmarkUnitTest") include("**/BenchmarkConversationTest.class")
     dependsOn(":compileTitles")
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
     inputs
@@ -45,10 +56,4 @@ tasks.withType<Test>().configureEach {
                 include("**/*.kt")
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)
-}
-
-tasks.withType<Test>().configureEach {
-    dependsOn(":compileTitles")
-    inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
-    inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
 }

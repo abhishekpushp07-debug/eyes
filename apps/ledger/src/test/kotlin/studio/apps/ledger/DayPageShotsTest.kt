@@ -6,8 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,6 +16,7 @@ import org.robolectric.annotation.Config
 import studio.apps.ledger.page.LedgerPage
 import studio.apps.ledger.page.PageInk
 import studio.apps.ledger.page.PageRun
+import studio.apps.ledger.page.notebookInk
 import studio.apps.ledger.page.pageText
 import studio.apps.ledger.page.readPage
 import studio.apps.ledger.page.renderDayPage
@@ -43,7 +45,7 @@ internal class DayPageShotsTest {
                 ledgerShot(
                     "day-empty",
                     config,
-                ) { page, ink -> renderDayPage(page, List(page.blanks) { null }, ink, null) }
+                ) { page, ink -> renderDayPage(page, List(page.blanks) { null }.toPersistentList(), ink, null) }
                 ledgerShot("day-full", config) { page, ink -> renderDayPage(page, answers, ink, null) }
             }
             ledgerShot("day-signed", config) { page, ink -> readPage(page, answers, ink, "Saved to the archive", null) }
@@ -56,12 +58,12 @@ internal class DayPageShotsTest {
     ) {
         ledgerShot("day-$name") { page, ink ->
             val words = answers.mapIndexed { index, word -> word.takeIf { index < filled } }
-            renderDayPage(page, words, ink, null)
+            renderDayPage(page, words.toPersistentList(), ink, null)
         }
     }
 }
 
-internal val answers = listOf("gate", "clock", "early", "hatch", "receipt", "slot", "desk", "Nell")
+internal val answers = persistentListOf("gate", "clock", "early", "hatch", "receipt", "slot", "desk", "Nell")
 internal val chips = answers + listOf("late", "door", "east", "cart", "Kit", "unsure")
 internal val ledgerSample =
     LedgerPage(
@@ -87,9 +89,7 @@ internal fun ledgerShot(
 ) {
     Shot.capture(name, config) {
         StudioTheme(dark = config.dark, reduceMotion = true) {
-            val palette = Studio.colors
-            val prose = Studio.type.narration.copy(color = palette.onPaper, fontStyle = FontStyle.Italic)
-            val ink = PageInk(palette.paper, palette.outline, palette.accent, prose, prose)
+            val ink = notebookInk(Studio.colors, Studio.type)
             Box(Modifier.fillMaxSize().background(ink.paper).padding(INSET.dp)) { content(ledgerSample, ink) }
         }
     }

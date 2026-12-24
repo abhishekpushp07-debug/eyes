@@ -1,6 +1,12 @@
 package studio.apps.ledger.page
 
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 /** Owned by a single page. Cancel on pointer exit, release, or leaving the page. */
+@Stable
 internal class CommitPage(
     private val draft: FillState,
     private val submit: (List<String>) -> Unit,
@@ -11,7 +17,7 @@ internal class CommitPage(
     )
 
     private var hold: Hold? = null
-    var signed: List<String>? = null
+    var signed by mutableStateOf<List<String>?>(null)
         private set
     val canSign: Boolean
         get() = signed == null && draft.values.isNotEmpty() && null !in draft.values

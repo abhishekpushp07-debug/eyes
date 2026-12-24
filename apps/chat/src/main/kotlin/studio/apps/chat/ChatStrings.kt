@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.Stable
 import studio.apps.chat.list.RowOption
 import studio.apps.chat.list.ThreadKinds
 import studio.apps.chat.list.ThreadRowData
@@ -13,6 +14,7 @@ private const val SINGLE = 1
 private const val NONE = 0
 
 /** Title overrides are resolved once by the host. User-facing argument order belongs to the lexicon. */
+@Stable
 internal class ChatStrings(
     private val lexicon: Lexicon,
 ) {

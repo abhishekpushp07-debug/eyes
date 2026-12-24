@@ -1,5 +1,6 @@
 package studio.apps.chat.composer
 
+import androidx.compose.runtime.Immutable
 import studio.kernel.Graphemes
 
 /** Read-only projection of an already authorised composing selector. No editable buffer or keyboard connection. */
@@ -21,6 +22,7 @@ internal sealed interface ComposerState {
     ) : ComposerState
 }
 
+@Immutable
 internal data class ComposerWords(
     val placeholder: String,
     val send: String,

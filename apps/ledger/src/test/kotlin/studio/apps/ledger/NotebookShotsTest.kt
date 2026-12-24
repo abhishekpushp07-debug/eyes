@@ -3,6 +3,7 @@ package studio.apps.ledger
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,9 +21,15 @@ internal class NotebookShotsTest {
     fun newestPagesAndOneSignedPage() {
         for (config in ledgerProfiles) {
             ledgerShot("notebook-archive", config) { page, ink ->
-                val entries = dates.mapIndexed { id, date -> NotebookPage(id, date, page.runs, answers) }
+                val entries = dates.mapIndexed { id, date -> NotebookPage(id.toString(), date, page.runs, answers) }
                 renderNotebook(Notebook(entries), ink, {}) {
-                    renderDayPage(page, List(page.blanks) { null }, ink, null, Modifier.padding(bottom = SPACE.dp))
+                    renderDayPage(
+                        page,
+                        List(page.blanks) { null }.toPersistentList(),
+                        ink,
+                        null,
+                        Modifier.padding(bottom = SPACE.dp),
+                    )
                 }
             }
         }

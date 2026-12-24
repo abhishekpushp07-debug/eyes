@@ -14,6 +14,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PhoneRoute
+import studio.ui.phone.shell.PhoneSession
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.SessionNavigation
 import studio.ui.phone.shell.ShellController
@@ -46,7 +47,9 @@ internal class OpeningRoutes(
 
     @Composable
     fun content() {
-        bindNavigation(session, controller, navigation, { _, ctx -> (ctx as? OpContext.InThread)?.id }, { SETTLED })
+        bindNavigation(PhoneSession(session), controller, navigation, { _, ctx -> (ctx as? OpContext.InThread)?.id }, {
+            SETTLED
+        })
         val current = controller.state
         if (!current.locked && current.scene == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {

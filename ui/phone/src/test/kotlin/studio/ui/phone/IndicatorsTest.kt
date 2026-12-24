@@ -2,6 +2,7 @@ package studio.ui.phone
 
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -21,7 +22,7 @@ internal class IndicatorsTest {
         val optional = Indicator(AssetId("link"), "Connected", active)
         val visible = mutableSetOf<AssetId>()
         withShell({
-            indicators(listOf(always, optional)) { id ->
+            indicators(persistentListOf(always, optional)) { id ->
                 DisposableEffect(id) {
                     visible.add(id)
                     onDispose { visible.remove(id) }

@@ -1,5 +1,8 @@
 package studio.apps.chat.proof
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 internal data class PatiencePips(
     val lit: Int,
     val total: Int,

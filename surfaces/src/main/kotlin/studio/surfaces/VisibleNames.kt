@@ -17,10 +17,17 @@ internal fun Cast.anonymousThreads(): Set<ThreadId> {
 
 internal fun ThreadRow.forSearch(anonymous: Set<ThreadId>): ThreadRow =
     when {
-        kind == ThreadKind.ARCHIVE -> this
-        kind == ThreadKind.UNKNOWN_NUMBER || id in anonymous ->
+        kind == ThreadKind.ARCHIVE -> {
+            this
+        }
+
+        kind == ThreadKind.UNKNOWN_NUMBER || id in anonymous -> {
             copy(title = maskedNumber(title), kind = ThreadKind.UNKNOWN_NUMBER)
-        else -> this
+        }
+
+        else -> {
+            this
+        }
     }
 
 internal fun Contact?.clockLabel(you: String): String =

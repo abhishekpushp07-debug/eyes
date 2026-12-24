@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -27,7 +28,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import studio.ui.phone.shell.LocalShadePull
 
 private const val CARD_RADIUS = 20
@@ -92,7 +95,7 @@ internal fun <C : Any> noticeCard(
                     }
                 }
             }.then(action)
-            .padding(CARD_INSET.dp)
+            .padding(horizontal = CARD_INSET.dp, vertical = verticalInset(announce && onTap != null))
     Row(card, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
         Box { style.icon(row) }
         Column(Modifier.weight(FILL)) {
@@ -101,4 +104,12 @@ internal fun <C : Any> noticeCard(
         }
         if (group.count > SINGLE) BasicText(group.count.toString(), style = palette.count)
     }
+}
+
+/** Only interactive alerts float above the launcher. List rows and the ending keep their usual inset. */
+@Composable
+private fun verticalInset(floating: Boolean): Dp {
+    val inset = CARD_INSET.dp
+    if (!floating) return inset
+    return with(LocalDensity.current) { maxOf(inset, CARD_INSET.sp.toDp()) }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -27,6 +28,7 @@ private data class AvatarRequest(
 )
 
 /** Each title creates its own cache. The backing image slot handles decoding off the UI thread. */
+@Stable
 internal class Avatars(
     maxPixels: Int,
     private val load: suspend (AssetId, Int) -> ImageBitmap?,

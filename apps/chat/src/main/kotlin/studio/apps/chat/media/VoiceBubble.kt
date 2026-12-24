@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import androidx.compose.runtime.Stable
 import kotlin.math.roundToLong
 
 internal enum class VoiceRate(
@@ -19,6 +20,7 @@ internal enum class VoiceRate(
 }
 
 /** Supply a position getter for the selected note only. Neither sampling nor dragging edits the row. */
+@Stable
 internal class VoicePlayhead(
     durationMs: Long,
     private val readPosition: () -> Long,

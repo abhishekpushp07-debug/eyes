@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import studio.apps.chat.ChatPlugins
+import studio.apps.evidence.board.EvidenceBookmarks
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
 import studio.apps.evidence.detail.EvidenceModels
@@ -51,11 +52,26 @@ internal class PlaybackTools(
     val images: AppImages? = null,
     val models: EvidenceModels? = null,
 ) {
-    val recent: EvidenceRecents = EvidenceRecents()
-
-    fun evidenceActions(): EvidenceActions =
-        EvidenceActions(media = EvidenceMedia(models = models, openMessage = links::openFromChat, recent = recent))
+    val recent = EvidenceRecents()
 }
+
+private fun PlaybackTools.evidenceActions(
+    owner: TitleSession,
+    title: TitlePack,
+    details: ProofLinks,
+): EvidenceActions =
+    EvidenceActions(
+        answers = details.answers,
+        savedAt = details::savedAt,
+        shownTo = details::shownTo,
+        media =
+            EvidenceMedia(
+                openMessage = links::openFromChat,
+                recent = recent,
+                models = models,
+            ),
+        bookmarks = EvidenceBookmarks(owner, title.manifest),
+    )
 
 internal object PluginWiring {
     val pendingApps: Set<String> = setOf("external")
@@ -67,11 +83,12 @@ internal object PluginWiring {
         pack: EpisodePack,
         owner: TitleSession,
         tools: PlaybackTools,
+        details: ProofLinks = ProofLinks(owner, tools.links::openEvidence),
     ): Plugins {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
         val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback)
-        val evidence = tools.evidenceActions()
+        val evidence = tools.evidenceActions(owner, title, details)
         val inventory =
             evidenceApp(evidence, pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
         return Plugins(
@@ -98,7 +115,8 @@ internal object PluginWiring {
                     ComparePlugin(
                         owner,
                         card,
-                    ) { name -> tools.images?.comparison(title, pack, name) }.coached(owner, coach),
+                        tools.images?.forComparison(title, pack) ?: { null },
+                    ).coached(owner, coach),
                     CrossPlugin(owner, card).coached(owner, coach),
                 ),
         )

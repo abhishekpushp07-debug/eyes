@@ -1,6 +1,7 @@
 package studio.apps.chat.media
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
@@ -8,6 +9,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 
 /** An album page is indexed among all image references at the operation, including loaded pages. */
+@Immutable
 internal class PackArtwork private constructor(
     private val image: AssetRef,
     val card: ArtPlaceholder,

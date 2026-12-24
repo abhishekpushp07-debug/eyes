@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ private const val HALF_VISIBLE = 0.5f
 private const val ONE_ROW = 1
 private const val FRAME_PAIR_BYTES = 8L
 
+@Stable
 internal data class LoopSource(
     val id: Long,
     val clip: LoopClip,
@@ -75,6 +77,7 @@ internal class LoopPlayback {
 }
 
 /** Synchronous stop before handover ensures at most one Android drawable is running. */
+@Stable
 internal class LoopRuntime(
     budget: LoopBudget,
 ) {

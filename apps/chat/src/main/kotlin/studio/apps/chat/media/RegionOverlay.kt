@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import kotlin.math.min
+import kotlinx.collections.immutable.PersistentList
 
 private const val NO_DEBUG = 0
 private const val STROKE = 2f
@@ -33,7 +34,7 @@ internal fun regionTapHandler(
 @Composable
 internal fun regionOverlay(
     zoom: ZoomState,
-    regions: List<PictureRegion>,
+    regions: PersistentList<PictureRegion>,
     enabled: Boolean,
 ) {
     if (!enabled) return

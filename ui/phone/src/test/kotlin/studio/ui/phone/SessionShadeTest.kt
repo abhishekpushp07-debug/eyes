@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
@@ -59,15 +60,7 @@ internal class SessionShadeTest {
                     session.intent(Intent.Focus(it))
                 }
                 time.advance(program.title.manifest.pacing.bubbleGapMs)
-                withShell({
-                    val pull = rememberShadePull(snap())
-                    sessionShade(notices, pull, shade, open) {
-                        Column {
-                            statusBar(clock, profile, TextStyle.Default, pull.handle) {}
-                            sessionLock(notices, lock, "Earlier", open) { error("Unexpected Home") }
-                        }
-                    }
-                }) { view ->
+                withShell({ lockedShade(notices, open) }) { view ->
                     val before = view.shellNodes().mapNotNull { it.noticeDescription() }
                     assertEquals(listOf("Arrival"), before)
                     val lockRow = view.shellNodes().single { it.noticeDescription() == "Arrival" }
@@ -91,6 +84,20 @@ internal class SessionShadeTest {
                     view.expand()
                     assertTrue("Empty" in view.shellText())
                 }
+            }
+        }
+    }
+
+    @Composable
+    private fun lockedShade(
+        notices: SessionNotices,
+        open: (Ctx) -> Unit,
+    ) {
+        val pull = rememberShadePull { snap() }
+        sessionShade(notices, pull, shade, open) {
+            Column {
+                statusBar(clock, profile, TextStyle.Default, pull.handle) {}
+                sessionLock(notices, lock, "Earlier", open) { error("Unexpected Home") }
             }
         }
     }

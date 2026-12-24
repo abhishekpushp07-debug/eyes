@@ -26,13 +26,22 @@ internal class NotebookDraftTest {
     private val title = fixture.first
     private val page = fixture.second.pages.first()
     private val count = page.lines.flatten().count { it is PagePart.Blank }
-    private val notebook = OpContext.InApp(title.manifest.apps.single { it.kind == "ledger" }.id)
+    private val notebook =
+        OpContext.InApp(
+            title.manifest.apps
+                .single { it.kind == "ledger" }
+                .id,
+        )
     private val store = AtomicStore(MemoryFileSpace())
     private val draft =
-        ViewState.Draft(FIRST, List(count) { index -> page.bank.first().takeIf { index < count / HALF } }.toPersistentList())
+        ViewState.Draft(
+            FIRST,
+            List(count) { index -> page.bank.first().takeIf { index < count / HALF } }.toPersistentList(),
+        )
 
-    private fun rig(): SaveRig {
-        val ops = listOf(Op.Enter(notebook), Op.Page(FIRST), Op.Ask(FIRST), Op.Lock("End", true))
+    private fun rig(
+        ops: List<Op> = listOf(Op.Enter(notebook), Op.Page(FIRST), Op.Ask(FIRST), Op.Lock("End", true)),
+    ): SaveRig {
         val pack = EpisodePack(fixture.second.header, ops, fixture.second.interactions, listOf(page)).withHashes()
         return SaveRig(store, title.manifest.id, SamplePacks { _, _ -> title to pack })
     }
@@ -92,17 +101,49 @@ internal class NotebookDraftTest {
                 rig.time.scope.launch {
                     val found = reader.search(signed, word)
                     assertEquals(note.text, found.single().text)
+                    assertEquals(note.written, found.single().bank)
                     assertTrue(reader.setBookmark(signed, note, true))
                     val pinned = session.state.value
                     assertFalse(reader.setBookmark(signed, note, false))
                     assertFalse(reader.setBookmark(pinned, note, true))
-                    assertEquals(note.text, reader.bookmarks(pinned).single().text)
+                    val bookmark = reader.bookmarks(pinned).single()
+                    assertEquals(note.text, bookmark.text)
+                    assertEquals(note.written, bookmark.bank)
                     assertTrue(reader.setBookmark(pinned, note, false))
                     assertTrue(reader.bookmarks(session.state.value).isEmpty())
                 }
             rig.time.advanceUntilIdle()
             assertTrue(work.isCompleted && !work.isCancelled)
             assertEquals(ONE, session.journal.inputs.size)
+            rig.close(session)
+        }
+    }
+
+    @Test
+    fun narrationExcludesOlderRowsOtherPagesStaleFramesAndPendingOutcomes() {
+        val ops =
+            listOf(
+                Op.Enter(notebook),
+                Op.Narrate(listOf("Earlier")),
+                Op.Page(FIRST),
+                Op.Narrate(listOf("First", "Second")),
+                Op.Ask(FIRST),
+                Op.Narrate(listOf("Unrevealed")),
+                Op.Lock("End", true),
+            )
+        rig(ops).use { rig ->
+            val session = rig.enter()
+            val reader = NotebookReader(session, title.manifest)
+            val before = session.state.value
+            val sequence = before.view.revealed
+            assertNull(reader.narration(before, FIRST, FIRST))
+            session.playFrom(before, Input.Fill(FIRST, List(count) { FIRST })) { ok, _ -> assertTrue(ok) }
+            rig.time.advanceUntilIdle()
+            val signed = session.state.value
+            assertNull(reader.narration(before, FIRST, sequence))
+            assertNull(reader.narration(signed, ONE, sequence))
+            assertNull(reader.narration(signed, FIRST, signed.view.revealed))
+            assertEquals("First\nSecond", reader.narration(signed, FIRST, sequence))
             rig.close(session)
         }
     }

@@ -18,22 +18,15 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import studio.kernel.AssetId
-import studio.kernel.ContentHash
-import studio.kernel.TitleId
-import studio.platform.AssetPackSource
 import studio.render.fx.Effects
 import studio.render.fx.depth.DepthParams
 import studio.render.fx.depth.ImageSurface
 import studio.render.fx.fx
-import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
@@ -44,6 +37,7 @@ import studio.ui.kit.layout.PhoneFrame
 internal class LockWallpaper(
     val image: ImageBitmap,
     val depth: ImageBitmap?,
+    val home: ImageBitmap?,
 )
 
 @Composable
@@ -148,37 +142,5 @@ private fun BootProgress() {
     )
 }
 
-internal suspend fun loadWallpaper(
-    host: RootHost,
-    pack: TitlePack?,
-): LockWallpaper? {
-    val manifest = pack?.manifest ?: return null
-    val asset = manifest.phone.lockWallpaper ?: manifest.phone.wallpaper ?: return null
-    return withContext(host.graph.dispatchers.io) {
-        val image = host.graph.wallpaper(manifest.id, asset) ?: return@withContext null
-        val hash = pack.depthHash(asset)
-        val low = host.graph.recovery.rendering.lowQuality || host.preferences.value.reduceMotion
-        val depth = if (hash == null || low) null else host.graph.wallpaper(manifest.id, asset, hash)
-        LockWallpaper(image, depth)
-    }
-}
-
-private fun AppGraph.wallpaper(
-    id: TitleId,
-    asset: AssetId,
-    depth: ContentHash? = null,
-): ImageBitmap? {
-    fun open() =
-        if (depth == null) {
-            packs.openAsset(id, asset).getOrNull()
-        } else {
-            (packs as? AssetPackSource)?.openDepth(id, asset, depth)?.getOrNull()
-        }
-    val limit = if (recovery.rendering.lowQuality) MAX_PIXELS / HALF else MAX_PIXELS
-    return sampledBitmap(limit, ::open)?.asImageBitmap()
-}
-
 private const val CARD = 1
 private const val PROGRESS_DELAY_MS = 600L
-private const val MAX_PIXELS = 1536
-private const val HALF = 2

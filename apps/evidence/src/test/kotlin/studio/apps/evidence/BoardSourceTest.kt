@@ -1,5 +1,6 @@
 package studio.apps.evidence
 
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -46,6 +47,12 @@ import studio.script.model.TitleManifest
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -55,6 +62,8 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SeedEntry
+import studio.script.model.ir.SeedHistory
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
@@ -122,6 +131,67 @@ internal class BoardSourceTest {
         }
     }
 
+    @Test
+    fun seededMessageKeepsItsNegativeAddressWhenReadAndRemoved() {
+        val entries = (ARCHIVE until START).map { SeedEntry(it, chat.id, StoryInstant(it), sender, "Note $it") }
+        val prior = entries.first()
+        val title = withHistory(entries)
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, episode(), clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).use { run ->
+            val session = run.director
+            run.advance(START)
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            session.intent(Intent.Unlock())
+            val archive = title.manifest.apps.single { it.kind == "files" }.id
+            session.intent(Intent.Focus(OpContext.InApp(archive)))
+            run.advanceUntilIdle()
+            session.playFrom(session.state.value, Input.SavePin(chat.id, prior.seq.toInt())) { ok, _ -> assertTrue(ok) }
+            run.advanceUntilIdle()
+            session.intent(Intent.Focus(OpContext.InApp(route.app)))
+            run.advanceUntilIdle()
+            assertNull(session.state.value.lastRejection)
+            SessionPhoneHost(session, title, ObserveOnly, photos) {}.use { host ->
+                assertEquals(prior.seq, runBlocking { host.session.pins.first().saved.single().seq.toLong() })
+                val plugin = evidenceApp()
+                withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
+                    view.press(host.lex.text(LexKeys.EVIDENCE_MINE))
+                    val tile = view.shellNodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
+                    assertTrue(assertNotNull(tile.config[SemanticsActions.OnClick].action).invoke())
+                    view.settleShell()
+                    val words = view.shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                    assertTrue(words.any { it.text == prior.text })
+                    view.press(host.lex.text(LexKeys.EVIDENCE_REMOVE))
+                    run.advanceUntilIdle()
+                    assertNull(session.state.value.lastRejection)
+                    assertTrue(runBlocking { host.session.pins.first().saved.isEmpty() })
+                }
+            }
+        }
+    }
+
+    private fun withHistory(entries: List<SeedEntry>): TitlePack {
+        val folder = FileFolder("box", "Records")
+        val details = FileDetails("box", "Archive", date)
+        val record = FileDef(AssetId("old"), details, FileContent.OldChat(chat.id), FileVisibility.Always)
+        val files = FileDirectory(listOf(folder), listOf(record))
+        return fixture(preexisting = true).copy(seeds = SeedHistory(entries), files = files)
+    }
+
+    private fun ComposeView.press(label: String) {
+        val action =
+            shellNodes().single {
+                it.config.contains(SemanticsActions.OnClick) &&
+                    it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == label } == true
+            }
+        assertTrue(assertNotNull(action.config[SemanticsActions.OnClick].action).invoke())
+        settleShell()
+    }
+
     private fun verifyBoard(
         host: SessionPhoneHost<AppRoute, SurfaceRequest, PhotoServices>,
         seq: Int,
@@ -131,22 +201,13 @@ internal class BoardSourceTest {
             EvidenceMedia(openMessage = { thread, message -> selected += thread to message }, recent = recent)
         val plugin = evidenceApp(EvidenceActions(media = media), "Episode") { id -> pin.takeIf { it.id == id } }
         withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
-            fun click(label: String) {
-                val action =
-                    view.shellNodes().single {
-                        it.config.getOrNull(SemanticsProperties.Text)?.any { value -> value.text == label } == true &&
-                            it.config.contains(SemanticsActions.OnClick)
-                    }
-                assertTrue(assertNotNull(action.config[SemanticsActions.OnClick].action).invoke())
-                view.settleShell()
-            }
             assertTrue(photos.images.requested)
-            click(LABEL)
+            view.press(LABEL)
             val cards = view.shellNodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
             assertEquals(FIRST, cards.size)
             assertTrue(assertNotNull(cards.single().config[SemanticsActions.OnClick].action).invoke())
             view.settleShell()
-            click(host.lex.text(LexKeys.EVIDENCE_SOURCE))
+            view.press(host.lex.text(LexKeys.EVIDENCE_SOURCE))
             assertEquals(listOf(chat.id to seq), selected)
         }
     }
@@ -170,11 +231,11 @@ internal class BoardSourceTest {
         assertEquals(setOf(pin.id.value), sources.shown(setOf(saved)))
     }
 
-    private fun fixture(): TitlePack {
+    private fun fixture(preexisting: Boolean = false): TitlePack {
         val api = EngineApi.CURRENT
         val manifest = TitleManifest(id, LABEL, FIRST, api, seasons = emptyList(), attention = AttentionMode.FREE)
         val contacts = listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME), Contact(sender, LABEL))
-        val thread = ThreadDef(chat.id, LABEL, ThreadKind.CHAT, LABEL, AppId("chat"), contacts.map { it.id })
+        val thread = ThreadDef(chat.id, LABEL, ThreadKind.CHAT, LABEL, AppId("chat"), contacts.map { it.id }, preexisting = preexisting)
         val catalog = CatalogEntry(id, LABEL, FIRST, "", null, emptyList(), api)
         val words = mapOf(LexKeys.NOTICE_PHOTO to "Image")
         return TitlePack(manifest, Cast(contacts, listOf(thread)), words, catalog, emptyMap(), emptyMap(), false)
@@ -192,6 +253,7 @@ internal class BoardSourceTest {
     }
 
     private companion object {
+        const val ARCHIVE = -3L
         const val YEAR = 2028
         const val FIRST = 1
         const val INDEX = 0

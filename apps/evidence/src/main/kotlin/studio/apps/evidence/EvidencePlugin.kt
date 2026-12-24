@@ -27,8 +27,10 @@ import androidx.compose.ui.semantics.Role
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.board.BoardTab
 import studio.apps.evidence.board.HeldPin
+import studio.apps.evidence.board.BookmarkDetail
 import studio.apps.evidence.board.PinFilter
 import studio.apps.evidence.board.PinSource
+import studio.apps.evidence.board.isReadOnlyBookmark
 import studio.apps.evidence.board.pinGrid
 import studio.apps.evidence.board.visibleBoards
 import studio.apps.evidence.card.CardSize
@@ -100,8 +102,9 @@ internal class EvidencePlugin(
         key(host, route.app, episode, grant) {
             val words = host.lex
             val stream =
-                remember(host, episode, grant) {
-                    host.session.visibleBoards(episode, words.text(LexKeys.EVIDENCE_MINE), grant)
+                remember(host, episode, grant, actions) {
+                    val held = host.session.visibleBoards(episode, words.text(LexKeys.EVIDENCE_MINE), grant)
+                    actions?.bookmarks?.boards(held, words) ?: held
                 }
             val board by stream.collectAsState(initial = null)
             val photos = (host.services as? PhotoServices)?.images
@@ -135,6 +138,8 @@ private fun EvidenceScreen(
                 }
             }
         BoardContent(board, tile = render)
+    } else if (current.isReadOnlyBookmark && links?.bookmarks != null) {
+        BookmarkDetail(current, links.bookmarks) { selected = null }
     } else {
         val actions =
             DetailActions(

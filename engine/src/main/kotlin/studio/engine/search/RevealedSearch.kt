@@ -55,6 +55,12 @@ internal class RevealedSearch private constructor(
         to: StoryInstant,
     ): Int = searchable.countBetween(from, to)
 
+    /** The time picker counts a voice note once even if its caption and transcript both have postings. */
+    fun countMessages(
+        from: StoryInstant,
+        to: StoryInstant,
+    ): Int = messages.countBetween(from, to)
+
     /** The view gates presentation. The host must supply eligibility without inspecting option targets. */
     fun messageAnswer(
         view: RevealedWorld,
