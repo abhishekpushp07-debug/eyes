@@ -80,7 +80,6 @@ internal fun overlaySample(
     BasicText("Which number matches the receipt?", style = Studio.type.header.copy(color = text.color))
     compareSurface(images, labels, text, {}, wipe = remember { Wipe(position, held) })
     BasicText("23:48                           23:58", style = text)
-    if (ring != null) BasicText("Answer with this spot?", style = text)
 }
 
 private fun gate(later: Boolean): androidx.compose.ui.graphics.ImageBitmap {
