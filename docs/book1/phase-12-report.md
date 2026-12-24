@@ -19,7 +19,7 @@ The component functions are `Avatar`, `Badge`, `Banner`, `GroupAvatar`, `Icon`, 
 
 ## JVM checks and visual comparisons
 
-The supplied testDebugUnitTest XML covers 37 tests in 24 suites with 0 failures, 0 errors and 0 skipped.
+All 37 kit tests in 24 suites passed with 0 errors and 0 skipped. The screenshot helper passed 4 more tests, including 3 matrix checks.
 
 | Kit goldens | Images | Bytes | Largest image in bytes |
 | --- | ---: | ---: | ---: |
@@ -39,7 +39,7 @@ Roborazzi reports 120 unchanged images out of 120 stored in the kit. The invento
 | Dark | 74 | `onSurfaceLow` on `bubbleOut` | 6.0121 | 6.012051 |
 | Light | 74 | `accent` on `surface3` | 5.4040 | 5.403967 |
 
-The WCAG column uses linearised sRGB luminance from the shipped palette values. Normal text requires 4.5 or higher for AA. The JVM column comes from ColorsTest.
+The WCAG column uses linearised sRGB luminance from the shipped palette values. Normal text requires 4.5 or higher for AA. The JVM column comes from ColorsTest. An independent calculation also found a minimum contrast of 6.5087 for white initials across the 8 avatar colours.
 
 ## Compose compiler
 
@@ -63,21 +63,28 @@ The module graph lists 9 direct production dependencies, including 0 Material ar
 
 The release runtime graph has 95 distinct requested external coordinates and 0 Material matches. Constraints are excluded.
 
+## Compose performance review
+
+The Session B reviewer applied the Jetpack Compose performance checklist to 26 Kotlin files in the kit and debug gallery. The review covered state, measurement, lazy lists, motion, effects, drawing and custom modifiers.
+
+- The compiler marked all four primitives restartable and skippable. A press left the label at one composition. Press, badge and sheet animations read changing values in graphics layers.
+- The list requires keys and content types. Moving 20 rows in a 1,000-row list preserved the overlapping rows. Editing a single row recomposed only that row.
+- Measuring 300 messages twice produced 300 misses followed by 300 hits. The width change missed the cache. Icons are lazy and the avatar draws its silhouette with primitive shapes.
+- The frame measures the phone column against the current window and hinge. The inset test cleared bars, a corner cutout and the keyboard without summing overlapping insets.
+- The reviewer checked all 120 kit images and all 8 helper images. The 84 gallery captures passed layout and touch checks through 1.5× text. The interactive samples expose 22 targets of at least 48 dp in both directions.
+
+These JVM checks measure recomposition and layout. Device testing is still needed to measure frame times.
+
 ## Release checks
 
-The following checks still need evidence or review.
+The release identity check stopped packaging at the placeholder icon. R8 still produced the minified release DEX (2,256,748 bytes). With the R8 mapping loaded, Android's APK Analyzer listed 2,962 defined classes in that DEX and no classes in either gallery package. The analyzer used a DEX-only archive. The signed APK remains unverified.
 
-- No successful full gate with verifyShots and composeReportCheck was supplied.
+See the [ledger](../ledger.csv) for the integrated phase gate and the phone review.
 
 ## Device review
 
-Pending device review. Open the debug gallery on a phone and switch between the default look and Tareekh’s profile. Record the owner’s one-sentence verdict on whether it feels like a real phone.
+Pending. Launch the debug gallery from the phone shortcut after the first app launch. Compare the default profile with Tareekh and record the owner’s one-sentence verdict on whether it feels like a real phone.
 
+## Phase gate
 
-## Integration checks
-
-A second test traversed all 14 gallery samples and checked both dimensions of every clickable semantics node. It covered 22 targets and required at least 48 dp in each axis. The held-press tests drive a real interaction and require the pressed pixels to differ from rest. Four button and reply images were corrected after that assertion uncovered timing-dependent captures. The original play-control pressed image remains unchanged.
-
-The phase originally had a separate design draft with local screenshots. The numbers here describe the sources and baselines integrated with the app shell. The test helper also verified 4 matrix captures and 3 distinct time samples. The release APK measured 676,451 bytes before the shell integration. The Android package analyzer reported 0 gallery classes. A temporary unstable list parameter was rejected by name. The probe is absent from the integrated tree.
-
-The initial fresh checkout caught formatting in the text layout probe. Formatting then passed on 593 Kotlin files. The next run reported 2 complexity findings. Isolated Detekt checks confirmed both fixes. The campaign timing dependency and phone review are still open.
+The integrated gate passed in 22 seconds. It verified the ledger, Compose reports and screenshots. The debug gallery still needs a phone launch and the owner’s rating.

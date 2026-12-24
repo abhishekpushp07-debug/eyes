@@ -10,3 +10,4 @@
 - Use distinct output directories for parallel test runs. Run timing checks on a quiet machine.
 - Phase 10 saves and recovery passed on the host. Phone checks remain for P10.06, P10.18 and P10.25. The phase gate passed in 29 seconds.
 - Phase 11 gate passed with `-Pstudio.sim.runs=4000`. All 24,000 plays ended normally. The 400-season digest matched both Linux JVMs. Next verify the Phase 12 kit and Phase 13 startup.
+- Phase 12 gate passed in 22 seconds. The 128 kit and helper images matched. P12.19 and P12.25 need the phone gallery review. Next verify Phase 13.
