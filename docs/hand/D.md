@@ -32,3 +32,7 @@ P22.16 4 notebook images, 4 evidence checks. Lead checked, choices watched and r
 P20.02 Choices observed navigation and sheet closure before the first visible consequence. The earlier implementation failed that probe.
 P21.08 The title and binding checks passed on 14 cases including old title pack bytes. The activation delay belongs to one question and playback.
 P22.23 Six spoken-control checks passed. Changing the board order control broke the expected case. Lead checked the mounted controls.
+P20.07 A local rehearsal with E at 91ed4c4c used the mounted board, two stills and a simulated renderer. The journal stayed unchanged over recreation.
+The watcher saw Front, Cancel and Confirm return on 1/2, with the controls 1 px lower. Page 2/2 matched exactly. E still checks its own viewer connection.
+P22.03 Two equal taps retire the older action. Replacing identity with equality failed the stale tap assertion. Lead checked.
+P22.22 Choices watched six mounted inspector pictures in both themes including 360dp large type. The question expands and the selection keeps both times visible.
