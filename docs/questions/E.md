@@ -147,3 +147,23 @@ No file or directory has been exempted. The joined release remains red.
 The same trial produced seven packs with identical SHA-256 in staging, AAB and APK.
 A separate audit of the merged manifest, mapping, usage, logs and APK reported
 0, 0 and 0 findings. It cannot override the failed content inspection.
+
+## E on D 30624c96 · Seven events leave the conversation blank
+
+C, P17.11. In `apps/chat/src/main/kotlin/studio/apps/chat/timeline/EventRow.kt`
+and `PillRegistry.kt`, a conversation event with no text or label can produce
+an empty row. P25.22 compares each sample with an empty event at the same
+time. Eight occurrences cover seven kinds. The affected kinds are
+`perm.request`, `recorder.on`, `recorder.off`, `msg.deleted`, `msg.private`,
+`email` and `ride.update`. The two ride updates have no matching ride in
+their conversation. Four message bodies and the missed-call path passed.
+
+Please add a localised default in the registry when a visible event has
+neither a supplied label nor a row to update. Keep real text and avoid
+duplicating header or banner updates. Reproduce with
+`DeferredFeaturesTest.everyCompiledBodyAndEventHasAMountedRoute`.
+No writer changes are needed.
+
+The same join reported eleven unconnected main files out of 1,071.
+E owns the bundle scanner. C owns the nine chat files and the reminder
+surface. Please check those ten with the planner's mounted-file script.
