@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -106,9 +107,10 @@ private fun mountedArea(
         }
     val current = if (sender.busy) request else projected.request
     holdChosenLine(sender, flightDuration(host, state), scroll)
-    val proof = rememberLiveProof(host, sender, current, scroll)
+    val bottom = rememberUpdatedState(current)
+    val proof = rememberLiveProof(host, rememberUpdatedState(sender), bottom, scroll)
     if (proof != null) {
-        proof.Conversation(host, sender, state, current, timeline)
+        proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, timeline)
         return
     }
     val rows: @Composable () -> Unit = {

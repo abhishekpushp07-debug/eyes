@@ -18,42 +18,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
-import studio.apps.chat.rememberControlAction
 import studio.apps.chat.timeline.QuotedLine
 import studio.apps.chat.timeline.quoteBlock
-import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 
-/** Use on every line of a conversation. The controller alone determines whether the quote is its anchor. */
-@Composable
-internal fun Modifier.attachEvidence(
-    proof: ProofAttachment?,
-    sequence: Int,
-    picked: () -> Unit,
-): Modifier {
-    if (proof == null) return this
-    val label = Studio.lexicon.text(LexKeys.EVIDENCE_ATTACH)
-    val action = rememberControlAction { proof.swipe(sequence).also { if (it) picked() } }
-    return semantics { customActions = listOf(CustomAccessibilityAction(label, action)) }
-}
-
 @Composable
 internal fun SendAttachment(
-    controller: ProofAttachment,
+    proof: ConversationProof,
     nowMs: () -> Long,
     sent: (Boolean) -> Unit,
 ) {
-    val attachment = controller.stage as? ProofStage.Attached ?: return
+    val attachment = proof.attached ?: return
     val done = rememberUpdatedState(sent)
-    LaunchedEffect(controller, attachment) {
+    LaunchedEffect(proof, attachment) {
         val elapsed = (nowMs() - attachment.since).coerceAtLeast(NO_DELAY)
         delay((ProofFlow.SEND_MS - elapsed).coerceAtLeast(NO_DELAY))
-        done.value(controller.advance(nowMs()))
+        done.value(proof.advance(nowMs()))
     }
 }
 

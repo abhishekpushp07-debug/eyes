@@ -4,6 +4,8 @@ import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -12,19 +14,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import kotlinx.collections.immutable.toPersistentSet
+import studio.apps.chat.rememberControlAction
 import studio.engine.query.Pins
 import studio.engine.session.HistoryItem
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
+import studio.ui.kit.Studio
 
 /** One live proof. Neither the picker nor an accessibility action receives anchor or option metadata. */
+@Stable
 public class ConversationProof internal constructor(
-    internal val controller: ProofAttachment,
-    public val shown: Set<String>,
+    private val controller: ProofAttachment,
+    shown: Set<String>,
     private val now: () -> Long,
 ) {
+    public val shown: Set<String> = shown.toPersistentSet()
     private var stage by mutableStateOf(controller.stage)
+    internal val attached: ProofStage.Attached? get() = stage as? ProofStage.Attached
+
+    internal fun advance(at: Long): Boolean = controller.advance(at)
 
     public val thread: ThreadId get() = controller.thread
     public val quote: Int? get() =
@@ -67,17 +81,17 @@ public class ConversationProof internal constructor(
     /** Use the same action on every revealed bubble in the active thread. Archive copies stay inert. */
     @Composable
     public fun ThreadId.Bubble(
-        row: HistoryItem,
+        row: State<HistoryItem>,
         outgoing: Boolean,
         reserved: (Float) -> Boolean,
         tick: () -> Unit,
         content: @Composable () -> Unit,
     ) {
-        if (!controller.permits(this, row)) {
+        if (!controller.permits(this, row.value)) {
             content()
             return
         }
-        CurrentBubble(row.item, outgoing, reserved, tick, content)
+        CurrentBubble(row.value.item, outgoing, reserved, tick, content)
     }
 
     @Composable
@@ -94,7 +108,9 @@ public class ConversationProof internal constructor(
         }
         val seq = item.seq
         key(controller, thread, seq) {
-            val action = Modifier.attachEvidence(controller, seq, ::refresh)
+            val label = Studio.lexicon.text(LexKeys.EVIDENCE_ATTACH)
+            val pick = rememberControlAction { controller.swipe(seq).also { if (it) refresh() } }
+            val action = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(label, pick)) }
             action.proofSwipe(outgoing, reserved, tick, { if (controller.swipe(seq)) refresh() }, content)
         }
     }
@@ -107,10 +123,11 @@ public class ConversationProof internal constructor(
 /** Mount once above the conversation and its picker. A playback change invalidates every old handler. */
 @Composable
 public fun rememberConversationProof(
-    session: TitleSession,
+    active: State<TitleSession>,
     pins: Pins,
     sent: (Boolean) -> Unit = {},
 ): ConversationProof? {
+    val session = active.value
     val current = rememberUpdatedState(pins)
     val state by session.state.collectAsState()
     val owner = remember(session, state.playback) { ProofAttachment.Owner(session) { current.value } }
@@ -123,7 +140,7 @@ public fun rememberConversationProof(
         }
     LaunchedEffect(proof, state.director.focus) { proof.focusChanged() }
     if (proof.attachment != null) {
-        SendAttachment(controller, SystemClock::uptimeMillis) {
+        SendAttachment(proof, SystemClock::uptimeMillis) {
             proof.refresh()
             sent(it)
         }

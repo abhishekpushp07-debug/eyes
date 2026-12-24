@@ -3,10 +3,12 @@ package studio.apps.chat.composer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.Lifecycle
@@ -36,10 +38,12 @@ internal val LocalConversationProof = staticCompositionLocalOf<ConversationProof
 @Composable
 internal fun rememberLiveProof(
     host: AppPluginHost,
-    sender: LiveSending,
-    request: BottomRequest,
+    sending: State<LiveSending>,
+    bottom: State<BottomRequest>,
     scroll: () -> Unit,
 ): LiveProof? {
+    val sender = sending.value
+    val request = bottom.value
     val presentation = sender.service.proof ?: return null
     if (request.readOnly) return null
     // The first reply can arrive after the proof strip and the picker have left composition.
@@ -54,12 +58,15 @@ internal fun rememberLiveProof(
     if (request.resolve() != BottomKind.PROOF) return null
     val inventory = LocalInventory.current?.value ?: return null
     val proof =
-        rememberConversationProof(sender.playback.session, inventory) { posted -> if (posted) scroll() } ?: return null
+        rememberConversationProof(rememberUpdatedState(sender.playback.session), inventory) { posted ->
+            if (posted) scroll()
+        } ?: return null
     if (!sender.visible() || proof.thread != sender.thread) return null
     return remember(presentation, proof, inventory) { LiveProof(presentation, proof, inventory) }
 }
 
 /** Keep the picker measured while the live proof owns the conversation. The session owns the resulting reply. */
+@Stable
 internal class LiveProof(
     private val display: ProofPresentation,
     private val proof: ConversationProof,
@@ -68,12 +75,12 @@ internal class LiveProof(
     @Composable
     fun Conversation(
         host: AppPluginHost,
-        sender: LiveSending,
-        state: SessionState,
-        request: BottomRequest,
+        nudges: Boolean,
+        frame: State<SessionState>,
+        bottom: State<BottomRequest>,
         timeline: @Composable () -> Unit,
     ) {
-        val quote = quoted(host, state)
+        val quote = quoted(host, frame.value)
         var unrelated by remember(this) { mutableStateOf(false) }
         val picking = proof.picking()
         LaunchedEffect(unrelated, picking) {
@@ -85,12 +92,12 @@ internal class LiveProof(
             val rows: @Composable () -> Unit = {
                 CompositionLocalProvider(LocalConversationProof provides proof, content = timeline)
             }
-            bottomArea(request, Studio.reduceMotion, timeline = rows) {
+            bottomArea(bottom.value, Studio.reduceMotion, timeline = rows) {
                 val pin = proof.attachment
                 when {
                     quote != null && pin != null -> ProofQuote(quote, {}) { display.Pin(pin, inventory) }
                     unrelated -> storyStrip(host.lex.text(LexKeys.PROOF_NO_CHALLENGE), studioComposerStyle().text)
-                    !picking && sender.service.nudgesEnabled -> idleStrip(host)
+                    !picking && nudges -> idleStrip(host)
                 }
             }
         }
