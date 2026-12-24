@@ -114,7 +114,7 @@ internal fun ToolSession.toSearch() {
 private fun ToolSession.handleQuestion(used: MutableSet<String>) {
     val files = FilesPage.open(session, title)
     when {
-        files?.question != null -> {
+        files != null && state.interaction?.present == Presentation.CARD -> {
             openFiles(files)
             used.add("files")
         }
@@ -152,7 +152,7 @@ private fun ToolSession.takeOffer(): Boolean {
 private fun ToolSession.openFiles(page: FilesPage) {
     val entries = checkNotNull(page.directory).files
     check(entries.size == THREE && entries.all { page.open(it.id) === it })
-    play(Input.Choose(index, ZERO)) { check(page.choose(ZERO) { check(it) }) }
+    answerFromSheet()
     check(page.directory == null)
 }
 
@@ -171,9 +171,14 @@ private fun ToolSession.readClock() {
 
 /** Phase 21 deliberately omits the comparison renderer. Exercise the decision-sheet fallback. */
 private fun ToolSession.compareFallback() {
+    check(showOptions(hasBoundTargets = false, misses = ZERO, elapsedMs = NO_ELAPSED))
+    answerFromSheet()
+}
+
+private fun ToolSession.answerFromSheet() {
     val frame = state
     val prompt = checkNotNull(frame.interaction)
-    check(prompt.index == index && showOptions(hasBoundTargets = false, misses = ZERO, elapsedMs = NO_ELAPSED))
+    check(prompt.index == index)
     val rows = prompt.options.map { DecisionRow(it.index, it.label, enabled = !it.tried) }
     val sheet = DecisionSheet(DecisionPrompt.parse(prompt.prompt, emptySet()), rows)
     val first = sheet.rows.first().id

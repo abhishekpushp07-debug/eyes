@@ -34,6 +34,7 @@ import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.PinDef
@@ -109,6 +110,26 @@ internal class FilesRegistrationTest {
             check(paused !== active && paused.decisionContext == null)
             check(session.fileAnswers(active) == null)
             check(session.fileAnswers(paused) == null)
+        }
+    }
+
+    @Test
+    fun mountedDirectoryRejectsOtherApplicationsAndExpiresOnLeavingFiles() {
+        title.playing(episode).use { run ->
+            val session = run.director
+            val previous = session.state.value
+            check(FilesPage.open(session, title) == null)
+            session.intent(Intent.Focus(OpContext.InApp(app.id)))
+            run.advanceUntilIdle()
+            val frame = session.state.value
+            val page = checkNotNull(FilesPage.open(session, title))
+            check(page.attached(app.id, frame) && page.directory === session.revealedFiles(frame))
+            check(!page.attached(AppId("elsewhere"), frame) && !page.attached(app.id, previous))
+            check(page.open(AssetId("foreign")) == null)
+            session.intent(Intent.Focus(null))
+            run.advanceUntilIdle()
+            check(page.directory == null && page.open(id) == null)
+            check(!page.attached(app.id, frame) && FilesPage.open(session, title) == null)
         }
     }
 
