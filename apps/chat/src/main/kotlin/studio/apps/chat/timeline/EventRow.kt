@@ -1,12 +1,11 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import studio.apps.chat.ChatServices
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.chatPlayback
+import studio.apps.chat.composer.LocalInventory
 import studio.apps.chat.thread.MembershipKind
 import studio.apps.chat.thread.MembershipLine
 import studio.engine.session.Intent
@@ -101,8 +100,7 @@ private fun grantedPin(
 ) {
     val display = (host.services as? ChatServices)?.proof
     if (display != null && host.chatPlayback() != null) {
-        val available by host.session.pins.collectAsState(initial = null)
-        val inventory = available
+        val inventory = LocalInventory.current?.value
         if (inventory != null && item.pin in inventory.held) {
             display.Pin(item.pin.value, inventory)
             return

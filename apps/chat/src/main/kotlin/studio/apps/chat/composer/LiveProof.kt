@@ -3,7 +3,7 @@ package studio.apps.chat.composer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +25,8 @@ import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
 
+// One collection per mounted chat. Read its value only at the proof and revealed pin rows.
+internal val LocalInventory = staticCompositionLocalOf<State<Pins?>?> { null }
 internal val LocalArchivedConversation = staticCompositionLocalOf { false }
 internal val LocalConversationProof = staticCompositionLocalOf<ConversationProof?> { null }
 
@@ -37,11 +39,11 @@ internal fun rememberLiveProof(
 ): LiveProof? {
     val presentation = sender.service.proof ?: return null
     if (request.readOnly) return null
-    val visible by host.session.pins.collectAsState(initial = null)
-    val inventory = visible ?: return null
+    if (request.resolve() != BottomKind.PROOF) return null
+    val inventory = LocalInventory.current?.value ?: return null
     val proof =
         rememberConversationProof(sender.playback.session, inventory) { posted -> if (posted) scroll() } ?: return null
-    if (request.resolve() != BottomKind.PROOF || !sender.visible() || proof.thread != sender.thread) return null
+    if (!sender.visible() || proof.thread != sender.thread) return null
     return remember(presentation, proof, inventory) { LiveProof(presentation, proof, inventory) }
 }
 

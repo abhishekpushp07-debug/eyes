@@ -84,13 +84,13 @@ internal class Picker(
     ) {
         val term = query.trim()
         val lexicon = Studio.lexicon
-        val rows = remember(term) { state.filtered(term) }
+        val rows = remember(state, term) { state.filtered(term) }
         val recent = if (term.isEmpty()) latest else emptyList()
         val gap = Studio.dimens.space8
         if (recent.isNotEmpty()) {
             Text(lexicon.text(LexKeys.EVIDENCE_RECENT), style = Studio.type.label)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                items(recent, key = { it.key }) { pin ->
+                items(recent, key = { it.key }, contentType = { CardSize.Row }) { pin ->
                     Entry(pin, CardSize.Row, Modifier.width(RECENT_WIDTH.dp), active)
                 }
             }
@@ -109,7 +109,11 @@ internal class Picker(
                 verticalArrangement = Arrangement.spacedBy(gap),
                 horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                items(rows, key = { it.key }) { pin -> Entry(pin, CardSize.Tile, Modifier, active) }
+                items(
+                    rows,
+                    key = { it.key },
+                    contentType = { CardSize.Tile },
+                ) { pin -> Entry(pin, CardSize.Tile, Modifier, active) }
             }
         }
     }
