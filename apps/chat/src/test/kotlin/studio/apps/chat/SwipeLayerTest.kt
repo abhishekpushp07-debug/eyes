@@ -6,8 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
@@ -74,6 +76,25 @@ class SwipeLayerTest {
             assertEquals(0f, layer.offset)
             assertEquals(1, ticks)
             assertEquals(1, replies)
+        }
+    }
+
+    @Test
+    fun reservedEdgeUsesTheCurrentParentTranslationAtTouchDown() {
+        val shift = mutableFloatStateOf(0f)
+        val touches = mutableListOf<Float>()
+        val target = SwipeTarget(SwipeReply(false, {}, {}), false) { touches.add(it) }
+        withConversation(content = {
+            Box(Modifier.graphicsLayer { translationX = shift.floatValue }) {
+                swipeReply(target, {}) { Box(Modifier.size(180.dp, 110.dp)) }
+            }
+        }) { view ->
+            view.drag(20f, 75f, 20f)
+            shift.floatValue = 30f
+            view.settleChat()
+            view.drag(50f, 105f, 20f)
+            assertEquals(2, touches.size)
+            assertEquals(30f, touches.last() - touches.first())
         }
     }
 

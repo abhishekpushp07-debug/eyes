@@ -4,9 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.DpSize
@@ -58,6 +60,27 @@ class PhotoCompositionTest {
             assertEquals(initial, draws)
             state.doubleTap(Offset(100f, 200f))
             assertEquals(1f, state.layer.scale)
+        }
+    }
+
+    @Test
+    fun sharedOriginComesFromTheTranslatedImageAtTapTime() {
+        val shift = mutableFloatStateOf(0f)
+        val top = mutableListOf<Float>()
+        val actions = PhotoActions({ top += it.top }, {})
+        withConversation(content = {
+            Box(Modifier.graphicsLayer { translationY = shift.floatValue }) {
+                photoBubbleView(PhotoBubble("12.30", false), DpSize(240.dp, 180.dp), actions) {
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        }) { view ->
+            val click = view.mediaNodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+            assertTrue(click())
+            shift.floatValue = 35f
+            view.settleChat()
+            assertTrue(click())
+            assertEquals(35f, top.last() - top.first())
         }
     }
 

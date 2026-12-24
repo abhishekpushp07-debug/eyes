@@ -21,8 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
@@ -44,7 +45,7 @@ internal data class PhotoActions(
 )
 
 private class BubbleOrigin {
-    var bounds: PhotoBounds? = null
+    var coordinates: LayoutCoordinates? = null
 }
 
 private const val STAMP_ALPHA = 0.58f
@@ -65,10 +66,7 @@ internal fun photoBubbleView(
             mediaText("Forwarded", Modifier.padding(MediaTokens.gap), MediaTokens.detail, palette.muted)
         }
         Box(
-            Modifier.size(reserved).clip(MediaTokens.rounded).onGloballyPositioned {
-                val rect = it.boundsInWindow()
-                origin.bounds = PhotoBounds(rect.left, rect.top, rect.width, rect.height)
-            },
+            Modifier.size(reserved).clip(MediaTokens.rounded).onPlaced { origin.coordinates = it },
         ) {
             Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { image() }
             val shade = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = STAMP_ALPHA)))
@@ -95,9 +93,10 @@ private fun photoGestures(
 ): Modifier {
     val open =
         rememberControlAction {
-            val bounds = origin.bounds
-            if (bounds != null && actions.current()) {
-                actions.open(bounds)
+            val coordinates = origin.coordinates
+            if (coordinates != null && coordinates.isAttached && actions.current()) {
+                val rect = coordinates.boundsInWindow()
+                actions.open(PhotoBounds(rect.left, rect.top, rect.width, rect.height))
                 true
             } else {
                 false

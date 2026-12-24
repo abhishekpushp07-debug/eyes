@@ -16,7 +16,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineStart
@@ -33,7 +34,7 @@ internal class SwipeLayer {
     private val release = Animatable(REST)
     private var returning: Job? = null
     private val springing = mutableStateOf(false)
-    var leftInWindow: Float = REST
+    var coordinates: LayoutCoordinates? = null
 
     val offset: Float get() = if (springing.value) release.value else drag.floatValue
 
@@ -78,9 +79,8 @@ internal fun swipeReply(
     val side = if (target.outgoing) Alignment.CenterEnd else Alignment.CenterStart
     Box(
         modifier
-            .onGloballyPositioned {
-                layer.leftInWindow = it.positionInWindow().x
-            }.trackSwipe(
+            .onPlaced { layer.coordinates = it }
+            .trackSwipe(
                 target,
                 layer,
             ) { if (motion.reduced) layer.dragTo(REST) else layer.reset(scope, motion.bubbleIn.spec) },
@@ -100,7 +100,8 @@ private fun Modifier.trackSwipe(
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val gesture = target.reply
-            gesture.begin(target.reserved(layer.leftInWindow + down.position.x))
+            val origin = layer.coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
+            gesture.begin(target.reserved(origin.positionInWindow().x + down.position.x))
             var cancelled = true
             try {
                 while (true) {
