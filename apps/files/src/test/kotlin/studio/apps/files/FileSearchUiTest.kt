@@ -21,6 +21,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
 import studio.engine.session.Intent
@@ -145,7 +146,8 @@ internal class FileSearchUiTest {
                 StudioTheme(dark = false) {
                     gap = Studio.lexicon.text(LexKeys.FILES_GAP)
                     use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
-                    logScreen(id, entries, persistentListOf("Time", "Event")) { submitted.add(it) }
+                    val answers = LogAnswers(gap = { submitted.add(it) })
+                    logScreen(id, entries, persistentListOf("Time", "Event"), answers = answers)
                 }
             }
             val visible = view.nodes()

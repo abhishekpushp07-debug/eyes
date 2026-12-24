@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
 import studio.kernel.AssetId
@@ -24,7 +25,9 @@ internal class LogViewerShotsTest {
             }
         val header = persistentListOf("Time", "Event", "Desk")
         fileFrames("log-register") { logScreen(file, rows.toPersistentList(), header) }
-        fileFrames("log-gap") { logScreen(file, rows.toPersistentList(), header, PAIR) {} }
+        fileFrames("log-gap") {
+            logScreen(file, rows.toPersistentList(), header, PAIR, LogAnswers(gap = {}))
+        }
     }
 
     private companion object {

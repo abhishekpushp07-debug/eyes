@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import studio.apps.files.list.FileQueries
+import studio.engine.query.fileAnswers
+import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.kernel.AssetId
@@ -37,6 +39,7 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
@@ -84,6 +87,28 @@ internal class FilesRegistrationTest {
             visible.value = hidden
             check(!after.open(id) && events.size == ONE)
             host.close()
+        }
+    }
+
+    @Test
+    fun fileAnswersExpireWithTheFrameAndDisappearBehindPausedOrOrdinaryQuestions() {
+        title.playing(episode).use { run ->
+            check(run.director.fileAnswers(run.director.state.value) == null)
+        }
+        val option = OptionDef("B", targets = listOf(Target.Text("b")))
+        val prompt = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "A", null, listOf(option))
+        val sample = EpisodePack(header, listOf(Op.Ask(ZERO), Op.Lock("", true)), listOf(prompt))
+        title.playing(sample).use { run ->
+            val session = run.director
+            val active = session.state.value
+            val answers = checkNotNull(session.fileAnswers(active))
+            check(answers.text && !answers.line && !answers.gap && !answers.row && !answers.message)
+            session.intent(Intent.Pause)
+            run.advanceUntilIdle()
+            val paused = session.state.value
+            check(paused !== active && paused.decisionContext == null)
+            check(session.fileAnswers(active) == null)
+            check(session.fileAnswers(paused) == null)
         }
     }
 

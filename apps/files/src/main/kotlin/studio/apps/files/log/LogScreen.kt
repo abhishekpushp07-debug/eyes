@@ -44,13 +44,18 @@ internal data class LogEntry(
     val matched: Boolean = false,
 )
 
+internal class LogAnswers(
+    val row: ((Target) -> Unit)? = null,
+    val gap: ((Target) -> Unit)? = null,
+)
+
 @Composable
 internal fun logScreen(
     file: AssetId,
     rows: ImmutableList<LogEntry>,
     headers: ImmutableList<String>,
     initialRow: Int? = null,
-    submit: ((Target) -> Unit)? = null,
+    answers: LogAnswers = LogAnswers(),
 ) {
     val match = remember(rows) { rows.indexOfFirst { it.matched }.coerceAtLeast(NONE) }
     val viewer = remember(file, rows, initialRow) { logView(rows, initialRow) }
@@ -60,7 +65,7 @@ internal fun logScreen(
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         if (first != null) {
             val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
-            selectionBar(file, first, rows[first.dec()], gap, submit)
+            selectionBar(file, first, rows[first.dec()], gap, if (gap == null) answers.row else answers.gap)
         }
         logLine(headers, Modifier.background(Studio.colors.surface2))
         LazyColumn(state = rememberLazyListState(match)) {

@@ -19,6 +19,7 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.ir.Presentation as Present
@@ -47,6 +48,15 @@ public data class InteractionView(
     val hints: Int,
     val actTargets: PersistentSet<Target>,
 ) {
+    /** A reader may display generic controls. The option labels and accepted values stay in the engine. */
+    public class FileAnswers internal constructor(
+        public val line: Boolean,
+        public val text: Boolean,
+        public val row: Boolean,
+        public val gap: Boolean,
+        public val message: Boolean,
+    )
+
     /** Only the last hint that was actually journaled is available to the renderer. */
     public class DecisionInfo internal constructor(
         public val heavy: Boolean,
@@ -176,3 +186,23 @@ public fun TitleSession.argumentMessage(
     thread: ThreadId,
     seq: Int,
 ): Target.Message? = visibleArgumentMessage(frame, thread, seq)
+
+/** A locked, hidden or superseded question has no active controls. */
+public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAnswers? {
+    if (state.value !== frame || frame.decisionContext == null) return null
+    val question = frame.interaction ?: return null
+    if (question.present != Present.TOOL && question.present != Present.ACTION) return null
+    val definition = frame.view.pack?.interactions?.getOrNull(question.index) ?: return null
+    return definition.fileAnswers(frame.view.raw.pending.attempt(question.index))
+}
+
+private fun InteractionDef.fileAnswers(attempt: Attempt): InteractionView.FileAnswers {
+    val targets = options.filterIndexed { index, _ -> index !in attempt.tried }.flatMap { it.targets }
+    return InteractionView.FileAnswers(
+        line = targets.any { it is Target.Line },
+        text = targets.any { it is Target.Text },
+        row = targets.any { it is LogRowTarget },
+        gap = targets.any { it is Target.Time },
+        message = targets.any { it is Target.Message },
+    )
+}

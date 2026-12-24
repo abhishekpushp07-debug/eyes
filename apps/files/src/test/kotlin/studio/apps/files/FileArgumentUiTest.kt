@@ -29,6 +29,7 @@ import studio.apps.files.doc.documentScreen
 import studio.apps.files.list.FileCatalog
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.fileListing
+import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
 import studio.kernel.AssetId
@@ -93,9 +94,9 @@ internal class FileArgumentUiTest {
         attach { documentScreen(id, persistentListOf(page), actions, initialSelection = ONE) }
         assertEquals(listOf<Target>(Target.Line(id, ONE)), chosen)
         attach("Opened") {
-            logScreen(id, persistentListOf(LogEntry(hour, "Opened")), persistentListOf("Time", "Event")) {
-                error("Submitted a register entry")
-            }
+            val rows = persistentListOf(LogEntry(hour, "Opened"))
+            val answers = LogAnswers(row = { error("Submitted a register entry") })
+            logScreen(id, rows, persistentListOf("Time", "Event"), answers = answers)
         }
         assertEquals(listOf<Target>(Target.Line(id, ONE), LogRowTarget(id, ONE)), chosen)
     }

@@ -31,9 +31,11 @@ import studio.apps.files.doc.savedLines
 import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
+import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
 import studio.apps.files.log.withMatch
+import studio.engine.query.fileAnswers
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -45,8 +47,6 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileOrigin
-import studio.script.model.ir.LogRowTarget
-import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
@@ -62,6 +62,8 @@ import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.shell.PageBackHandler
 import kotlin.coroutines.CoroutineContext
+
+private typealias FileAnswer = (Target) -> Unit
 
 public fun filesApp(
     session: TitleSession,
@@ -140,28 +142,29 @@ private class EpisodeFiles(
         host: AppPluginHost,
     ) {
         val file = hit.file
-        val ask = frame.interaction?.takeIf { it.present == Presentation.TOOL || it.present == Presentation.ACTION }
-        val kinds = ask?.let { pack.interactions[it.index].options.flatMap { row -> row.targets } }.orEmpty()
-        val answer: (
-            (
-                Target,
-            ) -> Unit
-        )? = ask?.let { open -> { target -> send(frame, Input.Submit(open.index, target)) } }
+        val kinds = session.fileAnswers(frame)
+        val question = frame.interaction?.index
+        val answer: FileAnswer? = question?.let { index -> { target -> send(frame, Input.Submit(index, target)) } }
         when (val content = file.source) {
             is FileContent.Document -> {
-                document(hit, content, frame, kinds, answer)
+                val line = kinds?.line == true
+                document(hit, content, frame, line, answer.takeIf { line || kinds?.text == true })
             }
 
             is FileContent.Log -> {
                 val rows = remember(content, hit.line) { log(content).withMatch(hit.line) }
-                val send = answer.takeIf { kinds.any { it is LogRowTarget || it is Target.Time } }
+                val answers =
+                    LogAnswers(
+                        row = answer.takeIf { kinds?.row == true },
+                        gap = answer.takeIf { kinds?.gap == true },
+                    )
                 val headers =
                     persistentListOf(Studio.lexicon.text(LexKeys.SEARCH_TIME), Studio.lexicon.text(LexKeys.FILES_ENTRY))
-                logScreen(file.id, rows, headers, submit = send)
+                logScreen(file.id, rows, headers, answers = answers)
             }
 
             is FileContent.OldChat -> {
-                oldChat(hit, frame, ask?.index?.takeIf { kinds.any { it is Target.Message } })
+                oldChat(hit, frame, question?.takeIf { kinds?.message == true })
             }
 
             is FileContent.Image -> {
@@ -175,13 +178,11 @@ private class EpisodeFiles(
         hit: FileHit,
         content: FileContent.Document,
         frame: SessionState,
-        kinds: List<Target>,
-        answer: ((Target) -> Unit)?,
+        line: Boolean,
+        submit: FileAnswer?,
     ) {
         val file = hit.file
         val pages = remember(content) { pages(content).toPersistentList() }
-        val line = kinds.any { it is Target.Line }
-        val submit = answer.takeIf { line || kinds.any { it is Target.Text } }
         val pin =
             frame.view.offers.entries
                 .singleOrNull { it.value.source == "file(${file.id.value})" }
