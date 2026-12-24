@@ -130,6 +130,10 @@ private fun references(
                 addAll(it.strings("assets"))
                 it["depth"]?.let(::add)
             }
+            file.blocks("model").forEach { model ->
+                model["asset"]?.let(::add)
+                model.children("stills").mapNotNullTo(this) { it["asset"] }
+            }
             file.blocks("pin").forEach { addAll(listOfNotNull(it["card"], it["model"])) }
             file.blocks("stage").forEach { addAll(listOfNotNull(it["cue"], it["ambient"])) }
         }

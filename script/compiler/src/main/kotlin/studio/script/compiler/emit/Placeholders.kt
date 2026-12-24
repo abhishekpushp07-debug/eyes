@@ -62,11 +62,26 @@ private class MediaRefs(
             val ref = lowered.sources.refs[pc]
             when (op) {
                 is Op.Say -> (op.body as? Body.Media)?.let { message(it, pc, ref) }
-                is Op.Grant -> overrides.pins[ref]?.model?.let { add(it, "model", pc, ref) }
+                is Op.Grant -> objectAssets(ref, pc)
                 else -> Unit
             }
         }
         return refs.toList()
+    }
+
+    private fun objectAssets(
+        ref: SourceRef,
+        pc: Int,
+    ) {
+        val model = overrides.models[ref]
+        val id =
+            model
+                ?.binding
+                ?.source
+                ?.asset
+                ?.value ?: overrides.pins[ref]?.model ?: return
+        add(id, "model", pc, ref)
+        model?.regions?.keys?.forEach { add(it.value, "image", pc, ref) }
     }
 
     private fun message(
@@ -103,7 +118,7 @@ private class MediaRefs(
                 Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "Episode ${episode.number} requires $kind $id", ref),
             )
         }
-        val aspect = overrides.art[ref]?.aspect ?: "4:3"
+        val aspect = aspect(ref, asset)
         val brief =
             if (!release && kind == "image" &&
                 asset == null
@@ -114,10 +129,25 @@ private class MediaRefs(
             } else {
                 null
             }
-        val picture = if (kind == "image") overrides.art[ref]?.pictureMetadata(id) else null
+        // A grant has no Body.Media. Its still regions live in direction["model.<pc>"].
+        val picture = if (kind == "image") picture(ref, id) else null
         val waveform = if (kind == "voice") asset?.facts?.waveform else null
         refs.add(AssetRef(id, kind, asset == null, aspect, brief, asset?.sha256, pc, picture, waveform))
     }
+
+    private fun aspect(
+        ref: SourceRef,
+        asset: AssetFile?,
+    ): String {
+        if (ref !in overrides.models) return overrides.art[ref]?.aspect ?: "4:3"
+        if (asset?.kind != "image") return "1:1"
+        return "${asset.facts.width}:${asset.facts.height}"
+    }
+
+    private fun picture(
+        ref: SourceRef,
+        id: String,
+    ): PictureMetadata? = if (ref in overrides.models) null else overrides.art[ref]?.pictureMetadata(id)
 
     private companion object {
         const val MIN_COUNT = 1

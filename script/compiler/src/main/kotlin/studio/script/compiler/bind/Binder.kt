@@ -18,6 +18,7 @@ public data class Overrides(
     val stage: Map<SourceRef, StagingBinding> = emptyMap(),
     val documents: List<DocBinding> = emptyList(),
     val banks: Map<Int, List<String>> = emptyMap(),
+    val models: Map<SourceRef, BoundModel> = emptyMap(),
     val sounds: JsonObject? = null,
 ) {
     internal val options: Map<SourceRef, OptionBinding> =
@@ -61,7 +62,7 @@ public object Binder {
         if (audio is Outcome.Err) return tree.copy(problems = tree.problems + audio.problems)
         val directory = source.fileDeclarations()
         if (directory is Outcome.Err) return tree.copy(problems = tree.problems + directory.problems)
-        val bound = apply(tree, files, directory.getOrNull())
+        val bound = apply(tree, files, directory.getOrNull(), ModelFiles(source.titleDir))
         val sounds = audio.getOrNull()?.overrides ?: return bound
         return bound.copy(
             episodes =
@@ -75,12 +76,13 @@ public object Binder {
     public fun apply(
         tree: SeasonTree,
         bindings: Map<Int, BindingFile>,
-    ): SeasonTree = apply(tree, bindings, null)
+    ): SeasonTree = apply(tree, bindings, null, null)
 
     private fun apply(
         tree: SeasonTree,
         bindings: Map<Int, BindingFile>,
         directory: FileDeclarations?,
+        assets: ModelFiles?,
     ): SeasonTree {
         if (bindings.isEmpty()) return tree
         val errors = tree.problems.toMutableList()
@@ -90,7 +92,7 @@ public object Binder {
                 if (file == null || episode.ast == null) {
                     episode
                 } else {
-                    val data = EpisodeBinder(Anchors(tree, episode, directory), file, errors).resolve()
+                    val data = EpisodeBinder(Anchors(tree, episode, directory), file, errors).resolve(assets)
                     episode.copy(bindings = episode.bindings.copy(overrides = data))
                 }
             }
@@ -126,7 +128,7 @@ private class EpisodeBinder(
         const val FIRST_PAGE = 1
     }
 
-    fun resolve(): Overrides {
+    fun resolve(assets: ModelFiles?): Overrides {
         val choices = entries("choice") { InteractionBinding.read(anchors, it).checked()?.let { b -> b.item.ref to b } }
         val pins = entries("pin") { PinBinding.read(anchors, it).checked()?.let { b -> b.pin.ref to b } }
         val art = entries("art") { ArtBinding.read(anchors, it).checked()?.let { b -> b.item.ref to b } }
@@ -148,9 +150,29 @@ private class EpisodeBinder(
             }
         }
         val resolved = targets(choices.values)
-        val data = Overrides(choices, resolved, pins, art, stages, documents, banks)
+        val models = models(pins, assets)
+        val data = Overrides(choices, resolved, pins, art, stages, documents, banks, models)
         problems.addAll(data.comparisons())
         return data
+    }
+
+    private fun models(
+        pins: Map<SourceRef, PinBinding>,
+        assets: ModelFiles?,
+    ): Map<SourceRef, BoundModel> {
+        val models = entries("model") { bindModel(anchors, it, assets).checked() }
+        for ((ref, pin) in pins) {
+            val asset = pin.model ?: continue
+            if (models[ref]
+                    ?.binding
+                    ?.source
+                    ?.asset
+                    ?.value != asset
+            ) {
+                problems.add(invalid(pin.block.ref, ModelIssue.BIND_MODEL_NO_STILLS.name))
+            }
+        }
+        return models
     }
 
     private fun targets(choices: Collection<InteractionBinding>): Map<SourceRef, List<Target>> {

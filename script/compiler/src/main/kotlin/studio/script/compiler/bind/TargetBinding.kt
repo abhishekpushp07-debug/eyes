@@ -159,7 +159,10 @@ public class TargetBinding(
         val known =
             file.blocks("art").any { block ->
                 asset in block.strings("assets") && block.children("regions").any { it["id"] == region }
-            }
+            } ||
+                file.blocks("model").any { block ->
+                    asset == block["asset"] && block.children("hotspots").any { it["region"] == region }
+                }
         return if (known) Target.Hotspot(AssetId(asset), region) else null
     }
 
