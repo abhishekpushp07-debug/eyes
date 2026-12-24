@@ -22,6 +22,7 @@ internal class EngineHolder<E : Any>(
 ) {
     private var engine: E? = null
     private var generation = FIRST_GENERATION
+    private var criticalFor: Long? = null
     private var leases = NO_LEASES
     private var cancelIdle: (() -> Unit)? = null
     private var timerOwner: Lease? = null
@@ -88,6 +89,21 @@ internal class EngineHolder<E : Any>(
         if (leases == NO_LEASES) release()
     }
 
+    /** A replacement can borrow this engine before the posted safe point. Retire its current viewer. */
+    fun trimCritical(retireCurrent: () -> Unit) {
+        checkMain()
+        val expected = generation
+        if (engine == null || criticalFor == expected) return
+        criticalFor = expected
+        guarded {
+            schedule(NEXT_TURN) {
+                checkMain()
+                if (generation == expected) guarded(retireCurrent)
+                if (generation == expected) release()
+            }
+        }
+    }
+
     fun fail() {
         checkMain()
         unavailable = true
@@ -144,6 +160,7 @@ internal class EngineHolder<E : Any>(
 
     private companion object {
         const val FIRST_GENERATION = 0L
+        const val NEXT_TURN = 0L
         const val NO_LEASES = 0
         const val IDLE_MS = 60_000L
     }

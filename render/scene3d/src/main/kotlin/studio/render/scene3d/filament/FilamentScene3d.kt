@@ -127,11 +127,7 @@ public class FilamentScene3d(
             override fun onTrimMemory(level: Int) {
                 if (closed) return
                 if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
-                    val active = viewer
-                    handler.post {
-                        if (active === viewer) active?.critical()
-                        ProcessEngine.holder.trim()
-                    }
+                    ProcessEngine.holder.trimCritical { ProcessEngine.viewer?.critical() }
                 } else {
                     ProcessEngine.accounting.trimLow()
                     ProcessEngine.holder.trim()
