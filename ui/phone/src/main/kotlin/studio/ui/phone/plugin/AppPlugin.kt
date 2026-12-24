@@ -15,6 +15,8 @@ import studio.script.model.pack.TitlePack
 public data class AppRoute(
     val app: AppId,
     val thread: ThreadId? = null,
+    /** Transient message target. The destination must resolve it against its own revealed rows. */
+    val at: Long? = null,
 )
 
 /** The installation owns the service set. The shell supplies typed routing and selectors. */
