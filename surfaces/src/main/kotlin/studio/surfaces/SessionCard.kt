@@ -13,6 +13,7 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
+import studio.surfaces.card.HintSheet
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
@@ -44,14 +45,18 @@ private class SessionCard(
         val extra = choices?.takeIf { prompt.options.isEmpty() }?.options(frame)
         val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
-        val remaining = info?.remaining ?: NO_HINTS
+        val sheet = remember(owner, frame.view, prompt) { HintSheet(info?.remaining ?: NO_HINTS, info?.revealed) }
         val card =
             remember(info, visible, owner, keywords, frame) {
                 val hint: ((SurfaceRequest) -> Unit)? =
-                    if (remaining > NO_HINTS) {
+                    if (sheet.remaining > NO_HINTS) {
                         { shown ->
                             if (shown == visible) {
-                                owner.playFrom(frame, Input.Hint(prompt.index)) { _, _ -> }
+                                sheet.request {
+                                    owner.playFrom(frame, Input.Hint(prompt.index)) { accepted, _ ->
+                                        if (!accepted) sheet.rejected()
+                                    }
+                                }
                             }
                         }
                     } else {
@@ -60,11 +65,11 @@ private class SessionCard(
                 cardSurface(keywords, heavy = { info?.heavy == true }, hint = hint)
             }
         Column {
-            info?.revealed?.let { message ->
+            sheet.text?.let { message ->
                 val words = Studio.lexicon
                 Text(words.text(LexKeys.HINT_TITLE), style = Studio.type.header)
                 Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                Text(words.text(LexKeys.HINT_REMAINING, "count" to remaining.toString()), style = Studio.type.label)
+                Text(words.text(LexKeys.HINT_REMAINING, "count" to sheet.remaining.toString()), style = Studio.type.label)
             }
             card.Surface(visible, host)
         }
