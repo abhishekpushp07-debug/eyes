@@ -377,6 +377,7 @@ public final class studio/script/model/LexKeys {
 	public static final field CHAT_MEMBER_LEFT Ljava/lang/String;
 	public static final field CHAT_MEMBER_REMOVED Ljava/lang/String;
 	public static final field CHAT_MESSAGES Ljava/lang/String;
+	public static final field CHAT_MORE Ljava/lang/String;
 	public static final field CHAT_NEW_MESSAGE Ljava/lang/String;
 	public static final field CHAT_NEW_MESSAGES Ljava/lang/String;
 	public static final field CHAT_OLD Ljava/lang/String;
@@ -1039,6 +1040,21 @@ public final synthetic class studio/script/model/Vocab$$serializer : kotlinx/ser
 }
 
 public final class studio/script/model/Vocab$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/ir/ActionGlyph : java/lang/Enum {
+	public static final field CALLED Lstudio/script/model/ir/ActionGlyph;
+	public static final field Companion Lstudio/script/model/ir/ActionGlyph$Companion;
+	public static final field FORWARDED Lstudio/script/model/ir/ActionGlyph;
+	public static final field OPENED Lstudio/script/model/ir/ActionGlyph;
+	public static final field VISITED Lstudio/script/model/ir/ActionGlyph;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/ir/ActionGlyph;
+	public static fun values ()[Lstudio/script/model/ir/ActionGlyph;
+}
+
+public final class studio/script/model/ir/ActionGlyph$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -1774,12 +1790,16 @@ public final class studio/script/model/ir/Op$Lock$Companion {
 public final class studio/script/model/ir/Op$Narrate : studio/script/model/ir/Op {
 	public static final field Companion Lstudio/script/model/ir/Op$Narrate$Companion;
 	public synthetic fun <init> (Ljava/util/Collection;Lstudio/kernel/StoryInstant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/Collection;Lstudio/kernel/StoryInstant;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/util/Collection;Lstudio/kernel/StoryInstant;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/util/Collection;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun component3 ()Ljava/lang/Integer;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getBeats ()Ljava/util/List;
+	public final fun getForwardedCount ()Ljava/lang/Integer;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1994,6 +2014,8 @@ public final class studio/script/model/ir/OptionDef {
 	public static final field Companion Lstudio/script/model/ir/OptionDef$Companion;
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ir/ActionGlyph;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/ir/ChoiceResult;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Ljava/util/Collection;Lstudio/script/model/ir/ActionGlyph;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Lstudio/script/model/ir/ChoiceResult;
@@ -2002,8 +2024,10 @@ public final class studio/script/model/ir/OptionDef {
 	public final fun component6 ()Ljava/util/List;
 	public final fun component7 ()Ljava/util/List;
 	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Lstudio/script/model/ir/ActionGlyph;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFlags ()Ljava/util/List;
+	public final fun getGlyph ()Lstudio/script/model/ir/ActionGlyph;
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getMeters ()Ljava/util/List;
 	public final fun getOutcome ()Ljava/util/List;

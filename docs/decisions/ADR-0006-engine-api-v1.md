@@ -14,7 +14,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 
 ## Public JVM inventory
 
-### director (42)
+### director (44)
 
 - `studio.engine.director.Ambient`
 - `studio.engine.director.Ambient$$serializer`
@@ -28,6 +28,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.DirectorSnapshot$Companion`
 - `studio.engine.director.DirectorState`
 - `studio.engine.director.DirectorState$ThreadBeats`
+- `studio.engine.director.DirectorState$PeerStatus`
 - `studio.engine.director.DraftGhost`
 - `studio.engine.director.DraftPhase`
 - `studio.engine.director.EpisodeEnding`
@@ -49,6 +50,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.director.Receipt`
 - `studio.engine.director.RevealLoop`
 - `studio.engine.director.RevealedWorld`
+- `studio.engine.director.RevealedWorld$DocumentPreview`
 - `studio.engine.director.SceneStarts`
 - `studio.engine.director.SceneStarts$$serializer`
 - `studio.engine.director.SceneStarts$Companion`
