@@ -221,19 +221,19 @@ private fun liveComposer(
         if (!sender.busy && owner.showsDeferredProof(sender.thread)) pendingStrip(host, owner, sender)
         composer(visible, host.lex, style, actions)
         if (visible.value is ComposerState.Ghost) draftKeyboard(style.draftKeys(reduced), selector.keyboard)
-        if (visible.value is ComposerState.Ready && !sender.busy) autoSendProgress(host, owner, style)
+        if (visible.value is ComposerState.Ready && !sender.busy) autoSendProgress(host, owner.director.pace, style)
     }
 }
 
 @Composable
 private fun autoSendProgress(
     host: AppPluginHost,
-    owner: SessionState,
+    pace: Pace,
     style: ComposerStyle,
 ) {
     if ((host.services as? ChatServices)?.autoSend != true) return
     val profile = host.title.manifest.pacing
-    progress(profile.paced(profile.maxReadMs, owner.director.pace), style)
+    progress(profile.paced(profile.maxReadMs, pace), style)
 }
 
 @Composable
