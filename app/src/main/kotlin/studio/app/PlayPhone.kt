@@ -3,6 +3,7 @@ package studio.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -18,7 +19,7 @@ import kotlinx.coroutines.withContext
 import studio.apps.chat.ChatServices
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
-import studio.engine.session.TitleSession
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.shell.LocalLockWallpaperMotion
@@ -32,11 +33,18 @@ private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status
 @Composable
 internal fun PlayPhone(
     host: RootHost,
-    owner: TitleSession,
-    title: TitlePack,
-    wallpaper: LockWallpaper?,
+    current: State<RootState>,
+    selection: State<TitlePack?>,
+    background: State<LockWallpaper?>,
     leave: () -> Unit,
 ) {
+    val route = current.value
+    val title = selection.value
+    if (route !is RootState.InTitle || title == null || route.titleId != title.manifest.id) {
+        PhonePreview(title?.manifest?.name.orEmpty(), true, { background.value }) { host.settingsVisible.value = true }
+        return
+    }
+    val owner = route.session
     val graph = host.graph
     val updates = remember(owner) { owner.state.map { it.visiblePlayback() }.distinctUntilChanged() }
     val playback by updates.collectAsState(owner.state.value.visiblePlayback())
@@ -45,29 +53,39 @@ internal fun PlayPhone(
     key(owner, playback, title) {
         val frame = remember { owner.state.value }
         val ready = frame.playback == playback && frame.status != SessionStatus.BOOTING
-        val cached = remember(ready) { if (ready) graph.cache.find(frame.episode, title) else null }
-        val episode by produceState(cached) {
-            if (ready && cached == null) {
-                value = withContext(graph.dispatchers.io) { graph.packs.episode(frame.episode).getOrNull() }
-            }
-        }
-        val pack = episode
+        val episode = rememberEpisode(graph, frame, ready, title).value
+        val wallpaper = background.value
         val feedback = LocalTitleFeedback.current
-        if (pack == null || feedback == null) {
+        if (episode == null || feedback == null) {
             PhonePreview(title.manifest.name, true, { wallpaper }, leave)
         } else {
             val phone =
-                remember(pack, lifecycle, images, feedback) {
+                remember(episode, lifecycle, images, feedback) {
                     val audio = AppAudio(lifecycle, graph.packs, images, feedback.audio)
                     PhoneInstallation(owner, title, PluginWiring.build(title), graph.clock) {
-                        val media = audio.forSession(owner, title, pack)
-                        ChatServices(owner, pack, media, media, host.preferences.value.autoSend)
+                        val media = audio.forSession(owner, title, episode)
+                        ChatServices(owner, episode, media, media, host.preferences.value.autoSend)
                     }
                 }
             val motion = remember(wallpaper) { wallpaper?.motion() ?: Modifier }
             CompositionLocalProvider(LocalLockWallpaperMotion provides motion, LocalDirectedCues provides true) {
                 StoryPhone(phone, wallpaper?.image, remember(feedback) { feedback.router::signal }, leave)
             }
+        }
+    }
+}
+
+@Composable
+private fun rememberEpisode(
+    graph: AppGraph,
+    frame: SessionState,
+    ready: Boolean,
+    title: TitlePack,
+): State<EpisodePack?> {
+    val cached = remember(ready) { if (ready) graph.cache.find(frame.episode, title) else null }
+    return produceState(cached, ready) {
+        if (ready && cached == null) {
+            value = withContext(graph.dispatchers.io) { graph.packs.episode(frame.episode).getOrNull() }
         }
     }
 }

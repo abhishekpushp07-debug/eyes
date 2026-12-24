@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -37,10 +38,10 @@ internal fun RootScreen(
     finish: () -> Unit,
 ) {
     DeferredStartup { host.start(link) }
-    val route by host.state.collectAsState()
+    val route = host.state.collectAsState()
     val settings by host.settingsVisible.collectAsState()
     val preferences by host.preferences.collectAsState()
-    val phone = route !is RootState.Hub && !settings
+    val phone = route.value !is RootState.Hub && !settings
     PhoneFeedback(host) {
         WindowEffects(host) {
             VariantTools(host) {
@@ -61,7 +62,7 @@ internal fun RootScreen(
             }
         }
     }
-    if (soloTitle != null && route is RootState.InTitle) {
+    if (soloTitle != null && route.value is RootState.InTitle) {
         LaunchedEffect(host) {
             withFrameNanos { }
             report()
@@ -72,7 +73,7 @@ internal fun RootScreen(
 @Composable
 private fun TitleLayer(
     host: RootHost,
-    route: RootState,
+    route: State<RootState>,
     preferences: PhonePreferences,
     finish: () -> Unit,
 ) {
@@ -86,12 +87,13 @@ private fun TitleLayer(
             throw cancelled
         }
     }
-    val pack by host.title.collectAsState()
+    val selection = host.title.collectAsState()
+    val pack by selection
     val settings by host.graph.settings.state
         .collectAsState()
     val profile = pack?.manifest?.phone
     val lexicon = remember(pack) { pack?.let { Lexicons.layered(it.lexicon).value } ?: Lexicons.defaults }
-    val wallpaper by produceState<LockWallpaper?>(null, host, pack?.manifest?.id) { value = loadWallpaper(host, pack) }
+    val wallpaper = produceState<LockWallpaper?>(null, host, pack?.manifest?.id) { value = loadWallpaper(host, pack) }
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(
             LocalStudioLexicon provides lexicon,
@@ -100,15 +102,8 @@ private fun TitleLayer(
         ) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * progress }) {
                 PhoneEffects(host, { host.tension.level.floatValue }) {
-                    val title = pack
-                    if (route is RootState.InTitle && title != null && route.titleId == title.manifest.id) {
-                        PlayPhone(host, route.session, title, wallpaper) {
-                            host.exit { if (soloTitle != null) finish() }
-                        }
-                    } else {
-                        PhonePreview(title?.manifest?.name.orEmpty(), true, { wallpaper }) {
-                            host.settingsVisible.value = true
-                        }
+                    PlayPhone(host, route, selection, wallpaper) {
+                        host.exit { if (soloTitle != null) finish() }
                     }
                 }
             }
