@@ -30,6 +30,33 @@ class LocReportTest(unittest.TestCase):
             self.assertEqual([[item, "long", 3, 302]], report["block_functions_over_60"])
             self.assertEqual({}, inventory(root, [item], {"Port"})["single_implementation_candidates"])
 
+    def test_long_expression_with_lambda_does_not_consume_next_declaration(self):
+        source = "fun route() =\n    rows.map {\n" + "        tick()\n" * 60 + "    }\n    .toList()\nfun stop() = Unit\n"
+        self.assertEqual([("route", 1, 64), ("stop", 65, 1)], list(functions(cleaned(source))))
+
+    def test_overloaded_extensions_report_the_member_once_instead_of_the_receiver(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = "a/src/main/kotlin/References.kt"
+            (root / path).parent.mkdir(parents=True)
+            (root / path).write_text("public fun Page.ref(row: Int) = row\npublic fun Page.ref(line: Long) = line")
+            self.assertEqual([[path, "ref"]], inventory(root, [path], set())["unused_public_candidates"])
+
+    def test_benchmark_and_flavor_callers_do_not_disappear(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {"lib/src/main/kotlin/Port.kt": "public class Port\npublic class Readout",
+                     "app/src/hub/kotlin/Caller.kt": "val host = Port()",
+                     "perf/src/benchmark/kotlin/Measure.kt": "val result = Readout()"}
+            for name, body in files.items():
+                path = root / name
+                path.parent.mkdir(parents=True)
+                path.write_text(body)
+            data = inventory(root, files, set())
+            self.assertEqual([], data["unused_public_candidates"])
+            self.assertEqual({"app": 1, "lib": 2}, data["production_lines_by_module"])
+            self.assertEqual(1, data["lines_by_module"]["perf"])
+
     def test_when_arrows_exclude_comments_literals_and_lambda_bodies(self):
         code = cleaned(
             'fun render() = when (next(items.map { x -> x })) {\n'

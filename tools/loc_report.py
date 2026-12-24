@@ -10,7 +10,8 @@ from xml.etree import ElementTree
 
 IDENT = r"[A-Za-z_][A-Za-z_0-9]*"
 PUBLIC = re.compile(r"\bpublic\s+(?:(?:data|sealed|value|open|enum|suspend|inline|override|const)\s+)*"
-                    r"(?:class|object|interface|fun|val|var|typealias)\s+(" + IDENT + r")")
+                    r"(?:class|object|interface|fun|val|var|typealias)\s+(?:<[^{};]+?>\s*)?"
+                    r"(?:[\w.<>?]+\.)?(" + IDENT + r")")
 FUN = re.compile(r"\bfun\s+(?:<[^{};]+?>\s*)?(?:[\w.<>?]+\.)?(" + IDENT + r")\s*\(")
 CONCRETE = re.compile(r"\b(?:class|object)\s+(" + IDENT + r")\b")
 PAIRS = {"(": ")", "[": "]", "<": ">"}
@@ -65,14 +66,44 @@ def functions(text):
         while at < len(text) and depth:
             depth += (text[at] == "(") - (text[at] == ")")
             at += 1
-        body = re.match(r"\s*(?::\s*[^{}=;]+)?\s*\{", text[at:])
+        body = re.match(r"\s*(?::\s*[^{}=;]+)?\s*([={])", text[at:])
         if not body:
             continue
         opening = at + body.end() - 1
-        if opening in braces:
-            start = text.count("\n", 0, match.start()) + 1
-            length = text.count("\n", match.start(), braces[opening]) + 1
-            yield match[1], start, length
+        start = text.count("\n", 0, match.start()) + 1
+        if body[1] == "=":
+            end = expression_end(text, opening, match.start())
+        elif opening in braces:
+            end = braces[opening]
+        else:
+            continue
+        yield match[1], start, text.count("\n", match.start(), end) + 1
+
+
+def expression_end(text, opening, declaration):
+    """Bound expression bodies including multiline lambdas and chained calls."""
+    line = text.rfind("\n", 0, declaration) + 1
+    indent = len(re.match(r"[ \t]*", text[line:])[0])
+    pos = end = opening + 1
+    level = 0
+    while pos < len(text):
+        stop = text.find("\n", pos)
+        if stop < 0:
+            stop = len(text)
+        part = text[pos:stop]
+        code = part.strip()
+        if code:
+            next_line = pos != opening + 1
+            if next_line and not level and len(part) - len(part.lstrip()) <= indent:
+                if not code.startswith((".", "?.", "?:", "else ", "catch ", "finally ")):
+                    break
+            for char in code:
+                level += int(char in "({[") - int(char in ")}]")
+                if level < 0:
+                    return end
+            end = stop
+        pos = stop + 1
+    return end
 
 
 def supertypes(text):
@@ -127,6 +158,7 @@ def sources(root, tracked):
 def inventory(root, tracked, seams):
     totals = collections.Counter()
     long_files, long_functions, public = [], [], []
+    production = collections.Counter()
     references = collections.defaultdict(set)
     implementations = collections.defaultdict(set)
     interfaces = set()
@@ -141,16 +173,19 @@ def inventory(root, tracked, seams):
         for name, start, length in functions(code):
             if length > 60:
                 long_functions.append([relative, name, start, length])
-        if "/src/main/" not in relative:
-            continue
+        # Benchmark, test and flavor callers matter even when reviewing only production APIs.
         for token in set(re.findall(IDENT, code)):
             references[token].add(module)
-        public.extend((module, relative, name) for name in PUBLIC.findall(code))
+        if not any("/src/" + source + "/" in relative for source in ("main", "hub", "solo", "release")):
+            continue
+        production[module] += lines
+        public.extend((module, relative, name) for name in dict.fromkeys(PUBLIC.findall(code)))
         interfaces.update(INTERFACE.findall(code))
         for name, parent in supertypes(code):
             implementations[parent].add(name)
     return {
         "lines_by_module": dict(sorted(totals.items())),
+        "production_lines_by_module": dict(sorted(production.items())),
         "files_over_300": long_files,
         "block_functions_over_60": long_functions,
         "single_implementation_candidates": {
