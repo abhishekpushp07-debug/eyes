@@ -17,6 +17,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import studio.media.image.PackFetcher
+import studio.media.image.PackImageStore
 import studio.media.image.PackImages
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -85,6 +86,34 @@ class PackImageDecodeTest {
             assertIs<ErrorResult>(images.load("pack://mini/missing", 32, 24))
             assertEquals(3, reads)
             assertEquals(2, closes)
+        }
+    }
+
+    @Test
+    fun onlyTheCurrentAnimationCanShrinkAndReleaseTheImageCache() {
+        val bytes = fixture()
+        withImages({ bytes }) { images ->
+            val first = PackImageStore.FrameOwner()
+            val second = PackImageStore.FrameOwner()
+            assertFalse(images.reserveFrames(first, 0L))
+            assertFalse(images.reserveFrames(first, Long.MAX_VALUE))
+            assertTrue(images.reserveFrames(first, 512L))
+            assertNull(images.memory)
+            assertIs<SuccessResult>(images.load(uri, 32, 24))
+            val memory = assertNotNull(images.memory)
+            val reduced = memory.maxSize
+            assertFalse(images.reserveFrames(second, 256L))
+            images.releaseFrames(second, 512L)
+            images.releaseFrames(first, 256L)
+            assertEquals(reduced, memory.maxSize)
+            images.releaseFrames(first, 512L)
+            val full = reduced + 512L
+            assertEquals(full, memory.maxSize)
+            assertTrue(images.reserveFrames(second, full - 1L))
+            assertEquals(1L, memory.maxSize)
+            assertTrue(memory.size <= 1L)
+            images.releaseFrames(second, full - 1L)
+            assertEquals(full, memory.maxSize)
         }
     }
 
