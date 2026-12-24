@@ -18,6 +18,13 @@ private data class Write<T>(
     val version: Long,
     val value: T,
     val due: Long,
+    val input: Boolean,
+)
+
+private data class Started(
+    val version: Long,
+    val at: Long,
+    val inputAt: Long?,
 )
 
 private data class Completion(
@@ -39,14 +46,15 @@ internal class Autosave<T>(
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val pending = MutableStateFlow<Write<T>?>(null)
     private val completed = MutableStateFlow(Completion(ZERO, true))
-    private val lastStart = MutableStateFlow<Write<T>?>(null)
+    private val lastStart = MutableStateFlow<Started?>(null)
     private val retry = WriteRetry(clock)
     private val force = MutableStateFlow(ZERO)
     private val worker =
         scope.launch(io) {
             for (signal in wake) {
                 val request = next() ?: continue
-                lastStart.value = request.copy(due = clock.monotonicMs())
+                val now = clock.monotonicMs()
+                lastStart.value = Started(request.version, now, if (request.input) now else lastStart.value?.inputAt)
                 val ok = write(request.value)
                 retry.record(ok)
                 report(request.value, retry.health)
@@ -62,11 +70,11 @@ internal class Autosave<T>(
     ) {
         val prior = pending.value
         val now = clock.monotonicMs()
-        val interval = if (input) INPUT_MS else PROGRESS_MS
         val started = lastStart.value
-        val due = started?.due?.plus(interval)?.coerceAtLeast(now) ?: now
-        val before = prior?.takeIf { it.version > (started?.version ?: ZERO) }?.due ?: due
-        pending.value = Write((prior?.version ?: ZERO).inc(), value, minOf(before, due))
+        val next = if (input) started?.inputAt?.plus(INPUT_MS) else started?.at?.plus(PROGRESS_MS)
+        val before = prior?.takeIf { it.version > (started?.version ?: ZERO) }
+        val due = minOf(before?.due ?: Long.MAX_VALUE, next ?: now).coerceAtLeast(now)
+        pending.value = Write((prior?.version ?: ZERO).inc(), value, due, input || before?.input == true)
         wake.trySend(Unit)
     }
 
