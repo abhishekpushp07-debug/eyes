@@ -26,9 +26,9 @@ private const val NOTES = 11
 private const val MESSAGES = 14
 private const val LINES = 42
 private const val QUOTED_FIRST = 8
-private const val CALL_LINES = 36
-private const val CALL_NOTES = 10
-private const val CALL_MESSAGES = 8
+private const val CALL_LINES = 44
+private const val CALL_NOTES = 11
+private const val CALL_MESSAGES = 9
 private const val CALL_ANSWERS = 4
 private const val ZERO = 0
 
@@ -91,7 +91,7 @@ class LooseCheckTest {
                 TWO,
                 CALL_ANSWERS,
                 FIRST,
-                ZERO,
+                FIRST,
                 FIRST,
                 FIRST,
                 FIRST,
@@ -102,13 +102,47 @@ class LooseCheckTest {
     }
 
     @Test
+    fun searchUsesOnlyEarlierMessageBodiesAcrossPiecesOfTheSamePhone() {
+        val input =
+            """
+            = EP 1 | Demo | 1 Jan 2030 | Demo
+            # PHONE: A, from 09:00
+            @ B
+            2 Dec 2029 B: Canary gate, canary gate.
+            09:01 ME: Canary key.
+            # PHONE: B, from 09:02
+            @ A
+            09:03 A: Canary gate.
+            # PHONE: A, from 10:00
+            @ C
+            * Canary gate.
+            # HOW: search "canary gate"
+            # HINT 1: Canary gate.
+            ? Pick
+            - [ok] Go => C: "Yes."
+            - [ok] Stay => C: "No."
+            10:01 C: Canary gate. Later.
+            ! Done
+            """.trimIndent()
+        assertEquals(emptyList(), check(input).problems)
+        val line = input.lines().indexOfFirst { it.startsWith("# HOW:") }.inc()
+        for ((query, count) in listOf("Later" to ZERO, "Canary" to TWO)) {
+            val chapter = check(input.replace("\"canary gate\"", "\"$query\""))
+            assertEquals(listOf(LooseProblem("LOOSE_SEARCH_COUNT", line, count)), chapter.problems)
+            val report = chapterReport(listOf(chapter))
+            assertTrue("Found $count." in report && "CHECK_UNKNOWN" !in report)
+            assertTrue("Canary" !in report && "Later" !in report)
+        }
+    }
+
+    @Test
     fun looseGuidanceNamesTheLineAndDoesNotRevealItsContents() {
         val input =
             """
             = EP 1 | Demo | 1 Jan 2030 | Demo
             @ CALL · B
             09:00 B: Hi
-            * Call · B
+            * Voice call ended · B · 0 min 52 sec
             09:01 ME: Secret
             # FUSE: Secret
             ? Test
@@ -126,8 +160,9 @@ class LooseCheckTest {
                 "- [ok] Go" to "LOOSE_SPEAKER_MISSING",
                 "# Secret" to "LOOSE_NOTE_BETWEEN",
             ).map { (prefix, code) -> LooseProblem(code, input.lines().indexOfFirst { it.startsWith(prefix) }.inc()) }
-        for (boundary in listOf("Call · B", "Scene · B", "Page · B", "Diary · your day page")) {
-            val chapter = check(input.replace("* Call · B", "* $boundary"))
+        val ended = "Voice call ended · B · 0 min 52 sec"
+        for (boundary in listOf(ended, "09:01 · $ended", "Scene · B", "Page · B", "Diary · your day page")) {
+            val chapter = check(input.replace("* $ended", "* $boundary"))
             assertEquals(issues, chapter.problems)
             val report = chapterReport(listOf(chapter))
             assertTrue("Secret" !in report && "CHECK_UNKNOWN" !in report)
