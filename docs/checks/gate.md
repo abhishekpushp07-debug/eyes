@@ -1,0 +1,33 @@
+BLOCKED for the whole gate; the pure half is green
+
+Checked commit: `6e98f96c` of `studio/b-08-13`, with `titles/tareekh/seasons` and `titles/_fixtures` from `main`. 24 December 2026.
+
+## The machine
+
+`machine.sh` answered `machine: BLOCKED dl.google.com repo.maven.apache.org plugins.gradle.org services.gradle.org`.
+`./gradlew` could therefore not start here, neither `:kernel:test` nor `gate`. This session has no tool that proposes a change of the cloud environment, so no card was shown to the owner. The four sites have to be allowed on claude.ai in a web browser, under Settings, Capabilities (allowed domains); after that part 1 can be repeated in a new thread.
+
+## What ran instead
+
+The pure modules were built without Gradle, only from what the makers publish on GitHub: Kotlin 2.5.0 (checksum compared with JetBrains' own), Gradle 9.9.4 (checksum equal to `gradle-wrapper.properties`), ktlint 1.8.0, detekt 1.23.8, and coroutines 1.11.0, serialization 1.13.0, immutable collections 0.5.2 and turbine 1.2.1 compiled from their release sources. Same compiler switches as `StudioKotlinJvmPlugin` (warnings are errors, strict explicit API). Java 21 instead of 17.
+
+| Step of the gate | Result here |
+|---|---|
+| ktlint | 735 files of all modules, 0 findings |
+| detekt with the project's own rules | 569 files of the pure modules, 0 findings; the rules bite on a bad sample |
+| checkPurity, checkGenericity, checkSecrets | pass; a forbidden import put in on purpose made checkPurity fail |
+| compileTitles | `tareekh` and `mini` compile |
+| Compile and test, 7 pure modules | 631 tests, 0 failed, 0 skipped (kernel 65, testkit 20, script:model 41, script:compiler 175, engine 248, sim 73, script:cli 9) |
+| apiCheck | kernel, script:model, engine: 0 lines different |
+| Line coverage (JaCoCo, not Kover), measured on `17197c6f` | kernel 96.9, script:model 87.0, script:compiler 93.4, engine 96.6, sim 98.3 percent; every limit is kept |
+| simTitles, 400 runs, seed 1 | tareekh and mini: 0 faults, 0 soft locks, 0 broken rules |
+| ledgerCheck | red here only because Android tests could not run: P01.13 `ShotSmokeTest`, P10.12 `SettingsStoreTest`, P10.21 `AssetPackSourceRoboTest` |
+
+The two known points are repaired on this commit: `TareekhE1VirtualPlayTest` (P09.25) was red on `17197c6f` and is green now; P01.24 has the exact pair of libraries.
+
+## Not seen by this check
+
+- Everything that needs Android: compiling and testing `platform`, `media`, `render`, `ui`, `apps`, `surfaces`, `app`, `benchmark`, the screenshots, the Compose reports, the APK and its native libraries, `checkModuleGraph`, detekt on those modules.
+- `tomlj` could not be built here (its parser generator is on a blocked site). A small reader took its place; it gives the same tree as Python's `tomllib` for all 22 `.toml` files of the repository. The wording of error messages for broken TOML was therefore not checked.
+
+Nothing red was found that is not explained above.
