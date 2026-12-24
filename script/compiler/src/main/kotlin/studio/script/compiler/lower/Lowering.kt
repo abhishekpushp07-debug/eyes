@@ -203,7 +203,8 @@ private class LoweringRun(
     ): InteractionDef {
         val context = choiceContexts.getValue(item.ref)
         val present = Present.infer(item, context, source.manifest.vocab)
-        val resolution = ResolveMode.infer(item, present, source.manifest.meters)
+        val binding = overrides.choices[item.ref]
+        val resolution = binding?.effectMode ?: ResolveMode.infer(item, present, source.manifest.meters)
         val options = item.options.mapIndexed { index, option -> option(option, index, present, resolution, context) }
         val target =
             when (anchor) {
@@ -211,7 +212,6 @@ private class LoweringRun(
                 is SemanticAnchor.LastFromContact -> Anchor.LastFromContact(anchor.thread)
                 null -> null
             }
-        val binding = overrides.choices[item.ref]
         val interaction =
             InteractionDef(
                 binding?.present ?: presentation(present),

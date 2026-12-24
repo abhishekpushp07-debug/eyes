@@ -5,6 +5,7 @@ import studio.kernel.Outcome
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
+import studio.script.compiler.sem.ResolveMode
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 
@@ -26,6 +27,8 @@ public data class InteractionBinding(
     public val route: String? get() = block["route"]
     public val weight: String get() = block["weight"] ?: "normal"
     public val hints: List<String> get() = block.strings("hints")
+
+    internal val effectMode: ResolveMode? get() = ResolveMode.entries.find { it.name == resolve?.name }
 
     internal val onTimeout: Int?
         get() {
