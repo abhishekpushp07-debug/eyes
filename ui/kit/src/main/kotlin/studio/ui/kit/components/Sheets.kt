@@ -268,7 +268,7 @@ private fun OverlayContent(
         Modifier.verticalScroll(rememberScrollState()).padding(Studio.dimens.space24),
         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
     ) {
-        if (overlay is BottomSheet) {
+        if (overlay is BottomSheet && overlay.canDismiss()) {
             Box(
                 Modifier
                     .align(Alignment.CenterHorizontally)
