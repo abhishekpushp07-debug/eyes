@@ -4,6 +4,7 @@ import studio.engine.query.Pins
 import studio.engine.query.Selectors
 import studio.engine.vm.Input
 import studio.engine.world.PlayerPin
+import studio.kernel.PinId
 import studio.ui.phone.plugin.PhotoSlot
 
 /** Only the three most recently opened detail keys in this playback. The filtered inventory owns eligibility. */
@@ -29,19 +30,20 @@ public class PickerSources(
     inventory: Pins,
     rows: List<ProofPin>,
 ) {
-    private val origins = inventory.held.associate { it.value to selectors.pinOrigin(it) }
+    private val grants = inventory.held.associate { it.value to selectors.pinOrigin(it) }
     private val saved = inventory.saved.associateBy { it.handle() }
     private val aliases =
         buildMap {
-            for ((key, origin) in origins) {
+            for ((key, origin) in grants) {
                 if (origin == null) continue
                 val pin = PlayerPin(origin.thread, origin.seq)
                 if (pin in inventory.saved) put(pin.handle(), key)
             }
         }
+    private val origins = grants + (saved.keys - aliases.keys).associateWith { selectors.pinOrigin(PinId(it)) }
     private val newest =
         rows
-            .filter { if (it.player) it.key in saved && it.key !in aliases else it.key in origins }
+            .filter { if (it.player) it.key in saved && it.key !in aliases else it.key in grants }
             .map { pin -> origins[pin.key]?.let { pin.copy(source = it.label) } ?: pin }
     private val index = newest.associateBy { it.key }
 

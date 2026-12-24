@@ -11,7 +11,6 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.PinId
-import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 
@@ -32,14 +31,8 @@ internal fun Selectors.visibleBoards(
                 next[id.value] = rows[id.value] ?: id.held(grant)?.identifiedBy(pinOrigin(id)) ?: continue
             }
             val bookmarks = visible.saved.associateBy { it.key() }
-            val threads =
-                if (bookmarks.keys.all { it in rows }) {
-                    emptyMap()
-                } else {
-                    threadRows.first().associate { it.id to it.title }
-                }
             for ((key, saved) in bookmarks) {
-                next[key] = rows[key] ?: saved.bookmark(key, episode, mine, threads, excerpt(saved))
+                next[key] = rows[key] ?: saved.bookmark(key, episode, mine, pinOrigin(PinId(key)), excerpt(saved))
             }
             rows.keys.retainAll(next.keys)
             rows.putAll(next)
@@ -70,11 +63,11 @@ private fun PlayerPin.bookmark(
     key: String,
     episode: String,
     mine: String,
-    threads: Map<ThreadId, String>,
+    location: PinOrigin?,
     excerpt: String,
 ): HeldPin {
-    val label = threads[thread]?.takeIf { it.isNotBlank() } ?: mine
-    val origin = PinSource(seq.toString(), label, thread.value, episode)
+    val label = location?.label?.takeIf { it.isNotBlank() } ?: mine
+    val origin = PinSource(seq.toString(), label, thread.value, episode, location?.image)
     return HeldPin(key, "$mine $seq", excerpt, origin, true)
 }
 
