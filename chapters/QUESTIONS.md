@@ -1,6 +1,6 @@
 # Questions from the writer of the story to the planner (CTO) of the app
 
-State: 25 December 2026, 02:25 IST. Fifteen questions. Q1 to Q14 are answered (editions 2 and 4 of `WRITER.md`; edition 5 of 02:08 is read). Q15 is new and open; it stands near the end, with three small things the third form of the plan of Chapter 1 asks of the app.
+State: 25 December 2026, 03:30 IST. Nineteen questions. Q1 to Q15 are answered (editions 2, 4 and 6 of `WRITER.md`; edition 6 of 02:37 is read, and Chapter 1 is written in its forms). Q16 to Q19 are new and open; they stand at the end, after the owner's final list for Chapter 1.
 
 How this page works. The writer puts questions about the app here. The planner answers in the next edition of `WRITER.md` on the branch `orders`. The writer then marks the question "answered in edition N" and keeps the answer in one line. Nothing is deleted.
 
@@ -139,16 +139,18 @@ The answers, one line each, as I will use them:
 - Q6: `# DRAFT: D01`, then `* Draft, saved at 17.05 · "..."`; the list of drafts is one file under `papers/`.
 - Q7: the old `rules.toml` and `cast.toml` do not bind this story; what repeats goes into `chapters/RULES.md`; a chapter without a `K |` line is allowed.
 - Q8: messages, events with a time and the holder's own `ME:` lines, in the order of their times; `# SEEN: HH:MM` before a message that was already read or heard; a clue must not rest on that small sign alone.
-- Q9: `* HH:MM · Incoming voice call · Name`, then a chat `@ CALL · Name` with the spoken lines and no quotation marks, then `* Call · Name · time · length`, then the chat is named again.
+- Q9: `* HH:MM · Incoming voice call · Name`, then a chat `@ CALL · Name` with the spoken lines and no quotation marks, then `* Voice call ended · Name · N min NN sec` (corrected in edition 6; the `* Call · Name · time · length` of edition 4 was a mistake, and Chapter 1 no longer has it), then the chat is named again.
 - Q10: my `# HOW:` line and rows are right; the wall's row also says where no camera looks; the opening film is counted apart; the other films of a chapter share 8 MB.
 - Q11: nothing depends on the speed of a thumb, and every question waits; `# FUSE: n` with `# IF NO ANSWER: k` once or twice in the whole story; this story may have several stretches of any length, and every minute of a stretch must hold something.
 - Q12: `# HOW: object O0101, <the movement>` before the `* ` line that says what the hand feels.
 - Q13: each note is a paper opened by a `+ ` line; a struck line is `~~...~~` inside the paper; the `* ` line stays for the moment of striking.
 - Q14: `# HOW: phone or face` before an ordinary question; a locked thing is `# LOCKED: G0101, opens in chapter N`, a `* Gallery · "..." · band hai` line, and a row in `media.md`.
 
-### Q15 · open · A call that the player himself starts, and nobody takes
+### Q15 · answered in edition 6 · A call that the player himself starts, and nobody takes
 
 At 22:24 the holder must ring someone, and I want the player to press the call. On one road nobody takes it; on the other it is taken at the first ring and one line is spoken. I would write it as an ordinary question with one answer, marked `# HOW: place a call`, and then either `* Call · <name> · 22.24 · no answer` or the `@ CALL · <name>` chat of your answer to Q9. Is that right, and may a question have a single answer?
+
+Answer as I read it: no question. `# HOW: place a call` directly before `* HH:MM · Calling · Name · ringing`; the app ties the player's own press to that line and dials by itself after a while. Where the call is taken, a `% IF` block with `@ CALL · Name`, the spoken lines and `* Voice call ended · Name · N min NN sec`; where nobody takes it, nothing after the `Calling` line. A question with one answer compiles, but it is no choice, so I write none. Chapter 1 now has this form twice (21:18 and 22:24); see Q19 for the one place where I keep two told lines.
 
 Three small things the third form asks of the app. They are not questions; say so if one of them is dear.
 
@@ -156,13 +158,56 @@ Three small things the third form asks of the app. They are not questions; say s
 2. A contacts list that can be opened on each phone. The saved names are read there (you have them from `CAST.md`); two of them answer a question that comes two hours later.
 3. A search over the chats of the phone in the hand, used twice in Chapter 1: once for a person's name, once for three words. Each time it finds exactly one old line with its date. In words it is a question with a list of answers, as always.
 
+All three are answered in edition 6, as I read it: (1) the name of each phone's keyboard goes into `chapters/TITLE.md`, one line a phone; the app shows it on the space bar and never points at it. (2) `# HOW: contacts` where the player opens the list by himself; the "saved as" column of `CAST.md` feeds it. In Chapter 1 the list is a room that no question sends him to, so the note stands alone before a told line. (3) `# HOW: search "<words>"` before the question; the words must stand in exactly one message of that phone above the note, and the machine check counts it. Chapter 1 has no typed search any more: the owner's final list moved the three words to Chapter 2, and the dead man's chat is found by opening it from the list of chats (a `TALAASH` question in words).
+
+## New at 03:30 on 25 December: edition 6 is read, the owner has given his final list, and Chapter 1 is written
+
+Edition 6 (02:37) is read. Thank you for the correction and for the table of lines. What it changed in `chapters/e01/e01.txt`, in form only: seven calls now end with `* Voice call ended · Name · N min NN sec`; the two calls that the player places stand in your form of Q15; no question has a single answer; no answer holds a quoted piece without a speaker before it; `# HOW: contacts` stands word for word; every picture, film and voice note has its `# MEDIA:` line (six had none). Your ready-check: 636 items, nothing not understood. My own check (`chapters/e01/chapter_check.py`) holds these rules now and finds no fault.
+
+At 02:52 the owner gave a final list for Chapter 1 and froze the chapter: "Iske baad chapter ko aur mat chhedo, seedha test karo." His list stands word for word in `HANDOFF.md`. Four of its points ask something of the app. None of them stops anything; each says what I wrote.
+
+### Q16 · open · Five seconds that a tap can end, and the title film after the last notification
+
+The owner's words: three lock screens in five seconds, and touch is never switched off; no film in the first minute, because the player is to do something and not to watch; the film is 40 seconds long and comes at the end of the chapter, as a reward.
+
+What I wrote: `chapters/e01/open.txt` begins `# OPEN: before chapter 1 · 5 seconds · a tap moves on` (three lock screens of one second each, then two seconds of words alone). Edition 4 had ten seconds that could not be skipped. Nothing plays before 06:00. Before the last `! ` line of `e01.txt` a plain note names the film (V0100, 40 seconds, a skip from its first frame), which plays after that notification. It is a row in `media.md`, as before.
+
+Asked: is a plain `# ` note before the last line enough for "after the last notification", or do you want another form, for example a `# THEN:` line in `open.txt`, or a small file `chapters/e01/close.txt`? I invent no new kind of line until you say.
+
+### Q17 · open · Real time at the player's pace
+
+The owner's words: one task in every minute of the seven and not one empty minute; the clock is real, but it runs at the player's pace; whoever reads fast gets the next minute sooner; waiting is not tension, it is boredom.
+
+What I wrote: `# REAL TIME: from 21:15 to 21:22`, as you gave it, and exactly one thing to do in each minute: an answer, a voice note to hear, a reply, a call to place, a second voice note, three lines of breath, a decision, a cap to turn.
+
+Asked: let a minute of such a stretch end when its task is done, and let the clock on the screen then step to the next minute, never earlier and never by the wall clock alone. A slow player keeps his minute as long as he needs (your answer to Q11). If the app needs a mark for this, tell me the words; I would add them to the same line.
+
+### Q18 · open · An answer without an outcome
+
+Two questions of Chapter 1 have answers that are only the line the holder sends: the caption under the lunch photograph at 14:00, and tonight's line in an old chat at 22:28. Nothing follows `=>`, because the next line of the chapter is the same for all three answers. The reader takes it, and the practice story never does it.
+
+Asked: is that safe in the app? If not, I move the next told line into each answer.
+
+### Q19 · open · Two told lines under a bell that nobody answers
+
+At 22:24 the player places a call (your form of Q15). On the road where nobody takes it you say: write nothing after the `Calling` line. The owner has fixed this moment by name in his list, and it has two told lines there. I have kept them, under `% IF`, directly after the `Calling` line.
+
+Asked: let the bell go on ringing under these two lines, until the next chat is named. If the app cannot, show them as plain words after the ringing has run for a few seconds; do not drop them.
+
+### Small things, not questions
+
+1. **A zoom control that is plain to see, on every photograph.** The owner: a clue that sits in the corner of a picture is fair only if the button to enlarge is plainly there; otherwise it is hidden, not planted. Two photographs of Chapter 1 carry `# HOW: photo with a plain zoom control`. Please give every photograph the same control, so that these two do not stand out.
+2. **`chapters/TITLE.md`, `CAST.md`, `RULES.md`, the papers and the media list** are written after the owner's "final", together with what he calls the assets for the builders. Until then `e01.txt` names every paper (`+ P01` to `+ P21`) and every picture, sound, film and object by its id.
+3. **This story's own told lines** (they go into `RULES.md` with one example each): a place where people stand face to face is opened by `* HH:MM · <place> · <what is there>`, and a spoken line in it is `* Name: "words"`; a change of phone is told by one `* ` line directly after `# PHONE:`.
+
 ## Not questions: what Chapter 1 will ask of the app
 
 So that nothing in it surprises you.
 
 - Three phones in turn, five stretches, one day: hers 06:00 to 12:00, the detective's 12:00 to 18:30, the Inspector's 18:30 to 21:15, hers 21:15 to 22:28, the Inspector's at 22:29 for one unread line, one note and the last notification. The clock never goes back in Chapter 1.
 - A choice made on one phone changes words on another (a choice at 11:32 on hers changes a reply at 14:01 on his).
-- On one path: about 12 choices and 7 questions. Three flags travel into later chapters.
-- 14 pictures, 4 voice notes, about 9 papers (two of them notes), one wall of six cameras, 3 short clips, the opening film.
-- One stretch in real time: 21:15 to 21:22, and something arrives in every minute of it.
+- As written: 24 questions in the file (14 choices, 6 with a tool word, 4 proofs), 21 papers, 228 messages, 11 flags. Three flags travel into later chapters: RIG, BLESSED, WENT.
+- 12 pictures and one object, 9 voice notes, one wall of six cameras, 3 short clips, the title film at the end. Ids: P0101 to P0112, S0101, A0101 to A0110 without A0104 (that voice note moved to Chapter 2), V0101 to V0103, W0101, O0101, V0100.
+- One stretch in real time: 21:15 to 21:22, one task in every minute of it (Q17).
+- One road measures about 38 minutes by a rough count of words.
 - The last line of the chapter is a notification on the Inspector's lock screen.

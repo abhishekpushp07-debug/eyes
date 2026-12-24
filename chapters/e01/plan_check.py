@@ -1,4 +1,4 @@
-"""Checks the plan of Chapter 1 (third form: 100 numbered lines, twelve scenes) against the book's fixed facts.
+"""Checks the plan of Chapter 1 (third form with the owner's final list: 100 numbered lines, twelve scenes) against the book's fixed facts.
 usage: python3 chapters/e01/plan_check.py chapters/e01/plan.md
 """
 import re
@@ -67,13 +67,15 @@ OWN = [
     "Bachav paksh ka swagat hai, Ms. Sahay. Aapki kursi aath saal se khaali thi.",
     "Is adalat se koi uth kar nahi jaata. Aur tareekh badalti nahi.",
     "Yeh pehla sawaal hai jiska jawab aapko pehle se nahi pata. Darj.",
-    "Papa ko mat batana, hansenge.", "us raat NICU mein main akeli nahi thi.",
+    "Papa ko mat batana, hansenge.", "Phone par jaldi hota hai, saheb.", "Number sahi hai, Ms. Sahay. Kursi bhi.",
     "1. Daksh Raizada — 22 February. Taameel. Darj.", "20.40. Sahay. Phone kaan par. Chehra badal gaya.",
     "suna ja chuka, 20.40", "Tent par Gawde hai.",
 ]
 # what later chapters pay for: none of it may be spent in Chapter 1 (book: truths T19, T13, T14; clues C21, C32, C33)
 NOT_YET = ["Teeno bari", "echarge", "API Kadam", "Bandra", "Godavari", "Karjat", "Wadhwa", "Anjali", "Yeh ma'am ko bhi bhejiye",
-           "chaar shabd", "nau din", "mohabbat", "pasand karte", "Ashok", "9 August ko mara", "ghatna ki tareekh"]
+           "chaar shabd", "nau din", "mohabbat", "pasand karte", "Ashok", "9 August ko mara", "ghatna ki tareekh",
+           # moved to Chapter 2 by the owner's final list of 25 December
+           "akeli nahi thi", "akela main nahi doobunga", "jitna poochha jaye"]
 OLD_NAMES = ["Samar", "Rhea", "Jay", "Kamat", "Meera", "Maya", "D'Mello", "Kapoor", "Mehra"]
 BAD_IN_QUOTES = [r"\bnahin\b", r"\bhun\b", r"\bkyon\b", r"\bkyu\b", r"\bme\b", r"\bwo\b", r"\bye\b", r"\bto\b", r"\bmai\b"]
 BOOK_SPELLS_IT_SO = ["Aunty ka phone aayega to mujhe sach bolna hai."]

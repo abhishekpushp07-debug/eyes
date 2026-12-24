@@ -23,11 +23,12 @@
 06:01 ~Khata: Bachav paksh ka swagat hai, Ms. Sahay. Aapki kursi aath saal se khaali thi.
 # The player's first choice of his own, about 35 seconds in with the film skipped (WRITER.md, first bar). It changes one line now and one at 10:08.
 ? Group mein chhe log hain. Koi kuch nahi likhta. Mysa kya kare?
-- [ok] Kuch na likhe. Screenshot le. => Screenshot · saved · "Roznama, 06.01"
+- [ok] Kuch na likhe. Screenshot le. => Screenshot saved.
 - [ok] Likhe: "Galat number." => ~Khata: "Number sahi hai, Ms. Sahay. Kursi bhi." · Mysa ab screenshot leti hai. {GALAT}
 + P01 | Roznama, 06.01 | Screenshot. "Roznama. Court Room 6." Chhe line, chhe tareekh. Pehli: "1. Daksh Raizada — 22 February." Chhathi: "6. Bachav paksh — 9 March." Neeche: "Bachav paksh ka swagat hai, Ms. Sahay. Aapki kursi aath saal se khaali thi."
 
-# HOW: contacts list. A room behind the screen: nothing sends the player here.
+# HOW: contacts
+# A room behind the screen: nothing sends the player here, and no question is answered from it.
 * Contacts · "Abhishek (bill mat dena)" · "Daksh R. (client)" · "Ira D. (junior)" · "Judge Sahab (forward)" · "Kadam, Unit 9 (teen line)" · "Kunal (raat ko mat uthana)" · "Maa" · "Papa" · "Philo (diary)"
 
 @ Maa
@@ -81,17 +82,21 @@
 
 % IF ABHI1 | she told Abhishek first
 @ Abhishek (bill mat dena)
+# MEDIA: P0112
 07:43 ME: [screenshot]
 07:43 ME: Subah chhe baje aaya. Number anjaan hai. Chhathi line dekho.
 @ Kadam, Unit 9 (teen line)
+# MEDIA: P0112
 07:45 ME: [forwarded] [screenshot]
 07:45 ME: Inspector. Yeh aaj subah chhe baje aaya. Pehli tareekh aaj ki hai.
 % END
 % IF -ABHI1 | she told the Inspector first
 @ Kadam, Unit 9 (teen line)
+# MEDIA: P0112
 07:43 ME: [screenshot]
 07:43 ME: Inspector. Yeh aaj subah chhe baje aaya. Pehli tareekh aaj ki hai.
 @ Abhishek (bill mat dena)
+# MEDIA: P0112
 07:45 ME: [forwarded] [screenshot]
 07:45 ME: Subah chhe baje aaya. Number anjaan hai. Chhathi line dekho.
 % END
@@ -197,7 +202,8 @@
 % END
 10:09 Kunal: mysa yaar. chhathi tu hai??
 * 10:09 · Mysa group mein kuch nahi likhti
-* Call · Maa · 10.09 · 0.41
+@ Maa
+* 10:09 · Voice call ended · Maa · 0 min 41 sec
 
 @ RB (fees)
 10:20 Ratan: Beta. Past members dekho. Mera beta.
@@ -305,6 +311,7 @@
 14:00 ME: Tumne khaya, Vakeel sahiba?
 
 @ Ira ji
+# MEDIA: P0105
 14:00 ME: [forwarded] [photo]
 14:01 Ira: Teen star. Namak kam.
 
@@ -436,7 +443,7 @@
 18:34 Gawde: Tent mein hoon, saheb. Crate ke saath.
 18:34 ME: Group mein likho.
 18:34 Gawde: Phone par jaldi hota hai, saheb.
-* Call · PC Gawde · 18.34 · 0.09
+* Voice call ended · PC Gawde · 0 min 09 sec
 
 @ Notes
 + P11 | Report · 22 February | Vikrant ka note. "18.30. Juhu. Soochi ka pehla naam aaj raat yahan stage par hai. Shinde stage par, Gawde khane-paani par. Ek sipahi bacha hai: Tambe." Waqt pehle, phir teen line. Chauthi line ki jagah khaali hai.
@@ -447,7 +454,7 @@
 18:40 Munshi: Saheb, duty sheet DCP office jaani hai. More ki posting ke aage kaaran?
 ? Kaaran ke khaane mein kya likhe?
 - [ok] Khaali rakho. => Munshi: "Ji saheb."
-- [ok] Sach likhe, phir mita de. => Draft, deleted at 18.41 · "Soochi ka chhatha naam." · Munshi: "Saheb?" · Jawab jaata hai: "Khaali rakho."
+- [ok] Sach likhe, phir mita de. => Draft, deleted at 18.41: "Soochi ka chhatha naam." · Munshi: "Saheb?" · Jawab jaata hai: "Khaali rakho."
 
 @ Sai
 18:55 Sai: BABA AAP DAKSH RAIZADA KE SAATH HO?? AUTOGRAPH. PLEASE.
@@ -470,7 +477,7 @@
 19:30 Gawde: Gyarah seal-band, saheb. Chautha khaali. Likh liya.
 19:30 ME: Chautha kahan gaya?
 19:30 Gawde: Saat paanch par upar gaya, saheb. Artist ne piya. Khaali bottle suite mein hai.
-* Call · PC Gawde · 19.30 · 0.38
+* Voice call ended · PC Gawde · 0 min 38 sec
 
 @ Adv. Sahay
 # MEDIA: P0108
@@ -524,7 +531,7 @@
 @ CALL · PC Gawde
 20:57 Gawde: Ritual ho gaya. Crate mein gyarah. Ginti wahi.
 20:57 ME: Ho.
-* Call · PC Gawde · 20.57 · 0.12
+* Voice call ended · PC Gawde · 0 min 12 sec
 
 % IF RIG | the constable stands at the console
 @ PC Tambe
@@ -532,6 +539,7 @@
 21:11 Tambe: [photo]
 + P18 | Console, 21.11 | Console ke dono taraf ek-ek sipahi. Photo ke upar haath se likha: "SAFE". Neeche ek lakeer.
 @ Mrs Raizada
+# MEDIA: P0109
 21:12 ME: [forwarded] [photo]
 21:12 ME: 21.12. Console par pehra hai.
 % END
@@ -611,16 +619,18 @@
 * 21:16 · Voice note · 20.39 · suna ja chuka, 20.40 · 2 photos · ankhuli
 
 ? Mysa use kya jawab de?
-- [ok] Theek kar do, Daksh. Jo hoga, dekha jayega. => 21.17 · do neele tick {BLESSED}
-- [ok] Kal subah baat karenge. => 21.17 · do neele tick
-- [ok] Daksh, yeh mat karna. => 21.17 · do neele tick {FORBADE}
+- [ok] Theek kar do, Daksh. Jo hoga, dekha jayega. => 21.17, do neele tick. {BLESSED}
+- [ok] Kal subah baat karenge. => 21.17, do neele tick.
+- [ok] Daksh, yeh mat karna. => 21.17, do neele tick. {FORBADE}
 
+# The task of this minute is the call, and the player places it himself (WRITER.md edition 6, Q15).
+# HOW: place a call
 * 21:18 · Calling · Zarine (partner) · ringing
 @ CALL · Zarine (partner)
 21:18 ME: Zarine. Daksh 1 March ko Bhave ke paas ja raha hai. Likh kar dene.
 21:18 Zarine: If he signs anything tonight, I read it before the ink is dry.
 21:18 Zarine: And you. Stay where people can see you.
-* Call · Zarine (partner) · 21.18 · 0.31
+* Voice call ended · Zarine (partner) · 0 min 31 sec
 
 @ Daksh R. (client)
 % IF BLESSED | she told him to set it right
@@ -654,7 +664,7 @@
 * 21:21 · Lawn · Daksh chalis kadam door hai · ek haath mein mic, doosre mein apni crate ki ek bottle
 ? Mysa kya kare?
 - [ok] Khud uske paas jaye. => Mysa lawn paar karti hai. {WENT}
-- [ok] Inspector ko phone kare. => Calling · Kadam, Unit 9 (teen line) · ringing
+- [ok] Inspector ko phone kare. => Mysa number milati hai.
 
 % IF WENT | she walked across the lawn to him
 * 21:22 · Daksh: "Mysa-ji. Aa hi gayin. Yeh kholiye na, haath khaali nahi hai."
@@ -665,10 +675,11 @@
 * Woh peeta hai. Aadhi bottle. Phir muskurata hai, aur stage ki taraf chal deta hai.
 % END
 % IF -WENT | she rang the Inspector
+* 21:21 · Calling · Kadam, Unit 9 (teen line) · ringing
 @ CALL · Kadam, Unit 9 (teen line)
 21:21 ME: Inspector. Woh lawn par akela ghoom raha hai.
 21:21 Vikrant: Shinde uske peeche hai. Aap wahin rahiye.
-* Call · Kadam, Unit 9 (teen line) · 21.21 · 0.14
+* Voice call ended · Kadam, Unit 9 (teen line) · 0 min 14 sec
 * 21:22 · Lawn · chalis kadam door Daksh bottle kholta hai, aur paas khade ek mehmaan se kehta hai: "Aajkal dhakkan bade aaram se khul jaate hain."
 * Woh peeta hai. Aadhi bottle. Phir stage ki taraf chal deta hai.
 % END
@@ -715,19 +726,19 @@
 * 22:21 · ~Khata removed Daksh
 
 @ Mrs Raizada (dabba)
-# The owner's list: this ending is not to be changed. The player presses the call himself.
+# The owner's list: this ending is not to be changed. The player presses the call himself: no question, the app ties his press to the Calling line (WRITER.md edition 6, Q15).
+* Daksh ki maa ko yeh kaun batayega?
 # HOW: place a call
-? Daksh ki maa ko yeh kaun batayega?
-- [ok] Mysa call lagaye. => Calling · Mrs Raizada (dabba) · ringing
-% IF SOJA | at 21:15 she told the mother to sleep
+* 22:24 · Calling · Mrs Raizada (dabba) · ringing
+% IF SOJA | at 21:15 she told the mother to sleep: nobody takes the call, and these two told lines stay while it rings
 * 22:24 · Ghanti bajti rehti hai. Koi nahi uthata.
 * Mysa phone kaan se nahi hatati. Ghanti bajti rehti hai.
 % END
-% IF -SOJA | at 21:15 she said she would call
+% IF -SOJA | at 21:15 she said she would call: the mother takes it at the first ring
 @ CALL · Mrs Raizada (dabba)
 22:24 Mrs Raizada: Haan beta. Main jaag rahi thi.
 * Mysa bolti hai. Doosri taraf se bahut der tak koi awaaz nahi aati.
-* Call · Mrs Raizada (dabba) · 22.24 · 2.10
+* Voice call ended · Mrs Raizada (dabba) · 2 min 10 sec
 % END
 
 @ Abhishek (bill mat dena)

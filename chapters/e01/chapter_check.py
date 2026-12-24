@@ -1,4 +1,4 @@
-"""Checks chapters/e01/e01.txt: the app's own reader, the planner's rules of form (WRITER.md, edition 5),
+"""Checks chapters/e01/e01.txt: the app's own reader, the planner's rules of form (WRITER.md, edition 6),
 the book's fixed lines, what must wait for later chapters, and a rough length of one road.
 usage: python3 chapters/e01/chapter_check.py chapters/e01/e01.txt [/tmp/ref_parse.py]
 """
@@ -107,16 +107,106 @@ for i, it in enumerate(items):
     h = [b for b in before if b.startswith("HINT ")]
     if hard and len(h) != 2:
         faults.append(f"line {it['line']}: a question with a wrong answer or a pin needs HINT 1 and HINT 2 before it")
-# the planner's rule 2: after a call the chat is named again
-after_call = False
+# the planner's rule 2: after a call, or a line spoken face to face, the chat is named again
+ENDED = re.compile(r"^(?:\d{1,2}:\d{2} · )?Voice call ended · (.+?) · \d+ min \d\d sec(?: · .+)?$")
+OPENED = re.compile(r"^(?:\d{1,2}:\d{2} · )?(?:Calling · (.+?) · ringing|Incoming voice call · (.+))$")
+FACE = re.compile(r"^(?:\d{1,2}:\d{2} · )?[A-Z][A-Za-z .]{1,24}: \"")
+left_chat = False
 for it in items:
-    if it["t"] == "event" and it["text"].startswith("Call · "):
-        after_call = True
+    if it["t"] == "event" and (ENDED.match(it["text"]) or FACE.match(it["text"])):
+        left_chat = True
     elif it["t"] == "thread":
-        after_call = False
-    elif it["t"] == "msg" and after_call and not re.match(r"^\d{1,2} [A-Z]", it["time"]):
-        faults.append(f"line {it['line']}: a message after a call, and the chat is not named again")
-        after_call = False
+        left_chat = False
+    elif it["t"] == "msg" and left_chat and not re.match(r"^\d{1,2} [A-Z]", it["time"]):
+        faults.append(f"line {it['line']}: a message after a call or a face-to-face line, and the chat is not named again")
+        left_chat = False
+
+# edition 6: how a call is written
+for n, s in enumerate(raw, 1):
+    s = s.strip()
+    if re.match(r"^\* (?:\d{1,2}:\d{2} · )?Call · ", s):
+        faults.append(f"line {n}: the old line for the end of a call; the app's own is '* Voice call ended · Name · N min N sec'")
+    if "call ended" in s and s.startswith("* ") and not ENDED.match(s[2:]):
+        faults.append(f"line {n}: the end of a call is not in the app's form (N min NN sec)")
+    if s == "# HOW: place a call":
+        nxt = raw[n].strip() if n < len(raw) else ""
+        if not re.match(r"^\* \d{1,2}:\d{2} · Calling · .+ · ringing$", nxt):
+            faults.append(f"line {n}: '# HOW: place a call' must stand directly before its '* HH:MM · Calling · Name · ringing' line")
+    if s.startswith("# FUSE:"):
+        nxt = raw[n].strip() if n < len(raw) else ""
+        if not nxt.startswith("# IF NO ANSWER:"):
+            faults.append(f"line {n}: # FUSE: without # IF NO ANSWER:")
+# every picture, film and voice note carries its id on a # MEDIA: line directly above (other notes may stand between)
+MEDIA_TAG = re.compile(r"\[(?:photo|\d+ photos|screenshot|scan|video, [\d.]+|voice note, [\d.]+)\]")
+for n, s in enumerate(raw, 1):
+    s = s.strip()
+    if not (MSG.match(s) or OLD.match(s)) or not MEDIA_TAG.search(s):
+        continue
+    k, above = n - 2, []
+    while k >= 0 and raw[k].strip().startswith("#"):
+        above.append(raw[k].strip())
+        k -= 1
+    if not any(re.match(r"# MEDIA: [A-Z]\d{4}$", x) for x in above):
+        faults.append(f"line {n}: a picture, film or voice note without its # MEDIA: id")
+call, opened_by = None, None
+for it in items:
+    if it["t"] == "event":
+        m = OPENED.match(it["text"])
+        if m:
+            opened_by = m.group(1) or m.group(2)
+        m = ENDED.match(it["text"])
+        if m and call is not None:
+            if m.group(1) != call:
+                faults.append(f"line {it['line']}: the call with {call} is ended under another name ({m.group(1)})")
+            call = None
+    elif it["t"] == "thread":
+        if call is not None:
+            faults.append(f"line {it['line']}: the call with {call} never ends (no '* Voice call ended · ...' before the next chat)")
+            call = None
+        if it["name"].startswith("CALL · "):
+            call = it["name"][7:]
+            if opened_by != call:
+                faults.append(f"line {it['line']}: the call chat with {call} is not opened by a Calling or Incoming voice call line of the same name")
+            opened_by = None
+    elif it["t"] == "branch_end" and call is not None:
+        faults.append(f"line {it['line']}: the call with {call} is still open where its branch ends")
+        call = None
+
+# edition 6 and the app's rules for answers: at least two answers, each with an outcome, and no quoted piece without a speaker
+def beats(out):
+    res, cur, q, i = [], "", False, 0
+    while i < len(out):
+        if out[i] == '"':
+            q = not q
+        if not q and out.startswith(" · ", i):
+            res.append(cur.strip())
+            cur, i = "", i + 3
+            continue
+        cur += out[i]
+        i += 1
+    res.append(cur.strip())
+    return [b for b in res if b]
+
+
+SPEAKS = re.compile(r'^(~?[A-Z][A-Za-z .]{0,24}): "')
+for it in items:
+    if it["t"] != "choice":
+        continue
+    if len(it["options"]) < 2:
+        faults.append(f"line {it['line']}: a question with fewer than two answers is no choice (edition 6, Q15)")
+    for o in it["options"]:
+        if not o["outcome"]:
+            notes.append(f"line {it['line']}: an answer stands without an outcome (asked of the planner as Q18)")
+        speaker = None
+        for b in beats(o["outcome"]):
+            m = SPEAKS.match(b)
+            if m:
+                speaker = m.group(1)
+            elif b.startswith('"') and speaker is None:
+                faults.append(f"line {it['line']}: in the answer '{o['label'][:30]}' a quoted piece stands with no speaker before it")
+for n, s in enumerate(raw, 1):
+    if s.strip().startswith("- [") and n < len(raw) and raw[n].strip().startswith("# ") and n + 1 < len(raw) and raw[n + 1].strip().startswith("- ["):
+        faults.append(f"line {n + 1}: a note stands between the answers of a question")
 # SAME ids stand exactly twice, with the same words and the same time
 same = {}
 for n, s in enumerate(raw, 1):
@@ -275,6 +365,8 @@ qs = [it for it in items if it["t"] == "choice"]
 print(f"lines {len(raw)} · items {len(items)} · messages {msgs} · questions {len(qs)} · pins {len(pins)} · flags {sorted(set_at)}")
 print(f"phones {[(p, t) for p, t, _ in stretches]}")
 print(f"one road (first right answer each time): {shown_lines} lines seen, about {secs / 60:.0f} minutes; flags on that road {sorted(flags)}")
+print("NOTES:", len(notes))
+print("\n".join(" - " + f for f in sorted(set(notes))))
 print("FAULTS:", len(faults))
 print("\n".join(" - " + f for f in faults))
 sys.exit(1 if faults else 0)
