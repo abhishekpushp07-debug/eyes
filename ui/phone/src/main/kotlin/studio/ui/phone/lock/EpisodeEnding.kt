@@ -1,9 +1,20 @@
 package studio.ui.phone.lock
 
+import studio.engine.world.EpisodeKey
+import studio.script.model.pack.TitlePack
 import studio.ui.phone.notify.Arrival
 
 private const val BLACK_MS = 1_000L
 private const val HOLD_MS = 2_500L
+
+/** Label the completed episode. Never borrow a name from another season, title or upcoming episode. */
+internal fun TitlePack.continueLabel(key: EpisodeKey): String {
+    val action = lexicon["episode.continue"]?.takeIf { it.isNotBlank() } ?: "Continue"
+    if (key.title != manifest.id) return action
+    val season = catalog.seasons.firstOrNull { it.id == key.season }
+    val name = season?.episodes?.firstOrNull { it.number == key.episode }?.name?.takeIf { it.isNotBlank() }
+    return listOfNotNull(key.episode.toString(), name, action).joinToString(" · ")
+}
 
 internal enum class EndingStage {
     READING,
