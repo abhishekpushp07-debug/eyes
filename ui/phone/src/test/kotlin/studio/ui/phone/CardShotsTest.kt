@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.cards.CardStyles
-import studio.ui.phone.cards.EarnedCard
+import studio.ui.phone.cards.PrintedCard
 import studio.ui.phone.cards.renderCardRow
 import studio.ui.phone.cards.renderCardShelf
 import studio.ui.testkit.Shot
@@ -64,6 +64,6 @@ internal class CardShotsTest {
                 "Ask who saw it.",
                 "Trace the route.",
                 "Turn the page.",
-            ).mapIndexed { index, quote -> EarnedCard("Field notes", index.inc(), quote) }.toPersistentList()
+            ).mapIndexed { index, quote -> PrintedCard("Field notes", index.inc(), quote) }.toPersistentList()
     }
 }
