@@ -3,8 +3,10 @@ package studio.apps.ledger.book
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.ledger.page.LedgerPage
+import studio.apps.ledger.page.PageChoice
 import studio.apps.ledger.page.display
 import studio.engine.query.NotebookReader
+import studio.engine.query.OptionView
 import studio.engine.session.SessionState
 import studio.engine.session.ViewState
 import studio.engine.query.NotebookPage as SignedPage
@@ -24,6 +26,7 @@ internal class NotebookArchive(
     private val frame: SessionState,
     pages: List<SignedPage>,
     val synced: String?,
+    val reply: PageChoice<OptionView>?,
 ) {
     val entries: PersistentList<ArchiveEntry> = pages.mapNotNull { it.entry() }.toPersistentList()
 

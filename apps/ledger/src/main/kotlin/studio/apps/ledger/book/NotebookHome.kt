@@ -80,16 +80,15 @@ private fun earlierPages(
     ink: PageInk,
 ) {
     val latest = archive.entries.firstOrNull()?.id
-    var reading by remember(archive.synced, latest.takeIf { archive.synced != null }) {
-        mutableStateOf(latest.takeIf { archive.synced != null })
-    }
+    val initial = latest.takeIf { archive.synced != null || archive.reply != null }
+    var reading by remember(initial) { mutableStateOf(initial) }
     var query by remember { mutableStateOf("") }
     val open = archive.entries.firstOrNull { it.id == reading }
     when {
         open != null -> {
             val note = archive.synced.takeIf { open.id == latest }
             pageControls(open) { reading = null }
-            readPage(open.layout, open.words, ink, note, null)
+            readPage(open.layout, open.words, ink, note, archive.reply.takeIf { open.id == latest })
         }
 
         archive.entries.isEmpty() -> {
