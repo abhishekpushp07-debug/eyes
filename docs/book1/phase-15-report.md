@@ -54,6 +54,12 @@ Home. The timed opening still displays the authored minute.
   recap and burst publish immutable row lists. A test mutates the caller’s list after a press
   and checks that the visible target still opens the original conversation.
 
+The mounted alert accepted a tap as it slid away. A saved action stopped working after the
+banner disappeared and stayed inactive when its replacement arrived. A downward drag left
+the banner in place. Upward and sideways drags dismissed it without changing the shade or
+badges. At 360 × 640 a tap at x=20 reached the card. Widening the window to 840 × 640 moved
+the phone column. The same tap then missed and a tap at x=580 reached the card.
+
 ## References
 
 All 68 references matched the phone rendering tests. A second reviewer checked the images.
@@ -87,6 +93,13 @@ The vertical padding on interactive alerts now grows with text size. Labels occu
 123. The one-line banner ends just before pixel 106 and the two-line banner just before pixel 133.
 Two reviewers inspected both placements. The ending, lock and shade retain their usual padding.
 
+A waiting scene once showed just two pixels of text below a banner. The phone now measures
+the alert above the scene. At 412 × 915 the banner ended at y=85 and the first bright text
+appeared at y=114. At 360 × 640 with reduced motion and 1.3× text those positions were y=105
+and y=135. Both captures showed the complete heading and first line. Both taps opened the
+requested conversation before the required prompt appeared. Two reviewers checked the four
+frames. This walk uses the P14.10 test and adds no cases to the count below.
+
 ## P15.22 · Permission check
 
 The opt-in debug build with `-Pstudio.hapticAudition=true` merged its manifest under the separate
@@ -113,6 +126,16 @@ patterns still require a device for their ratings.
 The owner’s device verdicts remain pending. Phase gate and pocket status are recorded in the
 [ledger](../ledger.csv).
 
+## Independent checks
+
+A reviewer changed one relevant line per pocket in an isolated copy. All 25 checks caught
+the intended fault and passed again after restoration. Replacing dismiss with open in the
+mounted banner sent both swipes to the conversation. Requiring more than 300 ms to mark
+a row read broke two of four checks. Restoring the inclusive boundary passed all four.
+Replacing the preview with the sender changed 45,165 pixels. Restoring it returned all 22
+frames in that group to exact matches. Removing cleanup from the recording script failed
+four of six simulated cases. All six passed after restoration.
+
 ## Pocket checks
 
 The table combines the joined and focused runs. It groups 123 phone checks by their main
@@ -128,7 +151,7 @@ are counted separately from the methods that verify them.
 | P15.01 | NotificationCenter, DirectorNotices, PlaybackNotices | NotificationCenter, DirectorNotices, RevealedNotice | 15 passed. Six notices group into three contexts. A free-mode choice preserves the previous message card. |
 | P15.02 | LockScreen, LockSurface, DirectorLock, NoticeCard, NoticeTheme, NoticeViews | LockScreen, LockShots, DirectorLock | 8 passed. 32 layouts cover two times, themes and phone sizes. |
 | P15.03 | ColdOpen, ColdOpenSurface, OpeningNotices | ColdOpen | 3 passed. The mounted opening in P15.18 waits one minute without advancing. |
-| P15.04 | BannerHost, BannerOverlay, NoticeCard, NoticeWindow, SessionNoticeSurfaces | BannerHost, BannerShots, NoticeWindow, SessionNoticeSurfaces | 12 passed. Swiping removes only the banner. Large-font banners clear or cover the launcher labels. |
+| P15.04 | BannerHost, BannerOverlay, NoticeCard, NoticeWindow, SessionNoticeSurfaces, shell/StoryPhone | BannerHost, BannerShots, NoticeWindow, SessionNoticeSurfaces | 12 passed. Swiping removes only the banner. Large-font banners leave launcher labels fully visible or fully covered. |
 | P15.05 | Leading, DirectorLeading, LeadingPill | Leading | 2 passed. One prompt persists until focus changes. |
 | P15.06 | Badges, ReadExposure | Badges, BadgeRestore, ReadExposure | 8 passed. Three of five rows read leave two unread. |
 | P15.07 | EpisodeEnding, EndingSurface, SessionEnding, shell/StoryPhone | EpisodeEnding, EpisodeEndingShots, SessionEnding | 8 passed. Hold of 2,500 ms, then Continue. |
