@@ -1,6 +1,5 @@
 package studio.apps.chat
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,11 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,13 +43,16 @@ import studio.apps.chat.timeline.storyNarration
 import studio.apps.chat.timeline.systemPill
 import studio.apps.chat.timeline.typingRow
 import studio.kernel.Lexicon
-import java.io.File
-import java.util.logging.Logger
+import studio.script.model.ThreadKind
+import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
+import studio.ui.kit.tokens.ColorTokens
+import studio.ui.testkit.Shot
+import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
-/** Synthetic visual diagnostics only. No title text, no automatic update of golden baselines. */
+/** Production direct and group frames plus isolated mini cases on the same phone palette. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber")
@@ -74,20 +73,20 @@ class TimelineShotsTest {
     }
 
     private class Palette(
-        dark: Boolean,
+        ink: ColorTokens,
     ) {
-        val backdrop = if (dark) Color(0xFF111D22) else Color(0xFFE5EDE9)
-        val panel = if (dark) Color(0xFF23353C) else Color.White
-        val outgoing = if (dark) Color(0xFF104A40) else Color(0xFFC8F1D5)
-        val body = if (dark) Color(0xFFF6F8FA) else Color(0xFF18282A)
-        val accent = if (dark) Color(0xFF61E6C9) else Color(0xFF14685B)
+        val backdrop = ink.surface0
+        val panel = ink.bubbleIn
+        val outgoing = ink.bubbleOut
+        val body = ink.onBubbleIn
+        val sent = ink.onBubbleOut
+        val accent = ink.accent
         val label = TextStyle(color = body, fontSize = 13.sp)
         val pill = PillStyle(panel, label)
     }
 
     private val lines = listOf("Ready?", "Yes, in a moment.", "See you soon.", "Here.", "Thanks.")
-    private val active = mutableStateOf(Scene.DIRECT)
-    private val output = File("build/reports/chat/timeline")
+    private val episode by lazy { EpisodeShotHost() }
 
     private val labels =
         Lexicon(
@@ -103,41 +102,36 @@ class TimelineShotsTest {
             ),
         )
 
-    @Test
-    fun renderThirtySyntheticDiagnosticsInTheNativeHost() {
-        output.mkdirs()
-        val tall = ChatViewport(width = 412, height = 915)
-        val small = ChatViewport(scale = 1.3f)
-        val files = capture(tall, false) + capture(tall, true) + capture(small, false)
-        assertEquals(30, files.distinct().size)
-        assertTrue(files.all { it.length() > 0 })
-        Logger.getLogger("TimelineImages").info("synthetic_png_bytes=${files.sumOf { it.length() }}")
-    }
+    private val configs =
+        listOf(
+            ShotConfig.PhoneTall,
+            ShotConfig.PhoneTall.copy(dark = true),
+            ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT),
+        )
 
-    private fun capture(
-        viewport: ChatViewport,
-        dark: Boolean,
-    ): List<File> {
-        val palette = Palette(dark)
-        val scenes = if (viewport.scale > 1f) Scene.entries.take(6) else Scene.entries
-        val files = mutableListOf<File>()
-        val prefix = "${viewport.width}-${if (dark) "night" else "day"}"
-        withConversation(viewport, content = {
-            key(active.value) { page(active.value, palette, viewport.width) }
-        }) { view ->
-            for (scene in scenes) {
-                active.value = scene
-                view.layoutChat()
-                val image = view.captureChat()
-                assertEquals(viewport.width, image.width)
-                assertEquals(viewport.height, image.height)
-                val file = File(output, "$prefix-${scene.name}.png")
-                file.outputStream().use { assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-                files.add(file)
-                image.recycle()
+    @Test
+    fun verifyMiniConversations() {
+        var count = 0
+        for (config in configs) {
+            val scenes = if (config.fontScale > 1f) Scene.entries.take(6) else Scene.entries
+            for (scene in scenes.drop(2)) {
+                Shot.capture("timeline-${scene.name.lowercase()}", config) {
+                    StudioTheme(dark = config.dark, reduceMotion = true) {
+                        page(scene, Palette(Studio.colors), config.widthDp)
+                    }
+                }
+                count++
             }
         }
-        return files
+        assertEquals(24, count)
+    }
+
+    @Test
+    fun verifyEpisodeConversations() {
+        for (config in configs) {
+            episode.capture(Scene.DIRECT.name, ThreadKind.CHAT, config)
+            episode.capture(Scene.GROUP.name, ThreadKind.GROUP, config)
+        }
     }
 
     @Composable
@@ -248,7 +242,7 @@ class TimelineShotsTest {
             })
         val color = if (outgoing) palette.outgoing else palette.panel
         val accent = palette.accent.value.toLong()
-        val text = palette.body.value.toLong()
+        val text = (if (outgoing) palette.sent else palette.body).value.toLong()
         val ink =
             BubbleInk(
                 color.value.toLong(),
