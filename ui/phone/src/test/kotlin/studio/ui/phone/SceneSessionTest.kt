@@ -34,7 +34,9 @@ internal class SceneSessionTest {
         NoticePlayback(actions, follow = true).use { fixture ->
             fixture.session().use { time ->
                 val session = time.director
-                val gap = NoticeProgram(actions, follow = true).title.manifest.pacing.bubbleGapMs
+                val gap =
+                    NoticeProgram(actions, follow = true)
+                        .title.manifest.pacing.bubbleGapMs
                 time.advance(gap.dec())
                 val before = session.state.value
                 assertNull(app.withDirector(before).scene)
