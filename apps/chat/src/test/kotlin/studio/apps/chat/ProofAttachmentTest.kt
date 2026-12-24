@@ -115,6 +115,29 @@ internal class ProofAttachmentTest {
         }
 
     @Test
+    fun detailRouteAndSwipeUseTheSameQuoteAndClock() =
+        exercise { time, owner ->
+            val session = time.director
+            val line = session.anchorLine()
+            session.intent(Intent.Focus(null))
+            time.advanceUntilIdle()
+            val entry = checkNotNull(owner.open())
+            val proof = ConversationProof(entry, owner.shown(entry.index)) { time.nowMs }
+            assertTrue(proof.useFromDetail(pin.value))
+            assertNull(proof.attachment)
+            time.advanceUntilIdle()
+            proof.focusChanged()
+            assertEquals(pin.value, proof.attachment)
+            assertEquals(line, proof.quote)
+            assertFalse(proof.useFromDetail(pin.value))
+            time.advance(ProofFlow.SEND_MS)
+            assertTrue(entry.advance(time.nowMs))
+            time.advanceUntilIdle()
+            assertNull(session.state.value.interaction)
+            assertNull(session.state.value.lastRejection)
+        }
+
+    @Test
     fun inlineAndDetailUseOneTimerAfterFocusArrives() =
         exercise { time, owner ->
             time.director.intent(Intent.Focus(null))

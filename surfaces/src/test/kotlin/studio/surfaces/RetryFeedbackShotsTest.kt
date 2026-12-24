@@ -13,8 +13,8 @@ internal class RetryFeedbackShotsTest {
     fun hintLinkAppearsAfterTheSecondAttemptWithoutChoosingTheLastRow() {
         val small = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT)
         for (dark in listOf(false, true)) {
-            decisionShot("retry-first", dark, tried = FIRST, config = small)
-            decisionShot("retry-last-option", dark, tried = SECOND, config = small)
+            renderDecisionShot("retry-first", dark, tried = FIRST, config = small)
+            renderDecisionShot("retry-last-option", dark, tried = SECOND, config = small)
         }
     }
 
