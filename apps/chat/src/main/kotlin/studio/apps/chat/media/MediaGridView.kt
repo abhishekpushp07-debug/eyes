@@ -28,7 +28,7 @@ import studio.apps.chat.rememberControlAction
 import studio.script.model.LexKeys
 import studio.ui.kit.tokens.minimumTouchTarget
 
-private const val COLUMNS = 3
+internal const val MEDIA_COLUMNS = 3
 private const val SQUARE = 1f
 
 @Composable
@@ -49,8 +49,8 @@ internal fun mediaGridView(
             }
 
             current == MediaTab.IMAGES -> {
-                LazyVerticalGrid(GridCells.Fixed(COLUMNS)) {
-                    items(entries) { item ->
+                LazyVerticalGrid(GridCells.Fixed(MEDIA_COLUMNS)) {
+                    items(entries, key = GridItem::id, contentType = GridItem::kind) { item ->
                         key(grid, item) {
                             val active = rememberControlAction { grid.open(item, open) }
                             imageCell(item, active) { thumbnail(item) }
@@ -61,7 +61,7 @@ internal fun mediaGridView(
 
             else -> {
                 LazyColumn {
-                    items(entries) { item ->
+                    items(entries, key = GridItem::id, contentType = GridItem::kind) { item ->
                         key(grid, item) {
                             val active = rememberControlAction { grid.open(item, open) }
                             val row =

@@ -27,6 +27,7 @@ import studio.ui.phone.plugin.AppPluginHost
 private typealias GridPages = Map<GridItem, PhotoPage>
 
 private const val COVER = 0
+private const val MIN_SIDE = 1
 
 @Composable
 internal fun liveMediaGrid(
@@ -61,10 +62,11 @@ private fun galleryContents(
     pages: GridPages,
 ) {
     var selected by remember(grid) { mutableStateOf<GridItem?>(null) }
-    mediaGridView(grid, { selected = it }) { item ->
-        val target = pages[item] ?: return@mediaGridView
-        BoxWithConstraints {
-            val bounds = IntSize(constraints.maxWidth, constraints.maxHeight)
+    BoxWithConstraints {
+        val side = (constraints.maxWidth / MEDIA_COLUMNS).coerceAtLeast(MIN_SIDE)
+        val bounds = IntSize(side, side)
+        mediaGridView(grid, { selected = it }) { item ->
+            val target = pages[item] ?: return@mediaGridView
             media.photos.thumbnail(target, bounds)
         }
     }
@@ -92,7 +94,7 @@ private fun gallery(
             val label = state.view.mediaPreview(thread, item, host.lex)?.text ?: continue
             if (kind.tab == MediaTab.IMAGES) {
                 for ((index, asset) in media.photos.pages(thread, item).withIndex()) {
-                    put(GridItem(key, asset.id, kind, asset.caption(label)), PhotoPage(thread, item, index))
+                    put(GridItem(key, asset.id, kind, asset.caption(label), index), PhotoPage(thread, item, index))
                 }
             } else {
                 val name = item.body.documentName(label)

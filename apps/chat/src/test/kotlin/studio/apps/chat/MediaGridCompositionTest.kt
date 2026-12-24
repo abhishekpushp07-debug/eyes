@@ -21,6 +21,33 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK])
 class MediaGridCompositionTest {
     @Test
+    fun repeatedPhotoPagesKeepSeparateKeysInTheSameMessage() {
+        val first = GridItem(gridKey("A", FIRST), "sample", GridKind.PHOTO, "Blue square")
+        val second = first.copy(page = FIRST)
+        val grid = MediaGrid("A", sequenceOf(first, second)) { true }
+        val visits = mutableListOf<GridItem>()
+        withConversation(content = {
+            mediaGridView(grid, visits::add) { mediaText(it.assetId) }
+        }) { view ->
+            val tiles =
+                view.mediaNodes(merged = true).filter {
+                    first.label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+            assertEquals(listOf(first.label, second.label), tiles.map { it.chatLabel() })
+            val open =
+                checkNotNull(
+                    tiles
+                        .last()
+                        .config
+                        .getOrNull(SemanticsActions.OnClick)
+                        ?.action,
+                )
+            assertTrue(open())
+            assertEquals(listOf(second), visits)
+        }
+    }
+
+    @Test
     fun labeledTileOpensOnceAndAnOldActionCannotOpenAfterRewind() {
         val image = GridItem(gridKey("A", FIRST), "sample", GridKind.PHOTO, "Blue square")
         val revealed = mutableStateOf(true)
