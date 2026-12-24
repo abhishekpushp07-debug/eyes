@@ -1,6 +1,6 @@
 # Phase 11 · Carried season campaign
 
-The restored inputs reproduce the committed 400-season result on Linux with both Java 17 and 21. The first hosted run remains pending. The Phase 11 gate with `-Pstudio.sim.runs=4000` passed in 44 seconds. It verified both the six-episode campaign below and all 8,000 plays of the two-episode mini fixture.
+The restored inputs reproduce the committed 400-season result on Linux with both Java 17 and 21. Both hosted jobs reproduced it on 24 December 2026. The Phase 11 gate with `-Pstudio.sim.runs=4000` passed in 44 seconds. It verified both the six-episode campaign below and all 8,000 plays of the two-episode mini fixture.
 
 The integrated campaign includes the supplied Episode 5 rule. The six episodes reached all 254 options across 90 questions and both sides of all 89 branch sites. The three ending frequencies differ from the earlier draft distribution. Both the seed and the policy mixture matter for this comparison.
 
@@ -66,5 +66,5 @@ The 400-season determinism test matched the committed digest.
 ## Approved measurements
 
 - P11.16 sampled 947 of 18,466 mini blocks and 1,888 of 37,043 first-episode blocks. All 1,000 paired seeds matched at the end. The accepted mean is 2.835 reloads per pair under the five percent rule.
-- P11.21 runs on Linux with Java 17 and 21. The first successful manual run on GitHub remains pending.
+- P11.21 runs on Linux with Java 17 and 21. The [first green GitHub run](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51653952875) matched the 400-season digest in both jobs on `2c380da2`.
 - P11.24 counts hand-written public top-level types against 90. The current count is 88. Both inventories match all 227 JVM entries. The Android check freezes the 12 VM and world names used in seven source sets.

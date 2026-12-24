@@ -26,7 +26,10 @@ internal class ImageFailureCallbackTest {
             album.unlock(time)
             val graph = InstalledChat(time.director, album.title, album.pack)
             val pictures = assertNotNull(graph.services.media(graph.host)).photos
-            val row = time.director.state.value.view.items(album.context).single()
+            val row =
+                time.director.state.value.view
+                    .items(album.context)
+                    .single()
             val page = PhotoPage(album.thread, row, 0)
             val assets = pictures.pages(album.thread, row)
             val slot = graph.images as SessionPhotosTest.RecordingImages

@@ -86,7 +86,8 @@ internal fun Item.Pill.callRow(
 }
 
 private fun durationSeconds(value: String?): Long? {
-    val minutes = value?.substringBefore(" min ")?.toIntOrNull() ?: return null
+    if (value == null || !value.endsWith(" sec")) return null
+    val minutes = value.substringBefore(" min ").toIntOrNull() ?: return null
     val seconds = value.substringAfter(" min ").removeSuffix(" sec").toIntOrNull() ?: return null
     return minutes.toLong() * SECONDS_PER_MINUTE + seconds
 }

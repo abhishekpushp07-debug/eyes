@@ -2,12 +2,12 @@ package studio.apps.chat
 
 import studio.apps.chat.media.ForwardCard
 import studio.apps.chat.media.ForwardTarget
+import studio.apps.chat.media.VoiceNote
+import studio.apps.chat.media.VoiceRate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import studio.apps.chat.media.VoiceNote
-import studio.apps.chat.media.VoiceRate
 
 class ForwardCardTest {
     @Test

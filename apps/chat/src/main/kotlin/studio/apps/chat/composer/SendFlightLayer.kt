@@ -17,6 +17,7 @@ internal fun GraphicsLayerScope.moveBubble(
     translationX = centre.x - layer.center.x
     translationY = centre.y - layer.center.y
 }
+
 internal fun Modifier.sendFly(
     flight: FlightPath,
     source: Rect,
