@@ -2,7 +2,10 @@ package studio.surfaces
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.persistentSetOf
@@ -20,6 +23,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.testkit.Shot
@@ -29,14 +33,24 @@ import studio.ui.testkit.ShotConfig
 @Config(sdk = [Config.NEWEST_SDK])
 internal class DecisionSheetShotsTest {
     @Test
+    fun conversationOnTallAndLargeTypeSmallPhones() {
+        val compact = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.LARGE_FONT)
+        for (dark in listOf(false, true)) {
+            for (config in listOf(ShotConfig.PhoneTall, compact)) {
+                renderDecisionShot("choices-conversation", dark, config = config, background = { Conversation() })
+            }
+        }
+    }
+
+    @Test
     fun chipCountsLongPromptAndSceneInBothThemes() {
         for (dark in listOf(false, true)) {
             for (count in MIN_ROWS..MAX_ROWS) {
-                decisionShot("choices-$count", dark, count)
+                renderDecisionShot("choices-$count", dark, count)
             }
-            decisionShot("choices-long", dark, prompt = LONG_PROMPT)
-            decisionShot("choices-retry", dark, tried = ONE)
-            decisionShot("choices-scene", dark, scene = true)
+            renderDecisionShot("choices-long", dark, prompt = LONG_PROMPT)
+            renderDecisionShot("choices-retry", dark, tried = ONE)
+            renderDecisionShot("choices-scene", dark, scene = true)
         }
     }
 }
@@ -59,7 +73,7 @@ private object NoSelection : SurfaceHost<Target> {
 }
 
 @Suppress("LongParameterList")
-internal fun decisionShot(
+internal fun renderDecisionShot(
     name: String,
     dark: Boolean,
     count: Int = DEFAULT_ROWS,
@@ -67,6 +81,7 @@ internal fun decisionShot(
     prompt: String = "Search · Where was the photograph taken?",
     scene: Boolean = false,
     config: ShotConfig = ShotConfig.PhoneTall,
+    background: @Composable () -> Unit = {},
 ) {
     val options = choices.take(count).mapIndexed { index, label -> OptionView(index, label, index < tried) }
     val view =
@@ -91,9 +106,34 @@ internal fun decisionShot(
                 if (scene) {
                     render()
                 } else {
-                    OverlayHost(BottomSheet(Studio.lexicon.text(LexKeys.DECISION_TITLE), render), {}) {}
+                    OverlayHost(
+                        BottomSheet(Studio.lexicon.text(LexKeys.DECISION_TITLE), render),
+                        {},
+                        content = background,
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Conversation() {
+    val margin = Studio.dimens.space16
+    Column {
+        Text(
+            "Station desk",
+            Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(margin),
+            style = Studio.type.header,
+        )
+        Text(
+            "I was on the footpath.",
+            Modifier
+                .padding(
+                    margin,
+                ).background(Studio.colors.bubbleIn, Studio.shapes.card)
+                .padding(Studio.dimens.space12),
+            color = Studio.colors.onBubbleIn,
+        )
     }
 }
