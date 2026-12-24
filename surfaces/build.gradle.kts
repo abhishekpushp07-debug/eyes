@@ -4,9 +4,16 @@ plugins {
 
 android {
     namespace = "studio.surfaces"
+    buildTypes.create("benchmark") {
+        initWith(getByName("release"))
+        matchingFallbacks.add("release")
+    }
 }
 
 dependencies {
+    testImplementation(project(":apps:files"))
+    testImplementation(project(":apps:evidence"))
+    add("benchmarkImplementation", libs.activity.compose)
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))

@@ -11,6 +11,7 @@ import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 
 public class TargetBinding(
@@ -158,8 +159,8 @@ public class TargetBinding(
                 }
             }
 
-            "line" -> {
-                line(arg)
+            "line", "row" -> {
+                fileRow(kind, arg)
             }
 
             else -> {
@@ -167,13 +168,18 @@ public class TargetBinding(
             }
         }
 
-    private fun line(arg: String): Target.Line? {
+    private fun fileRow(
+        kind: String,
+        arg: String,
+    ): Target? {
         val id = AssetId.of(arg.substringBefore(',').trim()).getOrNull() ?: return null
         val raw = arg.substringAfter(',', "").trim()
         if (raw.any { it !in '0'..'9' }) return null
         val number = raw.toIntOrNull() ?: return null
         val entry = anchors.directory?.byId?.get(id) ?: return null
-        if (number < FIRST_LINE || entry.link.key != "doc") return null
+        if (number < FIRST_LINE) return null
+        if (kind == "row") return LogRowTarget(id, number).takeIf { entry.link.key == "log" }
+        if (entry.link.key != "doc") return null
         // The document can belong to a different episode. Its upper bound is checked after all seasons bind.
         return Target.Line(id, number)
     }

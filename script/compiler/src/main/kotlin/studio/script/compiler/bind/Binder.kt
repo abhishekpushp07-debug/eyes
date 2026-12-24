@@ -129,20 +129,32 @@ private class EpisodeBinder(
                 banks[index.dec()] = it.strings("bank")
             }
         }
-        val resolved = targets(choices.values)
-        val data = Overrides(choices, resolved, pins, art, stages, documents, banks)
+        val checked = targets(choices.values, documents)
+        val data = Overrides(checked.choices, checked.targets, pins, art, stages, documents, banks)
         problems.addAll(data.comparisons())
         return data
     }
 
-    private fun targets(choices: Collection<InteractionBinding>): Map<SourceRef, List<Target>> {
+    private fun targets(
+        choices: Collection<InteractionBinding>,
+        documents: List<DocBinding>,
+    ): BoundTargets {
         val parser = TargetBinding(anchors, file, anchors.tree.apps)
+        val clocks = ClockBinding(anchors, documents)
+        val byChoice = mutableMapOf<SourceRef, InteractionBinding>()
         val byOption = mutableMapOf<SourceRef, List<Target>>()
         choices.forEach { choice ->
-            parser.resolve(choice).checked()?.forEach { (index, targets) ->
+            val checked = clocks.resolve(choice, parser).checked()
+            byChoice[choice.item.ref] = checked?.choice ?: choice
+            checked?.targets?.forEach { (index, targets) ->
                 if (targets.isNotEmpty()) byOption[choice.item.options[index].ref] = targets
             }
         }
-        return byOption
+        return BoundTargets(byChoice, byOption)
     }
 }
+
+private class BoundTargets(
+    val choices: Map<SourceRef, InteractionBinding>,
+    val targets: Map<SourceRef, List<Target>>,
+)

@@ -1,0 +1,94 @@
+package studio.engine.files
+
+import studio.engine.vm.Emit
+import studio.engine.vm.Step
+import studio.engine.world.Item
+import studio.engine.world.Status
+import studio.kernel.TitleId
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
+import studio.script.model.pack.TitlePack
+
+/**
+ * One immutable projection per save and branch. Only [visible] is for the app.
+ * Rebuild by replaying the branch's acknowledged steps after loading a journal.
+ */
+internal class RevealedFiles private constructor(
+    private val title: TitleId,
+    private val directory: FileDirectory,
+    private val pending: Set<FileVisibility>,
+) {
+    val visible: FileDirectory = directory.without(pending)
+    val complete: Boolean get() = pending.isEmpty()
+    private val anchors = pending.filterIsInstance<FileVisibility.AtAnchor>().mapTo(mutableSetOf()) { it.pc }
+
+    fun watches(event: Emit.ItemAdded): Boolean = event.pc in anchors || event.item is Item.PinDrop
+
+    /** Acknowledgments belong to this exact step. Execution alone does not imply presentation. */
+    fun reveal(
+        step: Step,
+        displayedOperations: Set<Int>,
+        revealed: Int,
+    ): RevealedFiles {
+        val world = step.world
+        if (pending.isEmpty() || world.episode.title != title || world.status == Status.FAULTED) return this
+        if (revealed !in BEFORE_FIRST..world.seq) return this
+        val unlocked =
+            pending.filterTo(mutableSetOf()) { gate ->
+                step.reveals(gate, displayedOperations, revealed)
+            }
+        return if (unlocked.isEmpty()) this else RevealedFiles(title, directory, pending - unlocked)
+    }
+
+    companion object {
+        private const val BEFORE_FIRST = 0
+
+        fun start(title: TitlePack): RevealedFiles {
+            val directory = title.files ?: FileDirectory(emptyList(), emptyList())
+            val pending = directory.files.mapTo(mutableSetOf()) { it.visibleFrom }
+            pending.remove(FileVisibility.Always)
+            return RevealedFiles(title.manifest.id, directory, pending)
+        }
+    }
+}
+
+private fun Step.reveals(
+    gate: FileVisibility,
+    displayedOperations: Set<Int>,
+    revealed: Int,
+): Boolean {
+    val key = world.episode
+    return when (gate) {
+        FileVisibility.Always -> {
+            true
+        }
+
+        is FileVisibility.AtAnchor -> {
+            gate.pc in displayedOperations && gate.pc in visited &&
+                gate.origin == FileOrigin(key.season, key.episode)
+        }
+
+        is FileVisibility.Granted -> {
+            gate.season == key.season && shows(gate, revealed)
+        }
+    }
+}
+
+private fun Step.shows(
+    gate: FileVisibility.Granted,
+    revealed: Int,
+): Boolean {
+    val granted = world.inventory.pins[gate.pin]?.grantedSeq ?: return false
+    if (granted > revealed || emits.none { it is Emit.PinGranted && it.pin == gate.pin }) return false
+    return emits.any { emit ->
+        val drop = (emit as? Emit.ItemAdded)?.item as? Item.PinDrop
+        drop != null && drop.pin == gate.pin && drop.seq == granted
+    }
+}
+
+private fun FileDirectory.without(hidden: Set<FileVisibility>): FileDirectory {
+    val entries = files.filterNot { it.visibleFrom in hidden }
+    val used = entries.mapTo(mutableSetOf()) { it.details.folder }
+    return FileDirectory(folders.filter { it.id in used }, entries)
+}
