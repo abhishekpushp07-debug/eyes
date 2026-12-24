@@ -2,7 +2,9 @@ package studio.script.compiler.bind
 
 import studio.kernel.Outcome
 import studio.kernel.PinId
+import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.script.compiler.ast.Item
@@ -116,10 +118,11 @@ public class Anchors(
             } else {
                 matched
             }
-        val lines = possible.joinToString { "line " + it.first.ref.line + " " + it.second.take(PREVIEW) }
+        val lines = possible.joinToString { "line " + it.first.ref.line }
+        val previews = possible.joinToString { it.second.take(PREVIEW) }
         val code = if (miss) ProblemCode.BIND_ANCHOR_NOT_FOUND else ProblemCode.BIND_ANCHOR_AMBIGUOUS
         val advice = if (miss) "Anchor not found. Nearest candidates" else "Lengthen the anchor to distinguish"
-        return Outcome.Err(listOf(studio.kernel.Problem(code, studio.kernel.Severity.ERROR, "$advice $lines", ref)))
+        return Outcome.Err(listOf(Problem(code, Severity.ERROR, "$advice $lines\n$previews", ref)))
     }
 
     private fun occurrence(

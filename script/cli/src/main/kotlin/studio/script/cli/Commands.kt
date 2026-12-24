@@ -212,7 +212,7 @@ internal class Commands(
         val file = ref?.file?.takeUnless { privatePath(it) } ?: "title"
         val location = ref?.let { "$file:${it.line}: " } ?: "$file: "
         val code = problem.code.name
-        val message = guidance[code] ?: code.lowercase().replace('_', ' ')
+        val message = guidance[code] ?: problem.message.substringBefore('\n').replace('\r', ' ')
         return "$location${problem.severity.name.lowercase()} $code $message"
     }
 

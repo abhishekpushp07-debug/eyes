@@ -52,6 +52,7 @@ private class ContextCursor(
     private var current: Context = Context.InScene
     private var inside = false
     private var inherited = false
+    private var inferredFrom: Context? = null
     private val ledger = manifest.apps.find { it.kind == "ledger" }
     private val dayPage = ledger?.let { Context.InApp(it.id) }
     private val grammar = EventGrammar(manifest)
@@ -66,7 +67,7 @@ private class ContextCursor(
     fun assign(item: Item): Context {
         when (item) {
             is Item.BranchOpen -> inside = true
-            is Item.BranchClose -> inside = false
+            is Item.BranchClose -> closeBranch()
             is Item.ThreadSwitch -> switch(item.name.trim())
             is Item.Event -> return event(item.text)
             is Item.Message, is Item.Choice, is Item.Pin -> playable(item)
@@ -75,7 +76,15 @@ private class ContextCursor(
         return current
     }
 
+    private fun closeBranch() {
+        inside = false
+        // An inferred chat belongs only to the path that delivered its message.
+        inferredFrom?.let { current = it }
+        inferredFrom = null
+    }
+
     private fun switch(name: String) {
+        inferredFrom = null
         val app = manifest.apps.find { it.label == name }
         current =
             if (app == null) {
@@ -96,8 +105,8 @@ private class ContextCursor(
         if (thread == null) {
             warn(item.ref, "Use an explicit thread heading. This sender has no unique one-to-one chat.")
         } else {
+            if (inside) inferredFrom = current
             current = Context.InThread(thread.id)
-            inherited = inside
         }
     }
 
@@ -119,6 +128,7 @@ private class ContextCursor(
             }
         }
         inherited = false
+        inferredFrom = null
         return current
     }
 
