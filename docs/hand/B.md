@@ -1,22 +1,9 @@
 # Session B · Phases 8–13
 
-- Work on `studio/b-08-13` only. Read `ORDERS.md` and `orders/B.md` from the orders branch. The current common edition is 5.
-- Phase 1 reopened checks are settled. P01.24 and P01.25 passed. P01.16 and P11.21 wait for GitHub's first green runs.
-- Phase 8 was complete before this pass. All 24 recorded simulator routes match the integrated packs.
-- P09.25 scripting passed locally with 665,161 ms NORMAL, 387,528 ms FAST and all 500 focus patterns. Independent review reproduced both results. The Phase 9 gate passed in 14m 24s.
-- The branch contains P10.22 cache and P13.14 recovery wiring. The merged tests passed 5 cache, 3 recovery and 11 app checks. Read the phase reports for final receipts as each phase closes.
-- The API v1 inventory is 227 JVM entries and 88 hand-written types. Keep per-source-set restrictions. Follow the planner's answer about existing downstream imports.
-- Run device checks on hardware. Release signing and machine-local credentials stay outside the repository.
-- Use distinct output directories for parallel test runs. Run timing checks on a quiet machine.
-- Phase 10 saves and recovery passed on the host. Phone checks remain for P10.06, P10.18 and P10.25. The phase gate passed in 29 seconds.
-- Phase 11 gate passed with `-Pstudio.sim.runs=4000`. All 24,000 plays ended normally. The 400-season digest matched both Linux JVMs.
-- Phase 12 gate passed in 22 seconds. The 128 kit and helper images matched. P12.19 and P12.25 need the phone gallery review. Next verify Phase 13.
-
-## Phase 13 · Acceptance plan
-
-Open the two-title library, browse a title and play it in its own phone. In a solo installation go straight to the chosen title.
-Apply the Phase 13 exit gate and all P13.01–P13.25 Done when checks, including the end-to-end robot and the independent visual review. Physical checks stay pending until measured.
-Worker 4 builds the hub, startup, recovery UI and tests in the named app, engine and hub files. Worker 1 checks the joined application, the robot and solo paths and owns marks, reports and pushes. Worker 2 watches the frames and reference pictures. Worker 3 checks motion evidence and engineering measurements independently. Reviewers use private copies for probes only.
+- Work on `studio/b-08-13` only. Read the latest common orders and page B. No other session feeds this branch.
+- Phases 8–12 passed their gates. P09.25 took 665,161 ms at normal pace. P11 finished 24,000 plays. Keep the engine source-set restrictions and the two exact ARM libraries.
+- Phase 13 opens two titles, enters mini, restores progress and returns to Continue. Solo opens mini directly. Apply the exit gate and every P13.01–25 acceptance check.
+- W4 owns the hub, app and recovery changes. W3 owns the touch fix in the kit. W1 checks the integrated P13 app and handles marks and pushes. W2 watches the pictures and movements.
 
 | Pocket | Checks | Checker | Watcher |
 | --- | --- | --- | --- |
@@ -25,3 +12,20 @@ Worker 4 builds the hub, startup, recovery UI and tests in the named app, engine
 | P13.03 | 1/1, 0 file calls before first frame, phone 0/10 | W1 | — |
 | P13.04 | 2/2, 1 duplicate rejected | W1 | — |
 | P13.05 | 1/1, 3 sources, 0 omissions | W1 | — |
+| P13.06 | 3/3, 3 states and 4 events | W1 | W2 |
+| P13.07 | 2/2, 10 images, 0, 2 and 6 titles | W1 | W2 |
+| P13.08 | 3/3, 5 images and 2 confirmations | W1 | W2 |
+| P13.09 | 4/4, 2 taps open once, concurrent reset and return serialized | W1 | W2 |
+| P13.10 | 7/7, 98.635823 ms across 9 reads, limit 120 ms | W1 | W2 |
+| P13.11 | 5/5, one reader and 500 ms stop budget | W1 | — |
+| P13.12 | 2/2, 4 images, setting applied within 16 ms | W1 | W2 |
+| P13.14 | 6 images, 3 engine checks, 2 recovery walks | W1 | W2 |
+| P13.15 | 4/4, 2 crashes trigger safe mode | W1 | — |
+| P13.16 | 1/1, 2 resizes, 0 session replacements | W1 | W2 |
+| P13.17 | 2/2, 120,000 ms idle cutoff | W1 | — |
+| P13.18 | 2/2, 17 invalid links rejected | W1 | — |
+| P13.19 | 0 icon findings, 1 placeholder release rejected | W1 | W2 |
+| P13.23 | 4/4 walks, 5 images, 2 titles | W1 | W2 |
+| P13.24 | 2 strips, 6 samples, press within 16 ms, 2 real launch paths | W1 | W2 |
+| P12.09 | Grid press responded within 16 ms, no clicks on scroll | W4 | W2 |
+| P12.22 | Two full inventories after a one-file change, 0 unstable parameters | W4 and W1 | — |
