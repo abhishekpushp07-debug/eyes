@@ -29,8 +29,6 @@ internal data class CallRow(
     val time: StoryClock,
     val status: CallStatus,
 ) {
-    val missed: Boolean get() = status is CallStatus.Missed
-
     val detail: String
         get() =
             when (status) {
