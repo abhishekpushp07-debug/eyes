@@ -40,7 +40,7 @@ internal class EarlierSearchTest {
                 rig.time.advance(NOW)
                 val match =
                     index.query(term, thread = thread).single {
-                        it.earlier?.episode == FIRST && it.earlier?.item?.seq == bubble.seq
+                        it.earlier?.episode == FIRST && it.earlier.item.seq == bubble.seq
                     }
                 assertEquals(bubble, match.earlier?.item)
                 assertTrue(session.journal.inputs.isEmpty())
