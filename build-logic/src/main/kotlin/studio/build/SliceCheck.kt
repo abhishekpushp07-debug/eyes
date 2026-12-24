@@ -10,7 +10,9 @@ public fun Project.installSliceCheck() {
         group = "verification"
         description = "Verify every Book 1 fact and print outstanding phone measurements."
         dependsOn(":script:compiler:sliceFacts")
-        mustRunAfter("gate")
+        // The debug gate needs the full catalog. Release evidence comes from a separate,
+        // explicit title selection on this checkout. Never rebuild it with debug properties.
+        mustRunAfter("gate", ":sim:finalCampaign", ":app:sizeBudget", ":app:releaseAudit")
         workingDir(rootDir)
         commandLine("python3", "-I", "tools/slice_check.py")
     }
