@@ -37,13 +37,35 @@ internal fun firstRightInput(
         }
     }
 
+/** Always settle optional actions and their pin offers before progressing to a bound proof. */
+internal fun firstRightInput(
+    pack: EpisodePack,
+    step: Step,
+): Input? {
+    val world = step.world
+    if (world.status != Status.RUNNING) return null
+    val pending = world.pending
+    pending.offers.keys
+        .firstOrNull()
+        ?.let { return Input.PinIt(it) }
+    val interaction = pending.optional.firstOrNull() ?: (step.block as? Block.NeedsChoice)?.interaction
+    if (interaction == null) return firstRightInput(pack, step.block)
+    val options = pack.interactions[interaction].options
+    val available = options.indices.filterNot { it in pending.attempt(interaction).tried }
+    val option =
+        available.firstOrNull { options[it].result == ChoiceResult.RIGHT }
+            ?: available.firstOrNull { options[it].result == ChoiceResult.PARTIAL }
+            ?: error("No available non-wrong option for interaction $interaction")
+    return Input.Choose(interaction, option)
+}
+
 internal fun playFirstRight(
     pack: EpisodePack,
     start: World,
 ): Step {
     var step = CheckedVm.run(pack, start)
     repeat(INPUT_LIMIT) {
-        val input = firstRightInput(pack, step.block) ?: return step
+        val input = firstRightInput(pack, step) ?: return step
         step = checkNotNull(CheckedVm.apply(pack, step.world, input).getOrNull()) { "First-right input was rejected" }
     }
     error("First-right fixture exceeded the input limit")
