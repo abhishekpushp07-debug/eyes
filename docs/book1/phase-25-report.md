@@ -168,3 +168,39 @@ refuses stale debug results when only a release source exists.
 - P25.21. The baseline profile test passed. An isolated change to its expected
   fingerprint failed. No owner observations, pacing edits or time changes
   were recorded.
+
+## P25.14 · Adding a title on the joined platform
+
+Kotlin files changed to add a title: 0 on the joined platform at `ba05f7c2`.
+A separate index held all code and tests fixed. Restoring only the demo
+changed six data files and added one manifest candidate. The unfiltered
+historical `git diff --numstat 1404eb3f af10390b` also shows five Kotlin
+files. Library, RootHost and SessionHolder added Continue for every title.
+ContinueTest and SecondTitleTest added coverage. The joined two-title
+interface journey and solo exclusion are pending.
+
+Reproduce the paired measurement from the repository root.
+
+```sh
+(
+  set -eu
+  scratch=$(mktemp -d)
+  export GIT_INDEX_FILE="$scratch/index"
+  export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git rev-parse --path-format=absolute --git-path objects)"
+  export GIT_OBJECT_DIRECTORY="$scratch/objects"
+  mkdir "$GIT_OBJECT_DIRECTORY"
+  git read-tree ba05f7c2
+  git ls-files -z -- titles/demo-two/ | git update-index --force-remove -z --stdin
+  before=$(git write-tree)
+  git read-tree --prefix=titles/demo-two/ ba05f7c2:titles/demo-two
+  after=$(git write-tree)
+  test "$after" = "$(git rev-parse 'ba05f7c2^{tree}')" &&
+    git diff --name-status "$before" "$after"
+)
+```
+
+The same compiled StudioTitlePackPlugin selected two entries before the
+demo and three afterwards, counting Mini in both. With Tareekh selected
+alone the result contained exactly one title. Removing the root ID line
+from the scratch manifest failed discovery. Restoration matched the joined
+catalog. This checks selection, leaving the actual solo archive to inspect.
