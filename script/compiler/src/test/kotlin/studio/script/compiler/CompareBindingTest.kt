@@ -45,6 +45,24 @@ class CompareBindingTest {
 
     @Test
     fun stageRegionsBindToTheLaterImageThroughTheChoiceParser() {
+        val tree = firstAnchors.tree
+
+        fun bind(text: String) = Binder.apply(tree, mapOf(firstAnchors.episode.number to bindingFile(text)))
+        val valid = bind(scene)
+        assertEquals(tree.problems, valid.problems)
+        val targets =
+            valid.episodes
+                .first()
+                .bindings.overrides.targets.values
+                .flatten()
+        val image = AssetId("stage-after")
+        assertEquals(listOf("side", "place", "string", "tray").map { Target.Hotspot(image, it) }, targets)
+        val wrong = bind(scene.replace("hotspot(stage-after, side)", "hotspot(stage-before, side)"))
+        assertEquals(ProblemCode.BIND_COMPARE_WRONG_IMAGE, wrong.problems.last().code)
+        assertEquals(ProblemCode.BIND_COMPARE_ASPECT, bind(scene.replace("8:6", "8:7")).problems.last().code)
+    }
+
+    private companion object {
         val scene =
             """
             [[art]]
@@ -87,24 +105,7 @@ class CompareBindingTest {
             at = "The boy"
             targets = ["hotspot(stage-after, tray)"]
             """.trimIndent()
-        val tree = firstAnchors.tree
 
-        fun bind(text: String) = Binder.apply(tree, mapOf(firstAnchors.episode.number to bindingFile(text)))
-        val valid = bind(scene)
-        assertEquals(tree.problems, valid.problems)
-        val targets =
-            valid.episodes
-                .first()
-                .bindings.overrides.targets.values
-                .flatten()
-        val image = AssetId("stage-after")
-        assertEquals(listOf("side", "place", "string", "tray").map { Target.Hotspot(image, it) }, targets)
-        val wrong = bind(scene.replace("hotspot(stage-after, side)", "hotspot(stage-before, side)"))
-        assertEquals(ProblemCode.BIND_COMPARE_WRONG_IMAGE, wrong.problems.last().code)
-        assertEquals(ProblemCode.BIND_COMPARE_ASPECT, bind(scene.replace("8:6", "8:7")).problems.last().code)
-    }
-
-    private companion object {
         const val WIDTH = 100_000
         const val HEIGHT = 60_000
         const val SCALE = 2
