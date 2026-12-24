@@ -45,7 +45,6 @@ import studio.render.scene3d.api.Availability
 import studio.render.scene3d.host.SceneSurface
 import studio.render.scene3d.host.viewerGestures
 import studio.ui.kit.Studio
-import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.SecondaryButton
 import studio.ui.kit.components.Text
@@ -153,7 +152,7 @@ private fun OpenObject(
     Dialog(dismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         ObjectPage({ opening }, dismiss, { opacity.floatValue }, Expansion(origin) { expanding.value }) {
             if (viewer != null) {
-                SceneSurface({ viewer }, Modifier.fillMaxSize().viewerGestures(viewer, reduce, opening::pick))
+                SceneSurface({ viewer }, Modifier.fillMaxSize().viewerGestures(viewer, reduce, opening.pickForQuestion))
             }
         }
     }
@@ -233,7 +232,7 @@ private fun ObjectFrame(
             frame()
             Image(image, null, Modifier.fillMaxSize().graphicsLayer { alpha = opacity() })
         }
-        if (state.acceptsParts) Box(Modifier.matchParentSize().partActions(opening.options))
+        if (state.acceptsParts) Box(Modifier.matchParentSize().partActions(opening.options, state))
     }
 }
 
@@ -279,8 +278,9 @@ private fun ViewerActions(opening: ObjectSession) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(part, Modifier.weight(OPAQUE))
-        QuietButton("Cancel", state::dismissAnswer)
-        PrimaryButton("Confirm", state::confirm)
+        val cancel = state.answerAction(state::dismissAnswer)
+        val confirm = state.answerAction(state::confirm)
+        AnswerControls(state.answerVersion, cancel, confirm)
     }
 }
 

@@ -1,5 +1,7 @@
 package studio.apps.evidence.objectviewer
 
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.ImageBitmap
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
@@ -68,6 +70,13 @@ internal class ObjectSession(
     val visibleViewer: Viewer3d?
         get() = if (state.phase == ViewerPhase.STILLS || state.phase == ViewerPhase.CLOSED) null else viewer
     val photos = StillPages(pin.stills, state)
+
+    // A tap waits for the double-tap timeout before the renderer can begin its own pick.
+    val pickForQuestion: suspend (Float, Float) -> Unit by computedStateOf {
+        val owner = state.activeQuestion
+        val handle: suspend (Float, Float) -> Unit = { x, y -> if (state.activeQuestion === owner) pick(x, y) }
+        handle
+    }
     val options =
         ObjectA11y(
             pin.labels,

@@ -63,6 +63,7 @@ internal class StillPages(
     var offset by mutableStateOf(Offset.Zero)
         private set
     var viewport = IntSize.Zero
+    val activeQuestion: HotspotQuestion? get() = state.activeQuestion
 
     init {
         images.firstOrNull()?.let { stills.visibleImage(it.asset) }
@@ -193,6 +194,7 @@ internal fun Stills(current: () -> StillPages) {
     val canSwipe by remember(pages) { computedStateOf { pages.zoom == BASE } }
     HorizontalPager(pager, Modifier.fillMaxSize(), userScrollEnabled = canSwipe) { page ->
         val image = pages.images[page]
+        val question = pages.activeQuestion
         val transform =
             rememberTransformableState { anchor, zoom, pan, _ ->
                 pages.transform(pan, zoom, anchor - pages.viewport.toSize().center)
@@ -202,8 +204,9 @@ internal fun Stills(current: () -> StillPages) {
                 .fillMaxSize()
                 .clipToBounds()
                 .onSizeChanged { pages.viewport = it }
-                .pointerInput(pages, page) { detectTapGestures { pages.tap(page, it) } }
-                .transformable(transform, canPan = { pages.zoom > BASE })
+                .pointerInput(pages, page, question) {
+                    detectTapGestures { if (question === pages.activeQuestion) pages.tap(page, it) }
+                }.transformable(transform, canPan = { pages.zoom > BASE })
         Image(
             image.image,
             image.metadata.alt,

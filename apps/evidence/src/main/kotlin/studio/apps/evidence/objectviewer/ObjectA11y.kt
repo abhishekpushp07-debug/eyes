@@ -1,10 +1,15 @@
 package studio.apps.evidence.objectviewer
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import studio.ui.kit.components.PrimaryButton
+import studio.ui.kit.components.QuietButton
 
 private const val TURN = 15.0
 private const val TILT = 10.0
@@ -101,14 +106,42 @@ internal fun Modifier.cameraActions(options: ObjectA11y<String>): Modifier =
             options.labels.actions.map { (step, name) -> CustomAccessibilityAction(name) { options.perform(step) } }
     }
 
-internal fun Modifier.partActions(options: ObjectA11y<String>): Modifier =
-    semantics {
+internal fun Modifier.partActions(
+    options: ObjectA11y<String>,
+    state: ObjectViewerState<*, *, *>,
+): Modifier {
+    val question = state.activeQuestion
+    return semantics {
         contentDescription = options.labels.partsHeading
         customActions =
             options.choices.mapIndexed {
                 index,
                 item,
                 ->
-                CustomAccessibilityAction(item.label) { options.choose(index) }
+                CustomAccessibilityAction(item.label) {
+                    question === state.activeQuestion && state.acceptsParts && options.choose(index)
+                }
             }
+    }
+}
+
+/** A previous pointer press or accessibility callback must keep its original selection. */
+@Composable
+internal fun AnswerControls(
+    version: Long,
+    cancel: () -> Unit,
+    confirm: () -> Unit,
+) {
+    key(version) {
+        QuietButton("Cancel", cancel, Modifier.answerClick(cancel))
+        PrimaryButton("Confirm", confirm, Modifier.answerClick(confirm))
+    }
+}
+
+private fun Modifier.answerClick(action: () -> Unit): Modifier =
+    semantics {
+        onClick {
+            action()
+            true
+        }
     }
