@@ -53,18 +53,7 @@ internal fun eventRow(
         }
 
         is Item.CardEarned -> {
-            val series =
-                remember(host.title, item.series) {
-                    host.title.manifest.cardSeries.firstOrNull {
-                        it.id ==
-                            item.series
-                    }
-                }
-            if (series == null) {
-                Pill(item.text)
-            } else {
-                EarnedCardRow(thread, item.series, item.n, item.text, series.label)
-            }
+            earnedCard(item, host, thread)
         }
 
         is Item.PinDrop -> {
@@ -177,4 +166,18 @@ private fun grantedPin(
         }
     }
     Pill(host.lex.text(LexKeys.EVIDENCE_TITLE), studio.ui.kit.icons.Icons.Pin)
+}
+
+@Composable
+private fun earnedCard(
+    item: Item.CardEarned,
+    host: AppPluginHost,
+    thread: ThreadId,
+) {
+    val series =
+        remember(host.title, item.series) {
+            host.title.manifest.cardSeries
+                .firstOrNull { it.id == item.series }
+        }
+    if (series == null) Pill(item.text) else EarnedCardRow(thread, item.series, item.n, item.text, series.label)
 }

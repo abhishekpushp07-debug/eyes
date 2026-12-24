@@ -30,9 +30,11 @@ public fun EarnedCardRow(
         value = reveals?.claim(thread, EarnedCard(series, number, text), cue) == true
     }
     // Reserve the final row height before the first frame. Never flash the front before a flip.
-    val layer = if (flip == null) Modifier.alpha(0f) else Modifier
+    val layer = if (flip == null) Modifier.alpha(HIDDEN_ALPHA) else Modifier
     val style = cardInk(Studio.colors, Studio.type) { _, n -> "$label · $n" }
     key(flip == true) {
         renderCardRow(card, style, flip == true, layer)
     }
 }
+
+private const val HIDDEN_ALPHA = 0f
