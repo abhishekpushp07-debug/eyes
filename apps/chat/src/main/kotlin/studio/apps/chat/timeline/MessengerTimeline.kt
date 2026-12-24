@@ -101,6 +101,7 @@ private class Display(
     val words = ChatStrings(host.lex)
     val events = PillRegistry.standard(host.lex)
     val menu = host.lex.text(LexKeys.LIVE_MENU_INFO)
+    private val earlier = words.earlier(host.title.seeds?.earlier?.get(thread.id))
 
     @Composable
     fun body(
@@ -116,7 +117,7 @@ private class Display(
         val rows =
             remember(graphics, messages, dots) {
                 graphics.warm(frame.items)
-                Timeline(Stream(messages, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
+                Timeline(Stream(messages, dots, earlier), { it?.seq?.toLong() ?: TYPING }, ::kind)
             }
         jumpTarget(visit.route.at, rows, state, selection.jump, Studio.reduceMotion)
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)

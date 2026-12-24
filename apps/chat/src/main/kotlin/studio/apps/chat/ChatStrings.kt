@@ -54,6 +54,9 @@ internal class ChatStrings(
         return lexicon.text(key, "title" to row.label.title, "preview" to preview, "count" to row.unread.toString())
     }
 
+    fun earlier(count: Int?): String? =
+        count?.takeIf { it > NONE }?.let { lexicon.text(LexKeys.CHAT_EARLIER, "count" to it.toString()) }
+
     fun divider(count: Int): String {
         val key = if (count == SINGLE) LexKeys.CHAT_NEW_MESSAGE else LexKeys.CHAT_NEW_MESSAGES
         return lexicon.text(key, "count" to count.toString())

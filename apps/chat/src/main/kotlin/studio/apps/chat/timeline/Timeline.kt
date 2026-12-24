@@ -19,6 +19,7 @@ internal class RevealedRows(
 internal class Stream(
     rows: RevealedRows,
     typing: Boolean,
+    val earlier: String? = null,
 ) : AbstractList<Item?>() {
     private val source = rows.items
     override val size = if (typing) source.size.inc() else source.size
@@ -59,6 +60,7 @@ internal class Timeline<R>(
     private val kindOf: (R) -> RowKind,
 ) {
     private val rows: List<R> = if (rows is Stream) rows else rows.toPersistentList()
+    val earlier = (rows as? Stream)?.earlier
     val size: Int get() = rows.size
 
     operator fun get(index: Int): R = rows[rows.lastIndex - index]

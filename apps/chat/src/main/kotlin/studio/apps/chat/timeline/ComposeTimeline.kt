@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import studio.ui.kit.components.Pill
 import studio.ui.kit.components.StudioLazyColumn
 
 private const val BOTTOM = 0
@@ -50,6 +51,7 @@ private class AppendState(
 private fun <R> LazyListState.holdAnchor(
     rows: Timeline<R>,
     followBottom: Boolean,
+    previousCount: Int,
 ) {
     if (isScrollInProgress) return
     if (followBottom && !canScrollBackward) {
@@ -58,7 +60,7 @@ private fun <R> LazyListState.holdAnchor(
     }
     val before = layoutInfo
     val old = before.visibleItemsInfo.firstOrNull { it.index == firstVisibleItemIndex } ?: return
-    val shifted = old.index + rows.size - before.totalItemsCount
+    val shifted = old.index + rows.size - previousCount
     if (shifted in BOTTOM until rows.size && rows.key(shifted) == old.key) {
         requestScrollToItem(shifted, firstVisibleItemScrollOffset)
     }
@@ -75,12 +77,16 @@ internal fun <R> conversationTimeline(
 ) {
     val appended = remember(state) { AppendState(rows.size) }
     SideEffect {
-        if (rows.size > appended.count) state.holdAnchor(rows, followBottom)
+        if (rows.size > appended.count) state.holdAnchor(rows, followBottom, appended.count)
         appended.count = rows.size
     }
     state.StudioLazyColumn(reverseLayout = true, modifier = modifier.fillMaxSize()) {
         items(rows.size, key = rows::key, contentType = rows::kind) { index ->
             content(rows[index])
+        }
+        // A count is not a message. Its string key cannot enter read tracking or jumps.
+        rows.earlier?.let { label ->
+            item(key = "earlier", contentType = RowKind.PILL) { Pill(label) }
         }
     }
 }
