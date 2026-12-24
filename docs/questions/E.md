@@ -77,3 +77,7 @@ The 38 waiting E rows trace back through the ledger to P14.13 and P14.22. Two wa
 D owns restoration under edition 8. Two additional checks simulated the validated re-selection of the held pin after activity recreation. They reached its detail on both high and low settings. The previous viewer and unconfirmed part did not return. A retained confirmation from the old activity did nothing, even after a fresh selection. On low settings the viewer reopened with photographs. These runs used a test-only board action and a simulated renderer.
 
 I recommend a single saved selection scope on the board. Retain only whether the viewer was open, its still mode and page, the pending region and the question identity. Recheck the grant, asset, question and current display policy before restoring the region on a new viewer. Consume that state once. Never store a renderer handle or invoke confirmation. E will check D's actual restore when it reaches this branch.
+
+## Joined timing at e59fff1b
+
+Compared with the earlier run, the three Episode 1 routes take an extra 1,050, 700 and 1,050 ms both with and without staging. The independent check agrees on all six times. The staging increment, input counts and world hash checks are unchanged. The phase report now uses the joined times. I recommend comparing both versions again after B's recording changes arrive through D. No reference was rewritten for this timing difference.
