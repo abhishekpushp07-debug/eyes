@@ -67,6 +67,8 @@ internal class FileListingState(
 
     operator fun get(folder: String): List<FileHit>? = if (blank) all[folder] else matches[folder]
 
+    fun accepts(hit: FileHit): Boolean = ready && this[hit.file.details.folder]?.any { it === hit } == true
+
     suspend fun refresh() {
         val query = input.text.toString()
         if (query.isBlank() || query == last) return
@@ -113,7 +115,7 @@ internal fun catalogScreen(
                 val children = state[folder.id] ?: continue
                 item(key = "folder:${folder.id}", contentType = "folder") { folderHeading(folder.name) }
                 items(children, key = { it.file.id.value }, contentType = { "entry" }) { hit ->
-                    fileRow(hit.file) { if (state.ready) obsolete = !open(hit) }
+                    fileRow(hit.file, state.ready, { state.accepts(hit) }) { obsolete = !open(hit) }
                 }
             }
             if (state.empty) {
@@ -162,6 +164,8 @@ private fun fileField(input: TextFieldState) {
 @Composable
 private fun fileRow(
     file: FileDef,
+    ready: Boolean,
+    current: () -> Boolean,
     open: () -> Unit,
 ) {
     val (icon, kind) =
@@ -172,7 +176,10 @@ private fun fileRow(
             is FileContent.OldChat -> Icons.Phone to LexKeys.FILES_ARCHIVE
         }
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).padding(vertical = Studio.dimens.space12),
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = ready, role = Role.Button) { if (current()) open() }
+            .padding(vertical = Studio.dimens.space12),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
     ) {
@@ -185,7 +192,10 @@ private fun fileRow(
                 style = Studio.type.meta,
                 color = Studio.colors.onSurfaceMedium,
             )
-            evidenceButton(LocalArgumentLinks.current?.offer(Target.File(file.id)))
+            if (ready) {
+                val offer = LocalArgumentLinks.current?.offer(Target.File(file.id))
+                evidenceButton(offer?.let { attach -> { current() && attach() } })
+            }
         }
     }
 }

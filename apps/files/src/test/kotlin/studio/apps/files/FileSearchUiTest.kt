@@ -2,6 +2,7 @@ package studio.apps.files
 
 import android.os.Looper
 import android.view.View.MeasureSpec
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -11,6 +12,10 @@ import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -18,6 +23,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.apps.files.list.FileListingState
+import studio.apps.files.list.FileQueries
 import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
@@ -58,6 +65,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.testkit.ViewFrames
+import java.util.concurrent.Executor
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -94,6 +102,38 @@ internal class FileSearchUiTest {
     private val pages = JsonArray(listOf(JsonPrimitive("First\nSecond"), JsonPrimitive(HIT)))
     private val direction = mapOf("doc.notes" to JsonObject(mapOf("pages" to pages)))
     private val pack = EpisodePack(header, listOf(Op.Ask(ZERO), Op.Lock("", true)), listOf(ask), direction = direction)
+
+    @Test
+    fun aDelayedFirstQueryCannotReplaceTheSecondOrActivateARetainedRow() =
+        runBlocking {
+            val pending = ArrayDeque<Runnable>()
+            val queue = Executor { pending.addLast(it) }.asCoroutineDispatcher()
+            val queries = FileQueries(queue) { entry -> listOf(if (entry === file) "alpha" else "beta") }
+            val other = FileDef(AssetId("desk"), FileDetails("old", "Desk", date), source, FileVisibility.Always)
+            val folders = directory.folders + FileFolder("old", "Old")
+            val state = FileListingState(FileDirectory(folders, listOf(file, other)), queries)
+            val original = checkNotNull(state["work"]).single()
+            val prior = checkNotNull(state["old"]).single()
+            assertTrue(state.ready && state.accepts(original) && state.accepts(prior) && pending.isEmpty())
+            state.input.setTextAndPlaceCursorAtEnd("alpha")
+            val first = launch(start = CoroutineStart.UNDISPATCHED) { state.refresh() }
+            val waitingFirst = !state.ready && !state.accepts(original) && !state.empty
+            state.input.setTextAndPlaceCursorAtEnd("beta")
+            val second = launch(start = CoroutineStart.UNDISPATCHED) { state.refresh() }
+            val waitingSecond = !state.ready && !state.accepts(prior)
+            pending.removeLast().run()
+            second.join()
+            val secondOnly = state.ready && state["work"] == null && !state.accepts(prior)
+            val hit = state["old"]?.singleOrNull()
+            pending.removeFirst().run()
+            first.join()
+            assertTrue(waitingFirst && waitingSecond && secondOnly)
+            val found = checkNotNull(hit)
+            assertTrue(state["work"] == null && state.accepts(found))
+            state.input.setTextAndPlaceCursorAtEnd("")
+            assertTrue(state.ready && state.accepts(original) && state.accepts(prior) && !state.accepts(found))
+            assertTrue(pending.isEmpty())
+        }
 
     @Test
     fun aRejectedTapCannotBlankTheNextFrameWithTheSameDirectory() {
