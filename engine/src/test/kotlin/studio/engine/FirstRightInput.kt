@@ -108,9 +108,10 @@ private fun candidates(
     step: Step,
 ): List<Input> {
     val pending = step.world.pending
-    if (pending.offers.isNotEmpty()) return pending.offers.keys.map { Input.PinIt(it) }
-    val question = pending.optional.firstOrNull() ?: (step.block as? Block.NeedsChoice)?.interaction
-    if (question == null) return listOfNotNull(firstRightInput(pack, step.block))
+    val question = (step.block as? Block.NeedsChoice)?.interaction
+    if (question == null || pending.offers.isNotEmpty() || pending.optional.isNotEmpty()) {
+        return listOfNotNull(firstRightInput(pack, step))
+    }
     return pack.interactions[question].options.indices.map { Input.Choose(question, it) }
 }
 
