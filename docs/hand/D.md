@@ -25,3 +25,4 @@ P21.09 2 file visibility tests, 6 matching images, both negative cases caught. A
 P21.12 4 log images, 12 rows, 2 interval tests, 2 reversed ranges rejected. Argument checked, lead watched.
 P22.14 4 state tests, 14 chips in 3 rows, selected slot visible at 360dp. Lead checked, choices watched.
 P22.15 600 ms, 1 submission, 0 public score paths. Lead checked, choices watched ink and bank exit.
+P21.19 4 images, 8 messages, 2 dates, source sequence −16. Argument checked, lead watched.
