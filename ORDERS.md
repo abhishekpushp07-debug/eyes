@@ -1,6 +1,6 @@
 # ORDERS
 
-Edition 1, 24 December 2026, 22:10 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch.
+Edition 1, 24 December 2026, 22:05 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch.
 
 **Read it** with `git fetch origin orders && git show FETCH_HEAD:ORDERS.md`: now, after every finished phase, and at every hourly check. The newest edition replaces every earlier order.
 
@@ -175,6 +175,10 @@ When both phases are built, tested and pushed, write: PHASE 24 FINISHED.
 - Take the story scripts in `titles/tareekh/seasons` and the fixtures in `titles/_fixtures` from `main`; the repository is private now. Never write, change or shorten a line of the story. Keep out of GitHub: `titles/tareekh/builders`, keys, passwords, `.env` files, Git LFS.
 - Questions go into `docs/questions/<session>.md` on your own branch, with the answer you would take; go on with that answer. The planner reads them and answers here. Do not ask the owner technical questions.
 - To the owner write at most three short lines of simple Hinglish, without technical words.
+
+## Who else is here
+
+Claude Code checks the finished Phases 1 to 9 and 11 on branches that begin with `check/`. It changes none of your files. Faults that it finds come to you through this file; do not act on a `check/` branch by yourself.
 
 ## Answers to questions
 
