@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -23,6 +22,7 @@ import studio.apps.chat.composer.liveConversation
 import studio.apps.chat.live.ChatEvent
 import studio.apps.chat.live.TypingPresence
 import studio.apps.chat.live.rememberChatCues
+import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.thread.unreadDivider
 import studio.engine.world.Item
@@ -55,12 +55,9 @@ internal fun messengerTimeline(
     val data = remember(host, thread) { host.session.timeline(OpContext.InThread(thread)) }
     val timeline by data.collectAsStateWithLifecycle(initialValue = null)
     val current = timeline ?: return
-    val definition =
-        host.title.cast.threads
-            .firstOrNull { it.id == thread } ?: return
-    val player =
-        host.title.cast.contacts
-            .singleOrNull { it.kind == ContactKind.ME } ?: return
+    val cast = host.title.cast
+    val definition = cast.threads.firstOrNull { it.id == thread } ?: return
+    val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME } ?: return
     val state = rememberLazyListState()
     val playback = host.chatPlayback()
     val swap =
@@ -69,7 +66,7 @@ internal fun messengerTimeline(
         } else {
             null
         }
-    val visit = remember(playback, route, swap) { ConversationVisit(route, playback, swap) }
+    val visit = remember(playback, route, swap, state) { ConversationVisit(route, playback, swap, state) }
     val cues = rememberChatCues(host)
     val selection = remember(cues) { ConversationSelection { cues.request(ChatEvent.SELECT) } }
     liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
@@ -83,8 +80,9 @@ internal fun messengerTimeline(
                 }
             val messages = remember(current.items) { RevealedRows(current) }
             messageActions(host, selection, graphics, messages) { modal ->
-                visit.publish(messages, state, player.id, covered || modal) { batch ->
-                    display.body(current, messages, state, gestures, batch)
+                val obscured = covered || modal || LocalViewerCoverage.current?.open == true
+                visit.publish(messages, player.id, obscured) { batch ->
+                    display.body(current, messages, gestures, batch, obscured)
                 }
             }
         }
@@ -110,11 +108,12 @@ private class Display(
     fun body(
         frame: Frame,
         messages: RevealedRows,
-        state: LazyListState,
         gestures: QuoteGestures,
         batch: ArrivalBatch,
+        covered: Boolean,
     ) {
-        val speaker = if (swap == null && LocalChatSkin.current.typing) speaker(frame) else null
+        val state = visit.state
+        val speaker = speaker(frame, LocalChatSkin.current.typing)
         val dots = swap?.showsSlot ?: (speaker != null)
         val rows =
             remember(graphics, messages, dots) {
@@ -122,13 +121,13 @@ private class Display(
                 Timeline(Stream(messages, dots), { it?.seq?.toLong() ?: TYPING }, ::kind)
             }
         jumpTarget(visit.route.at, rows, state, selection.jump, Studio.reduceMotion)
-        val follow = rememberFollowLatest(state, rows, graphics.cast.player)
+        val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
         val day = clock?.date
         Box(Modifier.fillMaxSize()) {
             val watch = follow.watch()
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
-            conversationTimeline(rows, state, placement, follow.followBottom) { item ->
+            conversationTimeline(rows, state, placement, !covered && follow.followBottom) { item ->
                 if (item == null) {
                     typing(speaker?.name)
                 } else {
@@ -136,7 +135,7 @@ private class Display(
                     if (index >= BOTTOM) row(messages, index, day, gestures, batch)
                 }
             }
-            follow.chip(words, Modifier.align(Alignment.BottomCenter))
+            if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
             floatingDateChip(state, { seq ->
                 frame.items
                     .forSeq(seq)
@@ -148,7 +147,11 @@ private class Display(
         }
     }
 
-    private fun speaker(frame: Frame): Contact? {
+    private fun speaker(
+        frame: Frame,
+        enabled: Boolean,
+    ): Contact? {
+        if (swap != null || !enabled) return null
         if (thread.kind != ThreadKind.CHAT && thread.kind != ThreadKind.GROUP) return null
         val id = frame.typing?.contact ?: return null
         return host.title.cast.contacts.firstOrNull {
