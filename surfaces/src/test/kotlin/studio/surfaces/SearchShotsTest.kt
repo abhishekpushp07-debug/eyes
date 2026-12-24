@@ -32,6 +32,8 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -181,8 +183,8 @@ private fun SearchResults.drawSearch(
             setOf(sampleDay),
             index::countBetween,
             {},
-            { if (it == Handle.START) "From" else "Until" },
-            { "$it messages" },
+            { Lexicons.defaults.text(if (it == Handle.START) LexKeys.SEARCH_FROM else LexKeys.SEARCH_TO) },
+            { Lexicons.defaults.text(LexKeys.SEARCH_COUNT, "count" to it.toString()) },
         )
     Shot.capture("search-$name", config) {
         StudioTheme(dark = config.dark) {

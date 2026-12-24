@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
@@ -49,6 +50,7 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.minimumTouchTarget
@@ -115,14 +117,21 @@ private fun TimePickers(
     for (handle in Handle.entries) {
         val value = window.minute(handle)
         val label = controls.label(handle)
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            val open = Modifier.clickable(role = Role.Button) { edit(handle) }
-            Box(open.minimumTouchTarget()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val open = Modifier.weight(FILL).clickable(role = Role.Button) { edit(handle) }
+            Box(open.minimumTouchTarget(), contentAlignment = Alignment.CenterStart) {
                 val text = words.text(LexKeys.SEARCH_HANDLE, "label" to label, "time" to StoryClock(value).format())
                 Text(text, style = Studio.type.label)
             }
             for (step in STEPS) {
-                QuietButton(words.adjustment(step), { controls.update(window.moved(handle, value + step)) })
+                Pressable(
+                    { controls.update(window.moved(handle, value + step)) },
+                    description = words.adjustment(step),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(step.signed(), style = Studio.type.label, color = Studio.colors.accent)
+                    }
+                }
             }
         }
     }
@@ -234,9 +243,11 @@ private fun Modifier.adjustableMinute(
             }
     }
 
-private fun Lexicon.adjustment(step: Int) =
-    text(LexKeys.CLOCK_ADJUST, "delta" to if (step > FIRST_MINUTE) "+$step" else step.toString())
+private fun Int.signed() = if (this > FIRST_MINUTE) "+$this" else toString()
 
+private fun Lexicon.adjustment(step: Int) = text(LexKeys.CLOCK_ADJUST, "delta" to step.signed())
+
+private const val FILL = 1f
 private const val TOUCH = 48
 private const val RADIUS = 7
 private const val BAR = 3
