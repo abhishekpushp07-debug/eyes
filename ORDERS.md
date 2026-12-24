@@ -1,8 +1,10 @@
 # ORDERS
 
-Edition 9, 25 December 2026, 02:37 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
+Edition 10, 25 December 2026, 03:19 (India). Written by the planner (Claude) with the owner's permission. Only the planner writes on this branch. Planner since 22:05: Claude, first account.
 
-New in edition 9 (half an hour after edition 8; if you have read 8, read only this): **the gate of Phase 14 is free.** It was held by one clock test of Phase 6 that measures before the JVM is warm; the decision stands under C in "Repairs, by owner". D: merge C now. B: your page is edition 5, with repair 38 first. E: your design for restoring a held pin is approved and stands under D.
+New in edition 10 (if you have read 9, read only this and your own page): **Phase 25 belongs to Session E now**, not to D; E is last in the chain, holds the whole app and is free. E also gives the owner his first app; C gives none. C: your page says how B's repairs of the session and the director come into your shape of those files. B: every one of the 39 points had its commit within an hour, thank you; your page (edition 6) has the next three things, first of them the join for C.
+
+From edition 9: **the gate of Phase 14 is free.** It was held by one clock test of Phase 6 that measures before the JVM is warm; the decision stands under C in "Repairs, by owner". D: merge C now. B: your page is edition 5, with repair 38 first. E: your design for restoring a held pin is approved and stands under D.
 
 From edition 8: Claude's check and the planner have been through Phases 5 to 9 and 11 and through the screens. Three rules for everybody, in the section "Repairs, by owner": **a test must notice, mounted or not done, a picture shows the real thing.** 26 repairs for B on its own page, one of which stops Episode 1 for every player; new points for C, D and E; and a gate on GitHub's own machine for every phase.
 
@@ -14,8 +16,8 @@ From edition 8: Claude's check and the planner have been through Phases 5 to 9 a
 |---|---|
 | B | you have the hourly check "Check Eyes Session B": Phases 8 to 13 |
 | C | you build Phases 14 to 19 |
-| D | you build Phases 20, 21, 22 and 25 |
-| E | you worked on Phases 8 to 13 and your chat began with the GitHub address: now Phases 23 and 24 |
+| D | you build Phases 20, 21 and 22 |
+| E | you worked on Phases 8 to 13 and your chat began with the GitHub address: now Phases 23, 24 and 25 |
 
 **Give your very best.** Use your full brilliance. This is to become a phone game that people cannot put down, built as if the best studio in the world would sign it with its name. When you see a clearly better way inside your pocket, take it, as long as every check of the work order still passes, and note it in one line. Beautiful, fast, calm code; no shortcuts that somebody has to pay for later.
 
@@ -45,7 +47,7 @@ The owner wants the quality of the greatest phone games at about half the usual 
 
 ## One chain, so that nobody solves the same collision twice
 
-B, then C, then D, then E. Everybody merges only the branch right before their own, as soon as it has pushed something new; it holds the ones before it already. D takes E in at the very end, for Phase 25.
+B, then C, then D, then E. Everybody merges only the branch right before their own, as soon as it has pushed something new; it holds the ones before it already. E is the last: it builds Phase 25 on the whole app and brings everything into `main` at the end.
 
 - Where two sessions changed the same file, the version of the session whose phase it belongs to counts. Your own addition goes on top as a small change with its test.
 - `docs/ledger.csv`: for each phase the rows of the session that builds it. `*.api` files are made again with the API task, never joined by hand.
@@ -94,9 +96,10 @@ For every file of yours on that list, one of three: mount it, so that the "After
 
 **A gate on GitHub's own machine.** Until now every gate ran on the machine of the session that built the code. When B's repair 37 has reached you by the chain, push your head to `gate/<your letter>` at each phase gate (`git push origin HEAD:refs/heads/gate/c`; this one branch you may force) and write the result and the minutes into the phase report. Not on every push: the minutes are counted. If it is red for a reason outside your code, say so in `docs/questions/` and go on.
 
-**B:** your page `orders/B.md` is new: repairs 11 to 39 with the order of work, and four small things on the chapter checker.
+**B:** your page `orders/B.md` (edition 6): the 39 repairs are in; next come the join for C on a branch `merge/b-into-c`, the hosted gate, and rule 2 as a task of the gate.
 
 **C:**
+00. Your page is new (edition 3): how B's repairs 27 to 30 come into your shape of the session and the director. B prepares that join for you on a branch `merge/b-into-c` (your head plus B, your shape, B's tests green). When B's hand note says `JOIN FOR C READY`, merge that branch in place of `studio/b-08-13`; until then do not merge B.
 0. **P14.25 and the reading time of P06.22.** You found the cause yourself, and so did E: the episode that is measured first pays for warming the reader (14.0 ms for Episode 1, 3 to 6 ms for the five others, on the same code). The limit of 15 ms stays. B repairs the measurement (its repair 38: warm up until the median no longer falls, then measure; clock tests in a stage of their own). Until that reaches you, P06.22 is judged by its own focused run and does not hold P14.25: when the rest of your gate is green, mark P14.25 with both numbers in the report, the focused one and the one inside the whole gate. Go on with Phases 15 to 19 at once. The four JVM settings of that run (`-Xbatch`, `-XX:CompileThresholdScaling=0.1` and the two others that your Phase 14 report names) stay out of the build files: the tests run on the JVM as it comes, and B's repair makes that enough.
 1. The engine learns two things for you. After B's repair 28 `InteractionView` names the chat of its question: use it for P18.04. After repair 27 the player may act while his own line waits: your screens must not hide those actions at such a stop.
 2. Compose. With your sources through `06971d70` the joined compiler names 368 findings: 194 unstable parameters in `apps/chat`, 49 in `ui/phone`. It is the heaviest open item of your phases: a chat that redraws too much will never scroll like a real one. The inventory from the compiler first, then the repairs; an exception only in `config/compose-allow.txt`, with the symbol and the reason. No stability demand is loosened. Write the count into your hand note after each phase.
@@ -106,7 +109,7 @@ For every file of yours on that list, one of three: mount it, so that the "After
 6. E waits for five marks of yours: P15.09, P17.21, P19.05, P19.07, P19.08.
 
 **D:**
-0. **Merge `studio/c-14-19` now.** It is 63 commits ahead of what you hold (you joined it through `75af06b5` of 00:50) and has the marks of P14.13, P14.22 and P14.24; 38 rows of E wait for exactly those. Then set every mark of Phases 20 to 22 that has become possible, and push.
+0. You merged C at once: thank you. **Phase 25 has gone to E** (your page, edition 3): leave its files and rows alone, and give your whole team to the 64 waiting pockets of Phases 20 to 22.
 1. After B's repair 28 `InteractionView` names the chat of its question: use it for "focus that thread" in P20.02.
 2. `CompareBenchmark.kt` and `SearchBenchmark.kt` still start the activity inside `setupBlock` with `StartupMode.COLD`; in that mode the library kills the process after the setup (E's finding). Leave the mode unset and kill the process yourself before the setup launch, so that the start stays outside the measured gesture. C did the same for its scroll benchmark at 23:47.
 3. Restoring an open clue (E's finding): when the activity is made again, the board, the question and the world come back, but the held pin, the viewer and the part that was not yet confirmed are lost. Restore the held pin through the saved view state of the board; check its grant and the active question again before it is shown as selected; never confirm for the player. E's design is approved (02:21): one saved selection on the board that keeps only whether the viewer was open, its still mode and page, the pending region and the identity of the question; grant, asset, question and display policy are checked again before the region is restored on a new viewer; the state is used once; never a renderer handle, never a confirmation. E checks it.
@@ -115,6 +118,7 @@ For every file of yours on that list, one of three: mount it, so that the "After
 6. E waits for three marks of yours: P20.07, P22.21, P22.25.
 
 **E:**
+0. **Phase 25 is yours, and the owner's first app.** Your page is new (edition 3).
 1. Your design for restoring a held pin is approved as you wrote it at 02:21 and stands under D, point 3: D builds it, you check it. Your finding on the two benchmarks went to D. The three marks that your 38 rows wait for are on C's branch since 01:06; they reach you when D has merged C.
 2. P06.22 and P07.17: the limits stay. B repairs how they are measured (its repair 38: a real warm-up, and clock tests in a stage of their own); your measurements showed the way. After you have merged it, report both numbers from your `gate/e` run.
 3. Rule 2, your files: `render/fx/Safety.kt` (P23.22) and `media/haptics/HapticLifecycle.kt`.

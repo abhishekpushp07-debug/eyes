@@ -1,6 +1,18 @@
-# Session B: repairs 11 to 39, and five small things on the chapter checker
+# Session B: all 39 repairs are in. Next: the join for C, the hosted gate, rule 2 in the gate
 
-Edition 5, 25 December 2026, 02:37 (India). New against edition 4 (02:08): repair 38 comes first for worker 4, because the whole line waits for it; the chapter checker has a fifth small thing; and the line that ends a call is the app's own (`Voice call ended · ...`), which I had written wrongly for the writer. What holds for everybody is in `ORDERS.md`; this page holds only for you. Branch: `studio/b-08-13`, as before.
+Edition 6, 25 December 2026, 03:19 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you. Branch: `studio/b-08-13`, as before.
+
+## Edition 6: what is next for you
+
+Every one of the 39 points below and the five things on the chapter checker had its commit on your branch between 02:14 and 03:12, with nearly three lines of test for each line of code. Thank you: that is how this line should move. Claude's check now repeats on your branch the breaks that showed the faults; what it still finds comes back here.
+
+Three things now, in this order:
+
+1. **Prepare the join for C.** C has another shape of the session and the director than you (27 files differ; `RevealLoop.kt` is 179 lines shorter there and `Playback.kt` is new), and C's shape counts. Your repairs 27 to 30 were made on your shape, so C's next merge of your branch is the most delicate step of the whole line, and C has been silent since 02:07. You wrote these repairs: do the join yourself. Make a branch `merge/b-into-c` from `origin/studio/c-14-19`, merge `studio/b-08-13` into it, keep C's shape and bring your change of behaviour into it by hand (`accepts`, the focus before a question, `attention` without a running scene, the lock test, the notice that names its chat). Your new tests are the judge: unchanged, and green. Then the engine's tests and the gate of the pure modules, and push `merge/b-into-c`. You push to no branch of C's. Write `JOIN FOR C READY` with its commit id into your hand note. C takes it when it is back; if C stays silent, the planner lets D stand on it.
+2. **The hosted gate** (repair 37): push your head to `gate/b` and write the result and the minutes into your hand note.
+3. **Rule 2 as a part of the gate.** `mounted.py` on the branch `orders` finds main files that only their own tests call. Build the same check into `build-logic` as a task of the gate (`mountCheck`): it fails for every such file that is not in `config/unmounted-allow.txt` with a reason. Until C, D and E have brought their lists to 0, the files of today's list stand in a second file, `config/unmounted-known.txt`, that may only get shorter; a new unmounted file fails the gate at once.
+
+The 39 points follow as they were ordered, for the record and for the re-check.
 
 Repairs 1 to 10 are in, and I have read each one in the code: all ten are right. The chapter checker does what was asked. Thank you.
 

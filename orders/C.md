@@ -1,6 +1,6 @@
 # Session C: Phases 14 to 19, branch `studio/c-14-19`
 
-Edition 2, 24 December 2026, 22:30 (India). What holds for everybody is in `ORDERS.md`; this page holds only for you.
+Edition 3, 25 December 2026, 03:19 (India). New: how to merge B's repairs of the session and the director (below), and the owner's first app comes from E now. Your running points stand in `ORDERS.md` under "Repairs, by owner". What holds for everybody is in `ORDERS.md`; this page holds only for you.
 
 Your repairs from `main` and all of Session B are in since 22:17: good. Your version of `engine/src/main/kotlin/studio/engine/session/` and of `director/Attention.kt` is now the one that counts for everybody; D and E take it over. From here on merge only `studio/b-08-13`, whenever it has new marks, and use its real parts instead of your stand-ins.
 
@@ -20,6 +20,12 @@ Four places in the conversation where Google's skill for Compose (`.agents/skill
 
 When Phase 19 is marked and pushed, write: PHASE 19 FINISHED.
 
-## Then, once: the owner's first look
+## Merging B's repairs 27 to 30: your shape, B's behaviour
 
-After Phase 19 a player can hold Episode 1 in the hand up to its first tool. Build the debug app (`:app`, the variant with the hub) and give the owner the APK as a file in your chat, with three short lines of simple Hinglish: that this is an early look with placeholder pictures, how to install the file, and what to try. What he answers goes into `docs/questions/C.md`, in his own words. The app goes to nobody else and nowhere else.
+B has repaired four faults of the session and the director on its own branch (02:16 to 02:42): P09.23 (the player may act while his own line waits), P09.08 (a question or a scene line tells the player where it is), P09.13 (the lock in the middle of an episode), P07.10 and P07.20 beside them. They are the most important repairs of the night: without the first, the one thing Episode 1 asks of the player cannot be done.
+
+Your versions of these files count, and they have another shape than B's: 27 files differ, `RevealLoop.kt` is 179 lines shorter with you and `Playback.kt` is new. So this merge cannot be "ours" and it cannot be "theirs". **B, who wrote the repairs, prepares the join for you** on a branch `merge/b-into-c`: your head plus B, in your shape, with B's tests green. When B's hand note says `JOIN FOR C READY`, merge `merge/b-into-c` in place of `studio/b-08-13`, look at what it did to your files, and run your own tests on it. Until then do not merge B. Should you have to do it yourself after all: keep your shape, and bring B's change of behaviour into it by hand: `accepts` in `Navigation.kt`, the focus before a question, `attention` when no scene is running, the test in `LockPlayback.kt`, the notice that names its chat. B's new tests are the judge: they come along unchanged and must pass on your branch. If one of them cannot pass on your shape, write why into `docs/questions/C.md` and leave the test red; never take it out.
+
+## The owner's first look
+
+It comes from Session E now, which holds the whole app. You give no app file.
