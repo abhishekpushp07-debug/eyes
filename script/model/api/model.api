@@ -347,6 +347,7 @@ public final class studio/script/model/EventPatternDef$Companion {
 }
 
 public final class studio/script/model/LexKeys {
+	public static final field ANSWER_WITH_ITEM Ljava/lang/String;
 	public static final field ARGUMENT_NUMBERED Ljava/lang/String;
 	public static final field ARGUMENT_USE Ljava/lang/String;
 	public static final field CHAT_ABOUT Ljava/lang/String;
@@ -419,6 +420,14 @@ public final class studio/script/model/LexKeys {
 	public static final field COMPARE_ELSEWHERE Ljava/lang/String;
 	public static final field COMPARE_HOLD Ljava/lang/String;
 	public static final field COMPARE_LATER Ljava/lang/String;
+	public static final field COMPARE_PAPER_EDGES Ljava/lang/String;
+	public static final field COMPARE_PAPER_FACE Ljava/lang/String;
+	public static final field COMPARE_PAPER_MARGINS Ljava/lang/String;
+	public static final field COMPARE_PAPER_MONO Ljava/lang/String;
+	public static final field COMPARE_PAPER_NONE Ljava/lang/String;
+	public static final field COMPARE_PAPER_NUMBERS Ljava/lang/String;
+	public static final field COMPARE_PAPER_SERIF Ljava/lang/String;
+	public static final field COMPARE_PAPER_SIZE Ljava/lang/String;
 	public static final field COMPARE_PLACES Ljava/lang/String;
 	public static final field COMPARE_SWAP Ljava/lang/String;
 	public static final field COMPARE_TEMPLATE Ljava/lang/String;
