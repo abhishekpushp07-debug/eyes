@@ -68,7 +68,6 @@ public data class PhoneProfile private constructor(
         require(widgets.size <= MAX_LOCK_WIDGETS)
     }
 
-
     public constructor(
         owner: String = "",
         wallpaper: AssetId? = null,
