@@ -1,9 +1,6 @@
 package studio.apps.chat.composer
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -26,10 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -46,14 +40,17 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.apps.chat.rememberControlAction
+import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.icons.Icons
+import studio.ui.kit.tokens.ColorTokens
+import studio.ui.kit.tokens.TypeTokens
 
 internal const val CHAT_TARGET_DP = 48
 private const val LINE = 22
 private const val MAX_LINES = 5
 private const val HORIZONTAL = 10
 private const val VERTICAL = 6
-private const val GROW_MS = 150
-private const val PULSE_MS = 170
 private const val PULSE = 1.07f
 private const val NORMAL = 1f
 private const val INSET = 4
@@ -61,12 +58,6 @@ private const val TRAILING = 8
 private const val RADIUS = 24
 private const val ICON = 22
 private const val CARET = "▏"
-private const val ZERO = 0f
-private const val TOP = 0.1f
-private const val HALF = 0.5f
-private const val BOTTOM = 0.9f
-private const val STROKE_DP = 2
-private const val LENS = 0.24f
 
 internal data class ComposerStyle(
     val surface: Color,
@@ -75,6 +66,16 @@ internal data class ComposerStyle(
     val onAccent: Color,
     val text: TextStyle,
 )
+
+internal fun ColorTokens.composerStyle(type: TypeTokens): ComposerStyle =
+    ComposerStyle(surface1, surface2, accent, onAccent, type.body.copy(color = onSurfaceHigh))
+
+@Composable
+internal fun studioComposerStyle(): ComposerStyle {
+    val colors = Studio.colors
+    val type = Studio.type
+    return remember(colors, type) { colors.composerStyle(type) }
+}
 
 internal class ComposerActions(
     val tap: () -> Unit,
@@ -94,7 +95,7 @@ internal fun composer(
     actions.onComposed?.let { SideEffect(it) }
     val state = selector.value
     val field = remember(state, words) { state.field(words) }
-    val growth = if (actions.reduceMotion) Modifier else Modifier.animateContentSize(tween(GROW_MS))
+    val growth = composerResize(actions.reduceMotion)
     Row(
         modifier
             .fillMaxWidth()
@@ -126,12 +127,13 @@ private fun fieldText(
     style: ComposerStyle,
     modifier: Modifier,
 ) {
-    val height = with(LocalDensity.current) { (LINE * MAX_LINES).sp.toDp() }
+    val line = style.text.lineHeight.takeIf { it.isSp } ?: LINE.sp
+    val height = with(LocalDensity.current) { line.toDp() * MAX_LINES }
     BasicText(
         text = if (field.caret) field.visible + CARET else field.visible,
         style =
             style.text.copy(
-                lineHeight = LINE.sp,
+                lineHeight = line,
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
             ),
         modifier =
@@ -153,11 +155,12 @@ private fun sendButton(
     actions: ComposerActions,
 ) {
     val pulse = remember { Animatable(NORMAL) }
-    LaunchedEffect(ready, actions.reduceMotion) {
+    val pulseSpec = Studio.motion.pillIn.spec
+    LaunchedEffect(ready, actions.reduceMotion, pulseSpec) {
         pulse.snapTo(NORMAL)
         if (ready && !actions.reduceMotion) {
-            pulse.animateTo(PULSE, tween(PULSE_MS))
-            pulse.animateTo(NORMAL, tween(PULSE_MS))
+            pulse.animateTo(PULSE, pulseSpec)
+            pulse.animateTo(NORMAL, pulseSpec)
         }
     }
     Box(
@@ -168,21 +171,18 @@ private fun sendButton(
             .then(sendTarget(field, actions.tap)),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(
-            Modifier.size(CHAT_TARGET_DP.dp).graphicsLayer {
-                scaleX = pulse.value * actions.pressed()
-                scaleY = scaleX
-            },
-        ) {
-            drawCircle(if (ready) style.accent else style.input, size.minDimension * HALF - INSET.dp.toPx())
-            val color = if (ready) style.onAccent else style.accent
-            val end = center + Offset(ICON.dp.toPx() * HALF, ZERO)
-            val span = ICON.dp.toPx()
-            val width = STROKE_DP.dp.toPx()
-            drawLine(color, end - Offset(span, span * HALF), end, width, StrokeCap.Round)
-            drawLine(color, end - Offset(span, -span * HALF), end, width, StrokeCap.Round)
-            drawLine(color, end - Offset(span, ZERO), end, width, StrokeCap.Round)
-        }
+        val face = if (ready) style.accent else style.input
+        val ink = if (ready) style.onAccent else style.accent
+        Box(
+            Modifier
+                .size(CHAT_TARGET_DP.dp)
+                .graphicsLayer {
+                    scaleX = pulse.value * actions.pressed()
+                    scaleY = scaleX
+                }.padding(INSET.dp)
+                .background(face, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Send, null, Modifier.size(ICON.dp), ink) }
     }
 }
 
@@ -218,14 +218,6 @@ private fun sendTarget(
 
 @Composable
 private fun inertIcons(style: ComposerStyle) {
-    Canvas(Modifier.padding(end = TRAILING.dp).size(ICON.dp)) {
-        val width = STROKE_DP.dp.toPx()
-        drawLine(style.accent, Offset(size.width * TOP, center.y), Offset(size.width * BOTTOM, center.y), width)
-        drawLine(style.accent, Offset(center.x, size.height * TOP), Offset(center.x, size.height * BOTTOM), width)
-    }
-    Canvas(Modifier.size(ICON.dp)) {
-        val stroke = Stroke(STROKE_DP.dp.toPx())
-        drawCircle(style.accent, radius = size.width * LENS, style = stroke)
-        drawRect(style.accent, style = stroke)
-    }
+    Icon(Icons.Attach, null, Modifier.padding(end = TRAILING.dp).size(ICON.dp), style.accent)
+    Icon(Icons.Camera, null, Modifier.size(ICON.dp), style.accent)
 }

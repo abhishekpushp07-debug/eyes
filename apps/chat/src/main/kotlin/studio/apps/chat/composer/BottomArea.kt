@@ -1,7 +1,7 @@
 package studio.apps.chat.composer
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +19,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.ThreadId
+import studio.ui.kit.Studio
 
-private const val RESIZE_MS = 150
 private const val FILL = 1f
 private const val INSET = 12
 private const val SINGLE = 1
@@ -55,6 +55,13 @@ internal data class BottomRequest(
     }
 }
 
+/** Compose requires an IntSize spec for measurement. Keep its timing on the shared pill token. */
+@Composable
+internal fun composerResize(reduceMotion: Boolean): Modifier {
+    if (reduceMotion) return Modifier
+    return Modifier.animateContentSize(TweenSpec(durationMillis = checkNotNull(Studio.motion.pillIn.durationMs)))
+}
+
 /** The height is consumed by the same column that measures the list. No frame-late padding state. */
 @Composable
 internal fun bottomArea(
@@ -65,7 +72,7 @@ internal fun bottomArea(
     content: @Composable (BottomKind) -> Unit,
 ) {
     val kind = request.resolve()
-    val resize = if (reduceMotion) Modifier else Modifier.animateContentSize(tween(RESIZE_MS))
+    val resize = composerResize(reduceMotion)
     Column(modifier.fillMaxSize()) {
         Box(Modifier.weight(FILL).fillMaxWidth()) { timeline() }
         Box(Modifier.fillMaxWidth().then(resize)) {

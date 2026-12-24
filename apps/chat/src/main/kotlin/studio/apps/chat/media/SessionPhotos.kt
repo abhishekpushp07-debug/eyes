@@ -65,7 +65,7 @@ internal class SessionPhotos(
     private val slot: PhotoSlot,
     private val attached: () -> Boolean = { true },
 ) {
-    private val episode = with(pack.header) { EpisodeKey(title, season, this.episode) }
+    val episode = with(pack.header) { EpisodeKey(title, season, this.episode) }
     private val player = cast.contacts.singleOrNull { it.kind == ContactKind.ME }?.id
     private val artwork = SessionArtwork(session, pack, cast)
     private val thumbnails = mutableSetOf<String>()
@@ -225,7 +225,26 @@ internal class SessionPhotos(
         if (thumbnails.add(asset.id)) slot.prefetch(asset, size)
     }
 
-    private fun pages(
+    @Composable
+    fun fullImage(
+        target: PhotoPage,
+        window: IntSize,
+        modifier: Modifier,
+    ) {
+        val id = ArtworkKey(episode, target.thread, target.item)
+        val run = visible(target, id) ?: return
+        val asset = pages(target.thread, target.item).getOrNull(target.page) ?: return
+        val size = slot.viewerSize(window, asset.displaySize()) ?: return
+        key(this, run, id, target.page) {
+            if (asset.placeholder) {
+                artwork.resolve(target.thread, target.item, target.page)?.draw(modifier)
+            } else {
+                slot.Image(asset, size, modifier, asset.picture?.alt)
+            }
+        }
+    }
+
+    fun pages(
         thread: ThreadId,
         item: Item,
     ): List<AssetRef> {

@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import studio.apps.chat.rememberControlAction
 import studio.script.model.LexKeys
+import studio.ui.kit.tokens.minimumTouchTarget
 
 private const val COLUMNS = 3
 private const val SQUARE = 1f
@@ -63,7 +64,13 @@ internal fun mediaGridView(
                     items(entries) { item ->
                         key(grid, item) {
                             val active = rememberControlAction { grid.open(item, open) }
-                            val row = Modifier.fillMaxWidth().galleryAction(active).padding(MediaTokens.inset)
+                            val row =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .minimumTouchTarget()
+                                    .galleryAction(
+                                        active,
+                                    ).padding(MediaTokens.inset)
                             mediaText(item.label, row)
                         }
                     }
@@ -90,6 +97,7 @@ private fun mediaTabs(
             val item =
                 Modifier
                     .weight(SQUARE)
+                    .minimumTouchTarget()
                     .semantics { selected = current == tab }
                     .clickable { select(tab) }
                     .padding(MediaTokens.gap)

@@ -1,7 +1,6 @@
 package studio.apps.chat.media
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,8 +12,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.flow.StateFlow
 import studio.script.model.LexKeys
-
-private const val FADE_MS = 150
+import studio.ui.kit.Studio
 
 @Composable
 internal fun rideCardView(
@@ -29,7 +27,7 @@ internal fun rideCardView(
         Column(modifier.fillMaxWidth().background(palette.surface, MediaTokens.rounded).padding(MediaTokens.inset)) {
             val title = words.text(LexKeys.MEDIA_RIDE_SHARED, "sender" to sender)
             mediaText(title, style = MediaTokens.detail, color = palette.accent)
-            Crossfade(row.current, animationSpec = tween(FADE_MS), label = "rideStatus") { current ->
+            Crossfade(row.current, animationSpec = Studio.motion.pillIn.spec, label = "rideStatus") { current ->
                 mediaText(current.status, style = MediaTokens.title)
             }
             row.earlier.forEach { status ->

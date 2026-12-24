@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import studio.script.model.LexKeys
+import studio.ui.kit.tokens.minimumTouchTarget
 
 @Composable
 internal fun transcriptView(
@@ -37,7 +38,12 @@ internal fun transcriptView(
             }
         mediaText(
             if (text == null) words.text(LexKeys.MEDIA_NO_TRANSCRIPT) else "Transcript",
-            access.clickable(enabled = text != null) { expanded = !expanded }.padding(MediaTokens.inset),
+            access
+                .minimumTouchTarget()
+                .clickable(
+                    enabled = text != null,
+                ) { expanded = !expanded }
+                .padding(MediaTokens.inset),
             MediaTokens.detail,
             if (text == null) color.muted else color.accent,
         )
