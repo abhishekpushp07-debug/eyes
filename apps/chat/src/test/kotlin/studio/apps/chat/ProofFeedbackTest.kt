@@ -1,34 +1,31 @@
 package studio.apps.chat
 
-import studio.apps.chat.proof.ProofFeedback
-import studio.apps.chat.proof.ReplyCue
-import studio.apps.chat.proof.ReplyTiming
+import studio.apps.chat.composer.proofFeedback
+import studio.engine.director.Cue
+import studio.kernel.ThreadId
+import studio.script.model.ir.OpContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class ProofFeedbackTest {
-    private val feedback = ProofFeedback(ReplyTiming(NORMAL, CAUGHT, QUICK))
+    private val thread = OpContext.InThread(ThreadId("desk"))
 
     @Test
-    fun holdAndCueOnlyOnTheFirstReply() {
-        assertEquals(CAUGHT, feedback.prepare(closed = true, patienceLost = false))
-        assertEquals(ReplyCue.QuietConfirm, feedback.onFirstReply())
-        assertEquals(ReplyCue.Silent, feedback.onFirstReply())
-        assertEquals(NORMAL, feedback.prepare(closed = false, patienceLost = false))
-        assertEquals(ReplyCue.Silent, feedback.onFirstReply())
+    fun onlyOneReleasedConfirmationPlaysAndTheFollowingMessagesAddNothing() {
+        val signals = sequence("message.incoming", "proof.confirm", "message.incoming")
+        assertEquals(listOf("ui.right", "confirm"), signals)
+        assertEquals(emptyList(), sequence("message.incoming", "message.incoming"))
     }
 
     @Test
-    fun losingTheLastPipCannotTriggerConfirmation() {
-        for (closed in listOf(false, true)) {
-            assertEquals(QUICK, feedback.prepare(closed, patienceLost = true))
-            assertEquals(ReplyCue.Reject, feedback.onFirstReply())
-        }
+    fun aPatienceLossIsOnlyOneRejectionEvenWhenTheQuestionCloses() {
+        assertEquals(listOf("reject"), sequence("proof.reject", "message.incoming"))
+        assertEquals(emptyList(), sequence("proof", "proof.closed", "proof.near"))
     }
 
-    private companion object {
-        const val NORMAL = 200L
-        const val CAUGHT = 500L
-        const val QUICK = 80L
+    private fun sequence(vararg releases: String): List<String> {
+        val events = mutableListOf<String>()
+        for (id in releases) Cue(id, thread).proofFeedback(thread, true, events::add)
+        return events
     }
 }
