@@ -16,10 +16,3 @@ internal fun pairedDetails(
     left: Map<String, String>,
     right: Map<String, String>,
 ): PersistentList<DetailRow> = (left.keys + right.keys).map { DetailRow(it, left[it], right[it]) }.toPersistentList()
-
-internal data class LinkedScroll(
-    val firstLine: Int,
-    val fraction: Float,
-) {
-    fun offset(lineHeight: Float): Float = (firstLine + fraction) * lineHeight
-}
