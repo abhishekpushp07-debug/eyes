@@ -9,6 +9,13 @@ val publicId = providers.gradleProperty("studio.applicationId")
 android {
     namespace = "studio.app"
     buildFeatures.buildConfig = true
+    // This synthetic screen and the mini fixture are absent from both customer variants.
+    sourceSets.getByName("benchmark") {
+        val fixture = rootProject.file("render/scene3d/src/benchmark")
+        kotlin.directories.add(fixture.resolve("kotlin").path)
+        manifest.srcFile(fixture.resolve("AndroidManifest.xml"))
+        assets.directories.add(rootProject.file("titles/_fixtures/mini/assets/models").path)
+    }
     if (solo == null) {
         sourceSets
             .getByName("test")
@@ -77,6 +84,28 @@ androidComponents {
     val destination = rootProject.layout.buildDirectory.file("reports/size.md")
     onVariants(selector().withBuildType("release")) { variant ->
         val releaseBundle = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.BUNDLE)
+        // The merge runs before ABI filtering. Only remove emulator variants of the three reviewed libraries.
+        for (arch in listOf("x86", "x86_64")) {
+            for (lib in listOf("libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")) {
+                variant.packaging.jniLibs.excludes.add("**/$arch/$lib")
+            }
+        }
+        val supplied = providers.gradleProperty("studio.nativeBundle").orNull?.let(rootProject::file)
+        val baseline = providers.gradleProperty("studio.baselineBundle").orNull?.let(rootProject::file)
+        val nativeOutput = rootProject.layout.buildDirectory.file("reports/native.txt")
+        tasks.register<studio.build.NativeReportTask>("nativeReport") {
+            group = "reporting"
+            description = "Check the signed ARM bundle and measure download growth against the pre-3D release."
+            if (supplied != null) {
+                bundle.set(supplied)
+            } else {
+                dependsOn("bundleRelease")
+                bundle.set(releaseBundle)
+            }
+            if (baseline != null) previous.set(baseline)
+            aapt2.set(executable)
+            report.set(nativeOutput)
+        }
         tasks.register<SizeReportTask>("sizeReport") {
             group = "reporting"
             description = "Measure the release bundle on both ARM devices."

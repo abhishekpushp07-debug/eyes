@@ -1,5 +1,17 @@
 package studio.build
 
+import Device
+import checkNativeElf
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
+import stripTitles
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -89,5 +101,78 @@ internal class NativeReport private constructor(
             }
             return NativeReport(measured.toMap(), libraries, rigs)
         }
+    }
+}
+
+@DisableCachingByDefault(because = "Bundletool uses the host AAPT2 executable")
+abstract class NativeReportTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val bundle: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val aapt2: RegularFileProperty
+
+    @get:Optional
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val previous: RegularFileProperty
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun measure() {
+        val input = bundle.get().asFile
+        val base = temporaryDir.resolve("base.aab")
+        stripTitles(input, base)
+        val initial = previous.orNull?.asFile?.let { old ->
+            temporaryDir.resolve("before.aab").also { stripTitles(old, it) }
+        }
+        val measurements =
+            ReleaseAbi.entries.associateWith { abi ->
+                val device = Device(abi.id, temporaryDir, aapt2.get().asFile)
+                val start = initial?.let { device.download(device.build(it, "before")) } ?: before.getValue(abi)
+                MeasuredDownload(start, device.download(device.build(base, "native")))
+            }
+        val result = NativeReport.read(input, measurements)
+        val summary = result.render()
+        report.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(summary)
+        }
+        logger.lifecycle(summary)
+        verifyPackagedLibraries(input, result.libraries.keys)
+        result.checkBudgets()
+    }
+
+    // Verify the final bytes after AGP's strip and package steps as well as the regular pre-package check.
+    private fun verifyPackagedLibraries(
+        input: File,
+        entries: Set<String>,
+    ) {
+        val required = ReleaseAbi.entries.flatMap { abi -> names.map { "base/lib/${abi.id}/$it" } }.toSet()
+        check(entries == required) { "Native inventory missing=${required - entries}, extra=${entries - required}" }
+        val binary = temporaryDir.resolve("packaged.so")
+        ZipFile(input).use { zip ->
+            for (name in entries) {
+                zip.getInputStream(zip.getEntry(name)).use { stream -> binary.outputStream().use(stream::copyTo) }
+                try {
+                    checkNativeElf(binary, name.split('/')[ABI_INDEX])
+                } catch (problem: IllegalArgumentException) {
+                    error("$name: ${problem.message}")
+                }
+            }
+        }
+        logger.lifecycle("${entries.size} packaged libraries verified for 16 KB pages")
+    }
+
+    private companion object {
+        const val ABI_INDEX = 2
+        val names =
+            setOf("libandroidx.graphics.path.so", "libfilament-jni.so", "libfilament-utils-jni.so", "libgltfio-jni.so")
+        // Pre-3D :app:sizeReport base downloads. See docs/size.md for the precise build and device specs.
+        val before = mapOf(ReleaseAbi.ARM64 to 1_979_526L, ReleaseAbi.ARM32 to 1_979_274L)
     }
 }
