@@ -1,5 +1,8 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -17,9 +20,9 @@ public class NotebookPage internal constructor(
     public val episode: EpisodeKey,
     public val number: Int,
     public val date: StoryDate,
-    public val lines: List<List<String?>>,
-    public val bank: List<String>,
-    public val written: List<String>? = null,
+    public val lines: PersistentList<PersistentList<String?>>,
+    public val bank: PersistentList<String>,
+    public val written: PersistentList<String>? = null,
 )
 
 /** One reader per playback. Neither an old publication nor an equal copy can authorize a page. */
@@ -38,11 +41,11 @@ public class NotebookReader(
         return if (focused(state)) project(state, index) else null
     }
 
-    public fun signed(state: SessionState): List<NotebookPage> {
-        if (!focused(state)) return emptyList()
+    public fun signed(state: SessionState): PersistentList<NotebookPage> {
+        if (!focused(state)) return persistentListOf()
         return state.view.raw.pages.keys
             .sortedDescending()
-            .mapNotNull { project(state, it) }
+            .mapNotNull { project(state, it) }.toPersistentList()
     }
 
     public fun inline(state: SessionState): InteractionView? {
@@ -70,18 +73,16 @@ public class NotebookReader(
         val pack = view.pack ?: return null
         if (index !in pack.pages.indices || pack.header.title != title) return null
         val page = pack.pages[index]
-        val lines =
-            buildList {
-                for (line in page.lines) {
-                    add(buildList { line.forEach { add((it as? PagePart.Text)?.text) } })
-                }
-            }
+        val lines = page.lines.map { line ->
+            line.map { (it as? PagePart.Text)?.text }.toPersistentList()
+        }.toPersistentList()
         val date = view.storyDate ?: pack.header.date
         val words =
             view.raw.pages[index]
                 ?.values
                 ?.map { page.bank[it] }
-        return NotebookPage(view.raw.episode, index, date, lines, page.bank, words)
+                ?.toPersistentList()
+        return NotebookPage(view.raw.episode, index, date, lines, page.bank.toPersistentList(), words)
     }
 
     private fun current(state: SessionState): Boolean =
