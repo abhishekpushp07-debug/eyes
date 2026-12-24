@@ -4,6 +4,7 @@ import android.os.Looper
 import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -168,6 +169,7 @@ internal class MountedReasonSearchTest {
 
     private fun ComposeView.nodes(): List<SemanticsNode> {
         repeat(PASSES) {
+            Snapshot.sendApplyNotifications()
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS))
             measure(
                 MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
