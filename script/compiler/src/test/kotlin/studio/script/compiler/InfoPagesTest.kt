@@ -9,6 +9,7 @@ import studio.kernel.EpisodeId
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -287,7 +288,12 @@ internal class InfoPagesTest {
         assertEquals(ProblemCode.SEMANTIC_PIN_UNDEFINED, unknown.problemsOrEmpty().single().code)
         assertNull(project(source.replace("createdBy = \"a\"", "createdBy = 'absent'")).getOrNull())
         assertNull(project(source.replace("member = \"b\"", "member = 'absent'")).getOrNull())
-        val duplicate = project("$source\n$source")
+        // Binding tables reject duplicate ids before the projection sees a single resolved entry.
+        val repeated = "$source\n$source"
+        val issue = bind(repeated).problems.single()
+        assertEquals(ProblemCode.BIND_DUPLICATE_KEY, issue.code)
+        assertEquals(Severity.ERROR, issue.severity)
+        val duplicate = read(repeated)
         assertNull(duplicate.getOrNull())
         assertEquals(ProblemCode.BIND_DUPLICATE_KEY, duplicate.problemsOrEmpty().single().code)
     }
