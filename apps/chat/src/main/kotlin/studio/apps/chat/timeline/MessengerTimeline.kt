@@ -26,7 +26,6 @@ import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.thread.unreadDivider
 import studio.engine.world.Item
 import studio.kernel.ContactId
-import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.Contact
@@ -40,7 +39,6 @@ import studio.ui.kit.components.Pill
 import studio.ui.phone.plugin.AppPluginHost
 import studio.engine.query.Timeline as Frame
 
-private const val PREVIOUS_MINUTE = -1L
 private const val BOTTOM = 0
 private const val TYPING = Long.MIN_VALUE + 1
 
@@ -140,7 +138,7 @@ private class Display(
             conversationTimeline(rows, state, placement, !covered && follow.followBottom, draw)
             if (!covered) follow.chip(words, Modifier.align(Alignment.BottomCenter))
             floatingDateChip(state, frame.items::dateFor, Modifier.align(Alignment.TopCenter)) {
-                Pill(dateLabel(it, day))
+                Pill(words.dateLabel(it, day))
             }
         }
     }
@@ -169,24 +167,6 @@ private class Display(
         }
     }
 
-    private fun dateLabel(
-        date: StoryDate,
-        today: StoryDate?,
-    ): String =
-        when {
-            date == today -> {
-                host.lex.text(LexKeys.CHAT_TODAY)
-            }
-
-            today != null && date == (StoryInstant(today, StoryClock(BOTTOM)) + PREVIOUS_MINUTE).date -> {
-                host.lex.text(LexKeys.CHAT_YESTERDAY)
-            }
-
-            else -> {
-                date.format()
-            }
-        }
-
     @Composable
     private fun row(
         messages: RevealedRows,
@@ -212,7 +192,7 @@ private class Display(
             val date = item.at?.date
             if (date != null && previous?.at?.date != date) {
                 Pill(
-                    dateLabel(date, day),
+                    words.dateLabel(date, day),
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8),
                 )
             }

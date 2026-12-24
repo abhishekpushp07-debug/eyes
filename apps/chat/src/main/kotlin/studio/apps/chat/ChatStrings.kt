@@ -8,10 +8,15 @@ import studio.apps.chat.thread.HeaderWords
 import studio.apps.chat.thread.MembershipKind
 import studio.apps.chat.thread.MembershipWords
 import studio.kernel.Lexicon
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.SeedHistory
 
+private const val MIDNIGHT = 0
+private const val PREVIOUS_MINUTE = -1L
 private const val SINGLE = 1
 private const val NONE = 0
 
@@ -63,6 +68,24 @@ internal class ChatStrings(
         val count = history?.earlier?.get(thread) ?: return null
         return if (count > NONE) lexicon.text(LexKeys.CHAT_EARLIER, "count" to count.toString()) else null
     }
+
+    fun dateLabel(
+        date: StoryDate,
+        today: StoryDate?,
+    ): String =
+        when {
+            date == today -> {
+                lexicon.text(LexKeys.CHAT_TODAY)
+            }
+
+            today != null && date == (StoryInstant(today, StoryClock(MIDNIGHT)) + PREVIOUS_MINUTE).date -> {
+                lexicon.text(LexKeys.CHAT_YESTERDAY)
+            }
+
+            else -> {
+                date.format()
+            }
+        }
 
     fun divider(count: Int): String {
         val key = if (count == SINGLE) LexKeys.CHAT_NEW_MESSAGE else LexKeys.CHAT_NEW_MESSAGES
