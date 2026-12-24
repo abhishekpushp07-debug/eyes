@@ -117,12 +117,12 @@ private fun eventPill(
     val line =
         remember(item, host, thread) {
             if (event.kind == "msg.media") {
-                host.mediaEventLabel(thread, item)
+                PillContent(host.mediaEventLabel(thread, item))
             } else {
                 event.message(host, events)
             }
         }
-    eventLabel(line)
+    systemPill(line)
 }
 
 private fun AppPluginHost.mediaEventLabel(
@@ -137,24 +137,19 @@ private fun AppPluginHost.mediaEventLabel(
         .ifBlank { lex.text(LexKeys.MEDIA_ATTACHMENT) }
 }
 
-@Composable
-private fun eventLabel(text: String) {
-    if (text.isNotBlank()) Pill(text)
-}
-
 private fun SysEvent.message(
     host: AppPluginHost,
     events: PillRegistry,
-): String {
+): PillContent {
     val raw = fields["label"] ?: fields["text"].orEmpty()
     val actor = fields["actor"] ?: fields["who"]
     val target = fields["target"] ?: fields["member"].orEmpty()
     val membership = membershipKind(kind)
     if (actor != null && membership != null) {
         val words = ChatStrings(host.lex).membership
-        return words.text(MembershipLine(membership, actor, target))
+        return PillContent(words.text(MembershipLine(membership, actor, target)))
     }
-    return events.format(PillEvent(kind, raw, fields)).text
+    return events.format(PillEvent(kind, raw, fields))
 }
 
 private fun membershipKind(kind: String): MembershipKind? =
