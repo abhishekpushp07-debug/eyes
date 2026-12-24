@@ -226,3 +226,16 @@ draft, saved one pin and dismissed the sheet after the accepted choice. The
 replacement owner, detached host and restarted episode rejected stale callbacks.
 The screen check also found one unstable progress parameter. Passing only the
 reading pace restored zero unstable parameters in the phone, chat and app.
+
+## Joined notification and conversation checks
+
+[Run 51683864946](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51683864946)
+on `6b82d6b8` stopped at `:apps:chat:testDebugUnitTest`.
+The job ran for 18 min 47 s (23:09:30–23:28:17 UTC). The hosted log identifies only
+the task. Its status alone cannot identify a failing test.
+
+Repeating only the named task on the same revision took 5 min 57 s. Of 433 cases
+in 205 suites, 431 passed and none were skipped. The forty-input walk tried to
+save a message while another conversation held focus. The list checkpoint also
+disagreed with the saved ending order. The tests caught both differences before
+publication of a new baseline.
