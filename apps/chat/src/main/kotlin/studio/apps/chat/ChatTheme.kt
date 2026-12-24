@@ -64,15 +64,12 @@ private fun titleAvatar(
     label: ThreadLabel,
     peer: Contact?,
 ) {
+    if (label.kind == ThreadKind.UNKNOWN_NUMBER) return
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val side = minOf(maxWidth, maxHeight)
         when {
             label.kind == ThreadKind.GROUP -> {
                 GroupAvatar(side)
-            }
-
-            label.kind == ThreadKind.UNKNOWN_NUMBER -> {
-                Unit
             }
 
             peer != null && label.kind != ThreadKind.SMS -> {

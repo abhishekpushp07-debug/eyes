@@ -55,7 +55,7 @@ internal fun eventRow(
         }
 
         is Item.Bubble -> {
-            Unit
+            return
         }
     }
 }
