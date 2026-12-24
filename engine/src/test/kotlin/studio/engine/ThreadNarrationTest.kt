@@ -60,15 +60,11 @@ internal class ThreadNarrationTest {
             time.observe(selectors.conversation(chat.id)) { chatRows.add(it) }
             time.observe(selectors.conversation(ThreadId("other"))) { elsewhere.add(it) }
             time.advance(NOW)
-            assertEquals(beats.take(ONE), chatRows.last().releasing?.toList())
-            assertEquals(chatRows.last().releasing, initial.releasing)
-            assertEquals(chatRows.last().timeline.items, initial.timeline.items)
-            assertTrue(
-                chatRows
-                    .last()
-                    .timeline.items
-                    .isEmpty(),
-            )
+            val published = chatRows.last()
+            assertEquals(beats.take(ONE), published.releasing?.toList())
+            assertEquals(published.releasing, initial.releasing)
+            assertEquals(published.timeline.items, initial.timeline.items)
+            assertTrue(published.timeline.items.isEmpty())
             assertNull(elsewhere.single().releasing)
             loop.hurry()
             time.advance(NOW)
