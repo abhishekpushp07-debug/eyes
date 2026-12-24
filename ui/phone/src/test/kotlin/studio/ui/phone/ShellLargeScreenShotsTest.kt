@@ -22,7 +22,7 @@ internal class ShellLargeScreenShotsTest {
         val state = mutableStateOf(scene.copy(overlay = fixtureQuestion))
         val slots = sampleSlots {}
         val sizes = listOf(ShotConfig.FoldOpen, ShotConfig(1280, 800), ShotConfig.PhoneSmall)
-        withShell({ shellLayers(state.value, slots) {} }) { view ->
+        withShell({ shellLayers(state::value, slots) {} }) { view ->
             for (size in sizes) {
                 view.resizeShell(size.widthDp, size.heightDp)
                 assertEquals(listOf("Choose"), view.shellText())

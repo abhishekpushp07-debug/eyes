@@ -38,13 +38,14 @@ private const val BACK_SHRINK = 0.08f
 /** State changes only on commit. The drag updates a layer on top of the real destination. */
 @Composable
 internal fun <R> shellLayers(
-    state: PhoneUiState<R>,
+    readState: () -> PhoneUiState<R>,
     slots: ShellSlots<R>,
     commit: (BackTarget) -> Unit,
 ) {
+    val state = readState()
     var behind by remember(state) { mutableStateOf<PhoneUiState<R>?>(null) }
     val drag = remember(state) { mutableFloatStateOf(REST) }
-    shellBackHandler(state, { behind = it }, { drag.floatValue = it }, commit)
+    shellBackHandler(readState, { behind = it }, { drag.floatValue = it }, commit)
     Box(Modifier.fillMaxSize().clipToBounds()) {
         behind?.let { shellPreview(it, slots) }
         Box(

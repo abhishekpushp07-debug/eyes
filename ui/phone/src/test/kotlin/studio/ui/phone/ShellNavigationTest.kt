@@ -34,7 +34,7 @@ internal class ShellNavigationTest {
     fun navigateWithSemanticsThenRecreate() {
         withShell({
             val state = controller.state
-            shellLayers(state, slots, controller::back)
+            shellLayers(controller::state, slots, controller::back)
             SideEffect { reporter.observe(state, resumed = true) }
         }) { view ->
             view.tapShell("Unlock")
@@ -58,7 +58,7 @@ internal class ShellNavigationTest {
             assertEquals(listOf(null, "Other", null, "Inbox", "Detail", null, "Detail"), focus)
         }
         val restored = saves.last().restore { app, _ -> app == fixtureApp }
-        withShell({ shellLayers(restored, slots, controller::back) }) { view ->
+        withShell({ shellLayers({ restored }, slots, controller::back) }) { view ->
             assertEquals(listOf("Detail"), view.shellText())
         }
         repeat(3) { controller.back() }
