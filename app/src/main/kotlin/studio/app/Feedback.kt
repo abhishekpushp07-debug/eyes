@@ -165,7 +165,15 @@ internal class Feedback(
 internal fun visibleForCue(
     status: SessionStatus,
     mode: DirectorMode,
-) = status == SessionStatus.PLAYING && mode != DirectorMode.PAUSED
+    id: String? = null,
+): Boolean {
+    if (mode == DirectorMode.PAUSED) return false
+    return when (status) {
+        SessionStatus.PLAYING -> true
+        SessionStatus.EPISODE_ENDED -> id == null || id == "episode.end"
+        else -> false
+    }
+}
 
 internal suspend fun Feedback.follow(
     host: RootHost,
@@ -178,11 +186,16 @@ internal suspend fun Feedback.follow(
         val director = state.director
         val before = router.paused
         router.paused = !visibleForCue(state.status, director.mode)
-        if (before != router.paused) {
-            audio.foreground(visible && !router.paused)
-            touch.configure(visible && !router.paused, settings.haptics, settings.lightHaptics)
-        }
+        if (before != router.paused) refresh()
         if (router.paused) return@collect
+        if (state.status == SessionStatus.EPISODE_ENDED) {
+            // End the bed and pulse immediately. Leave the live channel open for the final lock.
+            host.tension.reset()
+            router.bed(null, CUT)
+            wake.trySend(Unit)
+            playback = null
+            return@collect
+        }
         val now = director.tension?.level?.toFloat() ?: SILENCE
         if (playback != state.playback) {
             playback = state.playback

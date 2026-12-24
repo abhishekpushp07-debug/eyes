@@ -170,7 +170,7 @@ private fun BindFeedback(
                 val audio = activity.getSystemService(AudioManager::class.java)
                 session.cues.collect { cue ->
                     val state = session.state.value
-                    if (visibleForCue(state.status, state.director.mode)) {
+                    if (visibleForCue(state.status, state.director.mode, cue.id)) {
                         player.router.live(
                             player.tone(cue.id, (cue.context as? OpContext.InThread)?.id?.value),
                             state.director.focus == cue.context,

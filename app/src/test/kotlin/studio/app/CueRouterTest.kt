@@ -2,6 +2,7 @@ package studio.app
 
 import android.media.AudioManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.app.cues.CuePair
@@ -10,6 +11,8 @@ import studio.app.cues.CueTarget
 import studio.app.cues.Delivery
 import studio.app.cues.deliveryFor
 import studio.app.cues.resolveCue
+import studio.engine.director.DirectorMode
+import studio.engine.session.SessionStatus
 import studio.ui.kit.tokens.Sounds
 
 internal class CueRouterTest {
@@ -111,6 +114,16 @@ internal class CueRouterTest {
         live.paused = true
         live.live("call", false, Delivery.BOTH)
         assertEquals(listOf(Sounds.receive, Sounds.removed, "thud", Sounds.pin, "confirm"), calls)
+    }
+
+    @Test
+    fun onlyTheLiveFinalLockCanSoundAtTheEndOfAnEpisode() {
+        val final = SessionStatus.EPISODE_ENDED
+        assertTrue(visibleForCue(final, DirectorMode.HOLDING))
+        assertTrue(visibleForCue(final, DirectorMode.ENDED, "episode.end"))
+        assertFalse(visibleForCue(final, DirectorMode.ENDED, "message.incoming"))
+        assertFalse(visibleForCue(final, DirectorMode.PAUSED, "episode.end"))
+        assertFalse(visibleForCue(SessionStatus.CLOSED, DirectorMode.ENDED, "episode.end"))
     }
 
     @Test
