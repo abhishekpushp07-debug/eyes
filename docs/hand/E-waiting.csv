@@ -9,12 +9,12 @@ P23.07,P23.05 P23.06,focus_tests=5; transport_tests=6; voice_bus_tests=5; headph
 P23.08,P23.01 P13.12,settings_tests=1; captures=4; store_tests=2,"volume, vibration and persistence"
 P23.09,P12.07,haptic_tests=5; capability_sets=4; permission_modes=2,"primitive, amplitude, waveform, system touch and silent fallbacks"
 P23.10,P23.06 P23.09,heartbeat_tests=1,virtual pulse and interruption
-P23.11,P23.02 P23.09 P14.19 P15.09 P18.19,router_tests=7; defaults=13; aliases=11; focus_states=2; chat_cue_tests=2,"one event, split shell tokens, ringer, silence and restoration"
+P23.11,P23.02 P23.09 P14.19 P15.09 P18.19,router_tests=9; defaults=13; aliases=11; focus_states=2; chat_cue_tests=2; burst_matches=80; duplicate_pairs=0; final_lock_tests=2,"One output per signal, separate channels, ringer, restore and terminal lock"
 P23.12,P13.03,tier_tests=1; descriptions=12; override=1; tier_table=1,tier selection and debug override
 P23.13,P23.12 P12.17,registry_tests=3; fallback_apis=2,isolated failures and old API fallback
 P23.14,P23.13 P23.06,grade_tests=1; capture_tests=1; captures=6,two rendering paths and three tension levels
 P23.15,P23.12 P12.17,glass_tests=3; capture_tests=1; captures=4,solid and blurred wallpaper behind shade and sheet
-P23.16,P23.13 P19.05,parallax_tests=1; hit_tests=1; source_tests=6; pixel_tests=1; angles=121,"joined lock and preview, pixel displacement agrees with tilt"
+P23.16,P23.13 P19.05,parallax_tests=1; hit_tests=1; source_tests=6; pixel_tests=1; angle_cases=121; lock_frames=17,"joined lock and preview, pixel displacement agrees with tilt"
 P23.17,P23.12,sensor_tests=2,"recentering, filtering and subscriber lifecycle"
 P23.18,P23.13,fault_tests=3; timing_checks=10; delayed_ms=1040,"rate limit, reduced motion, no delayed restart after sleep"
 P23.19,P13.03,frame_tests=2; ring_slots=600; ADR0009=1,activity frame tags and sliding window

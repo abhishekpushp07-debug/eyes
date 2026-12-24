@@ -22,12 +22,12 @@ The archived records preserve old measurements. E-waiting.csv lists checked work
 - P23.08 · waiting · settings_tests=1, captures=4, store_tests=2 · check 2 · watch 3
 - P23.09 · waiting · haptic_tests=5, capability_sets=4, permission_modes=2 · check 2 · watch 3
 - P23.10 · waiting · heartbeat_tests=1 · check 2 · watch 3
-- P23.11 · waiting · router_tests=7, defaults=13, aliases=11, focus_states=2, chat_cue_tests=2 · check 2 · watch —
+- P23.11 · waiting · router_tests=9, defaults=13, aliases=11, focus_states=2, chat_cue_tests=2, burst_matches=80, duplicate_pairs=0, final_lock_tests=2 · check 2 · watch —
 - P23.12 · waiting · tier_tests=1, descriptions=12, override=1, tier_table=1 · check 2 · watch —
 - P23.13 · waiting · registry_tests=3, fallback_apis=2 · check 3 · watch —
 - P23.14 · waiting · grade_tests=1, capture_tests=1, captures=6 · check 3 · watch 4
 - P23.15 · waiting · glass_tests=3, capture_tests=1, captures=4 · check 3 · watch 4
-- P23.16 · waiting · parallax_tests=1, hit_tests=1, source_tests=6, pixel_tests=1, angles=121 · check 3 · watch 4
+- P23.16 · waiting · parallax_tests=1, hit_tests=1, source_tests=6, pixel_tests=1, angle_cases=121, lock_frames=17 · check 3 · watch 4
 - P23.17 · waiting · sensor_tests=2 · check 3 · watch 4
 - P23.18 · waiting · fault_tests=3, timing_checks=10, delayed_ms=1040 · check 3 · watch 4
 - P23.19 · waiting · frame_tests=2, ring_slots=600, ADR0009=1 · check 3 · watch —

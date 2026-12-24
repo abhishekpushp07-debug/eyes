@@ -559,12 +559,12 @@ P23.07,waiting,:/^P23.07:,2026-12-24,focus_tests=5; transport_tests=6; voice_bus
 P23.08,waiting,:/^P23.08:,2026-12-24,settings_tests=1; captures=4; store_tests=2,"volume, vibration and persistence Waiting for P23.01, P13.12."
 P23.09,waiting,:/^P23.09:,2026-12-24,haptic_tests=5; capability_sets=4; permission_modes=2,"primitive, amplitude, waveform, system touch and silent fallbacks Waiting for P12.07."
 P23.10,waiting,:/^P23.10:,2026-12-24,heartbeat_tests=1,"virtual pulse and interruption Waiting for P23.06, P23.09."
-P23.11,waiting,:/^P23.11:,2026-12-24,router_tests=7; defaults=13; aliases=11; focus_states=2; chat_cue_tests=2,"one event, split shell tokens, ringer, silence and restoration Waiting for P23.02, P23.09, P14.19, P15.09, P18.19."
+P23.11,waiting,:/^P23.11:,2026-12-24,router_tests=9; defaults=13; aliases=11; focus_states=2; chat_cue_tests=2; burst_matches=80; duplicate_pairs=0; final_lock_tests=2,"One output per signal, separate channels, ringer, restore and terminal lock Waiting for P23.02, P23.09, P14.19, P15.09, P18.19."
 P23.12,waiting,:/^P23.12:,2026-12-24,tier_tests=1; descriptions=12; override=1; tier_table=1,tier selection and debug override Waiting for P13.03.
 P23.13,waiting,:/^P23.13:,2026-12-24,registry_tests=3; fallback_apis=2,"isolated failures and old API fallback Waiting for P23.12, P12.17."
 P23.14,waiting,:/^P23.14:,2026-12-24,grade_tests=1; capture_tests=1; captures=6,"two rendering paths and three tension levels Waiting for P23.13, P23.06."
 P23.15,waiting,:/^P23.15:,2026-12-24,glass_tests=3; capture_tests=1; captures=4,"solid and blurred wallpaper behind shade and sheet Waiting for P23.12, P12.17."
-P23.16,waiting,:/^P23.16:,2026-12-24,parallax_tests=1; hit_tests=1; source_tests=6; pixel_tests=1; angles=121,"joined lock and preview, pixel displacement agrees with tilt Waiting for P23.13, P19.05."
+P23.16,waiting,:/^P23.16:,2026-12-24,parallax_tests=1; hit_tests=1; source_tests=6; pixel_tests=1; angle_cases=121; lock_frames=17,"joined lock and preview, pixel displacement agrees with tilt Waiting for P23.13, P19.05."
 P23.17,waiting,:/^P23.17:,2026-12-24,sensor_tests=2,"recentering, filtering and subscriber lifecycle Waiting for P23.12."
 P23.18,waiting,:/^P23.18:,2026-12-24,fault_tests=3; timing_checks=10; delayed_ms=1040,"rate limit, reduced motion, no delayed restart after sleep Waiting for P23.13."
 P23.19,waiting,:/^P23.19:,2026-12-24,frame_tests=2; ring_slots=600; ADR0009=1,activity frame tags and sliding window Waiting for P13.03.
