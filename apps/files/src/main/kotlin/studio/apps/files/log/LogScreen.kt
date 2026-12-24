@@ -1,0 +1,118 @@
+package studio.apps.files.log
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import studio.kernel.AssetId
+import studio.kernel.StoryClock
+import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Target
+import studio.ui.kit.Studio
+import studio.ui.kit.components.QuietButton
+import studio.ui.kit.components.Text
+
+internal data class LogEntry(
+    val time: StoryClock,
+    val text: String,
+    val columns: List<String> = emptyList(),
+)
+
+@Composable
+internal fun logScreen(
+    file: AssetId,
+    rows: List<LogEntry>,
+    headers: List<String>,
+    initialRow: Int? = null,
+    submit: ((Target) -> Unit)? = null,
+) {
+    val viewer =
+        remember(file, rows, initialRow) {
+            LogViewer(rows.map { it.time }).apply {
+                initialRow?.let {
+                    select(it)
+                    select(it.inc())
+                }
+            }
+        }
+    var selection by remember(viewer) { mutableStateOf(viewer.first to viewer.second) }
+    val first = selection.first
+    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+        if (first != null) {
+            val gap = viewer.gap()
+            val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, first)
+            val value = gap?.let { "${it.first.format()} – ${it.second.format()}" } ?: rows[first.dec()].time.format()
+            Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
+                Text(value, Modifier.weight(FILL), Studio.type.mono)
+                if (submit != null) QuietButton("Use as answer", { submit(target) })
+            }
+        }
+        LazyColumn {
+            stickyHeader { logLine(headers, Modifier.background(Studio.colors.surface2)) }
+            itemsIndexed(rows) { index, row ->
+                val number = index.inc()
+                val chosen = number == first || number == selection.second
+                val style =
+                    Modifier
+                        .background(if (chosen) Studio.colors.surface3 else Studio.colors.surface0)
+                        .clickable {
+                            viewer.select(number)
+                            selection = viewer.first to viewer.second
+                        }.semantics {
+                            selected = chosen
+                            if (number < rows.size) {
+                                customActions =
+                                    listOf(
+                                        CustomAccessibilityAction("Select gap after this row") {
+                                            viewer.select(NONE)
+                                            viewer.select(number)
+                                            viewer.select(number.inc())
+                                            selection = viewer.first to viewer.second
+                                            true
+                                        },
+                                    )
+                            }
+                        }
+                logLine(listOf(row.time.format(), row.text) + row.columns, style)
+            }
+        }
+    }
+}
+
+@Composable
+private fun logLine(
+    cells: List<String>,
+    modifier: Modifier,
+) {
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(Studio.dimens.space12), horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12)) {
+            cells.forEachIndexed { index, value ->
+                Text(value, Modifier.weight(if (index == MAIN) DESCRIPTION else FILL), Studio.type.mono)
+            }
+        }
+        Spacer(Modifier.fillMaxWidth().height(Studio.dimens.space2).background(Studio.colors.outline))
+    }
+}
+
+private const val NONE = 0
+private const val MAIN = 1
+private const val FILL = 1f
+private const val DESCRIPTION = 2f
