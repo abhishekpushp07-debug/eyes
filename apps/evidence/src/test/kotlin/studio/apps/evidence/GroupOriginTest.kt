@@ -123,13 +123,13 @@ internal class GroupOriginTest {
                 run.advanceUntilIdle()
             }
             val prompt = assertNotNull(session.state.value.interaction)
-            val journal = session.journal
+            val before = session.state.value.committedInputs
             SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
                 inspect(session, host, player, visible)
             }
             run.advanceUntilIdle()
             assertEquals(prompt, session.state.value.interaction)
-            assertEquals(journal, session.journal)
+            assertEquals(before, session.state.value.committedInputs)
         }
     }
 

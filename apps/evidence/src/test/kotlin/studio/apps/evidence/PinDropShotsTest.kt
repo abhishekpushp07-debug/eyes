@@ -44,7 +44,7 @@ internal class PinDropShotsTest {
                             CardSize.Row,
                             Modifier.align(Alignment.CenterStart).padding(end = Studio.dimens.minTouchTarget),
                         )
-                        DockTab(DockBehaviour(DockSide.Right, false, count)) {}
+                        DockTab(DockBehaviour(DockSide.Right, false, count), open = {})
                     }
                 }
             }
@@ -67,7 +67,7 @@ internal class PinDropShotsTest {
                 if (!arrived) {
                     FlyingTitle("Map", Studio.type.label) { arrival.frame(clock.progress(arrival.token.spec)) }
                 }
-                DockTab(DockBehaviour(DockSide.Right, false, if (arrived) MANY else MANY.dec())) {}
+                DockTab(DockBehaviour(DockSide.Right, false, if (arrived) MANY else MANY.dec()), open = {})
             }
         }
     }

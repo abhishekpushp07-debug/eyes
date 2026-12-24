@@ -138,7 +138,7 @@ internal fun checkRestoredClue(
     photos: PhotoServices,
     pin: PinDef,
 ) {
-    val before = session.journal
+    val before = session.state.value.committedInputs
     val scope = assertNotNull(session.selectors.clueScope())
     val route = AppRoute(AppId("evidence"))
     var registry = SaveableStateRegistry(null) { true }
@@ -170,7 +170,7 @@ internal fun checkRestoredClue(
         assertNull(assertNotNull(detail).save())
     }
     assertTrue(restored)
-    assertEquals(before, session.journal)
+    assertEquals(before, session.state.value.committedInputs)
 }
 
 private fun assertRestoredPage(held: BoardClue) {

@@ -13,7 +13,6 @@ import studio.apps.chat.live.ChatCues
 import studio.apps.chat.timeline.saveMessage
 import studio.engine.director.Pace
 import studio.engine.session.Intent
-import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.PinId
 import studio.kernel.StoryClock
@@ -29,6 +28,7 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -59,7 +59,7 @@ internal class ManualSourceTest {
                 }
             val events = mutableListOf<String>()
             time.observe(session.cues) { events += it.id }
-            val count = session.journal.inputs.size
+            val count = session.state.value.committedInputs
             assertEquals(pin.id, graph.host.session.matchingOffer(source.thread, row.seq))
             val save = time.scope.launch { graph.host.saveMessage(target, cues) }
             time.advanceUntilIdle()
@@ -69,7 +69,9 @@ internal class ManualSourceTest {
                     graph.host.session.pins
                         .first()
                 }
-            assertEquals(listOf(Input.PinIt(pin.id)), session.journal.inputs.drop(count))
+            val frame = session.state.value
+            assertEquals(count.inc(), frame.committedInputs)
+            assertEquals(pin.id, assertNotNull(frame.pinArrival(pin.id)).row.pin)
             assertEquals(setOf(pin.id), pins.held)
             assertTrue(pins.offered.isEmpty() && pins.saved.isEmpty())
             assertEquals(listOf("pin.saved"), events.filter { it == "pin.saved" })
