@@ -41,10 +41,18 @@ class AutoSendTest {
             session.setAutoSend(false)
             time.advanceUntilIdle()
             assertEquals(line, session.state.value.director.ready)
-            assertEquals("Continue", session.state.value.director.ready?.text)
+            assertEquals(
+                "Continue",
+                session.state.value.director.ready
+                    ?.text,
+            )
             session.setAutoSend(true)
             time.advance(delay - 1)
-            assertEquals("Continue", session.state.value.director.ready?.text)
+            assertEquals(
+                "Continue",
+                session.state.value.director.ready
+                    ?.text,
+            )
             time.advance(1)
             verifySentOnce(time, episode)
         }
@@ -79,7 +87,11 @@ class AutoSendTest {
             )
             session.intent(Intent.Resume)
             time.advance(faster - 1)
-            assertEquals("Continue", session.state.value.director.ready?.text)
+            assertEquals(
+                "Continue",
+                session.state.value.director.ready
+                    ?.text,
+            )
             time.advance(1)
             verifySentOnce(time, episode)
         }
