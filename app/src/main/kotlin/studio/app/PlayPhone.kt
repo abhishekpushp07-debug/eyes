@@ -30,7 +30,8 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
-import studio.surfaces.search.phoneSearch
+import studio.surfaces.search.SearchEntry
+import studio.surfaces.search.SearchFeedback
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.phone.plugin.AppPluginHost
@@ -124,16 +125,16 @@ private fun RootHost.installPhone(
     images: AppImages,
 ): PhoneInstallation {
     val links = MessageLinks()
-    val plugins = PluginWiring.install(title, pack, owner, PlaybackTools(links, graph.dispatchers.default, images))
-    val phoneTools = PhoneTools(graph.clock, links) { playbackDock(it) }
+    val feedback = SearchFeedback(owner)
+    val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images)
+    val plugins = PluginWiring.install(title, pack, owner, tools)
+    val phoneTools = PhoneTools(graph.clock, links, feedback) { playbackDock(it) }
+    val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
     return PhoneInstallation(owner, title, plugins, phoneTools) {
         val media = audio.forSession(owner, title, pack)
         val chatTools =
             ChatTools(preferences.value.autoSend, InstalledProof(pack, media)) { thread, close ->
-                phoneSearch(owner, title, graph.dispatchers.default, { id, seq ->
-                    close()
-                    links.openFromChat(id, seq)
-                }, thread)
+                search.Show(thread, close)
             }
         ChatServices(owner, pack, media, media, chatTools)
     }

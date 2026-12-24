@@ -24,6 +24,7 @@ import studio.surfaces.clock.clockSurface
 import studio.surfaces.coach.coached
 import studio.surfaces.compare.ComparePlugin
 import studio.surfaces.cross.CrossPlugin
+import studio.surfaces.search.SearchFeedback
 import studio.surfaces.search.searchSurface
 import studio.surfaces.sessionCard
 import studio.ui.kit.components.QuietButton
@@ -42,6 +43,7 @@ import kotlin.coroutines.CoroutineContext
 internal class PlaybackTools(
     val links: MessageLinks,
     val background: CoroutineContext,
+    val feedback: SearchFeedback,
     val images: AppImages? = null,
 )
 
@@ -58,7 +60,7 @@ internal object PluginWiring {
     ): Plugins {
         require(pack.header.title == title.manifest.id)
         val coach = title.manifest.phone.gestureCoach
-        val card = sessionCard(owner, title.manifest.vocab.tools.keys)
+        val card = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback)
         val inventory = evidenceApp(pack.header.episode.toString()) { id -> pack.pins.firstOrNull { it.id == id } }
         return Plugins(
             applications =
@@ -74,7 +76,13 @@ internal object PluginWiring {
                     card,
                     PlaceholderSurface("dialog"),
                     clockSurface(owner, title, pack).coached(owner, coach),
-                    searchSurface(owner, title, tools.background, tools.links::open).coached(owner, coach),
+                    searchSurface(
+                        owner,
+                        title,
+                        tools.background,
+                        tools.links::open,
+                        tools.feedback,
+                    ).coached(owner, coach),
                     ComparePlugin(
                         owner,
                         card,

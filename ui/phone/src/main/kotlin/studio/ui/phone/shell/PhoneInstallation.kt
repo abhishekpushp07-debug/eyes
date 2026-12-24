@@ -13,6 +13,7 @@ import studio.ui.phone.plugin.Plugins
 public class PhoneTools(
     internal val clock: WallClock,
     internal val links: MessageLinks = MessageLinks(),
+    internal val choices: ToolChoices? = null,
     internal val dock: @Composable BoxScope.(AppPluginHost) -> Unit = {},
 )
 

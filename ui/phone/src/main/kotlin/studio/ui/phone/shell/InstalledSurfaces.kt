@@ -53,7 +53,8 @@ internal class InstalledSurfaces(
         val canRoam = prompt.present == Presentation.TOOL
         val style = if (canRoam && request.kind != "card") SurfaceStyle.Full else request.style
         val layer = SurfaceRequest(key, prompt, style, !canRoam && !prompt.dismissible, canPin = request.canPin())
-        val next = mount.sessionSurface(session, layer, scope) ?: return
+        val choices = if (request.kind == "card") installation.tools.choices else null
+        val next = mount.sessionSurface(session, layer, scope, choices) ?: return
         host = next
         shown = request
         next.present()

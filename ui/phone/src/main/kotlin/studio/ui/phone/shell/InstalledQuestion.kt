@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.engine.query.InteractionView
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
@@ -61,7 +62,7 @@ internal fun installedQuestion(
             val actions: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
                     if (kind.isNotBlank()) QuietButton(tool, { open(kind) }, Modifier.weight(ACTION_WIDTH))
-                    if (prompt?.options?.isNotEmpty() == true) {
+                    if (prompt != null && installation.hasOptions(prompt)) {
                         QuietButton(options, { open("card") }, Modifier.weight(ACTION_WIDTH))
                     }
                 }
@@ -69,6 +70,12 @@ internal fun installedQuestion(
             questionFrame(bar?.takeIf { state.modal == null }, actions = actions, content = content)
         }
     }
+}
+
+private fun PhoneInstallation.hasOptions(prompt: InteractionView): Boolean {
+    if (prompt.options.isNotEmpty()) return true
+    val frame = owner.state.value
+    return prompt == frame.interaction && tools.choices?.options(frame)?.isNotEmpty() == true
 }
 
 private fun PhoneInstallation.toolLabel(

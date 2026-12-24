@@ -9,6 +9,7 @@ import studio.script.model.AppDef
 import studio.script.model.ir.AssetRef
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
+import studio.surfaces.search.SearchFeedback
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import studio.ui.phone.shell.MessageLinks
@@ -66,7 +67,7 @@ internal class PluginWiringTest {
                     title,
                     episode,
                     time.director,
-                    PlaybackTools(MessageLinks(), dispatcher),
+                    PlaybackTools(MessageLinks(), dispatcher, SearchFeedback(time.director)),
                 )
             for (kind in PluginWiring.pendingTools) assertEquals(kind, installed.surface(kind).kind)
             assertSame(installed.surface("card"), installed.surface("unknown"))
@@ -76,7 +77,7 @@ internal class PluginWiringTest {
                     title,
                     episode,
                     time.director,
-                    PlaybackTools(MessageLinks(), dispatcher),
+                    PlaybackTools(MessageLinks(), dispatcher, SearchFeedback(time.director)),
                 )
             assertNotSame(installed.surface("search"), otherPhone.surface("search"))
             for (kind in listOf("files", "evidence", "ledger")) {

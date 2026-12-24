@@ -18,15 +18,18 @@ import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.ToolChoices
 
 public fun sessionCard(
     owner: TitleSession,
     keywords: Set<String>,
-): SurfacePlugin = SessionCard(owner, keywords.toSet())
+    choices: ToolChoices? = null,
+): SurfacePlugin = SessionCard(owner, keywords.toSet(), choices)
 
 private class SessionCard(
     private val owner: TitleSession,
     private val keywords: Set<String>,
+    private val choices: ToolChoices?,
 ) : SurfacePlugin {
     override val kind: String = "card"
 
@@ -38,14 +41,16 @@ private class SessionCard(
         val frame = owner.state.collectAsState().value
         val prompt = request.interaction
         if (frame.interaction != prompt || frame.director.locked || frame.director.gate != null) return
+        val extra = choices?.takeIf { prompt.options.isEmpty() }?.options(frame)
+        val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
         val remaining = info?.remaining ?: 0
         val card =
-            remember(info, request, owner, keywords, frame.view, frame.playback) {
+            remember(info, visible, owner, keywords, frame) {
                 val hint: ((SurfaceRequest) -> Unit)? =
                     if (remaining > 0) {
                         { shown ->
-                            if (shown == request) {
+                            if (shown == visible) {
                                 owner.playFrom(frame, Input.Hint(prompt.index)) { _, _ -> }
                             }
                         }
@@ -61,7 +66,7 @@ private class SessionCard(
                 Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 Text(words.text(LexKeys.HINT_REMAINING, "count" to remaining.toString()), style = Studio.type.label)
             }
-            card.Surface(request, host)
+            card.Surface(visible, host)
         }
     }
 }

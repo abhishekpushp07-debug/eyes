@@ -35,13 +35,15 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
     owner: TitleSession,
     request: SurfaceRequest<InteractionView>,
     ui: CoroutineScope,
+    choices: ToolChoices? = null,
 ): SurfaceLayer<Target, InteractionView>? {
     val original = owner.state.value
     val prompt = original.interaction ?: return null
     if (!ui.isActive || !host.attachedTo(owner) || prompt != request.view) return null
+    val extra = choices?.takeIf { prompt.options.isEmpty() }?.options(original)
     return SurfaceLayer.awaiting<Target, InteractionView>(
         request.forDisplay(),
-        prompt.options.size,
+        extra?.size ?: prompt.options.size,
         controller,
         ui,
     ) { result, complete ->
@@ -52,6 +54,13 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
         } else if (request.returnsToQuestion(result)) {
             // Back closes the instrument, never the question in the journal.
             complete(true)
+        } else if (result is SurfaceResult.Choose && extra != null) {
+            val choice = extra.getOrNull(result.index)
+            if (choice == null ||
+                choices?.confirm(current, choice) { accepted -> ui.launch { complete(accepted) } } != true
+            ) {
+                complete(false)
+            }
         } else if (input == null) {
             complete(false)
         } else {
