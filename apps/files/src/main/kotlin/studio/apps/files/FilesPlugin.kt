@@ -1,38 +1,41 @@
 package studio.apps.files
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.StateFlow
 import studio.apps.files.list.FilesList
+import studio.apps.files.list.fileListing
 import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.OpContext
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.SessionPhoneHost
+
+/** Install a reader for one playback. The host resolves document, image, archive and register viewers. */
+public fun filesApp(
+    session: TitleSession,
+    labelKey: String,
+    lines: (FileDef) -> List<String>,
+    activate: (AppPluginHost, FileDef) -> Unit,
+): AppPlugin = FilesPlugin(labelKey, { null }, activate, lines, session)
 
 /** The installation supplies the current playback's reveal projection and typed viewer dispatch. */
 internal class FilesPlugin(
     override val labelKey: String,
     private val directory: (AppPluginHost) -> StateFlow<FileDirectory?>?,
     private val activate: (AppPluginHost, FileDef) -> Unit,
+    private val lines: (FileDef) -> List<String> = { emptyList() },
+    private val owner: TitleSession? = null,
 ) : AppPlugin {
     override val kind = "files"
     override val defaultIcon: ImageVector get() = Icons.Folder
@@ -44,39 +47,46 @@ internal class FilesPlugin(
         route: AppRoute,
         host: AppPluginHost,
     ) {
+        val session = owner
+        if (session != null) {
+            if (host is SessionPhoneHost<*, *, *> && host.attachedTo(session)) {
+                key(host, route, session) { mounted(route, host, session) }
+            }
+            return
+        }
         val flow = directory(host) ?: return
         key(host, route, flow) {
             val displayed by flow.collectAsState()
-            val page = remember(displayed) { page(route, host, displayed) }
-            if (page != null) Listing(page, displayed)
+            val current = displayed ?: return@key
+            val page = page(route, host, current) ?: return@key
+            fileListing(current, emptyList(), lines, page::open)
         }
     }
 
     @Composable
-    private fun Listing(
-        page: Page,
-        displayed: FileDirectory?,
+    private fun mounted(
+        route: AppRoute,
+        host: AppPluginHost,
+        session: TitleSession,
     ) {
-        val groups = page.files.entries.groupBy { it.details.folder }
-        LazyColumn {
-            for (folder in displayed?.folders.orEmpty()) {
-                val children = groups[folder.id] ?: continue
-                item { BasicText(folder.name, Modifier.padding(INSET.dp)) }
-                items(children, key = { it.id.value }) { file ->
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = TARGET.dp)
-                                .clickable(role = Role.Button) { page.open(file.id) }
-                                .padding(INSET.dp),
-                    ) {
-                        BasicText(file.details.name)
-                        BasicText(file.details.date.format())
-                    }
-                }
-            }
-        }
+        val frame by session.state.collectAsState()
+        if (route.thread != null || host.title.manifest.apps.none { it.kind == kind && it.id == route.app }) return
+        val directory = session.revealedFiles(frame) ?: return
+        if (!directory.belongsTo(host.title.files)) return
+        val contexts =
+            host.title.cast.threads.filter { it.host == route.app }.map { OpContext.InThread(it.id) } + OpContext.InApp(route.app)
+        val narration =
+            contexts
+                .flatMap { frame.view.items(it) }
+                .filterIsInstance<Item.Narration>()
+                .sortedBy { it.seq }
+                .flatMap { it.beats }
+        fileListing(directory, narration, lines, { id ->
+            val file = directory.files.singleOrNull { it.id == id }
+            val valid = session.revealedFiles(frame) === directory && file != null
+            if (valid) activate(host, checkNotNull(file))
+            valid
+        })
     }
 
     /** AppRoute.thread is a chat identifier. Never reinterpret it as an asset identifier. */
@@ -108,11 +118,6 @@ internal class FilesPlugin(
         private val choose: (FileDef) -> Boolean,
     ) {
         fun open(id: AssetId): Boolean = files.find(id)?.let(choose) == true
-    }
-
-    private companion object {
-        const val TARGET = 48
-        const val INSET = 12
     }
 }
 
