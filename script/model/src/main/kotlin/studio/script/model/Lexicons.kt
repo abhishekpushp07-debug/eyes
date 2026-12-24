@@ -136,6 +136,7 @@ public object Lexicons {
             LexKeys.CHAT_GROUP_PREVIEW to "{sender}: {preview}",
             LexKeys.CHAT_GROUP_CREATED to "Created by {actor} · {date}",
             LexKeys.CHAT_INFO to "Conversation info",
+            LexKeys.CHAT_MORE to "Conversation options",
             LexKeys.CHAT_PINNED to "Pinned",
             LexKeys.CHAT_PIN_ENTRY to "📌 {entry}",
             LexKeys.CHAT_MEMBERS to "Members",

@@ -93,6 +93,7 @@ public object LexKeys {
     public const val CHAT_GROUP_PREVIEW: String = "chat.groupPreview"
     public const val CHAT_GROUP_CREATED: String = "chat.info.created"
     public const val CHAT_INFO: String = "chat.info.title"
+    public const val CHAT_MORE: String = "chat.more"
     public const val CHAT_PINNED: String = "chat.info.pinned"
     public const val CHAT_PIN_ENTRY: String = "chat.info.entry"
     public const val CHAT_MEMBERS: String = "chat.info.members"
