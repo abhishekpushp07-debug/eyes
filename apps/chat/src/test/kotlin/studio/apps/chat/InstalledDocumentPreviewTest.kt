@@ -38,8 +38,14 @@ import kotlin.test.assertTrue
 class InstalledDocumentPreviewTest {
     private val source = MediaSessionFixture()
     private val thread = source.cast.threads.single()
-    private val author = source.cast.contacts.single { it.kind != ContactKind.ME }.id
-    private val player = source.cast.contacts.single { it.kind == ContactKind.ME }.id
+    private val author =
+        source.cast.contacts
+            .single { it.kind != ContactKind.ME }
+            .id
+    private val player =
+        source.cast.contacts
+            .single { it.kind == ContactKind.ME }
+            .id
     private val asset = AssetId("receipt")
     private val pages = JsonArray(listOf(JsonPrimitive("$EXCERPT\nThird line"), JsonPrimitive("Next page")))
     private val document =
@@ -62,7 +68,11 @@ class InstalledDocumentPreviewTest {
                 Op.Lock("Done", true),
             )
         val header = source.pack.header.copy(episode = episode)
-        return EpisodePack(header, ops, direction = mapOf("doc.receipt" to data)).withAssets(false, emptyList()).withHashes()
+        return EpisodePack(
+            header,
+            ops,
+            direction = mapOf("doc.receipt" to data),
+        ).withAssets(false, emptyList()).withHashes()
     }
 
     @Test
@@ -72,7 +82,7 @@ class InstalledDocumentPreviewTest {
         val view = RevealedWorld(result.world, result.world.seq, pack)
         val item = view.items(source.context).first() as Item.Bubble
         val preview = assertNotNull(view.documentPreview(thread.id, item))
-        assertEquals(2, preview.pageCount)
+        assertEquals(pages.size, preview.pageCount)
         assertEquals(TEMPLATE, preview.template)
         assertEquals(EXCERPT, preview.firstLines)
         assertNull(view.documentPreview(thread.id, item.copy()))
@@ -112,15 +122,18 @@ class InstalledDocumentPreviewTest {
         source.playing(pack).use { time ->
             val owner = time.director
             owner.intent(Intent.SetPace(Pace.INSTANT))
-            time.advance(0L)
-            val notice = owner.state.value.director.notices.last()
+            time.advance(INITIAL_FRAME_MS)
+            val notice =
+                owner.state.value.director.notices
+                    .last()
             owner.intent(Intent.Unlock(notice))
             owner.intent(Intent.Focus(source.context))
             time.advanceUntilIdle()
             val graph = InstalledChat(owner, source.title, pack)
-            val services = ChatServices(owner, pack, graph, graph.voices) { template, lines ->
-                SideEffect { shown.add(template to lines) }
-            }
+            val services =
+                ChatServices(owner, pack, graph, graph.voices) { template, lines ->
+                    SideEffect { shown.add(template to lines) }
+                }
             val host = SessionPhoneHost(owner, source.title, graph, services) {}
             val plugin = ChatPlugins.forTitle(source.title).single { it.kind == "chat" }
             withConversation(content = {
@@ -150,6 +163,7 @@ class InstalledDocumentPreviewTest {
     }
 
     private companion object {
+        const val INITIAL_FRAME_MS = 0L
         const val FILE = "receipt"
         const val TEMPLATE = "typewriter"
         const val EXCERPT = "Monday\nOne ticket"
