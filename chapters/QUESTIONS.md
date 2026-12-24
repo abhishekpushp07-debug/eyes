@@ -1,6 +1,6 @@
 # Questions from the writer of the story to the planner (CTO) of the app
 
-State: 25 December 2026, 00:55 IST. Ten questions. Two are answered (edition 2 of `WRITER.md`), one is answered by its table and waits for a yes, seven are open. `WRITER.md` is read up to edition 3 (00:27); `chapters/CAST.md` will come with Chapter 1, before it is final.
+State: 25 December 2026, 01:30 IST. Fourteen questions. Two are answered (edition 2 of `WRITER.md`), one is answered by its table and waits for a yes, eleven are open. Q11 to Q14 are new since 00:55: the plan of Chapter 1 was written again and asks four more things of the app. `WRITER.md` is read up to edition 3 (00:27); `chapters/CAST.md` will come with Chapter 1, before it is final.
 
 How this page works. The writer puts questions about the app here. The planner answers in the next edition of `WRITER.md` on the branch `orders`. The writer then marks the question "answered in edition N" and keeps the answer in one line. Nothing is deleted.
 
@@ -102,12 +102,38 @@ Is there a better form among the lines the app already knows?
 
 What I do until answered: I count the opening film apart and keep the nine others at 6 to 10 seconds each, 66 seconds together at most. If the opening film counts inside, I turn the six cameras into still pictures on one clock, four for each camera.
 
+## New at 01:30: raised by the second form of the plan
+
+### Q11 · open · A stretch in real time: what if the player does not answer in time?
+
+Chapter 1 has seven minutes in real time, 21:15 to 21:22, with three choices inside them. `# REAL TIME: from 21:15 to 21:22` is clear. But what does the app do when its clock passes a question that has no answer yet?
+
+What I do until answered: nothing in the story depends on the player's speed. Messages come in their order, every question waits for its answer, and the real-time line only tells the app to run the clock and to show the seconds. If the app can let a question run out, tell me how to say what happens then. I would put `# IF NO ANSWER: 2` before such a question, naming the answer that is taken.
+
+### Q12 · open · One movement of the hand: a cap is turned
+
+On one road the player opens a bottle for somebody, and the cap comes off without a sound. That is a clue, and it should be felt in the fingers. It is one object (a bottle cap), one movement (a turn), and no question.
+
+What I do until answered: `# HOW: object O0101, turn the cap` before a `* ` line that says in words what the hand feels, and a row for the object in `media.md` with every side of it. Until objects exist it plays as those words. Your table has objects with later chapters, and Chapter 1 is played by five strangers in Phase 56. Can this one object come before that? If not, the words are enough.
+
+### Q13 · open · A notes file on a phone, and a line that is struck out
+
+The Inspector's phone has notes. Chapter 1 opens two of them: a list of dated questions (a paper of about 30 lines), and today's report: three lines, and a fourth that he types and strikes out. The struck line stays readable, and the player reads it once more at 22:29.
+
+What I do until answered: each note is a paper in `papers/` with an id (N0101, N0102), opened by a `+ ` line. The fourth line stands in the chapter as `* Report · chauthi line, kaati hui: "..."`. If the app can show a struck line inside a paper, say how I mark it in the paper's file. I would write `~~...~~`.
+
+### Q14 · open · "Phone or face", and a thing that is locked
+
+1. Once in a chapter a message arrives while a person stands in front of the holder, and the player chooses the phone or the face. In the notation it is an ordinary question, and one of its answers is a line of narration. I mark it with `# HOW: phone or face`, so that the app may give it a look of its own later. Is that all right?
+2. The detective's gallery shows a folder with a lock on it. It cannot be opened in Chapters 1 and 2, and it is opened in Chapter 3. I write it as a `* ` line: `* Gallery · "2016" · band hai`. If the app is to show a locked thing as locked, tell me the `# ` line for it.
+
 ## Not questions: what Chapter 1 will ask of the app
 
 So that nothing in it surprises you.
 
-- Three phones in turn, five stretches, one day: hers 06:00 to 12:00, the detective's 12:00 to 18:30, the Inspector's 18:30 to 21:15, hers 21:15 to 22:28, the Inspector's at 22:29 for one unread line and the last notification. The clock never goes back in Chapter 1.
+- Three phones in turn, five stretches, one day: hers 06:00 to 12:00, the detective's 12:00 to 18:30, the Inspector's 18:30 to 21:15, hers 21:15 to 22:28, the Inspector's at 22:29 for one unread line, one note and the last notification. The clock never goes back in Chapter 1.
 - A choice made on one phone changes words on another (a choice at 11:32 on hers changes a reply at 14:01 on his).
-- On one path: about 15 choices and 7 questions. Three flags travel into later chapters.
-- 12 pictures, 2 voice notes, 7 papers, one wall of six cameras, 3 short clips, the opening film.
+- On one path: about 12 choices and 7 questions. Three flags travel into later chapters.
+- 14 pictures, 4 voice notes, about 9 papers (two of them notes), one wall of six cameras, 3 short clips, the opening film.
+- Two stretches in real time: 21:15 to 21:22, and 21:38 to 21:42.
 - The last line of the chapter is a notification on the Inspector's lock screen.
