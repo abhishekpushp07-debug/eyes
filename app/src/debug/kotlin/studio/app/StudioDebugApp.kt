@@ -9,6 +9,11 @@ import studio.app.gallery.readProfiles
 
 /** Keep developer controls off the production classpath and use the single exported launcher. */
 public class StudioDebugApp : StudioApp() {
+    override fun onCreate() {
+        super.onCreate()
+        setupStrictMode()
+    }
+
     override fun openTools(activity: StudioActivity): Boolean {
         if (activity.intent.action == OPEN_GALLERY) {
             activity.setContent { Gallery { readProfiles(graph.packs) } }

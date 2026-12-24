@@ -6,10 +6,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Surface
@@ -20,8 +24,14 @@ public class StudioActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         updateWindow(resources.configuration)
-        if ((application as StudioApp).openTools(this)) return
-        setContent { HubSkeleton() }
+        val app = application as StudioApp
+        if (app.openTools(this)) return
+        val graph = traced("graph") { app.graph.also { it.installLogging() } }
+        traced("content") {
+            setContent {
+                StartupPreview({ Startup(graph).load(null) }, ::reportFullyDrawn)
+            }
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -42,12 +52,26 @@ public class StudioActivity : ComponentActivity() {
 }
 
 @Composable
-internal fun HubSkeleton() {
-    StudioTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Loading titles…")
+private fun StartupPreview(
+    load: suspend () -> StartupData,
+    report: () -> Unit,
+) {
+    var data by remember { mutableStateOf<StartupData?>(null) }
+    DeferredStartup { data = load() }
+    val loaded = data
+    if (loaded == null) {
+        HubSkeleton()
+    } else {
+        StudioTheme {
+            Surface(modifier = Modifier.fillMaxSize()) {
+                androidx.compose.foundation.layout.Column {
+                    for (item in loaded.catalog.getOrNull().orEmpty()) Text(item.name)
+                }
             }
+        }
+        LaunchedEffect(loaded) {
+            withFrameNanos { }
+            report()
         }
     }
 }
