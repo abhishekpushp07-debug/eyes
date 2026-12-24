@@ -27,18 +27,24 @@ class StudioNativeLibsPlugin : Plugin<Project> {
                 // AndroidX Path out of the release merge so the check sees exactly
                 // the ARM JNI that will ship. Other libraries get no exemption.
                 for (arch in listOf("x86", "x86_64")) {
-                    variant.packaging.jniLibs.excludes.add("**/$arch/libandroidx.graphics.path.so")
+                    variant.packaging.jniLibs.excludes
+                        .add("**/$arch/libandroidx.graphics.path.so")
                 }
                 val merged = variant.artifacts.get(SingleArtifact.MERGED_NATIVE_LIBS)
-                val check = project.tasks.register("checkNativeLibs$suffix", CheckNativeLibsTask::class.java) {
-                    group = "verification"
-                    description = "Verify release native libraries, their ABIs and 16 KB page alignment."
-                    libraries.from(merged)
-                    allowlist.set(project.rootProject.layout.projectDirectory.file("config/native-allow.txt"))
-                }
-                project.tasks.matching {
-                    name in setOf("package$suffix", "package${suffix}Bundle", "assemble$suffix", "bundle$suffix")
-                }.configureEach { dependsOn(check) }
+                val check =
+                    project.tasks.register("checkNativeLibs$suffix", CheckNativeLibsTask::class.java) {
+                        group = "verification"
+                        description = "Verify release native libraries, their ABIs and 16 KB page alignment."
+                        libraries.from(merged)
+                        allowlist.set(
+                            project.rootProject.layout.projectDirectory
+                                .file("config/native-allow.txt"),
+                        )
+                    }
+                project.tasks
+                    .matching {
+                        name in setOf("package$suffix", "package${suffix}Bundle", "assemble$suffix", "bundle$suffix")
+                    }.configureEach { dependsOn(check) }
             }
         }
     }
@@ -58,7 +64,7 @@ abstract class CheckNativeLibsTask : DefaultTask() {
     fun verify() {
         val allowed = allowedLibraries(allowlist.get().asFile)
         val binaries = libraries.asFileTree.matching { include("**/*.so") }.files
-        val problems = sortedSetOf<String>()
+        val problems = nativeInventoryProblems(binaries.map { "${it.parentFile.name}/${it.name}" }).toMutableSet()
         for (binary in binaries) {
             val abi = binary.parentFile.name
             val path = "$abi/${binary.name}"
@@ -72,6 +78,18 @@ abstract class CheckNativeLibsTask : DefaultTask() {
         if (problems.isNotEmpty()) throw GradleException(problems.joinToString("\n"))
         logger.lifecycle("${binaries.size} native libraries verified")
     }
+}
+
+internal fun nativeInventoryProblems(paths: List<String>): Set<String> {
+    val expected = setOf("arm64-v8a/libandroidx.graphics.path.so", "armeabi-v7a/libandroidx.graphics.path.so")
+    val counts = paths.groupingBy { it }.eachCount()
+    val problems = sortedSetOf<String>()
+    for (path in expected - counts.keys) problems.add("Missing release library $path")
+    for ((path, count) in counts) {
+        if (path !in expected) problems.add("Unexpected release library $path")
+        if (count > 1) problems.add("Duplicate release library $path")
+    }
+    return problems
 }
 
 private fun allowedLibraries(file: File): Set<String> {
@@ -94,12 +112,16 @@ private const val ELF32_ARM = 40
 private const val ELF64_AARCH64 = 183
 
 // Read only the ELF header and program headers, even for large shared libraries.
-internal fun checkNativeElf(file: File, abi: String) {
-    val wide = when (abi) {
-        "arm64-v8a" -> true
-        "armeabi-v7a" -> false
-        else -> throw IllegalArgumentException("ABI $abi is not allowed")
-    }
+internal fun checkNativeElf(
+    file: File,
+    abi: String,
+) {
+    val wide =
+        when (abi) {
+            "arm64-v8a" -> true
+            "armeabi-v7a" -> false
+            else -> throw IllegalArgumentException("ABI $abi is not allowed")
+        }
     RandomAccessFile(file, "r").use { input ->
         val headerSize = if (wide) 64 else 52
         require(input.length() >= headerSize) { "truncated ELF header" }
@@ -127,7 +149,10 @@ internal fun checkNativeElf(file: File, abi: String) {
     }
 }
 
-private fun checkAlignment(entry: ByteBuffer, wide: Boolean) {
+private fun checkAlignment(
+    entry: ByteBuffer,
+    wide: Boolean,
+) {
     val align = if (wide) entry.getLong(48) else entry.unsignedInt(28)
     val offset = if (wide) entry.getLong(8) else entry.unsignedInt(4)
     val address = if (wide) entry.getLong(16) else entry.unsignedInt(8)
@@ -137,7 +162,10 @@ private fun checkAlignment(entry: ByteBuffer, wide: Boolean) {
     require((address - offset) % PAGE_BYTES == 0L) { "LOAD virtual address and offset disagree modulo $PAGE_BYTES" }
 }
 
-private fun RandomAccessFile.readHeader(offset: Long, size: Int): ByteBuffer {
+private fun RandomAccessFile.readHeader(
+    offset: Long,
+    size: Int,
+): ByteBuffer {
     val bytes = ByteArray(size)
     seek(offset)
     readFully(bytes)

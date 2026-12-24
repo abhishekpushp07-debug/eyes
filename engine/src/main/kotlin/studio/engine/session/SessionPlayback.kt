@@ -75,6 +75,7 @@ private suspend fun SessionActor.tapMounted(expected: DirectorState): Boolean {
 }
 
 internal suspend fun SessionActor.play(input: Input) {
+    if (output.current.status == SessionStatus.FAULTED) return
     val screen = loop.state.value
     val typing = screen.composing != null && screen.mode == DirectorMode.REVEALING
     if (input == Input.Send && (typing || screen.accepts(input, world.seq))) {

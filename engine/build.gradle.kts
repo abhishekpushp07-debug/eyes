@@ -28,4 +28,5 @@ tasks.withType<Test>().configureEach {
     mustRunAfter("apiDump")
     inputs.file(layout.projectDirectory.file("api/engine.api"))
     inputs.file(rootProject.file("docs/engine-api.md"))
+    inputs.file(rootProject.file("docs/decisions/ADR-0006-engine-api-v1.md"))
 }

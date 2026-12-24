@@ -12,6 +12,32 @@ internal fun Context.showUpdate(): Boolean {
     return tryOpen(store) || tryOpen(details)
 }
 
+internal fun Context.handleBootFailure(
+    message: String?,
+    retry: () -> Unit,
+): String? =
+    when (message) {
+        BootResult.Failure.NeedsNewerApp.message -> {
+            if (showUpdate()) null else "Check for updates in your app store."
+        }
+
+        BootResult.Failure.Storage.message -> {
+            if (tryOpen(
+                    Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
+                )
+            ) {
+                null
+            } else {
+                "Check storage in your phone’s settings."
+            }
+        }
+
+        else -> {
+            retry()
+            null
+        }
+    }
+
 private fun Context.tryOpen(intent: Intent): Boolean =
     try {
         startActivity(intent)

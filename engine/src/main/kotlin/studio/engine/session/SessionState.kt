@@ -47,6 +47,7 @@ internal fun SessionState.advance(
     restart: Boolean,
     accepted: Boolean,
 ): SessionState {
+    if (status == SessionStatus.FAULTED && !restart) return copy(director = screen)
     val view =
         this.view.takeIf { it.raw === visible && it.revealed == screen.revealed }
             ?: RevealedWorld(visible, screen.revealed, episode)

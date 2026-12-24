@@ -174,10 +174,16 @@ private fun LaunchMessage(
         return
     }
     val context = LocalContext.current
-    val update = route.message == BootResult.Failure.NeedsNewerApp.message
-    var unavailable by remember(route) { mutableStateOf(false) }
-    BootProblemCard(if (update) BootProblem.UPDATE else BootProblem.RETRY) {
-        if (update) unavailable = !context.showUpdate() else host.open(failed)
+    var hint by remember(route) { mutableStateOf<String?>(null) }
+    BootProblemCard(bootProblem(route.message)) {
+        hint = context.handleBootFailure(route.message) { host.open(failed) }
     }
-    if (unavailable) Text("Check for updates in your app store.", Modifier.padding(Studio.dimens.space16))
+    hint?.let { Text(it, Modifier.padding(Studio.dimens.space16)) }
 }
+
+private fun bootProblem(message: String?): BootProblem =
+    when (message) {
+        BootResult.Failure.NeedsNewerApp.message -> BootProblem.UPDATE
+        BootResult.Failure.Storage.message -> BootProblem.STORAGE
+        else -> BootProblem.RETRY
+    }

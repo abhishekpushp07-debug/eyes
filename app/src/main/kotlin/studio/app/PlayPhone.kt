@@ -5,8 +5,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -20,12 +22,19 @@ import studio.apps.chat.ChatServices
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
 import kotlin.coroutines.ContinuationInterceptor
+
+private const val INITIAL_ATTEMPT = 0
+
+private data class LoadedEpisode(
+    val pack: EpisodePack?,
+)
 
 private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status == SessionStatus.BOOTING }
 
@@ -55,17 +64,7 @@ internal fun PlayPhone(
             PhonePreview(title.manifest.name, true, { wallpaper }, leave)
             return@key
         }
-        val cached = remember { graph.cache.find(frame.episode, title) }
-        val episode by produceState(cached) {
-            if (cached == null) {
-                value = withContext(graph.dispatchers.io) { graph.packs.episode(frame.episode).getOrNull() }
-            }
-        }
-        val pack = episode
-        if (pack == null) {
-            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
-            return@key
-        }
+        val pack = loadedEpisode(graph, frame, title, wallpaper, leave) ?: return@key
         val phone =
             remember(pack, lifecycle, images) {
                 val audio = AppAudio(context, lifecycle, graph.packs, images)
@@ -75,6 +74,30 @@ internal fun PlayPhone(
                 }
             }
         StoryPhone(phone, wallpaper, rememberSignals(), leave)
+    }
+}
+
+@Composable
+private fun loadedEpisode(
+    graph: AppGraph,
+    frame: SessionState,
+    title: TitlePack,
+    wallpaper: ImageBitmap?,
+    leave: () -> Unit,
+): EpisodePack? {
+    var attempt by remember { mutableIntStateOf(INITIAL_ATTEMPT) }
+    return key(attempt) {
+        val result by produceState<LoadedEpisode?>(null) {
+            val episode = withContext(graph.dispatchers.io) { graph.cache.find(frame.episode, title) }
+            value = LoadedEpisode(episode)
+        }
+        val pack = result?.pack
+        if (result == null) {
+            PhonePreview(title.manifest.name, true, { wallpaper }, leave)
+        } else if (pack == null) {
+            StoryProblem("PACK", { attempt++ }, leave)
+        }
+        pack
     }
 }
 

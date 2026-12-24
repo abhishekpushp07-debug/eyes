@@ -1,10 +1,10 @@
-# Engine API version zero
+# Engine API version 1
 
-Android code sends intents to `TitleSession` and observes `SessionState`, selectors and cues. Read items through `RevealedWorld` to respect the current reveal boundary. The pack cache, execution frames and individual evidence assessments belong to the engine.
+Android sends intents to `TitleSession` and observes `SessionState`, selectors and cues. Read items through `RevealedWorld` to respect the current reveal boundary. Execution frames and evidence assessments stay internal.
 
-The simulator and writer tools still use the VM directly for coverage, diagnostics and replay. Those entry points remain in this provisional inventory while the version 1 boundary is under review. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) describes the proposed version 1 boundary. Version zero remains active.
+The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The save-aware inventory has 226 JVM types. It retains all 152 types from the previous inventory and adds 74, including serialization helpers. Rebuild JVM consumers with the engine and script model because save fields change constructor and data-class copy signatures.
+The public API contains **90 hand-written top-level types** against a limit of 90. The full JVM inventory has 237 entries including nested types, serialization helpers and seven Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
@@ -164,7 +164,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.ThreadRow` | Describes one visible conversation and its unread count. |
 | `studio.engine.query.Timeline` | Describes a revealed item prefix with the active typing and composer. |
 | `studio.engine.query.ConversationRow` | Adds preview ownership, avatar, speaker, glyph, time and receipt to the visible conversation row. |
-| `studio.engine.query.MediaPreview` | Provides the localized preview and glyph for one visible media item. |
+| `studio.engine.query.Selectors$MediaPreview` | Provides the localized preview and glyph for one visible media item. |
 | `studio.engine.query.MediaPreviewQueryKt` | Reads an exact revealed item before formatting its preview or resolving its active playback address. |
 | `studio.engine.query.RevealedMessagesKt` | Projects incoming message sequences by conversation from the current revealed prefix. |
 | `studio.engine.session.Intent$Read` | Advances a displayed row mark only for its original playback and focused thread. |
@@ -228,7 +228,6 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.FileSpace` | Provides file operations relative to a title’s private directory. |
 | `studio.engine.session.SessionStorage` | Supplies the private slot and worker dispatcher used by one session. |
 | `studio.engine.session.Loader` | Reopens a title from its slot or starts a new game. |
-| `studio.engine.session.PackSource` | Lists and opens installed game data and assets. |
 | `studio.engine.session.Intent$AcknowledgeNotice` | Dismisses the informational message after an episode restart. |
 | `studio.engine.session.SessionNotice` | Identifies a one-time message about the result of loading. |
 | `studio.engine.session.Intent$View` | Records a change to the phone shell without adding story input. |
@@ -240,10 +239,11 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Slot` | Groups save and restore operations serialized by the session actor. |
 | `studio.engine.session.CatalogItem` | Presents a catalog entry with the last saved episode. |
 | `studio.engine.session.CatalogLoader` | Joins installed title metadata with readable slot progress. |
-| `studio.engine.session.PackSourceKt` | Loads catalog metadata through the pack source without decoding an episode. |
+| `studio.engine.session.PackSourceKt` | Reads catalog metadata, binds a session to verified episode digests and drops prefetched data on memory pressure. |
 | `studio.engine.session.Progress` | Summarizes the last saved progress for the title list. |
 | `studio.engine.session.SaveHealth` | Reports the durability of recent player progress. |
 | `studio.engine.session.SaveHealth$DefaultImpls` | Supplies the default save health implementation. |
 | `studio.engine.session.SaveHealth$FAILING` | Gives the time at which the current write failure began. |
 | `studio.engine.session.SaveHealth$OK` | Indicates that the latest requested progress has been stored. |
 | `studio.engine.session.Intent$Route` | Changes only the active phone route and thread in the matching playback. |
+| `studio.engine.session.Intent$RetryStep` | Retries a failed step from the last valid session state. |
