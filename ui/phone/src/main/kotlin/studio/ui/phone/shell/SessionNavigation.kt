@@ -68,6 +68,11 @@ internal class SessionNavigation<R>(
         }
     }
 
+    /** A dialog and its destination can become available in the same actor frame. */
+    fun beforeModal() {
+        if (pending != null) update(owner.state.value)
+    }
+
     fun update(frame: SessionState) {
         if (frame.playback != playback || frame.status != SessionStatus.PLAYING) {
             pending = null
