@@ -79,6 +79,7 @@ internal class ProofChoicesTest {
             val links = ProofLinks(session) { _, _ -> error("Lookup must stay read-only") }
             val choices = links.destinations(now, right.value)
             assertEquals(listOf(LABEL, null), choices.map { it.name })
+            assertEquals(listOf(false, true), choices.map { it.requiresConfirmation })
             assertTrue(choices.all { it.conversation == chat.id.value })
             assertEquals(LABEL, links.destinations(now, left.value).single().name)
             assertTrue(links.destinations(now, unseen.value).isEmpty())
