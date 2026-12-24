@@ -24,7 +24,7 @@ import studio.surfaces.search.lookup
 class SearchUiPrivacyTest {
     @Test
     fun twentyDistinctRevealCutsRejectFutureBranchAndUngrantedPinQueries() {
-        ToolSession().use { run ->
+        ToolSession(::beforeComparison).use { run ->
             val navigation = SearchSurface<ThreadId> { _, _ -> error("Unexpected jump") }
             val cuts = mutableSetOf<Int>()
             val typed = mutableListOf<String>()

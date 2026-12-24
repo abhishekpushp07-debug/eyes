@@ -22,6 +22,7 @@ import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
@@ -30,8 +31,10 @@ import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
 /** The real loader and private save store share virtual time. Only the oracle sees unrevealed state. */
-internal class ToolSession : AutoCloseable {
-    private val packs = ToolPacks()
+internal class ToolSession(
+    fixture: (EpisodePack) -> EpisodePack = { it },
+) : AutoCloseable {
+    private val packs = ToolPacks(fixture)
     val title = packs.title
     val pack = packs.pack
     var step = Vm.run(pack, World.start(title, pack))
@@ -107,11 +110,13 @@ internal class ToolSession : AutoCloseable {
     }
 }
 
-private class ToolPacks : PackSource {
+private class ToolPacks(
+    fixture: (EpisodePack) -> EpisodePack,
+) : PackSource {
     private val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
     private val root = "build/titles/$id"
     val title = checkNotNull(TitlePack.decode(Fixtures.bytes("$root/title.pack")).getOrNull())
-    val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$root/s1/e01.pack")).getOrNull())
+    val pack = fixture(checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$root/s1/e01.pack")).getOrNull()))
 
     override suspend fun titles() = listOf(title.manifest.id)
 

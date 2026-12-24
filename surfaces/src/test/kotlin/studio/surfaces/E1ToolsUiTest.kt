@@ -81,7 +81,7 @@ internal class E1ToolsUiTest {
         }
 
     private fun withSearch(run: ToolSession.(PhoneSearch) -> Unit) {
-        ToolSession().use { host ->
+        ToolSession(::beforeComparison).use { host ->
             host.toSearch()
             PhoneSearch(host.session, host.title).use { run(host, it) }
         }
@@ -166,16 +166,21 @@ private fun ToolSession.compareFallback() {
     val frame = state
     val prompt = checkNotNull(frame.interaction)
     check(prompt.index == index && showOptions(hasBoundTargets = false, misses = ZERO, elapsedMs = 0L))
-    val rows = choice.options.mapIndexed { position, option -> DecisionRow(position, option.label) }
+    val rows = prompt.options.map { DecisionRow(it.index, it.label, enabled = !it.tried) }
     val sheet = DecisionSheet(DecisionPrompt.parse(prompt.prompt, emptySet()), rows)
     val first = sheet.rows.first().id
+    var submitted = false
     play(Input.Choose(index, first)) {
         val selected =
             sheet.choose(first) { position ->
-                session.playFrom(frame, Input.Choose(prompt.index, position)) { allowed, _ -> check(allowed) }
+                session.playFrom(frame, Input.Choose(prompt.index, position)) { allowed, _ ->
+                    check(allowed)
+                    submitted = true
+                }
             }
         check(selected && !sheet.visible)
     }
+    check(submitted)
 }
 
 private fun ToolSession.fill(page: Int) {
