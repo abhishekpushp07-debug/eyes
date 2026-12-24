@@ -159,6 +159,10 @@ internal class BoardSourceTest {
             run.advanceUntilIdle()
             assertNull(session.state.value.lastRejection)
             SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
+                val before = session.state.value
+                checkSharedName(host, route)
+                run.advanceUntilIdle()
+                assertEquals(before, session.state.value)
                 verifySeed(run, host, prior)
             }
         }
