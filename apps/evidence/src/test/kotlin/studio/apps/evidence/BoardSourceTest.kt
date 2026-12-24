@@ -92,10 +92,19 @@ internal class BoardSourceTest {
             val session = run.director
             run.advance(START)
             session.intent(Intent.SetPace(Pace.INSTANT))
-            session.intent(Intent.Unlock(session.state.value.director.notices.singleOrNull()))
+            session.intent(
+                Intent.Unlock(
+                    session.state.value.director.notices
+                        .singleOrNull(),
+                ),
+            )
             session.intent(Intent.Focus(chat))
             run.advanceUntilIdle()
-            val row = session.state.value.view.items(chat).filterIsInstance<Item.Bubble>().single()
+            val row =
+                session.state.value.view
+                    .items(chat)
+                    .filterIsInstance<Item.Bubble>()
+                    .single()
             session.intent(Intent.Play(Input.SavePin(chat.id, row.seq)))
             run.advanceUntilIdle()
             assertNull(session.state.value.lastRejection)
