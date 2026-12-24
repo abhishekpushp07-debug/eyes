@@ -1,6 +1,6 @@
 # Session C · Book 1
-Edition 10. B through 1a2d73ae joined before the new order. Hold B merges until JOIN FOR C READY, then review merge/b-into-c.
-Phase 14 has 24 reviewed rows. Check both gates on the same tree. Keep device readings separate.
+Edition 10. Joined merge/b-into-c 91176b5f after B published JOIN FOR C READY. Session, director and B’s engine tests remain intact.
+Phase 14 has 24 reviewed rows. Verify B’s new navigation and duplicate page handling, then repeat the integrated gate.
 At fbe7e98f, mounted.py found 0 unmounted files in P14, 12 remaining for P15–19. Compose total/skippable/unstable · chat 175/136/0, phone 69/60/0, app 21/21/0.
 P19.14 typed sheet and P19.18 media quotes await verified live callers. Keep filename fallback for unbound pages.
 Keep fixtures and practice scripts unchanged. No story branches, keys, builders or LFS. One Gradle build at a time.
