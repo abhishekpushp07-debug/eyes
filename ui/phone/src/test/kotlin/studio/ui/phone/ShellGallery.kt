@@ -52,10 +52,10 @@ import studio.ui.phone.shell.WallpaperPalette
 import studio.ui.phone.shell.homeBadge
 import studio.ui.phone.shell.homePill
 import studio.ui.phone.shell.homeScreen
+import studio.ui.phone.shell.installedDialog
 import studio.ui.phone.shell.launcher
 import studio.ui.phone.shell.shadePanel
 import studio.ui.phone.shell.statusBar
-import studio.ui.phone.shell.installedDialog
 import studio.ui.phone.shell.tileTints
 import studio.ui.phone.shell.wallpaper
 
