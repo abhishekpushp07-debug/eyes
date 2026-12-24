@@ -23,12 +23,12 @@ import androidx.compose.ui.unit.dp
 import studio.apps.ledger.page.PageInk
 import studio.apps.ledger.page.display
 import studio.apps.ledger.page.readPage
-import studio.engine.query.NotebookPage as SignedPage
 import studio.engine.session.SessionState
 import studio.script.model.LexKeys
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.phone.cards.CardShelf
+import studio.engine.query.NotebookPage as SignedPage
 
 @Composable
 internal fun notebookHome(
@@ -50,7 +50,9 @@ internal fun notebookHome(
                     val selected = showCards == cards
                     BasicText(
                         label,
-                        Modifier.weight(UNIT).heightIn(min = TOUCH.dp)
+                        Modifier
+                            .weight(UNIT)
+                            .heightIn(min = TOUCH.dp)
                             .background(if (selected) colors.surface2 else colors.surface0)
                             .selectable(selected, role = Role.Tab) { showCards = cards }
                             .padding(PAD.dp),
@@ -83,20 +85,35 @@ private fun earlierPages(
         open != null -> {
             BasicText(
                 Studio.lexicon.text(LexKeys.CHAT_BACK),
-                Modifier.fillMaxWidth().heightIn(min = TOUCH.dp).clickable(role = Role.Button) { reading = null }.padding(PAD.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(
+                        min = TOUCH.dp,
+                    ).clickable(role = Role.Button) { reading = null }
+                    .padding(PAD.dp),
                 body,
             )
-            val note = synced?.takeIf { latest != null && open.episode == latest.episode && open.number == latest.number }
+            val note =
+                synced?.takeIf {
+                    latest != null && open.episode == latest.episode && open.number == latest.number
+                }
             readPage(open.display(), open.written.orEmpty(), ink, note, null)
         }
-        pages.isEmpty() -> BasicText(Studio.lexicon.text(LexKeys.NOTEBOOK_EMPTY), Modifier.padding(PAD.dp), body)
+
+        pages.isEmpty() -> {
+            BasicText(Studio.lexicon.text(LexKeys.NOTEBOOK_EMPTY), Modifier.padding(PAD.dp), body)
+        }
+
         else -> {
-            val history = remember(pages) {
-                Notebook(pages.asReversed().map { page ->
-                    val layout = page.display()
-                    NotebookPage(page, layout.date, layout.runs, page.written.orEmpty())
-                })
-            }
+            val history =
+                remember(pages) {
+                    Notebook(
+                        pages.asReversed().map { page ->
+                            val layout = page.display()
+                            NotebookPage(page, layout.date, layout.runs, page.written.orEmpty())
+                        },
+                    )
+                }
             renderNotebook(history, ink, { reading = it.id }, Modifier.fillMaxSize().padding(PAD.dp))
         }
     }

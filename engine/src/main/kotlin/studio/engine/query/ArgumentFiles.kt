@@ -46,12 +46,13 @@ internal fun EpisodePack.filePage(file: FileDef): ArgumentFile {
     }
     if (source is FileContent.Log && source.origin == origin) {
         val rows = direction["log.${source.id}"]?.get("rows") as? JsonArray
-        val passages = rows.orEmpty().mapIndexedNotNull { i, row ->
-            val fields = row as? JsonObject ?: return@mapIndexedNotNull null
-            val text = (fields["text"] as? JsonPrimitive)?.content ?: return@mapIndexedNotNull null
-            val time = (fields["time"] as? JsonPrimitive)?.content
-            LogRowTarget(file.id, i.inc()) to listOfNotNull(time, text).joinToString(" · ")
-        }
+        val passages =
+            rows.orEmpty().mapIndexedNotNull { i, row ->
+                val fields = row as? JsonObject ?: return@mapIndexedNotNull null
+                val text = (fields["text"] as? JsonPrimitive)?.content ?: return@mapIndexedNotNull null
+                val time = (fields["time"] as? JsonPrimitive)?.content
+                LogRowTarget(file.id, i.inc()) to listOfNotNull(time, text).joinToString(" · ")
+            }
         return ArgumentFile(file, null, passages.toPersistentList())
     }
     return ArgumentFile(file, null, persistentListOf())

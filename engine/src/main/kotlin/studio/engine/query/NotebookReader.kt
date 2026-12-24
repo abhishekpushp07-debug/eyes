@@ -45,7 +45,8 @@ public class NotebookReader(
         if (!focused(state)) return persistentListOf()
         return state.view.raw.pages.keys
             .sortedDescending()
-            .mapNotNull { project(state, it) }.toPersistentList()
+            .mapNotNull { project(state, it) }
+            .toPersistentList()
     }
 
     public fun inline(state: SessionState): InteractionView? {
@@ -73,9 +74,11 @@ public class NotebookReader(
         val pack = view.pack ?: return null
         if (index !in pack.pages.indices || pack.header.title != title) return null
         val page = pack.pages[index]
-        val lines = page.lines.map { line ->
-            line.map { (it as? PagePart.Text)?.text }.toPersistentList()
-        }.toPersistentList()
+        val lines =
+            page.lines
+                .map { line ->
+                    line.map { (it as? PagePart.Text)?.text }.toPersistentList()
+                }.toPersistentList()
         val date = view.storyDate ?: pack.header.date
         val words =
             view.raw.pages[index]
