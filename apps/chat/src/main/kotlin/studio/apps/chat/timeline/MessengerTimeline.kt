@@ -117,7 +117,8 @@ private class Display(
         val rows = remember(graphics, messages, dots, narrating) { stream(messages, dots, narrating) }
         visit.position(rows, selection.jump, Studio.reduceMotion)
         val follow = rememberFollowLatest(state, rows, graphics.cast.player, covered)
-        val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = null)
+        val initial = remember(host) { host.session.currentClock }
+        val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = initial)
         val day = clock?.date
         val draw: @Composable (Item?) -> Unit =
             remember(this, messages, day, gestures, batch, speaker) {

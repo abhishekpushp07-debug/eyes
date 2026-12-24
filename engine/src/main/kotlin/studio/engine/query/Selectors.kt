@@ -45,6 +45,7 @@ public class Selectors(
     public val notices: Flow<PersistentList<Notice>> = select { it.director.notices }
     public val interaction: Flow<InteractionView?> = select { it.interaction }
     public val storyClock: Flow<StoryInstant?> = select { it.view.storyClock }
+    public val currentClock: StoryInstant? get() = states.value.view.storyClock
     public val pins: Flow<Pins> = select { it.visiblePins() }
     public val lock: Flow<LockState> =
         select {

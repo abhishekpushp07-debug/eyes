@@ -54,10 +54,15 @@ internal class ThreadNarrationTest {
             val chatRows = mutableListOf<Selectors.Conversation>()
             val elsewhere = mutableListOf<Selectors.Conversation>()
             val selectors = Selectors(frames)
+            val initial = selectors.currentConversation(chat.id)
+            assertEquals(view.storyClock, selectors.currentClock)
+            assertNull(selectors.currentConversation(ThreadId("other")).releasing)
             time.observe(selectors.conversation(chat.id)) { chatRows.add(it) }
             time.observe(selectors.conversation(ThreadId("other"))) { elsewhere.add(it) }
             time.advance(NOW)
             assertEquals(beats.take(ONE), chatRows.last().releasing?.toList())
+            assertEquals(chatRows.last().releasing, initial.releasing)
+            assertEquals(chatRows.last().timeline.items, initial.timeline.items)
             assertTrue(
                 chatRows
                     .last()
@@ -70,6 +75,7 @@ internal class ThreadNarrationTest {
             frames.value = frames.value.copy(director = loop.state.value)
             time.advance(NOW)
             assertEquals(beats.dropLast(ONE), chatRows.last().releasing?.toList())
+            assertEquals(chatRows.last().releasing, selectors.currentConversation(chat.id).releasing)
             assertEquals(NONE, loop.state.value.revealed)
             loop.hurry()
             time.advance(NOW)
