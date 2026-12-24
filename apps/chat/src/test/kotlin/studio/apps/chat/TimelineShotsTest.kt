@@ -3,50 +3,51 @@ package studio.apps.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.apps.chat.timeline.BubbleInk
-import studio.apps.chat.timeline.BubbleInput
-import studio.apps.chat.timeline.BubbleSpec
-import studio.apps.chat.timeline.BubbleStyle
-import studio.apps.chat.timeline.NarrationInk
-import studio.apps.chat.timeline.NarrationProgress
-import studio.apps.chat.timeline.PillContent
+import studio.apps.chat.list.ThreadLabel
+import studio.apps.chat.thread.HEADER_AVATAR_DP
+import studio.apps.chat.thread.HeaderActions
+import studio.apps.chat.thread.HeaderState
+import studio.apps.chat.thread.UnreadDivider
+import studio.apps.chat.thread.threadHeader
+import studio.apps.chat.thread.unreadDivider
+import studio.apps.chat.timeline.ConversationSelection
+import studio.apps.chat.timeline.MessageGraphics
+import studio.apps.chat.timeline.PillRegistry
 import studio.apps.chat.timeline.PillStyle
-import studio.apps.chat.timeline.RowCacheBudget
 import studio.apps.chat.timeline.RowKind
-import studio.apps.chat.timeline.TextRole
 import studio.apps.chat.timeline.Timeline
 import studio.apps.chat.timeline.TypingStyle
-import studio.apps.chat.timeline.conversationBubble
 import studio.apps.chat.timeline.conversationTimeline
-import studio.apps.chat.timeline.dateChip
+import studio.apps.chat.timeline.conversationViewport
+import studio.apps.chat.timeline.eventRow
 import studio.apps.chat.timeline.messageDecoration
 import studio.apps.chat.timeline.newMessagesChip
-import studio.apps.chat.timeline.rememberBubblePaths
-import studio.apps.chat.timeline.rememberRowLayouts
+import studio.apps.chat.timeline.rememberMessageGraphics
 import studio.apps.chat.timeline.rememberTimelineState
-import studio.apps.chat.timeline.storyNarration
-import studio.apps.chat.timeline.systemPill
 import studio.apps.chat.timeline.typingRow
-import studio.kernel.Lexicon
+import studio.engine.world.Item
+import studio.kernel.StoryInstant
+import studio.script.model.ContactKind
+import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.SayMeta
+import studio.script.model.ir.SysEvent
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
-import studio.ui.kit.tokens.ColorTokens
+import studio.ui.kit.components.Pill
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
@@ -72,35 +73,17 @@ class TimelineShotsTest {
         SELECTED,
     }
 
-    private class Palette(
-        ink: ColorTokens,
-    ) {
-        val backdrop = ink.surface0
-        val panel = ink.bubbleIn
-        val outgoing = ink.bubbleOut
-        val body = ink.onBubbleIn
-        val sent = ink.onBubbleOut
-        val accent = ink.accent
-        val label = TextStyle(color = body, fontSize = 13.sp)
-        val pill = PillStyle(panel, label)
-    }
-
     private val lines = listOf("Ready?", "Yes, in a moment.", "See you soon.", "Here.", "Thanks.")
     private val episode by lazy { EpisodeShotHost() }
-
-    private val labels =
-        Lexicon(
-            mapOf(
-                "new" to "↓ 2 new messages",
-                "joined" to "Member joined",
-                "call" to "Missed call",
-                "narration" to "The room grows quiet.",
-                "deleted" to "Message deleted",
-                "removedGlyph" to "× ",
-                "unread" to "Unread messages",
-                "guest" to "Guest {index}",
-            ),
-        )
+    private val cast by lazy { episode.title.cast }
+    private val player by lazy { cast.contacts.single { it.kind == ContactKind.ME }.id }
+    private val thread by lazy { cast.threads.first { it.kind == ThreadKind.CHAT } }
+    private val sender by lazy { thread.members.first { it != player } }
+    private val words by lazy { ChatStrings(episode.lex) }
+    private val registry by lazy { PillRegistry.standard(episode.lex) }
+    private val stamp = StoryInstant(540L)
+    private val narration = listOf("The room grows quiet.")
+    private val latest by lazy { "↓ " + words.divider(2) }
 
     private val configs =
         listOf(
@@ -117,7 +100,7 @@ class TimelineShotsTest {
             for (scene in scenes.drop(2)) {
                 Shot.capture("timeline-${scene.name.lowercase()}", config) {
                     StudioTheme(dark = config.dark, reduceMotion = true) {
-                        page(scene, Palette(Studio.colors), config.widthDp)
+                        page(scene)
                     }
                 }
                 count++
@@ -135,86 +118,124 @@ class TimelineShotsTest {
     }
 
     @Composable
-    private fun page(
-        scene: Scene,
-        palette: Palette,
-        width: Int,
-    ) {
-        val size = if (scene == Scene.RUN) 5 else 3
-        val rows = Timeline((1..size).toList(), { it.toLong() }, { RowKind.BUBBLE })
-        val state = rememberTimelineState(rows, null)
-        Box(Modifier.fillMaxSize().background(palette.backdrop).padding(12.dp)) {
-            val space = if (scene == Scene.NEW_MESSAGES) 48.dp else 0.dp
-            conversationTimeline(rows, state, Modifier.padding(bottom = space)) { index ->
-                row(index, scene, palette, index == size, width - 24)
+    private fun page(scene: Scene) {
+        val selection =
+            remember(scene) {
+                ConversationSelection {}.also { if (scene == Scene.SELECTED) it.state.longPress(2L) }
             }
-            if (scene == Scene.NEW_MESSAGES) {
-                newMessagesChip(labels.text("new"), palette.pill, {}, Modifier.align(Alignment.BottomCenter))
+        Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+            heading(scene)
+            conversationViewport { width, content ->
+                val graphics = rememberMessageGraphics(episode, thread, width, player, selection)
+                val size = if (scene == Scene.RUN) 5 else 3
+                val rows = Timeline((1..size).toList(), { it.toLong() }, { RowKind.BUBBLE })
+                val list = rememberTimelineState(rows, null)
+                val margin = if (scene == Scene.NEW_MESSAGES) Studio.dimens.space12 * 4 else Studio.dimens.space2
+                Box(content) {
+                    conversationTimeline(rows, list, Modifier.padding(bottom = margin)) { index ->
+                        row(scene, index, graphics, selection)
+                    }
+                    if (scene == Scene.NEW_MESSAGES) {
+                        val style =
+                            PillStyle(Studio.colors.surface3, Studio.type.label.copy(color = Studio.colors.accent))
+                        newMessagesChip(latest, style, {}, Modifier.align(Alignment.BottomCenter))
+                    }
+                }
             }
         }
     }
 
     @Composable
-    private fun row(
-        index: Int,
-        scene: Scene,
-        palette: Palette,
-        last: Boolean,
-        width: Int,
-    ) {
-        val outgoing = last && scene != Scene.RUN
-        val alignment = if (outgoing) Alignment.End else Alignment.Start
-        val gap = if (scene == Scene.RUN) 1.dp else 5.dp
-        Column(Modifier.fillMaxWidth().padding(vertical = gap), horizontalAlignment = alignment) {
-            if (index ==
-                1
-            ) {
-                dateChip("Today", palette.pill, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+    private fun heading(scene: Scene) {
+        val lex = episode.lex
+        val style = rememberChatStyle(cast, lex, HEADER_AVATAR_DP)
+        val data =
+            remember(scene) {
+                val title = ThreadLabel(thread.id, thread.kind, thread.title)
+                mutableStateOf(HeaderState(title, typing = scene == Scene.TYPING))
             }
-            if (index == 2) Box(Modifier.align(Alignment.CenterHorizontally)) { adornment(scene, palette) }
-            if (scene != Scene.DELETED || index != 2) message(index, scene, palette, outgoing, width)
-            if (last && scene == Scene.TYPING) {
+        val actions =
+            HeaderActions(
+                lex.text(LexKeys.CHAT_BACK),
+                {},
+                {},
+                lex.text(LexKeys.CHAT_CALL_DISABLED),
+                lex.text(LexKeys.CHAT_VIDEO_DISABLED),
+            )
+        threadHeader(data, style.row, words.header, actions)
+    }
+
+    @Composable
+    private fun row(
+        scene: Scene,
+        index: Int,
+        graphics: MessageGraphics,
+        selection: ConversationSelection,
+    ) {
+        val outgoing = scene.outgoing(index)
+        val last = scene.lastInRun(index)
+        val gap = if (last) Studio.dimens.space8 + Studio.dimens.space2 else Studio.dimens.space2
+        Column(
+            Modifier.fillMaxWidth().padding(bottom = gap),
+            horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
+        ) {
+            if (index == 1) {
+                val modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8)
+                Pill(words.dateLabel(stamp.date, stamp.date), modifier = modifier)
+            }
+            if (index == 2) adornment(scene)
+            if (index != 2 || scene != Scene.DELETED) {
+                val bubble = message(scene, index, outgoing)
+                val input = graphics.cast.input(bubble, index == 1 || outgoing)
+                graphics.drawMessage(bubble, input, last, Modifier, selection)
+            }
+            if (scene == Scene.TYPING && outgoing) {
+                val pill = PillStyle(Studio.colors.bubbleIn, Studio.type.label.copy(color = Studio.colors.accent))
                 typingRow(
                     null,
-                    TypingStyle(palette.pill, palette.accent, "Typing"),
-                    Modifier.align(Alignment.Start).padding(top = 10.dp),
+                    TypingStyle(pill, Studio.colors.accent, words.typing),
+                    Modifier.align(Alignment.Start),
+                    true,
                 )
             }
         }
     }
 
+    private fun Scene.outgoing(index: Int): Boolean = this != Scene.RUN && index == 3
+
+    private fun Scene.lastInRun(index: Int): Boolean = if (this == Scene.RUN) index == 5 else index != 1
+
     @Composable
-    private fun adornment(
-        scene: Scene,
-        palette: Palette,
-    ) {
+    private fun ColumnScope.adornment(scene: Scene) {
+        val ink = Studio.colors
+        val label = Studio.type.label.copy(color = ink.accent)
         when (scene) {
             Scene.EVENTS -> {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    systemPill(PillContent(labels.text("joined")), palette.pill)
-                    systemPill(PillContent(labels.text("call")), palette.pill, Modifier.padding(vertical = 6.dp))
+                val reminder = SysEvent("reminder", mapOf("label" to "Break"))
+                Column(
+                    Modifier.align(Alignment.CenterHorizontally),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    eventRow(Item.Pill(6, stamp, reminder), episode, registry, thread.id)
+                    eventRow(Item.Pill(7, stamp, SysEvent("call.missed")), episode, registry, thread.id)
                 }
             }
 
             Scene.NARRATION -> {
-                val ink = NarrationInk(palette.label, palette.label, palette.panel, palette.accent)
-                storyNarration(NarrationProgress(listOf(labels.text("narration")), true, false), ink, "Continue") {}
+                eventRow(Item.Narration(6, stamp, narration), episode, registry, thread.id)
             }
 
             Scene.DELETED -> {
-                Box(Modifier.background(palette.panel, RoundedCornerShape(18.dp)).padding(10.dp)) {
-                    messageDecoration(labels.text("deleted"), palette.label, true) {
-                        BasicText(labels.text("removedGlyph"), style = palette.label)
-                    }
-                }
+                eventRow(Item.Deleted(2, stamp, sender), episode, registry, thread.id)
             }
 
             Scene.FORWARDED -> {
-                messageDecoration("Forwarded", palette.label, false) { BasicText("→", style = palette.label) }
+                val meta = Studio.type.meta.copy(color = ink.onSurfaceLow)
+                messageDecoration(episode.lex.text(LexKeys.CHAT_FORWARDED), meta, false)
             }
 
             Scene.UNREAD -> {
-                systemPill(PillContent(labels.text("unread")), palette.pill)
+                unreadDivider(UnreadDivider(2L, 2), words::divider, label)
             }
 
             else -> {
@@ -223,50 +244,13 @@ class TimelineShotsTest {
         }
     }
 
-    @Composable
     private fun message(
-        index: Int,
         scene: Scene,
-        palette: Palette,
+        index: Int,
         outgoing: Boolean,
-        width: Int,
-    ) {
-        val emoji = scene == Scene.EMOJI && index == 2
-        val selected = scene == Scene.SELECTED && index == 2
-        val name = if (scene == Scene.GROUP && !outgoing) labels.text("guest", "index" to index.toString()) else null
-        val body = if (emoji) "🙂🙂" else lines[index - 1]
-        val input = BubbleInput(index.toLong(), body, name, "09:0$index")
-        val cache =
-            rememberRowLayouts(width, 0L, RowCacheBudget(2, 6), style = { key ->
-                style(key.role, palette, emoji)
-            })
-        val color = if (outgoing) palette.outgoing else palette.panel
-        val accent = palette.accent.value.toLong()
-        val text = (if (outgoing) palette.sent else palette.body).value.toLong()
-        val ink =
-            BubbleInk(
-                color.value.toLong(),
-                accent,
-                text,
-                palette.body
-                    .copy(alpha = 0.72f)
-                    .value
-                    .toLong(),
-                accent,
-            )
-        val tail = scene != Scene.RUN || index == 5
-        val style = BubbleStyle(BubbleSpec.corners(outgoing, tail, 1f), ink, body, background = !emoji)
-        conversationBubble(cache.prepare(input), style, rememberBubblePaths(), tint = { if (selected) 0.27f else 0f })
+    ): Item.Bubble {
+        val text = if (scene == Scene.EMOJI && index == 2) "🙂🙂" else lines[index - 1]
+        val meta = SayMeta(forwarded = scene == Scene.FORWARDED && index == 2)
+        return Item.Bubble(index, stamp + index.toLong(), if (outgoing) player else sender, Body.Text(text), meta)
     }
-
-    private fun style(
-        role: TextRole,
-        palette: Palette,
-        emoji: Boolean,
-    ): TextStyle =
-        when (role) {
-            TextRole.NAME -> palette.label.copy(fontWeight = FontWeight.Bold)
-            TextRole.META -> palette.label
-            TextRole.BODY -> TextStyle(fontSize = if (emoji) 34.sp else 16.sp)
-        }
 }
