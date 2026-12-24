@@ -30,6 +30,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.PictureMetadata
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.minimumTouchTarget
+import studio.ui.phone.plugin.evidenceViewer
 
 @Immutable
 internal data class ViewerDetails(
@@ -62,6 +63,7 @@ internal fun photoViewer(
     showInfo: Boolean = false,
     image: @Composable () -> Unit,
 ) {
+    evidenceViewer()
     // The dialog may resize after accepting the file action. Keep its panel until the file changes.
     val info = remember(details) { mutableStateOf(showInfo) }
     key(state) {

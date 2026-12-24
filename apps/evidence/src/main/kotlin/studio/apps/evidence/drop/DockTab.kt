@@ -34,13 +34,14 @@ import studio.ui.kit.tokens.minimumTouchTarget
 internal fun BoxScope.DockTab(
     state: DockBehaviour?,
     open: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (state == null) return
     val anchor = if (state.side == DockSide.Left) Alignment.CenterStart else Alignment.CenterEnd
     val spoken = Studio.lexicon.text(LexKeys.EVIDENCE_PICKER_COUNT, "count" to state.count.toString())
     val pulse = grantPulse(state)
     Box(
-        Modifier
+        modifier
             .align(anchor)
             .minimumTouchTarget()
             .clickable(role = Role.Button, onClick = open)

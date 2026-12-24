@@ -1,9 +1,7 @@
 package studio.app
 
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -16,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,7 +22,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import studio.apps.chat.ChatServices
 import studio.apps.chat.ChatTools
-import studio.apps.evidence.drop.EvidenceDockTab
+import studio.apps.evidence.drop.PlaybackDock
+import studio.apps.evidence.drop.PlaybackEvidenceDock
 import studio.engine.query.selectors
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -36,8 +34,7 @@ import studio.surfaces.search.SearchEntry
 import studio.surfaces.search.SearchFeedback
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
-import studio.ui.phone.plugin.AppPluginHost
-import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
@@ -90,12 +87,20 @@ internal fun PlayPhone(
             val loaded = loadedEpisode(graph, frame, title, wallpaper, leave)
             val pack = loaded?.pack
             if (pack != null) {
+                val dock =
+                    remember(pack) {
+                        PlaybackDock(owner, title.manifest) { id ->
+                            pack.pins.singleOrNull { it.id == id }?.title ?: id.value
+                        }
+                    }
                 val phone =
                     remember(pack, lifecycle, images) {
                         val audio = AppAudio(context, lifecycle, graph.packs, images)
-                        host.installPhone(owner, title, pack, audio, images)
+                        host.installPhone(owner, title, pack, audio, images, dock)
                     }
-                StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
+                CompositionLocalProvider(LocalEvidenceAnchors provides dock.anchors) {
+                    StoryPhone(phone, wallpaper, rememberSignals(), leave, loaded.overrides)
+                }
             }
         }
     }
@@ -133,13 +138,14 @@ private fun RootHost.installPhone(
     pack: EpisodePack,
     audio: AppAudio,
     images: AppImages,
+    dock: PlaybackDock,
 ): PhoneInstallation {
     val links = MessageLinks()
     val feedback = SearchFeedback(owner)
     val details = ProofLinks(owner, links::openEvidence)
     val tools = PlaybackTools(links, graph.dispatchers.default, feedback, images, details = details)
     val plugins = PluginWiring.install(title, pack, owner, tools)
-    val phoneTools = PhoneTools(graph.clock, links, feedback.choices) { playbackDock(it) }
+    val phoneTools = PhoneTools(graph.clock, links, feedback.choices) { PlaybackEvidenceDock(it, dock) }
     val search = SearchEntry(owner, title, tools.background, links::openFromChat, feedback)
     return PhoneInstallation(owner, title, plugins, phoneTools) {
         val media = audio.forSession(owner, title, pack)
@@ -177,22 +183,3 @@ private fun rememberSignals(): (String) -> Unit {
         }
     }
 }
-
-@Composable
-private fun BoxScope.playbackDock(host: AppPluginHost) {
-    val app =
-        remember(host) {
-            host.title.manifest.apps
-                .singleOrNull { it.kind == "evidence" }
-        } ?: return
-    val available by host.session.pins.collectAsState(initial = null)
-    val pins = available ?: return
-    EvidenceDockTab(
-        count = pins.held.size + pins.saved.size,
-        visible = true,
-        open = { host.nav.open(app.id, AppRoute(app.id)) },
-        tucked = WindowInsets.ime.getBottom(LocalDensity.current) > NO_INSET,
-    )
-}
-
-private const val NO_INSET = 0

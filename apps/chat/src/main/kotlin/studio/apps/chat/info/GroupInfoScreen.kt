@@ -36,6 +36,7 @@ import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
+import studio.ui.phone.plugin.evidenceSource
 
 internal const val INFO_AVATAR_DP = 88
 private const val INSET = 20
@@ -127,7 +128,8 @@ internal fun groupInfoContent(
     modifier: Modifier = Modifier,
     search: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxWidth().padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
+    val anchored = if (LocalInfoSave.current == null) modifier else modifier.evidenceSource(page.group.id)
+    Column(anchored.fillMaxWidth().padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
         Box(Modifier.fillMaxWidth()) {
             infoHead(page.group, style)
             if (search != null) Box(Modifier.align(Alignment.TopEnd)) { search() }

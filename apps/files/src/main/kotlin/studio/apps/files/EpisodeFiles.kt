@@ -60,6 +60,7 @@ import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.SessionPhoneHost
+import studio.ui.phone.plugin.evidenceViewer
 import studio.ui.phone.shell.PageBackHandler
 import kotlin.coroutines.CoroutineContext
 
@@ -181,6 +182,7 @@ private class EpisodeFiles(
         line: Boolean,
         submit: FileAnswer?,
     ) {
+        evidenceViewer()
         val file = hit.file
         val pages = remember(content) { pages(content).toPersistentList() }
         val pin =
@@ -235,6 +237,7 @@ private class EpisodeFiles(
         file: FileDef,
         content: FileContent.Image,
     ) {
+        evidenceViewer()
         evidenceButton(LocalArgumentLinks.current?.offer(Target.File(file.id)))
         val service = (host.services as? ImageServices)?.images
         val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }

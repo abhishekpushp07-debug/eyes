@@ -1,0 +1,181 @@
+package studio.apps.evidence.drop
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import studio.apps.evidence.picker.handle
+import studio.engine.query.NotebookReader
+import studio.engine.query.Pins
+import studio.engine.query.selectors
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.world.PlayerPin
+import studio.kernel.PinId
+import studio.kernel.ThreadId
+import studio.script.model.LexKeys
+import studio.script.model.ProofRules
+import studio.script.model.TitleManifest
+import studio.script.model.ir.OpContext
+import studio.ui.kit.Studio
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.tokens.MotionTokens
+import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.EvidenceAnchors
+
+/** The dock observes held keys, not the pack's grant list. Opening the board never replays old arrivals. */
+@Stable
+public class PlaybackDock(
+    private val owner: TitleSession,
+    manifest: TitleManifest,
+    internal val title: (PinId) -> String,
+) {
+    internal val side = if (manifest.phone.evidenceDockLeft) DockSide.Left else DockSide.Right
+    internal val app = manifest.apps.singleOrNull { it.kind == "evidence" }?.id
+    internal val selectors = owner.selectors
+    private val notebook = NotebookReader(owner, manifest)
+    private val hints = OfferHints(owner, manifest.proof.hint != ProofRules.Hint.None)
+    public val anchors: EvidenceAnchors = EvidenceAnchors { thread, seq -> hints.hint(thread, seq) }
+
+    internal fun hintsVisible(pins: Pins?) = hints.update(pins?.offered.orEmpty())
+
+    private val extra =
+        owner.state
+            .map { frame ->
+                val saved = frame.viewState
+                val pages = if (saved.pagePins.isEmpty()) NONE else notebook.bookmarks(frame).size
+                val lines = if (saved.linePins.isEmpty()) NONE else owner.savedLines(frame).size
+                pages + lines + owner.savedInfo(frame).size
+            }.distinctUntilChanged()
+
+    internal val changes =
+        selectors.pins.combine(extra) { pins, count ->
+            val personal = pins.saved.toMutableSet()
+            for (id in pins.held) {
+                if (personal.isEmpty()) break
+                val source = selectors.pinOrigin(id) ?: continue
+                personal.remove(PlayerPin(source.thread, source.seq))
+            }
+            DockItems(pins, count + pins.held.size + personal.size)
+        }
+
+    internal fun arrival(id: PinId): SessionState.PinArrival? = owner.state.value.pinArrival(id)
+
+    internal fun source(
+        thread: ThreadId,
+        seq: Int?,
+    ): LayoutCoordinates? {
+        val state = owner.state.value.director
+        if (state.locked || state.gate != null || state.focus != OpContext.InThread(thread)) return null
+        return if (anchors.viewing) null else anchors.source(thread, seq)
+    }
+}
+
+internal data class DockItems(
+    val pins: Pins,
+    val count: Int,
+)
+
+/** Bearings live only as long as this visible tab. Lock, scene and modal transitions dispose the observer. */
+private class DockLayer(
+    private val installation: PlaybackDock,
+    private var previous: Pins,
+    val dock: EvidenceDock,
+) {
+    var frame: LayoutCoordinates? = null
+    var tab: LayoutCoordinates? = null
+
+    fun publish(
+        next: DockItems,
+        lift: Float,
+        motion: MotionTokens,
+    ) {
+        val grants = (next.pins.held - previous.held).mapNotNull(installation::arrival).sortedBy { it.row.seq }
+        val bookmark = (next.pins.saved - previous.saved).singleOrNull()
+        previous = next.pins
+        for (entry in grants) {
+            val origin = installation.selectors.pinOrigin(entry.row.pin)
+            val thread = origin?.thread ?: entry.group
+            val flight = thread?.let { travel(installation.source(it, origin?.seq), lift) }
+            dock.receive(entry.rows, entry.row, next.count, flight, motion)
+        }
+        if (grants.isEmpty() && bookmark != null) {
+            val flight = travel(installation.source(bookmark.thread, bookmark.seq), lift)
+            dock.personal(PinId(bookmark.handle()), flight, motion)
+        }
+    }
+
+    private fun travel(
+        from: LayoutCoordinates?,
+        lift: Float,
+    ): Flight? {
+        val root = frame?.takeIf { it.isAttached } ?: return null
+        val target = tab?.takeIf { it.isAttached } ?: return null
+        if (from == null || from.findRootCoordinates() !== root.findRootCoordinates()) return null
+        val start = root.localBoundingBoxOf(from)
+        val end = root.localBoundingBoxOf(target)
+        if (start.isEmpty || end.isEmpty) return null
+        return Flight(Point(start.center.x, start.center.y), Point(end.center.x, end.center.y), lift)
+    }
+}
+
+@Composable
+public fun BoxScope.PlaybackEvidenceDock(
+    host: AppPluginHost,
+    installation: PlaybackDock,
+) {
+    val app = installation.app ?: return
+    val latest by installation.changes.collectAsState(initial = null)
+    val current = latest ?: return
+    DisposableEffect(installation) { onDispose { installation.hintsVisible(null) } }
+    LaunchedEffect(installation, current.pins.offered) { installation.hintsVisible(current.pins) }
+    val touch = rememberUpdatedState(LocalHapticPlayer.current)
+    val fallback = rememberUpdatedState(LocalHapticFeedback.current)
+    val layer =
+        remember(installation) {
+            val dock =
+                EvidenceDock(START, current.count) { pattern ->
+                    val play = touch.value
+                    if (play != null) {
+                        play(pattern)
+                    } else {
+                        fallback.value.performHapticFeedback(HapticFeedbackType.Confirm)
+                    }
+                }
+            DockLayer(installation, current.pins, dock)
+        }
+    val density = LocalDensity.current
+    val tucked = installation.anchors.viewing || WindowInsets.ime.getBottom(density) > NONE
+    val state = DockBehaviour(installation.side, tucked, current.count)
+    val motion = Studio.motion
+    val lift = with(density) { Studio.dimens.space32.toPx() }
+    LaunchedEffect(layer, current) { layer.publish(current, lift, motion) }
+    val mine = host.lex.text(LexKeys.EVIDENCE_MINE)
+    Box(Modifier.matchParentSize().onPlaced { layer.frame = it }) {
+        val label: (PinId) -> String = { pin -> if (pin in current.pins.held) installation.title(pin) else mine }
+        PinFlightLayer(layer.dock, label, Studio.type.label)
+        DockTab(state, { host.nav.open(app, AppRoute(app)) }, Modifier.onPlaced { layer.tab = it })
+    }
+}
+
+private const val NONE = 0
+private const val START = 0L

@@ -6,12 +6,16 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.director.ItemsPrefix
 import studio.engine.director.RevealedWorld
 import studio.engine.query.InteractionView
+import studio.engine.query.visibleArrival
 import studio.engine.vm.choiceDirection
 import studio.engine.world.EpisodeKey
+import studio.engine.world.Item
 import studio.engine.world.Status
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -39,6 +43,15 @@ public data class SessionState(
 ) {
     public val episode: EpisodeKey get() = view.raw.episode
     public val interaction: InteractionView? get() = view.interaction
+
+    public class PinArrival internal constructor(
+        public val rows: ItemsPrefix,
+        public val row: Item.PinDrop,
+        public val group: ThreadId?,
+    )
+
+    /** Only the displayed grant row can start a pin flight. Offers are never arrivals. */
+    public fun pinArrival(id: PinId): PinArrival? = visibleArrival(id)
 
     /** A hidden or still-revealing prompt must not disclose where the next beat occurs. */
     public val decisionContext: OpContext?
