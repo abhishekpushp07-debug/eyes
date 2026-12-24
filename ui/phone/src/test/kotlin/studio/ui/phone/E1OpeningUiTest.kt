@@ -38,7 +38,6 @@ import studio.sim.SessionBot
 import studio.sim.SessionFrame
 import studio.sim.Stop
 import studio.ui.kit.StudioTheme
-import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.ReadDwell
 import studio.ui.phone.shell.StatusProfile
 import studio.ui.phone.shell.statusBar
@@ -264,8 +263,9 @@ private class OpeningBot(
             state.director.notices
                 .last { it.context == context }
                 .seq
-        check(seq == plan.routes[routes]) { "Out of order at notice $routes" }
-        checkpoint(checkNotNull(seq))
+        val route = plan.routes[routes]
+        check(context == route.row.context && seq == route.source) { "Out of order at notice $routes" }
+        checkpoint(route)
         click(label)
         timer.advance(0L)
         view.settleShell()
@@ -275,18 +275,12 @@ private class OpeningBot(
         check(notices.lockRows().isEmpty() && notices.banner()?.context != context)
     }
 
-    private fun checkpoint(marker: Int) {
+    private fun checkpoint(route: OpeningRoute) {
         view.settleShell()
-        val row = plan.expected(marker)
-        val onLock = routes == 0
-        val locked = if (onLock) listOf(NoticeGroup(row, 1)) else emptyList()
+        val row = route.row
         val through = state.view.revealed
-        check(through == marker - 1)
-        val minute = plan.minute(through)
-        val badges = plan.unread(through, marks)
-        val prior = plan.events.lastOrNull { it.item.seq < marker }?.context
-        val expectedFocus = prior.takeUnless { wentHome }
-        expected += OpeningCheckpoint(expectedFocus, locked, row.takeUnless { onLock }, badges, minute.clock)
+        check(through == route.through)
+        expected += plan.checkpoint(routes, wentHome, marks)
         val text = view.shellText()
         val now = state.storyClock ?: state.view.nextTimed ?: error("No visible time")
         check(now.clock.format() in text)
