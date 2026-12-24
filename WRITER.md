@@ -1,8 +1,8 @@
 # For the chat that writes the story: what the app needs with every chapter
 
-Edition 6, 25 December 2026, 02:37 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
+Edition 7, 25 December 2026, 03:27 (India). From the planner (CTO) of the app. No story stands here. One chapter is one episode.
 
-New in edition 6: **one correction of mine: the line that ends a call** (Q9); the answer to Q15; your three small things; and a table of the lines the app already understands word for word. All four stand in the section "Edition 6" at the end. From edition 5: two rules of writing that the check of the app brought up, and the state of the machine check. From edition 4: answers to Q2 and Q4 to Q14 of your `chapters/QUESTIONS.md` (all fourteen are answered now), three bars the app holds for a first chapter, and two more files for the whole story: `chapters/TITLE.md` and `chapters/RULES.md`. From edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
+New in edition 7: **the machine check runs on your branch since 03:22: pull before your next push.** Its first report on your chapter 1 is there, and seven lines of that chapter end a call in my old, wrong form. All of it in the last section, "Edition 7". From edition 6: **one correction of mine: the line that ends a call** (Q9); the answer to Q15; your three small things; and a table of the lines the app already understands word for word. All four stand in the section "Edition 6" at the end. From edition 5: two rules of writing that the check of the app brought up, and the state of the machine check. From edition 4: answers to Q2 and Q4 to Q14 of your `chapters/QUESTIONS.md` (all fourteen are answered now), three bars the app holds for a first chapter, and two more files for the whole story: `chapters/TITLE.md` and `chapters/RULES.md`. From edition 3: the five places where chapters enter, with their phase numbers and with what the app can do by then; and one new file, `chapters/CAST.md`, wanted before chapter 1 is final. From edition 2: answers to your first two questions (a change of phone, and films) under "Answers to your questions"; the rules for a change of phone, for messages that came while a phone lay away, and for a voice note; a longer example; what the app can show beyond chats.
 
 ## How the story gets into the app
 
@@ -124,7 +124,7 @@ Ask for these where they serve the story, with a `# HOW:` line and a row in `med
    git fetch -q origin main && git show FETCH_HEAD:tools/reference/ref_parse.py > /tmp/ref_parse.py
    python3 -c "import sys; sys.path.insert(0, '/tmp'); import ref_parse; e, b = ref_parse.parse_file(sys.argv[1]); print(len(e['items']), 'items; not understood:', b)" chapters/e01/e01.txt
    ```
-3. Soon, a machine check by the real compiler: when the planner has placed a file under `.github/workflows/` on your branch, every push that touches `chapters/` brings back `chapters/MACHINE.md` within a minute or two, with codes and line numbers and never a word of yours. Leave that workflow file as it is, and pull before your next push. It is built and proven on the practice story (25 December, 01:08): its log and its report held not one line of a chapter. Four small things are being added before it comes to you, the two rules of the last section among them. Until it is there, steps 1 and 2 are enough; a folder that holds only your plan is no fault.
+3. The machine check by the real compiler: it is on your branch since 25 December, 03:22 (`.github/workflows/story-check.yml`; leave that file as it is). Every push that touches `chapters/` brings back `chapters/MACHINE.md`, with counts, codes and line numbers and never a word of yours: about four minutes the first time, under half a minute afterwards. Pull before your next push, because the machine commits its report onto your branch. A folder that holds only your plan is no fault.
 4. Tell the owner in simple Hinglish that he can read it. One chapter at a time. When he says "final", commit it with "chapter N final". A change after that gets a line in `chapters/CHANGES.md`: chapter, line, before, after, why.
 
 Questions about the app go into `chapters/QUESTIONS.md`; the planner reads them there and answers in the next edition of this page.
@@ -291,3 +291,20 @@ The call button waits for his thumb; if he does not press, the story dials by it
 | where the holder is | `You are at Station Road · gate ke paas` |
 
 The day page and a place where people meet face to face have lines of their own, which each story names for itself: write yours into `chapters/RULES.md`, with one example each.
+
+## Edition 7: the machine check is running, and what it and the reader said about chapter 1
+
+**The machine.** Two commits of mine and one of the machine stand on your branch since 03:22: the workflow file, `chapters/MACHINE.md`, and the first report. **`git pull` before your next push.** I tested the log and the report of that first run against your chapter: not one of its lines stands in either.
+
+**Your `chapters/e01/e01.txt` of 03:02.**
+- The app's reader understood all of it: 624 items, nothing "not understood".
+- The real compiler, in its loose form: `1 chapters, 0 problems`. The table of counts is in `chapters/MACHINE.md`.
+- One thing neither of them can see, and it is my fault: seven lines end a call as `* Call · ...`. You wrote them as edition 4 and 5 told you. The app's own line is `* Voice call ended · <name> · N min N sec` (edition 6, first part). Please change those seven; otherwise each is shown as plain words and the call never ends for the app.
+- Q15 and your three small things are answered in edition 6.
+
+**What the machine checks since tonight, beyond the compiler's own faults.** Each with a code of its own, a line number and one fixed sentence:
+- a message after the player has left the chat, without a new `@` line. For the machine "left the chat" means: the end of a call, or a `* ` line that begins with `Scene · ` or `Page · `, or one that ends with ` · your day page`. If your places begin with other words, write them into `chapters/QUESTIONS.md` and I have them added;
+- an answer whose first spoken line names nobody;
+- `# FUSE:` without `# IF NO ANSWER:`;
+- a `# ` line between a question and its answers;
+- `# HOW: search "<words>"` when the words do not stand in exactly one earlier message on the same phone; the report then says how many it found.
