@@ -81,7 +81,7 @@ internal fun MountedPinDetail(
     key(pin.key) {
         GroupOrigin(pin, links?.bookmarks) { source ->
             val routes = if (source == null) callbacks else callbacks.copy(showSource = source)
-            PinDetailView(detail, routes, image) { pinAnswers(grant, pin.key, links?.answers) }
+            PinDetailView(detail, routes, image) { pinAnswers(grant, pin.key, pin.title, links?.answers) }
         }
     }
 }
@@ -90,11 +90,12 @@ internal fun MountedPinDetail(
 private fun pinAnswers(
     grant: PinId?,
     key: String,
+    title: String,
     answers: EvidenceAnswers?,
 ) {
     val offer = if (grant == null) null else LocalArgumentLinks.current?.offer(Target.Pin(grant))
     if (offer == null) {
-        answers?.Answers(key)
+        answers?.Answers(key, title)
     } else {
         PrimaryButton(Studio.lexicon.text(LexKeys.ARGUMENT_USE), { if (!offer()) return@PrimaryButton })
     }

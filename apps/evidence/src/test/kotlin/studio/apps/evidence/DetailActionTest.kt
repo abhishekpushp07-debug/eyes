@@ -1,9 +1,12 @@
 package studio.apps.evidence
 
+import android.view.ViewConfiguration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -18,6 +21,36 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class DetailActionTest {
+    @Test
+    fun aPinAnswerWaitsForConfirmationAndRetiresWithTheQuestion() {
+        val events = mutableListOf<String>()
+        val first = PinDestination("thread", "compare", true, requiresConfirmation = true)
+        var open by mutableStateOf(listOf(first))
+        val answers = EvidenceAnswers({ open }, events::add, { target, pin -> events += "$target $pin" })
+        withShell({ StudioTheme { answers.Answers("pin", "Station clock") } }) { view ->
+            fun click() = view.shellNodes().single { it.config.contains(SemanticsActions.OnClick) }
+
+            fun offer() {
+                assertTrue(assertNotNull(click().config[SemanticsActions.OnClick].action)())
+                view.settleShell()
+                val text = view.shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                assertTrue(text.any { "Station clock" in it.text })
+                assertTrue(events.isEmpty())
+            }
+            offer()
+            open = listOf(first.copy(interaction = "replacement"))
+            view.settleShell()
+            offer()
+            view.advanceShell(ViewConfiguration.getDoubleTapTimeout().toLong())
+            view.settleShell()
+            val confirm = assertNotNull(click().config[SemanticsActions.OnClick].action)
+            assertTrue(events.isEmpty())
+            assertTrue(confirm())
+            confirm()
+            assertEquals(listOf("thread", "replacement pin"), events)
+        }
+    }
+
     @Test
     fun revokedAndRepeatedActionsCannotRouteOrSubmit() {
         val events = mutableListOf<String>()

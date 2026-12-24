@@ -130,6 +130,7 @@ public object LexKeys {
     public const val NOTICE_MEDIA: String = "notice.media"
     public const val EVIDENCE_TITLE: String = "evidence.title"
     public const val EVIDENCE_SAVE: String = "evidence.save"
+    public const val ANSWER_WITH_ITEM: String = "answer.withItem"
     public const val EVIDENCE_USE: String = "evidence.use"
     public const val EVIDENCE_SHOW_TO: String = "evidence.showTo"
     public const val EVIDENCE_SOURCE: String = "evidence.source"

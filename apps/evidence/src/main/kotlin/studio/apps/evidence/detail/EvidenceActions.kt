@@ -3,12 +3,14 @@ package studio.apps.evidence.detail
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import studio.apps.evidence.board.EvidenceBookmarks
 import studio.engine.query.Selectors.PinFacts
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.PrimaryButton
+import studio.ui.phone.plugin.rememberAnswerPrompt
 
 /** Install per playback. Only a held key reaches these slots. The conversation owns the delayed send. */
 @Stable
@@ -26,7 +28,10 @@ public class EvidenceAnswers(
     private val attach: (String, String) -> Unit,
 ) {
     @Composable
-    internal fun Answers(key: String) {
+    internal fun Answers(
+        key: String,
+        title: String = key,
+    ) {
         val open = destinations(key)
         val chooser = remember(this, key, open) { UseFromDetail(key, open) }
         DisposableEffect(chooser) { onDispose { chooser.retire() } }
@@ -37,7 +42,19 @@ public class EvidenceAnswers(
                     ?.takeIf { it.isNotBlank() }
                     ?.let { words.text(LexKeys.EVIDENCE_SHOW_TO, "name" to it) }
                     ?: words.text(LexKeys.EVIDENCE_USE)
-            PrimaryButton(label, { chooser.choose(destination.interaction, route, attach) })
+            val choose = { chooser.choose(destination.interaction, route, attach) }
+            if (destination.requiresConfirmation) {
+                key(chooser, destination.interaction, title) {
+                    val prompt = rememberAnswerPrompt()
+                    if (prompt.visible) {
+                        prompt.Show()
+                    } else {
+                        PrimaryButton(label, { prompt.select(title, choose) })
+                    }
+                }
+            } else {
+                PrimaryButton(label, choose)
+            }
         }
     }
 }
