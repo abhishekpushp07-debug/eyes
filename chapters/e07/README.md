@@ -1,1 +1,1 @@
-Practice folder. Six numbered scripts and one empty chapter plan.
+Planning folder. No seventh script.
