@@ -87,13 +87,8 @@ internal class InfoPagesTest {
         assertEquals("1 Feb 2025", page.createdOn.date.format())
         assertEquals(2, page.pinnedEntries.size)
         assertEquals(2, page.pastMembers.size)
-        assertEquals(
-            "14:19",
-            page.pastMembers
-                .first()
-                .removed.clock
-                .format(),
-        )
+        val removed = page.pastMembers.first().removed
+        assertEquals("14:19", removed.clock.format())
         assertTrue(page.pastMembers.all { it.added < it.removed })
         for (row in listOf("created", "description", "one", "two", "past-b", "past-c")) {
             assertNull(page.target(row, 3))
@@ -288,11 +283,15 @@ internal class InfoPagesTest {
         assertEquals(ProblemCode.SEMANTIC_PIN_UNDEFINED, unknown.problemsOrEmpty().single().code)
         assertNull(project(source.replace("createdBy = \"a\"", "createdBy = 'absent'")).getOrNull())
         assertNull(project(source.replace("member = \"b\"", "member = 'absent'")).getOrNull())
-        // Binding tables reject duplicate ids before the projection sees a single resolved entry.
+        // Binding and standalone projection must both retain the duplicate block’s location.
         val repeated = "$source\n$source"
-        val issue = bind(repeated).problems.single()
+        val tree = bind(repeated)
+        val issue = tree.problems.single()
         assertEquals(ProblemCode.BIND_DUPLICATE_KEY, issue.code)
         assertEquals(Severity.ERROR, issue.severity)
+        val projected = InfoPages.forEpisode(contactsOnly, tree, tree.episodes.single())
+        assertNull(projected.getOrNull())
+        assertEquals(issue, projected.problemsOrEmpty().single())
         val duplicate = read(repeated)
         assertNull(duplicate.getOrNull())
         assertEquals(ProblemCode.BIND_DUPLICATE_KEY, duplicate.problemsOrEmpty().single().code)

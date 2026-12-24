@@ -7,5 +7,12 @@ P19.14 · TypedPageView has no production caller before D mounts the document vi
 
 Edition 10 · B through 1a2d73ae was integrated before the handoff order. The current
 tree preserves the newer session and director layout, with B's original SessionRouteTest
-and a separate MountedActionTest. All three route tests passed. C is holding further B
-merges until the announced join is ready.
+and a separate MountedActionTest. All three route tests passed. B then signalled JOIN FOR C READY at ab95e62e. C integrated
+91176b5f, retaining the original engine tests and the complete session and director tree.
+
+Phase 14 · GitHub gate 51677245551 stopped at detekt after 8m49s on dc82fafb.
+GitHub reports only the failing task. Locally the worker analysing 1,493 Kotlin
+files still held 99.98% of its old generation after 125 full collections. C ended
+that stalled attempt and gave only the type-resolving process a 2 GiB ceiling.
+The formatter remains at 1 GiB. All rules, source inputs, timing limits, test
+JVM settings and application memory settings are unchanged.

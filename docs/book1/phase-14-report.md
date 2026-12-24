@@ -193,3 +193,22 @@ cover the four repeated checks and the keyboard change.
 A separate 412 dp handoff capture shows two pixels of scene lettering underneath
 a short waiting banner. The order of the tap and the dialog passed. P15.04 will
 reserve space above the scene while this alert is shown and check the large-font case.
+
+## Hosted verification
+
+[Run 51677245551](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51677245551)
+on `dc82fafb` failed at detekt. The runner spent 8 min 49 s (22:19:54–22:28:43 UTC).
+The workflow redacts diagnostics. Locally the formatter passed all 1,493 Kotlin
+files. Type analysis then spent 117 of 125 seconds in full collections in one sample.
+C ended this attempt after 125 full collections with the old generation at 99.98%.
+The separate analysis process now has a 2 GiB ceiling, tested at process launch.
+
+The focused run on `87ad34db` passed all 1,493 Kotlin files and the independent
+child-process assertion in 11 min 21 s. Only the analysis worker received more memory.
+
+B's join `91176b5f` includes C through `dc82fafb`. The engine's production tree is
+unchanged. The original B tests remain in place. On `7f44bc81`, all 46 overlap checks
+passed in 7 min 13 s, with none skipped. The 4 model and 10 compiler checks cover
+lexicon defaults and duplicate document diagnostics. Eleven engine and 21 phone
+checks cover pending actions, scene cuts, headerless visits, single notice targets
+and preventing an overlay tap from reaching the chat behind it.

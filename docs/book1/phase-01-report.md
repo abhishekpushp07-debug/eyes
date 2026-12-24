@@ -46,17 +46,18 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n app.placeholder.studio/studio.app.StudioActivity
 ```
 
-* **P01.16** waits for the first green run on GitHub. Both workflows passed
-  actionlint 1.7.7. The gate runs on main pushes or manual dispatch. The
-  manual campaign checks Linux on Java 17 and 21. [Decision 4](../decisions/owner-04-ci.md)
-  allows dependent work to proceed while the hosted run is pending.
+* **P01.16** passed the [first hosted gate](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51672422477)
+  on `gate/b` at `1a2d73ae` in 14 min 41 s. GitHub ran the full gate and checked
+  the release libraries. Gate pushes are serialized per branch. The manual
+  [campaign](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51653952875)
+  passed on Java 17 and 21.
 * **P01.24** requires exactly the AndroidX Graphics Path binary on arm64-v8a
   and armeabi-v7a. All six LOAD segments align to 16,384 bytes. Both files
   match AndroidX Graphics Path 1.1.0. The release scan and four checker tests
   cover the exact pair, extra and missing files, duplicate entries, architecture
   and alignment.
 * **P01.25** retains the original fresh-clone and guard measurements above.
-  The phase has 23 completed pockets and two pending checks, P01.06 and P01.16.
+  The phase has 24 completed pockets. P01.06 still needs a physical phone.
 
 ## Approved measurement
 

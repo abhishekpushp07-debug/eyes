@@ -75,6 +75,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `stage` | `cue` | cue ID | absent | `door-bell` |
 | `stage` | `tension` | number 0–1 | unchanged | `0.5` |
 | `stage` | `ambient` | sound ID | absent | `room-tone` |
+| `stage` | `lockKeeps` | boolean | false | `true` retains the original lock-screen preview after deletion |
 | `doc` | `id` | string | required | `receipt` |
 | `doc` | `template` | string | default template | `typewritten` |
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |

@@ -105,6 +105,11 @@ public object Binder {
     }
 }
 
+internal fun DocBinding.duplicateIssue(): Problem {
+    val message = if (kind == "info") "Duplicate info page for this thread" else "Duplicate $kind binding"
+    return invalid(block.ref, message, ProblemCode.BIND_DUPLICATE_KEY)
+}
+
 private class EpisodeBinder(
     val anchors: Anchors,
     val file: BindingFile,
@@ -141,15 +146,22 @@ private class EpisodeBinder(
             entries("stage") {
                 StagingBinding.read(anchors, it, anchors.tree.pacing).checked()?.let { b -> b.item.ref to b }
             }
-        val documents =
-            listOf("doc", "log", "info").flatMap { kind ->
-                entries(kind) { DocBinding.read(anchors, kind, it).checked()?.let { doc -> doc.id to doc } }.values
-            }
+        val documents = listOf("doc", "log", "info").flatMap(::readDocuments)
         val banks = pageBanks()
         val checked = targets(choices.values, documents)
         val data = Overrides(checked.choices, checked.targets, pins, art, stages, documents, banks)
         problems.addAll(data.comparisons())
         return data
+    }
+
+    // Keep every source block so independent page projection can also reject duplicate threads.
+    private fun readDocuments(kind: String): List<DocBinding> {
+        val seen = mutableSetOf<String>()
+        return file.blocks(kind).mapNotNull { block ->
+            val document = DocBinding.read(anchors, kind, block).checked() ?: return@mapNotNull null
+            if (!seen.add(document.id)) problems.add(document.duplicateIssue())
+            document
+        }
     }
 
     private fun pageAnswers(): List<Set<String>> {

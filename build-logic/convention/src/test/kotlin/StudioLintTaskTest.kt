@@ -34,6 +34,8 @@ class StudioLintTaskTest {
 
         task.analyze()
 
+        val heap = temporary.root.resolve("heap.txt").readText().toLong()
+        assertTrue("Type resolution needs more than 1 GiB on the joined sources", heap > 1_073_741_824L)
         val received =
             temporary.root
                 .resolve("received.txt")
@@ -58,7 +60,9 @@ class StudioLintTaskTest {
             import java.nio.file.Path;
             public class Main {
                 public static void main(String[] args) throws Exception {
-                    Files.write(Path.of(args[3]).resolveSibling("received.txt"), java.util.List.of(args));
+                    Path config = Path.of(args[3]);
+                    Files.writeString(config.resolveSibling("heap.txt"), "" + Runtime.getRuntime().maxMemory());
+                    Files.write(config.resolveSibling("received.txt"), java.util.List.of(args));
                 }
             }
             """.trimIndent(),
