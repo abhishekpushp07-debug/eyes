@@ -66,13 +66,17 @@ Two reviewers inspected both placements. The ending, lock and shade retain their
 
 ## Device review
 
-- With a private debug build at Play, run `tools/device/record-opening.sh` and tap Play at the prompt.
-  Judge the first 30 seconds, especially the fade, the first pause and the readability of the first row.
-  Keep the recording private. The script passed a syntax check and a simulated success and interruption.
+- Open the unstarted title in the private debug build and stop at **Play**. On the connected computer
+  with Android Platform Tools installed, run `tools/device/record-opening.sh`. Tap **Play** at the prompt.
+  Judge the first 30 seconds, especially the fade, first pause and readability of the first row.
+  Keep the video private. The default folder is `$HOME/.studio-private`. The script passed a syntax
+  check and six simulated cases covering success, disconnection, an invalid remote path, interrupted
+  recording, partial transfer and empty output.
 - Use the [debug audition](../../tools/device/haptics-demo.md) to rate all ten patterns by feel.
 - Check the balance of arrival sounds in person, including the reminder, group and focused tones.
-  The current host dispatches the haptics. Sound requests await playback integration.
-  Check normal, vibrate and silent modes once audio is connected.
+  The debug audition plays the ten exact patterns. During normal play the host uses Android’s system
+  tick for enabled arrival feedback. Check normal, vibrate and silent modes once the sound and pattern
+  players are connected.
 - Judge the pace of the ending from the final conversation through sleep, wake, hold and Continue.
 
 The owner’s device verdicts remain pending. Phase gate and pocket status are recorded in the
@@ -113,4 +117,4 @@ are counted separately from the methods that verify them.
 | P15.22 | debug/AndroidManifest.xml, DebugMenu, HapticAudition, haptics.md, haptics-demo.md | Debug audition | Ten patterns documented. Physical ratings pending. |
 | P15.23 | NoticeRouting, shell/SessionNavigation | NotifyEdge | 6 passed. Missing routes show a redacted warning and return Home. |
 | P15.24 | Recap, RecapSurface, SeenNotices | Recap | 2 passed. Seven hours away, three earlier rows and a safe return. |
-| P15.25 | record-opening.sh, phase-15-report.md | Script syntax and simulated device flows | Three passed. The phase gate is tracked in the ledger. Device verdicts pending. |
+| P15.25 | record-opening.sh, test_record_opening.py, phase-15-report.md | Script syntax and simulated device flows | Syntax and six simulations passed. The phase gate is tracked in the ledger. Device verdicts pending. |
