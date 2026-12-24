@@ -62,7 +62,7 @@ internal class ListMotionShotsTest {
     }
 
     private fun ComposeView.assertSeparatePortraits() {
-        val frame = view.captureChat()
+        val frame = captureChat()
         // At x=30 the avatar crosses at most its diameter. Two transparent rows form a longer run.
         var height = 0
         for (y in 0 until frame.height) {
