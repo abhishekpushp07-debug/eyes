@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import studio.ui.phone.shell.LocalShadePull
@@ -76,9 +77,6 @@ internal fun <C : Any> noticeCard(
         } else {
             Modifier.clickable(role = Role.Button) { if (shade?.shown != true) onTap(row) }
         }
-    // A floating alert grows with its type. Keep compact list and lock rows at their ordinary inset.
-    val inset = CARD_INSET.dp
-    val vertical = if (announce) with(LocalDensity.current) { maxOf(inset, CARD_INSET.sp.toDp()) } else inset
     val card =
         modifier
             .fillMaxWidth()
@@ -97,7 +95,7 @@ internal fun <C : Any> noticeCard(
                     }
                 }
             }.then(action)
-            .padding(horizontal = inset, vertical = vertical)
+            .padding(horizontal = CARD_INSET.dp, vertical = verticalInset(announce && onTap != null))
     Row(card, Arrangement.spacedBy(GAP.dp), Alignment.CenterVertically) {
         Box { style.icon(row) }
         Column(Modifier.weight(FILL)) {
@@ -106,4 +104,12 @@ internal fun <C : Any> noticeCard(
         }
         if (group.count > SINGLE) BasicText(group.count.toString(), style = palette.count)
     }
+}
+
+/** Only interactive alerts float above the launcher. List rows and the ending keep their usual inset. */
+@Composable
+private fun verticalInset(floating: Boolean): Dp {
+    val inset = CARD_INSET.dp
+    if (!floating) return inset
+    return with(LocalDensity.current) { maxOf(inset, CARD_INSET.sp.toDp()) }
 }
