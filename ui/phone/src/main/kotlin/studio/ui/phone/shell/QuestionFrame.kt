@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
-import studio.engine.session.TitleSession
 import studio.script.model.ir.Presentation
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -56,12 +55,23 @@ internal fun questionIndicator() {
     if (LocalQuestion.current) Icon(Icons.PinFilled, null, Modifier.size(Studio.dimens.space16), Studio.colors.accent)
 }
 
+/** For a tool already displaying a visible prompt, reserve the same space as the installed phone. */
+@Composable
+public fun questionFrame(
+    prompt: String,
+    tool: String,
+    content: @Composable () -> Unit,
+) {
+    questionFrame(QuestionBar.visible(prompt, tool, locked = false), content = content)
+}
+
 /** Collect only changes of prompt or visibility. Navigation and IME changes preserve expansion. */
 @Composable
 internal fun questionFrame(
-    owner: TitleSession,
+    session: PhoneSession,
     content: @Composable () -> Unit,
 ) {
+    val owner = session.owner
     val changes = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
     val ask by changes.collectAsState(owner.state.value.visibleTool())
     val bar = ask?.let { QuestionBar.visible(it.prompt, it.tool.orEmpty(), locked = false) }

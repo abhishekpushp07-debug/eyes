@@ -1,6 +1,9 @@
 package studio.ui.phone.shell
 
+import androidx.compose.runtime.Immutable
+
 /** A locked shell must not expose even the accessibility label of the question. */
+@Immutable
 internal class QuestionBar private constructor(
     val headline: String,
     val spokenPrompt: String,

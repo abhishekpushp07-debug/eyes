@@ -1,7 +1,10 @@
 package studio.apps.chat
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
 import studio.apps.chat.media.ImagePoint
 import studio.apps.chat.media.ZoomGeometry
+import studio.apps.chat.media.ZoomState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -12,6 +15,21 @@ import kotlin.test.assertTrue
 class ZoomStateTest {
     private val frame = ImagePoint(400f, 400f)
     private val origin = ImagePoint.Origin
+
+    @Test
+    fun gestureAndGeometryChangesPublishTheSameDrawLayer() {
+        val size = IntSize(400, 400)
+        val state = ZoomState(size, size)
+        val fit = state.layer
+        state.doubleTap(Offset(100f, 100f))
+        assertEquals(2f, state.layer.scale)
+        assertEquals(state.geometry.translation, state.layer.offset)
+        state.geometry.doubleTap(origin)
+        assertEquals(fit, state.layer)
+        state.onGesture(Offset.Zero, Offset(0f, 100f), 1f)
+        assertEquals(0.75f, state.layer.opacity)
+        assertEquals(ImagePoint(0f, 100f), state.layer.offset)
+    }
 
     @Test
     fun pinchKeepsTheImagePointUnderTheMovingFingers() {

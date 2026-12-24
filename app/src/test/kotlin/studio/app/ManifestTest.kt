@@ -30,6 +30,16 @@ internal class ManifestTest {
         assertTrue(packageInfo.receivers.isNullOrEmpty())
         assertTrue(packageInfo.services.isNullOrEmpty())
         assertTrue(packageInfo.permissions.isNullOrEmpty())
-        assertTrue(packageInfo.requestedPermissions.isNullOrEmpty())
+        if (BuildConfig.HAPTIC_AUDITION) {
+            assertEquals("debug", BuildConfig.BUILD_TYPE)
+            assertEquals(BuildConfig.APPLICATION_ID, app.packageName)
+            assertTrue(app.packageName.endsWith(".audition"))
+            assertEquals(
+                listOf(android.Manifest.permission.VIBRATE),
+                packageInfo.requestedPermissions.orEmpty().toList(),
+            )
+        } else {
+            assertTrue(packageInfo.requestedPermissions.isNullOrEmpty())
+        }
     }
 }

@@ -27,14 +27,15 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.apps.files.evidenceButton
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.LexKeys
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
-import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.phone.plugin.LocalArgumentLinks
 
 internal data class LogEntry(
     val time: StoryClock,
@@ -57,14 +58,18 @@ internal fun logScreen(
     var selection by remember(viewer) { mutableStateOf(viewer.first to viewer.second) }
     val first = selection.first
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-        if (first != null) viewer.selectionBar(file, first, rows[first.dec()], submit)
+        if (first != null) {
+            val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
+            selectionBar(file, first, rows[first.dec()], gap, submit)
+        }
         logLine(headers, Modifier.background(Studio.colors.surface2))
         LazyColumn(state = rememberLazyListState(match)) {
             itemsIndexed(rows) { index, row ->
                 val number = index.inc()
-                val chosen = number == first || number == selection.second
+                val selected = selection
+                val chosen = number == selected.first || number == selected.second
                 val label = gapLabel.takeIf { number < rows.size }
-                registerRow(row, chosen, row.matched && first == null, label) { gap ->
+                registerRow(row, chosen, row.matched && selected.first == null, label) { gap ->
                     if (gap) viewer.select(NONE)
                     viewer.select(number)
                     if (gap) viewer.select(number.inc())
@@ -121,13 +126,13 @@ private fun logView(
     }
 
 @Composable
-private fun LogViewer<Int>.selectionBar(
+private fun selectionBar(
     file: AssetId,
     row: Int,
     entry: LogEntry,
+    gap: Pair<StoryClock, StoryClock>?,
     submit: ((Target) -> Unit)?,
 ) {
-    val gap = gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
     val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, row)
     val value =
         gap?.let {
@@ -135,7 +140,8 @@ private fun LogViewer<Int>.selectionBar(
         } ?: entry.time.format()
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(value, Modifier.weight(FILL), Studio.type.mono)
-        if (submit != null) QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { submit(target) })
+        val attach = if (gap == null) LocalArgumentLinks.current?.offer(target) else null
+        evidenceButton(attach, submit?.let { send -> { send(target) } })
     }
 }
 

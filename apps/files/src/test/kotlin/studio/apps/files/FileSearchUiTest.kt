@@ -2,7 +2,6 @@ package studio.apps.files
 
 import android.os.Looper
 import android.view.View.MeasureSpec
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -11,19 +10,26 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.apps.files.log.LogEntry
+import studio.apps.files.log.logScreen
 import studio.engine.session.Intent
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.SeasonId
+import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.TitleId
 import studio.script.model.AppDef
@@ -53,15 +59,13 @@ import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
-import java.time.Duration
-import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import studio.ui.testkit.ViewFrames
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class FileSearchUiTest {
+    private val frames = ViewFrames()
+
     private val app = AppDef(AppId("archive"), "files", "A")
     private val route = AppRoute(app.id)
     private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList(), apps = listOf(app))
@@ -99,9 +103,7 @@ internal class FileSearchUiTest {
             assertEquals(focus, session.state.value.director.focus)
             val plugin = filesApp(session, title, pack, EmptyCoroutineContext)
             val host = title.filesHost(session)
-            Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-                val view = ComposeView(owner.get())
-                owner.get().setContentView(view)
+            frames.mount { view ->
                 var label = ""
                 view.setContent {
                     StudioTheme(dark = false) {
@@ -122,6 +124,43 @@ internal class FileSearchUiTest {
                 assertTrue(view.nodes().none { it.hasText(label) })
             }
             host.close()
+        }
+    }
+
+    @Test
+    fun onlyAdjacentLogRowsOfferAnAccessibleGapAndUseSubmitsThatInterval() {
+        val start = StoryClock(START)
+        val end = StoryClock(END)
+        val entries = persistentListOf(LogEntry(start, "Opened"), LogEntry(end, "Closed"))
+        val submitted = mutableListOf<Target>()
+        frames.mount { view ->
+            var gap = ""
+            var use = ""
+            view.setContent {
+                StudioTheme(dark = false) {
+                    gap = Studio.lexicon.text(LexKeys.FILES_GAP)
+                    use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
+                    logScreen(id, entries, persistentListOf("Time", "Event")) { submitted.add(it) }
+                }
+            }
+            val visible = view.nodes()
+            val action = visible.named("Opened").config[SemanticsActions.CustomActions].single()
+            assertEquals(gap, action.label)
+            assertTrue(
+                visible
+                    .named("Closed")
+                    .config
+                    .getOrNull(SemanticsActions.CustomActions)
+                    .isNullOrEmpty(),
+            )
+            assertTrue(action.action())
+            val selected = view.nodes()
+            val first = selected.named("Opened").config[SemanticsProperties.Selected]
+            val second = selected.named("Closed").config[SemanticsProperties.Selected]
+            assertEquals(true to true, first to second)
+            assertTrue(submitted.isEmpty())
+            selected.named(use).click()
+            assertEquals(listOf<Target>(Target.Time(start, end)), submitted)
         }
     }
 
@@ -148,7 +187,7 @@ internal class FileSearchUiTest {
 
     private fun ComposeView.nodes(): List<SemanticsNode> {
         repeat(FRAMES) {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MS))
+            frames.advance(FRAME_MS)
             measure(
                 MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
@@ -160,6 +199,8 @@ internal class FileSearchUiTest {
     }
 
     private companion object {
+        const val START = 391
+        const val END = 400
         const val YEAR = 2024
         const val ZERO = 0
         const val ONE = 1

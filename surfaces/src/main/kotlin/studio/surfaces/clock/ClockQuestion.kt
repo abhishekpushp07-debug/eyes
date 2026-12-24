@@ -13,6 +13,7 @@ import studio.kernel.Registry
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.ir.VisibleInfo
 import studio.ui.phone.plugin.SurfaceHost
 
 /** These capabilities must be authorized by the binding, never inferred from answer values. */
@@ -59,6 +60,10 @@ internal class ClockQuestion private constructor(
     val question: InteractionView? get() = prompt.takeIf { live() }
     val start: ClockDot? get() = selection.start?.takeIf { live() }
     val intervals: Boolean get() = request.answers.intervals && representable && live()
+
+    /** A deduction uses the conversation's read-only page. Row and time questions keep their named controls. */
+    fun groupPage(): VisibleInfo? =
+        artifact?.info?.takeIf { !request.answers.rows && !request.answers.intervals && live() }
 
     fun rowAllowed(index: Int): Boolean = request.answers.rows && statements.getOrNull(index)?.row != null
 

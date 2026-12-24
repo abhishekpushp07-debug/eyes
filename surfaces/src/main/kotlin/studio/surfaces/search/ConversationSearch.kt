@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -28,9 +29,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -47,6 +46,7 @@ import studio.script.model.LexKeys
 import studio.surfaces.answer.Answerable
 import studio.surfaces.answer.Confirmation
 import studio.surfaces.answer.answerBar
+import studio.surfaces.resultCount
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
@@ -127,13 +127,18 @@ internal fun ConversationSearch(
                 QuietButton(chip.label, chip.open, Modifier.semantics { selected = chip.selected })
             }
         }
-        when {
-            query.isBlank() && scope.from == null && scope.to == null -> Recent(page.recent, input)
-            page.emptyResponse -> Text(words.text(LexKeys.SEARCH_EMPTY), Modifier.padding(Studio.dimens.space16))
-            else -> Results(page, frame, actions)
+        val recent = query.isBlank() && scope.from == null && scope.to == null
+        key(page) { resultCount(page.visibleCount(recent)) }
+        if (recent) {
+            Recent(page.recent, input)
+        } else if (!page.emptyResponse) {
+            Results(page, frame, actions)
         }
     }
 }
+
+private fun SearchResults.visibleCount(recent: Boolean): Int? =
+    if (recent) null else rows.size.takeIf { it > 0 || emptyResponse }
 
 @Composable
 private fun SearchInput(
@@ -187,7 +192,6 @@ private fun Results(
 ) {
     val rows = page.rows
     val words = Studio.lexicon
-    ResultCount(page, words)
     val control = remember(frame, rows) { Answerable<SessionState, SearchKind, FoundRow> { it.address.kind } }
     var pending by remember(control) { mutableStateOf<Confirmation<SessionState, FoundRow>?>(null) }
     val enabled = actions.canAnswer(frame)
@@ -195,7 +199,7 @@ private fun Results(
     pending?.let { ticket ->
         val item = ticket.target.current(frame) ?: return@let
         answerBar(
-            ticket.target.address.text(item),
+            item.body.previewText(words, ticket.target.address.text(item)),
             words.text(LexKeys.DECISION_CONFIRM),
             Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
         ) {
@@ -243,28 +247,18 @@ private fun ResultRows(
 }
 
 @Composable
-private fun ResultCount(
-    page: SearchResults,
-    words: Lexicon,
-) {
-    var announcement by remember(page) { mutableStateOf("") }
-    LaunchedEffect(page, words) {
-        androidx.compose.runtime.snapshotFlow { page.rows.size }.collect { count ->
-            announcement = words.text(LexKeys.SEARCH_COUNT, "count" to count.toString())
-            delay(ANNOUNCE_MS)
-        }
-    }
-    Text(announcement, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = Studio.type.meta)
-}
-
-@Composable
 private fun ResultLine(
     row: FoundRow,
     item: Item.Bubble,
     actions: SearchActions,
 ) {
     val accent = Studio.colors.accent
-    val line = remember(row, accent) { matchedLine(row.address.text(item), row.address.positions, accent) }
+    val words = Studio.lexicon
+    val line =
+        remember(row, accent, words) {
+            val shown = item.body.previewText(words, row.address.text(item))
+            matchedLine(shown, row.address.positions, accent)
+        }
     Row(
         modifier = Modifier.fillMaxWidth().padding(Studio.dimens.space12),
         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
@@ -283,4 +277,3 @@ private const val START = 0L
 private const val FILL = 1f
 private const val RECENT = "recent"
 private const val MATCH = "match"
-private const val ANNOUNCE_MS = 1_000L

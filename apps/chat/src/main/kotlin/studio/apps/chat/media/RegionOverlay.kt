@@ -14,8 +14,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import kotlin.math.min
 import kotlinx.collections.immutable.PersistentList
+import kotlin.math.min
 
 private const val NO_DEBUG = 0
 private const val STROKE = 2f

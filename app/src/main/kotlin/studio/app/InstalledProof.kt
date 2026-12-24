@@ -12,9 +12,13 @@ import studio.apps.evidence.picker.ProofPicker
 import studio.apps.evidence.picker.revealedProofPins
 import studio.engine.query.Pins
 import studio.engine.query.Selectors
+import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.ui.kit.Studio
+import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.OverlayHost
+import studio.ui.kit.components.QuietButton
 import studio.ui.phone.plugin.PhotoServices
 
 /** A single playback's labels. Every lookup starts from a revealed inventory key. */
@@ -26,6 +30,12 @@ internal class InstalledProof(
     private val recent: EvidenceRecents,
     private val details: ProofLinks? = null,
 ) : ProofPresentation {
+    override fun requestedProof(thread: ThreadId) = details?.requestedProof(thread)
+
+    override fun onConversationReady(thread: ThreadId) {
+        details?.onConversationReady(thread)
+    }
+
     @Composable
     override fun Picker(
         proof: ConversationProof,
@@ -44,8 +54,23 @@ internal class InstalledProof(
                     proof.choose(key, explain.value)
                 }
             }
-        picker.Layer(proof.picking(), proof::dismiss, quote, content = content)
+        val options = if (proof.listing) optionSheet(proof, rows) else null
+        OverlayHost(options, proof::closeOptions) {
+            picker.Layer(proof.picking(), proof::dismiss, quote, content = content)
+        }
     }
+
+    @Composable
+    private fun optionSheet(
+        proof: ConversationProof,
+        rows: PickerSources,
+    ): BottomSheet =
+        BottomSheet(Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)) {
+            for (key in proof.options) {
+                val row = rows[key] ?: continue
+                QuietButton(row.title, { proof.chooseOption(key) })
+            }
+        }
 
     @Composable
     override fun Pin(
@@ -58,9 +83,12 @@ internal class InstalledProof(
     @Composable
     private fun rows(inventory: Pins): PickerSources {
         val mine = Studio.lexicon.text(LexKeys.EVIDENCE_MINE)
-        return remember(this, inventory, mine) {
+        val names = recent.namesFor(inventory)
+        return remember(this, inventory, mine, names) {
             val labels =
-                revealedProofPins(inventory, pack.header.name, mine) { id -> pack.pins.singleOrNull { it.id == id } }
+                revealedProofPins(inventory, pack.header.name, mine, names) { id ->
+                    pack.pins.singleOrNull { it.id == id }
+                }
             PickerSources(selectors, inventory, labels)
         }
     }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -26,6 +27,8 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.PhoneFrame
+import studio.ui.phone.cards.LocalCardReveals
+import studio.ui.phone.cards.cardReveals
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.SleepWake
@@ -42,6 +45,7 @@ import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
+import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.scene.SceneBackdrop
 import studio.ui.phone.scene.SceneText
 import studio.ui.phone.scene.sceneLayer
@@ -68,11 +72,7 @@ public fun StoryPhone(
         val signal by rememberUpdatedState(emit)
         val surfaces = remember { InstalledSurfaces(installation, scope) }
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
-        DisposableEffect(mount, installation) {
-            val links = installation.tools.links
-            links.attach(installation, mount)
-            onDispose { links.detach(mount) }
-        }
+        bindMessageLinks(installation, mount)
         val notices = remember { SessionNotices(session, title, installation.tools.clock, scope) }
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
@@ -93,9 +93,25 @@ public fun StoryPhone(
                 overlay = { surfaces.draw(it) },
                 desktop = { desktop.desktop(it?.route, { travel }, backdrop) },
             )
-        PhoneFrame(wallpaper = backdrop) {
-            installedPages(surfaces, slots, notices, theme, overrides)
+        val rewards = remember(installation) { installation.cardReveals { signal(it) } }
+        LaunchedEffect(rewards) { rewards?.observe() }
+        CompositionLocalProvider(LocalCardReveals provides rewards, LocalArgumentLinks provides surfaces.arguments) {
+            PhoneFrame(wallpaper = backdrop) {
+                installedPages(surfaces, slots, notices, theme, overrides)
+            }
         }
+    }
+}
+
+@Composable
+private fun bindMessageLinks(
+    installation: PhoneInstallation,
+    mount: InstalledMount,
+) {
+    DisposableEffect(mount, installation) {
+        val links = installation.tools.links
+        links.attach(installation, mount)
+        onDispose { links.detach(mount) }
     }
 }
 
@@ -150,7 +166,6 @@ private fun installedPages(
                 installedQuestion(
                     installation,
                     surfaces,
-                    state,
                     status = {
                         installedStatus(installation, minute, pull, mount.host.services as? ImageServices)
                         if (state.overlay?.pinned == true) surfaces.promptBar()

@@ -59,6 +59,7 @@ class NativeImageBudgetTest {
             assertEquals(200, actions)
             assertEquals(20, hits)
             assertTrue(peak in 1L..budget)
+            assertEquals(491_520L, peak)
             val visible = grid.takeLast(2).toSet()
             assertEquals(2, visible.size)
             assertTrue(cache.keys.size > visible.size)
@@ -66,12 +67,11 @@ class NativeImageBudgetTest {
             assertEquals(visible, cache.keys)
             val retained = cache.size
             assertTrue(retained in 1L until peak)
+            assertEquals(24_576L, retained)
+            assertEquals(64, opens)
             assertEquals(opens, closes)
             retention.onTrim(emptySet())
             assertEquals(0L, cache.size)
-            println(
-                "actions=$actions hits=$hits budget=$budget peak=$peak retained=$retained opens=$opens closes=$closes",
-            )
         }
     }
 

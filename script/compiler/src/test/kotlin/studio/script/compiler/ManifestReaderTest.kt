@@ -8,6 +8,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TomlSource
+import studio.script.model.ProofRules
 import studio.script.model.nearestKey
 import studio.testkit.Fixtures
 import java.nio.file.Files
@@ -24,6 +25,30 @@ import kotlin.test.assertTrue
 class ManifestReaderTest {
     @get:Rule
     val temporary = TemporaryFolder()
+
+    @Test
+    fun missDefaultsAreScopedToAToolAndRequireValidContent() {
+        fun read(setting: String) = ManifestReader.readManifest(source("$TITLE\n[toolMiss.compare]\n$setting"))
+        val title = assertNotNull(read("line='Look closer'\nlimit=1").getOrNull())
+        assertEquals(ONE, title.toolMiss.compare?.limit)
+        assertEquals("Look closer", title.toolMiss.compare?.line)
+        assertNull(title.toolMiss.search)
+        val delayed = assertNotNull(read("optionDelayMs=300").getOrNull())
+        assertEquals(WAIT_MS, delayed.toolMiss.compare?.optionDelayMs)
+        assertEquals(
+            "never",
+            read("optionPolicy='never'")
+                .getOrNull()
+                ?.toolMiss
+                ?.compare
+                ?.optionPolicy,
+        )
+        assertNull(read("optionPolicy='sometimes'").getOrNull())
+        assertNull(read("optionDelayMs=0").getOrNull())
+        assertNull(read("limit=1\noptionPolicy='always'").getOrNull())
+        assertNull(read("limit=0").getOrNull())
+        assertNull(read("line='   '").getOrNull())
+    }
 
     @Test
     fun readsMiniAndDiscoversBothScripts() {
@@ -63,6 +88,17 @@ class ManifestReaderTest {
         assertContains(warning.message, "engineApi")
         assertEquals(SourceRef("title.toml", API_LINE), warning.ref)
         assertEquals(warning.ref, error.ref)
+    }
+
+    @Test
+    fun acceptsKnownPhoneColorsAndWarnsOnlyForUnknownRoles() {
+        val dir = source("$TITLE\n[phone.tokens]\naccent = '#102030'\nacccent = '#405060'")
+        val result = ManifestReader.read(dir)
+        assertIs<Outcome.Ok<*>>(result)
+        val warning = result.problemsOrEmpty().single()
+        assertEquals(ProblemCode.SEMANTIC_TOKEN_UNKNOWN, warning.code)
+        assertEquals(Severity.WARNING, warning.severity)
+        assertContains(warning.message, "acccent")
     }
 
     @Test
@@ -135,6 +171,21 @@ class ManifestReaderTest {
         assertEquals("engineApi", nearestKey("ENGINEAPI", listOf("version", "engineApi")))
     }
 
+    @Test
+    fun proofHintsAndOptionAccessAreIndependentTitleSettings() {
+        val plain = assertNotNull(ManifestReader.readManifest(source()).getOrNull()).proof
+        assertEquals(ProofRules.Hint.Subtle, plain.hint)
+        assertFalse(plain.showOptions)
+        val explicit = source("$TITLE\n[proof]\nhint='explicit'\nshowOptions=true")
+        val active = assertNotNull(ManifestReader.readManifest(explicit).getOrNull()).proof
+        assertEquals(ProofRules.Hint.Explicit, active.hint)
+        assertTrue(active.showOptions)
+        val silent = source("$TITLE\n[proof]\nhint='none'")
+        assertEquals(ProofRules.Hint.None, assertNotNull(ManifestReader.readManifest(silent).getOrNull()).proof.hint)
+        val malformed = source("$TITLE\n[proof]\nhint='secret'")
+        assertNull(ManifestReader.readManifest(malformed).getOrNull())
+    }
+
     private fun source(
         title: String = TITLE,
         cast: String = CAST,
@@ -148,6 +199,7 @@ class ManifestReaderTest {
     private companion object {
         const val INVALID_UTF8: Byte = -1
         const val ONE = 1
+        const val WAIT_MS = 300
         const val API_LINE = 4
         const val NESTED_LINE = 7
         const val INVALID_VALUES = 4

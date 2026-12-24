@@ -32,6 +32,7 @@ internal class ConversationVisit(
     val route: ChatRoute.Thread,
     val playback: ChatPlayback?,
     val swap: TypingSwap?,
+    val state: LazyListState,
 ) {
     val divider = playback?.divider(route.threadId)
     private val arrivals = ArrivalWindow()
@@ -39,7 +40,6 @@ internal class ConversationVisit(
     @Composable
     fun publish(
         messages: RevealedRows,
-        state: LazyListState,
         player: ContactId,
         covered: Boolean,
         content: @Composable (ArrivalBatch) -> Unit,

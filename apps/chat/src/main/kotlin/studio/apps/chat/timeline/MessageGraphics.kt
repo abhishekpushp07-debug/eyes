@@ -17,6 +17,7 @@ import studio.apps.chat.composer.sendLanding
 import studio.apps.chat.live.rememberDirectorReceipts
 import studio.engine.world.Item
 import studio.kernel.ContactId
+import studio.kernel.StoryInstant
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
@@ -52,8 +53,8 @@ internal class MessageGraphics(
         for (index in maxOf(start, items.size - FIRST_WINDOW) until items.size) {
             val row = items[index] as? Item.Bubble ?: continue
             if (row.body !is Body.Text) continue
-            val previous = items.getOrNull(index.dec()) as? Item.Bubble
-            val input = cast.input(row, previous?.from != row.from)
+            val previous = items.getOrNull(index.dec())
+            val input = cast.input(row, (previous as? Item.Bubble)?.from != row.from, previous.typedAt())
             layouts.prepare(input, row.from == cast.player && receipts != null)
         }
         warmed = items.size
@@ -63,14 +64,13 @@ internal class MessageGraphics(
     @Composable
     fun drawMessage(
         item: Item.Bubble,
-        first: Boolean,
+        input: BubbleInput,
         last: Boolean,
         modifier: Modifier,
         selection: ConversationSelection,
     ) {
         val skin = LocalChatSkin.current
         val outgoing = item.from == cast.player
-        val input = remember(cast, item, first) { cast.input(item, first) }
         val ticks = receipts.takeIf { outgoing && skin.ticks }
         val ready = layouts.prepare(input, ticks != null)
         val ink = Studio.colors
@@ -124,13 +124,14 @@ internal class MessageCast(
     fun input(
         item: Item.Bubble,
         first: Boolean,
+        typed: StoryInstant? = null,
     ): BubbleInput {
         val name = if (group && first && item.from != player) sender(item.from) else null
         return BubbleInput(
             item.seq.toLong(),
             (item.body as Body.Text).text,
             name,
-            item.at
+            typed?.let { "◷ ${it.clock.format()}" } ?: item.at
                 ?.clock
                 ?.format()
                 .orEmpty(),

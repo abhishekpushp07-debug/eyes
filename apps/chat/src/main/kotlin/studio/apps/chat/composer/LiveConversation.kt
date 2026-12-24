@@ -25,18 +25,17 @@ import kotlinx.coroutines.delay
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.live.ChatEvent
-import studio.apps.chat.live.idleHints
 import studio.apps.chat.live.nudgeGlow
 import studio.apps.chat.live.rememberChatCues
 import studio.apps.chat.live.resetIdleOnTouch
+import studio.apps.chat.media.LocalViewerCoverage
+import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.rememberChatMedia
-import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.PacingProfile
-import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -64,9 +63,12 @@ internal fun liveConversation(
     }
     val controls = rememberSessionControls(playback)
     val frame = playback.session.state.collectAsState()
+    val viewer = LocalViewerCoverage.current ?: remember(host, thread) { ViewerCoverage() }
     val actions =
-        remember(host, controls, thread) {
-            LiveSending(playback, thread, controls, host.services as ChatServices) { host.chatPlayback() === playback }
+        remember(host, controls, thread, viewer) {
+            LiveSending(playback, thread, controls, host.services as ChatServices) {
+                !viewer.open && host.chatPlayback() === playback
+            }
         }
     val bounds = remember(actions) { FlightBounds(actions) }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -77,7 +79,7 @@ internal fun liveConversation(
             size = it
         }
     val media = rememberChatMedia(host, thread, size)
-    CompositionLocalProvider(LocalFlight provides bounds, media) {
+    CompositionLocalProvider(LocalFlight provides bounds, LocalViewerCoverage provides viewer, media) {
         mediaTheme(words = host.lex) {
             Box(watch.resetIdleOnTouch(actions.service.idle)) {
                 val body = Modifier.fillMaxSize().conversationBodyTap(frame, controls, thread)
@@ -112,11 +114,7 @@ private fun mountedArea(
         return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, timeline)
     }
     val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, timeline) }
-    bottomArea(current, Studio.reduceMotion, timeline = rows) { kind ->
-        if (state.director.mode == DirectorMode.IDLE) {
-            val ready = state.director.ready?.context == OpContext.InThread(sender.thread)
-            idleHints(sender, state.committedInputs.toLong(), ready, kind)
-        }
+    sender.liveBottomArea(current, frame, rows) { kind ->
         val style = studioComposerStyle()
         val token = sender.drawn()
         when (kind) {

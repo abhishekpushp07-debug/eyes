@@ -22,16 +22,17 @@ internal object LoopMetadata {
         bytes: ByteArray,
     ): Boolean {
         val measured = clip.copy(encodedBytes = bytes.size.toLong())
-        if (!measured.valid || clip.encodedBytes != null && measured.encodedBytes != clip.encodedBytes) return false
-        if (bytes.size < RIFF_HEADER || !magic(bytes, START, "RIFF") || !magic(bytes, WEBP_OFFSET, "WEBP")) {
-            return false
-        }
+        if (!measured.valid || (clip.encodedBytes != null && measured.encodedBytes != clip.encodedBytes)) return false
+        if (!hasWebpHeader(bytes)) return false
         val data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         if (data.getInt(SIZE_OFFSET) != bytes.size - CHUNK_HEADER) return false
         val duration = duration(bytes, data) ?: return false
         if (clip.durationMs != null && duration != clip.durationMs) return false
         return measured.copy(durationMs = duration).valid
     }
+
+    private fun hasWebpHeader(bytes: ByteArray): Boolean =
+        bytes.size >= RIFF_HEADER && magic(bytes, START, "RIFF") && magic(bytes, WEBP_OFFSET, "WEBP")
 
     private fun duration(
         bytes: ByteArray,

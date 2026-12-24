@@ -10,10 +10,12 @@ import kotlinx.serialization.json.JsonObject
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.actTargets
+import studio.engine.vm.choiceDirection
 import studio.engine.vm.dismissible
 import studio.engine.vm.offerOptions
 import studio.engine.world.Attempt
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -67,6 +69,11 @@ public data class InteractionView(
     public interface ComparisonFeedback {
         public fun record(frame: SessionState): Int
 
+        public fun elapsed(
+            frame: SessionState,
+            elapsedMs: Long,
+        ): Unit = Unit
+
         public fun options(frame: SessionState): PersistentList<OptionView>
 
         public fun confirm(
@@ -111,7 +118,7 @@ private fun EpisodePack.visibleOptions(
 ): PersistentList<OptionView> {
     val def = interactions[index]
     if (def.present == Present.PROOF) return persistentListOf()
-    if (def.fullyBound() && !offerOptions(index, attempt.misses)) return persistentListOf()
+    if (def.fullyBound() && (def.tool == "search" || !offerOptions(index, attempt.misses))) return persistentListOf()
     return def.options
         .mapIndexed { position, option ->
             OptionView(position, option.label, position in attempt.tried)
@@ -128,3 +135,44 @@ private fun InteractionDef.fullyBound(): Boolean =
 public fun SessionState.decisionInfo(request: InteractionView): DecisionInfo? = visibleDecisionInfo(request)
 
 public fun SessionState.argumentView(request: InteractionView): ArgumentView? = visibleArgumentView(request)
+
+/** Search and overlay comparisons require a fresh target lookup, never a plain numbered answer. */
+public fun SessionState.delayedOptions(elapsedMs: Long): PersistentList<OptionView> {
+    val prompt = interaction ?: return persistentListOf()
+    val delay = toolOptionDelayMs ?: return persistentListOf()
+    val pack = view.pack ?: return persistentListOf()
+    if (elapsedMs < delay || prompt.present != Present.TOOL || prompt.tool == "search") return persistentListOf()
+    val index = prompt.index
+    if (prompt.tool == "compare" && pack.overlayComparison(index)) return persistentListOf()
+    val tried =
+        view.raw.pending
+            .attempt(index)
+            .tried
+    return pack.interactions[index]
+        .options
+        .mapIndexed { number, option ->
+            OptionView(number, option.label, number in tried)
+        }.toPersistentList()
+}
+
+private fun EpisodePack.overlayComparison(index: Int): Boolean =
+    choiceDirection(index)?.get("form") == kotlinx.serialization.json.JsonPrimitive("overlay")
+
+/** Shows only currently usable pins, in acquisition order, when the title allows this hint. */
+public fun SessionState.proofOptions(
+    index: Int,
+    elapsedMs: Long = 0L,
+): PersistentList<PinId> = visibleProofOptions(index, elapsedMs)
+
+/** Countdown for one revealed, title-enabled proof. Hidden questions supply no scheduling metadata. */
+public fun SessionState.proofOptionDelayMs(index: Int): Long? = proofDelay(index)
+
+/** Published counts only. Local misses are merged by the active playback. */
+public fun SessionState.recordedToolMisses(): PersistentMap<Int, Int> = visibleToolMisses()
+
+/** Resolve only a currently visible message during a live request for evidence. */
+public fun TitleSession.argumentMessage(
+    frame: SessionState,
+    thread: ThreadId,
+    seq: Int,
+): Target.Message? = visibleArgumentMessage(frame, thread, seq)

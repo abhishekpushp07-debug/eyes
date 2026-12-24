@@ -69,6 +69,13 @@ internal class NoticePrefix(
         return view.mediaPreview(thread.id, item, words)
     }
 
+    fun card(notice: Notice): Item.CardEarned? {
+        val seq = notice.seq ?: return null
+        if (seq > through || notice.part != FIRST) return null
+        val rows = view.items(notice.context)
+        return rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.CardEarned
+    }
+
     fun call(
         notice: Notice,
         original: Arrival<NoticeTarget>,
@@ -90,6 +97,7 @@ internal class DirectorNotices(
     title: TitlePack,
 ) {
     private val words = Lexicon.layered(Lexicons.defaults, Lexicon(title.lexicon))
+    private val cards = title.manifest.cardSeries.associate { it.id to it.label }
     private val contacts = title.cast.contacts.associateBy { it.id }
     private val anonymous = contacts.filterValues { it.kind == ContactKind.UNKNOWN_NUMBER }.keys
     private val threads = title.cast.threads.associateBy { it.id }
@@ -144,7 +152,11 @@ internal class DirectorNotices(
         val notices =
             state.notices.mapNotNull {
                 val row = arrival(it, state.revealed, prefix.media(it, words)) ?: return@mapNotNull null
-                if (it.kind == SourceKind.CALL) prefix.call(it, row) else row
+                when {
+                    it.kind == SourceKind.CALL -> prefix.call(it, row)
+                    cards.isEmpty() -> row
+                    else -> prefix.card(it)?.let { award -> cardPreview(row, award) } ?: row
+                }
             }
         val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed }
         return NoticeSelection(
@@ -154,6 +166,15 @@ internal class DirectorNotices(
             state.locked,
             prefix.batches,
         )
+    }
+
+    private fun cardPreview(
+        row: Arrival<NoticeTarget>,
+        award: Item.CardEarned,
+    ): Arrival<NoticeTarget> {
+        val series = cards[award.series] ?: return row
+        val source = PreviewSource("$series · ${award.n} “${award.text}”")
+        return row.copy(preview = Previews.text(source, PreviewSurface.BANNER))
     }
 
     private fun ThreadDef.hidden(notice: Notice): Boolean =

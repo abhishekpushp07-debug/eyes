@@ -3,8 +3,11 @@ package studio.apps.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -19,10 +22,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.PhotoActions
 import studio.apps.chat.media.PhotoBubble
 import studio.apps.chat.media.PhotoOverlayState
 import studio.apps.chat.media.ViewerActions
+import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.media.ViewerDetails
 import studio.apps.chat.media.ZoomState
 import studio.apps.chat.media.photoBubbleView
@@ -30,6 +35,7 @@ import studio.apps.chat.media.photoOverlay
 import studio.apps.chat.media.photoViewer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -37,6 +43,31 @@ import kotlin.test.assertTrue
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Suppress("MagicNumber") // Pixel coordinates and frame counts are gesture fixtures.
 class PhotoCompositionTest {
+    @Test
+    fun onlyTheLastViewerUncoversTheActiveConversation() {
+        val first = ViewerCoverage()
+        val second = ViewerCoverage()
+        val owner = mutableStateOf(first)
+        val count = mutableIntStateOf(2)
+        withConversation(content = {
+            CompositionLocalProvider(LocalViewerCoverage provides owner.value) {
+                repeat(count.intValue) { LocalViewerCoverage.current?.cover() }
+            }
+        }) { view ->
+            assertTrue(first.open)
+            count.intValue = 1
+            view.layoutChat()
+            assertTrue(first.open)
+            owner.value = second
+            view.layoutChat()
+            assertFalse(first.open)
+            assertTrue(second.open)
+            count.intValue = 0
+            view.layoutChat()
+            assertFalse(second.open)
+        }
+    }
+
     @Test
     fun nativeViewerGestureMutatesTheLayerWithoutComposingItsImage() {
         val state = ZoomState(IntSize(640, 480), IntSize(360, 640))

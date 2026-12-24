@@ -22,8 +22,8 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.ImageSlot
-import kotlin.math.roundToInt
 import studio.ui.phone.plugin.PhoneImage
+import kotlin.math.roundToInt
 
 private const val AVATAR_SCALE = 2
 private const val LIMIT_PX = 4096

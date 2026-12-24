@@ -1,10 +1,13 @@
 package studio.script.compiler.lower
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.PlaceId
 import studio.kernel.SeasonId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.resolve.PinRegistry
 import studio.script.model.TitleManifest
+import studio.script.model.ToolMisses
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -49,7 +52,28 @@ internal fun makePack(
             timeline.pages,
             entries,
             places,
-            direction = timeline.direction,
+            direction = timeline.missDefaults(manifest.toolMiss),
         )
     return pack.withHashes()
+}
+
+/** Keep older packs byte-identical. Only a bound question can need an alternative to its targets. */
+internal fun PackTimeline.missDefaults(defaults: ToolMisses): Map<String, JsonObject> {
+    if (defaults == ToolMisses()) return direction
+    val result = direction.toMutableMap()
+    ops.forEachIndexed { pc, op ->
+        if (op !is Op.Ask) return@forEachIndexed
+        val key = "choice.$pc"
+        val fields = direction[key] ?: return@forEachIndexed
+        val rule = defaults[interactions[op.interaction].tool] ?: return@forEachIndexed
+        val merged = fields.toMutableMap()
+        if (listOf("missLimit", "optionPolicy", "optionDelayMs").none(fields::containsKey)) {
+            rule.limit?.let { merged["missLimit"] = JsonPrimitive(it) }
+            rule.optionPolicy?.let { merged["optionPolicy"] = JsonPrimitive(it) }
+            rule.optionDelayMs?.let { merged["optionDelayMs"] = JsonPrimitive(it) }
+        }
+        rule.line?.let { merged.putIfAbsent("missLine", JsonPrimitive(it)) }
+        result[key] = JsonObject(merged)
+    }
+    return result
 }

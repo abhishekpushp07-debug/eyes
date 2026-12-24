@@ -1,16 +1,30 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import studio.engine.director.DirectorMode
 import studio.engine.query.Selectors.PinFacts
+import studio.engine.query.Selectors.ProofChoice
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.vm.choiceDirection
 import studio.engine.vm.evidenceId
 import studio.engine.vm.matchesSource
+import studio.engine.vm.offerOptions
+import studio.engine.world.Attempt
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
+import studio.script.model.ProofRules
+import studio.script.model.ThreadKind
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 
 /** Read only the history of a visible card. The recipient is the sender of a revealed proof line. */
 internal fun SessionState.pinFacts(
@@ -18,13 +32,13 @@ internal fun SessionState.pinFacts(
     inventory: Pins,
 ): PinFacts? {
     if (status != SessionStatus.PLAYING && status != SessionStatus.EPISODE_ENDED) return null
-    val held = inventory.held.firstOrNull { it.value == key }
-    val id = held ?: inventory.saved.firstOrNull { it.evidenceId.value == key }?.evidenceId ?: return null
+    val id = inventory.id(key) ?: return null
     val world = view.raw
     val grant = world.inventory.pins[id]
     val past =
         grant?.usedIn?.map { it.interaction }
-            ?: world.pending.attempts.keys.toList()
+            ?: world.pending.attempts.keys
+                .toList()
     val recipients = past.distinct().mapNotNull { index -> recipient(index, id) }
     val current = interaction?.index
     val sent = current != null && id in world.pending.attempt(current).pins
@@ -52,10 +66,20 @@ private fun SessionState.recipient(
     val anchor = attempt.anchor ?: return null
     val message = row(anchor.thread, anchor.seq ?: return null) as? Item.Bubble ?: return null
     if (anchor.contact != message.from) return null
-    return name(message.from)
+    return name(anchor.thread, message.from)
 }
 
-private fun SessionState.name(sender: ContactId): String? = view.raw.cast.contacts.firstOrNull { it.id == sender }?.name
+private fun SessionState.name(
+    thread: ThreadId,
+    sender: ContactId,
+): String? {
+    val cast = view.raw.cast
+    if (cast.threads.firstOrNull { it.id == thread }?.kind == ThreadKind.UNKNOWN_NUMBER) return null
+    return cast.contacts
+        .firstOrNull { it.id == sender }
+        ?.takeUnless { it.kind == ContactKind.UNKNOWN_NUMBER }
+        ?.name
+}
 
 private fun SessionState.row(
     thread: ThreadId,
@@ -71,5 +95,95 @@ internal fun SessionState.matchingOffer(
 ): PinId? {
     if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return null
     val bubble = row(thread, seq) as? Item.Bubble ?: return null
-    return view.offers.entries.singleOrNull { bubble.matchesSource(thread, it.value.source) }?.key
+    return view.offers.entries
+        .singleOrNull { bubble.matchesSource(thread, it.value.source) }
+        ?.key
 }
+
+private fun Pins.id(key: String): PinId? =
+    held.firstOrNull { it.value == key } ?: saved.firstOrNull { it.evidenceId.value == key }?.evidenceId
+
+private fun SessionState.readyToAnswer(): Boolean =
+    status == SessionStatus.PLAYING && director.mode == DirectorMode.IDLE &&
+        !director.locked && director.gate == null && interaction != null
+
+internal fun SessionState.proofChoices(
+    key: String,
+    inventory: Pins,
+): PersistentList<ProofChoice> {
+    if (!readyToAnswer()) return persistentListOf()
+    val pin = inventory.id(key) ?: return persistentListOf()
+    val pending = view.raw.pending
+    val active = listOfNotNull(pending.interaction) + pending.optional
+    return active.mapNotNull { proofChoice(it, pin) }.toPersistentList()
+}
+
+private fun SessionState.proofChoice(
+    index: Int,
+    id: PinId,
+): ProofChoice? {
+    val attempt = view.raw.pending.attempt(index)
+    if (id in attempt.pins) return null
+    val anchor = revealedAnchor(attempt) ?: return null
+    return ProofChoice(index, anchor, recipient(index, null))
+}
+
+private fun SessionState.revealedAnchor(attempt: Attempt): AnchorView? {
+    if (attempt.presentation != Presentation.PROOF) return null
+    val anchor = attempt.anchor ?: return null
+    val seq = anchor.seq ?: return null
+    val bubble = row(anchor.thread, seq) as? Item.Bubble ?: return null
+    if (bubble.from != anchor.contact) return null
+    return AnchorView(anchor.thread, seq)
+}
+
+internal fun SessionState.comparisonSource(): AnchorView? {
+    if (!readyToAnswer()) return null
+    val prompt = interaction ?: return null
+    if (prompt.present != Presentation.TOOL || prompt.tool != "compare") return null
+    val context = view.raw.context as? OpContext.InThread ?: return null
+    val line = view.items(context).lastOrNull { it is Item.Bubble } ?: return null
+    return AnchorView(context.id, line.seq)
+}
+
+/** Even an explicit question override cannot expose options the title disabled. */
+private fun SessionState.openProof(index: Int): EpisodePack? {
+    val rules = view.raw.proof
+    if (!rules.showOptions || rules.hint == ProofRules.Hint.None || !readyToAnswer()) return null
+    val pending = view.raw.pending
+    if (pending.interaction != index && index !in pending.optional) return null
+    val pack = view.pack ?: return null
+    if (pack.interactions.getOrNull(index)?.present != Presentation.PROOF) return null
+    return pack.takeIf { revealedAnchor(pending.attempt(index)) != null }
+}
+
+internal fun SessionState.proofDelay(index: Int): Long? {
+    val fields = openProof(index)?.choiceDirection(index) ?: return null
+    val value = (fields["optionDelayMs"] as? JsonPrimitive)?.intOrNull ?: return null
+    return value.takeIf { it >= FIRST_DELAY_MS }?.toLong()
+}
+
+/** Preserve acquisition order, never answer order or result. */
+internal fun SessionState.visibleProofOptions(
+    index: Int,
+    elapsedMs: Long,
+): PersistentList<PinId> {
+    val pack = openProof(index) ?: return persistentListOf()
+    val attempt = view.raw.pending.attempt(index)
+    val fields = pack.choiceDirection(index)
+    if (fields != null && LIST_RULES.any(fields::containsKey) &&
+        !pack.offerOptions(index, attempt.pins.size, elapsedMs)
+    ) {
+        return persistentListOf()
+    }
+    val named =
+        pack.interactions[index]
+            .options
+            .filterIndexed { offset, _ -> offset !in attempt.tried }
+            .flatMap { it.pins }
+            .toSet()
+    return visiblePins().held.filter { it in named && it !in attempt.pins }.toPersistentList()
+}
+
+private const val FIRST_DELAY_MS = 1
+private val LIST_RULES = setOf("optionPolicy", "optionDelayMs", "missLimit")

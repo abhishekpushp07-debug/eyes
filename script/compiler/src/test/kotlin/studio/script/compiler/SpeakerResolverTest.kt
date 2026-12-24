@@ -31,6 +31,27 @@ internal class SpeakerResolverTest {
     }
 
     @Test
+    fun warnsForOutsidersInSmsAndUnknownNumberThreads() {
+        val source = AstFixture.load("titles/_fixtures/mini").source
+        for (heading in listOf("SMS · Kit", "+44 001")) {
+            val text =
+                """
+                = EP 1 | One | 1 Jan 2028 | Test
+                @ $heading
+                09:00 Kit: Hello
+                09:01 Nell: Hi
+                09:02 ME: Hello
+                """.trimIndent()
+            val episode = assertNotNull(AstFixture.parse(text).getOrNull())
+            val table = resolve(AstFixture(source, listOf(episode)), strict = true)
+            val problem = table.problems.single()
+            assertEquals(ProblemCode.SEMANTIC_SPEAKER_NOT_IN_THREAD, problem.code)
+            assertEquals(Severity.WARNING, problem.severity)
+            assertEquals(OUTSIDER_LINE, problem.ref?.line)
+        }
+    }
+
+    @Test
     fun wrongContactInDirectChatWarnsWhileUnknownSpeakerFollowsStrictMode() {
         val source = AstFixture.load().source
         val text =
@@ -76,6 +97,7 @@ internal class SpeakerResolverTest {
     }
 
     private companion object {
+        const val OUTSIDER_LINE = 4
         const val TOKENS = 26
         const val MESSAGES = 474
     }

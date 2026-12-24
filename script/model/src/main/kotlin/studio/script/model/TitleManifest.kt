@@ -21,6 +21,7 @@ import studio.kernel.validate
 
 @Serializable
 @ConsistentCopyVisibility
+@OptIn(ExperimentalVersionOverloading::class)
 // Keep the serialized fields flat so writers can edit this table directly.
 @Suppress("LongParameterList")
 public data class TitleManifest private constructor(
@@ -51,6 +52,9 @@ public data class TitleManifest private constructor(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val showActions: Boolean = true,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val toolMiss: ToolMisses = ToolMisses(),
 ) {
     public constructor(
         id: TitleId,
@@ -73,6 +77,8 @@ public data class TitleManifest private constructor(
         banner: AssetId? = null,
         contentNote: String? = null,
         showActions: Boolean = true,
+        @IntroducedAt("1.1")
+        toolMiss: ToolMisses = ToolMisses(),
     ) : this(
         id,
         name,
@@ -94,6 +100,7 @@ public data class TitleManifest private constructor(
         banner,
         contentNote,
         showActions,
+        toolMiss,
     )
 
     public fun validate(knownTokens: Set<String> = emptySet()): Outcome<TitleManifest> =

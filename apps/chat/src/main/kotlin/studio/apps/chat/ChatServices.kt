@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import studio.apps.chat.info.GroupFilter
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.live.MountedIdle
 import studio.apps.chat.media.AssetFailures
@@ -25,10 +26,12 @@ import studio.ui.phone.plugin.AudioServices
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
+import kotlin.coroutines.CoroutineContext
 
 public class ChatTools(
     internal val autoSend: Boolean = false,
     internal val proof: ProofPresentation? = null,
+    internal val background: CoroutineContext? = null,
     internal val search: (@Composable (ThreadId?, () -> Unit) -> Unit)? = null,
 )
 
@@ -44,6 +47,7 @@ public class ChatServices(
     internal val autoSend = tools.autoSend
     internal val proof = tools.proof
     internal val search = tools.search
+    internal val groupFilter = tools.background?.let(::GroupFilter)
     public var transcripts: Boolean by mutableStateOf(false)
     public var nudgesEnabled: Boolean by mutableStateOf(true)
     internal val idle = MountedIdle()

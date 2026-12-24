@@ -8,7 +8,8 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 
 public object Lexicons {
-    private val english =
+    // These defaults were part of the original story state. Keep that contract for existing saves.
+    private val story =
         mapOf(
             LexKeys.PACING_NUMBERS to
                 "one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve," +
@@ -31,6 +32,29 @@ public object Lexicons {
                 "pass,passes",
             LexKeys.PACING_SILENCE to
                 "nothing for,nobody types for",
+            LexKeys.CHAT_TYPING to "typing…",
+            LexKeys.CHAT_LAST_SEEN to "last seen {when}",
+            LexKeys.CHAT_ONLINE to "online",
+            LexKeys.CHAT_DELETED to "This message was deleted",
+            LexKeys.NOTICE_PHOTO to "Photo",
+            LexKeys.NOTICE_VOICE to "Voice note · {length}",
+            LexKeys.NOTICE_DOCUMENT to "Document · {name}",
+            LexKeys.NOTICE_FORWARDED to "Forwarded messages · {count}",
+            LexKeys.NOTICE_SCREENSHOT to "Screenshot",
+            LexKeys.NOTICE_SCAN to "Scan",
+            LexKeys.NOTICE_VIDEO to "Video",
+            LexKeys.NOTICE_LOCATION to "Location",
+            LexKeys.NOTICE_MEDIA to "Attachment",
+            LexKeys.EVIDENCE_TITLE to "Evidence",
+            LexKeys.PROOF_BRUSHOFF_DEFAULT to "I can’t help with that.",
+            LexKeys.PROOF_EXHAUSTED_DEFAULT to "No more replies.",
+            LexKeys.TOOL_MISS_DEFAULT to "No matches found.",
+            LexKeys.HINT_DEFAULT to "Read the last messages again.",
+            LexKeys.LEDGER_COMMIT to "Commit",
+        )
+
+    private val presentation =
+        mapOf(
             LexKeys.LIVE_PLACEHOLDER to "Message",
             LexKeys.LIVE_SEND to "Send",
             LexKeys.LIVE_FINISH to "Complete",
@@ -84,13 +108,9 @@ public object Lexicons {
             LexKeys.MEDIA_VIDEO_LOOP to "Video loop",
             LexKeys.MEDIA_CAPTION to "{phrase} — {caption}",
             LexKeys.MEDIA_ATTACHMENT to "Attachment",
-            LexKeys.CHAT_TYPING to "typing…",
             LexKeys.CHAT_LINK_DISABLED to "Link, not available",
             LexKeys.CHAT_TODAY to "Today",
             LexKeys.CHAT_YESTERDAY to "Yesterday",
-            LexKeys.CHAT_LAST_SEEN to "last seen {when}",
-            LexKeys.CHAT_ONLINE to "online",
-            LexKeys.CHAT_DELETED to "This message was deleted",
             LexKeys.CHAT_MEMBER_CREATED to "{actor} created the group",
             LexKeys.CHAT_MEMBER_ADDED to "{actor} added {target}",
             LexKeys.CHAT_MEMBER_ADDED_YOU to "{actor} added you",
@@ -137,16 +157,6 @@ public object Lexicons {
             LexKeys.CHAT_TITLE to "Chats",
             LexKeys.CHAT_EARLIER to "{count} earlier messages",
             LexKeys.CHAT_MESSAGES to "Messages",
-            LexKeys.NOTICE_PHOTO to "Photo",
-            LexKeys.NOTICE_VOICE to "Voice note · {length}",
-            LexKeys.NOTICE_DOCUMENT to "Document · {name}",
-            LexKeys.NOTICE_FORWARDED to "Forwarded messages · {count}",
-            LexKeys.NOTICE_SCREENSHOT to "Screenshot",
-            LexKeys.NOTICE_SCAN to "Scan",
-            LexKeys.NOTICE_VIDEO to "Video",
-            LexKeys.NOTICE_LOCATION to "Location",
-            LexKeys.NOTICE_MEDIA to "Attachment",
-            LexKeys.EVIDENCE_TITLE to "Evidence",
             LexKeys.EVIDENCE_SAVE to "Save as evidence",
             LexKeys.EVIDENCE_USE to "Use as answer",
             LexKeys.EVIDENCE_SHOW_TO to "Show to {name}",
@@ -178,9 +188,6 @@ public object Lexicons {
             LexKeys.HINT_TITLE to "Hints",
             LexKeys.HINT_NEXT to "Show next hint",
             LexKeys.HINT_REMAINING to "Hints remaining: {count}",
-            LexKeys.PROOF_BRUSHOFF_DEFAULT to "I can’t help with that.",
-            LexKeys.PROOF_EXHAUSTED_DEFAULT to "No more replies.",
-            LexKeys.TOOL_MISS_DEFAULT to "No matches found.",
             LexKeys.FILES_TITLE to "Files",
             LexKeys.FILES_SEARCH to "Search files",
             LexKeys.FILES_EMPTY to "Empty",
@@ -209,7 +216,6 @@ public object Lexicons {
             LexKeys.SEARCH_FROM to "From",
             LexKeys.SEARCH_TO to "To",
             LexKeys.SEARCH_HANDLE to "{label}  {time}",
-            LexKeys.HINT_DEFAULT to "Read the last messages again.",
             LexKeys.COMPARE_CONFIRM to "Answer with this spot?",
             LexKeys.COMPARE_CHOOSE to "Choose an item",
             LexKeys.COMPARE_DETAILS to "Details",
@@ -234,8 +240,14 @@ public object Lexicons {
             LexKeys.NOTEBOOK_EMPTY to "No signed pages yet.",
             LexKeys.LEDGER_BLANK to "Blank {index} of {count} · {word}",
             LexKeys.ARGUMENT_NUMBERED to "{index}. {text}",
-            LexKeys.LEDGER_COMMIT to "Commit",
+            LexKeys.ARGUMENT_USE to "Use in argument",
         )
+
+    private val english = story + presentation
+
+    /** Retain title overrides and unknown vocabulary. New built-in interface labels live on the phone. */
+    public fun storyWords(words: Map<String, String>): Map<String, String> =
+        words.filterNot { (key, value) -> presentation[key] == value }
 
     public val defaults: Lexicon = Lexicon(english)
 

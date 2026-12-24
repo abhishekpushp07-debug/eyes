@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import studio.app.BuildConfig
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
@@ -39,6 +40,7 @@ private val patterns =
 /** Disable the button's own tick while auditioning a pattern. This page exists only in debug. */
 @Composable
 internal fun HapticAudition(enabled: Boolean) {
+    if (!BuildConfig.HAPTIC_AUDITION) return
     var expanded by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
     val context = LocalContext.current

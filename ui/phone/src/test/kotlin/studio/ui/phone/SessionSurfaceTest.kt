@@ -25,14 +25,17 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.testkit.VirtualDirector
+import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.plugin.SurfaceStyle
+import studio.ui.phone.shell.PhoneRoute
 import studio.ui.phone.shell.PhoneUiState
 import studio.ui.phone.shell.PluginRoutes
 import studio.ui.phone.shell.ShellController
 import studio.ui.phone.shell.SurfaceRequest
 import studio.ui.phone.shell.ToolChoices
+import studio.ui.phone.shell.forScene
 import studio.ui.phone.shell.mount
 import studio.ui.phone.shell.sessionSurface
 import kotlin.coroutines.ContinuationInterceptor
@@ -41,6 +44,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
@@ -141,6 +145,70 @@ internal class SessionSurfaceTest {
             old.present()
             assertNull(controller.state.modal)
             mount.host.close()
+        }
+    }
+
+    @Test
+    fun aWanderedCardReturnsToTheThreadBeforeItsConsequenceIsRevealed() {
+        val consequence = Op.Say(sender, Body.Text("At the door"))
+        val answer = OptionDef("Show", outcome = listOf(consequence))
+        val card = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Where?", null, listOf(answer))
+        val ops = incoming + Op.Ask(FIRST) + Op.Ask(FIRST.inc()) + Op.Lock("Final", true)
+        val episode = EpisodePack(fixture.episode.header, ops, listOf(card, fixture.episode.interactions.single()))
+        val expected = PhoneRoute.App(app, "direct")
+        val mounted =
+            PluginRoutes<String, Unit>({ context -> expected.takeIf { context == chat } }, { _, _ -> chat.id }, {})
+        active(episode).use { time ->
+            val actor = time.director
+            val frame = actor.state.value
+            assertNull(frame.director.focus)
+            assertEquals(chat, frame.decisionContext)
+            val prompt = assertNotNull(frame.interaction)
+            val request = SurfaceRequest("card", prompt, SurfaceStyle.Sheet, required = true, canPin = false)
+            val mount = controller.mount(actor, fixture.title, mounted, Unit, {})
+            val sheet = assertNotNull(mount.sessionSurface(actor, request, time.scope))
+            var observed = false
+            time.observe(actor.state) { published ->
+                if (!observed && (published.view.items(chat).lastOrNull() as? Item.Bubble)?.body == consequence.body) {
+                    assertEquals(expected, controller.state.current)
+                    assertNull(controller.state.overlay)
+                    assertEquals(chat, published.director.focus)
+                    observed = true
+                }
+            }
+            sheet.present()
+            sheet.choose(FIRST)
+            time.advanceUntilIdle()
+            assertEquals(true, observed)
+            assertEquals(expected, controller.state.current)
+            assertNull(controller.state.overlay)
+            val next = actor.state.value
+            assertEquals(chat, next.director.focus)
+            assertEquals(FIRST.inc(), next.interaction?.index)
+            assertEquals(consequence.body, (next.view.items(chat).last() as Item.Bubble).body)
+            mount.host.close()
+        }
+    }
+
+    @Test
+    fun sceneCardsFillTheScreenWithoutChangingOrdinarySheetsOrSystemDialogs() {
+        active().use { time ->
+            val prompt = assertNotNull(time.director.state.value.interaction)
+            val sheet = PluginRequest("card", prompt.copy(present = Presentation.CARD))
+            val dialog = PluginRequest("dialog", prompt)
+            assertSame(sheet, sheet.forScene(false))
+            val full = sheet.forScene(true)
+            assertEquals(SurfaceStyle.Full, full.style)
+            assertSame(sheet.interaction, full.interaction)
+            assertSame(full, full.forScene(true))
+            assertSame(dialog, dialog.forScene(true))
+        }
+    }
+
+    @Test
+    fun listDelayFollowsTheQuestionAcrossFocusChangesAndExpiresOnRestart() {
+        active(delayedQuestion(fixture.episode, chat.id)).use { time ->
+            checkDelayBoundary(time, RevealedChoice(time.director))
         }
     }
 

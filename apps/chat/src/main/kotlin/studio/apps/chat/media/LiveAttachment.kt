@@ -174,7 +174,8 @@ private fun mountedPicture(row: Attachment) {
     val photos = row.media.photos
     val pages = remember(row) { photos.pages(row.thread, row.item) }
     if (pages.isEmpty()) return unavailable(row)
-    var opened by remember(row) { mutableStateOf<OpenedPage?>(null) }
+    val key = ArtworkKey(photos.episode, row.thread, row.item)
+    var opened by remember(row.host, key) { mutableStateOf<OpenedPage?>(null) }
     if (pages.size == FIRST) {
         val actions = PhotoActions({ opened = OpenedPage(row.page, it) }, row.select)
         photos.bubble(row.page, row.size, actions, row.owner.receipts)
@@ -207,31 +208,29 @@ internal fun openedPicture(
     val cues = rememberChatCues(host)
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     val container = LocalWindowInfo.current.containerSize
+    LocalViewerCoverage.current?.cover()
     Dialog(close, properties) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val window = IntSize(constraints.maxWidth, constraints.maxHeight).photoWindow(container)
+            val save: (PhotoPage) -> Unit = { selected ->
+                scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, selected, cues) }
+            }
             if (assets.size > FIRST) {
-                albumViewer(assets.size, target.page, item.albumKind()) { index ->
+                albumViewer(
+                    assets.size,
+                    target.page,
+                    item.albumKind(),
+                    controls = { albumControls(host, photos, target, it, AlbumActions(close, save)) },
+                ) { index ->
                     photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
                 }
             } else {
                 val zoom = remember(asset, window) { ZoomState(asset.displaySize(), window) }
-                val sender =
-                    host.title.cast
-                        .mediaSender(target.thread, item.from)
-                        .orEmpty()
-                val time =
-                    item.at
-                        ?.clock
-                        ?.format()
-                        .orEmpty()
-                val details = ViewerDetails(sender, time, asset.aspect, page.origin, asset.picture)
-                val actions =
-                    ViewerActions(close, {
-                        scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, target, cues) }
-                    }, allowDepth = item.albumKind() == AlbumKind.PHOTO)
+                val details = host.pictureDetails(page, item, asset)
+                val read = { host.readPicture(target.thread, item, target.page) }
+                val actions = ViewerActions(close, { save(target) }, readInfo = read)
                 photoViewer(zoom, details, actions) {
-                    photos.fullImage(target, window, Modifier.fillMaxSize())
+                    item.albumKind().photoContent { photos.fullImage(target, window, Modifier.fillMaxSize()) }
                 }
             }
         }

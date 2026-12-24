@@ -90,6 +90,19 @@ public class Selectors(
 
     public fun pinFacts(key: String): PinFacts? = states.value.let { it.pinFacts(key, it.visiblePins()) }
 
+    /** Only revealed proof conversations still accepting this held item. */
+    public class ProofChoice internal constructor(
+        public val index: Int,
+        public val line: AnchorView,
+        public val recipient: String?,
+    )
+
+    public fun proofChoices(key: String): PersistentList<ProofChoice> =
+        states.value.let { it.proofChoices(key, it.visiblePins()) }
+
+    /** The revealed conversation to which a running comparison belongs. */
+    public fun comparisonSource(): AnchorView? = states.value.comparisonSource()
+
     public fun matchingOffer(
         thread: ThreadId,
         seq: Int,
@@ -252,7 +265,7 @@ private fun SessionState.timeline(ctx: Ctx): Timeline =
         director.draft?.takeIf { it.context == ctx },
     )
 
-private fun SessionState.visiblePins(): Pins {
+internal fun SessionState.visiblePins(): Pins {
     val inventory = view.raw.inventory
     val visible =
         inventory.pins.filter { (id, pin) ->
@@ -282,4 +295,4 @@ public fun TitleSession.confirmSearchOption(
     option: OptionView,
     misses: Int,
     completed: (Boolean) -> Unit,
-): Boolean = submitSearchOption(frame, option, misses, completed)
+): Boolean = submitSearchOption(frame, option, misses, completed = completed)

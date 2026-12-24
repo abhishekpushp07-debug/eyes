@@ -22,7 +22,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import studio.script.model.LexKeys
 
 private const val NO_FLAGS = 0
 private const val SATURATION = 0.34f
@@ -64,13 +63,8 @@ internal fun artPlaceholderView(
         )
         Column(Modifier.align(Alignment.CenterStart).padding(MediaTokens.inset)) {
             mediaText("PHOTO", style = MediaTokens.title)
-            val byline =
-                LocalMediaWords.current.text(
-                    LexKeys.MEDIA_BY_TIME,
-                    "sender" to card.sender,
-                    "time" to card.time,
-                )
-            mediaText(byline, style = MediaTokens.detail)
+            val byline = LocalMediaWords.current.mediaByline(card.sender, card.time)
+            if (byline.isNotBlank()) mediaText(byline, style = MediaTokens.detail)
             if (brief != null) briefPixels(brief, palette.ink)
         }
     }

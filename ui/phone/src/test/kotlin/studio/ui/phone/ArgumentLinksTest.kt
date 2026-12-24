@@ -1,0 +1,204 @@
+package studio.ui.phone
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.serialization.json.JsonObject
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.director.Pace
+import studio.engine.query.argumentFiles
+import studio.engine.query.argumentView
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.kernel.AssetId
+import studio.kernel.PinId
+import studio.kernel.StoryInstant
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileVisibility
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SeedEntry
+import studio.script.model.ir.SeedHistory
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import studio.ui.phone.NoticePlayback.Companion.chat
+import studio.ui.phone.NoticePlayback.Companion.group
+import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.plugin.ArgumentLinks
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class ArgumentLinksTest {
+    private val incoming = listOf(Op.Enter(chat), Op.Say(sender, Body.Text(TEXT)))
+    private val program = NoticeProgram(incoming, follow = false)
+    private val chosen = mutableListOf<Target>()
+    private var pinned = false
+
+    private fun active(
+        title: TitlePack = program.title,
+        body: Body = Body.Text(TEXT),
+    ): VirtualDirector<TitleSession, SessionState> {
+        val answer = OptionDef("Show", targets = listOf(Target.Thread(chat.id)))
+        val cross = InteractionDef(Presentation.TOOL, "cross", Resolution.RETRY, "Find", null, listOf(answer))
+        val fields = mapOf("choice.${incoming.size}" to JsonObject(emptyMap()))
+        val ops = program.episode.ops.map { if (it is Op.Say) it.copy(body = body) else it }
+        val episode = EpisodePack(program.episode.header, ops, listOf(cross), direction = fields)
+        return VirtualDirector(
+            { scope, clock ->
+                val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, episode, clock, dispatcher = worker)
+            },
+            { it.state },
+        ).also { time ->
+            time.advance(START)
+            val owner = time.director
+            owner.intent(Intent.SetPace(Pace.INSTANT))
+            owner.intent(
+                Intent.Unlock(
+                    owner.state.value.director.notices
+                        .single(),
+                ),
+            )
+            time.advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun onlyTheWaitingSlotCanReceiveARevealedRowAndNothingIsSubmitted() {
+        active().use { time ->
+            val owner = time.director
+            val original = owner.state.value
+            val seq =
+                original.view
+                    .items(chat)
+                    .single()
+                    .seq
+            val links = ArgumentLinks(owner, { pinned = it }, { pinned })
+            check(links.message(chat.id, seq) == null)
+            val binding = checkNotNull(links.find(original, chosen::add))
+            check(pinned && links.offer(Target.Thread(group.id)) == null)
+            check(links.message(chat.id, seq.inc()) == null)
+            val select = checkNotNull(links.message(chat.id, seq))
+            owner.intent(Intent.Focus(null))
+            time.advanceUntilIdle()
+            check(select() && !pinned && !select())
+            check(chosen.single() == Target.Message(chat.id, TEXT))
+            binding.close()
+            time.advanceUntilIdle()
+            check(owner.state.value.committedInputs == original.committedInputs)
+        }
+    }
+
+    @Test
+    fun backReplacementAndDisposalRetireTheWholeConversationAction() {
+        active().use { time ->
+            val owner = time.director
+            val frame = owner.state.value
+            val links = ArgumentLinks(owner, { pinned = it }, { pinned })
+            val target = Target.Thread(chat.id)
+            val first = checkNotNull(links.find(frame, chosen::add))
+            val stale = checkNotNull(links.offer(target))
+            check(links.resume() && !pinned && !stale())
+            val replacement = checkNotNull(links.find(frame, chosen::add))
+            first.close()
+            check(!stale() && checkNotNull(links.offer(target))())
+            check(chosen.single() == target)
+            replacement.close()
+            val pending = checkNotNull(links.find(frame, chosen::add))
+            val last = checkNotNull(links.offer(target))
+            pending.close()
+            check(!last() && links.offer(target) == null && !links.resume())
+            time.advanceUntilIdle()
+            check(owner.state.value.committedInputs == frame.committedInputs)
+        }
+    }
+
+    @Test
+    fun seedMessagesNeedAGrantedFileAndNeverExposePrivateContactOrTranscriptText() {
+        for (granted in listOf(false, true)) {
+            val media = Body.Media("voice", caption = TEXT, transcript = PRIVATE_WORDS)
+            active(archive(granted), media).use { time ->
+                val owner = time.director
+                val frame = owner.state.value
+                val view = checkNotNull(frame.argumentView(checkNotNull(frame.interaction)))
+                check(
+                    view.evidence.none { (target, label) ->
+                        PRIVATE_TITLE in label || PRIVATE_WORDS in label || EXCERPT in label ||
+                            (target is Target.Message && PRIVATE_WORDS in target.fragment)
+                    },
+                )
+                check(view.evidence.any { (target, name) -> target == Target.Thread(chat.id) && name == MASK })
+                check(owner.argumentFiles(frame).any { file -> file.passages.any { it.second == EXCERPT } } == granted)
+                val links = ArgumentLinks(owner, { pinned = it }, { pinned })
+                val binding = checkNotNull(links.find(frame, chosen::add))
+                check(links.offer(Target.Thread(group.id)) == null)
+                val offered = links.message(group.id, SEED)
+                check((offered != null) == granted)
+                if (offered != null) {
+                    check(offered() && chosen.single() == Target.Message(group.id, EXCERPT))
+                }
+                binding.close()
+            }
+        }
+    }
+
+    private fun archive(granted: Boolean): TitlePack {
+        val base = program.title
+        val threads =
+            base.cast.threads.map { thread ->
+                val kind =
+                    when (thread.id) {
+                        chat.id -> ThreadKind.UNKNOWN_NUMBER
+                        group.id -> ThreadKind.ARCHIVE
+                        else -> return@map thread
+                    }
+                ThreadDef(
+                    thread.id,
+                    thread.written,
+                    kind,
+                    PRIVATE_TITLE,
+                    thread.host,
+                    thread.members,
+                    preexisting = true,
+                )
+            }
+        val seed = SeedEntry(SEED.toLong(), group.id, StoryInstant(MINUTE), sender, EXCERPT)
+        val header = program.episode.header
+        val details = FileDetails(FOLDER, "Past messages", header.date)
+        val rule = if (granted) FileVisibility.Always else FileVisibility.Granted(PinId("P01"), header.season)
+        val file = FileDef(AssetId("old-chat"), details, FileContent.OldChat(group.id), rule)
+        return base.copy(
+            cast = Cast(base.cast.contacts, threads),
+            seeds = SeedHistory(listOf(seed)),
+            files = FileDirectory(listOf(FileFolder(FOLDER, "Files")), listOf(file)),
+        )
+    }
+
+    private companion object {
+        const val MINUTE = 1L
+        const val SEED = -1
+        const val PRIVATE_TITLE = "Private title"
+        const val PRIVATE_WORDS = "Unopened transcript"
+        const val EXCERPT = "A gated archive"
+        const val FOLDER = "records"
+        const val MASK = "••••"
+        const val START = 0L
+        const val TEXT = "At the station"
+    }
+}

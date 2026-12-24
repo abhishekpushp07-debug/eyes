@@ -45,6 +45,16 @@ internal class PhotoContact {
         !pressed && !pager.isScrollInProgress && pager.currentPage == page && pager.currentPageOffsetFraction == ALIGNED
 }
 
+/** A single scan or screenshot shares the zoom viewer but must stay flat. */
+@Composable
+internal fun AlbumKind.photoContent(content: @Composable () -> Unit) {
+    if (this == AlbumKind.PHOTO) {
+        content()
+    } else {
+        CompositionLocalProvider(LocalPhotoAtRest provides null, content = content)
+    }
+}
+
 @Composable
 internal fun photoAtRest(
     active: Boolean,

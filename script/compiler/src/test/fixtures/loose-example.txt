@@ -1,0 +1,42 @@
+= EP 1 | Namoona | 1 Jan 2030 | A chapter that shows only the form.
+# PHONE: Asha, from 09:00
+* 09:00 · Reminder · "Dawai"
+@ Ravi
+09:01 Ravi: Kal raat ki photo dekh.
+# MEDIA: P0101
+09:01 Ravi: [photo]
+09:02 ME: Dekh rahi hoon.
+# MEDIA: A0101
+09:02 Ravi: [voice note, 0.07]
+09:02 Ravi: "Gate par ruk. Main aa raha hoon."
+# MEDIA: V0101
+09:03 Ravi: [video, 0.20] gate ka camera
++ P01 | Gate ki clip | A man with an umbrella crosses the gate
+# HOW: film V0101, second 9 to 11
+# HINT 1: Gate par kaun ruka tha?
+# HINT 2: Clip ko dheere chalao. Chhaata dekho.
+? TALAASH · Kis pal chhaata band hota hai?
+- [ok] 00.10 par, gate ke andar => Ravi: "Haan. Wahi." {GATE}
+- [x] 00.03 par, sadak par => Ravi: "Tab to baarish ho rahi thi."
+# REAL TIME: from 09:10 to 09:14
+09:10 Ravi: Woh aa raha hai.
+# SAME: M0101
+09:15 ME: Bahar mat jaana.
+# PHONE: Ravi, from 09:20
+* Ab phone Ravi ke haath me hai.
+# AWAY: 09:00 to 09:20
+@ Asha
+09:04 Asha: Kahan ho?
+# SAME: M0101
+09:15 Asha: Bahar mat jaana.
+# AWAY END
+09:21 ME: Gate par hoon.
+% IF GATE | she saw the clip
+09:22 ME: Tumne clip dekh li.
+% END
+# PHONE: Asha, from 09:05, the same morning again
+* Wahi subah, Asha ke phone par.
+@ Maa
+09:05 Maa: Chai pi li?
+09:06 ME: Haan.
+! 23:50 · Asha: Darwaza khula hai…

@@ -26,8 +26,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.board.BoardTab
-import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.board.BookmarkDetail
+import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.board.PinFilter
 import studio.apps.evidence.board.PinSource
 import studio.apps.evidence.board.isReadOnlyBookmark
@@ -103,7 +103,8 @@ internal class EvidencePlugin(
             val words = host.lex
             val stream =
                 remember(host, episode, grant, actions) {
-                    val held = host.session.visibleBoards(episode, words.text(LexKeys.EVIDENCE_MINE), grant)
+                    val mine = words.text(LexKeys.EVIDENCE_MINE)
+                    val held = host.session.visibleBoards(episode, mine, grant, actions?.media?.recent)
                     actions?.bookmarks?.boards(held, words) ?: held
                 }
             val board by stream.collectAsState(initial = null)
@@ -127,7 +128,8 @@ private fun EvidenceScreen(
     links: EvidenceActions?,
 ) {
     var selected by remember { mutableStateOf<String?>(null) }
-    var names by remember { mutableStateOf(emptyMap<String, String>()) }
+    val labels = links?.media?.recent?.names ?: remember { mutableStateOf(emptyMap<String, String>()) }
+    var names by labels
     val saved = remember(names) { PlayerPins(BOOKMARK_LIMIT, names) }
     val current = selected?.let { board[it] }?.let(saved::display)
     if (current == null) {

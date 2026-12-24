@@ -28,6 +28,9 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.SysEvent
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
+import studio.ui.kit.icons.Icons
+import studio.ui.phone.cards.EarnedCardRow
+import studio.ui.phone.notify.callLabel
 import studio.ui.phone.plugin.AppPluginHost
 
 @Composable
@@ -52,7 +55,7 @@ internal fun eventRow(
         }
 
         is Item.CardEarned -> {
-            Pill(item.text)
+            earnedCard(item, host, thread)
         }
 
         is Item.PinDrop -> {
@@ -92,6 +95,20 @@ private fun eventPill(
     if (event.kind == RIDE_SHARE) {
         liveRide(item)
         return
+    }
+    if (event.kind.startsWith("call.")) {
+        val label = remember(item, thread) { item.callLabel(thread) }
+        if (label != null) {
+            conversationCall(item, label)
+            return
+        }
+    }
+    if (event.kind == LexKeys.LIVE_DELAYED) {
+        val label = remember(item, host.lex) { item.delayLabel(host.lex) }
+        if (label != null) {
+            Pill(label, Icons.Clock)
+            return
+        }
     }
     val document = remember(item) { event.attachmentBody() as? Body.Doc }
     if (document != null) {
@@ -165,4 +182,18 @@ private fun grantedPin(
         }
     }
     Pill(host.lex.text(LexKeys.EVIDENCE_TITLE), studio.ui.kit.icons.Icons.Pin)
+}
+
+@Composable
+private fun earnedCard(
+    item: Item.CardEarned,
+    host: AppPluginHost,
+    thread: ThreadId,
+) {
+    val series =
+        remember(host.title, item.series) {
+            host.title.manifest.cardSeries
+                .firstOrNull { it.id == item.series }
+        }
+    if (series == null) Pill(item.text) else EarnedCardRow(thread, item.series, item.n, item.text, series.label)
 }

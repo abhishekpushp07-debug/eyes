@@ -1,7 +1,5 @@
 package studio.apps.chat
 
-import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.list.AVATAR_DP
 import studio.apps.chat.list.ListMotion
@@ -56,10 +53,7 @@ internal fun rememberChatStyle(
             )
         val style =
             RowStyle(palette, { label -> titleAvatar(label, peers[label.id], avatarDp.dp) }, words.typing, words::row)
-        val sheet = motion.sheetUp.spec as? SpringSpec<Float>
-        val placement = if (sheet == null) snap() else SpringSpec<IntOffset>(sheet.dampingRatio, sheet.stiffness)
-        val badge = if (motion.reduced) motion.pillIn.spec else motion.press.spec
-        SessionListStyle(style, ink.link, ListMotion(motion.reduced, placement, badge))
+        SessionListStyle(style, ink.link, ListMotion(motion, ink.surface0))
     }
 }
 

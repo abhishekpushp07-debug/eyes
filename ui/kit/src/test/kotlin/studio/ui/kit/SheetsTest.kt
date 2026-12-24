@@ -22,6 +22,7 @@ internal class SheetsTest {
     @Test
     fun backAndScrimRespectARequiredAnswer() {
         assertTrue(BottomSheet("Options") {}.canDismiss())
+        assertFalse(BottomSheet("Options", required = true) {}.canDismiss())
         assertTrue(SystemDialog("Options", "Continue?", DialogAction("Continue") {}).canDismiss())
         assertFalse(SystemDialog("Options", "Continue?", DialogAction("Continue") {}, required = true).canDismiss())
     }

@@ -20,6 +20,7 @@ import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.ir.VisibleInfo
 import studio.script.model.pack.TitlePack
 import studio.surfaces.clockLabel
 import studio.ui.kit.Studio
@@ -31,12 +32,20 @@ public fun clockSurface(
     session: TitleSession,
     title: TitlePack,
     pack: EpisodePack,
-): SurfacePlugin = ClockPlugin(session, title, pack)
+): SurfacePlugin = ClockPlugin(session, title, pack, null)
+
+public fun clockSurface(
+    session: TitleSession,
+    title: TitlePack,
+    pack: EpisodePack,
+    renderInfo: @Composable (VisibleInfo) -> Unit,
+): SurfacePlugin = ClockPlugin(session, title, pack, renderInfo)
 
 private class ClockPlugin(
     private val session: TitleSession,
     private val title: TitlePack,
     private val pack: EpisodePack,
+    private val renderInfo: (@Composable (VisibleInfo) -> Unit)?,
 ) : SurfacePlugin {
     override val kind = "clock"
     private val closed = FileDirectory(emptyList(), emptyList())
@@ -73,6 +82,7 @@ private class ClockPlugin(
                     it,
                     style,
                     Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space12),
+                    renderInfo,
                 )
             }
         }

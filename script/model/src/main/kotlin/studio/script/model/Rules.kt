@@ -2,6 +2,9 @@
 
 package studio.script.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.CardId
@@ -39,12 +42,31 @@ public data class MeterDef(
     }
 }
 
+@OptIn(ExperimentalVersionOverloading::class, ExperimentalSerializationApi::class)
 @Serializable
 public data class ProofRules(
     val patience: Int = DEFAULT_PATIENCE,
     val unlistedCostsPatience: Boolean = true,
     val resetEachEpisode: Boolean = true,
-)
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val hint: Hint = Hint.Subtle,
+    @IntroducedAt("1.1")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val showOptions: Boolean = false,
+) {
+    @Serializable
+    public enum class Hint {
+        @SerialName("none")
+        None,
+
+        @SerialName("subtle")
+        Subtle,
+
+        @SerialName("explicit")
+        Explicit,
+    }
+}
 
 @Serializable
 public data class CardSeriesDef(
@@ -72,7 +94,32 @@ public data class EventPatternDef(
         }
 }
 
+/** Optional defaults for bound tools. A choice may replace either value independently. */
+@Serializable
+public data class ToolMisses(
+    val compare: Rule? = null,
+    val cross: Rule? = null,
+    val search: Rule? = null,
+) {
+    @Serializable
+    public data class Rule(
+        val line: String? = null,
+        val limit: Int? = null,
+        val optionPolicy: String? = null,
+        val optionDelayMs: Int? = null,
+    )
+
+    public operator fun get(tool: String?): Rule? =
+        when (tool) {
+            "compare" -> compare
+            "cross" -> cross
+            "search" -> search
+            else -> null
+        }
+}
+
 internal fun ValidationScope.checkRules(title: TitleManifest) {
+    checkToolMisses(title.toolMiss)
     checkApps(title.apps)
     uniqueIds("meters", title.meters.map { it.id })
     uniqueIds("cardSeries", title.cardSeries.map { it.id })
@@ -120,3 +167,39 @@ private fun verifyCardGroups(pattern: String) {
 }
 
 private const val DEFAULT_PATIENCE = 3
+private const val SINGLE_MODE = 1
+private const val MINIMUM_POSITIVE = 1
+
+private fun ValidationScope.checkToolMisses(defaults: ToolMisses) {
+    for (kind in listOf("compare", "cross", "search")) {
+        val rule = defaults[kind] ?: continue
+        val modes = listOfNotNull(rule.limit, rule.optionPolicy, rule.optionDelayMs)
+        check(modes.size <= SINGLE_MODE, ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind")) {
+            "Choose just one list rule for $kind"
+        }
+        check(
+            rule.optionPolicy in setOf(null, "always", "never"),
+            ProblemCode.BIND_INVALID,
+            fieldRef("toolMiss.$kind.optionPolicy"),
+        ) {
+            "The list rule for $kind must be always or never"
+        }
+        check(
+            rule.optionDelayMs == null || rule.optionDelayMs >= MINIMUM_POSITIVE,
+            ProblemCode.BIND_INVALID,
+            fieldRef("toolMiss.$kind.optionDelayMs"),
+        ) {
+            "The list delay for $kind must be positive"
+        }
+        check(
+            rule.limit == null || rule.limit >= MINIMUM_POSITIVE,
+            ProblemCode.BIND_INVALID,
+            fieldRef("toolMiss.$kind.limit"),
+        ) {
+            "The missed attempt limit for $kind must be positive"
+        }
+        check(rule.line == null || rule.line.isNotBlank(), ProblemCode.BIND_INVALID, fieldRef("toolMiss.$kind.line")) {
+            "The missed attempt message for $kind cannot be blank"
+        }
+    }
+}

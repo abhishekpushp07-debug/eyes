@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# On a designated test phone, install the isolated activity with ./gradlew :app:installBenchmark.
+# Set ANDROID_SERIAL to that device and SEARCH_PACKAGE to the installed benchmark application ID.
 # From the repository root. Optional second argument evaluates a captured report without a phone.
 set -euo pipefail
 if [[ $# -lt 1 || $# -gt 2 || ! "$1" =~ ^(floor|reference)$ ]]; then

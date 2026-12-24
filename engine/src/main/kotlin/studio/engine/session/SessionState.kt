@@ -2,10 +2,13 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
 import studio.engine.query.InteractionView
+import studio.engine.vm.choiceDirection
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Status
 import studio.engine.world.World
@@ -13,6 +16,7 @@ import studio.kernel.Problem
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 
 public enum class SessionStatus { BOOTING, PLAYING, EPISODE_ENDED, FAULTED, CLOSED }
 
@@ -35,6 +39,38 @@ public data class SessionState(
 ) {
     public val episode: EpisodeKey get() = view.raw.episode
     public val interaction: InteractionView? get() = view.interaction
+
+    /** A hidden or still-revealing prompt must not disclose where the next beat occurs. */
+    public val decisionContext: OpContext?
+        get() =
+            if (status == SessionStatus.PLAYING && director.mode == DirectorMode.IDLE &&
+                !director.locked && director.gate == null && interaction != null
+            ) {
+                view.raw.context
+            } else {
+                null
+            }
+
+    /** A bound tool may replace its generic miss message only while the player can see its question. */
+    public val toolMissLine: String?
+        get() {
+            val prompt = interaction ?: return null
+            if (prompt.tool == null || decisionContext == null) return null
+            val fields = view.pack?.choiceDirection(prompt.index) ?: return null
+            val value = fields["missLine"] as? JsonPrimitive ?: return null
+            return value.content.takeIf { value.isString && it.isNotBlank() }
+        }
+
+    /** Only the active question can request a timer. It never contains a target or result. */
+    public val toolOptionDelayMs: Long?
+        get() {
+            val prompt = interaction ?: return null
+            if (prompt.tool == null || decisionContext == null) return null
+            val choice = view.pack?.choiceDirection(prompt.index) ?: return null
+            val value = (choice["optionDelayMs"] as? JsonPrimitive)?.intOrNull ?: return null
+            return value.takeIf { it > INITIAL }?.toLong()
+        }
+
     public val storyClock: StoryInstant? get() = view.storyClock
 }
 

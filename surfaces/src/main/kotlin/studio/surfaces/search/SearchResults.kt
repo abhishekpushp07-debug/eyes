@@ -18,6 +18,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
+import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
@@ -263,3 +264,20 @@ internal fun Body.displayText(): String =
         is Body.Text -> text
         is Body.Forward -> what
     }
+
+/** A time lookup can find media without a caption. Its generic label is for display only. */
+internal fun Body.previewText(
+    words: Lexicon,
+    shown: String = displayText(),
+): String {
+    if (shown.isNotBlank() || this !is Body.Media) return shown
+    val key =
+        when (kind) {
+            "voice" -> LexKeys.CHAT_VOICE
+            "audio" -> LexKeys.CHAT_AUDIO
+            "photo", "image" -> LexKeys.CHAT_PHOTO
+            "video" -> LexKeys.CHAT_VIDEO
+            else -> LexKeys.SEARCH_MEDIA
+        }
+    return words.text(key)
+}

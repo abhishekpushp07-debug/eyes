@@ -5,6 +5,8 @@ import studio.engine.director.DirectorState
 import studio.engine.files.SessionFileIndex
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
+import studio.engine.query.proofChoices
+import studio.engine.query.visiblePins
 import studio.engine.query.withDraft
 import studio.engine.vm.Input
 import studio.script.model.TitleManifest
@@ -115,7 +117,7 @@ private fun SessionState.allowsDecision(input: Input): Boolean {
         }
 
         is Input.Present -> {
-            prompt.present == Presentation.PROOF && prompt.index == input.interaction
+            acceptsProof(prompt, input)
         }
 
         is Input.Submit -> {
@@ -133,6 +135,17 @@ private fun SessionState.allowsDecision(input: Input): Boolean {
         else -> {
             false
         }
+    }
+}
+
+private fun SessionState.acceptsProof(
+    prompt: InteractionView,
+    input: Input.Present,
+): Boolean {
+    if (prompt.present == Presentation.PROOF && prompt.index == input.interaction) return true
+    if (input.interaction !in view.raw.pending.optional) return false
+    return proofChoices(input.pin.value, visiblePins()).any {
+        it.index == input.interaction && director.focus == OpContext.InThread(it.line.thread)
     }
 }
 

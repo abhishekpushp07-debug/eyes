@@ -18,6 +18,11 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import studio.apps.chat.ChatRoute
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
+import studio.script.model.ir.Target
+import studio.ui.kit.Studio
+import studio.ui.kit.components.QuietButton
+import studio.ui.phone.plugin.LocalArgumentLinks
 
 private const val TARGET = 48
 private const val INSET = 16
@@ -53,8 +58,14 @@ internal fun rowMenu(
     surface: Color,
     dismiss: () -> Unit,
 ) {
+    val attach = LocalArgumentLinks.current?.offer(Target.Thread(menu.thread))
     Popup(Alignment.BottomEnd, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
         Column(Modifier.background(surface)) {
+            if (attach != null) {
+                QuietButton(Studio.lexicon.text(LexKeys.ARGUMENT_USE), {
+                    if (attach()) dismiss()
+                })
+            }
             for (option in RowOption.entries) {
                 val item =
                     Modifier

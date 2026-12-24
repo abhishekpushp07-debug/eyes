@@ -229,7 +229,7 @@ private fun SearchMemory.panel(
             TimeStrip(window, controls)
         }
         if (!page.minimized && missed) {
-            Text(Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT), style = Studio.type.label)
+            Text(feedback?.missLine() ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT), style = Studio.type.label)
         }
         ConversationSearch(page, scope(window), actions, input)
     }

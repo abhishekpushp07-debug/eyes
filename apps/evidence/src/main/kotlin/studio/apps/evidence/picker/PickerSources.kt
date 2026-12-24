@@ -1,14 +1,36 @@
 package studio.apps.evidence.picker
 
+import androidx.compose.runtime.mutableStateOf
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentMap
 import studio.engine.query.Pins
 import studio.engine.query.Selectors
 import studio.engine.vm.Input
 import studio.engine.world.PlayerPin
+import studio.kernel.PinId
 import studio.ui.phone.plugin.PhotoSlot
 
 /** Only the three most recently opened detail keys in this playback. The filtered inventory owns eligibility. */
 public class EvidenceRecents {
     private val keys = ArrayDeque<String>()
+    private var owners = emptyMap<String, PlayerPin>()
+    internal val names = mutableStateOf(emptyMap<String, String>())
+
+    /** A later save of the same message has the same handle, but a new acquisition. */
+    internal fun inventory(current: Map<String, PlayerPin>) {
+        if (names.value.isNotEmpty()) names.value = currentNames(current)
+        owners = current
+    }
+
+    /** Labels remain in this playback. The picker never receives the name of a removed or hidden item. */
+    public fun namesFor(inventory: Pins): PersistentMap<String, String> {
+        if (names.value.isEmpty()) return persistentMapOf()
+        return currentNames(inventory.saved.associateBy { it.handle() })
+    }
+
+    private fun currentNames(current: Map<String, PlayerPin>): PersistentMap<String, String> =
+        names.value.filterKeys { key -> key in current && current[key] === owners[key] }.toPersistentMap()
 
     internal fun viewed(key: String) {
         keys.remove(key)
@@ -29,19 +51,20 @@ public class PickerSources(
     inventory: Pins,
     rows: List<ProofPin>,
 ) {
-    private val origins = inventory.held.associate { it.value to selectors.pinOrigin(it) }
+    private val grants = inventory.held.associate { it.value to selectors.pinOrigin(it) }
     private val saved = inventory.saved.associateBy { it.handle() }
     private val aliases =
         buildMap {
-            for ((key, origin) in origins) {
+            for ((key, origin) in grants) {
                 if (origin == null) continue
                 val pin = PlayerPin(origin.thread, origin.seq)
                 if (pin in inventory.saved) put(pin.handle(), key)
             }
         }
+    private val origins = grants + (saved.keys - aliases.keys).associateWith { selectors.pinOrigin(PinId(it)) }
     private val newest =
         rows
-            .filter { if (it.player) it.key in saved && it.key !in aliases else it.key in origins }
+            .filter { if (it.player) it.key in saved && it.key !in aliases else it.key in grants }
             .map { pin -> origins[pin.key]?.let { pin.copy(source = it.label) } ?: pin }
     private val index = newest.associateBy { it.key }
 
@@ -58,6 +81,6 @@ public class PickerSources(
     private fun canonical(key: String): String = aliases[key] ?: key
 }
 
-private fun PlayerPin.handle(): String = Input.Present(CHOICE, this).pin.value
+internal fun PlayerPin.handle(): String = Input.Present(CHOICE, this).pin.value
 
 private const val CHOICE = 0

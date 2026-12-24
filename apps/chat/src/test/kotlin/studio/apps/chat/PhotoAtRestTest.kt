@@ -23,6 +23,7 @@ import studio.apps.chat.media.ViewerDetails
 import studio.apps.chat.media.ZoomState
 import studio.apps.chat.media.albumGrid
 import studio.apps.chat.media.albumViewer
+import studio.apps.chat.media.photoContent
 import studio.apps.chat.media.photoViewer
 import studio.apps.chat.media.photoWindow
 import kotlin.test.Test
@@ -58,12 +59,14 @@ class PhotoAtRestTest {
         val actions = ViewerActions({ closed = true }, {})
         withConversation(content = {
             photoViewer(zoom, details, actions) {
-                val current = checkNotNull(LocalPhotoAtRest.current)
-                SideEffect {
-                    idle = current
-                    calls++
+                AlbumKind.PHOTO.photoContent {
+                    val current = checkNotNull(LocalPhotoAtRest.current)
+                    SideEffect {
+                        idle = current
+                        calls++
+                    }
+                    Box(Modifier.fillMaxSize())
                 }
-                Box(Modifier.fillMaxSize())
             }
         }) { view ->
             assertFalse(idle())
@@ -119,7 +122,7 @@ class PhotoAtRestTest {
 
     @Test
     fun thumbnailsScansScreenshotsAndComparisonOverlaysHaveNoMotionSource() {
-        val excluded = ViewerActions({}, {}, allowDepth = false)
+        val single = ViewerActions({}, {})
         val comparison = ViewerActions({}, {}, onRegionTap = {})
         var draws = 0
         withConversation(content = {
@@ -132,16 +135,20 @@ class PhotoAtRestTest {
                     assertNull(LocalPhotoAtRest.current)
                     SideEffect { draws++ }
                 }
-            }
-            for (actions in listOf(excluded, comparison)) {
-                photoViewer(zoom, details, actions) {
-                    assertNull(LocalPhotoAtRest.current)
-                    SideEffect { draws++ }
+                photoViewer(zoom, details, single) {
+                    kind.photoContent {
+                        assertNull(LocalPhotoAtRest.current)
+                        SideEffect { draws++ }
+                    }
                 }
+            }
+            photoViewer(zoom, details, comparison) {
+                assertNull(LocalPhotoAtRest.current)
+                SideEffect { draws++ }
             }
         }) { view ->
             view.settleChat(45)
-            assertTrue(draws >= 6)
+            assertTrue(draws >= 7)
         }
     }
 

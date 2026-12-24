@@ -9,8 +9,11 @@ public sealed interface Overlay
 @Immutable
 public class BottomSheet(
     public val label: String,
+    public val required: Boolean,
     public val content: @Composable () -> Unit,
-) : Overlay
+) : Overlay {
+    public constructor(label: String, content: @Composable () -> Unit) : this(label, false, content)
+}
 
 @Immutable
 public class DialogAction(
@@ -27,4 +30,14 @@ public class SystemDialog(
     public val required: Boolean = false,
 ) : Overlay
 
-internal fun Overlay.canDismiss(): Boolean = this !is SystemDialog || !required
+internal fun Overlay.canDismiss(): Boolean =
+    when (this) {
+        is BottomSheet -> !required
+        is SystemDialog -> !required
+    }
+
+internal fun Overlay.heading(): String =
+    when (this) {
+        is BottomSheet -> label
+        is SystemDialog -> title
+    }

@@ -14,7 +14,7 @@ import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
 
-/** The debug fixture installs the same word in enough messages to scroll a full screen. */
+/** The benchmark-only activity installs the same word in enough messages to scroll a full screen. */
 class SearchBenchmark {
     @get:Rule
     val benchmark = MacrobenchmarkRule()
@@ -64,9 +64,17 @@ class SearchBenchmark {
     private fun MacrobenchmarkScope.openFifth() {
         val list = checkNotNull(device.findObject(By.res(RESULTS)))
         check(list.isScrollable)
+        val fifth = By.res(FIFTH)
+        val initiallyVisible = device.hasObject(fifth)
         list.scroll(Direction.DOWN, DISTANCE)
-        if (!device.hasObject(By.res(FIFTH))) list.scroll(Direction.UP, DISTANCE)
-        val row = checkNotNull(device.wait(Until.findObject(By.res(FIFTH)), TIMEOUT))
+        if (initiallyVisible && !device.hasObject(fifth)) list.scroll(Direction.UP, DISTANCE)
+        // With the keyboard still open a compact screen may fit fewer than four rows.
+        var remaining = SCROLL_STEPS
+        while (!device.hasObject(fifth) && remaining > 0) {
+            list.scroll(Direction.DOWN, DISTANCE)
+            remaining--
+        }
+        val row = checkNotNull(device.wait(Until.findObject(fifth), TIMEOUT))
         row.click()
         check(device.wait(Until.hasObject(By.res("search.opened")), TIMEOUT))
     }
@@ -81,6 +89,7 @@ class SearchBenchmark {
         const val NO_DELAY = 0L
         const val INTERVAL = 120L
         const val TIMEOUT = 10_000L
+        const val SCROLL_STEPS = 8
         const val DISTANCE = 0.4f
     }
 }

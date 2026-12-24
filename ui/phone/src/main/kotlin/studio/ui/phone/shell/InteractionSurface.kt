@@ -51,6 +51,7 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
         ui,
     ) { result, complete ->
         val current = owner.state.value
+        val finish = outcomeReceipt(current, result, ui, complete)
         if (current.view !== original.view || !attached(owner, ui)) {
             complete(false)
         } else if (request.returnsToQuestion(result)) {
@@ -58,10 +59,37 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
             complete(true)
         } else if (result is SurfaceResult.Choose && extra != null) {
             val choice = extra.getOrNull(result.index)
-            choices.submitExtra(current, choice) { accepted -> ui.launch { complete(accepted) } }
+            choices.submitExtra(current, choice, finish::post)
         } else {
-            owner.submitInput(current, prompt.input(result)) { accepted -> ui.launch { complete(accepted) } }
+            owner.submitInput(current, prompt.input(result), finish)
         }
+    }
+}
+
+/** A rejected press stays on the sheet. A late receipt must never navigate beneath its successor. */
+private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeReceipt(
+    frame: SessionState,
+    result: SurfaceResult<Target>,
+    ui: CoroutineScope,
+    complete: (Boolean) -> Unit,
+): MountedOutcome {
+    val target = if (result is SurfaceResult.Choose || result is SurfaceResult.Submit) frame.decisionContext else null
+    return MountedOutcome(ui) { accepted ->
+        complete(accepted)
+        if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)
+    }
+}
+
+private class MountedOutcome(
+    private val ui: CoroutineScope,
+    private val deliver: (Boolean) -> Unit,
+) {
+    fun post(accepted: Boolean) {
+        ui.launch { deliver(accepted) }
+    }
+
+    suspend fun reveal() {
+        ui.launch { deliver(true) }.join()
     }
 }
 
@@ -73,9 +101,13 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.attached(
 private fun TitleSession.submitInput(
     current: SessionState,
     input: Input?,
-    complete: (Boolean) -> Unit,
+    outcome: MountedOutcome,
 ) {
-    if (input == null) complete(false) else playFrom(current, input) { accepted, _ -> complete(accepted) }
+    when (input) {
+        null -> outcome.post(false)
+        is Input.Choose, is Input.Submit -> playMounted(current, input, outcome::reveal) { outcome.post(false) }
+        else -> playFrom(current, input) { accepted, _ -> outcome.post(accepted) }
+    }
 }
 
 private fun ToolChoices.forHiddenOptions(

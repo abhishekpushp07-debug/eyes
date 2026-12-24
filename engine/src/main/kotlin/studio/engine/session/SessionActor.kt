@@ -23,6 +23,7 @@ import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.EmptyCoroutineContext
@@ -158,16 +159,19 @@ internal class SessionActor(
             is Intent.Play -> play(intent.input)
             is Intent.StartEpisode -> restart(intent.n)
             is Intent.Slot -> slot(intent)
-            Intent.Close -> {
-                saveAndFlush()
-                closing = true
-            }
-
-            else -> {
-                val next = output.current.viewAfter(intent, loop.state.value, title.manifest)
-                if (next == null) handleDirectorOrRecovery(intent) else update(next)
-            }
+            Intent.Close -> closeSession()
+            else -> updateOrNavigate(intent)
         }
+    }
+
+    private suspend fun closeSession() {
+        saveAndFlush()
+        closing = true
+    }
+
+    private suspend fun updateOrNavigate(intent: Intent) {
+        val next = output.current.viewAfter(intent, loop.state.value, title.manifest)
+        if (next == null) handleDirectorOrRecovery(intent) else update(next)
     }
 
     fun update(view: ViewState) {
@@ -183,15 +187,6 @@ internal class SessionActor(
         // Close may finish the actor before the worker's queued acknowledgement is read.
         if (ok) output.acknowledge(output.current, journal.inputs.size, SaveHealth.OK)
         return ok
-    }
-
-    private suspend fun handleDirectorOrRecovery(intent: Intent) {
-        if (intent == Intent.AcknowledgeNotice) return output.offer(output.current.copy(notice = null))
-        if (intent == Intent.RetryStep) return output.retryStep()
-        loop.navigate(intent)
-        loop.sync()
-        publish()
-        if (intent == Intent.Pause) saving?.flush()
     }
 
     private suspend fun slot(intent: Intent.Slot) {
@@ -259,7 +254,11 @@ internal class SessionActor(
         return true
     }
 
-    suspend fun apply(input: Input) {
+    suspend fun apply(
+        input: Input,
+        outcome: OpContext? = null,
+        beforeReveal: (suspend () -> Unit)? = null,
+    ) {
         if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
         val before = world
         val step = output.accepted(Vm.apply(episode, before, input), input, loop) ?: return
@@ -268,6 +267,8 @@ internal class SessionActor(
         journal = journal.append(input, before, step)
         world = step.world
         if (world !== before) {
+            beforeReveal?.invoke()
+            if (outcome != null && outcome != OpContext.InScene) loop.focus(outcome)
             loop.onStep(step)
             loop.sync()
         }

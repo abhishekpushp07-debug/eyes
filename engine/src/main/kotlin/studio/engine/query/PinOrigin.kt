@@ -4,11 +4,15 @@ import studio.engine.query.Selectors.PinOrigin
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.matchesSource
+import studio.engine.vm.playerEvidence
 import studio.engine.vm.sourceThread
 import studio.engine.world.Item
 import studio.engine.world.PinState
+import studio.engine.world.PlayerPin
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -16,18 +20,52 @@ import studio.script.model.ir.OpContext
 
 internal fun SessionState.pinOrigin(id: PinId): PinOrigin? {
     if (status != SessionStatus.PLAYING && status != SessionStatus.EPISODE_ENDED) return null
+    val bookmark = playerEvidence(id.value)
+    return if (bookmark != null) savedOrigin(bookmark) else grantedOrigin(id)
+}
+
+private fun SessionState.grantedOrigin(id: PinId): PinOrigin? {
     val grant = view.raw.inventory.pins[id] ?: return null
     if (grant.grantedSeq > view.revealed) return null
     val pack = view.pack ?: return null
     if (pack.pins.none { it.id == id }) return null
     val thread = sourceThread(grant.source) ?: return null
-    val label =
-        view.raw.cast.threads
-            .firstOrNull { it.id == thread }
-            ?.title ?: return null
+    val label = sourceLabel(thread) ?: return null
     val row = sourceBubble(thread, grant) ?: return null
     return PinOrigin(thread, label, row.seq, pack.preview(row.body))
 }
+
+private fun SessionState.savedOrigin(saved: PlayerPin): PinOrigin? {
+    if (saved !in view.raw.inventory.playerPins || saved.seq > view.revealed) return null
+    val rows = view.items(OpContext.InThread(saved.thread))
+    val row = rows.getOrNull(rows.binarySearchBy(saved.seq) { it.seq }) ?: return null
+    val label = sourceLabel(saved.thread) ?: return null
+    val image = (row as? Item.Bubble)?.let { view.pack?.preview(it.body) }
+    return PinOrigin(saved.thread, label, saved.seq, image)
+}
+
+/** Never pass a private contact label to the board, its filter, or the picker. */
+internal fun SessionState.sourceLabel(id: ThreadId): String? {
+    val cast = view.raw.cast
+    val thread = cast.threads.firstOrNull { it.id == id } ?: return null
+    val anonymous =
+        when (thread.kind) {
+            ThreadKind.UNKNOWN_NUMBER -> {
+                true
+            }
+
+            ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.ARCHIVE -> {
+                cast.contacts.any { it.kind == ContactKind.UNKNOWN_NUMBER && it.id in thread.members }
+            }
+
+            ThreadKind.APP, ThreadKind.GROUP -> {
+                false
+            }
+        }
+    return if (anonymous) ANONYMOUS else thread.title
+}
+
+private const val ANONYMOUS = "••••"
 
 private fun SessionState.sourceBubble(
     thread: ThreadId,

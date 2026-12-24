@@ -8,13 +8,21 @@ import studio.engine.director.RevealedWorld
 import studio.engine.query.Selectors
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.vm.evidenceId
 import studio.engine.world.Item
+import studio.engine.world.PlayerPin
 import studio.engine.world.ThreadState
 import studio.engine.world.World
 import studio.engine.world.grant
+import studio.engine.world.save
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,6 +57,28 @@ internal class PinOriginTest {
         assertNull(selectors.pinOrigin(pin))
     }
 
+    @Test
+    fun anonymousSourcesStayAnonymousInBothInventories() {
+        val initial = state(GRANTED, line, drop)
+        val visible = initial.view.raw
+        val number = "+1 202 555 0150"
+        val peer = Contact(line.from, number, kind = ContactKind.UNKNOWN_NUMBER)
+        val original = visible.cast.threads.single { it.id == thread }
+        val direct = ThreadDef(thread, "test", ThreadKind.CHAT, number, original.host, listOf(peer.id))
+        val cast = Cast(listOf(peer), listOf(direct))
+        val world = visible.copy(cast = cast, inventory = visible.inventory.save(thread, FIRST))
+        val states = MutableStateFlow(initial)
+        val selectors = Selectors(states)
+        val saved = PlayerPin(thread, FIRST).evidenceId
+        assertNull(selectors.pinOrigin(saved))
+        states.value = initial.copy(view = RevealedWorld(world, GRANTED, fixture.second))
+        assertEquals("••••", selectors.pinOrigin(pin)?.label)
+        assertEquals("••••", selectors.pinOrigin(saved)?.label)
+        states.value = initial.copy(view = RevealedWorld(world, HIDDEN, fixture.second))
+        assertNull(selectors.pinOrigin(saved))
+        assertNull(selectors.pinOrigin(pin))
+    }
+
     private fun state(
         through: Int,
         vararg rows: Item,
@@ -69,6 +99,7 @@ internal class PinOriginTest {
     }
 
     private companion object {
+        const val HIDDEN = 0
         const val FIRST = 1
         const val SECOND = 2
         const val GRANTED = 3

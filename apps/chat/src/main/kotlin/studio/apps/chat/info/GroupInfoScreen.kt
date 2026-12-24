@@ -101,6 +101,7 @@ internal fun groupInfoScreen(
     style: RowStyle,
     scroll: ScrollState,
     actions: InfoActions,
+    search: (@Composable () -> Unit)? = null,
 ) {
     val read by rememberUpdatedState(actions.read)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -110,9 +111,22 @@ internal fun groupInfoScreen(
             .first { it }
         read()
     }
-    val body = Modifier.fillMaxWidth().verticalScroll(scroll).padding(INSET.dp)
-    Column(body, Arrangement.spacedBy(GAP.dp)) {
-        infoHead(page.group, style)
+    groupInfoContent(page, style, actions, Modifier.verticalScroll(scroll), search)
+}
+
+@Composable
+internal fun groupInfoContent(
+    page: GroupInfo,
+    style: RowStyle,
+    actions: InfoActions,
+    modifier: Modifier = Modifier,
+    search: (@Composable () -> Unit)? = null,
+) {
+    Column(modifier.fillMaxWidth().padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
+        Box(Modifier.fillMaxWidth()) {
+            infoHead(page.group, style)
+            if (search != null) Box(Modifier.align(Alignment.TopEnd)) { search() }
+        }
         infoDetail(page.creation, page.targets?.creation, style, actions.answer)
         page.description?.let { infoDetail(it, page.targets?.description, style, actions.answer) }
         for (section in page.sections) {
@@ -164,7 +178,7 @@ private fun Modifier.answerable(
     }
 
 @Composable
-private fun infoLine(
+internal fun infoLine(
     line: InfoLine,
     style: RowStyle,
     answer: ((InfoTarget) -> Unit)?,

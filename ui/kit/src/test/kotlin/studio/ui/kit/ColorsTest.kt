@@ -5,12 +5,18 @@ import androidx.compose.ui.graphics.luminance
 import org.junit.Test
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.model.phoneColorRoles
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.kit.tokens.TokenNames
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 internal class ColorsTest {
+    @Test
+    fun manifestRolesMatchTheColorTokenOverrides() {
+        assertEquals(phoneColorRoles, TokenNames.toSet())
+    }
+
     @Test
     fun everyTextPairMeetsNormalTextContrastInBothThemes() {
         for (palette in listOf(ColorTokens.Dark, ColorTokens.Light)) {

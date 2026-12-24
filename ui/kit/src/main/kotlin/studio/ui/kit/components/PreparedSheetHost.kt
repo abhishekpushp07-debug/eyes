@@ -8,7 +8,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import studio.ui.kit.Studio
 
 /**
  * Keep one authorized interaction's lazy viewport measured. The closed sheet stays outside the clipped
@@ -36,7 +35,7 @@ public fun PreparedSheetHost(
                     }
                 },
             ) {
-                ActiveOverlay(sheet, onDismiss, visible, Studio.motion.preparedEntry, onOpened)
+                ActiveOverlay(sheet, onDismiss, visible, prepared = true, onOpened = onOpened)
             }
         }
     }

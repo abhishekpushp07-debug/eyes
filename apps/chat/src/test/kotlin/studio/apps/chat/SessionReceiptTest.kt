@@ -61,6 +61,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import studio.engine.director.Receipt as SignalReceipt
 
@@ -112,7 +113,7 @@ class SessionReceiptTest {
                 view.layoutChat()
                 assertFalse(view.chatNodes().any { it.chatLabel() == Lexicons.defaults.text(LexKeys.CHAT_TYPING) })
                 assertEquals(Receipt.READ, owner.preview.value)
-                println("session_send=1 first_typing_frame_read=1 typing_exit=1 outgoing_recompositions=0")
+                assertEquals(count, compositions)
             }
         }
     }
@@ -143,8 +144,8 @@ class SessionReceiptTest {
                 view.settleChat(14)
                 val resumed = view.glyph()
                 assertTrue(resumed.sameAs(expected), "Size $glyphBounds, still partial: ${resumed.sameAs(middle)}")
-                assertTrue(publication === session.state.value)
-                println("paused_fades=1 settled_on_resume=1 extra_publications=0")
+                assertSame(publication, session.state.value)
+                assertEquals(Receipt.READ, owner.status(key))
             }
         }
     }

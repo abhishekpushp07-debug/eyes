@@ -1,7 +1,9 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.session.SessionState
@@ -19,6 +21,16 @@ internal class BoundComparisonFeedback(
     private val playback = owner.state.value.playback
     private val misses = mutableMapOf<Int, Int>()
 
+    private val durations = mutableMapOf<Int, Long>()
+
+    override fun elapsed(
+        frame: SessionState,
+        elapsedMs: Long,
+    ) {
+        val index = eligible(frame) ?: return
+        durations[index] = maxOf(durations[index] ?: NO_ELAPSED_MS, elapsedMs)
+    }
+
     override fun record(frame: SessionState): Int {
         val index = eligible(frame) ?: return NONE
         val previous = misses[index] ?: NONE
@@ -34,7 +46,7 @@ internal class BoundComparisonFeedback(
             frame.view.raw.pending
                 .attempt(index)
                 .tried
-        return pack.comparisonOptions(index, misses[index] ?: NONE, tried)
+        return pack.comparisonOptions(index, misses[index] ?: NONE, tried, durations[index] ?: NO_ELAPSED_MS)
     }
 
     /** Option mappings stay private. Confirming sends one real, authorised hotspot via the mounted host. */
@@ -66,6 +78,7 @@ internal class BoundComparisonFeedback(
 
     private companion object {
         const val NONE = 0
+        const val NO_ELAPSED_MS = 0L
     }
 }
 
@@ -73,11 +86,25 @@ internal fun EpisodePack.comparisonOptions(
     index: Int,
     misses: Int,
     tried: Set<Int>,
+    elapsedMs: Long = 0L,
 ): PersistentList<OptionView> {
-    if (!offerOptions(index, misses)) return persistentListOf()
+    if (!offerOptions(index, misses, elapsedMs)) return persistentListOf()
     val prompt = interactions.getOrNull(index) ?: return persistentListOf()
     return prompt.options
         .mapIndexed { i, option ->
             OptionView(i, option.label, i in tried)
         }.toPersistentList()
+}
+
+private const val FIRST_MISS = 1
+
+/** Journaled tool misses from an entirely published frame. No targets or message content are exposed. */
+internal fun SessionState.visibleToolMisses(): PersistentMap<Int, Int> {
+    val source = view.raw
+    if (view.revealed != source.seq || director.revealed != view.revealed) return persistentMapOf()
+    val counts = persistentMapOf<Int, Int>().builder()
+    for ((index, attempt) in source.pending.attempts) {
+        if (attempt.misses >= FIRST_MISS) counts[index] = attempt.misses
+    }
+    return counts.build()
 }

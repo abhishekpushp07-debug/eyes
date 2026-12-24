@@ -15,7 +15,7 @@ internal class InfoAnswerable(
         return Input.Submit(interaction, row)
     }
 
-    /** Use for both the embedded and standalone group screen. The existing scroll listener owns read events. */
+    /** Only the standalone group page can report reads or answer a live question. */
     fun actions(
         read: () -> Unit,
         select: (Input.Submit) -> Unit,

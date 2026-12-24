@@ -2,6 +2,7 @@ package studio.engine
 
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.Inventory
 import studio.engine.world.PinState
@@ -10,13 +11,33 @@ import studio.engine.world.World
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.Rng
+import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 internal class WorldTest {
+    @Test
+    fun interfaceDefaultsDoNotChangeReplaysAndTitleWordsStillDo() {
+        val (title, pack) = sample()
+        val full = Lexicons.defaults.snapshot()
+        val key = LexKeys.LIVE_SEND
+
+        fun start(words: Map<String, String>) = World.start(title.copy(lexicon = words), pack)
+        val initial = start(full)
+        assertEquals(WorldHash.of(start(full - key)), WorldHash.of(initial))
+        assertEquals(full[LexKeys.CHAT_TYPING], initial.lexicon[LexKeys.CHAT_TYPING])
+        assertTrue(key !in initial.lexicon)
+        val custom = start(full + (key to "Dispatch"))
+        assertEquals("Dispatch", custom.lexicon[key])
+        assertEquals("More", start(full + ("extra" to "More")).lexicon["extra"])
+        assertNotEquals(WorldHash.of(initial), WorldHash.of(custom))
+    }
+
     @Test fun startsFromDeclaredDefaults() {
         val (sampleTitle, pack) = sample()
         startsFromDeclaredDefaults(sampleTitle, pack)

@@ -69,10 +69,10 @@ private const val CLOSED = 1f
 private class SheetMotion(
     private val scope: CoroutineScope,
     private val spec: FiniteAnimationSpec<Float>,
-    initial: Float,
+    slide: Boolean,
 ) {
     var height = CLOSED
-    var fraction by mutableFloatStateOf(initial)
+    var fraction by mutableFloatStateOf(if (slide) CLOSED else OPEN)
         private set
     private var settling: Job? = null
 
@@ -128,8 +128,14 @@ private fun SheetMotion.enter(
     opened: () -> Unit,
 ) {
     when {
-        !slide -> opened()
-        prepared == null -> settle(OPEN, done = opened)
+        !slide -> {
+            opened()
+        }
+
+        prepared == null -> {
+            settle(OPEN, done = opened)
+        }
+
         else -> {
             follow(PREPARED_TRAVEL)
             settle(OPEN, animation = prepared, done = opened)
@@ -157,13 +163,14 @@ internal fun BoxScope.ActiveOverlay(
     overlay: Overlay,
     onDismiss: () -> Unit,
     visible: Boolean = true,
-    entry: FiniteAnimationSpec<Float>? = null,
+    prepared: Boolean = false,
     onOpened: (() -> Unit)? = null,
 ) {
     val spec = Studio.motion.sheetUp.spec
     val slide = overlay is BottomSheet && !Studio.reduceMotion
+    val entry = if (prepared) Studio.motion.preparedEntry else null
     val scope = rememberCoroutineScope()
-    val motion = remember(slide, spec) { SheetMotion(scope, spec, if (slide) CLOSED else OPEN) }
+    val motion = remember(slide, spec) { SheetMotion(scope, spec, slide) }
     val close by rememberUpdatedState(onDismiss)
     val opened by rememberUpdatedState(onOpened)
     val ready = remember(visible) { OpenSignal() }
@@ -180,7 +187,7 @@ internal fun BoxScope.ActiveOverlay(
     }
     PredictiveBackHandler(enabled = visible) { events ->
         try {
-            events.collect { if (slide) motion.follow(it.progress) }
+            events.collect { if (slide && overlay.canDismiss()) motion.follow(it.progress) }
             dismiss()
         } catch (cancelled: CancellationException) {
             if (slide) motion.settle(OPEN)
@@ -234,7 +241,7 @@ private fun BoxScope.OverlayLayer(
             .widthIn(max = Studio.dimens.maxContentWidth)
             .fillMaxWidth()
             .graphicsLayer { if (sheet) translationY = size.height * progress() }
-            .then(if (sheet) drag else Modifier)
+            .then(if (sheet && overlay.canDismiss()) drag else Modifier)
             .pointerInput(Unit) { detectTapGestures {} }
             .semantics {
                 isTraversalGroup = true
@@ -253,12 +260,6 @@ private fun BoxScope.OverlayLayer(
     if (visible) LaunchedEffect(title) { focus.requestFocus() }
 }
 
-private fun Overlay.heading(): String =
-    when (this) {
-        is BottomSheet -> label
-        is SystemDialog -> title
-    }
-
 @Composable
 private fun OverlayContent(
     overlay: Overlay,
@@ -268,7 +269,7 @@ private fun OverlayContent(
         Modifier.verticalScroll(rememberScrollState()).padding(Studio.dimens.space24),
         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
     ) {
-        if (overlay is BottomSheet) {
+        if (overlay is BottomSheet && overlay.canDismiss()) {
             Box(
                 Modifier
                     .align(Alignment.CenterHorizontally)

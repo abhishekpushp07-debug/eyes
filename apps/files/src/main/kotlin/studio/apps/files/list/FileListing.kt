@@ -29,14 +29,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import studio.apps.files.evidenceButton
 import studio.script.model.LexKeys
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
+import studio.ui.phone.plugin.LocalArgumentLinks
 
 /** FileDirectory freezes its contents when constructed or decoded. */
 @Immutable
@@ -147,6 +150,7 @@ private fun fileRow(
                 style = Studio.type.meta,
                 color = Studio.colors.onSurfaceMedium,
             )
+            evidenceButton(LocalArgumentLinks.current?.offer(Target.File(file.id)))
         }
     }
 }

@@ -8,7 +8,12 @@ import studio.apps.evidence.card.PinThumbnail
 import studio.apps.evidence.picker.EvidenceRecents
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
+import studio.script.model.ir.Target
+import studio.ui.kit.Studio
+import studio.ui.kit.components.PrimaryButton
+import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.PhotoSlot
 
 /** Install the resolver and entry together, scoped to the active phone. */
@@ -37,8 +42,9 @@ private fun HeldPin.details(
     image: PinThumbnail?,
 ): PinDetail {
     val row = if (image == null) this else copy(source = source.copy(thumbnail = image.asset))
-    val time = links?.savedAt?.invoke(key)?.takeIf { it.isNotBlank() } ?: source.episode
-    return PinDetail(row, time, links?.shownTo?.invoke(key).orEmpty(), model)
+    val history = links?.history?.invoke(key)
+    val time = history?.savedAt?.takeIf { it.isNotBlank() } ?: source.episode
+    return PinDetail(row, time, history?.shownTo.orEmpty(), model)
 }
 
 @Composable
@@ -63,6 +69,20 @@ internal fun MountedPinDetail(
             model = media?.models?.entry,
         )
     key(pin.key) {
-        PinDetailView(detail, callbacks, image) { links?.answers?.Answers(pin.key) }
+        PinDetailView(detail, callbacks, image) { pinAnswers(grant, pin.key, links?.answers) }
+    }
+}
+
+@Composable
+private fun pinAnswers(
+    grant: PinId?,
+    key: String,
+    answers: EvidenceAnswers?,
+) {
+    val offer = if (grant == null) null else LocalArgumentLinks.current?.offer(Target.Pin(grant))
+    if (offer == null) {
+        answers?.Answers(key)
+    } else {
+        PrimaryButton(Studio.lexicon.text(LexKeys.ARGUMENT_USE), { if (!offer()) return@PrimaryButton })
     }
 }

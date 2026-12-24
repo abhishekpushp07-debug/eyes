@@ -9,9 +9,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
@@ -90,17 +94,26 @@ private fun SessionState.evidence(pack: EpisodePack): List<Pair<Target, String>>
     buildList {
         addAll(pinSources(pack))
         for (thread in view.raw.cast.threads) {
+            if (thread.kind == ThreadKind.ARCHIVE) continue
             val rows = view.items(OpContext.InThread(thread.id))
-            if (rows.isEmpty()) continue
-            add(Target.Thread(thread.id) to thread.title)
-            for (row in rows) {
-                if (row is Item.Bubble) {
-                    val text = row.searchableText()
-                    add(Target.Message(thread.id, text) to (thread.title + " · " + text))
-                }
-            }
+            if (rows.none { it.seq >= FIRST_ARGUMENT_ROW }) continue
+            val name = sourceLabel(thread.id) ?: continue
+            add(Target.Thread(thread.id) to name)
+            addMessages(thread.id, name, rows)
         }
     }
+
+private fun MutableList<Pair<Target, String>>.addMessages(
+    id: ThreadId,
+    name: String,
+    rows: List<Item>,
+) {
+    for (row in rows) {
+        if (row !is Item.Bubble || row.seq < FIRST_ARGUMENT_ROW) continue
+        val text = row.visibleFragment()
+        add(Target.Message(id, text) to (name + " · " + text))
+    }
+}
 
 private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String>> =
     buildList {
@@ -113,3 +126,36 @@ private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String
 private val TOOLS = setOf("compare", "cross")
 private const val SINGLE = 1
 private val PUBLIC_FIELDS = setOf("form", "earlier", "later", "tapOn", "claim", "reference", "kinds", "missLimit")
+
+/** A hidden transcript is not a label or fragment that the player may collect. */
+private fun Item.Bubble.visibleFragment(): String {
+    val transcript = (body as? Body.Media)?.transcript
+    val description = searchableText()
+    return if (transcript == null) description else description.removeSuffix(" $transcript")
+}
+
+/** Recheck both the current question and the exact reveal. Archive grants are scoped to a session. */
+internal fun TitleSession.visibleArgumentMessage(
+    frame: SessionState,
+    thread: ThreadId,
+    seq: Int,
+): Target.Message? {
+    val prompt = frame.interaction ?: return null
+    if (state.value !== frame || prompt.tool != "cross" || !frame.acceptsArgument(prompt)) return null
+    val rows = frame.view.items(OpContext.InThread(thread))
+    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
+    val fragment =
+        if (seq < FIRST_ARGUMENT_ROW) {
+            archiveFragment(frame, thread, row)
+        } else {
+            row.visibleFragment().takeUnless {
+                frame.view.raw.cast.threads.any {
+                    it.id == thread &&
+                        it.kind == ThreadKind.ARCHIVE
+                }
+            }
+        }
+    return fragment?.let { Target.Message(thread, it) }
+}
+
+internal const val FIRST_ARGUMENT_ROW = 0

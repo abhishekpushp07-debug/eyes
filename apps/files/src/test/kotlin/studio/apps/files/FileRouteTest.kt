@@ -7,6 +7,7 @@ import studio.apps.files.archive.focusLine
 import studio.apps.files.doc.DocTemplates
 import studio.apps.files.doc.TypedPage
 import studio.apps.files.doc.highlighted
+import studio.apps.files.doc.savedLines
 import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
@@ -27,6 +28,7 @@ import studio.script.model.ir.FileFolder
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.SeedEntry
+import studio.script.model.ir.Target
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,6 +64,15 @@ internal class FileRouteTest {
                 else -> error("unknown file")
             }
         }.forDirectory(directory)
+
+    @Test
+    fun savedRowsAreFrozenAndOnlySuppressActionsInTheMatchingFile() {
+        val pins = mutableListOf(Target.Line(document.id, FIRST), Target.Line(AssetId("other"), THREE))
+        val saved = pins.savedLines(document.id)
+        pins.add(Target.Line(document.id, THREE))
+        assertEquals(setOf(FIRST), saved.toSet())
+        assertEquals(setOf(FIRST, THREE), pins.savedLines(document.id).toSet())
+    }
 
     @Test
     fun contentSearchOpensFirstLogicalMatchWithoutSelectingAnAnswer() =

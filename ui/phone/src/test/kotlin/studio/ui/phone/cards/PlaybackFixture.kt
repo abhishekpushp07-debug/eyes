@@ -14,6 +14,7 @@ import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.script.model.AttentionMode
+import studio.script.model.CardSeriesDef
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
@@ -54,7 +55,7 @@ internal fun withPlayback(
     pair: Boolean = false,
     run: (Playback) -> Unit,
 ) {
-    val header = PackHeader(TitleId("sample"), SeasonId("s1"), EPISODE, "", StoryDate(YEAR, MONTH, DAY), "")
+    val header = header()
     val card = SysEvent("card", mapOf("series" to series.value, "n" to AWARD.toString(), "text" to "A"))
     val ops =
         buildList {
@@ -90,7 +91,9 @@ internal fun withPlayback(
     }
 }
 
-private fun sampleTitle(header: PackHeader): TitlePack {
+private fun header() = PackHeader(TitleId("sample"), SeasonId("s1"), EPISODE, "", StoryDate(YEAR, MONTH, DAY), "")
+
+internal fun sampleTitle(header: PackHeader = header()): TitlePack {
     val episode = EpisodeRef(EpisodeId("e1"), EPISODE, "sample.story")
     val season = SeasonDef(header.season, "sample", listOf(episode))
     val manifest =
@@ -101,6 +104,7 @@ private fun sampleTitle(header: PackHeader): TitlePack {
             header.engineApi,
             seasons = listOf(season),
             attention = AttentionMode.FREE,
+            cardSeries = listOf(CardSeriesDef(series, "Reward", "(?<n>[0-9]+) (?<text>.+)", AWARD.inc())),
         )
     val me = Contact(ContactId("me"), "Me", kind = ContactKind.ME)
     val thread = ThreadDef(chat.id, "A", ThreadKind.CHAT, "A", AppId("chat"), listOf(me.id, sender))

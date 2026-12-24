@@ -53,6 +53,9 @@ public class BindingFile private constructor(
                         "until",
                         "tool",
                         "missLimit",
+                        "missLine",
+                        "optionPolicy",
+                        "optionDelayMs",
                         "deadline",
                         "option",
                         "thread",
@@ -150,6 +153,9 @@ public class BindingFile private constructor(
             block: BindingBlock,
             problems: MutableList<Problem>,
         ) {
+            if (kind == "choice" && rules.count(block.data::containsKey) > ONE_RULE) {
+                problems.add(invalid(block.ref, "Choose just one list rule per question"))
+            }
             for (key in block.data.keys) {
                 if (key !in keys[kind].orEmpty()) problems.add(invalid(block.ref, "Unknown key $kind.$key"))
                 val child = "$kind.$key"
@@ -217,12 +223,16 @@ public class BindingFile private constructor(
                     number(raw) || raw == JsonPrimitive("none")
                 }
 
-                "missLimit", "deadline" -> {
+                "optionPolicy" -> {
+                    raw in listOf(JsonPrimitive("always"), JsonPrimitive("never"))
+                }
+
+                "missLimit", "deadline", "optionDelayMs" -> {
                     positiveInteger(raw)
                 }
 
                 "index" -> {
-                    number(raw) && (raw as JsonPrimitive).intOrNull != null
+                    integer(raw)
                 }
 
                 else -> {
@@ -233,7 +243,11 @@ public class BindingFile private constructor(
         private fun revealIndex(raw: JsonElement): Boolean =
             raw is JsonPrimitive && !raw.isString && raw.longOrNull?.let { it >= INITIAL_REVEAL } == true
 
+        private val rules = listOf("missLimit", "optionPolicy", "optionDelayMs")
+        private const val ONE_RULE = 1
         private const val ZERO = 0
+
+        private fun integer(raw: JsonElement) = number(raw) && (raw as JsonPrimitive).intOrNull != null
 
         private fun positiveInteger(raw: JsonElement) = number(raw) && ((raw as JsonPrimitive).intOrNull ?: ZERO) > ZERO
 

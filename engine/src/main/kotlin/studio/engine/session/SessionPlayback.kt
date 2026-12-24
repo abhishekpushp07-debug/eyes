@@ -38,6 +38,7 @@ internal fun SessionActor.playFrom(
     expected: SessionState,
     input: Input,
     completed: (Boolean, String?) -> Unit,
+    beforeReveal: (suspend () -> Unit)? = null,
 ) {
     mailbox.queueControl(completed) {
         val screen = loop.state.value
@@ -52,7 +53,8 @@ internal fun SessionActor.playFrom(
 
             else -> {
                 val before = world
-                apply(input)
+                val outcome = if (input is Input.Choose || input is Input.Submit) expected.decisionContext else null
+                apply(input, outcome, beforeReveal)
                 val accepted = before !== world
                 val line =
                     if (accepted && input is Input.Choose) {
@@ -87,4 +89,13 @@ internal suspend fun SessionActor.play(input: Input) {
     } else if (input != Input.Send || !commitSend()) {
         output.reject("Wait for the current reveal")
     }
+}
+
+internal suspend fun SessionActor.handleDirectorOrRecovery(intent: Intent) {
+    if (intent == Intent.AcknowledgeNotice) return output.offer(output.current.copy(notice = null))
+    if (intent == Intent.RetryStep) return output.retryStep()
+    loop.navigate(intent)
+    loop.sync()
+    publish()
+    if (intent == Intent.Pause) saving?.flush()
 }

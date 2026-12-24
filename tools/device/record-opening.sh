@@ -8,11 +8,12 @@ output_dir="${1:-$HOME/.studio-private}"
 mkdir -p -- "$output_dir"
 destination=$(mktemp "$output_dir/opening-XXXXXXXX.mp4")
 remote=""
+saved=false
 cleanup() {
     if [[ "$remote" =~ ^/data/local/tmp/studio-opening-[a-zA-Z0-9]+$ ]]; then
         adb shell rm -f "$remote" >/dev/null 2>&1 || true
     fi
-    if [[ ! -s "$destination" ]]; then
+    if [[ "$saved" != true ]]; then
         rm -f -- "$destination"
     fi
 }
@@ -23,4 +24,5 @@ printf '%s\n' "Recording for 30 seconds. Tap Play now."
 adb shell screenrecord --time-limit 30 "$remote"
 adb pull "$remote" "$destination"
 [[ -s "$destination" ]]
+saved=true
 printf 'Private recording saved to %s\n' "$destination"

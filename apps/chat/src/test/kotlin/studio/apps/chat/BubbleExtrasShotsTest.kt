@@ -1,10 +1,13 @@
 package studio.apps.chat
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -13,6 +16,10 @@ import studio.apps.chat.timeline.QuotedLine
 import studio.apps.chat.timeline.deletionFade
 import studio.apps.chat.timeline.messageDecoration
 import studio.apps.chat.timeline.quoteBlock
+import studio.apps.chat.timeline.visibleReplacement
+import studio.engine.world.Item
+import studio.kernel.ContactId
+import studio.script.model.ir.Body
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -45,6 +52,56 @@ class BubbleExtrasShotsTest {
             expected.recycle()
             actual.recycle()
         }
+    }
+
+    @Test
+    fun aWiderDeletionLabelPaintsInFullWhileTheOldSizeIsHeld() {
+        val deleted = mutableStateOf(false)
+        var width = 0
+        withConversation(content = {
+            Box {
+                deletionFade(deleted.value, Modifier.onSizeChanged { width = it.width }) { removed ->
+                    BasicText(if (removed) "Message deleted" else "A")
+                }
+            }
+        }) { view ->
+            val before = width
+            deleted.value = true
+            view.settleChat(8)
+            assertEquals(before, width)
+            val frame = view.captureChat()
+            assertTrue((0 until 32).any { y -> (before + 20 until 112).any { x -> frame.getPixel(x, y) != 0 } })
+            frame.recycle()
+            view.settleChat(8)
+            assertTrue(width > before)
+        }
+    }
+
+    @Test
+    fun replacementDropsPriorTextAndRestoredDeletionsSkipTheTransition() {
+        val peer = ContactId("sender")
+        val deleted = Item.Deleted(1, null, peer)
+        val row = mutableStateOf<Item>(Item.Bubble(1, null, peer, Body.Text("Earlier")))
+        var earlier = 0
+        withConversation(content = {
+            visibleReplacement(row.value, outgoing = false) { shown ->
+                if (shown is Item.Bubble) earlier++
+                BasicText(if (shown is Item.Bubble) "Earlier" else "Removed")
+            }
+        }) { view ->
+            val before = earlier
+            row.value = deleted
+            view.settleChat(4)
+            assertTrue(earlier > before)
+            view.settleChat(16)
+            assertEquals(listOf("Removed"), view.chatTexts())
+        }
+        withConversation(content = {
+            visibleReplacement(deleted, outgoing = true) { shown ->
+                assertEquals(deleted, shown)
+                BasicText("Removed")
+            }
+        }) { view -> assertEquals(listOf("Removed"), view.chatTexts()) }
     }
 
     @Test
