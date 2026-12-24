@@ -52,7 +52,7 @@ internal class ShadePullTest {
                 }
             }) { fraction ->
                 val content = ShadeContent("Today", "Empty", rows.value, Color.White, TextStyle.Default)
-                shadePanel(content, fraction, { it }, { opened.add(it) }) { BasicText("Notice $it") }
+                shadePanel({ content }, fraction, { it }, { opened.add(it) }) { BasicText("Notice $it") }
             }
         }, test)
     }

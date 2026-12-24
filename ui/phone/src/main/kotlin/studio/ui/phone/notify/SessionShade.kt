@@ -38,8 +38,12 @@ internal fun sessionShade(
         if (frame.playback != playback || frame.recap != null) {
             LaunchedEffect(pull) { pull.dismiss() }
         } else {
-            val content = ShadeContent(style.date, style.empty, frame.shade, style.background, style.text)
-            shadePanel(content, fraction, { it.seq }, { row ->
+            val groups = frame.shade
+            val content =
+                remember(style, groups) {
+                    ShadeContent(style.date, style.empty, groups, style.background, style.text)
+                }
+            shadePanel({ content }, fraction, { it.seq }, { row ->
                 if (notices.state.value.shade
                         .any { row in it }
                 ) {

@@ -65,7 +65,7 @@ internal class ShellPerfTest {
                     SideEffect { counts[3]++ }
                     BasicText("Application")
                 }
-                shadePanel(shade, {
+                shadePanel({ shade }, {
                     reads++
                     sheet.floatValue
                 }, { it }, {}) {}
