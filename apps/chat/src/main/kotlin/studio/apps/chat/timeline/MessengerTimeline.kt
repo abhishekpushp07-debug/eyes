@@ -202,6 +202,7 @@ private class Display(
         val item = items[index]
         val previous = items.getOrNull(index.dec())
         val next = items.getOrNull(index.inc())
+        if (item.endsCall(previous, thread.id)) return
         val outgoing = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == graphics.cast.player
         val from = (item as? Item.Bubble)?.from
         val first = differentSender(from, previous)
@@ -223,9 +224,9 @@ private class Display(
             }
             visibleReplacement(item, outgoing) { shown ->
                 if (shown is Item.Bubble) {
-                    gestures.bubble(shown, outgoing) { enter(shown, first, last, batch) }
+                    gestures.bubble(shown, outgoing) { enter(shown, first, last, batch, previous.typedAt()) }
                 } else {
-                    eventRow(shown, host, events, thread.id)
+                    eventRow(shown.replacedByCall(next, thread.id), host, events, thread.id)
                 }
             }
         }
@@ -237,6 +238,7 @@ private class Display(
         first: Boolean,
         last: Boolean,
         batch: ArrivalBatch,
+        typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
         val replacesDots = remember(swap, key) { swap?.exit?.row == key }
@@ -244,9 +246,9 @@ private class Display(
             val label = Studio.type.label.copy(color = Studio.colors.accent)
             val pill = PillStyle(Studio.colors.bubbleIn, label)
             val style = TypingStyle(pill, Studio.colors.accent, words.typing)
-            typingArrival(swap, key, style) { bubble(item, first, last, it) }
+            typingArrival(swap, key, style) { bubble(item, first, last, it, typed) }
         } else {
-            arrivalLayer(batch, key, DisplayClock::monotonicMs) { bubble(item, first, last, it) }
+            arrivalLayer(batch, key, DisplayClock::monotonicMs) { bubble(item, first, last, it, typed) }
         }
     }
 
@@ -256,6 +258,7 @@ private class Display(
         first: Boolean,
         last: Boolean,
         layer: Modifier,
+        typed: StoryInstant?,
     ) {
         val key = item.seq.toLong()
         if (item.meta.forwarded) {
@@ -267,7 +270,8 @@ private class Display(
         }
         if (item.body is Body.Text) {
             val modifier = layer.selectMessage(key, selection.state, menu)
-            graphics.drawMessage(item, first, last, modifier, selection)
+            val input = remember(item, first, typed) { graphics.cast.input(item, first, typed) }
+            graphics.drawMessage(item, input, last, modifier, selection)
         } else {
             Box(layer) { liveAttachment(host, thread.id, item, width) { selection.state.longPress(key) } }
         }

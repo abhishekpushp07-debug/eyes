@@ -14,20 +14,62 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.live.DelayedMessage
 import studio.apps.chat.live.delayedClock
 import studio.apps.chat.timeline.BubbleInput
+import studio.apps.chat.timeline.MessageCast
 import studio.apps.chat.timeline.PillRegistry
 import studio.apps.chat.timeline.PillStyle
+import studio.apps.chat.timeline.delayLabel
+import studio.apps.chat.timeline.eventRow
 import studio.apps.chat.timeline.systemPill
+import studio.apps.chat.timeline.typedAt
+import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
+import studio.script.model.ContactKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.SysEvent
+import studio.ui.kit.StudioTheme
 import studio.ui.kit.tokens.Dimens
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 // Story times straddle midnight. Sequence and original body stay unchanged.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 @Suppress("MagicNumber")
 class DelayedMessageShotsTest {
+    @Test
+    fun canonicalDelayInTheInstalledRowRollsBackOnlyTheTypedDate() {
+        val event = SysEvent("msg.delayed", mapOf("n" to "2", "typed" to "23.59"))
+        val row = Item.Pill(4, StoryInstant(1441), event)
+        val photo = MediaSessionFixture()
+        assertEquals(StoryInstant(1439), row.typedAt())
+        assertNull(row.copy(at = null).typedAt())
+        assertNull(row.copy(event = SysEvent("msg.delayed", mapOf("typed" to "25.12"))).typedAt())
+        assertNull(row.copy(event = SysEvent("call.missed", event.fields)).typedAt())
+        photo.playing().use { time ->
+            photo.unlock(time)
+            val graph = InstalledChat(time.director, photo.title, photo.pack)
+            val registry = PillRegistry.standard(graph.host.lex)
+            val player =
+                photo.cast.contacts
+                    .single { it.kind == ContactKind.ME }
+                    .id
+            val cast = MessageCast(graph.host, photo.cast.threads.single(), player, Color.Blue)
+            val message = Item.Bubble(5, row.at, player, Body.Text("Sample"))
+            assertEquals("◷ 23:59", cast.input(message, true, row.typedAt()).meta)
+            assertEquals("00:01", cast.input(message, true).meta)
+            val label = checkNotNull(row.delayLabel(graph.host.lex))
+            assertTrue("23:59" in label && "00:01" in label && "2" in label)
+            withConversation(content = {
+                StudioTheme { eventRow(row, graph.host, registry, photo.thread) }
+            }) { view ->
+                assertTrue(label in view.chatTexts())
+            }
+        }
+    }
+
     @Test
     fun preparedEventAndClockDistinguishTheTwoTimes() {
         val words = Lexicon(mapOf("msg.delayed" to "{count} · {typed} — {sent}"))

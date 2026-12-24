@@ -17,22 +17,28 @@ import studio.apps.chat.gesture.MessageMenu
 import studio.apps.chat.gesture.MessageTarget
 import studio.apps.chat.live.ChatCues
 import studio.apps.chat.live.ChatEvent
+import studio.apps.chat.live.FileInfo
 import studio.apps.chat.live.MessageInfo
 import studio.apps.chat.live.ReceiptTimes
 import studio.apps.chat.live.messageInfo
 import studio.apps.chat.live.rememberChatCues
+import studio.apps.chat.media.readPicture
 import studio.engine.query.InteractionView
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.engine.vm.Input
 import studio.engine.world.Item
+import studio.kernel.StoryInstant
 import studio.script.model.LexKeys
+import studio.script.model.ir.Body
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
+
+private const val NO_SELECTION = -1
 
 /** Keep the selected id independent of the newest row and retire all actions when its frame leaves. */
 @Composable
@@ -49,12 +55,13 @@ internal fun messageActions(
     val info = details
     val seq = info?.seq ?: selection.activeKey()
     val items = messages.items
-    val row = seq?.let { key -> items.getOrNull(items.binarySearchBy(key) { it.seq.toLong() }) as? Item.Bubble }
+    val index = seq?.let { key -> items.binarySearchBy(key) { it.seq.toLong() } } ?: NO_SELECTION
+    val row = items.getOrNull(index) as? Item.Bubble
     val overlay =
         row?.let { item ->
             BottomSheet(host.lex.text(LexKeys.LIVE_MENU_INFO)) {
                 if (info != null) {
-                    chatSheetBody { graphics.details(host, info, item) }
+                    chatSheetBody { graphics.details(host, info, item, items.getOrNull(index.dec()).typedAt()) }
                 } else {
                     selection.options(host, graphics, save = { target ->
                         scope.launch(start = CoroutineStart.UNDISPATCHED) { host.saveMessage(target, cues) }
@@ -74,15 +81,17 @@ private fun MessageGraphics.details(
     host: AppPluginHost,
     target: MessageTarget,
     row: Item.Bubble,
+    typed: StoryInstant?,
 ) {
     val sender = cast.sender(row.from)
     val times = receipts?.owner?.info(target.seq) ?: row.at?.let(::ReceiptTimes)
     if (times == null) {
         Text(sender)
     } else {
-        val info = MessageInfo(sender, times, row.from == cast.player)
+        val file = if (row.body is Body.Media) FileInfo(null, null, null) else null
+        val info = MessageInfo(sender, times, row.from == cast.player, typed = typed, file = file)
         val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-        messageInfo(target, info, host.lex, style) {}
+        messageInfo(target, info, host.lex, style) { host.readPicture(it.thread, row) }
     }
 }
 
