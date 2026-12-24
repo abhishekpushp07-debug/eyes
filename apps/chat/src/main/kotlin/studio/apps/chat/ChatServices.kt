@@ -10,6 +10,7 @@ import studio.apps.chat.media.SessionPhotos
 import studio.apps.chat.media.SessionVoice
 import studio.apps.chat.media.sessionPhotos
 import studio.apps.chat.media.sessionVoice
+import studio.apps.chat.proof.ProofPresentation
 import studio.engine.session.TitleSession
 import studio.script.model.ir.EpisodePack
 import studio.ui.phone.plugin.AppPluginHost
@@ -24,6 +25,7 @@ public class ChatServices(
     photos: PhotoServices,
     voices: AudioServices,
     internal val autoSend: Boolean = false,
+    internal val proof: ProofPresentation? = null,
 ) : PhotoServices by photos,
     AudioServices by voices {
     public var transcripts: Boolean by mutableStateOf(false)
