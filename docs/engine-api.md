@@ -1,10 +1,10 @@
-# Engine API version zero
+# Engine API version 1
 
-Android code sends intents to `TitleSession` and observes `SessionState`, selectors and cues. Read items through `RevealedWorld` to respect the current reveal boundary. The pack cache, execution frames and individual evidence assessments belong to the engine.
+Android sends intents to `TitleSession` and observes `SessionState`, selectors and cues. Read items through `RevealedWorld` to respect the current reveal boundary. Execution frames and evidence assessments stay internal.
 
-The simulator and writer tools still use the VM directly for coverage, diagnostics and replay. Those entry points remain in this provisional inventory while the version 1 boundary is under review. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) describes the proposed version 1 boundary. Version zero remains active.
+The simulator and writer tools use the VM for coverage, diagnostics and replay. The shipping Android source imports only `world.EpisodeKey` from the VM and world packages. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The save-aware inventory has 226 JVM types. It retains all 152 types from the previous inventory and adds 74, including serialization helpers. Rebuild JVM consumers with the engine and script model because save fields change constructor and data-class copy signatures.
+The public API contains **88 hand-written top-level types** against a limit of 90. The full JVM inventory has 226 entries including nested types, serialization helpers and three Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 The table uses JVM names from the API dump. A dollar sign identifies a nested type or a generated serialization helper.
 
