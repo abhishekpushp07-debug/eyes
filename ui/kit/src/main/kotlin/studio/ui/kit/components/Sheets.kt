@@ -180,7 +180,7 @@ internal fun BoxScope.ActiveOverlay(
     }
     PredictiveBackHandler(enabled = visible) { events ->
         try {
-            events.collect { if (slide) motion.follow(it.progress) }
+            events.collect { if (slide && overlay.canDismiss()) motion.follow(it.progress) }
             dismiss()
         } catch (cancelled: CancellationException) {
             if (slide) motion.settle(OPEN)
@@ -234,7 +234,7 @@ private fun BoxScope.OverlayLayer(
             .widthIn(max = Studio.dimens.maxContentWidth)
             .fillMaxWidth()
             .graphicsLayer { if (sheet) translationY = size.height * progress() }
-            .then(if (sheet) drag else Modifier)
+            .then(if (sheet && overlay.canDismiss()) drag else Modifier)
             .pointerInput(Unit) { detectTapGestures {} }
             .semantics {
                 isTraversalGroup = true
