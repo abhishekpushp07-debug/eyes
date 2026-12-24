@@ -7,6 +7,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":render:scene3d"))
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))
@@ -17,6 +18,7 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
+    inputs.files(rootProject.fileTree("titles/_fixtures/mini/assets/models") { include("*.webp") })
     dependsOn(":compileTitles")
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
