@@ -79,12 +79,7 @@ internal class ToolSemanticsTest {
             inspectNodes(small.widthDp, content, small.heightDp) { view, nodes ->
                 val scroll = nodes.mapNotNull { it.config.getOrNull(SemanticsActions.ScrollToIndex)?.action }.single()
                 check(scroll(page.statements.size + THREE))
-                shadowOf(Looper.getMainLooper()).idleFor(FRAME_MS * FOUR, TimeUnit.MILLISECONDS)
-                val root = view.getChildAt(ZERO) as RootForTest
-                root.measureAndLayoutForTest()
-                val answer = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).single { node ->
-                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Neither shift" } == true
-                }
+                val answer = view.lastDeduction()
                 val bounds = answer.boundsInRoot
                 val measurement =
                     "clock_last viewport=${view.width}x${view.height} top=${bounds.top} bottom=${bounds.bottom} height=${bounds.height}"
@@ -145,6 +140,24 @@ internal class ToolSemanticsTest {
             view.drag(handles.last().center, STEP)
             check(selected.start == range.start && selected.end > range.end)
         }
+    }
+
+    /** ScrollToIndex animates. Judge the final hit area only once the list has reached its end. */
+    private fun ComposeView.lastDeduction(): SemanticsNode {
+        val root = getChildAt(ZERO) as RootForTest
+        val main = shadowOf(Looper.getMainLooper())
+        repeat(SCROLL_FRAMES) {
+            main.idleFor(FRAME_MS, TimeUnit.MILLISECONDS)
+            root.measureAndLayoutForTest()
+            val nodes = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+            val range = nodes.mapNotNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }.single()
+            if (range.value() >= range.maxValue()) {
+                return nodes.single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Neither shift" } == true
+                }
+            }
+        }
+        error("The clock list did not reach its final deduction")
     }
 
     private fun ComposeView.drag(
@@ -208,6 +221,7 @@ internal class ToolSemanticsTest {
         const val TOUCH = 48f
         const val STEP = 18f
         const val FRAME_MS = 16L
+        const val SCROLL_FRAMES = 60
         const val YEAR = 2024
         const val WIDTH = 412
         const val HEIGHT = 915
