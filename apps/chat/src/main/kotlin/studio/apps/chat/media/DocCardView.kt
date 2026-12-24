@@ -42,8 +42,8 @@ internal fun liveDocument(
     page: PhotoPage,
     name: String,
 ) {
-    val item = page.item as? Item.Bubble ?: return
-    val active = host.chatPlayback() ?: return
+    val item = page.item as? Item.Bubble ?: return messageDocument(name, host.lex)
+    val active = host.chatPlayback() ?: return messageDocument(name, host.lex)
     val state = active.session.state.collectAsState()
     val typed by remember(active, page) {
         derivedStateOf {
@@ -55,9 +55,13 @@ internal fun liveDocument(
     val kind = host.lex.text(LexKeys.CHAT_DOCUMENT)
     val document = DocCard(name.ifBlank { kind }, preview.pageCount, kind, preview.firstLines)
     val render = (host.services as? ChatServices)?.pagePreview
-    key(document, preview.template) {
-        mountedDocument(document, Modifier, null) {
-            render?.invoke(preview.template, preview.firstLines)
+    key(active, page, document, preview.template) {
+        if (render == null) {
+            docCardView(document)
+        } else {
+            mountedDocument(document, Modifier, null) {
+                render(preview.template, preview.firstLines)
+            }
         }
     }
 }
