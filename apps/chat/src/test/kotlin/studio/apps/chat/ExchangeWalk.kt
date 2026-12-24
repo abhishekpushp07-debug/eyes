@@ -203,8 +203,12 @@ private class ExchangeWalk(
             }
 
             is Input.Choose -> {
-                val options = checkNotNull(current.interaction).options
-                driver.tap(options.single { it.index == input.option }.label)
+                val question = checkNotNull(current.interaction)
+                if (question.present == Presentation.TOOL) {
+                    driver.tap(question.prompt)
+                    view.layoutChat()
+                }
+                driver.tap(question.options.single { it.index == input.option }.label)
             }
 
             else -> {
