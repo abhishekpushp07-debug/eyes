@@ -102,6 +102,23 @@ internal class BoundNotebookReader(
         return state.interaction?.takeIf { it.options.isNotEmpty() }
     }
 
+    /** The caller records the reveal cursor of the accepted decision, before the outcome advances. */
+    override fun narration(
+        state: SessionState,
+        page: Int,
+        after: Int,
+    ): String? {
+        val context = notebook ?: return null
+        if (!focused(state) || page !in state.view.raw.pages || after !in START until state.view.revealed) return null
+        val rows = state.view.items(context)
+        return rows.asSequence()
+            .filterIsInstance<Item.Narration>()
+            .filter { it.seq > after }
+            .flatMap { it.beats }
+            .joinToString("\n")
+            .takeIf { it.isNotBlank() }
+    }
+
     override fun synced(state: SessionState): String? {
         val context = notebook ?: return null
         if (!focused(state)) return null
@@ -146,6 +163,10 @@ internal class BoundNotebookReader(
         if (header.title != title || world.episode != EpisodeKey(title, header.season, header.episode)) return null
         val index = world.pending.page ?: return null
         return index.takeIf { it in pack.pages.indices && it !in world.pages }
+    }
+
+    private companion object {
+        const val START = 0
     }
 }
 

@@ -141,6 +141,12 @@ public class Selectors(
 
         public fun inline(state: SessionState): InteractionView?
 
+        public fun narration(
+            state: SessionState,
+            page: Int,
+            after: Int,
+        ): String?
+
         public fun synced(state: SessionState): String?
 
         public companion object {
