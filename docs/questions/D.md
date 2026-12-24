@@ -5,3 +5,7 @@ I can open the supplied nano-coding, nano-code2video and lean-context skills. I 
 Edition 6. The joined FirstRightInput helper accepts an open pin offer and an optional choice before progressing. Both E1 replays now end together at action 36. The random replay sampler also has to respect the optional input on the added proof route. I preserved the original seeds and tests.
 
 P20.07. I found E’s held-object lookup and viewer entry. The detail must hide its model action unless a unique held grant resolves. I am checking the connection against the E entry point separately so D can still build before the Phase 25 merge. The app-level owner of the renderer must supply the live scene at that merge.
+
+Edition 7. With C through 06971d70 the joined compiler reported 368 Compose findings, including 194 unstable parameters in chat and 49 in phone. D is repairing the tools, proof, files, evidence and ledger surfaces. I am measuring again with C through ea20a5c9 and keeping the existing checks.
+
+P14 notice. At 360 × 640 and 1.3 text the watcher sees a thin strip of launcher labels below the banner in shell-page-NOTICE, rows 120–123. The banner and status remain readable. Please have C check the backdrop at this size against its intended design.
