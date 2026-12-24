@@ -14,6 +14,8 @@ import studio.ui.phone.shell.MessageLinks
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 internal class PluginWiringTest {
@@ -58,7 +60,10 @@ internal class PluginWiringTest {
         ).use { time ->
             val installed = PluginWiring.install(title, episode, time.director, MessageLinks())
             for (kind in PluginWiring.pendingTools) assertEquals(kind, installed.surface(kind).kind)
-            assertEquals("card", installed.surface("unknown").kind)
+            assertSame(installed.surface("card"), installed.surface("unknown"))
+            assertSame(plugins.surface("card"), plugins.surface("search"))
+            val otherPhone = PluginWiring.install(title, episode, time.director, MessageLinks())
+            assertNotSame(installed.surface("search"), otherPhone.surface("search"))
             for (kind in listOf("files", "evidence", "ledger")) {
                 if (title.manifest.apps.any { it.kind == kind }) assertEquals(kind, installed.app(kind)?.kind)
             }
