@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.map
 import studio.apps.chat.ChatHost
 import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
@@ -142,10 +143,12 @@ private fun contactDetails(
         return ContactInfo.Unknown(maskedNumber(thread.title), lex.text(LexKeys.CHAT_UNKNOWN))
     }
     val peer = cast.contacts.singleOrNull { it.kind == ContactKind.PERSON && it.id in thread.members }
-    val visible by host.session.threadRows.collectAsStateWithLifecycle(initialValue = null)
-    val ids = visible.orEmpty().mapTo(hashSetOf()) { it.id }
-    val groups = cast.threads.filter { it.kind == ThreadKind.GROUP && it.id in ids && peer?.id in it.members }
-    val common = InfoSection(lex.text(LexKeys.CHAT_COMMON), groups.map { InfoLine(it.title) })
+    val query =
+        remember(host, peer) {
+            cast.commonGroups(peer?.id) { id -> host.session.timeline(OpContext.InThread(id)).map { it.items } }
+        }
+    val groups by query.collectAsStateWithLifecycle(initialValue = emptyList())
+    val common = InfoSection(lex.text(LexKeys.CHAT_COMMON), groups)
     val media = host.sharedCount(items)
     return ContactInfo.Known(label, maskedNumber(thread.title), null, media, common)
 }
