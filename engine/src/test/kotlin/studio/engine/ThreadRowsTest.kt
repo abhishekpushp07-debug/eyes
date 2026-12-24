@@ -66,6 +66,16 @@ class ThreadRowsTest {
     }
 
     @Test
+    fun aDateWithoutAnAuthoredTimeDoesNotReadAsMidnightToday() {
+        val midnight = RevealedActivity(1L, StoryInstant(1440L), null, false)
+        val exact = state("one", listOf(midnight))
+        val dayOnly = state("two", listOf(midnight.copy(dated = true)))
+        val rows = ThreadRows.project(listOf(exact, dayOnly), now)
+        assertEquals("00:00", rows.single { it.id.value == "one" }.activity.time)
+        assertEquals("2 Jan 1970", rows.single { it.id.value == "two" }.activity.time)
+    }
+
+    @Test
     fun omittedActionsKeepTheLastDisplayablePreview() {
         val media = ThreadPreview(ListPreviewKind.MEDIA, "Photo", playerReceipt = ListReceipt.READ)
         val earlier = StoryInstant(1_400L)
