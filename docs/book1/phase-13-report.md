@@ -1,6 +1,14 @@
 # Phase 13 · Studio hub and startup
 
-## Current checkout
+## Edition 9 verification
+
+The library controller now belongs to the root host. The default app compiles its library from `src/main/hub`. Single-title builds omit that directory and the hub module. An independent compilation of the single-title sources produced 186 classes without hub references.
+
+All five activity walks passed. A malformed episode returned to the same library, where tapping Try again opened the repaired pack. After a story fault, Go back one step restored the unsent message. Recovery from the backup showed its notice once. Three root tests also checked that closing the failed session releases it and that a repaired slot reopens without the notice. Six separate mutations broke these checks and restoration passed.
+
+The six failure images moved from the hub module into app tests. They exercise the production components, including their mappings from boot failures and session notices. All six matched the existing references byte for byte. The watcher found no clipped or obscured text. These are component captures. The activity walks cover the surrounding screen and actions.
+
+## Original Phase 13 measurements
 
 The reviewed app opens the library with both installed titles. The mini flow enters the locked phone, returns to Continue, and reconstructs a separate reader after restoring the saved title ID.
 

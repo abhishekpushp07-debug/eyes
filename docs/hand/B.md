@@ -1,7 +1,7 @@
-# B · Edition 8
+# B · Edition 9
 
 Keep the first episode playable, restore the right chat, pin, clock and save across episodes, and catch each regression in a broken copy before marking it. Test the warning report only on practice chapters.
-Use the acceptance checks in B edition 4, the six-episode notice walk, the 40 opening seeds, mounted screen captures, the full gate and the hosted runs. Check every changed recording. Do not read writer branches or logs.
+Use the acceptance checks in B edition 5, the six-episode notice walk, the 40 opening seeds, mounted screen captures, the full gate and the hosted runs. Check every changed recording. Do not read writer branches or logs.
 
 | Owner | Work and files | Checker | Watcher for visible changes |
 | --- | --- | --- | --- |
@@ -10,8 +10,8 @@ Use the acceptance checks in B edition 4, the six-episode notice walk, the 40 op
 | W3 | 13–14, 18–24 compiler, title bindings and CLI diff | W4 | W1 |
 | W4 | Loose checker, 37–39 workflow, timing tests and test-only files, then 32–36 simulation | W1 | W2 |
 
-P13.09 and P13.14 are waiting on the root host and real fault path. Nine phone checks remain pending. P11.21 passed both hosted jobs in run 51653952875. Keep the working gate and practice branches separate.
-CHAPTER CHECKER READY 2 · W4/W1, compiler `1c3035a346e25311354806dda493bcfc92281729`. [Cold 3 min 26 s](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51667327154), [cached 14 s](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51667877887). Both returned the same ten warnings for six chapters. No matches for 1,406 nonempty lines in either log. Both examples clean, empty plan skipped.
+P13.09 and P13.14 now pass through the host and activity. Nine phone checks remain pending. P11.21 passed both hosted jobs in run 51653952875. Keep the working gate and practice branches separate.
+First cache trial · W4/W1, compiler `1c3035a346e25311354806dda493bcfc92281729`. [Cold 3 min 26 s](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51667327154), [cached 14 s](https://github.com/abhishekpushp07-debug/eyes/actions/runs/51667877887). Both returned the same ten warnings for six chapters. No matches for 1,406 nonempty lines in either log. Empty plan skipped. Updated call and search checks follow in the next run.
 
 ## Checked repairs
 
@@ -26,3 +26,14 @@ CHAPTER CHECKER READY 2 · W4/W1, compiler `1c3035a346e25311354806dda493bcfc9228
 - 37 P01.15, W4/W1. Both trigger and per-branch ordering checked by removal. Hosted result pending the integrated head.
 - 11–12 P07.20, W2/W3. 26 scope and restore checks, including format 0 and 1. Search and proof rejected unscoped bookmarks. A current drop stays hidden only until its own reveal.
 - 15, 17, 25–26 P08.05, P07.10, P07.15, P08.21, W2/W3. The proof reply precedes closure, dated lines preserve both clocks, terminal worlds reject bookmarks, and proof anchors skip the player. Six mutations broke seven checks among 40.
+- 38 P06.22 and P07.17, W4/W1. The first read took 36.968 ms. After 125 warm-ups the first median was 5.880 ms. Replay reached 86,534 inputs/s. All four timing tasks use one fork without coverage. Allowing another batch after a flat median failed.
+- 39 P13.09/12/14, W1/W2/W3. Seven host and session checks, five activity walks and all six app snapshots passed. All six planted faults failed. The root owns one controller shared by retry and return.
+- 18–21 P06.21/07/01/18, W3/W4. Reordered answers are breaking, orphan files warn, page and paper bindings validate, and repeated prompts bind by occurrence. Doctor and check give line guidance.
+- 22–24 P05.18 and P06.12, W3/W4. Four compiler codes, season wiring, five bad instruction shapes, both hashes and the release media guard. Thirteen deliberately introduced faults broke sixteen tests. Reverting either direct-chat warning fix also failed.
+- 39 P04.09 and P11 tools, W4/W1. The renderer moved to parser tests. Deleting the exact three test-tool exceptions brings those three files back. Only three later chat kit calls remain outside B. See docs/questions/B.md.
+- 32 P11.02, W4/W1. An absent message or pin stalls the test route. An ordinal in place of the delivered message broke the test.
+- 33 P11.05, W4/W1. The failure header carries prior journals, seed and episode. A changed seed failed the replay check. Preserve the three reports even on a red run.
+- 34 P11.13, W4/W1. Each of four failure counters turns the gate red. Removing the soft-lock condition failed the independent check.
+- 35 P11.14, W4/W1. Of 300 sessions, 30 ran at normal speed. The opening had 31 actions and 18 pin claims while a line waited. No stalls. Forced send priority failed.
+- 36 P11.25, W4/W1. Every tenth season includes opening and per-input checks. Turning off sampling failed. The other seasons still check terminal states.
+- Recordings, W1/W3. All 2,768 deliveries compared across 24 paths. The six mini files are identical. Seven quotes, one face-to-face action and the corrected routes account for the changes. The first-minute trace lost only the old sent-message cue at 42,336 ms.
