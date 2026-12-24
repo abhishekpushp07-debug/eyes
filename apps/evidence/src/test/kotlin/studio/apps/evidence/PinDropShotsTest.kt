@@ -57,7 +57,7 @@ internal class PinDropShotsTest {
         val arrival = DockArrival(PinId("map"), flight, MotionTokens.Default.pinDrop)
         Shot.frameStrip(
             "pin-arc",
-            listOf(0L, EARLY, LATE, Flight.DURATION),
+            listOf(START_MS, EARLY, LATE, Flight.DURATION),
             ShotConfig(WIDTH, HEIGHT, dark = true),
             false,
         ) { clock ->
@@ -93,3 +93,5 @@ internal class PinDropShotsTest {
         const val LATE = 280L
     }
 }
+
+private const val START_MS = 0L

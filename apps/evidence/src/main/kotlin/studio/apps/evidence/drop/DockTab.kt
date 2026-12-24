@@ -38,16 +38,7 @@ internal fun BoxScope.DockTab(
     if (state == null) return
     val anchor = if (state.side == DockSide.Left) Alignment.CenterStart else Alignment.CenterEnd
     val spoken = Studio.lexicon.text(LexKeys.EVIDENCE_PICKER_COUNT, "count" to state.count.toString())
-    val pulse = remember { Animatable(REST) }
-    var previous by remember { mutableIntStateOf(state.count) }
-    val spec = Studio.motion.press.spec
-    val animate = !Studio.reduceMotion
-    LaunchedEffect(state.count, animate) {
-        val grant = state.count > previous
-        previous = state.count
-        pulse.snapTo(if (grant && animate) EMPHASIS else REST)
-        if (grant && animate) pulse.animateTo(REST, spec)
-    }
+    val pulse = grantPulse(state)
     Box(
         Modifier
             .align(anchor)
@@ -76,6 +67,21 @@ internal fun BoxScope.DockTab(
             }
         }
     }
+}
+
+@Composable
+private fun grantPulse(state: DockBehaviour): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+    val pulse = remember { Animatable(REST) }
+    var previous by remember { mutableIntStateOf(state.count) }
+    val spec = Studio.motion.press.spec
+    val animate = !Studio.reduceMotion
+    LaunchedEffect(state.count, animate) {
+        val grant = state.count > previous
+        previous = state.count
+        pulse.snapTo(if (grant && animate) EMPHASIS else REST)
+        if (grant && animate) pulse.animateTo(REST, spec)
+    }
+    return pulse
 }
 
 private const val REST = 1f

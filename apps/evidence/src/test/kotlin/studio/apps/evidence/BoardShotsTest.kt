@@ -17,7 +17,7 @@ import studio.ui.testkit.ShotConfig
 internal class BoardShotsTest {
     @Test
     fun inventorySizesAndFilters() {
-        for (count in listOf(0, 1, SIX, MANY)) {
+        for (count in listOf(EMPTY, SINGLE, SIX, MANY)) {
             capture("board-$count", count, PinFilter.All)
         }
         capture("board-episode", SIX, PinFilter.Episode(FIRST))
@@ -52,8 +52,8 @@ private val labels =
 
 internal fun sampleInventory(count: Int): List<HeldPin> =
     List(count) { index ->
-        val key = "P" + index.inc().toString().padStart(2, '0')
-        val early = index % 2 == 0
+        val key = "P" + index.inc().toString().padStart(KEY_DIGITS, '0')
+        val early = index % GROUPS == EVEN
         val origin =
             if (early) {
                 PinSource(
@@ -67,3 +67,9 @@ internal fun sampleInventory(count: Int): List<HeldPin> =
             }
         HeldPin(key, labels[index % labels.size], "", origin, index % labels.size == PLAYER)
     }
+
+private const val EMPTY = 0
+private const val SINGLE = 1
+private const val KEY_DIGITS = 2
+private const val GROUPS = 2
+private const val EVEN = 0
