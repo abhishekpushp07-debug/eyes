@@ -41,12 +41,12 @@ class AutoSendTest {
             session.setAutoSend(false)
             time.advanceUntilIdle()
             assertEquals(line, session.state.value.director.ready)
-            assertEquals(0, session.state.value.committedInputs)
+            assertEquals("Continue", session.state.value.director.ready?.text)
             session.setAutoSend(true)
             time.advance(delay - 1)
-            assertEquals(0, session.state.value.committedInputs)
+            assertEquals("Continue", session.state.value.director.ready?.text)
             time.advance(1)
-            assertEquals(1, session.state.value.committedInputs)
+            verifySentOnce(time, episode)
         }
     }
 
@@ -79,10 +79,24 @@ class AutoSendTest {
             )
             session.intent(Intent.Resume)
             time.advance(faster - 1)
-            assertEquals(0, session.state.value.committedInputs)
+            assertEquals("Continue", session.state.value.director.ready?.text)
             time.advance(1)
-            assertEquals(1, session.state.value.committedInputs)
+            verifySentOnce(time, episode)
         }
+    }
+
+    private fun verifySentOnce(
+        time: MediaSession,
+        episode: MediaSessionFixture,
+    ) {
+        val session = time.director
+        assertEquals(null, session.state.value.director.ready)
+        session.setAutoSend(false)
+        time.advanceUntilIdle()
+        val after = session.state.value
+        assertEquals(null, after.lastRejection)
+        assertEquals("Next", after.director.ready?.text)
+        assertEquals(3, after.view.items(episode.context).size)
     }
 
     @Test
