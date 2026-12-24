@@ -4,8 +4,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
 internal class ToolsTwoA11yTest {
+    @Test
+    fun describePlaceAndConfirmTheMountedRing() = spokenComparison()
+
+    @Test
+    fun attachMoveAndCommitBothItemsThroughSpokenControls() = spokenBoard()
+
+    @Test
+    fun writeEveryBlankAndSignThroughSpokenControls() = spokenLedger()
+
     @Test
     fun choosingAnImageDescriptionPlacesARingOnly() {
         val rings = mutableListOf<String?>()
