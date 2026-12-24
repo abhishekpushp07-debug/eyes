@@ -57,7 +57,7 @@ public class CompareActivity : ComponentActivity() {
                     }
                 Column(screen) {
                     BasicText(prompt, style = Studio.type.header.copy(color = Studio.colors.onSurfaceHigh))
-                    comparePictures(first.asImageBitmap(), last.asImageBitmap(), prompt)
+                    comparePictures(prompt) { first.asImageBitmap() to last.asImageBitmap() }
                 }
             }
         }

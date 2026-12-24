@@ -1,5 +1,6 @@
 package studio.surfaces.coach
 
+import androidx.compose.runtime.Immutable
 import java.util.Collections
 
 private const val LEFT = 0.27f
@@ -23,6 +24,7 @@ internal enum class Gesture(
     SEARCH(Finger(LEFT, TOP), Finger(MIDDLE, TOP)),
 }
 
+@Immutable
 internal sealed interface CoachHint {
     data class Caption(
         val text: String,

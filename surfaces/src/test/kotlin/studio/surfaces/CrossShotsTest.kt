@@ -2,6 +2,8 @@ package studio.surfaces
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentMap
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -9,6 +11,7 @@ import org.robolectric.annotation.Config
 import studio.kernel.PinId
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
+import studio.surfaces.cross.BoardEditor
 import studio.surfaces.cross.CrossState
 import studio.surfaces.cross.argumentBoard
 import studio.ui.testkit.ShotConfig
@@ -59,7 +62,8 @@ internal fun boardSample(mode: BoardMode) {
                 if (mode == BoardMode.ORDER) order.set(SECOND, clock)
             }
         }
-    argumentBoard(ArgumentSample.CALLS, claims, state, evidence) {}
+    val editor = remember(state) { BoardEditor(state) }
+    argumentBoard(ArgumentSample.CALLS, claims.toPersistentMap(), editor, evidence.toPersistentList()) {}
 }
 
 private const val FIRST = 0

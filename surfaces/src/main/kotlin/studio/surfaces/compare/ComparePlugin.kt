@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -169,11 +170,11 @@ private fun comparison(
 /** Read-only view for an already revealed pair, sharing the divider and gestures of a live prompt. */
 @Composable
 public fun comparePictures(
-    earlier: ImageBitmap,
-    later: ImageBitmap,
     description: String,
     modifier: Modifier = Modifier,
+    pictures: () -> Pair<ImageBitmap, ImageBitmap>,
 ) {
+    val (earlier, later) = remember(pictures) { pictures() }
     val lex = Studio.lexicon
     val labels =
         CompareLabels(
@@ -185,14 +186,18 @@ public fun comparePictures(
     val pose = remember(earlier, later) { mutableStateOf(SharedTransform(ONE, ImagePoint(ZERO_F, ZERO_F))) }
     val images = remember(pose) { CompareImages(earlier, later, pose, mutableStateOf(null)) }
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-    val frame = modifier.zoom { factor, dx, dy, center -> pose.value = pose.value.change(factor, dx, dy, center) }
-    images.compareSurface(labels, style, {}, frame)
+    images.zoomableComparison(labels, style, {}, modifier)
 }
 
 @Composable
-internal fun Modifier.zoom(change: (Float, Float, Float, ImagePoint) -> Unit): Modifier {
+internal fun CompareImages.zoomableComparison(
+    labels: CompareLabels,
+    style: TextStyle,
+    tap: (ImagePoint) -> Unit,
+    frame: Modifier,
+) {
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val transform =
+    val gestures =
         rememberTransformableState { centroid, zoom, pan, _ ->
             if (size.width > ZERO && size.height > ZERO) {
                 val center =
@@ -201,10 +206,10 @@ internal fun Modifier.zoom(change: (Float, Float, Float, ImagePoint) -> Unit): M
                     } else {
                         ImagePoint(ZERO_F, ZERO_F)
                     }
-                change(zoom, pan.x / size.width, pan.y / size.height, center)
+                transform.value = transform.value.change(zoom, pan.x / size.width, pan.y / size.height, center)
             }
         }
-    return onSizeChanged { size = it }.transformable(transform)
+    compareSurface(labels, style, tap, frame.onSizeChanged { size = it }.transformable(gestures))
 }
 
 internal fun SharedTransform.change(

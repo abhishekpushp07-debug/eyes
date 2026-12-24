@@ -2,6 +2,7 @@ package studio.surfaces.compare
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,7 @@ import studio.surfaces.CompareDescriptions
 import studio.ui.kit.Studio
 
 /** Selection and viewport belong to this question. A description places a ring, just as a tap does. */
+@Stable
 internal class ComparisonFrame(
     view: ArgumentView,
     earlier: ImageBitmap,
@@ -113,11 +115,7 @@ internal fun ComparisonFrame.pictures(style: TextStyle) {
     val lex = Studio.lexicon
     val labels = remember(this, lex) { labels(lex) }
     val actions = remember(this, lex) { accessibility(lex) }
-    val frame =
-        Modifier
-            .zoom { factor, dx, dy, center ->
-                pose.value = pose.value.change(factor, dx, dy, center)
-            }.semantics { customActions = actions }
-    images.compareSurface(labels, style, ::tap, frame)
+    val frame = Modifier.semantics { customActions = actions }
+    images.zoomableComparison(labels, style, ::tap, frame)
     BasicText(labels.showingBoth, style = style)
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
 
@@ -30,9 +31,9 @@ internal data class CardStyles<Series>(
 )
 
 @Composable
-internal fun <Series> renderCardShelf(
-    cards: List<EarnedCard<Series>>,
-    style: CardStyles<Series>,
+internal fun renderCardShelf(
+    cards: PersistentList<EarnedCard<String>>,
+    style: CardStyles<String>,
     modifier: Modifier = Modifier,
 ) {
     val ordered = remember(cards) { cards.distinctBy { it.number }.sortedBy { it.number } }
@@ -42,9 +43,9 @@ internal fun <Series> renderCardShelf(
 }
 
 @Composable
-internal fun <Series> renderCardRow(
-    card: EarnedCard<Series>,
-    style: CardStyles<Series>,
+internal fun renderCardRow(
+    card: EarnedCard<String>,
+    style: CardStyles<String>,
     animateReveal: Boolean,
     modifier: Modifier = Modifier,
 ) {

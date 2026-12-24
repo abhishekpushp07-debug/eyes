@@ -18,6 +18,7 @@ import java.lang.reflect.Modifier
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 import java.lang.reflect.WildcardType
+import kotlin.coroutines.Continuation
 
 internal class PageEntryTest {
     @Test
@@ -64,6 +65,7 @@ internal class PageEntryTest {
 
                 is WildcardType -> {
                     type.upperBounds.forEach(::visit)
+                    type.lowerBounds.forEach(::visit)
                 }
 
                 is Class<*> -> {
@@ -72,6 +74,10 @@ internal class PageEntryTest {
                     type.declaredMethods.filter { Modifier.isPublic(it.modifiers) }.forEach {
                         assertFalse(it.name, it.name.startsWith("getCorrect"))
                         visit(it.genericReturnType)
+                        // The return of a suspend selector is the final Continuation's input.
+                        if (it.parameterTypes.lastOrNull() == Continuation::class.java) {
+                            visit(it.genericParameterTypes.last())
+                        }
                     }
                 }
             }

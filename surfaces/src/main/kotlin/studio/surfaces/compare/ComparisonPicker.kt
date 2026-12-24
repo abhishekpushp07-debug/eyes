@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -31,6 +32,16 @@ internal data class ComparisonItem(
     val image: String? get() = (source?.file?.source as? FileContent.Image)?.id?.value
     val template: String? get() = source?.template
 
+    fun label(): PickLabel {
+        val key =
+            when (target) {
+                is Target.Pin -> "pin:${target.id.value}"
+                is Target.File -> "file:${target.id.value}"
+                else -> error("Comparison pickers accept only files or pins")
+            }
+        return PickLabel(key, title)
+    }
+
     fun matches(reference: String): Boolean =
         when (target) {
             is Target.Pin -> reference == "pin(${target.id.value})"
@@ -39,6 +50,7 @@ internal data class ComparisonItem(
         }
 }
 
+@Stable
 internal class ComparisonSelection(
     candidates: List<ComparisonItem>,
     reference: String,
@@ -87,7 +99,7 @@ internal fun comparisonPicker(
     val empty = lex.text(LexKeys.COMPARE_CHOOSE)
     Column(Modifier.fillMaxSize().background(colors.surface0).padding(INSET.dp)) {
         BasicText(question, style = Studio.type.header.copy(color = colors.onSurfaceHigh))
-        comparePick(selection.picker, empty, { it.title }, { submit(it.target) }) { chosen ->
+        comparePick(selection.picker, empty, ComparisonItem::label, { submit(it.target) }) { chosen ->
             if (chosen == null) {
                 preview(left, picture)
             } else {

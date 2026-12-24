@@ -19,17 +19,19 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.PersistentList
+import studio.script.model.ir.ClaimId
 import studio.ui.kit.Studio
 
 private const val BUTTON_DP = 48
 private const val INSET_DP = 8
 private const val FLEX = 1f
 
-internal data class BoardClaims<C>(
-    val options: List<C>,
-    val selected: C?,
-    val label: (Int, C) -> String,
-    val choose: (C) -> Unit,
+internal data class BoardClaims(
+    val options: PersistentList<ClaimId>,
+    val selected: ClaimId?,
+    val label: (Int, ClaimId) -> String,
+    val choose: (ClaimId) -> Unit,
 )
 
 internal data class BoardCommit(
@@ -41,8 +43,8 @@ internal data class BoardCommit(
 
 /** Claims scroll independently so that evidence and the commit action stay reachable. */
 @Composable
-internal fun <C> crossSurface(
-    claims: BoardClaims<C>,
+internal fun crossSurface(
+    claims: BoardClaims,
     action: BoardCommit,
     style: TextStyle,
     evidence: @Composable () -> Unit,
@@ -51,7 +53,7 @@ internal fun <C> crossSurface(
     Column {
         if (claims.options.isNotEmpty()) {
             LazyColumn(modifier = Modifier.weight(FLEX, fill = false).selectableGroup()) {
-                itemsIndexed(claims.options) { index, claim ->
+                itemsIndexed(claims.options, key = { _, claim -> claim.value }) { index, claim ->
                     val selected = claim == claims.selected
                     BasicText(
                         text = claims.label(index.inc(), claim),
