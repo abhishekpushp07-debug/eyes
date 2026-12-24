@@ -97,7 +97,9 @@ private class ExchangeWalk(
         check(waitingForFocus <= 20) { "No notice route at ${frame.view.revealed}" }
         time.advance(500L)
         view.layoutChat()
-        val pending = frame.director.notices.lastOrNull() ?: return
+        val screen = frame.director
+        val needed = screen.nudge?.context
+        val pending = screen.notices.lastOrNull { needed == null || it.context == needed } ?: return
         val label = view.noticeLabel(pending)
         if (label == null) {
             time.advance(500L)
@@ -105,9 +107,23 @@ private class ExchangeWalk(
         }
         driver.tap(label)
         time.advance(0L)
-        view.layoutChat()
-        time.advance(0L)
-        if (frame.director.mode != DirectorMode.WAITING_FOCUS) waitingForFocus = 0
+        repeat(4) {
+            view.layoutChat()
+            time.advance(0L)
+            if (routed(pending)) {
+                waitingForFocus = 0
+                return
+            }
+        }
+        error("Notice did not open its intended route at ${frame.view.revealed}")
+    }
+
+    private fun routed(pending: Notice): Boolean {
+        val thread = (pending.context as? OpContext.InThread)?.id
+        val app = (pending.context as? OpContext.InApp)?.id ?: title.cast.threads.single { it.id == thread }.host
+        val navigation = frame.viewState
+        return navigation.route.substringAfter('/') == app.value &&
+            navigation.openThread == thread && frame.director.focus == pending.context
     }
 
     private fun ComposeView.noticeLabel(notice: Notice): String? {
@@ -119,16 +135,13 @@ private class ExchangeWalk(
         val threadId = (notice.context as? OpContext.InThread)?.id
         val thread = title.cast.threads.firstOrNull { it.id == threadId }
         val application = (notice.context as? OpContext.InApp)?.id
-        val appTitle =
-            title.manifest.apps
-                .firstOrNull { it.id == application }
-                ?.label
-        val names = listOfNotNull(sender, thread?.title, appTitle, notice.preview.takeIf { it.isNotBlank() })
+        val appTitle = title.manifest.apps.firstOrNull { it.id == application }?.label
+        val names = listOfNotNull(sender, thread?.title, appTitle)
         val pills = names.map { from.replace("{sender}", it) }
         return chatNodes().firstNotNullOfOrNull { node ->
             val action = node.config.getOrNull(SemanticsActions.OnClick)
             node.chatLabel()?.takeIf { label ->
-                val summary = notice.preview.isNotBlank() && label.contains(notice.preview)
+                val summary = appTitle == null && notice.preview.isNotBlank() && label.contains(notice.preview)
                 val arrival = names.any { label.startsWith("$it, ") }
                 action != null && (summary || arrival || label in pills || label == thread?.title || label == appTitle)
             }
