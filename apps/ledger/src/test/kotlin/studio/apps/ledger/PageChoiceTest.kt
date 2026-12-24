@@ -1,10 +1,13 @@
 package studio.apps.ledger
 
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import studio.apps.ledger.page.PageChoice
+import studio.apps.ledger.page.PageReply
 import studio.apps.ledger.page.onPage
+import studio.engine.query.InteractionView
 import studio.engine.query.interactionView
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
@@ -29,7 +32,12 @@ internal class PageChoiceTest {
         val root = "build/titles/$id"
         val title = checkNotNull(TitlePack.decode(Fixtures.bytes("$root/title.pack")).getOrNull())
         val pack = episode(root, "03")
-        val ledger = OpContext.InApp(title.manifest.apps.single { it.kind == "ledger" }.id)
+        val ledger =
+            OpContext.InApp(
+                title.manifest.apps
+                    .single { it.kind == "ledger" }
+                    .id,
+            )
         val first = throughPage(title, episode(root, "01"), Carry())
         val second = throughPage(title, episode(root, "02"), checkNotNull(first.world.result).carry)
         val world = throughPage(title, pack, checkNotNull(second.world.result).carry, ledger).world
@@ -48,6 +56,28 @@ internal class PageChoiceTest {
         assertEquals(Input.Choose(index, row.option.index), input)
         val next = checkNotNull(Vm.apply(pack, world, input).getOrNull())
         check(next.world.pending.interaction != index)
+        verifyOutcome(choice, world.seq)
+    }
+
+    private fun verifyOutcome(
+        choice: InteractionView,
+        after: Int,
+    ) {
+        val reply = PageReply(choice, after)
+        val outcome = "A revealed line"
+        val sent = mutableListOf<Input.Choose>()
+        val closed = reply.present(null, outcome, sent::add)
+        check(closed.readOnly && closed.narration == outcome)
+        closed.activate(closed.rows.first().option)
+        val options = choice.options
+        val tried = options.first().copy(tried = true)
+        val retry = choice.copy(options = options.map { if (it.index == tried.index) tried else it }.toPersistentList())
+        val live = reply.present(retry, outcome, sent::add)
+        check(!live.readOnly && live.rows.first().struckThrough && live.narration == outcome)
+        live.activate(tried)
+        check(sent.isEmpty())
+        val following = reply.present(choice.copy(index = choice.index.inc()), outcome, sent::add)
+        check(following.narration == null)
     }
 
     @Test
@@ -121,11 +151,20 @@ private fun throughPage(
 }
 
 private fun EpisodePack.beforePageChoice(step: Step): Input {
-    step.world.pending.offers.keys.firstOrNull()?.let { return Input.PinIt(it) }
-    step.world.pending.optional.firstOrNull()?.let { return chooseAvailable(it) }
+    step.world.pending.offers.keys
+        .firstOrNull()
+        ?.let { return Input.PinIt(it) }
+    step.world.pending.optional
+        .firstOrNull()
+        ?.let { return chooseAvailable(it) }
     return when (val block = step.block) {
-        Block.NeedsSend -> Input.Send
-        is Block.NeedsChoice -> chooseAvailable(block.interaction)
+        Block.NeedsSend -> {
+            Input.Send
+        }
+
+        is Block.NeedsChoice -> {
+            chooseAvailable(block.interaction)
+        }
 
         is Block.NeedsPage -> {
             val page = pages[block.page]
@@ -133,7 +172,9 @@ private fun EpisodePack.beforePageChoice(step: Step): Input {
             Input.Fill(block.page, parts.map { page.bank.indexOf(it.answer) })
         }
 
-        else -> error("The notebook decision was not reached")
+        else -> {
+            error("The notebook decision was not reached")
+        }
     }
 }
 
