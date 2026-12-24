@@ -83,6 +83,6 @@ private fun pinAnswers(
     if (offer == null) {
         answers?.Answers(key)
     } else {
-        PrimaryButton(Studio.lexicon.text(LexKeys.ARGUMENT_USE), { offer() })
+        PrimaryButton(Studio.lexicon.text(LexKeys.ARGUMENT_USE), { if (!offer()) return@PrimaryButton })
     }
 }
