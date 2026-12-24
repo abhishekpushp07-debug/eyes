@@ -8,12 +8,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -29,6 +31,7 @@ import org.robolectric.annotation.Config
 import studio.engine.vm.Input
 import studio.kernel.StoryDate
 import studio.script.model.ir.Target
+import studio.script.model.LexKeys
 import studio.surfaces.clock.ClockAction
 import studio.surfaces.clock.ClockAnswers
 import studio.surfaces.clock.ClockStyle
@@ -36,6 +39,7 @@ import studio.surfaces.clock.clockPanel
 import studio.surfaces.search.TimeControls
 import studio.surfaces.search.TimeSearch
 import studio.surfaces.search.TimeStrip
+import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ShotConfig
 import java.util.concurrent.TimeUnit
@@ -44,6 +48,39 @@ import kotlin.test.Test
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class ToolSemanticsTest {
+    @Test
+    fun resultAnnouncementsCoalesceBurstsIncludingZeroAndDisappearOnClear() {
+        val count = mutableStateOf<Int?>(THREE)
+        var first = ""
+        var zero = ""
+        inspectNodes(WIDTH, {
+            first = Studio.lexicon.text(LexKeys.SEARCH_COUNT, "count" to THREE.toString())
+            zero = Studio.lexicon.text(LexKeys.SEARCH_COUNT, "count" to ZERO.toString())
+            resultCount(count.value)
+        }) { view, _ ->
+            check(view.announcement() == first)
+            count.value = TWO
+            check(view.announcement() == first)
+            count.value = ZERO
+            check(view.announcement() == first)
+            check(view.announcement(SECOND_MS) == zero)
+            count.value = null
+            check(view.announcement() == null)
+        }
+    }
+
+    private fun ComposeView.announcement(wait: Long = FRAME_MS * FOUR): String? {
+        shadowOf(Looper.getMainLooper()).idleFor(wait, TimeUnit.MILLISECONDS)
+        val root = getChildAt(ZERO) as RootForTest
+        root.measureAndLayoutForTest()
+        val live =
+            root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).filter {
+                it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite
+            }
+        if (live.isEmpty()) return null
+        return live.single().config[SemanticsProperties.ContentDescription].single()
+    }
+
     @Test
     fun selectAnIntervalThroughOnlyCustomActions() {
         val interval = Target.Time(FROM, TO)
@@ -208,6 +245,7 @@ internal class ToolSemanticsTest {
         const val TOUCH = 48f
         const val STEP = 18f
         const val FRAME_MS = 16L
+        const val SECOND_MS = 1_000L
         const val YEAR = 2024
         const val WIDTH = 412
         const val HEIGHT = 915

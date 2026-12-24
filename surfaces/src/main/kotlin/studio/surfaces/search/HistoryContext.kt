@@ -39,7 +39,7 @@ internal fun HistoryContext(page: SearchResults) {
                     val color = if (it.seq == selected.seq) Studio.colors.surface3 else Studio.colors.surface0
                     Column(Modifier.fillMaxWidth().background(color).padding(Studio.dimens.space12)) {
                         val item = it.item as Item.Bubble
-                        Text(item.body.displayText(), style = Studio.type.body)
+                        Text(item.body.previewText(Studio.lexicon), style = Studio.type.body)
                         item.at?.let { time -> Text(time.clock.format(), style = Studio.type.meta) }
                     }
                 }
