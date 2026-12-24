@@ -1,11 +1,9 @@
 # Working on Studio
 
-Use Git LFS, JDK 17 and JDK 21, Android SDK platform 37.2 and Build Tools
+Use JDK 17 and JDK 21, Android SDK platform 37.2 and Build Tools
 37.0.0. Set ANDROID_HOME to the SDK directory. Gradle discovers both JDKs.
 
 ```sh
-git lfs install
-git lfs pull
 git config core.hooksPath .githooks
 ./gradlew gate
 ```
@@ -19,5 +17,6 @@ Ledger commit values are Git subject searches. Pass the value to
 
 The pre-commit hook lints staged Kotlin, including partially staged edits.
 Git supplies the subject to the commit-msg hook, which accepts a pocket ID
-or `chore:`. The pre-push hook sends the associated LFS objects.
+or `chore:`. Store reviewed binary assets directly in Git. The pre-push hook
+checks that the proposed revision contains no Git LFS pointers.
 Keep the writer's files unchanged and signing materials outside the tree.

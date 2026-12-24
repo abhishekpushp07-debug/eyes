@@ -14,7 +14,7 @@ python3 tools/assets/mini.py
 The generator uses lossless RGBA source blocks and a one-second 440 Hz
 sine wave at 48 kHz. It refuses to overwrite prior fixtures. To compare a
 fresh build against existing files use `--output` with a separate directory.
-The generated WebP and Ogg files require Git LFS if added to version control.
+If reviewed fixtures are added to version control, store the WebP and Ogg files directly in Git.
 
 For a device check, load this clip from the mini pack on a phone, start and
 pause playback, seek halfway, then replay at 1×, 1.5× and 2×. Listen for the

@@ -19,6 +19,12 @@ service-account*.json
 google-services.json
 .env
 .env.*
+*.env
+*.env.*
+key.properties
+keystore.properties
+secrets.properties
+*.p8
 **/src/test/golden/**/*.actual
 **/.env
 **/.env.*
@@ -26,7 +32,6 @@ google-services.json
 .npmrc
 .netrc
 .pypirc
-*.p8
 *.pkcs12
 *.kdbx
 id_rsa
