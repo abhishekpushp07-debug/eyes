@@ -6,7 +6,7 @@ P23.04,P23.03,reproduced=13; decoded=13; bytes=56490; longest_ms=295,"mono Vorbi
 P23.05,P23.01,loop_tests=2; beds=2,virtual loop power and switches
 P23.06,P23.01,state_tests=2,"direction, hysteresis and transitions"
 P23.07,P23.05 P23.06,focus_tests=5; transport_tests=6; voice_bus_tests=5; headphone_tests=3; clip_lifecycle_tests=3,"focus, interruption and clip playback"
-P23.08,P23.01 P13.12,settings_tests=1; captures=4; store_tests=2,"volume, vibration and persistence"
+P23.08,P23.01 P13.12,settings_tests=1; captures=4; store_tests=2; chat_host_tests=3; transcript_states=6; unwanted_plays=0,"volume, vibration, persistence and live voice text"
 P23.09,P12.07,haptic_tests=5; capability_sets=4; permission_modes=2,"primitive, amplitude, waveform, system touch and silent fallbacks"
 P23.10,P23.06 P23.09,heartbeat_tests=1,virtual pulse and interruption
 P23.11,P23.02 P23.09 P14.19 P15.09 P18.19,router_tests=9; defaults=13; aliases=11; focus_states=2; chat_cue_tests=2; burst_matches=80; duplicate_pairs=0; final_lock_tests=2,"One output per signal, separate channels, ringer, restore and terminal lock"
