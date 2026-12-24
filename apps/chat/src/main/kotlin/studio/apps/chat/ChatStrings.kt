@@ -8,7 +8,9 @@ import studio.apps.chat.thread.HeaderWords
 import studio.apps.chat.thread.MembershipKind
 import studio.apps.chat.thread.MembershipWords
 import studio.kernel.Lexicon
+import studio.kernel.ThreadId
 import studio.script.model.LexKeys
+import studio.script.model.ir.SeedHistory
 
 private const val SINGLE = 1
 private const val NONE = 0
@@ -54,8 +56,13 @@ internal class ChatStrings(
         return lexicon.text(key, "title" to row.label.title, "preview" to preview, "count" to row.unread.toString())
     }
 
-    fun earlier(count: Int?): String? =
-        count?.takeIf { it > NONE }?.let { lexicon.text(LexKeys.CHAT_EARLIER, "count" to it.toString()) }
+    fun earlier(
+        history: SeedHistory?,
+        thread: ThreadId,
+    ): String? {
+        val count = history?.earlier?.get(thread) ?: return null
+        return if (count > NONE) lexicon.text(LexKeys.CHAT_EARLIER, "count" to count.toString()) else null
+    }
 
     fun divider(count: Int): String {
         val key = if (count == SINGLE) LexKeys.CHAT_NEW_MESSAGE else LexKeys.CHAT_NEW_MESSAGES

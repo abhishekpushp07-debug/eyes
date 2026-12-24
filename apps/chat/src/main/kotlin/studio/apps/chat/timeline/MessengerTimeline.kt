@@ -101,7 +101,7 @@ private class Display(
     val words = ChatStrings(host.lex)
     val events = PillRegistry.standard(host.lex)
     val menu = host.lex.text(LexKeys.LIVE_MENU_INFO)
-    private val earlier = words.earlier(host.title.seeds?.earlier?.get(thread.id))
+    private val earlier = words.earlier(host.title.seeds, thread.id)
 
     @Composable
     fun body(

@@ -42,7 +42,12 @@ internal class UnreadPositionTest {
             view.layoutChat()
             rows.value = feed(41)
             view.settleChat(6)
-            assertEquals(36L, state.layoutInfo.visibleItemsInfo.first().key)
+            assertEquals(
+                36L,
+                state.layoutInfo.visibleItemsInfo
+                    .first()
+                    .key,
+            )
         }
     }
 
